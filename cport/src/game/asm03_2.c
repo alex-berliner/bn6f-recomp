@@ -4674,10 +4674,11 @@ Next shop_addItemStockEntry(void) {
 
 /* Count one more purchase of an item in a shop (saturating at 255).
  * Only the first non-empty entry with a matching id is updated. */
-static void increment_purchase_count(u32 shopIndex, u32 itemId, u32 toolkit) {
+static void increment_purchase_count(u32 shopIndex, u32 itemId) {
     u32 shop = A_dword_8046B98 + shopIndex * SHOP_RECORD_SIZE;
     s32 itemCount = (s32)LD32(shop + oShopRecord_ItemCount);
-    u32 item = LD32(shop + oShopRecord_ItemsOffset) + LD32(toolkit + oToolkit_ShopDataPtr);
+    u32 shopData = LD32(A_eToolkit + oToolkit_ShopDataPtr);
+    u32 item = LD32(shop + oShopRecord_ItemsOffset) + shopData;
     s32 i = 0;
 
     /* The first entry is checked even if the count is not positive. */
@@ -4694,10 +4695,10 @@ static void increment_purchase_count(u32 shopIndex, u32 itemId, u32 toolkit) {
     } while (i < itemCount);
 }
 
-/* shop_incrementPurchaseCount(r0 = shop index, r1 = item id, r10 = toolkit);
+/* shop_incrementPurchaseCount(r0 = shop index, r1 = item id);
  * r4-r7 are left as the caller had them. */
 Next shop_incrementPurchaseCount(void) {
-    increment_purchase_count(R0, R1, R10);
+    increment_purchase_count(R0, R1);
     RETURN_TO_CALLER();
 }
 

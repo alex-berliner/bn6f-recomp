@@ -104,26 +104,28 @@ Next sub_81322C8(void) {
 }
 
 /* ── sub_81322D8 ── */
-/* Table lookup: r0 = byte_81322E4[*(u8 *)(object + 0x12)], r1 = byte_81322E4.
- * The original leaves r1 holding the table address, so both are returned. */
+/* Table lookup: the entry selected by the object's sub-index byte, plus the table address.
+ * The original leaves the table address in the second output, so both are returned. */
 typedef struct {
-    u32 r0;   /* table entry selected by the object's byte at +0x12 */
-    u32 r1;   /* address of the table */
+    u32 entry;          /* table entry selected by the object's sub-index byte */
+    u32 table_address;  /* address of the 4-entry constant table */
 } TableLookupResult;
 
 static TableLookupResult lookup_table_byte_sub_81322D8(u32 object) {
-    TableLookupResult res;
-    u32 index = LD8(object + 0x12);      /* index byte stored in the object */
-    res.r1 = A_byte_81322E4;             /* table base address */
-    res.r0 = LD8(res.r1 + index);        /* unsigned byte load */
-    return res;
+    TableLookupResult result;
+    /* The sub-index byte at the object's +0x12 is taken to be its panel X (table index).
+     * The object's struct is inferred from the summary, not confirmed by the part. */
+    u32 sub_index = LD8(object + oBattleObject_PanelX);
+    result.table_address = A_byte_81322E4;                  /* table base address */
+    result.entry = LD8(result.table_address + sub_index);   /* unsigned byte load */
+    return result;
 }
 
-/* sub_81322D8(r5 = object) -> r0 = table entry, r1 = table address */
+/* sub_81322D8(object) -> entry = table entry, table_address = table address */
 Next sub_81322D8(void) {
-    TableLookupResult res = lookup_table_byte_sub_81322D8(R5);
-    R0 = res.r0;
-    R1 = res.r1;
+    TableLookupResult result = lookup_table_byte_sub_81322D8(R5);
+    R0 = result.entry;
+    R1 = result.table_address;
     RETURN_TO_CALLER();
 }
 

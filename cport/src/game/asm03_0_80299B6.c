@@ -3906,10 +3906,10 @@ static inline call_sub_801E780_result call_sub_801E780(void) {
     return (call_sub_801E780_result){ R1 };
 }
 
-/* register form: generated wrapper: get_bg2ScrollXTile has no typed C interface yet */
+u32 bg2_scroll_x_tile(void);
+/* generated wrapper: get_bg2ScrollXTile calls its typed function bg2_scroll_x_tile directly (C values, no guest registers) */
 static inline u32 call_get_bg2ScrollXTile(void) {
-    GUEST_CALL(get_bg2ScrollXTile);
-    return R0;
+    return bg2_scroll_x_tile();
 }
 
 typedef struct { u32 r1, r2, r4, r6; } call_sound_previewPlayIfReady_result;
@@ -4068,7 +4068,7 @@ Next copy_queue8Bytes(void) {
 /* ── get_bg2ScrollXTile ── */
 /* The tile column just past the one BG2's horizontal scroll is in:
  * scroll position in pixels / 8 (the tile width), plus one. */
-static u32 bg2_scroll_x_tile(void) {
+u32 bg2_scroll_x_tile(void) {
     u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     u16 scroll_x = LD16(render_info + oRenderInfo_BG2ScrollX);
 
@@ -4109,6 +4109,36 @@ static void copy_bg_tiles_if_requested(u32 j, u32 i, u32 tile_block, u32 tile_id
  *                         r4 = j size, r5 = i size) */
 Next bg_copyTilesIfRequested(void) {
     copy_bg_tiles_if_requested(R0, R1, R2, R3, R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sound_previewPlayIfReady ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r4, r5, r7; bool z, n, c, v; } call_call_sub_3005EBA_result;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result){ R0, R1, R2, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset of the "preview ready" flag byte within word_2036660 (byte_2036667). */
+#define PREVIEW_READY_FLAG_OFFSET 7
+
+/* Run the sound routine behind call_sub_3005EBA, but only once the preview-ready
+ * flag is set. The arguments are passed straight through to it. */
+static void sound_preview_play_if_ready(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    if (LD8(A_word_2036660 + PREVIEW_READY_FLAG_OFFSET) != 0)
+        call_call_sub_3005EBA(r0, r1, r2, r3, r4, r5);
+}
+
+Next sound_previewPlayIfReady(void) {
+    sound_preview_play_if_ready(R0, R1, R2, R3, R4, R5);
     RETURN_TO_CALLER();
 }
 

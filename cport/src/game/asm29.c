@@ -3115,10 +3115,10 @@ Next battle_beastOutTick_80A5B70(void) {
 
 /* ── battle_ai_checkBeastOutTrigger_80A5C74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: reqBBS_81409F4 has no typed C interface yet */
+u32 reqBBS_81409F4_typed(void);
+/* generated wrapper: reqBBS_81409F4 calls its typed function reqBBS_81409F4_typed directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409F4(void) {
-    GUEST_CALL(reqBBS_81409F4);
-    return R0;
+    return reqBBS_81409F4_typed();
 }
 
 typedef struct { u32 r0, r2, r5, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_battle_ai_checkBeastOutTrigger_80A5C74;

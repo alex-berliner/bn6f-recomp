@@ -4455,6 +4455,56 @@ Next object_screenDimUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnBattleTrapMaybe_80E353E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_spawnBattleTrapMaybe_80E353E;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_spawnBattleTrapMaybe_80E353E call_object_spawnType4_spawnBattleTrapMaybe_80E353E(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_spawnBattleTrapMaybe_80E353E){ R4, R5, R6, R7 };
+}
+
+#define TRAP_OBJECT_ID 0x2A
+
+/* Spawn a battle trap (type 4 object 0x2A) on the given panel, owned by `parent`.
+ * The trap takes its parent's alliance, plus the damage word and chip ID that are
+ * in r6/r7 after the spawn. r1-r4 of the spawn call are passed through to it.
+ * Returns the new object, or 0 if none could be spawned. */
+static u32 spawn_battle_trap(u32 panelX, u32 panelY, u32 element, u32 spawnArg3,
+                             u32 spawnArg4, u32 parent) {
+    call_object_spawnType4_result_spawnBattleTrapMaybe_80E353E spawned =
+        call_object_spawnType4_spawnBattleTrapMaybe_80E353E(TRAP_OBJECT_ID, panelY, element, spawnArg3, spawnArg4);
+    u32 trap = spawned.r5;
+
+    if (trap != 0) {
+        ST8(trap + oBattleObject_PanelX, panelX);
+        ST8(trap + oBattleObject_PanelY, panelY);
+        ST8(trap + oBattleObject_Element, element);
+        ST32(trap + oBattleObject_RelatedObject1Ptr, parent);
+        ST8(trap + oBattleObject_Alliance, LD8(parent + oBattleObject_Alliance));
+        ST32(trap + oBattleObject_DamageAndStaminaDamageCounterDisabler, spawned.r6);
+        ST32(trap + oBattleObject_ChipID, spawned.r7);
+    }
+    return trap;
+}
+
+/* spawnBattleTrapMaybe_80E353E(r0 = panel X, r1 = panel Y, r2 = element, r3, r4,
+ * r5 = parent object, r6 = damage, r7 = chip ID) -> r0 = trap or 0, r3 = element,
+ * r4 as left by the spawn, r5 = parent object */
+Next spawnBattleTrapMaybe_80E353E(void) {
+    u32 element = R2;
+    u32 parent = R5;
+    R0 = spawn_battle_trap(R0, R1, element, R3, R4, parent);
+    R3 = element;
+    R5 = parent;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_copyObjectIdentityFields ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_spawnBattleObjectTypeFour_result;

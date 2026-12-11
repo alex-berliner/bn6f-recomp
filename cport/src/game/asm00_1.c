@@ -532,6 +532,55 @@ Next object_spawnType4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawnBattleObjectTypeFour ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour;
+/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
+static inline call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SpawnBattleObjectCommon);
+    return (call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: battle_objectListPushFront has no typed C interface yet */
+static inline void call_battle_objectListPushFront(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_objectListPushFront);
+}
+
+#define OBJECT_TYPE_FOUR 4
+#define SPAWN_ARGS_SIZE 0x14
+#define SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour (8 + SPAWN_ARGS_SIZE) /* saved r7/lr, then the argument block */
+
+/* Spawn a type-4 battle object and, if a slot was free, link it at the front of
+ * the active object list. The new object is left in r5 (0 if none was free). */
+/* register form: the spawn arguments are a buffer on the guest stack whose
+ * address is passed to SpawnBattleObjectCommon */
+static void spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+    u32 entry_sp = SP;
+    u32 args = entry_sp - SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour;
+
+    SP = args;
+    ST32(args, index);
+    ST32(args + 4, x);
+    ST32(args + 8, y);
+    ST32(args + 12, z);
+    ST32(args + 16, params);
+
+    u32 object = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, args).r5;
+    if (object != 0)
+        call_battle_objectListPushFront(object);
+
+    SP = entry_sp;
+}
+
+/* spawnBattleObjectTypeFour(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object */
+Next spawnBattleObjectTypeFour(void) {
+    spawn_battle_object_type_four(R0, R1, R2, R3, R4);
+    RETURN_TO_CALLER();
+}
+
 /* ── UpdateBattleObjectLinkedList ── */
 /* Result of linking a battle object: the object itself (r0), the sentinel (r1),
  * and the object that was last before it (r2). */

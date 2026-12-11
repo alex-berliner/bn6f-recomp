@@ -3622,7 +3622,7 @@ Next reqBBS_81409E4(void) {
 /* ── reqBBS_81409F4 ── */
 /* reqBBS_81409F4: read the coord-interaction value from the current game state.
  * Returns CoordInteractionValue (u8, zero-extended). */
-static u32 reqBBS_81409F4_typed(void) {
+u32 reqBBS_81409F4_typed(void) {
     u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     return LD8(gameState + oGameState_CoordInteractionValue);
 }

@@ -591,12 +591,12 @@ Next subsystem_launchMail(void) {
 /* warp_ArmPendingTransition_8005EEC: arms a pending map warp.
  * Stores the warp state, the target map index (1-based), the warp data
  * pointer and the map group transition type into the toolkit's warp block.
- * Inputs: warp data pointer, 0-based map index, transition type, toolkit pointer. */
+ * Inputs: warp data pointer, 0-based map index, transition type. */
 enum { WARP_STATE_PENDING = 1 };
 
 static void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
-                                   u32 transition_type, u32 toolkit) {
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
+                                   u32 transition_type) {
+    u32 warp = LD32(A_eToolkit + oToolkit_Warp2011bb0_Ptr);
 
     ST8(warp + oWarp2011bb0_WarpState, WARP_STATE_PENDING);
     ST8(warp + oWarp2011bb0_WarpIndex, (u8)(map_index + 1));
@@ -605,9 +605,9 @@ static void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
 }
 
 /* warp_ArmPendingTransition_8005EEC(r0 = warp data ptr, r1 = map index,
- * r2 = transition type, r10 = toolkit) -> no outputs */
+ * r2 = transition type) -> no outputs */
 Next warp_ArmPendingTransition_8005EEC(void) {
-    arm_pending_transition(R0, R1, R2, R10);
+    arm_pending_transition(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -3055,6 +3055,62 @@ Next spawnMetalCube_800748A(void) {
     R5 = out.r5;
     R6 = out.r6;
     R7 = out.r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── spawnRockCube_80074FA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelDataOffset_result;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r7; bool c, v; } call_battle_spawnFieldPanelObject_result;
+/* register form: generated wrapper: battle_spawnFieldPanelObject has no typed C interface yet */
+static inline call_battle_spawnFieldPanelObject_result call_battle_spawnFieldPanelObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_spawnFieldPanelObject);
+    return (call_battle_spawnFieldPanelObject_result){ R1, R2, R3, R5, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define ROCK_CUBE_OBJECT_ID   0xC8
+#define ROCK_CUBE_BASE_PARAMS 0x30000 /* literal-pool word; the variant is added to it */
+
+/* Place a rock cube on the panel named by an enemy setup entry.
+ * Setup byte 1 packs the panel position (X in the low 3 bits, Y in the high nibble),
+ * and byte 2 is the cube's variant. The cube takes the alliance of the panel it is on. */
+static void spawn_rock_cube(u32 setup) {
+    u32 packed_pos = LD8(setup + 1);
+    u32 panel_x = packed_pos & 7;
+    u32 panel_y = packed_pos >> 4;
+
+    u32 panel = call_object_getPanelDataOffset(panel_x, panel_y).r0;
+    u32 alliance = LD8(panel + oPanelData_Alliance);
+
+    u32 variant = LD8(setup + 2);
+
+    call_battle_spawnFieldPanelObject(panel_x, panel_y, alliance, variant,
+                                      ROCK_CUBE_BASE_PARAMS + variant,
+                                      ROCK_CUBE_OBJECT_ID);
+}
+
+/* spawnRockCube_80074FA(r6 = enemy setup entry); r4 and r6 are kept,
+ * r5 and r7 are whatever battle_spawnFieldPanelObject leaves. */
+Next spawnRockCube_80074FA(void) {
+    u32 saved_r4 = R4;
+    u32 setup = R6;
+    spawn_rock_cube(setup);
+    R4 = saved_r4;
+    R6 = setup;
     RETURN_TO_CALLER();
 }
 

@@ -3242,32 +3242,32 @@ Next copyMemory_8001850(void) {
 typedef struct {
     u32 offset;          /* byte offset of the block inside the tile-ID map */
     u32 address;         /* guest address the tile ID was written to */
-    u32 screen_offset;   /* screen << 11, left in r2 by the original */
+    u32 screen_offset;   /* screen << 11, returned as the screen offset */
     u32 map_base;        /* tile-ID block table pointer; used for the flags */
 } TileIdWriteResult;
 
 /* Write a tile ID into the BG tile-ID map at (column, row, screen).
  * Each entry is 16 bits: 2 bytes per column, 64 bytes per row, 2048 bytes per screen. */
-static TileIdWriteResult write_tile_id_at_block(u32 toolkit, u32 column, u32 row,
+static TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
                                                 u32 screen, u32 tile_id) {
-    TileIdWriteResult res;
+    TileIdWriteResult result;
 
-    res.screen_offset = screen << 11;
-    res.offset = (column << 1) + (row << 6) + res.screen_offset;
-    res.map_base = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
-    res.address = res.map_base + res.offset;
-    ST16(res.address, tile_id);
-    return res;
+    result.screen_offset = screen << 11;
+    result.offset = (column << 1) + (row << 6) + result.screen_offset;
+    result.map_base = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    result.address = result.map_base + result.offset;
+    ST16(result.address, tile_id);
+    return result;
 }
 
-/* bgmap_WriteTileIdAtBlock_800187C(r0 = column, r1 = row, r2 = screen, r3 = tile ID, r10 = toolkit)
- * -> r0 = offset, r1 = address, r2 = screen << 11; flags from the final address add. */
+/* bgmap_WriteTileIdAtBlock_800187C(column, row, screen, tile ID) with the toolkit at A_eToolkit
+ * -> offset, address, screen offset; flags from the final address add. */
 Next bgmap_WriteTileIdAtBlock_800187C(void) {
-    TileIdWriteResult res = write_tile_id_at_block(R10, R0, R1, R2, R3);
-    R0 = res.offset;
-    R1 = res.address;
-    R2 = res.screen_offset;
-    SET_FLAGS_ADD(res.map_base, res.offset);
+    TileIdWriteResult result = write_tile_id_at_block(R0, R1, R2, R3);
+    R0 = result.offset;
+    R1 = result.address;
+    R2 = result.screen_offset;
+    SET_FLAGS_ADD(result.map_base, result.offset);
     RETURN_TO_CALLER();
 }
 
@@ -3682,89 +3682,89 @@ Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
 /* ── BGScrollCB_BG1UpScroll ── */
 /* Scroll BG1 upward by one step: decrement the scroll counter by 4 and
  * publish the counter divided by 16 as the BG1 vertical scroll.
- * toolkit: the Toolkit pointer, which holds the render info pointer. */
-static void scroll_bg1_up(u32 toolkit) {
+ * Reads the render info pointer from the global Toolkit. */
+static void scroll_bg1_up(void) {
     u32 counters = A_eBGScrollCBCounters;
     u32 counter = LD32(counters + oBGScrollCBCounters_Counter0) - 4;
     ST32(counters + oBGScrollCBCounters_Counter0, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BGScrollY, (u16)(counter >> 4));
 }
 
 /* BGScrollCB_BG1UpScroll: inputs r10 (Toolkit), lr; no outputs. */
 Next BGScrollCB_BG1UpScroll(void) {
-    scroll_bg1_up(R10);
+    scroll_bg1_up();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3UpScroll ── */
 /* Step the BG3 scroll counter down by 4, then publish counter / 16 as the
  * BG3 vertical scroll in the render info of the toolkit. */
-static void scroll_bg3_up(u32 toolkit) {
+static void scroll_bg3_up(void) {
     u32 counter_addr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
     u32 counter = LD32(counter_addr) - 4;
     ST32(counter_addr, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BG3ScrollY, (u16)(counter >> 4));
 }
 
 /* BGScrollCB_BG3UpScroll(r10 = toolkit) -> no register outputs */
 Next BGScrollCB_BG3UpScroll(void) {
-    scroll_bg3_up(R10);
+    scroll_bg3_up();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG1DownScroll ── */
 /* Scroll BG1 downwards: advance the callback's counter by 4 each call and use
  * the counter divided by 16 as the background's Y scroll (1 pixel every 4 calls). */
-static void scroll_bg1_down(u32 toolkit) {
+static void scroll_bg1_down(void) {
     u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0) + 4;
     ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BGScrollY, counter >> 4);
 }
 
 /* BGScrollCB_BG1DownScroll(r10 = toolkit) */
 Next BGScrollCB_BG1DownScroll(void) {
-    scroll_bg1_down(R10);
+    scroll_bg1_down();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3DownScroll ── */
 /* Advance the BG3 scroll counter (4 per frame) and use it, divided by 16,
  * as BG3's vertical scroll: the background drifts one pixel every 4 frames. */
-static void scroll_bg3_down(u32 toolkit) {
+static void scroll_bg3_down(void) {
     u32 counter_addr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
     u32 counter = LD32(counter_addr) + 4;
     ST32(counter_addr, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BG3ScrollY, counter >> 4);
 }
 
-/* BGScrollCB_BG3DownScroll(r10 = toolkit) */
+/* BGScrollCB_BG3DownScroll: the toolkit is the global A_eToolkit */
 Next BGScrollCB_BG3DownScroll(void) {
-    scroll_bg3_down(R10);
+    scroll_bg3_down();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG1SlowRightScroll ── */
 /* Scroll BG1 slowly: bump the frame counter and set the BG1 X offset to 1/16 of it,
  * so the background moves one pixel every 16 frames. */
-static void scroll_bg1_slow_right(u32 toolkit) {
+static void scroll_bg1_slow_right(void) {
     u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0) + 1;
     ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BGScrollXOffset, counter >> 4);
 }
 
-/* BGScrollCB_BG1SlowRightScroll(r10 = toolkit) */
+/* BGScrollCB_BG1SlowRightScroll(): the toolkit is always A_eToolkit */
 Next BGScrollCB_BG1SlowRightScroll(void) {
-    scroll_bg1_slow_right(R10);
+    scroll_bg1_slow_right();
     RETURN_TO_CALLER();
 }
 
@@ -3772,20 +3772,20 @@ Next BGScrollCB_BG1SlowRightScroll(void) {
 /* Per-frame background scroll callback: advance the scroll counter and set the
  * horizontal scroll to 1/16 of it (one pixel every 16 frames).
  * Despite the "BG3" in its name, it writes the BG2 X scroll. */
-static void scroll_background_slowly_right(u32 toolkit) {
+static void scroll_background_slowly_right(void) {
     u32 counterAddr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
     u32 counter = LD32(counterAddr) + 1;
     u32 renderInfo;
 
     ST32(counterAddr, counter);
 
-    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(renderInfo + oRenderInfo_BG2ScrollX, counter >> 4);
 }
 
 /* BGScrollCB_BG3SlowRightScroll(r10 = toolkit) */
 Next BGScrollCB_BG3SlowRightScroll(void) {
-    scroll_background_slowly_right(R10);
+    scroll_background_slowly_right();
     RETURN_TO_CALLER();
 }
 
@@ -3793,36 +3793,36 @@ Next BGScrollCB_BG3SlowRightScroll(void) {
 /* BGScrollCB_BG1FastLeftScroll: fast leftward scroll of BG1.
  * Steps the BG1 scroll counter left by 8 units, then writes the new
  * counter divided by 16 into the render info's BG1 X scroll offset.
- * Flags and r1/r2 are clobbered, so nothing is returned or set. */
-static void scroll_bg1_fast_left(u32 toolkit) {
+ * Nothing is returned and no flags are passed back. */
+static void scroll_bg1_fast_left(void) {
     u32 counters = A_eBGScrollCBCounters;
     u32 counter = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
     ST32(counters + oBGScrollCBCounters_Counter0, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BGScrollXOffset, (u16)(counter >> 4));
 }
 
-/* BGScrollCB_BG1FastLeftScroll(r10 = toolkit) */
+/* Entry point: the toolkit is the global A_eToolkit, so nothing is read from registers. */
 Next BGScrollCB_BG1FastLeftScroll(void) {
-    scroll_bg1_fast_left(R10);
+    scroll_bg1_fast_left();
     RETURN_TO_CALLER();
 }
 
 /* ── BGScrollCB_BG3FastLeftScroll ── */
 /* BG3 fast left-scroll callback: advance the shared BG scroll counter by 8 and
  * feed the top 16 bits of it into RenderInfo.Unk_18 for the BG3 layer. */
-static void bg3_fast_left_scroll(u32 toolkit) {
+static void bg3_fast_left_scroll(void) {
     u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0);
     counter -= 8;
     ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BG2ScrollX, counter >> 4);
 }
 
 Next BGScrollCB_BG3FastLeftScroll(void) {
-    bg3_fast_left_scroll(R10);
+    bg3_fast_left_scroll();
     RETURN_TO_CALLER();
 }
 

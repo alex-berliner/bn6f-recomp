@@ -3286,35 +3286,35 @@ Next getOWPlayerSpriteFrameParameters_809E434(void) {
 /* Set the visible bit on the overworld player object.
  * Returns the player object pointer. The original's ldrb uses oOWPlayerObject_Flags
  * as an offset, so the load and store both apply it. */
-static u32 make_ow_player_visible(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 make_ow_player_visible(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
     u8 flags = LD8(player + oOWPlayerObject_Flags);
     ST8(player + oOWPlayerObject_Flags, flags | OBJECT_FLAG_VISIBLE);
     return player;
 }
 
-/* MakeOWPlayerVisible(r10 = toolkit) -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
+/* MakeOWPlayerVisible() -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
 Next MakeOWPlayerVisible(void) {
-    R3 = make_ow_player_visible(R10);
+    R3 = make_ow_player_visible();
     R1 = OBJECT_FLAG_VISIBLE;
     RETURN_TO_CALLER();
 }
 
 /* ── MakeOWPlayerInvisible ── */
 /* Clear OBJECT_FLAG_VISIBLE on the overworld player object.
- * Returns the player object's address (the original leaves it in r3). */
-static u32 hide_overworld_player(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * Returns the player object's address. */
+static u32 hide_overworld_player(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
     u8 flags = LD8(player);
     ST8(player, (u8)(flags & ~OBJECT_FLAG_VISIBLE));
     return player;
 }
 
-/* MakeOWPlayerInvisible: r10 = toolkit -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
+/* MakeOWPlayerInvisible: hides the overworld player and reports its flag mask and object address. */
 Next MakeOWPlayerInvisible(void) {
-    R3 = hide_overworld_player(R10);
+    R3 = hide_overworld_player();
     R1 = OBJECT_FLAG_VISIBLE;
     RETURN_TO_CALLER();
 }

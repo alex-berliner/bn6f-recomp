@@ -305,6 +305,34 @@ Next battle_sortPanelCoords(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sortThreeEntries ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r7; } call_object_transferPanelReserve_result;
+/* register form: generated wrapper: object_transferPanelReserve has no typed C interface yet */
+static inline call_object_transferPanelReserve_result call_object_transferPanelReserve(u32 r0, u32 r1, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_transferPanelReserve);
+    return (call_object_transferPanelReserve_result){ R3, R7 };
+}
+
+/* Reserve three panels for a transfer: (0,1), (0,2) and (1,2).
+ * r5 is the acting object; r7 is carried from each reservation into the next.
+ * r3 is left as the last reservation set it. */
+static void reserve_three_panels(u32 object, u32 r7) {
+    r7 = call_object_transferPanelReserve(0, 1, object, r7).r7;
+    r7 = call_object_transferPanelReserve(0, 2, object, r7).r7;
+    call_object_transferPanelReserve(1, 2, object, r7);
+}
+
+/* sortThreeEntries(r5 = object, r7) -> r3 (from the last callee) */
+Next sortThreeEntries(void) {
+    reserve_three_panels(R5, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_transferPanelReserve ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_object_reservePanel_result_object_transferPanelReserve;
@@ -6236,13 +6264,10 @@ static inline call_battle_ai_getActorInfo_801595E_result_ai_attackStepRiseUp cal
     return (call_battle_ai_getActorInfo_801595E_result_ai_attackStepRiseUp){ R0, R3 };
 }
 
-typedef struct { u32 r2; } call_cameraSetShake_result_ai_attackStepRiseUp;
-/* register form: generated wrapper: cameraSetShake has no typed C interface yet */
-static inline call_cameraSetShake_result_ai_attackStepRiseUp call_cameraSetShake_ai_attackStepRiseUp(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(cameraSetShake);
-    return (call_cameraSetShake_result_ai_attackStepRiseUp){ R2 };
+u32 camera_set_shake(u32 shake_index, u32 shake_frames);
+/* generated wrapper: cameraSetShake calls its typed function camera_set_shake directly (C values, no guest registers) */
+static inline void call_cameraSetShake_ai_attackStepRiseUp(u32 shake_index, u32 shake_frames) {
+    camera_set_shake(shake_index, shake_frames);
 }
 
 enum {

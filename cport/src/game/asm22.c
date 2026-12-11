@@ -126,10 +126,10 @@ Next spawn_spawnObjectSwarm(void) {
 
 /* ── startScreen_runBeastCutscene_8086FD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: reqBBS_81409F4 has no typed C interface yet */
+u32 reqBBS_81409F4_typed(void);
+/* generated wrapper: reqBBS_81409F4 calls its typed function reqBBS_81409F4_typed directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409F4(void) {
-    GUEST_CALL(reqBBS_81409F4);
-    return R0;
+    return reqBBS_81409F4_typed();
 }
 
 typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8;
@@ -364,22 +364,23 @@ Next battle_beastSpStartCutscene(void) {
 }
 
 /* ── battle_aiGetCurActionPanelY_8087140 ── */
-/* Offsets used by this lookup (raw values from the original). */
-#define TOOLKIT_AI_DATA_PTR_OFFSET      0x3C  /* toolkit -> AI data block */
-#define AI_DATA_CUR_ACTION_PTR_OFFSET   0x18  /* AI data -> current action record */
-#define ACTION_PANEL_Y_OFFSET           0x13  /* action record -> target panel Y (byte) */
-
-/* Return the panel Y coordinate of the AI's current action, read through
- * toolkit -> AI data -> current action record. */
-u8 ai_get_cur_action_panel_y(u32 toolkit) {
-    u32 ai_data = LD32(toolkit + TOOLKIT_AI_DATA_PTR_OFFSET);
-    u32 action  = LD32(ai_data + AI_DATA_CUR_ACTION_PTR_OFFSET);
-    return LD8(action + ACTION_PANEL_Y_OFFSET);
+/* Return the panel Y coordinate of the current actor: toolkit -> game state ->
+ * current object -> PanelY.
+ * Note on the signature: other files call this with one u32 argument, so it is
+ * kept, but it is not used. The toolkit is a global and is read at A_eToolkit.
+ * Dropping the parameter would require updating those callers too. */
+u8 ai_get_cur_action_panel_y(u32 unused_caller_arg) {
+    (void)unused_caller_arg;
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    /* The field is named for the overworld player; this lookup treats the
+     * object it points to as a battle object. */
+    u32 actor = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    return LD8(actor + oBattleObject_PanelY);
 }
 
-/* battle_aiGetCurActionPanelY_8087140(r10 = toolkit) -> r0 = panel Y */
+/* battle_aiGetCurActionPanelY_8087140() -> panel Y */
 Next battle_aiGetCurActionPanelY_8087140(void) {
-    R0 = ai_get_cur_action_panel_y(R10);
+    R0 = ai_get_cur_action_panel_y(A_eToolkit);
     RETURN_TO_CALLER();
 }
 

@@ -187,16 +187,16 @@ Next zeroFill_813B934(void) {
 /* ── battle_checkItemFlagFor_813B9B4 ── */
 /* Reads one byte of the battle item-flag table: the entry at flag_index + slot * 7,
  * where the table pointer lives in the toolkit struct. */
-static u8 read_item_flag_byte(u32 flag_index, u32 slot, u32 toolkit) {
-    u32 table = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+static u8 read_item_flag_byte(u32 flag_index, u32 slot) {
+    u32 table = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
     u32 entry_offset = flag_index + slot * 7;
     return (u8)LD8(table + entry_offset);
 }
 
-/* battle_checkItemFlagFor_813B9B4(r0 = flag index, r1 = slot, r10 = toolkit) -> r0 = flag byte, r2 = 7
+/* battle_checkItemFlagFor_813B9B4(r0 = flag index, r1 = slot) -> r0 = flag byte, r2 = 7
  * Sets N/Z from the byte, as the original's final TST does. */
 Next battle_checkItemFlagFor_813B9B4(void) {
-    R0 = read_item_flag_byte(R0, R1, R10);
+    R0 = read_item_flag_byte(R0, R1);
     SET_FLAGS_NZ(R0);
     R2 = 7;
     RETURN_TO_CALLER();
@@ -3016,20 +3016,21 @@ typedef struct {
 } HPPlusResult;
 
 /* NaviCust program "HP+50": add 50 to the HP bonus, the first halfword of the
- * block the toolkit points to. */
-static HPPlusResult apply_hp_plus_50(u32 toolkit) {
+ * stats block the toolkit points to. */
+static HPPlusResult apply_hp_plus_50(void) {
     HPPlusResult result;
 
-    result.statsAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    result.statsAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
     result.oldHPBonus = LD16(result.statsAddr);
     result.newHPBonus = result.oldHPBonus + HP_PLUS_50_AMOUNT;
     ST16(result.statsAddr, result.newHPBonus);
     return result;
 }
 
-/* navicust_NCP_HPPlus50(r10 = toolkit) -> r0 = stats block, r1 = new HP bonus, flags of the add */
+/* navicust_NCP_HPPlus50: returns the stats block and the new HP bonus; the
+ * flags come from the add. */
 Next navicust_NCP_HPPlus50(void) {
-    HPPlusResult result = apply_hp_plus_50(R10);
+    HPPlusResult result = apply_hp_plus_50();
     R0 = result.statsAddr;
     R1 = result.newHPBonus;
     SET_FLAGS_ADD(result.oldHPBonus, HP_PLUS_50_AMOUNT);
@@ -3045,19 +3046,20 @@ struct HPBonusResult {
     u32 oldBonus;
 };
 
-/* NaviCust "HP+100" program: raise the HP bonus halfword by 100. */
-static struct HPBonusResult add_hp_plus_100(u32 toolkit) {
+/* NaviCust "HP+100" program: raise the HP bonus halfword in the toolkit by 100. */
+static struct HPBonusResult add_hp_plus_100(void) {
     struct HPBonusResult result;
 
-    result.bonusAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    result.bonusAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
     result.oldBonus = LD16(result.bonusAddr);
     ST16(result.bonusAddr, result.oldBonus + HP_PLUS_100_BONUS);
     return result;
 }
 
-/* navicust_NCP_HPPlus100(r10 = toolkit) -> r0 = bonus address, r1 = new bonus (untruncated), flags of the add */
+/* navicust_NCP_HPPlus100 -> bonus address in the first output, new bonus (untruncated) in the second,
+ * flags of the add. */
 Next navicust_NCP_HPPlus100(void) {
-    struct HPBonusResult result = add_hp_plus_100(R10);
+    struct HPBonusResult result = add_hp_plus_100();
     R0 = result.bonusAddr;
     R1 = result.oldBonus + HP_PLUS_100_BONUS;
     SET_FLAGS_ADD(result.oldBonus, HP_PLUS_100_BONUS);
@@ -3073,18 +3075,18 @@ typedef struct {
 } HPBonusUpdate;
 
 /* NaviCust "HP+200" program: add 200 to the accumulated HP bonus. */
-static HPBonusUpdate apply_hp_plus_200(u32 toolkit) {
+static HPBonusUpdate apply_hp_plus_200(void) {
     HPBonusUpdate update;
 
-    update.bonusAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    update.bonusAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
     update.oldBonus = LD16(update.bonusAddr);
     ST16(update.bonusAddr, update.oldBonus + HP_PLUS_200_BONUS);
     return update;
 }
 
-/* navicust_NCP_HPPlus200(r10 = toolkit) -> r0 = bonus address, r1 = new bonus, flags of the add */
+/* navicust_NCP_HPPlus200() -> r0 = bonus address, r1 = new bonus, flags of the add */
 Next navicust_NCP_HPPlus200(void) {
-    HPBonusUpdate update = apply_hp_plus_200(R10);
+    HPBonusUpdate update = apply_hp_plus_200();
     R0 = update.bonusAddr;
     R1 = update.oldBonus + HP_PLUS_200_BONUS;
     SET_FLAGS_ADD(update.oldBonus, HP_PLUS_200_BONUS);
@@ -3243,9 +3245,10 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
 
 /* ── pet_resetCurNaviStatsByte19 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: pet_initCurNaviStatsRoundControl has no typed C interface yet */
+void init_navi_stats_for_round(void);
+/* generated wrapper: pet_initCurNaviStatsRoundControl calls its typed function init_navi_stats_for_round directly (C values, no guest registers) */
 static inline void call_pet_initCurNaviStatsRoundControl_pet_resetCurNaviStatsByte19(void) {
-    GUEST_CALL(pet_initCurNaviStatsRoundControl);
+    init_navi_stats_for_round();
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result_pet_resetCurNaviStatsByte19;
@@ -3270,9 +3273,10 @@ Next pet_resetCurNaviStatsByte19(void) {
 
 /* ── pet_clearCurNaviRoundAndBattleFlags ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: pet_initCurNaviStatsRoundControl has no typed C interface yet */
+void init_navi_stats_for_round(void);
+/* generated wrapper: pet_initCurNaviStatsRoundControl calls its typed function init_navi_stats_for_round directly (C values, no guest registers) */
 static inline void call_pet_initCurNaviStatsRoundControl(void) {
-    GUEST_CALL(pet_initCurNaviStatsRoundControl);
+    init_navi_stats_for_round();
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result;
@@ -3309,7 +3313,7 @@ static inline call_SetCurPETNaviStatsByte_result_pet_initCurNaviStatsRoundContro
 }
 
 /* Start of a round: set the current navi's PET stat byte 0x12 to 3 (navi 0). */
-static void init_navi_stats_for_round(void) {
+void init_navi_stats_for_round(void) {
     call_SetCurPETNaviStatsByte_pet_initCurNaviStatsRoundControl(0, 0x12, 3);
 }
 
@@ -3439,12 +3443,10 @@ Next pet_incrementNaviStatsByte18By1(void) {
 
 /* ── pet_incrementNaviStatsByte18By2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_addNaviStatsByte18AndMarkField16_result;
-/* register form: generated wrapper: pet_addNaviStatsByte18AndMarkField16 has no typed C interface yet */
-static inline call_pet_addNaviStatsByte18AndMarkField16_result call_pet_addNaviStatsByte18AndMarkField16_pet_incrementNaviStatsByte18By2(u32 r4) {
-    R4 = r4;
-    GUEST_CALL(pet_addNaviStatsByte18AndMarkField16);
-    return (call_pet_addNaviStatsByte18AndMarkField16_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void add_to_navi_stats_byte18_and_mark_field16(u32 amount);
+/* generated wrapper: pet_addNaviStatsByte18AndMarkField16 calls its typed function add_to_navi_stats_byte18_and_mark_field16 directly (C values, no guest registers) */
+static inline void call_pet_addNaviStatsByte18AndMarkField16_pet_incrementNaviStatsByte18By2(u32 amount) {
+    add_to_navi_stats_byte18_and_mark_field16(amount);
 }
 
 enum { NAVI_STATS_BYTE18_INCREMENT = 2 };

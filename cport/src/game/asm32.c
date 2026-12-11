@@ -9171,6 +9171,44 @@ Next snakearmAI_attack0xa_0xc_81146BC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── snakearm_getPanelParamAndNext ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext call_GetAllianceDependentPanelParamArgs_snakearm_getPanelParamAndNext(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext){ R2, R3 };
+}
+
+typedef struct { u32 r0, r1; } call_sub_8114C90_result;
+/* register form: generated wrapper: sub_8114C90 has no typed C interface yet */
+static inline call_sub_8114C90_result call_sub_8114C90(u32 r2, u32 r3, u32 r5) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_8114C90);
+    return (call_sub_8114C90_result){ R0, R1 };
+}
+
+/* Snake Arm: look up the panel parameters for the attacker's alliance (r5 = its
+ * battle object) and run the panel lookup with them. Returns that lookup's r0/r1. */
+static call_sub_8114C90_result snake_arm_get_panel(u32 object) {
+    call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext params =
+        call_GetAllianceDependentPanelParamArgs_snakearm_getPanelParamAndNext(A_byte_8114C30, object);
+
+    return call_sub_8114C90(params.r2, params.r3, object);
+}
+
+/* snakearm_getPanelParamAndNext(r5 = battle object) -> r0, r1 */
+Next snakearm_getPanelParamAndNext(void) {
+    call_sub_8114C90_result panel = snake_arm_get_panel(R5);
+    R0 = panel.r0;
+    R1 = panel.r1;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_stepCycleCounter3 ── */
 #define CYCLE_COUNTER_OFFSET 0x69
 #define CYCLE_COUNTER_MAX    3
@@ -9284,6 +9322,32 @@ static u32 set_stamina_damage_disabler(u32 object) {
 Next battle_setStaminaDamageDisablerFromAiVersion(void) {
     R0 = set_stamina_damage_disabler(R5);
     R1 = A_byte_8114758;
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52 ── */
+/* BIOS Div (svc 6): signed quotient of numerator / denominator. */
+static u32 bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Which quarter of `total` the value falls in: value / (total / 4), both signed.
+ * A result of exactly 4 (value at the top of the range) is capped to 3. */
+static u32 quarter_index(u32 value, u32 total) {
+    u32 quarter_size = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(total, 4);
+    u32 index = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(value, quarter_size);
+
+    if (index == 4)
+        return 3;
+    return index;
+}
+
+/* snakearmRelated_..._8114F52(r0 = value, r1 = total) -> r0 = quarter index */
+Next snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(void) {
+    R0 = quarter_index(R0, R1);
     RETURN_TO_CALLER();
 }
 

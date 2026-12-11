@@ -739,7 +739,7 @@ Next camera_initShakeEffect_80302a8(void) {
 /* ── cameraSetShake ── */
 /* cameraSetShake: store the shake index and frame count in the camera object.
  * Returns the camera pointer, which the original leaves in r2. */
-static u32 camera_set_shake(u32 shake_index, u32 shake_frames) {
+u32 camera_set_shake(u32 shake_index, u32 shake_frames) {
     u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
     ST16(camera + oCamera_ShakeIndex, (u16)shake_index);
     ST16(camera + oCamera_ShakeFrames, (u16)shake_frames);

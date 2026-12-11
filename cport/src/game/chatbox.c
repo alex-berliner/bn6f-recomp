@@ -7300,22 +7300,19 @@ Next chatbox_8043A5C(void) {
 }
 
 /* ── chatbox_storeWord_8045EDC ── */
-/* Write one 32-bit word into the chatbox's word buffer.
- * r0 = slot index (scaled by 4), r1 = value to store, r10 = toolkit whose
- * oToolkit_ChatboxPtr field points at the active chatbox.
- * The buffer starts at offset 0x4C in the chatbox structure.
- * The original preserves r5 (push/pop), but callers treat it as an output,
- * so it is passed in and returned unchanged. */
-static u32 chatbox_store_word(u32 slot, u32 value, u32 toolkit, u32 r5_unchanged) {
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+/* Write one 32-bit word into the active chatbox's word buffer.
+ * slot_index selects a 4-byte entry; the buffer starts at oChatbox_TextParam1.
+ * caller_state is the caller's value for the output register, returned unchanged. */
+static u32 chatbox_store_word(u32 slot_index, u32 value, u32 caller_state) {
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
 
-    ST32(chatbox + 0x4C + (slot << 2), value);
-    return r5_unchanged;
+    ST32(chatbox + oChatbox_TextParam1 + (slot_index << 2), value);
+    return caller_state;
 }
 
-/* chatbox_storeWord_8045EDC(r0 = slot index, r1 = value, r10 = toolkit) -> r5 (unchanged) */
+/* chatbox_storeWord_8045EDC(r0 = slot index, r1 = value) -> r5 (unchanged) */
 Next chatbox_storeWord_8045EDC(void) {
-    R5 = chatbox_store_word(R0, R1, R10, R5);
+    R5 = chatbox_store_word(R0, R1, R5);
     RETURN_TO_CALLER();
 }
 
