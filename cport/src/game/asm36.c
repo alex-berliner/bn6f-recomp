@@ -111,11 +111,12 @@ typedef struct {
     u32 table_address;  /* address of the 4-entry constant table */
 } TableLookupResult;
 
-static TableLookupResult lookup_table_byte_sub_81322D8(u32 object) {
+static TableLookupResult lookup_table_byte_sub_81322D8(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     TableLookupResult result;
     /* The sub-index byte at the object's +0x12 is taken to be its panel X (table index).
      * The object's struct is inferred from the summary, not confirmed by the part. */
-    u32 sub_index = LD8(object + oBattleObject_PanelX);
+    u32 sub_index = object->PanelX;
     result.table_address = A_byte_81322E4;                  /* table base address */
     result.entry = LD8(result.table_address + sub_index);   /* unsigned byte load */
     return result;
@@ -215,10 +216,12 @@ Next sub_8132310(void) {
 /* ── sub_8132330 ── */
 /* Lookup table at A_byte_8132340: 16-bit entries, indexed by the chatbox's choice cursor byte (scaled by 2).
  * Stores the selected entry at the chatbox's halfword field at +0xA (the summary names this a menu lookup). */
-static void store_table_halfword(u32 dest, u32 obj) {
-    u32 index = LD8(obj + oChatbox_ChoiceCursorPos);
+static void store_table_halfword(u32 dest_addr, u32 obj_addr) {
+    Chatbox *dest = G(Chatbox, dest_addr);
+    Chatbox *obj = G(Chatbox, obj_addr);
+    u32 index = obj->ChoiceCursorPos;
     u16 value = (u16)LD16(A_byte_8132340 + index * 2);
-    ST16(dest + oChatbox_ChoiceNumOptions, value);
+    ST16(dest_addr + oChatbox_ChoiceNumOptions, value);
 }
 
 /* sub_8132330(r2 = dest, r5 = obj) */
@@ -231,10 +234,12 @@ Next sub_8132330(void) {
 /* Copies a halfword from a small two-entry table into the destination's phase field.
  * The table index is the battle object's state/phase byte at oBattleObject_PanelY,
  * scaled by 2 (halfword entries). */
-static void copy_table_halfword_to_field(u32 object, u32 dest) {
-    u32 index = (u32)LD8(object + oBattleObject_PanelY);
+static void copy_table_halfword_to_field(u32 object_addr, u32 dest_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *dest = G(BattleObject, dest_addr);
+    u32 index = (u32)object->PanelY;
     u16 entry = LD16(A_byte_8132354 + (index << 1));
-    ST16(dest + oBattleObject_CurPhase, entry);
+    ST16(dest_addr + oBattleObject_CurPhase, entry);
 }
 
 /* sub_8132344(r2 = dest, r5 = object) -> no results; r0/r1 are clobbered */
@@ -246,10 +251,12 @@ Next sub_8132344(void) {
 /* ── sub_8132358 ── */
 /* Copy the 16-bit table entry selected by the object's PanelY byte into the
  * destination's phase field. The table is indexed by byte * 2 (halfword entries). */
-static void copy_table_halfword(u32 obj, u32 dest) {
-    u32 table_index = LD8(obj + oBattleObject_PanelY);
+static void copy_table_halfword(u32 obj_addr, u32 dest_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    BattleObject *dest = G(BattleObject, dest_addr);
+    u32 table_index = obj->PanelY;
     u16 entry = LD16(A_byte_8132368 + table_index * 2);
-    ST16(dest + oBattleObject_CurPhase, entry); /* destination is a battle object (per the function name) */
+    ST16(dest_addr + oBattleObject_CurPhase, entry); /* destination is a battle object (per the function name) */
 }
 
 /* sub_8132358(r2 = dest, r5 = obj) -> no outputs; clobbered flags are not used by callers */
@@ -263,10 +270,12 @@ Next sub_8132358(void) {
  * The table index is the u8 at offset 0x12 of the source struct, doubled
  * because each table entry is a halfword. The source struct is assumed to
  * be the battle state, whose field at 0x12 is the held chip index. */
-static void store_table_value(u32 object, u32 source) {
-    u32 table_index = LD8(source + oBattleState_HeldChipIndex);
+static void store_table_value(u32 object_addr, u32 source_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleState *source = G(BattleState, source_addr);
+    u32 table_index = LD8(source_addr + oBattleState_HeldChipIndex);
     u16 table_value = LD16(A_byte_813237C + table_index * 2);
-    ST16(object + oBattleObject_CurPhase, table_value);
+    ST16(object_addr + oBattleObject_CurPhase, table_value);
 }
 
 /* sub_813236C(object, source struct) -> nothing */

@@ -2810,13 +2810,14 @@ static inline call_object_highlightPanelRegion_result call_object_highlightPanel
  * object's collision data describes. Panel X/Y and the region come from the
  * collision data; the flip bit is XORed into the alliance to pick the highlight
  * variant. The callee's result registers and flags pass through unchanged. */
-static void highlight_current_collision_panels(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 panel_x = LD8(collision + oCollisionData_PanelX);
-    u32 panel_y = LD8(collision + oCollisionData_PanelY);
-    u32 region = LD8(collision + oCollisionData_Region);
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 flip = LD8(object + oBattleObject_DirectionFlip);
+static void highlight_current_collision_panels(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u32 panel_x = collision->PanelX;
+    u32 panel_y = collision->PanelY;
+    u32 region = collision->Region;
+    u32 alliance = object->Alliance;
+    u32 flip = object->DirectionFlip;
 
     call_object_highlightPanelRegion(panel_x, panel_y, region, alliance ^ flip);
 }
@@ -6088,8 +6089,7 @@ static u32 load_record_word(u32 record, u32 word_index) {
 }
 
 /* Read the object's alliance record from a table of 8-byte (two-word) records. */
-static PanelParamArgs get_alliance_panel_params(u32 table, u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelParamArgs get_alliance_panel_params(u32 table, BattleObject *object) {
     u32 record = table + ((u32)object->Alliance << 3);
     PanelParamArgs args;
 
@@ -6100,7 +6100,7 @@ static PanelParamArgs get_alliance_panel_params(u32 table, u32 object_addr) {
 
 /* GetAllianceDependentPanelParamArgs2(table, battle object) -> first and second panel parameter words */
 Next GetAllianceDependentPanelParamArgs2(void) {
-    PanelParamArgs args = get_alliance_panel_params(R3, R5);
+    PanelParamArgs args = get_alliance_panel_params(R3, G(BattleObject, R5));
     R2 = args.first;
     R3 = args.second;
     RETURN_TO_CALLER();

@@ -7850,7 +7850,7 @@ Next battleObject_releaseChipSlotsIfReady_812996C(void) {
 
 /* ── battleObject_handleSubMenuInput_81299B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result_sub_81299B0;
+typedef struct { u32 new_index, sound_arg, work_c, previous_index, object, work_a, work_b, toolkit; } call_menu_moveCursorUpDown_811FA22_result_sub_81299B0;
 /* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
 static inline call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 call_menu_moveCursorUpDown_811FA22_sub_81299B0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -7865,7 +7865,7 @@ static inline call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 call_menu_mo
     return (call_menu_moveCursorUpDown_811FA22_result_sub_81299B0){ R0, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r4, r5, r6; } call_sub_812B3CC_result_sub_81299B0;
+typedef struct { u32 cursor_index, object, work_a; } call_sub_812B3CC_result_sub_81299B0;
 /* register form: generated wrapper: chatbox_runScriptByObjMsgId_812B3CC has no typed C interface yet */
 static inline call_sub_812B3CC_result_sub_81299B0 call_sub_812B3CC_sub_81299B0(u32 r4, u32 r5) {
     R4 = r4;
@@ -7874,7 +7874,7 @@ static inline call_sub_812B3CC_result_sub_81299B0 call_sub_812B3CC_sub_81299B0(u
     return (call_sub_812B3CC_result_sub_81299B0){ R4, R5, R6 };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_81299B0;
+typedef struct { u32 button_bits; bool z, n; } call_IsButtonPressed_result_sub_81299B0;
 /* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
 static inline call_IsButtonPressed_result_sub_81299B0 call_IsButtonPressed_sub_81299B0(u32 r0) {
     R0 = r0;
@@ -7882,7 +7882,7 @@ static inline call_IsButtonPressed_result_sub_81299B0 call_IsButtonPressed_sub_8
     return (call_IsButtonPressed_result_sub_81299B0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_81299B0;
+typedef struct { u32 sound_arg, work_c, cursor_index, object, work_a, work_b, toolkit; bool c, v; } call_PlaySoundEffect_result_sub_81299B0;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_81299B0 call_PlaySoundEffect_sub_81299B0(u32 r0, u32 r2) {
     R0 = r0;
@@ -7900,7 +7900,7 @@ static inline call_TestEventFlagFromImmediate_result_sub_81299B0 call_TestEventF
     return (call_TestEventFlagFromImmediate_result_sub_81299B0){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
+typedef struct { u32 result, work_d, sound_arg, work_c, cursor_index, object, work_a, work_b; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
@@ -7910,7 +7910,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_c
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6; } call_sub_812B414_result_sub_81299B0;
+typedef struct { u32 cursor_index, object, work_a; } call_sub_812B414_result_sub_81299B0;
 /* register form: generated wrapper: battle_selectTarget_812B414 has no typed C interface yet */
 static inline call_sub_812B414_result_sub_81299B0 call_sub_812B414_sub_81299B0(u32 r4, u32 r5) {
     R4 = r4;
@@ -7923,53 +7923,50 @@ static inline call_sub_812B414_result_sub_81299B0 call_sub_812B414_sub_81299B0(u
 #define JOYPAD_B_sub_81299B0  2
 #define EVENT_F2  0xF2
 
-/* Handle menu cursor in the battle submenu.
- * r5 = state, r6/r7 = passthrough, r10 = toolkit.
- * Outputs r4/r5/r6/r10 are set as side-effects of the callee wrappers. */
-static void menu_cursor_handler(u32 input_r5, u32 input_r6, u32 input_r7, u32 input_r10) {
-    /* Read joypad, ask the generic cursor mover to advance through 3 items. */
-    u32 joypad = LD16(LD32(input_r10 + oToolkit_JoypadPtr) + oJoypad_Pressed);
-    u32 cursor_index = LD8(input_r5 + 0x12);
+/* Handle one frame of input in the battle object's three-item sub-menu:
+ * Up/Down moves the cursor, A confirms the item, B backs out.
+ * The cursor (message id) is kept in PanelX and the sub-menu state in ListIndex.
+ * Returns the cursor value the handler leaves behind for its caller. */
+static u32 menu_cursor_handler(u32 object_addr, u32 work_a, u32 work_b) {
+    u32 pressed_keys = G(Joypad, eToolkit.JoypadPtr)->Pressed;
+    u32 cursor_index = G(BattleObject, object_addr)->PanelX;
 
-    call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 cur = call_menu_moveCursorUpDown_811FA22_sub_81299B0(
-        joypad, 3, 1, cursor_index, cursor_index, input_r5, input_r6, input_r7);
+    call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 moved = call_menu_moveCursorUpDown_811FA22_sub_81299B0(
+        pressed_keys, 3, 1, cursor_index, cursor_index, object_addr, work_a, work_b);
 
-    if (cur.r4 != cur.r0) {
-        /* Cursor moved – store new index and refresh the submenu display. */
-        ST8(cur.r5 + 0x12, cur.r0);
-        call_sub_812B3CC_sub_81299B0(cur.r4, cur.r5);
-        return;
+    if (moved.previous_index != moved.new_index) {
+        /* Cursor moved: store the new item and show its text. */
+        G(BattleObject, moved.object)->PanelX = moved.new_index;
+        return call_sub_812B3CC_sub_81299B0(moved.previous_index, moved.object).cursor_index;
     }
 
-    /* Cursor unchanged – check A (confirm). */
+    /* A confirms the highlighted item. */
     if (!call_IsButtonPressed_sub_81299B0(JOYPAD_A_sub_81299B0).z) {
-        call_PlaySoundEffect_result_sub_81299B0 snd = call_PlaySoundEffect_sub_81299B0(SOUND_MENU_SELECT, cur.r2);
+        call_PlaySoundEffect_result_sub_81299B0 sound = call_PlaySoundEffect_sub_81299B0(SOUND_MENU_SELECT, moved.sound_arg);
 
-        /* Item 1 with event F2 set → run special chatbox; otherwise confirm normally. */
-        if (LD8(snd.r5 + 0x12) == 1 && call_TestEventFlagFromImmediate_sub_81299B0(0, EVENT_F2).z) {
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20(5, snd.r4, snd.r5);
-        } else {
-            call_sub_812B414_sub_81299B0(snd.r4, snd.r5);
-        }
-        return;
+        /* Item 1 has its own chatbox script while TestEventFlag reports Z for event F2. */
+        if (G(BattleObject, sound.object)->PanelX == 1 && call_TestEventFlagFromImmediate_sub_81299B0(0, EVENT_F2).z)
+            return call_chatbox_runScript_803FD9C_on_eTextScript201BA20(5, sound.cursor_index, sound.object).cursor_index;
+
+        return call_sub_812B414_sub_81299B0(sound.cursor_index, sound.object).cursor_index;
     }
 
-    /* A not pressed – check B (back). */
-    if (call_IsButtonPressed_sub_81299B0(JOYPAD_B_sub_81299B0).z) {
-        return;
-    }
+    if (call_IsButtonPressed_sub_81299B0(JOYPAD_B_sub_81299B0).z)
+        return moved.previous_index;
 
-    /* B pressed – exit the submenu. */
-    call_PlaySoundEffect_result_sub_81299B0 snd = call_PlaySoundEffect_sub_81299B0(SOUND_EXIT_SUBMENU, cur.r2);
-    ST8(snd.r5 + 3,    0x0C);
-    ST8(snd.r5 + 0x1C, 0);
-    ST8(snd.r5 + 0x1E, 0);
-    ST8(snd.r5 + 0x1B, LD8(snd.r5 + 0x1B) | 1);
+    /* B backs out: switch to sub-menu state 0x0C and reset its bytes. */
+    call_PlaySoundEffect_result_sub_81299B0 sound = call_PlaySoundEffect_sub_81299B0(SOUND_EXIT_SUBMENU, moved.sound_arg);
+    BattleObject *obj = G(BattleObject, sound.object);
+    obj->ListIndex = 0x0C;
+    obj->ContactPanelOffsetX = 0;
+    obj->MoveToFuturePanelStepTimer = 0;
+    obj->PanelShiftCounter |= 1;
+    return sound.cursor_index;
 }
 
 /* battleObject_handleSubMenuInput_81299B0(r5 r6 r7 r10) -> r4 r5 r6 r10 */
 Next battleObject_handleSubMenuInput_81299B0(void) {
-    menu_cursor_handler(R5, R6, R7, R10);
+    R4 = menu_cursor_handler(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

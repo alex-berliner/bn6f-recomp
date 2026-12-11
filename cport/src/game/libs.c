@@ -3196,47 +3196,51 @@ static inline u32 call_umul3232H32(u32 r0, u32 r1) {
 }
 
 /* Interpolate between two adjacent audio samples from the sample-decoding
- * tables, blend by the 8-bit factor (high byte), and scale by struct amplitude. */
+ * tables, blend by an 8-bit fraction, and scale by the sound's amplitude. */
 
+/* A packed sample byte holds a table slot (low nibble) and a right shift
+ * (high nibble). */
 static u32 decode_sample(u8 packed) {
+    const u32 *base_values = G(u32, A_byte_81C055C);
     u32 slot  = (u32)(packed & 0xFu);
     u32 shift = (u32)(packed >> 4);
-    return LD32(A_byte_81C055C + slot * 4u) >> shift;
+    return base_values[slot] >> shift;
 }
 
-static u32 interp_blend(u32 struct_ptr, u32 raw_index, u32 raw_blend) {
-    u32 idx        = raw_index & 0xFFu;
-    u32 blend_word = raw_blend << 24;
+static u32 interp_blend(const u32 *sound_header, u32 raw_index, u32 raw_blend) {
+    const u8 *packed_samples = G(u8, A_audioInterpSampleTable_81C04A8);
+    u32 sample_index = raw_index & 0xFFu;
+    u32 blend_word   = raw_blend << 24;   /* fraction in the top byte */
 
     /* Clamp past the end of the sample table */
-    if (idx > 0xB2u) {
-        idx = 0xB2u;
+    if (sample_index > 0xB2u) {
+        sample_index = 0xB2u;
         blend_word = 0xFF000000u;
     }
 
     /* Decode the two adjacent samples */
-    u8  cur_byte  = LD8(A_audioInterpSampleTable_81C04A8 + idx);
-    u32 base      = decode_sample(cur_byte);
+    u8  packed_sample = packed_samples[sample_index];
+    u32 base_value    = decode_sample(packed_sample);
 
-    u8  next_byte = LD8(A_audioInterpSampleTable_81C04A8 + idx + 1);
-    u32 next_val  = decode_sample(next_byte);
+    u32 next_index    = sample_index + 1;
+    u8  packed_next   = packed_samples[next_index];
+    u32 next_value    = decode_sample(packed_next);
 
-    /* Linear interpolation: base + (next - base) * blend >> 32 */
-    u32 delta        = next_val - base;
-    u32 interp_delta = call_umul3232H32(delta, blend_word);
-    u32 blended      = base + interp_delta;
+    /* Linear interpolation: base + high word of (next - base) * blend */
+    u32 delta         = next_value - base_value;
+    u32 blended_value = base_value + call_umul3232H32(delta, blend_word);
 
-    /* Scale by the struct's amplitude field */
-    u32 amplitude = LD32(struct_ptr + 4);
-    return call_umul3232H32(amplitude, blended);
+    /* Scale by the sound's amplitude (second word of its header) */
+    u32 amplitude = sound_header[1];
+    return call_umul3232H32(amplitude, blended_value);
 }
 
 /* audio_interpSample_814E7F4(r0 = sample struct ptr, r1 = sample index byte, r2 = blend factor byte)
  * -> r0 = scaled interpolated value; r12 = struct ptr */
 Next audio_interpSample_814E7F4(void) {
-    u32 struct_ptr = R0;
-    R0  = interp_blend(struct_ptr, R1, R2);
-    R12 = struct_ptr;
+    u32 sound_addr = R0;
+    R0  = interp_blend(G(u32, sound_addr), R1, R2);
+    R12 = sound_addr;
     RETURN_TO_CALLER();
 }
 

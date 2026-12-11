@@ -2638,8 +2638,7 @@ typedef struct {
 
 /* Sets flag_bits in the AI flags of the battle object's AIData.
  * Returns the new flags and the AIData pointer. */
-static AIFlagsResult set_ai_data_flags(u32 flag_bits, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 flags = ai_data->AIFlags | flag_bits;
     ai_data->AIFlags = flags;
@@ -2648,7 +2647,7 @@ static AIFlagsResult set_ai_data_flags(u32 flag_bits, u32 battle_object_addr) {
 
 /* SetAIData_Unk_44_Flag(r0 = flag_bits, r5 = battle object) -> r1 = flags, r3 = AIData ptr, nz set from r1 */
 Next SetAIData_Unk_44_Flag(void) {
-    AIFlagsResult result = set_ai_data_flags(R0, R5);
+    AIFlagsResult result = set_ai_data_flags(R0, G(BattleObject, R5));
     R1 = result.flags;
     R3 = result.ai_data;
     SET_FLAGS_NZ(R1);
@@ -2677,8 +2676,7 @@ typedef struct {
 } AIDataFlags;
 
 /* Follow a battle object's AI data pointer and read the flags word from it. */
-static AIDataFlags read_ai_data_flags(u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static AIDataFlags read_ai_data_flags(BattleObject *battle_object) {
     AIDataFlags result;
     result.ai_data = battle_object->AIDataPtr;
     result.flags = LD32(result.ai_data + oAIData_AIFlags);
@@ -2687,7 +2685,7 @@ static AIDataFlags read_ai_data_flags(u32 battle_object_addr) {
 
 /* GetAIData_Unk_44_Flag(r5 = battle object) -> r0 = AI flags, r3 = AI data pointer */
 Next GetAIData_Unk_44_Flag(void) {
-    AIDataFlags info = read_ai_data_flags(R5);
+    AIDataFlags info = read_ai_data_flags(G(BattleObject, R5));
     R0 = info.flags;
     R3 = info.ai_data;
     RETURN_TO_CALLER();
@@ -3308,8 +3306,7 @@ typedef struct {
     u32 ai_data;
 } AIDataFlagsResult;
 
-static AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, u32 battle_object_addr) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, BattleObject *battle_object) {
     AIDataFlagsResult result;
     result.ai_data = battle_object->AIDataPtr;
     result.flags = LD32(result.ai_data + oAIData_Flags) | flag_bits;
@@ -3319,7 +3316,7 @@ static AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, u32 battle_object_
 
 /* SetAIDataUnk0x48Flag(r0 = flag bits, r5 = battle object) -> r1 = new flags, r3 = AI data */
 Next SetAIDataUnk0x48Flag(void) {
-    AIDataFlagsResult result = set_ai_data_flag_bits(R0, R5);
+    AIDataFlagsResult result = set_ai_data_flag_bits(R0, G(BattleObject, R5));
     R1 = result.flags;
     R3 = result.ai_data;
     RETURN_TO_CALLER();
@@ -6301,11 +6298,9 @@ Next nullsub_43(void) {
 /* Fills in the basic battle-object fields of `object` and copies the alliance /
  * direction-flip halfword from `relatedObject` into it. Returns that halfword
  * (the original leaves it in r1). */
-static u16 basic_battle_object_initialize(u32 object_addr, u32 panelX, u32 panelY,
-                                          u32 element, u32 relatedObject_addr,
+static u16 basic_battle_object_initialize(BattleObject *object, u32 panelX, u32 panelY,
+                                          u32 element, BattleObject *relatedObject,
                                           u32 damageCounterDisabler) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleObject *relatedObject = G(BattleObject, relatedObject_addr);
     object->PanelX = panelX;
     object->PanelY = panelY;
     object->Element = element;
@@ -6313,14 +6308,14 @@ static u16 basic_battle_object_initialize(u32 object_addr, u32 panelX, u32 panel
 
     u16 alliance = relatedObject->AllianceAndDirectionFlip;
     object->AllianceAndDirectionFlip = alliance;
-    object->RelatedObject1Ptr = relatedObject_addr;
+    object->RelatedObject1Ptr = (u32)(uintptr_t)relatedObject;
     return alliance;
 }
 
 /* BasicBattleObjectInitialize(r0 = object, r1 = panel X, r2 = panel Y, r3 = element,
  * r5 = related object, r6 = damage counter disabler) -> r1 = alliance flags */
 Next BasicBattleObjectInitialize(void) {
-    R1 = basic_battle_object_initialize(R0, R1, R2, R3, R5, R6);
+    R1 = basic_battle_object_initialize(G(BattleObject, R0), R1, R2, R3, G(BattleObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -7427,17 +7422,18 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D54 c
 /* Set up the AI attack variables for this attack: clear charge/delay/boost, set the
  * extra damage and the scaled base damage, and mark the vars as initialised.
  * Always returns 0x1A. */
-static u32 init_attack_vars_8011d54(u32 attackVars, u32 battleObject) {
-    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0);
-    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 0x8A);
+static u32 init_attack_vars_8011d54(u32 attackVars_addr, u32 battleObject) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->ChargeReadyFlag = 0;
+    attackVars->ChipUseDelay = 0;
+    attackVars->AttackBoost = 0;
+    attackVars->ExtraDamage = 0x8A;
 
     /* Base damage 0x5A with scaling step 0x14. */
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D54(0x5A, 0x14, battleObject).r0;
-    ST16(attackVars + oAIAttackVars_Damage, damage);
+    attackVars->Damage = damage;
 
-    ST8(attackVars + oAIAttackVars_InitFlag, 0x10);
+    attackVars->InitFlag = 0x10;
     return 0x1A;
 }
 
@@ -7462,17 +7458,18 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74 c
 /* Initialise the AI attack variables for this attack.
  * r5 is the attacking object (used by the damage scaling), attackVars its AIAttackVars.
  * Returns 0x4D. */
-static u32 init_attack_vars_8011D74(u32 object, u32 attackVars) {
+static u32 init_attack_vars_8011D74(u32 object, u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     /* Damage is scaled from base values of 10 and 10 */
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(0xA, 0xA, object).r0;
 
-    ST16(attackVars + oAIAttackVars_Damage, damage);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 0x94);
-    ST8(attackVars + oAIAttackVars_InitFlag, 0x10);
-    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0);
-    ST32(attackVars + oAIAttackVars_AttackBoost2, 0x1800);
+    attackVars->Damage = damage;
+    attackVars->ExtraDamage = 0x94;
+    attackVars->InitFlag = 0x10;
+    attackVars->ChargeReadyFlag = 0;
+    attackVars->AttackBoost = 0;
+    attackVars->ChipUseDelay = 0;
+    ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0x1800);
 
     return 0x4D;
 }
@@ -7505,17 +7502,18 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_setupBeast
 
 /* Fill in the AI attack variables for the Beast Out power attack of battle_object.
  * Resets the charge/delay/boost state and computes the attack's damage. */
-static u32 setup_beast_pwr_atk_vars(u32 battle_object, u32 attack_vars) {
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, BEAST_PWR_ATK_EXTRA_DAMAGE);
+static u32 setup_beast_pwr_atk_vars(u32 battle_object, u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->ChipUseDelay = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ExtraDamage = BEAST_PWR_ATK_EXTRA_DAMAGE;
 
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastPwrAtkVars(
         BEAST_PWR_ATK_DAMAGE_BASE, BEAST_PWR_ATK_DAMAGE_SCALE, battle_object).r0;
-    ST16(attack_vars + oAIAttackVars_Damage, damage);
+    attack_vars->Damage = damage;
 
-    ST8(attack_vars + oAIAttackVars_InitFlag, BEAST_PWR_ATK_INIT_FLAG);
+    attack_vars->InitFlag = BEAST_PWR_ATK_INIT_FLAG;
     return BEAST_PWR_ATK_SETUP_RESULT;
 }
 
@@ -7550,18 +7548,19 @@ typedef struct {
  * live at aiVars (r7): clear the charge/delay bookkeeping, seed the extra
  * damage, compute the base damage from the AI's power (r5, the helper also
  * reads r10 itself), and mark the attack as initialised. */
-static BeastSpAtkInitResult beast_sp_atk_init(u32 aiVars, u32 basePower) {
-    ST8(aiVars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST8(aiVars + oAIAttackVars_ChipUseDelay, 0);
-    ST16(aiVars + oAIAttackVars_AttackBoost, 0);
-    ST16(aiVars + oAIAttackVars_ExtraDamage, 0x9E);
+static BeastSpAtkInitResult beast_sp_atk_init(u32 aiVars_addr, u32 basePower) {
+    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+    aiVars->ChargeReadyFlag = 0;
+    aiVars->ChipUseDelay = 0;
+    aiVars->AttackBoost = 0;
+    aiVars->ExtraDamage = 0x9E;
 
     call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit scaled =
         call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(0x32, 0xA, basePower);
-    ST16(aiVars + oAIAttackVars_Damage, scaled.r0);
+    aiVars->Damage = scaled.r0;
 
-    ST8(aiVars + oAIAttackVars_InitFlag, 0);
-    ST16(aiVars + oAIAttackVars_ChargeCycles, 2);
+    aiVars->InitFlag = 0;
+    aiVars->ChargeCycles = 2;
 
     BeastSpAtkInitResult out = { .nextOpcode = 0x52, .r5 = scaled.r5 };
     return out;
@@ -7873,15 +7872,16 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastP
 /* Set up the AI attack variables for the Beast form's power attack.
  * Damage is the Beast power attack's scaled value (arguments 0x32 and 10).
  * Returns 0x57. */
-static u32 init_beast_power_atk_vars(u32 attack_vars, u32 r5) {
+static u32 init_beast_power_atk_vars(u32 attack_vars_addr, u32 r5) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPowerAtkVars(0x32, 0xA, r5).r0;
 
-    ST16(attack_vars + oAIAttackVars_Damage, damage);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 0x10);
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+    attack_vars->Damage = damage;
+    attack_vars->ExtraDamage = 0x94;
+    attack_vars->InitFlag = 0x10;
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ChipUseDelay = 0;
 
     return 0x57;
 }
@@ -7932,27 +7932,29 @@ static inline call_megamanChargeShotBPwrAtk_init_8011A26_result call_megamanChar
  * With no queued steps left, the attack is set up by the power attack init instead
  * (which also supplies the result and may change r3 and r5).
  * Otherwise take the next step off the queue and fill in its attack variables. */
-static u32 prep_charge_shot_b_attack(u32 navi, u32 ai_data, u32 attack_vars) {
-    u32 steps_left = LD8(ai_data + oAIData_ChargeShotStepIndex);
+static u32 prep_charge_shot_b_attack(u32 navi, u32 ai_data_addr, u32 attack_vars_addr) {
+    AIData *ai_data = G(AIData, ai_data_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    u32 steps_left = ai_data->ChargeShotStepIndex;
     if (steps_left == 0)
-        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, attack_vars).r0;
+        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, attack_vars_addr).r0;
 
     steps_left--;
-    ST8(ai_data + oAIData_ChargeShotStepIndex, steps_left);
+    ai_data->ChargeShotStepIndex = steps_left;
 
     /* Pack the step into the low half and its table value into the high half. */
-    u32 step = LD8(ai_data + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
+    u32 step = LD8(ai_data_addr + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
     u32 step_param = LD16(A_byte_80E98C0 + (step & 0xF) * 2);
-    ST32(attack_vars + oAIAttackVars_ScratchVar, step | (step_param << 16));
+    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, step | (step_param << 16));
 
-    ST16(attack_vars + oAIAttackVars_Damage, 200);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
-    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 2);
+    attack_vars->Damage = 200;
+    attack_vars->ExtraDamage = 0x94;
+    attack_vars->InitFlag = 0;
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ExtraDamage = 0;
+    attack_vars->ChipUseDelay = 0;
+    attack_vars->AiDifficultyTier = 2;
 
     return 0x11;
 }
@@ -7986,13 +7988,15 @@ typedef struct {
 
 /* Set up the attack variables for the next charge shot. While scripted shots remain in
  * AIData, take the next one (counting down); otherwise use the normal attack setup. */
-static NextShotResult setup_next_charge_shot(u32 r5, u32 ai_data, u32 attack_vars) {
+static NextShotResult setup_next_charge_shot(u32 r5, u32 ai_data_addr, u32 attack_vars_addr) {
+    AIData *ai_data = G(AIData, ai_data_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     NextShotResult result;
-    u32 step = LD8(ai_data + oAIData_ChargeShotStepIndex);
+    u32 step = ai_data->ChargeShotStepIndex;
 
     if (step == 0) {
         call_battle_setupAIAttackVars_8011AF2_result setup =
-            call_battle_setupAIAttackVars_8011AF2(r5, attack_vars);
+            call_battle_setupAIAttackVars_8011AF2(r5, attack_vars_addr);
 
         result.r0 = setup.r0;
         result.r1 = setup.r1;
@@ -8011,21 +8015,21 @@ static NextShotResult setup_next_charge_shot(u32 r5, u32 ai_data, u32 attack_var
     }
 
     step--;
-    ST8(ai_data + oAIData_ChargeShotStepIndex, step);
+    ai_data->ChargeShotStepIndex = step;
 
     /* the shot byte's low nibble selects a halfword from the table */
-    u32 shot = LD8(ai_data + AI_DATA_SHOT_LIST + step);
+    u32 shot = LD8(ai_data_addr + AI_DATA_SHOT_LIST + step);
     u32 shot_param = LD16(A_byte_80E98C0 + (shot & 0xF) * 2);
-    ST32(attack_vars + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
+    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
 
-    ST16(attack_vars + oAIAttackVars_Damage, 200);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
-    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 2);
+    attack_vars->Damage = 200;
+    attack_vars->ExtraDamage = 0x94;
+    attack_vars->InitFlag = 0;
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ExtraDamage = 0;
+    attack_vars->ChipUseDelay = 0;
+    attack_vars->AiDifficultyTier = 2;
 
     result.r0 = 0x11;
     result.r1 = 2;

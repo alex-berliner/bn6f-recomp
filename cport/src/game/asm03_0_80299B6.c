@@ -1277,7 +1277,7 @@ Next battle_setUnk20349A5Flag_802A210(void) {
 
 /* ── battleObject_computePuppeteerSwitchElement_802A220 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
+typedef struct { u32 flag_id_left, flag_scratch; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate_battleObject_computePuppeteerSwitchElement_802A220(u32 r0, u32 r1) {
     R0 = r0;
@@ -1298,7 +1298,7 @@ static inline u32 call_GetBattleMode_battleObject_computePuppeteerSwitchElement_
     return R0;
 }
 
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_result;
+typedef struct { u32 value, offset_left, scratch; } call_GetBattleNaviStatsByte_result;
 /* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32 r0, u32 r1) {
     R0 = r0;
@@ -1307,7 +1307,7 @@ static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32
     return (call_GetBattleNaviStatsByte_result){ R0, R1, R6 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_sub_8120B54_result;
+typedef struct { u32 element, scratch, query_left, scratch_high, saved, object, switch_state; } call_sub_8120B54_result;
 /* register form: generated wrapper: style_getChipOverrideCode_8120B54 has no typed C interface yet */
 static inline call_sub_8120B54_result call_sub_8120B54(u32 r2) {
     R2 = r2;
@@ -1318,16 +1318,20 @@ static inline call_sub_8120B54_result call_sub_8120B54(u32 r2) {
 #define NO_ELEMENT 0xFFu
 
 /* Chooses the element for a puppeteer-style switch, or returns NO_ELEMENT.
- * query:         r2 on entry, passed to style_getChipOverrideCode_8120B54 unchanged.
- * battle_object: r5 on entry, the object the switch is computed for.
- * toolkit:       r10 on entry, the battle toolkit pointer. */
-static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 toolkit) {
-    u32 battle_state, navi_byte, navi_stat, effects, mode;
-    u32 element, shift, bit, table;
-    call_sub_8120B54_result sub;
+ * query:       passed to the chip override lookup unchanged.
+ * second_out:  receives the secondary value left by the last helper that produced one;
+ *              the caller of this routine gets it back alongside the element. */
+static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
+    u32 player_side, navi_stat, effects, mode;
+    u32 element, shift, bit, switch_state;
+    call_TestEventFlagFromImmediate_result event_flag;
+    call_GetBattleNaviStatsByte_result navi_read;
+    call_sub_8120B54_result chip_override;
 
     /* Give up while event flag 0x163 is set (Z clear means set). */
-    if (!call_TestEventFlagFromImmediate_battleObject_computePuppeteerSwitchElement_802A220(1, 0x63).z)
+    event_flag = call_TestEventFlagFromImmediate_battleObject_computePuppeteerSwitchElement_802A220(1, 0x63);
+    *second_out = event_flag.flag_id_left;
+    if (!event_flag.z)
         return NO_ELEMENT;
 
     /* Give up if battle effect bit 0x200000 is active. */
@@ -1340,32 +1344,35 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 to
     if (mode != 0 && mode != 0xA && mode != 0xB)
         return NO_ELEMENT;
 
-    /* Give up if the navi stat for this battle is in the range 1..11. */
-    battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    navi_byte = LD8(battle_state + 0xD);
-    navi_stat = call_GetBattleNaviStatsByte(navi_byte, 0x29).r0;
+    /* Give up if the player's navi stat 0x29 is in the range 1..11. */
+    player_side = G(BattleState, eToolkit.BattleStatePtr)->PlayerSide;
+    navi_read = call_GetBattleNaviStatsByte(player_side, 0x29);
+    *second_out = navi_read.offset_left;
+    navi_stat = navi_read.value;
     if ((s32)navi_stat >= 1 && (s32)navi_stat <= 0xB)
         return NO_ELEMENT;
 
     /* The switch state byte must be set (not 0xFF). */
-    if (LD8(A_byte_20349A5) == 0xFF)
+    if (*G(u8, A_byte_20349A5) == 0xFF)
         return NO_ELEMENT;
 
-    sub = call_sub_8120B54(query);
-    element = sub.r0;
+    chip_override = call_sub_8120B54(query);
+    *second_out = chip_override.scratch;
+    element = chip_override.element;
     if (element == 0xFF)
         return NO_ELEMENT;
 
-    /* style_getChipOverrideCode_8120B54 may leave r5 and r7 changed, so the original's later reads
-     * use the values it returns: the battle object, and the state table. */
-    table = sub.r7;
-    if (element == LD16(sub.r5 + 0x3A))
+    /* The lookup may hand back a different object and state block, so use the ones it returns.
+     * No switch if the element equals the object's halfword in the Y16 slot (member picked by
+     * offset, assuming this is a battle object). */
+    switch_state = chip_override.switch_state;
+    if (element == (u16)G(BattleObject, chip_override.object)->Y16)
         return NO_ELEMENT;
 
-    /* Bit (element & 0xFF) of the 16-bit mask at table+0xE; shifts of 32+ give 0. */
+    /* Bit (element & 0xFF) of the state block's 16-bit element mask; shifts of 32+ give 0. */
     shift = element & 0xFF;
     bit = (shift < 32) ? (1u << shift) : 0u;
-    if (LD16(table + (A_word_20349AE - A_dword_20349A0)) & bit)
+    if (*G(u16, switch_state + (A_word_20349AE - A_dword_20349A0)) & bit)
         return NO_ELEMENT;
 
     /* Without battle effect bit 8, the element is chosen. */
@@ -1374,16 +1381,18 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 battle_object, u32 to
         return element;
 
     /* With bit 8, the element is chosen only while the state byte is below 2. */
-    if ((s32)LD8(table + (A_byte_20349A5 - A_dword_20349A0)) < 2)
+    if ((s32)*G(u8, switch_state + (A_byte_20349A5 - A_dword_20349A0)) < 2)
         return element;
 
     return NO_ELEMENT;
 }
 
-/* battleObject_computePuppeteerSwitchElement_802A220: r2 = query, r5 = battle object,
- * r10 = toolkit -> r0 = chosen element, or 0xFF. */
+/* battleObject_computePuppeteerSwitchElement_802A220: r2 = query
+ * -> r0 = chosen element, or 0xFF; r1 = the helpers' leftover secondary value. */
 Next battleObject_computePuppeteerSwitchElement_802A220(void) {
-    R0 = compute_puppeteer_switch_element(R2, R5, R10);
+    u32 second_value;
+    R0 = compute_puppeteer_switch_element(R2, &second_value);
+    R1 = second_value;
     RETURN_TO_CALLER();
 }
 

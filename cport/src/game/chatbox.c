@@ -4229,13 +4229,13 @@ typedef struct {
     u32 r7;         /* r7: chatbox + CHATBOX_SLOT_COUNTER */
 } ChatboxOpenResult;
 
-static ChatboxOpenResult chatbox_open_text_script(u32 cmd, u32 chatbox, u32 r6_in) {
+static ChatboxOpenResult chatbox_open_text_script(u32 cmd, u32 chatbox_addr, u32 r6_in) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ChatboxOpenResult out;
     u32 arg, code, hi, sel, r6, text_base, text_src, dest, slot_no, depth, next_cmd;
 
     /* Enter one nesting level. */
-    ST8(chatbox + oChatbox_TextScriptDepth,
-        LD8(chatbox + oChatbox_TextScriptDepth) + 1);
+    chatbox->TextScriptDepth = (u32)chatbox->TextScriptDepth + 1;
 
     arg = LD8(cmd + 2);
     code = LD8(cmd + 3);
@@ -4247,7 +4247,7 @@ static ChatboxOpenResult chatbox_open_text_script(u32 cmd, u32 chatbox, u32 r6_i
      * and adjusts the text offset by it. */
     hi = code >> 4;
     if (hi != 0) {
-        arg = LD32(chatbox + CHATBOX_LEVEL_VALUES + (hi - 1) * 4);
+        arg = LD32(chatbox_addr + CHATBOX_LEVEL_VALUES + (hi - 1) * 4);
         if (code == 0x14)
             arg &= 0xF;
         code += (arg & 0xF00) >> 8;
@@ -4266,24 +4266,23 @@ static ChatboxOpenResult chatbox_open_text_script(u32 cmd, u32 chatbox, u32 r6_i
     text_src = text_base + LD16(text_base + (arg << 1));
 
     /* Copy into the next free slot, then advance the counter. */
-    slot_no = LD16(chatbox + CHATBOX_SLOT_COUNTER);
+    slot_no = chatbox->TextScriptTimer;
     dest = A_chatboxTextSlots + (slot_no << 6);
     call_CopyBytes(text_src, dest, TEXT_SLOT_BYTES);
-    ST16(chatbox + CHATBOX_SLOT_COUNTER,
-         LD16(chatbox + CHATBOX_SLOT_COUNTER) + 1);
+    chatbox->TextScriptTimer = (u32)chatbox->TextScriptTimer + 1;
 
     /* Record the cursors. */
-    ST32(chatbox + oChatbox_TextScriptCursorPtr, dest);
+    chatbox->TextScriptCursorPtr = dest;
     next_cmd = cmd + 4;
-    ST32(chatbox + oChatbox_NextScriptCursorPtr, next_cmd);
-    depth = LD8(chatbox + oChatbox_TextScriptDepth) - 1;
-    ST32(chatbox + CHATBOX_RETURN_CURSORS + depth * 4, next_cmd);
+    chatbox->NextScriptCursorPtr = next_cmd;
+    depth = (u32)chatbox->TextScriptDepth - 1;
+    ST32(chatbox_addr + CHATBOX_RETURN_CURSORS + depth * 4, next_cmd);
 
     out.status = 1;
     out.r2_left = 4;
     out.slot_ptr = dest;
     out.r6 = r6;
-    out.r7 = chatbox + CHATBOX_SLOT_COUNTER;
+    out.r7 = chatbox_addr + CHATBOX_SLOT_COUNTER;
     return out;
 }
 

@@ -2948,23 +2948,25 @@ typedef struct {
 
 /* Merge the HP of two battle objects: sum their HP words and give both the total.
  * Does nothing if either object is missing; the incoming totals are then returned unchanged. */
-static PooledHP pool_object_hp(u32 first, u32 second, u32 totalIn, u32 addedIn) {
+static PooledHP pool_object_hp(u32 first_addr, u32 second_addr, u32 totalIn, u32 addedIn) {
+    BattleObject *first = G(BattleObject, first_addr);
+    BattleObject *second = G(BattleObject, second_addr);
     /* 0xFFFFFFFF + 1 gives the same flags as the original's "cmp <null>, #0" */
     PooledHP result = { totalIn, addedIn, 0xFFFFFFFF, 1 };
 
-    if (first == 0 || second == 0)
+    if (first_addr == 0 || second_addr == 0)
         return result;
 
-    u32 firstHP = LD32(first + oBattleObject_HP);
-    u32 secondHP = LD32(second + oBattleObject_HP);
+    u32 firstHP = LD32(first_addr + oBattleObject_HP);
+    u32 secondHP = LD32(second_addr + oBattleObject_HP);
 
     result.total = firstHP + secondHP;
     result.added = secondHP;
     result.flagLhs = firstHP;
     result.flagRhs = secondHP;
 
-    ST32(first + oBattleObject_HP, result.total);
-    ST32(second + oBattleObject_HP, result.total);
+    ST32(first_addr + oBattleObject_HP, result.total);
+    ST32(second_addr + oBattleObject_HP, result.total);
     return result;
 }
 

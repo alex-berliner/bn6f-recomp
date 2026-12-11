@@ -2885,7 +2885,7 @@ Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
  * pointer). Returns the address of that write area. */
 static u32 apply_overlay_palette(u32 entry_index) {
     u32 entry_addr = A_byte_8001618 + (entry_index << 3);
-    u32 write_area = LD32(A_eToolkit + oToolkit_RenderInfoPtr) + 4;
+    u32 write_area = eToolkit.RenderInfoPtr + 4;
     u32 word;
 
     /* copy the two words of the entry, in order */
@@ -3926,18 +3926,18 @@ static void call_gfx_anim_handler(u32 handler, u32 next, u32 command_byte,
  * command handler. Returns the entry registers, which the original restores. */
 static GfxAnimSavedRegs load_gfx_anim(u32 script, GfxAnimSavedRegs entry) {
     u8 index = LD8(script + oGFXAnimData_Index);
-    u32 state = A_eGFXAnimStates + (u32)index * oGFXAnimState_Size;
+    GFXAnimState *state = G(GFXAnimState, A_eGFXAnimStates + (u32)index * (u32)sizeof(GFXAnimState));
 
-    ST8(state + oGFXAnimState_Index, index);
+    state->Index = index;
 
     u32 param0 = LD32(script + oGFXAnimData_Param0);
-    ST32(state + oGFXAnimState_Param0, param0);
+    state->Param0 = param0;
 
     u32 param1 = LD32(script + oGFXAnimData_Param1);
-    ST32(state + oGFXAnimState_Param1, param1);
+    state->Param1 = param1;
 
     u32 command = LD32(script + oGFXAnimData_Command);
-    ST32(state + oGFXAnimState_Command_Param2to3, command);
+    state->Command_Param2to3 = command;
 
     /* The next script entry follows this one; command 8 has no delay. */
     u32 next = script + oGFXAnimData_ParamNext;
@@ -3945,15 +3945,15 @@ static GfxAnimSavedRegs load_gfx_anim(u32 script, GfxAnimSavedRegs entry) {
     if (command != 8)
         timer = LD32(script + oGFXAnimData_Delay);
 
-    ST16(state + oGFXAnimState_Timer, timer);
-    ST8(state + oGFXAnimState_IsActive, 1);
-    ST32(state + oGFXAnimState_LoopAddress, next);
-    ST32(state + oGFXAnimState_CommandPos, next);
+    state->Timer = timer;
+    state->IsActive = 1;
+    state->LoopAddress = next;
+    state->CommandPos = next;
 
     /* The handler table is indexed by the stored command byte, unscaled. */
-    u8 command_byte = LD8(state + oGFXAnimState_Command);
+    u8 command_byte = state->Command;
     u32 handler = LD32(A_off_8001C24 + command_byte);
-    call_gfx_anim_handler(handler, next, command_byte, param1, command, state);
+    call_gfx_anim_handler(handler, next, command_byte, param1, command, (u32)(uintptr_t)state);
 
     return entry;
 }
@@ -3999,7 +3999,7 @@ Next TerminateGFXAnim(void) {
 /* Read the state byte of GFX animation slot `anim_index`: eGFXAnimStates[anim_index].
  * IsGFXAnimActive returns this byte and sets the flags from it (TST r0, r0). */
 static u32 read_gfx_anim_state(u32 anim_index) {
-    u32 state_addr = A_eGFXAnimStates + anim_index * oGFXAnimState_Size;
+    u32 state_addr = A_eGFXAnimStates + anim_index * (u32)sizeof(GFXAnimState);
     return LD8(state_addr);
 }
 
@@ -4046,40 +4046,41 @@ static void run_gfx_anim_handler(u32 handler, u32 entry, u32 command, u32 state,
 
 /* Step one active GFX animation: count down its timer and, once it runs out,
  * advance its script to the next entry and run the command's frame handler. */
-static void step_gfx_anim(u32 state, u32 index) {
-    u16 timer = (u16)(LD16(state + oGFXAnimState_Timer) - 1);
-    ST16(state + oGFXAnimState_Timer, timer);
+static void step_gfx_anim(u32 state_addr, u32 index) {
+    GFXAnimState *state = G(GFXAnimState, state_addr);
+    u16 timer = (u16)((u32)state->Timer - 1);
+    state->Timer = timer;
     if ((s32)timer > 0)
         return;
 
-    u32 command = LD8(state + oGFXAnimState_Command);
-    u32 entry = LD32(state + oGFXAnimState_CommandPos) + LD32(A_byte_8001C08 + command);
+    u32 command = state->Command;
+    u32 entry = state->CommandPos + LD32(A_byte_8001C08 + command);
     u32 control = LD32(entry);
 
     if (control == GFXANIM_CTRL_END) {
-        ST8(state + oGFXAnimState_IsActive, 0);    /* script finished */
+        state->IsActive = 0;    /* script finished */
         return;
     }
     if (control == GFXANIM_CTRL_SET_LOOP) {
         entry = LD32(entry + 4);
-        ST32(state + oGFXAnimState_LoopAddress, entry);
+        state->LoopAddress = entry;
     } else if (control == GFXANIM_CTRL_LOOP_BACK) {
-        entry = LD32(state + oGFXAnimState_LoopAddress);
+        entry = state->LoopAddress;
     }
 
-    ST32(state + oGFXAnimState_CommandPos, entry);
-    ST16(state + oGFXAnimState_Timer, (u16)LD32(entry + 4));
+    state->CommandPos = entry;
+    state->Timer = (u16)LD32(entry + 4);
 
-    command = LD8(state + oGFXAnimState_Command);
+    command = state->Command;
     u32 handler = LD32(A_off_8001C24 + command);
-    run_gfx_anim_handler(handler, entry, command, state, index);
+    run_gfx_anim_handler(handler, entry, command, state_addr, index);
 }
 
 /* Advance every active GFX animation (palette/tile animations, sounds, flags). */
 static void process_gfx_anims(void) {
     u32 state = A_eGFXAnimStates;
-    for (u32 i = 0; i < NUM_GFX_ANIMS; i++, state += oGFXAnimState_Size) {
-        if (LD8(state + oGFXAnimState_IsActive) != 0)
+    for (u32 i = 0; i < NUM_GFX_ANIMS; i++, state += (u32)sizeof(GFXAnimState)) {
+        if (G(GFXAnimState, state)->IsActive != 0)
             step_gfx_anim(state, i);
     }
 }
@@ -4479,8 +4480,8 @@ typedef struct {
 /* Mark palette slot `slotIndex` inactive and report its location. */
 static PaletteSlot terminate_palette_slot(u32 slotIndex) {
     PaletteSlot slot;
-    slot.size = oPalette20097a0_Size;
-    slot.slotAddress = A_ePalette20097a0 + slotIndex * oPalette20097a0_Size;
+    slot.size = (u32)sizeof(Palette20097a0);
+    slot.slotAddress = A_ePalette20097a0 + slotIndex * (u32)sizeof(Palette20097a0);
     ST8(slot.slotAddress + oPalette20097a0_ActiveFlag, 0);
     return slot;
 }

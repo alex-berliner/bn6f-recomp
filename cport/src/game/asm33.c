@@ -1996,8 +1996,9 @@ Next sub_8123D98(void) {
 /* sub_8123E08: returns 1 if bit 0x20 of the byte at
  * unk_20018EC[object->slot] is set, else 0. The slot index is stored
  * at the object's +0xC field (named DirectionAngle in the struct). */
-static u32 object_slot_flag_set(u32 object) {
-    u32 slot = LD8(object + oBattleObject_DirectionAngle); /* slot index stored at +0xC */
+static u32 object_slot_flag_set(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 slot = object->DirectionAngle; /* slot index stored at +0xC */
     u8 slot_flags = LD8(A_unk_20018EC + slot);
 
     if (slot_flags & 0x20)

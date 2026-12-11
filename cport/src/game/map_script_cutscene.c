@@ -2105,24 +2105,25 @@ static void zero_fill_by_word(u32 dest, u32 num_bytes) {
 /* Start a cutscene from the top of `script`, passing it `param`.
  * `toolkit` is the Toolkit (kept in r10) that owns the cutscene state.
  * Returns the default Unk_34 table -- the value the original leaves in r0. */
-static u32 start_cutscene(u32 toolkit, u32 script, u32 param) {
-    u32 state = LD32(toolkit + oToolkit_CutsceneStatePtr);
+static u32 start_cutscene(u32 toolkit_addr, u32 script, u32 param) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    CutsceneState *state = G(CutsceneState, toolkit->CutsceneStatePtr);
 
     /* Wipe the whole cutscene state, then lay in the new script. */
-    zero_fill_by_word(state, oCutsceneState_Size);
+    zero_fill_by_word((u32)(uintptr_t)state, (u32)sizeof(CutsceneState));
 
-    ST32(state + oCutsceneState_CutsceneScriptPos, script);
-    ST32(state + oCutsceneState_originalCutsceneScriptPos_40, script);
-    ST32(state + oCutsceneState_CutsceneParam32, param);
+    state->CutsceneScriptPos = script;
+    state->originalCutsceneScriptPos_40 = script;
+    ST32((u32)(uintptr_t)state + oCutsceneState_CutsceneParam32, param);
 
     /* The three secondary script slots start out parked on the dummy script. */
-    ST32(state + oCutsceneState_CutsceneScriptPos2, A_DummyCutsceneScript);
-    ST32(state + oCutsceneState_CutsceneScriptPos3, A_DummyCutsceneScript);
-    ST32(state + oCutsceneState_CutsceneScriptPos4, A_DummyCutsceneScript);
+    state->CutsceneScriptPos2 = A_DummyCutsceneScript;
+    state->CutsceneScriptPos3 = A_DummyCutsceneScript;
+    state->CutsceneScriptPos4 = A_DummyCutsceneScript;
 
     /* Dialogue comes from the cutscene text archive; Unk_34 gets its default table. */
-    ST32(state + oCutsceneState_TextArchivePtr, A_eTextScript202DA04);
-    ST32(state + oCutsceneState_DefaultScriptTable, A_off_8036EC4);
+    state->TextArchivePtr = A_eTextScript202DA04;
+    state->DefaultScriptTable = A_off_8036EC4;
 
     return A_off_8036EC4;
 }

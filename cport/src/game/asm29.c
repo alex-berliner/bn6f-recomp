@@ -5601,11 +5601,12 @@ Next get_mapGroupTableEntry(void) {
 /* Look up the AI pointer for the battle object's AI index in the table at
  * byte_8140C60, store it in the object's AI pointer field, and return it.
  * The word at 0x080A75A0 is the table's base pointer (&byte_8140C60). */
-u32 select_ai_ptr_from_table(u32 battle_obj) {
-    u32 table_index = LD32(battle_obj + oAIData_TimeStopMirrorHeld); /* AI index */
+u32 select_ai_ptr_from_table(u32 battle_obj_addr) {
+    AIData *battle_obj = G(AIData, battle_obj_addr);
+    u32 table_index = LD32(battle_obj_addr + oAIData_TimeStopMirrorHeld); /* AI index */
     u32 table_base = LD32(0x080A75A0);
     u32 ai_ptr = LD32(table_base + (table_index << 2));
-    ST32(battle_obj + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
+    ST32(battle_obj_addr + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
     return ai_ptr;
 }
 
@@ -9168,7 +9169,7 @@ Next battleObject_dispatchUpdateByCurAction_80A8654(void) {
 
 /* ── battleObject_beastSp_initSprite_80A8674 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10, r11; } call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674;
+typedef struct { u32 object, toolkitPtr, extraValue; } call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674;
 /* register form: generated wrapper: beastSP_initOrUpdate_80A86B4 has no typed C interface yet */
 static inline call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674 call_beastSP_initOrUpdate_80A86B4_sub_80A8674(u32 r2, u32 r5) {
     R2 = r2;
@@ -9177,7 +9178,7 @@ static inline call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674 call_beastSP_
     return (call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674){ R5, R10, R11 };
 }
 
-typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A8674;
+typedef struct { u32 spriteLoadExtra, spriteObject; } call_sprite_load_result_sub_80A8674;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline call_sprite_load_result_sub_80A8674 call_sprite_load_sub_80A8674(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -9195,7 +9196,7 @@ static inline void call_sprite_setAnimation_sub_80A8674(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_80A8674;
+typedef struct { u32 animState, animExtra, object; } call_sprite_loadAnimationData_result_sub_80A8674;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_sub_80A8674 call_sprite_loadAnimationData_sub_80A8674(u32 r5) {
     R5 = r5;
@@ -9203,7 +9204,7 @@ static inline call_sprite_loadAnimationData_result_sub_80A8674 call_sprite_loadA
     return (call_sprite_loadAnimationData_result_sub_80A8674){ R2, R4, R5 };
 }
 
-typedef struct { u32 r3; } call_sprite_noShadow_result_sub_80A8674;
+typedef struct { u32 shadowExtra; } call_sprite_noShadow_result_sub_80A8674;
 /* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
 static inline call_sprite_noShadow_result_sub_80A8674 call_sprite_noShadow_sub_80A8674(u32 r5) {
     R5 = r5;
@@ -9211,7 +9212,7 @@ static inline call_sprite_noShadow_result_sub_80A8674 call_sprite_noShadow_sub_8
     return (call_sprite_noShadow_result_sub_80A8674){ R3 };
 }
 
-typedef struct { u32 r2, r10, r11; } call_battle_beastSP_updateOrInit_80A86A0_result;
+typedef struct { u32 updateStatus, toolkitPtr, updateExtra; } call_battle_beastSP_updateOrInit_80A86A0_result;
 /* register form: generated wrapper: battle_beastSP_updateOrInit_80A86A0 has no typed C interface yet */
 static inline call_battle_beastSP_updateOrInit_80A86A0_result call_battle_beastSP_updateOrInit_80A86A0(u32 r2, u32 r5) {
     R2 = r2;
@@ -9220,46 +9221,60 @@ static inline call_battle_beastSP_updateOrInit_80A86A0_result call_battle_beastS
     return (call_battle_beastSP_updateOrInit_80A86A0_result){ R2, R10, R11 };
 }
 
-/* Results of beast_sp_setup: the registers left by the final update call. */
+/* Results of beast_sp_setup: the beast object from the first init step, and the
+ * values left by the final battle update. */
 typedef struct {
-    u32 r2;
-    u32 r10;
-    u32 r11;
+    u32 object;
+    u32 updateStatus;
+    u32 toolkitPtr;
+    u32 updateExtra;
 } BeastSpSetupResult;
 
-/* Sets up the beast sprite object at r5: initialises it, loads sprite 0x80/0x10/0x27,
- * plays animation 0, turns off the shadow, sets the object's state byte (+8) to 4,
- * clears the word at +0x24, then runs the battle-side update. */
-static BeastSpSetupResult beast_sp_setup(u32 r2, u32 r5) {
-    /* Initialise or refresh the beast object; it returns the object pointer in r5. */
-    u32 object = call_beastSP_initOrUpdate_80A86B4_sub_80A8674(r2, r5).r5;
+/* Sets up the beast sprite object: initialises it, loads sprite 0x80/0x10/0x27,
+ * plays animation 0, turns off the shadow, sets the object's state to 4,
+ * clears its HP word, then runs the battle-side update. */
+static BeastSpSetupResult beast_sp_setup(u32 beast, u32 soundParam) {
+    /* Initialise or refresh the beast object. The object it returns is passed back to the caller. */
+    call_beastSP_initOrUpdate_80A86B4_result_sub_80A8674 init =
+        call_beastSP_initOrUpdate_80A86B4_sub_80A8674(beast, soundParam);
+    u32 beastObject = init.object;
 
     /* Load the sprite graphics and start animation 0. */
-    object = call_sprite_load_sub_80A8674(0x80, 0x10, 0x27, object).r5;
-    call_sprite_setAnimation_sub_80A8674(0, object);
+    call_sprite_load_result_sub_80A8674 load =
+        call_sprite_load_sub_80A8674(0x80, 0x10, 0x27, beastObject);
+    u32 spriteObject = load.spriteObject;
+    call_sprite_setAnimation_sub_80A8674(0, spriteObject);
 
-    /* Load the animation data. Its r2 result feeds the battle update below. */
-    call_sprite_loadAnimationData_result_sub_80A8674 anim = call_sprite_loadAnimationData_sub_80A8674(object);
-    object = anim.r5;
-    call_sprite_noShadow_sub_80A8674(object);
+    /* Load the animation data. Its animation state feeds the battle update below. */
+    call_sprite_loadAnimationData_result_sub_80A8674 anim =
+        call_sprite_loadAnimationData_sub_80A8674(spriteObject);
+    spriteObject = anim.object;
+    call_sprite_noShadow_sub_80A8674(spriteObject);
 
-    /* Object state: state byte = 4, cleared word at +0x24. */
-    ST8(object + 8, 4);
-    ST32(object + 0x24, 0);
+    /* Object state: state = 4, cleared HP word. */
+    G(BattleObject, spriteObject)->CurState = 4;
+    G(BattleObject, spriteObject)->HP = 0;
 
-    /* Run the battle-side update and pass its registers back to the caller. */
+    /* Run the battle-side update and keep what it leaves. */
     call_battle_beastSP_updateOrInit_80A86A0_result update =
-        call_battle_beastSP_updateOrInit_80A86A0(anim.r2, object);
-    BeastSpSetupResult result = { update.r2, update.r10, update.r11 };
+        call_battle_beastSP_updateOrInit_80A86A0(anim.animState, spriteObject);
+
+    BeastSpSetupResult result = {
+        beastObject,
+        update.updateStatus,
+        update.toolkitPtr,
+        update.updateExtra,
+    };
     return result;
 }
 
-/* battleObject_beastSp_initSprite_80A8674(r2, r5, r10) -> r2, r10, r11 */
+/* Adapter: beast and sound param come from the registers; the results go back to them. */
 Next battleObject_beastSp_initSprite_80A8674(void) {
     BeastSpSetupResult res = beast_sp_setup(R2, R5);
-    R2 = res.r2;
-    R10 = res.r10;
-    R11 = res.r11;
+    R5 = res.object;
+    R2 = res.updateStatus;
+    R10 = res.toolkitPtr;
+    R11 = res.updateExtra;
     RETURN_TO_CALLER();
 }
 
@@ -10738,9 +10753,10 @@ Next sub_80A8C08(void) {
  * The halfword at +4 of the object is its angle (high byte: 256 steps per turn).
  * The angle is rounded to the nearest quarter turn, and the ROM table maps
  * that quadrant to an animation index (2, 3, 0, 1). */
-static u32 dir_to_anim_index(u32 object) {
+static u32 dir_to_anim_index(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* The angle halfword sits at oBattleObject_Params (+4) of the object. */
-    u32 angle = LD16(object + oBattleObject_Params) >> 8;
+    u32 angle = LD16(object_addr + oBattleObject_Params) >> 8;
     u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
 
     return LD8(A_dword_80A8C94 + quadrant);

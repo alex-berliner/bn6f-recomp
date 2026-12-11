@@ -710,9 +710,11 @@ static inline call_TestEventFlagFromImmediate_result_ow_setPlayerAnimByDirection
  * at or above INTERNET_MAP_GROUP_START) and on event 1716. A non-zero script
  * timer replaces the table with the OW routine pointer. Each facing has a
  * 12-byte entry: animation data pointer, a second word, and an animation byte. */
-static void set_player_anim_by_direction(u32 playerObj, u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+static void set_player_anim_by_direction(u32 playerObj_addr, u32 toolkit_addr) {
+    OWPlayerObject *playerObj = G(OWPlayerObject, playerObj_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapGroup = gameState->MapGroup;
     u32 naviOffset = 0;
     u32 animTable;
     u32 base;
@@ -720,9 +722,9 @@ static void set_player_anim_by_direction(u32 playerObj, u32 toolkit) {
     u32 entry;
 
     if ((s32)mapGroup >= (s32)INTERNET_MAP_GROUP_START)
-        naviOffset = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviInternetFlag);
+        naviOffset = eStruct2000aa0.OWPlayerNaviInternetFlag;
 
-    facing = LD8(playerObj + oOWPlayerObject_FacingDirection);
+    facing = playerObj->FacingDirection;
 
     /* EVENT_1716 is passed as r0 = 0x17, r1 = 0x16. Z clear means the flag is set. */
     animTable = A_off_809D5B0;
@@ -732,14 +734,14 @@ static void set_player_anim_by_direction(u32 playerObj, u32 toolkit) {
     base = LD32(animTable + naviOffset);
 
     /* A running script timer overrides the table with the OW routine pointer. */
-    if (LD32(A_eStruct200ace0 + oS200ace0_ScriptTimer) != 0)
-        base = LD32(A_eStruct200ace0 + oS200ace0_OWRoutinePointer);
+    if (eStruct200ace0.ScriptTimer != 0)
+        base = eStruct200ace0.OWRoutinePointer;
 
     entry = base + facing * 12;
-    ST32(playerObj + oOWPlayerObject_Unk_38, LD32(entry + 4));
-    ST32(playerObj + oOWPlayerObject_Unk_3c, LD32(entry + 8));
-    ST8(playerObj + oOWPlayerObject_AnimationSelect, LD8(entry));
-    ST8(playerObj + oOWPlayerObject_ActionSubState, 4);
+    playerObj->Unk_38 = LD32(entry + 4);
+    playerObj->Unk_3c = LD32(entry + 8);
+    playerObj->AnimationSelect = LD8(entry);
+    playerObj->ActionSubState = 4;
 }
 
 /* ow_setPlayerAnimByDirection: r5 = player object, r10 = toolkit. r5 is preserved.
@@ -1031,21 +1033,23 @@ static bool test_event_flag(u16 flag) {
  * (r5 = OW player object, r10 = toolkit).  While EVENT_1716 is set the
  * SlipRun variant of the table is used instead of the default one, unless
  * EVENT_173F is also set. */
-static FacingAnimResult load_facing_anim(u32 r3, u32 player, u32 toolkit) {
+static FacingAnimResult load_facing_anim(u32 r3, u32 player_addr, u32 toolkit_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     FacingAnimResult out;
 
     out.r3_out = r3;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    out.r6_out = game_state;
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    out.r6_out = (u32)(uintptr_t)game_state;
 
     /* The extra group byte only applies to internet map groups. */
     u32 group_byte = 0;
-    if ((s32)LD8(game_state + oGameState_MapGroup) >= (s32)INTERNET_MAP_GROUP_START)
-        group_byte = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviInternetFlag);
+    if ((s32)game_state->MapGroup >= (s32)INTERNET_MAP_GROUP_START)
+        group_byte = eStruct2000aa0.OWPlayerNaviInternetFlag;
     out.r1_out = group_byte;
 
-    u32 facing = LD8(player + oOWPlayerObject_FacingDirection);
+    u32 facing = player->FacingDirection;
 
     /* Pick the table: default unless EVENT_1716 says we are in the
      * SlipRun sequence and EVENT_173F does not override it. */
@@ -1058,10 +1062,10 @@ static FacingAnimResult load_facing_anim(u32 r3, u32 player, u32 toolkit) {
     u32 anim_array = LD32(table_addr + group_byte);
     u32 entry = anim_array + facing * 12;
 
-    ST32(player + oOWPlayerObject_Unk_38, LD32(entry + 4));
-    ST32(player + oOWPlayerObject_Unk_3c, LD32(entry + 8));
-    ST8(player + oOWPlayerObject_AnimationSelect, LD8(entry));
-    ST8(player + oOWPlayerObject_ActionSubState, 4);
+    player->Unk_38 = LD32(entry + 4);
+    player->Unk_3c = LD32(entry + 8);
+    player->AnimationSelect = LD8(entry);
+    player->ActionSubState = 4;
 
     out.r0_out = 4;
     out.anim_array = anim_array;
@@ -1097,17 +1101,18 @@ static inline u32 call_owPlayer_TickCountdownOrWait_809DDCC(u32 r5) {
 /* Knockback with a countdown: while the countdown runs, move the player by the
  * knockback offsets and set the state byte to 2. When it ends, snap the player
  * to the next position. */
-static void apply_knockback_or_snap(u32 player) {
-    if (call_owPlayer_TickCountdownOrWait_809DDCC(player) != 0) {
-        u32 new_x = LD32(player + oOWPlayerObject_X) + LD32(player + oOWPlayerObject_Unk_38);
-        u32 new_y = LD32(player + oOWPlayerObject_Y) + LD32(player + oOWPlayerObject_Unk_3c);
-        ST32(player + oOWPlayerObject_X, new_x);
-        ST32(player + oOWPlayerObject_Y, new_y);
-        ST8(player + oOWPlayerObject_Unk_13, 2);
+static void apply_knockback_or_snap(u32 player_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    if (call_owPlayer_TickCountdownOrWait_809DDCC(player_addr) != 0) {
+        u32 new_x = player->X + player->Unk_38;
+        u32 new_y = player->Y + player->Unk_3c;
+        player->X = new_x;
+        player->Y = new_y;
+        player->Unk_13 = 2;
     } else {
-        ST32(player + oOWPlayerObject_X, LD32(player + oOWPlayerObject_NextX));
-        ST32(player + oOWPlayerObject_Y, LD32(player + oOWPlayerObject_NextY));
-        ST32(player + oOWPlayerObject_Z, LD32(player + oOWPlayerObject_NextZ));
+        player->X = player->NextX;
+        player->Y = player->NextY;
+        player->Z = player->NextZ;
     }
 }
 
@@ -1201,19 +1206,19 @@ static inline call_IsCutsceneScriptNonNull_result_owPlayer_triggerNpcChat call_I
  * script is running. Otherwise copies the player's facing into its animation
  * select and, unless the NPC is interaction-locked, flags the NPC's chat as
  * triggered and moves the player to action sub-state 4. */
-static void trigger_npc_chat(u32 player) {
+static void trigger_npc_chat(u32 player_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
     if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat().r0 != 0)
         return;
 
-    ST8(player + oOWPlayerObject_AnimationSelect,
-        LD8(player + oOWPlayerObject_FacingDirection));
+    player->AnimationSelect = player->FacingDirection;
 
-    u32 npc = LD32(player + oOWPlayerObject_interactedNPCObject_58);
-    if (LD8(npc + oOverworldNPCObject_InteractionLocked) != 0)
+    OverworldNPCObject *npc = G(OverworldNPCObject, player->interactedNPCObject_58);
+    if (npc->InteractionLocked != 0)
         return;
 
-    ST8(npc + oOverworldNPCObject_ChatTriggered, TRUE);
-    ST8(player + oOWPlayerObject_ActionSubState, 4);
+    npc->ChatTriggered = TRUE;
+    player->ActionSubState = 4;
 }
 
 /* owPlayer_triggerNpcChat: r5 = player object; no outputs. */
@@ -1534,12 +1539,10 @@ static u32 forced_walk_step(u32 player, u32 caller_r2) {
     }
 
     if (LD16(player + 0x64) == LD16(player + 0x66))
-        ST8(player + oOWPlayerObject_ActionSubState, 8);
+        G(OWPlayerObject, player)->ActionSubState = 8;
 
-    ST32(player + oOWPlayerObject_X,
-         LD32(player + oOWPlayerObject_X) + LD32(player + oOWPlayerObject_Unk_38));
-    ST32(player + oOWPlayerObject_Y,
-         LD32(player + oOWPlayerObject_Y) + LD32(player + oOWPlayerObject_Unk_3c));
+    G(OWPlayerObject, player)->X = G(OWPlayerObject, player)->X + G(OWPlayerObject, player)->Unk_38;
+    G(OWPlayerObject, player)->Y = G(OWPlayerObject, player)->Y + G(OWPlayerObject, player)->Unk_3c;
 
     return player;
 }
@@ -2445,22 +2448,22 @@ static bool event_flag_set_owPlayer_809E0C8(u16 flag) {
 /* Synchronize overworld player position into the shared struct at 0x200ACE0.
  * Also writes the player's facing direction (low 3 bits) into the animation-select
  * field, but only when event flag 0x1719 has NOT been set yet. */
-static void owPlayer_sync_to_shared_struct(u32 toolkit) {
-    u32 shared = A_eStruct200ace0;
+static void owPlayer_sync_to_shared_struct(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
 
     /* Toolkit → game state → overworld player object */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player_obj = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
 
     /* Copy position (X, Y, Z) */
-    ST32(shared + oS200ace0_PlayerX, LD32(player_obj + oOWPlayerObject_X));
-    ST32(shared + oS200ace0_PlayerY, LD32(player_obj + oOWPlayerObject_Y));
-    ST32(shared + oS200ace0_PlayerZ, LD32(player_obj + oOWPlayerObject_Z));
+    eStruct200ace0.PlayerX = player_obj->X;
+    eStruct200ace0.PlayerY = player_obj->Y;
+    eStruct200ace0.PlayerZ = player_obj->Z;
 
     /* Facing direction is only mirrored when event 0x1719 is still clear */
     if (!event_flag_set_owPlayer_809E0C8(0x1719)) {
-        u8 facing = (u8)LD8(player_obj + oOWPlayerObject_FacingDirection) & 7;
-        ST8(shared + oS200ace0_owPlayerFixedAnimationSelect_02, facing);
+        u8 facing = (u8)player_obj->FacingDirection & 7;
+        eStruct200ace0.owPlayerFixedAnimationSelect_02 = facing;
     }
 }
 
@@ -3151,13 +3154,12 @@ Next sub_809E3AA(void) {
  * +0xC, +0x10, +0x14 and +0x18. The original reloads r4-r7 from the stack on
  * return, so the registers are unchanged and nothing is returned. */
 void reset_struct2000aa0_state(void) {
-    u32 state = A_eStruct2000aa0;
 
-    ST8(state + 0xB, 0);
-    ST16(state + 0xC, 0);
-    ST16(state + 0x10, 0);
-    ST16(state + 0x14, 0);
-    ST16(state + 0x18, 0);
+    ST8(A_eStruct2000aa0 + 0xB, 0);
+    ST16(A_eStruct2000aa0 + 0xC, 0);
+    ST16(A_eStruct2000aa0 + 0x10, 0);
+    ST16(A_eStruct2000aa0 + 0x14, 0);
+    ST16(A_eStruct2000aa0 + 0x18, 0);
 }
 
 /* resetStruct2000aa0State_809E3B2: 0809E3B2-0809E3C4 THUMB, bn6f ow_player.s:2827
@@ -3177,13 +3179,12 @@ Next resetStruct2000aa0State_809E3B2(void) {
 
 /* Store four parameters in the request struct and mark the request pending. */
 static void store_four_params(u32 param0, u32 param1, u32 param2, u32 param3) {
-    u32 req = A_eStruct2000aa0;
 
-    ST32(req + REQ_PARAM0_OFFSET, param0);
-    ST32(req + REQ_PARAM1_OFFSET, param1);
-    ST32(req + REQ_PARAM2_OFFSET, param2);
-    ST32(req + REQ_PARAM3_OFFSET, param3);
-    ST8(req + REQ_PENDING_FLAG_OFFSET, 1);
+    ST32(A_eStruct2000aa0 + REQ_PARAM0_OFFSET, param0);
+    ST32(A_eStruct2000aa0 + REQ_PARAM1_OFFSET, param1);
+    ST32(A_eStruct2000aa0 + REQ_PARAM2_OFFSET, param2);
+    ST32(A_eStruct2000aa0 + REQ_PARAM3_OFFSET, param3);
+    ST8(A_eStruct2000aa0 + REQ_PENDING_FLAG_OFFSET, 1);
 }
 
 /* req_setFourParams(r0..r3 = params). r0 is clobbered, r4-r7 are preserved,

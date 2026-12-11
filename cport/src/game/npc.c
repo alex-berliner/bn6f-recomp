@@ -1020,8 +1020,7 @@ Next NPCCommand_init_hop(void) {
 /* NPC script command: stop this overworld NPC from turning to face the player
  * when interacted with. The command has no arguments.
  * Returns the script position of the next command. */
-static u32 npc_command_face_player_when_interacted(u32 npc_addr, u32 script) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 npc_command_face_player_when_interacted(OverworldNPCObject *npc, u32 script) {
     u32 flags = npc->UnkFlags_60;
 
     flags &= ~(u32)OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
@@ -1032,7 +1031,7 @@ static u32 npc_command_face_player_when_interacted(u32 npc_addr, u32 script) {
 
 /* NPCCommand_face_player_when_interacted(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_face_player_when_interacted(void) {
-    R6 = npc_command_face_player_when_interacted(R5, R6);
+    R6 = npc_command_face_player_when_interacted(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -1238,15 +1237,14 @@ Next NPCCommand_set_layer_priority_override_to_2(void) {
 /* ── NPCCommand_set_layer_priority_override_to_3 ── */
 /* NPCCommand_set_layer_priority_override_to_3: store 3 as the NPC's layer priority
  * override, then advance the command cursor (r6) past this one-byte command. */
-static u32 set_layer_priority_override_to_3(u32 npc_addr, u32 command_cursor) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 set_layer_priority_override_to_3(OverworldNPCObject *npc, u32 command_cursor) {
     npc->LayerPriorityOverride = 3;
     return command_cursor + 1;
 }
 
 /* NPCCommand_set_layer_priority_override_to_3(r5 = NPC object, r6 = command cursor) -> r6 */
 Next NPCCommand_set_layer_priority_override_to_3(void) {
-    R6 = set_layer_priority_override_to_3(R5, R6);
+    R6 = set_layer_priority_override_to_3(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -1663,8 +1661,7 @@ static u8 read_script_byte(u32 script_ptr, u32 byte_offset) {
 /* Copy the animation selection from the script byte at script+1 into the NPC object,
  * and store its bitwise complement in the update field so the animation is forced to refresh.
  * Advances the script pointer past the two-byte command. Returns the new script pointer. */
-static u32 set_animation_force_update(u32 npc_addr, u32 script_ptr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 set_animation_force_update(OverworldNPCObject *npc, u32 script_ptr) {
     u8 animation = read_script_byte(script_ptr, 1);  /* operand byte after the opcode */
     npc->AnimationSelect = animation;
     npc->AnimationSelectUpdate = (u8)~animation;
@@ -1677,7 +1674,7 @@ static u32 set_animation_force_update(u32 npc_addr, u32 script_ptr) {
  *   clobbers (unused by callers): nz c v r0
  *   preserved: - */
 Next NPCCommand_set_animation_force_update(void) {
-    R6 = set_animation_force_update(R5, R6);
+    R6 = set_animation_force_update(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2137,8 +2134,7 @@ Next NPCCommand_wait_cutscene_var(void) {
 /* NPC script command: clear flag 0x200 in the NPC's UnkFlags_60 (despite the
  * "set" in the command's name). The command has no arguments, so the script
  * pointer only advances past the command byte. */
-static u32 npc_command_clear_flag_0x200(u32 npc_addr, u32 script) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 npc_command_clear_flag_0x200(OverworldNPCObject *npc, u32 script) {
     u32 flags = npc->UnkFlags_60;
     npc->UnkFlags_60 = flags & ~(u32)OW_NPC_UNK_FLAGS_60_0x200;
     return script + 1;
@@ -2146,15 +2142,14 @@ static u32 npc_command_clear_flag_0x200(u32 npc_addr, u32 script) {
 
 /* r5 = overworld NPC object, r6 = NPC script pointer -> r6 = next command */
 Next NPCCommand_set_unk_flags_60_flag_0x200(void) {
-    R6 = npc_command_clear_flag_0x200(R5, R6);
+    R6 = npc_command_clear_flag_0x200(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_clear_unk_flags_60_flag_0x200 ── */
 /* Set the 0x200 bit of an overworld NPC's UnkFlags_60 and bump the command
  * counter (r6) by one. Returns the incremented counter. */
-static u32 npc_command_set_unk_flag_0x200(u32 npc_addr, u32 counter) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 npc_command_set_unk_flag_0x200(OverworldNPCObject *npc, u32 counter) {
     u32 flags = npc->UnkFlags_60;
     npc->UnkFlags_60 = flags | OW_NPC_UNK_FLAGS_60_0x200;
     return counter + 1;
@@ -2162,7 +2157,7 @@ static u32 npc_command_set_unk_flag_0x200(u32 npc_addr, u32 counter) {
 
 /* NPCCommand_clear_unk_flags_60_flag_0x200(r5 = NPC object, r6 = counter) -> r6 */
 Next NPCCommand_clear_unk_flags_60_flag_0x200(void) {
-    R6 = npc_command_set_unk_flag_0x200(R5, R6);
+    R6 = npc_command_set_unk_flag_0x200(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2508,31 +2503,32 @@ static inline call_createOWObjectInteractionArea_80037ac_result call_createOWObj
  * passes through unchanged; after the call r2 is the callee's result. The
  * original restores r5 (push/pop around the call), so r5 always ends as it
  * came in — the wrapper clobbers the guest R5 register, hence the out-param. */
-static void refresh_npc_interaction_area(u32 npc_ptr, u32 r2_in, u32 *r2_out, u32 *r5_out)
+static void refresh_npc_interaction_area(u32 npc_ptr_addr, u32 r2_in, u32 *r2_out, u32 *r5_out)
 {
-    u32 flags = LD32(npc_ptr + oOverworldNPCObject_UnkFlags_60);
+    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
+    u32 flags = npc_ptr->UnkFlags_60;
     u32 r2 = r2_in;
 
     if ((flags & OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION) == 0) {
-        s32 center_x = (s8)LD8(npc_ptr + oOverworldNPCObject_CenterOffsetX);
-        s32 center_y = (s8)LD8(npc_ptr + oOverworldNPCObject_CenterOffsetY);
-        s32 center_z = (s8)LD8(npc_ptr + oOverworldNPCObject_CenterOffsetZ);
+        s32 center_x = (s8)npc_ptr->CenterOffsetX;
+        s32 center_y = (s8)npc_ptr->CenterOffsetY;
+        s32 center_z = (s8)npc_ptr->CenterOffsetZ;
 
-        u32 x = LD32(npc_ptr + oOverworldNPCObject_NextX) + ((u32)center_x << 16);
-        u32 y = LD32(npc_ptr + oOverworldNPCObject_NextY) + ((u32)center_y << 16);
-        u32 z = LD32(npc_ptr + oOverworldNPCObject_NextZ) + ((u32)center_z << 16);
+        u32 x = npc_ptr->NextX + ((u32)center_x << 16);
+        u32 y = npc_ptr->NextY + ((u32)center_y << 16);
+        u32 z = npc_ptr->NextZ + ((u32)center_z << 16);
 
         r2 = call_createOWObjectInteractionArea_80037ac(
                  x, y, z,
                  0x804,
                  OW_OBJECT_INTERACTION_AREA_FLAG_0x80000,
                  OW_OBJECT_INTERACTION_AREA_FLAG_0x10000 | OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
-                 npc_ptr + oOverworldNPCObject_InteractionAreaPtr).r2;
+                 npc_ptr_addr + oOverworldNPCObject_InteractionAreaPtr).r2;
     }
 
-    ST32(npc_ptr + oOverworldNPCObject_InteractionAreaPtr, 0);
+    npc_ptr->InteractionAreaPtr = 0;
     *r2_out = r2;
-    *r5_out = npc_ptr;
+    *r5_out = npc_ptr_addr;
 }
 
 /* npc_rebuildInteractionArea_809F5B0(r5 = NPC object pointer) -> r2 (call result or pass-through), r5 (unchanged) */

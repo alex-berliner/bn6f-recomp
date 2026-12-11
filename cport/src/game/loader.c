@@ -234,8 +234,7 @@ static inline call_CentralTown_SpawnMapObjectsForMap_result call_CentralTown_Spa
 
 /* Load everything needed to enter a Central Town map: warp data, tiles,
  * collision/event data, camera, sprites, text and map objects. */
-static void central_town_enter_map(u32 game_state) {
-    GameState *state = G(GameState, game_state);
+static void central_town_enter_map(GameState *state) {
 
     Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
     u32 warp_map = state->MapNumber;
@@ -267,7 +266,7 @@ static void central_town_enter_map(u32 game_state) {
     call_uncompSprite_8002906_CentralTown_EnterMapGroup(G(u32, CENTRAL_TOWN_SPRITE_LISTS)[sprite_map]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CentralTown_EnterMapGroup();
-    call_CentralTown_SpawnMapObjectsForMap(game_state);
+    call_CentralTown_SpawnMapObjectsForMap((u32)(uintptr_t)state);
 
     u32 table_map = state->MapNumber;
     state->Unk_64 = G(u32, CENTRAL_TOWN_UNK_64_TABLE)[table_map];
@@ -276,7 +275,7 @@ static void central_town_enter_map(u32 game_state) {
 /* CentralTown_EnterMapGroup(r5 = game state, r10 = toolkit); r4 is preserved. */
 Next CentralTown_EnterMapGroup(void) {
     u32 saved_r4 = R4;
-    central_town_enter_map(R5);
+    central_town_enter_map(G(GameState, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -564,8 +563,7 @@ static inline call_SeasideTown_SpawnMapObjectsForMap_result call_SeasideTown_Spa
 /* Enter a map of the Seaside Town group: set up its warp table, tiles, coordinate
  * events, camera, sprites, text archives and map objects.
  * Returns the game state address as the object spawner leaves it. */
-static u32 seaside_town_enter_map_group(u32 game_state_addr) {
-    GameState *game_state = G(GameState, game_state_addr);
+static u32 seaside_town_enter_map_group(GameState *game_state) {
 
     /* per-map warp data */
     G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr)->WarpDataPtr = G(u32, A_asm06)[game_state->MapNumber];
@@ -586,7 +584,7 @@ static u32 seaside_town_enter_map_group(u32 game_state_addr) {
     call_uncompSprite_8002906_SeasideTown_EnterMapGroup(G(u32, A_off_8059624)[game_state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SeasideTown_EnterMapGroup();
-    u32 state_after_spawn = call_SeasideTown_SpawnMapObjectsForMap(game_state_addr).game_state;
+    u32 state_after_spawn = call_SeasideTown_SpawnMapObjectsForMap((u32)(uintptr_t)game_state).game_state;
 
     /* per-map pointer */
     game_state->Unk_64 = G(u32, A_off_8059DE8)[game_state->MapNumber];
@@ -597,7 +595,7 @@ static u32 seaside_town_enter_map_group(u32 game_state_addr) {
 /* SeasideTown_EnterMapGroup(r5 = game state, r10 = toolkit) */
 Next SeasideTown_EnterMapGroup(void) {
     u32 saved_r4 = R4;   /* camera_init takes the map number in r4; the original restores r4 */
-    R5 = seaside_town_enter_map_group(R5);
+    R5 = seaside_town_enter_map_group(G(GameState, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }

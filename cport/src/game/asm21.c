@@ -131,19 +131,20 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
 /* Determine the weather-computron puzzle status for the current map.
  * Returns: 7 (not a qualifying map), the battle-settings byte (non-battle path),
  * 0x10 (puzzle solved / not found), or 0x15 (puzzle event flag still unset). */
-u32 weather_comp_status(u32 toolkit) {
+u32 weather_comp_status(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* If the battle-settings byte at +4 isn't 0xFF we're in a non-standard
      * battle; return that byte unchanged. */
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 battle_settings = battle_state->BattleSettings;
     u32 settings_byte = LD8(battle_settings + 4);
     if (settings_byte != 0xFF)
         return settings_byte;
 
     /* Outside qualifying battle – check current map group/number. */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + 4);   /* oGameState_MapGroup */
-    u32 map_number = LD8(game_state + 5);  /* oGameState_MapNumber */
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_group = game_state->MapGroup;   /* oGameState_MapGroup */
+    u32 map_number = game_state->MapNumber;  /* oGameState_MapNumber */
     if (map_group < 0x80)
         return 7;
 
@@ -158,7 +159,7 @@ u32 weather_comp_status(u32 toolkit) {
 
     /* weather_byte == 0x10 → scan the (map_id, event_flag) rule list.
      * The list is halfword pairs terminated by 0x0000. */
-    u16 map_group_hw = LD16(game_state + 4);  /* halfword view of map group */
+    u16 map_group_hw = game_state->MapId;  /* halfword view of map group */
     u32 cursor = A_word_8081368;
 
     while (LD16(cursor) != 0) {

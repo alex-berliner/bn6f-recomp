@@ -1467,7 +1467,7 @@ static inline void call_sprite_setAnimation_battleObject_beastSp_init_811E26C(u3
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_beastSp_init_811E26C;
+typedef struct { u32 leftover_a, leftover_b, object; } call_sprite_loadAnimationData_result_battleObject_beastSp_init_811E26C;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battleObject_beastSp_init_811E26C call_sprite_loadAnimationData_battleObject_beastSp_init_811E26C(u32 r5) {
     R5 = r5;
@@ -1481,7 +1481,7 @@ static inline void call_sprite_noShadow_battleObject_beastSp_init_811E26C(u32 r5
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSp_init_811E26C;
+typedef struct { u32 leftover; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSp_init_811E26C;
 /* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
 static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_beastSp_init_811E26C call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
     R0 = r0;
@@ -1504,7 +1504,7 @@ static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_beastSp_i
     GUEST_CALL(sprite_setSubRecordFieldA_8003060);
 }
 
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C;
+typedef struct { u32 leftover_a, leftover_b; } call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C;
 /* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
 static inline call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C call_sprite_setPriority_8002E14_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
     R0 = r0;
@@ -1513,7 +1513,7 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_8
     return (call_sprite_setPriority_8002E14_result_battleObject_beastSp_init_811E26C){ R1, R2 };
 }
 
-typedef struct { u32 r3; } call_sprite_setPalette_result_battleObject_beastSp_init_811E26C;
+typedef struct { u32 leftover; } call_sprite_setPalette_result_battleObject_beastSp_init_811E26C;
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
 static inline call_sprite_setPalette_result_battleObject_beastSp_init_811E26C call_sprite_setPalette_battleObject_beastSp_init_811E26C(u32 r0, u32 r5) {
     R0 = r0;
@@ -1522,7 +1522,7 @@ static inline call_sprite_setPalette_result_battleObject_beastSp_init_811E26C ca
     return (call_sprite_setPalette_result_battleObject_beastSp_init_811E26C){ R3 };
 }
 
-typedef struct { u32 r2, r3, r5; } call_battleObject_beastSp_update_811E2B4_result;
+typedef struct { u32 leftover_a, leftover_b, object; } call_battleObject_beastSp_update_811E2B4_result;
 /* register form: generated wrapper: battleObject_beastSp_update_811E2B4 has no typed C interface yet */
 static inline call_battleObject_beastSp_update_811E2B4_result call_battleObject_beastSp_update_811E2B4(u32 r5, u32 r6) {
     R5 = r5;
@@ -1531,41 +1531,42 @@ static inline call_battleObject_beastSp_update_811E2B4_result call_battleObject_
     return (call_battleObject_beastSp_update_811E2B4_result){ R2, R3, R5 };
 }
 
-/* loc_8002774(r0 = a, r1 = b) -> void: no typed wrapper and no macro for this label,
+/* loc_8002774(a, b) -> void: no typed wrapper and no macro for this label,
  * so call it through its code address (the bl target, 0x08002774 in the disassembly). */
-static void call_loc_8002774(u32 a, u32 b) { /* register form: calls through a guest code address (noted by the tool) */
+void call_loc_8002774(u32 a, u32 b) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = a;
     R1 = b;
     GUEST_CALL_ADDR(0x8002774);
 }
 
-/* Sets up a beast-sprite battle object: marks its state byte, copies the animation id,
- * loads the animation data, configures palette, priority and record fields, then runs
- * the per-frame update. The update's r2/r3/r5 results stay in the registers as in the original.
- * obj: object pointer (r5), arg1: passed through to loc_8002774 (r1), aux: passed to update (r6). */
-static void init_beastSp(u32 obj, u32 arg1, u32 aux) {
-    u32 cur = obj;   /* object pointer; loadAnimationData returns it in r5 */
+/* Sets up the Beast Out / Cross Fusion player sprite object: sets its flags, copies the
+ * animation id, loads the animation data, configures shadow, palette, priority and record
+ * fields, then runs the first frame update. Returns the object address the update leaves.
+ * object_addr: the battle object, loader_arg: passed through to loc_8002774,
+ * owner: passed to the update. */
+static u32 init_beastSp(u32 object_addr, u32 loader_arg, u32 owner) {
+    u32 sprite_object = object_addr;   /* loading the animation data hands the object back */
     u8 anim;
 
-    ST8(obj, 0x23);
-    call_loc_8002774(0x33, arg1);
+    G(BattleObject, object_addr)->Flags = 0x23;
+    call_loc_8002774(0x33, loader_arg);
 
-    anim = LD8(obj + 4);
-    ST8(obj + 5, anim);
-    call_sprite_setAnimation_battleObject_beastSp_init_811E26C(anim, cur);
-    cur = call_sprite_loadAnimationData_battleObject_beastSp_init_811E26C(cur).r5;
-    call_sprite_noShadow_battleObject_beastSp_init_811E26C(cur);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSp_init_811E26C(0xB, cur);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSp_init_811E26C(0x290, cur);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSp_init_811E26C(0, cur);
-    call_sprite_setPriority_8002E14_battleObject_beastSp_init_811E26C(0, cur);
-    call_sprite_setPalette_battleObject_beastSp_init_811E26C(0, cur);
-    ST8(cur + 8, 4);
-    call_battleObject_beastSp_update_811E2B4(cur, aux);
+    anim = G(BattleObject, object_addr)->Param1;
+    G(BattleObject, object_addr)->Param2 = anim;
+    call_sprite_setAnimation_battleObject_beastSp_init_811E26C(anim, sprite_object);
+    sprite_object = call_sprite_loadAnimationData_battleObject_beastSp_init_811E26C(sprite_object).object;
+    call_sprite_noShadow_battleObject_beastSp_init_811E26C(sprite_object);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_beastSp_init_811E26C(0xB, sprite_object);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSp_init_811E26C(0x290, sprite_object);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_beastSp_init_811E26C(0, sprite_object);
+    call_sprite_setPriority_8002E14_battleObject_beastSp_init_811E26C(0, sprite_object);
+    call_sprite_setPalette_battleObject_beastSp_init_811E26C(0, sprite_object);
+    G(BattleObject, sprite_object)->CurState = 4;
+    return call_battleObject_beastSp_update_811E2B4(sprite_object, owner).object;
 }
 
 Next battleObject_beastSp_init_811E26C(void) {
-    init_beastSp(R5, R1, R6);
+    R5 = init_beastSp(R5, R1, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1759,7 +1760,7 @@ Next battleObject_dispatchCurStateAction_811E360(void) {
 
 /* ── battleObject_initCutsceneSprite_811E384 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384;
+typedef struct { u32 scratch, object, owner; } call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384;
 /* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
 static inline call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -1776,7 +1777,7 @@ static inline void call_sprite_setAnimation_battleObject_initCutsceneSprite_811E
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384;
+typedef struct { u32 scratch_a, scratch_b, object; } call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384(u32 r5) {
     R5 = r5;
@@ -1790,7 +1791,7 @@ static inline void call_sprite_noShadow_battleObject_initCutsceneSprite_811E384(
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384;
+typedef struct { u32 scratch; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384;
 /* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
 static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initCutsceneSprite_811E384 call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
     R0 = r0;
@@ -1813,7 +1814,7 @@ static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsc
     GUEST_CALL(sprite_setSubRecordFieldA_8003060);
 }
 
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384;
+typedef struct { u32 scratch_a, scratch_b; } call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384;
 /* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
 static inline call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384 call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
     R0 = r0;
@@ -1822,7 +1823,7 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSp
     return (call_sprite_setPriority_8002E14_result_battleObject_initCutsceneSprite_811E384){ R1, R2 };
 }
 
-typedef struct { u32 r3; } call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384;
+typedef struct { u32 scratch; } call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384;
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
 static inline call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384 call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(u32 r0, u32 r5) {
     R0 = r0;
@@ -1831,7 +1832,7 @@ static inline call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E
     return (call_sprite_setPalette_result_battleObject_initCutsceneSprite_811E384){ R3 };
 }
 
-typedef struct { u32 r2, r3, r5; } call_battleObject_setCoordsFromCutsceneScript_811E3CC_result;
+typedef struct { u32 scratch_a, scratch_b, object; } call_battleObject_setCoordsFromCutsceneScript_811E3CC_result;
 /* register form: generated wrapper: battleObject_setCoordsFromCutsceneScript_811E3CC has no typed C interface yet */
 static inline call_battleObject_setCoordsFromCutsceneScript_811E3CC_result call_battleObject_setCoordsFromCutsceneScript_811E3CC(u32 r5, u32 r6) {
     R5 = r5;
@@ -1840,37 +1841,38 @@ static inline call_battleObject_setCoordsFromCutsceneScript_811E3CC_result call_
     return (call_battleObject_setCoordsFromCutsceneScript_811E3CC_result){ R2, R3, R5 };
 }
 
-/* Initialize the cutscene sprite for battle object `obj`: set its type byte,
+/* Initialize the cutscene sprite for a battle object: set its type byte,
  * load the sprite, its animation and palette, then place it from the cutscene
- * script. `r1` and `r6` are the values the original receives on entry. */
-static void init_cutscene_sprite(u32 r1, u32 obj, u32 r6) {
-    ST8(obj, 0x23);
+ * script. Returns the object address as the placement step leaves it. */
+static u32 init_cutscene_sprite(u32 sprite_param, u32 object, u32 owner) {
+    G(BattleObject, object)->Flags = 0x23;
 
-    /* The GUI init call returns updated r5 and r6, which the rest of the code uses. */
-    call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, r1, obj);
-    obj = gui.r5;
-    r6 = gui.r6;
+    /* Load GUI sprite 0x36; the object and owner it hands back are used from here on. */
+    call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, sprite_param, object);
+    object = gui.object;
+    owner = gui.owner;
 
-    call_sprite_setAnimation_battleObject_initCutsceneSprite_811E384(0, obj);
+    call_sprite_setAnimation_battleObject_initCutsceneSprite_811E384(0, object);
 
-    call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 anim = call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384(obj);
-    obj = anim.r5;
+    call_sprite_loadAnimationData_result_battleObject_initCutsceneSprite_811E384 anim = call_sprite_loadAnimationData_battleObject_initCutsceneSprite_811E384(object);
+    object = anim.object;
 
-    call_sprite_noShadow_battleObject_initCutsceneSprite_811E384(obj);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(10, obj);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(0x280, obj);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsceneSprite_811E384(0, obj);
-    call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(0, obj);
-    call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(0, obj);
+    call_sprite_noShadow_battleObject_initCutsceneSprite_811E384(object);
+    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initCutsceneSprite_811E384(10, object);
+    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(0x280, object);
+    call_sprite_setSubRecordFieldA_8003060_battleObject_initCutsceneSprite_811E384(0, object);
+    call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(0, object);
+    call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(0, object);
 
-    ST8(obj + 8, 4);
+    G(BattleObject, object)->CurState = 4;
 
-    /* The last call leaves its r2, r3 and r5 results in the registers. */
-    call_battleObject_setCoordsFromCutsceneScript_811E3CC(obj, r6);
+    /* Set the sprite's coordinates from the active cutscene script. */
+    call_battleObject_setCoordsFromCutsceneScript_811E3CC_result placed = call_battleObject_setCoordsFromCutsceneScript_811E3CC(object, owner);
+    return placed.object;
 }
 
 Next battleObject_initCutsceneSprite_811E384(void) {
-    init_cutscene_sprite(R1, R5, R6);
+    R5 = init_cutscene_sprite(R1, R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -5952,14 +5954,15 @@ static void store_word_pair(u32 dst, u32 first_word, u32 second_word) {
  * high halfword to 0x63, divide by 10 to get tens/ones, offset each by src_base, and pack
  * into two consecutive words at dst.  Otherwise store two zeros.
  * The struct is assumed to be oBattleObject, the closest match for the panel fields. */
-static void convert_panel(u32 panel_addr, u32 src_base, u32 dst) {
-    u16 flags = LD16(panel_addr + oBattleObject_ContactPanelOffsetX);
+static void convert_panel(u32 panel_addr_addr, u32 src_base, u32 dst) {
+    BattleObject *panel_addr = G(BattleObject, panel_addr_addr);
+    u16 flags = LD16(panel_addr_addr + oBattleObject_ContactPanelOffsetX);
     if ((u32)flags >> 7 == 0) {
         store_word_pair(dst, 0, 0);
         return;
     }
 
-    u32 field = LD32(panel_addr + oBattleObject_FuturePanelXY);
+    u32 field = LD32(panel_addr_addr + oBattleObject_FuturePanelXY);
     if ((u16)field == 0) {
         store_word_pair(dst, 0, 0);
         return;

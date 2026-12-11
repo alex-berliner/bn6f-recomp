@@ -247,23 +247,21 @@ static inline void call_ZeroFillByWord_reqBBS_init_s_2005780(u32 r0, u32 r1) {
  * index is stored and the entry pointer is set to that entry's text.
  * Returns reqBBS_textualPointers, which the original leaves in r2. */
 static u32 reqBBS_reset_gui_for_entry(u32 index) {
-    u32 gui = A_eReqBBSGui;
 
     /* Keep the three point-count bytes across the clear. */
-    u8 numPoints = LD8(gui + REQ_BBS_GUI_NUM_POINTS);
-    u8 totalPointsIndex = LD8(gui + REQ_BBS_GUI_TOTAL_POINTS_INDEX);
-    u8 unk0F = LD8(gui + REQ_BBS_GUI_UNK_0F);
+    u8 numPoints = eReqBBSGui.NumPoints;
+    u8 totalPointsIndex = eReqBBSGui.TotalPointsIdx;
+    u8 unk0F = eReqBBSGui.Unk_0F;
 
-    call_ZeroFillByWord_reqBBS_init_s_2005780(gui, REQ_BBS_GUI_SIZE);
+    call_ZeroFillByWord_reqBBS_init_s_2005780(A_eReqBBSGui, REQ_BBS_GUI_SIZE);
 
-    ST8(gui + REQ_BBS_GUI_NUM_POINTS, numPoints);
-    ST8(gui + REQ_BBS_GUI_TOTAL_POINTS_INDEX, totalPointsIndex);
-    ST8(gui + REQ_BBS_GUI_UNK_0F, unk0F);
-    ST8(gui + REQ_BBS_GUI_UNK_04, index);
+    eReqBBSGui.NumPoints = numPoints;
+    eReqBBSGui.TotalPointsIdx = totalPointsIndex;
+    eReqBBSGui.Unk_0F = unk0F;
+    eReqBBSGui.Unk_04 = index;
 
     /* Point the entry pointer at this index's text. */
-    ST32(gui + REQ_BBS_GUI_TEXTUAL_POINTERS,
-         A_reqBBS_textualPointers + index * REQ_BBS_TEXTUAL_ENTRY_SIZE);
+    eReqBBSGui.TwoTextRelatedPointers = A_reqBBS_textualPointers + index * REQ_BBS_TEXTUAL_ENTRY_SIZE;
 
     return A_reqBBS_textualPointers;
 }

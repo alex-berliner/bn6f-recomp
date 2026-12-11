@@ -9758,7 +9758,8 @@ Next applyScrollOffset_804C1D4(void) {
  * the phase counter reaches 0x10 the sub-state moves to state 4. Otherwise the
  * phase counter goes up by one and a pending wait counter goes down by one, if
  * it is non-zero. */
-static void tick_action_timer(u32 timer_addr, u32 toolkit) {
+static void tick_action_timer(u32 timer_addr, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u8 remaining = (u8)(LD8(timer_addr) - 1);
     ST8(timer_addr, remaining);
     if (remaining != 0)
@@ -9766,7 +9767,7 @@ static void tick_action_timer(u32 timer_addr, u32 toolkit) {
 
     ST8(timer_addr, 2);
 
-    u32 substate = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u32 substate = toolkit->Unk2009740_Ptr;
     u8 phase = LD8(substate + 2);
     if (phase >= 0x10) {
         ST8(substate, 4);
@@ -10698,8 +10699,9 @@ Next beastSp_stopGfxAnimAndSetState_804CC58(void) {
 /* Writes 0x0C and 0x10 into bytes 2 and 3 of the struct pointed to by the
  * toolkit's Unk2009740 pointer (some two-byte state/counters). Nothing else
  * happens; r5 is passed through because callers expect it preserved. */
-static u32 set_unk2009740_state_bytes(u32 saved_r5, u32 toolkit_reg) {
-    u32 ptr = LD32(toolkit_reg + oToolkit_Unk2009740_Ptr);
+static u32 set_unk2009740_state_bytes(u32 saved_r5, u32 toolkit_reg_addr) {
+    Toolkit *toolkit_reg = G(Toolkit, toolkit_reg_addr);
+    u32 ptr = toolkit_reg->Unk2009740_Ptr;
     ST8(ptr + 2, 0x0C);
     ST8(ptr + 3, 0x10);
     return saved_r5;

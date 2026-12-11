@@ -4285,25 +4285,33 @@ Next releaseSlotByValue_801DC36(void) {
 }
 
 /* ── battleClearFlagBit2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_battleClearFlagBit2;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_battleClearFlagBit2 call_flags_clearBits_20352C4_801BEC2_battleClearFlagBit2(u32 r0) {
-    R0 = r0;
+/* Values left in the guest result registers by the flag routine, as the adapter hands them back. */
+typedef struct {
+    u32 cleared_mask;   /* the value the flag routine leaves as its first result */
+    u32 flag_out_1;     /* second result of the flag routine */
+    u32 flag_out_2;     /* third result of the flag routine */
+} FlagClearResult;
+
+/* register form: flags_clearBits_20352C4_801BEC2 has no typed C interface; its mask and results travel in guest registers */
+static inline FlagClearResult clear_flag_bits_raw(u32 mask) {
+    R0 = mask;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_battleClearFlagBit2){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (FlagClearResult){ R0, R1, R2 };
 }
 
 #define BATTLE_FLAG_BIT2 (1u << 2)
 
-/* Clear bit 2 of the battle flags. */
-static void clear_battle_flag_bit2(void) {
-    call_flags_clearBits_20352C4_801BEC2_battleClearFlagBit2(BATTLE_FLAG_BIT2);
+/* Clear bit 2 of the battle flags and return what the flag routine left behind. */
+static FlagClearResult clear_battle_flag_bit2(void) {
+    return clear_flag_bits_raw(BATTLE_FLAG_BIT2);
 }
 
 /* battleClearFlagBit2() -> r0 = cleared mask; r1, r2 as left by the flag routine */
 Next battleClearFlagBit2(void) {
-    clear_battle_flag_bit2();
+    FlagClearResult result = clear_battle_flag_bit2();
+    R0 = result.cleared_mask;
+    R1 = result.flag_out_1;
+    R2 = result.flag_out_2;
     RETURN_TO_CALLER();
 }
 
@@ -4975,14 +4983,13 @@ Next SetCustGauge(void) {
  * the limit check is signed, and only the low halfword of the sum is stored.
  * Returns the base of the gauge's struct, which callers receive in r2. */
 static u32 add_cust_gauge(u32 amount) {
-    u32 gaugeStruct = A_eStruct2035280;
-    s32 gauge = (s32)(amount + LD16(gaugeStruct + CUST_GAUGE_OFFSET));
+    s32 gauge = (s32)(amount + LD16(A_eStruct2035280 + CUST_GAUGE_OFFSET));
 
     if (gauge > CUST_GAUGE_FULL)
         gauge = CUST_GAUGE_FULL;
 
-    ST16(gaugeStruct + CUST_GAUGE_OFFSET, gauge);
-    return gaugeStruct;
+    ST16(A_eStruct2035280 + CUST_GAUGE_OFFSET, gauge);
+    return A_eStruct2035280;
 }
 
 /* AddCustGauge(r0 = amount) -> r2 = eStruct2035280 */

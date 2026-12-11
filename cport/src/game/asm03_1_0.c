@@ -86,12 +86,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978 c
     return (call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_gfxTransfer_8033DA0_result;
-/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
-static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0_gfxTransfer_8033978(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gfxTransfer_8033DA0);
-    return (call_gfxTransfer_8033DA0_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void queue_navi_gfx(u32 base_offset);
+/* generated wrapper: gfxTransfer_8033DA0 calls its typed function queue_navi_gfx directly (C values, no guest registers) */
+static inline void call_gfxTransfer_8033DA0_gfxTransfer_8033978(u32 base_offset) {
+    queue_navi_gfx(base_offset);
 }
 
 /* Queue one graphics copy into the global GFX transfer queue
