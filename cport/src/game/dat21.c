@@ -645,11 +645,10 @@ static inline call_run_eStruct200a6a0_Callback_8002484_result call_run_eStruct20
     return (call_run_eStruct200a6a0_Callback_8002484_result){ R4, R5, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; } call_load_gfx_anim_8084068_result_sub_8083F34;
-/* register form: generated wrapper: load_gfx_anim_8084068 has no typed C interface yet */
-static inline call_load_gfx_anim_8084068_result_sub_8083F34 call_load_gfx_anim_8084068_sub_8083F34(void) {
-    GUEST_CALL(load_gfx_anim_8084068);
-    return (call_load_gfx_anim_8084068_result_sub_8083F34){ R2, R5, R8, R9, R10, R11, R12 };
+void load_two_gfx_anims(void);
+/* generated wrapper: load_gfx_anim_8084068 calls its typed function load_two_gfx_anims directly (C values, no guest registers) */
+static inline void call_load_gfx_anim_8084068_sub_8083F34(void) {
+    load_two_gfx_anims();
 }
 
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */

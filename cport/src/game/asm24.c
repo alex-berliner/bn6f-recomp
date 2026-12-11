@@ -210,11 +210,10 @@ static inline call_overworld_leaveArea_808CBD8_result call_overworld_leaveArea_8
     return (call_overworld_leaveArea_808CBD8_result){ R2, R4, R5, R7, R10 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_reqBBS_setFlag_e17b0f7_8140A00_result;
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
-static inline call_reqBBS_setFlag_e17b0f7_8140A00_result call_reqBBS_setFlag_e17b0f7_8140A00_ow_storyTriggerSpawnJackoutLockScene(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
-    return (call_reqBBS_setFlag_e17b0f7_8140A00_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00_ow_storyTriggerSpawnJackoutLockScene(void) {
+    set_event_flag_e17_b0_f7();
 }
 
 typedef struct { u32 r3; } call_gameState_setUnk09_8001172_result_ow_storyTriggerSpawnJackoutLockScene;
@@ -618,9 +617,10 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
     return (call_SpawnOverworldMapObject_result){ R2, R4, R6 };
 }
 
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
 }
 
 typedef struct { u32 r3; } call_gameState_setUnk09_8001172_result;
@@ -765,10 +765,10 @@ static inline call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result call
     return (call_battle_chatbox_setCursorTextFromEventFlag_808CF8C_result){ R2, R3, R4, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+u32 get_ai_mode_for_map_group(void);
+/* generated wrapper: ai_getAIModeForMapGroup_808D084 calls its typed function get_ai_mode_for_map_group directly (C values, no guest registers) */
 static inline u32 call_ai_getAIModeForMapGroup_808D084_battle_pickBattleStateInitPtr_808CC34(void) {
-    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
-    return R0;
+    return get_ai_mode_for_map_group();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r6, r8; bool z, n; } call_battle_checkLockedEventTable_808CDC4_result;
@@ -937,10 +937,10 @@ Next reqBBS_pollTouchTrigger_808CD04(void) {
 
 /* ── pet_randomEncounterRewardStep_808CD24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+u32 get_ai_mode_for_map_group(void);
+/* generated wrapper: ai_getAIModeForMapGroup_808D084 calls its typed function get_ai_mode_for_map_group directly (C values, no guest registers) */
 static inline u32 call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterRewardStep_808CD24(void) {
-    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
-    return R0;
+    return get_ai_mode_for_map_group();
 }
 
 typedef struct { bool z, n; } call_TestEventFlag_result_pet_randomEncounterRewardStep_808CD24;
@@ -1037,10 +1037,10 @@ Next pet_randomEncounterRewardStep_808CD24(void) {
 
 /* ── battle_checkLockedEventTable_808CDC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+u32 get_ai_mode_for_map_group(void);
+/* generated wrapper: ai_getAIModeForMapGroup_808D084 calls its typed function get_ai_mode_for_map_group directly (C values, no guest registers) */
 static inline u32 call_ai_getAIModeForMapGroup_808D084(void) {
-    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
-    return R0;
+    return get_ai_mode_for_map_group();
 }
 
 typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4;
@@ -1133,10 +1133,10 @@ Next battle_checkLockedEventTable_808CDC4(void) {
 
 /* ── init_clearBeastSpEventFlagTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+u32 get_ai_mode_for_map_group(void);
+/* generated wrapper: ai_getAIModeForMapGroup_808D084 calls its typed function get_ai_mode_for_map_group directly (C values, no guest registers) */
 static inline u32 call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFlagTable(void) {
-    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
-    return R0;
+    return get_ai_mode_for_map_group();
 }
 
 typedef struct { bool z, n; } call_TestEventFlag_result_init_clearBeastSpEventFlagTable;
@@ -1198,10 +1198,10 @@ Next init_clearBeastSpEventFlagTable(void) {
 
 /* ── init_applyBeastSpScenarioEventFlags ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ai_getAIModeForMapGroup_808D084 has no typed C interface yet */
+u32 get_ai_mode_for_map_group(void);
+/* generated wrapper: ai_getAIModeForMapGroup_808D084 calls its typed function get_ai_mode_for_map_group directly (C values, no guest registers) */
 static inline u32 call_ai_getAIModeForMapGroup_808D084_init_applyBeastSpScenarioEventFlags(void) {
-    GUEST_CALL(ai_getAIModeForMapGroup_808D084);
-    return R0;
+    return get_ai_mode_for_map_group();
 }
 
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */
@@ -1765,13 +1765,10 @@ static inline call_battle_resolveMapTileAddr_8142CB0_result call_battle_resolveM
     return (call_battle_resolveMapTileAddr_8142CB0_result){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r6, r7; } call_ow_stampMapTileTemplate_result_sub_808D11C;
-/* register form: generated wrapper: ow_stampMapTileTemplate has no typed C interface yet */
-static inline call_ow_stampMapTileTemplate_result_sub_808D11C call_ow_stampMapTileTemplate_sub_808D11C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ow_stampMapTileTemplate);
-    return (call_ow_stampMapTileTemplate_result_sub_808D11C){ R5, R6, R7 };
+void stamp_map_tile_template(u32 dest, u32 tile_type);
+/* generated wrapper: ow_stampMapTileTemplate calls its typed function stamp_map_tile_template directly (C values, no guest registers) */
+static inline void call_ow_stampMapTileTemplate_sub_808D11C(u32 dest, u32 tile_type) {
+    stamp_map_tile_template(dest, tile_type);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r8, r9, r12; } call_ow_redrawMapTilemapsCb_result;

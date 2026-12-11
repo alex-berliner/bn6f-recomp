@@ -3117,7 +3117,7 @@ static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOn
 
 /* Calls pet_prepareMenuOnReturn; if it reports nonzero in r4, marks the
  * submenu as pending by setting sSubmenu.unk_0D to 1. */
-static void flag_submenu_after_pet_prepare(void) {
+void flag_submenu_after_pet_prepare(void) {
     call_pet_prepareMenuOnReturn_811F6C0_result prep = call_pet_prepareMenuOnReturn_811F6C0();
     if (prep.r4 != 0)
         ST8(A_sSubmenu + 0xD, 1);
@@ -4781,9 +4781,10 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
 /* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
@@ -8931,11 +8932,10 @@ static inline call_sub_803EF60_result call_sub_803EF60(void) {
     return (call_sub_803EF60_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_803EA78_result;
-/* register form: generated wrapper: link_dispatchModeHandlerByByte_803EA78 has no typed C interface yet */
-static inline call_sub_803EA78_result call_sub_803EA78(void) {
-    GUEST_CALL(link_dispatchModeHandlerByByte_803EA78);
-    return (call_sub_803EA78_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void mode_dispatch(void);
+/* generated wrapper: link_dispatchModeHandlerByByte_803EA78 calls its typed function mode_dispatch directly (C values, no guest registers) */
+static inline void call_sub_803EA78(void) {
+    mode_dispatch();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCD8_result;

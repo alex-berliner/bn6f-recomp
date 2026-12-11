@@ -1997,9 +1997,10 @@ static inline call_PlaySoundEffect_result_ow_beastTransformStep call_PlaySoundEf
     return (call_PlaySoundEffect_result_ow_beastTransformStep){ R1, R2, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: ZeroOWPlayerNaviPaletteIndex has no typed C interface yet */
+u32 zero_ow_player_navi_palette_index(void);
+/* generated wrapper: ZeroOWPlayerNaviPaletteIndex calls its typed function zero_ow_player_navi_palette_index directly (C values, no guest registers) */
 static inline void call_ZeroOWPlayerNaviPaletteIndex_ow_beastTransformStep(void) {
-    GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
+    zero_ow_player_navi_palette_index();
 }
 
 /* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */

@@ -2009,7 +2009,7 @@ Next TestPETMenuDataFlag(void) {
 /* SetPETMenuDataFlag: sets bits in the PET menu flags byte.
  * ePETMenuData + 0x5 is eFlags200DF25; the byte is OR-ed with the flag mask in r0.
  * Clobbers r1 and r2 (scratch only). */
-static void set_pet_menu_data_flags(u32 flag_mask) {
+void set_pet_menu_data_flags(u32 flag_mask) {
     u32 flags_addr = A_ePETMenuData + (A_eFlags200DF25 - 0x200DF20);
     u8 current_flags = LD8(flags_addr);
     ST8(flags_addr, current_flags | (u8)flag_mask);
@@ -2075,10 +2075,10 @@ static inline call_ZeroFillByWord_result_pet_initMenu_811EC10 call_ZeroFillByWor
     return (call_ZeroFillByWord_result_pet_initMenu_811EC10){ R2, R3 };
 }
 
-/* register form: generated wrapper: SetPETMenuDataFlag has no typed C interface yet */
-static inline void call_SetPETMenuDataFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetPETMenuDataFlag);
+void set_pet_menu_data_flags(u32 flag_mask);
+/* generated wrapper: SetPETMenuDataFlag calls its typed function set_pet_menu_data_flags directly (C values, no guest registers) */
+static inline void call_SetPETMenuDataFlag(u32 flag_mask) {
+    set_pet_menu_data_flags(flag_mask);
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10;
@@ -2709,9 +2709,10 @@ Next battle_state_tick_811EE98(void) {
 
 /* ── pet_initNavCustMenuSubscreen_811EED0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
+void copy_init_data_blocks(void);
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
 static inline void call_copyMemory_8001850(void) {
-    GUEST_CALL(copyMemory_8001850);
+    copy_init_data_blocks();
 }
 
 typedef struct { u32 r3, r5, r7; } call_gfxTransfer_8033978_result;
@@ -2835,10 +2836,10 @@ static inline call_battle_updateCursorPulsate_811F0C8_result call_battle_updateC
     return (call_battle_updateCursorPulsate_811F0C8_result){ R5, R7 };
 }
 
-/* register form: generated wrapper: petCommSaveInit_811F11C has no typed C interface yet */
-static inline void call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811EF0C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(petCommSaveInit_811F11C);
+void pet_comm_save_init(u32 state_addr);
+/* generated wrapper: petCommSaveInit_811F11C calls its typed function pet_comm_save_init directly (C values, no guest registers) */
+static inline void call_petCommSaveInit_811F11C_naviSelect_SetupBackgrounds_811EF0C(u32 state_addr) {
+    pet_comm_save_init(state_addr);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_PET_811EF70_result_naviSelect_SetupBackgrounds_811EF0C;
@@ -3045,13 +3046,10 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
     return (call_renderTextGfx_8045F8C_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
-static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
+static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 src, u32 dst, u32 width, u32 height) {
+    transfer_tiles(src, dst, width, height);
 }
 
 /* Map-name HUD refresh (overworld).
@@ -3150,13 +3148,10 @@ static inline call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014 cal
     return (call_renderTextGfx_8045F8C_result_updateMapNameDisplay_811F014){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
+static inline void call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_811F014(u32 src, u32 dst, u32 width, u32 height) {
+    transfer_tiles(src, dst, width, height);
 }
 
 /* updateMapNameDisplay_811F014 (0811F014-0811F050, THUMB)
@@ -3225,13 +3220,10 @@ static inline call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050 call_
     return (call_renderTextGfx_8045F8C_result_drawMapNamesScreen_811F050){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
+static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_811F050(u32 src, u32 dst, u32 width, u32 height) {
+    transfer_tiles(src, dst, width, height);
 }
 
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
@@ -3287,13 +3279,10 @@ static inline call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C call_
     return (call_renderTextGfx_8045F8C_result_drawCurrentMapName_811F08C){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_repackAndQueueTiles_811F5DC has no typed C interface yet */
-static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_repackAndQueueTiles_811F5DC);
+void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
+/* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
+static inline void call_sprite_repackAndQueueTiles_811F5DC_drawCurrentMapName_811F08C(u32 src, u32 dst, u32 width, u32 height) {
+    transfer_tiles(src, dst, width, height);
 }
 
 /* Registers the original pops back on return (r4-r7); the callees clobber them. */
@@ -3379,7 +3368,7 @@ static bool event_flag_set(u16 flag) {
 /* Pet-network save handler. Walks the 8-slot pointer table, writes a default
  * halfword to each slot, stamps a per-state override (unless state byte == 8),
  * and applies the EVENT_PET_COMM_SAVE_DISABLED patch when set. */
-static void pet_comm_save_init(u32 state_addr) {
+void pet_comm_save_init(u32 state_addr) {
     /* Default: write 0x537F to the slot pointed to by each table entry. */
     for (u32 i = 0; i < 0x20; i += 4) {
         ST16(LD32(A_byte_811F158 + i), 0x537F);
@@ -3682,7 +3671,7 @@ static void queue_gfx_transfer(u32 r0_val, u32 r1_val, u32 r2_val) {
  * rows from a strided source (0x20-byte gap between rows) into a packed
  * destination.  When all rows are done, queue the DMA for the original
  * dimensions. */
-static void transfer_tiles(u32 src, u32 dst, u32 width, u32 height) {
+void transfer_tiles(u32 src, u32 dst, u32 width, u32 height) {
     u32 height_left = height;
     u32 src_off     = 0;
     u32 dst_off     = 0;
@@ -4757,7 +4746,7 @@ Next buildChipSearchTable_811FE7C(void) {
 /* ── battle_synthesizePackEntryFromChipSearchResult_811FF54 ── */
 /* Maps a chip-search result index to a pack entry slot using the 12-byte table at byte_811FF60.
  * Returns the table byte, zero-extended. */
-static u32 pack_entry_slot_from_search_result(u32 search_result) {
+u32 pack_entry_slot_from_search_result(u32 search_result) {
     return LD8(A_byte_811FF60 + search_result);
 }
 
@@ -5350,11 +5339,10 @@ static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
     return (call_getChip8021DA8_result){ R0 };
 }
 
-/* register form: generated wrapper: battle_synthesizePackEntryFromChipSearchResult_811FF54 has no typed C interface yet */
-static inline u32 call_sub_811FF54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_synthesizePackEntryFromChipSearchResult_811FF54);
-    return R0;
+u32 pack_entry_slot_from_search_result(u32 search_result);
+/* generated wrapper: battle_synthesizePackEntryFromChipSearchResult_811FF54 calls its typed function pack_entry_slot_from_search_result directly (C values, no guest registers) */
+static inline u32 call_sub_811FF54(u32 search_result) {
+    return pack_entry_slot_from_search_result(search_result);
 }
 
 /* battle_buildChipFolderOamPack_81203E4 -- build a packed chip-slot list.
@@ -6743,11 +6731,10 @@ static inline call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0 
     return (call_SetCurPETNaviStatsByte_result_reloadCurNaviBaseStats_8120df0){ R0, R1, R2, R3 };
 }
 
-/* register form: generated wrapper: GetNaviStatsIndexGivenCurPETNavi has no typed C interface yet */
-static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetNaviStatsIndexGivenCurPETNavi);
-    return R0;
+u32 get_navi_stats_index(u32 pet_navi);
+/* generated wrapper: GetNaviStatsIndexGivenCurPETNavi calls its typed function get_navi_stats_index directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsIndexGivenCurPETNavi(u32 pet_navi) {
+    return get_navi_stats_index(pet_navi);
 }
 
 typedef struct { u32 r4; } call_init_8013B4E_result;

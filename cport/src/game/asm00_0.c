@@ -2060,7 +2060,7 @@ static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u
 /* Caps stat 0x42 of the navi at the value passed in (signed compare), then
  * stores the result as stat 0x40. The saved registers r4-r7 are restored by the
  * original's pop, so nothing is returned. */
-static void cap_navi_stat_and_store(u32 navi, u32 value) {
+void cap_navi_stat_and_store(u32 navi, u32 value) {
     u32 limit = call_GetCurPETNaviStatsHword(navi, 0x42).r0;
     if ((s32)value > (s32)limit)
         value = limit;
@@ -2770,11 +2770,10 @@ static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
     return (call_ZeroFillGFX30025c0_result){ R3 };
 }
 
-typedef struct { u32 r2, r3; } call_copyMemory_8001850_result;
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
-static inline call_copyMemory_8001850_result call_copyMemory_8001850(void) {
-    GUEST_CALL(copyMemory_8001850);
-    return (call_copyMemory_8001850_result){ R2, R3 };
+void copy_init_data_blocks(void);
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
+static inline void call_copyMemory_8001850(void) {
+    copy_init_data_blocks();
 }
 
 /* Clear 0x2000 bytes of BG tile VRAM at 0x0600E000, then reload the

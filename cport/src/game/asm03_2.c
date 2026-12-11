@@ -654,12 +654,10 @@ static inline call_sprite_loadPalette_8002818_result_battle_updateEStructSprites
     return (call_sprite_loadPalette_8002818_result_battle_updateEStructSprites_80465F8){ R3, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r3; } call_sprite_loadAnimFrameTiles_8002874_result_battle_updateEStructSprites_80465F8;
-/* register form: generated wrapper: sprite_loadAnimFrameTiles_8002874 has no typed C interface yet */
-static inline call_sprite_loadAnimFrameTiles_8002874_result_battle_updateEStructSprites_80465F8 call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimFrameTiles_8002874);
-    return (call_sprite_loadAnimFrameTiles_8002874_result_battle_updateEStructSprites_80465F8){ R3 };
+void load_anim_frame_tiles(u32 obj);
+/* generated wrapper: sprite_loadAnimFrameTiles_8002874 calls its typed function load_anim_frame_tiles directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimFrameTiles_8002874_battle_updateEStructSprites_80465F8(u32 obj) {
+    load_anim_frame_tiles(obj);
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_sprite_queueFramePiecesViaSub_8002694_result_battle_updateEStructSprites_80465F8;
@@ -1082,12 +1080,10 @@ static inline call_sprite_loadPalette_8002818_result call_sprite_loadPalette_800
     return (call_sprite_loadPalette_8002818_result){ R3, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r3; } call_sprite_loadAnimFrameTiles_8002874_result;
-/* register form: generated wrapper: sprite_loadAnimFrameTiles_8002874 has no typed C interface yet */
-static inline call_sprite_loadAnimFrameTiles_8002874_result call_sprite_loadAnimFrameTiles_8002874(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimFrameTiles_8002874);
-    return (call_sprite_loadAnimFrameTiles_8002874_result){ R3 };
+void load_anim_frame_tiles(u32 obj);
+/* generated wrapper: sprite_loadAnimFrameTiles_8002874 calls its typed function load_anim_frame_tiles directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimFrameTiles_8002874(u32 obj) {
+    load_anim_frame_tiles(obj);
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_sprite_queueFramePiecesViaSub_8002694_result;
@@ -2384,12 +2380,10 @@ static inline call_drawChipListFiveRows_8047594_result call_drawChipListFiveRows
     return (call_drawChipListFiveRows_8047594_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_ow_runEventStepFromStateTable_result;
-/* register form: generated wrapper: ow_runEventStepFromStateTable has no typed C interface yet */
-static inline call_ow_runEventStepFromStateTable_result call_ow_runEventStepFromStateTable(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_runEventStepFromStateTable);
-    return (call_ow_runEventStepFromStateTable_result){ R5 };
+u32 run_event_step(u32 object);
+/* generated wrapper: ow_runEventStepFromStateTable calls its typed function run_event_step directly (C values, no guest registers) */
+static inline void call_ow_runEventStepFromStateTable(u32 object) {
+    run_event_step(object);
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_mail_redrawSelectedEntry_804758C_result;
@@ -3160,7 +3154,7 @@ static inline call_chatbox_runScript_result_ow_runEventStepFromStateTable call_c
  * is returned unchanged, since the original restores r5 from the stack.
  */
 
-static u32 run_event_step(u32 object) {
+u32 run_event_step(u32 object) {
     u32 entry;
     u8 state;
 
@@ -5593,11 +5587,10 @@ static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
     return (call_ZeroFillGFX30025c0_result){ R3 };
 }
 
-typedef struct { u32 r2, r3; } call_copyMemory_8001850_result;
-/* register form: generated wrapper: copyMemory_8001850 has no typed C interface yet */
-static inline call_copyMemory_8001850_result call_copyMemory_8001850(void) {
-    GUEST_CALL(copyMemory_8001850);
-    return (call_copyMemory_8001850_result){ R2, R3 };
+void copy_init_data_blocks(void);
+/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
+static inline void call_copyMemory_8001850(void) {
+    copy_init_data_blocks();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result;
@@ -8827,11 +8820,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransfor
     return (call_QueueEightWordAlignedGFXTransfer_result_beastSp_startTransformSequence){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
-/* register form: generated wrapper: SetDummyBGScrollCallbacks has no typed C interface yet */
-static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
-    GUEST_CALL(SetDummyBGScrollCallbacks);
-    return (call_SetDummyBGScrollCallbacks_result){ R2, R3, R4 };
+u32 install_dummy_bg_scroll_callbacks(void);
+/* generated wrapper: SetDummyBGScrollCallbacks calls its typed function install_dummy_bg_scroll_callbacks directly (C values, no guest registers) */
+static inline void call_SetDummyBGScrollCallbacks(void) {
+    install_dummy_bg_scroll_callbacks();
 }
 
 typedef struct { u32 r2, r5; } call_t4_loadScreenBackgroundTiles_result;

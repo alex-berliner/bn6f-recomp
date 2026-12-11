@@ -1747,9 +1747,10 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result;

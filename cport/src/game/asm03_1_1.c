@@ -410,35 +410,36 @@ Next battlerFinishAction_803A84E(void) {
 }
 
 /* ── sub_803A85C ── */
-/* Set three fields of the object at obj: byte +0x1E = 1, byte +0x1C = 0, byte +2 = 4.
+/* Reset a battle object: enable it, clear its pending state byte, and set its anim step to 4.
  * Returns 4, which is also the value the original leaves in r0 (nonzero, so nz is set from it). */
-static u32 set_object_fields(u32 obj) {
-    ST8(obj + 0x1E, 1);
-    ST8(obj + 0x1C, 0);
-    ST8(obj + 2, 4);
+static u32 reset_battle_object(u32 battle_object) {
+    ST8(battle_object + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
+    ST8(battle_object + oBattleObject_ContactPanelOffsetX, 0); /* pending state byte: cleared */
+    ST8(battle_object + oBattleObject_Type, 4);              /* anim step 4 */
     return 4;
 }
 
 /* sub_803A85C(r5 = object) -> r0 */
 Next sub_803A85C(void) {
-    R0 = set_object_fields(R5);
+    R0 = reset_battle_object(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_markTurnCompleted_803A878 ── */
-/* Sets three state bytes in the object at r5: +0x1F = 1, +0x1D = 0, +2 = 4.
- * Returns 4, which the original leaves in r0 (and sets NZ from). */
-static u32 init_object_state(u32 object) {
-    ST8(object + 0x1F, 1);
-    ST8(object + 0x1D, 0);
-    ST8(object + 2, 4);
+/* Marks a battle object's turn as completed: sets its AI type to 1,
+ * clears its contact offset Y, and sets its type to 4.
+ * Returns 4, the value the original leaves in r0 (and sets NZ from). */
+static u32 mark_turn_completed(u32 object) {
+    ST8(object + oBattleObject_AIType, 1);
+    ST8(object + oBattleObject_ContactOffsetY, 0);
+    ST8(object + oBattleObject_Type, 4);
     return 4;
 }
 
 /* battle_markTurnCompleted_803A878(r5 = object) -> r0 */
 Next battle_markTurnCompleted_803A878(void) {
-    R0 = init_object_state(R5);
+    R0 = mark_turn_completed(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2024,7 +2025,7 @@ static void call_sub_802D150(void) {
 
 /* Initialize the state block: zero it, fill two halfword regions, write terminator
  * bytes, then invoke sub_802D150 via the register-form helper. */
-static void init_state_block(void) {
+void init_state_block(void) {
     void *block = (void *)A_word_2006770;
     void *region_a = (u8 *)block + 0x08;
     void *region_b = (u8 *)block + 0x28;
@@ -3801,7 +3802,7 @@ Next battle_updateLinkState_803DEB4(void) {
 /* ── link_getELinkStateAddress_803E8F8 ── */
 /* link_getELinkStateAddress_803E8F8: 0803E8F8-0803E900 THUMB, bn6f asm03_1_1.s:11956
  * Returns the address of the eLinkState struct in r0. Nothing else is touched. */
-static u32 eLinkState_address(void) {
+u32 eLinkState_address(void) {
     return A_eLinkState;
 }
 
@@ -3949,12 +3950,10 @@ static inline call_clear_e200AD04_result call_clear_e200AD04_startScreen_Animate
     return (call_clear_e200AD04_result){ R2 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetStateForNewBattle_803F6B0_result;
-/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
-static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
-    return (call_battle_resetStateForNewBattle_803F6B0_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void reset_state_for_new_battle(u32 battleType);
+/* generated wrapper: battle_resetStateForNewBattle_803F6B0 calls its typed function reset_state_for_new_battle directly (C values, no guest registers) */
+static inline void call_battle_resetStateForNewBattle_803F6B0(u32 battleType) {
+    reset_state_for_new_battle(battleType);
 }
 
 typedef struct { u32 r1; } call_sub_803F50C_result;
@@ -4164,7 +4163,7 @@ static void call_mode_handler(u32 handler_addr) {
     R7 = save_r7;
 }
 
-static void mode_dispatch(void) {
+void mode_dispatch(void) {
     u32 mode = LD8(A_eStruct200BC30);
     u32 handler_addr = LD32(A_off_803EA8C + mode);
     call_mode_handler(handler_addr);
@@ -4178,11 +4177,10 @@ Next link_dispatchModeHandlerByByte_803EA78(void) {
 
 /* ── sub_803EA98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_battle_clearScratchBuffers_803EFCC_result;
-/* register form: generated wrapper: battle_clearScratchBuffers_803EFCC has no typed C interface yet */
-static inline call_battle_clearScratchBuffers_803EFCC_result call_battle_clearScratchBuffers_803EFCC(void) {
-    GUEST_CALL(battle_clearScratchBuffers_803EFCC);
-    return (call_battle_clearScratchBuffers_803EFCC_result){ R2, R3 };
+void clear_scratch_buffers(void);
+/* generated wrapper: battle_clearScratchBuffers_803EFCC calls its typed function clear_scratch_buffers directly (C values, no guest registers) */
+static inline void call_battle_clearScratchBuffers_803EFCC(void) {
+    clear_scratch_buffers();
 }
 
 typedef struct { u32 r2, r3; bool z, n, c, v; } call_ZeroFillByHalfword_result_sub_803EA98;
@@ -4408,7 +4406,7 @@ static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
 }
 
 /* Clear the 32-byte block at eStruct200BC30 + 2 (ZeroFillByByte(dst, 0x20)). */
-static void clear_eStruct200BC30_block(void) {
+void clear_eStruct200BC30_block(void) {
     call_ZeroFillByByte(A_eStruct200BC30 + 2, 0x20);
 }
 
@@ -4476,7 +4474,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 /* Zero-fill the four scratch buffers (byte_200AC20 and unk_2009AC0 for 0x20 and
  * 0x40 bytes, byte_200BC70 and word_200A010 for 0x200 bytes each).
  * The last ZeroFillByWord call leaves r2, r3, C and V behind, as the original does. */
-static void clear_scratch_buffers(void) {
+void clear_scratch_buffers(void) {
     call_ZeroFillByWord(A_byte_200AC20, 0x20);
     call_ZeroFillByWord(A_unk_2009AC0, 0x40);
     call_ZeroFillByWord(A_byte_200BC70, 0x200);
@@ -4744,7 +4742,7 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
 
 /* Reset the battle and link state ahead of a new battle.
  * battleType selects the word from the table at dword_803F734 that is passed to sub_813DBC0. */
-static void reset_state_for_new_battle(u32 battleType) {
+void reset_state_for_new_battle(u32 battleType) {
     call_ZeroFillByHalfword(A_eStruct200F360, 0x20);
     call_crt0_entry_trampoline_8000288();
 
@@ -4961,9 +4959,10 @@ static inline call_ClearEventFlagFromImmediate_result_sub_803FA42 call_ClearEven
     return (call_ClearEventFlagFromImmediate_result_sub_803FA42){ R3 };
 }
 
-/* register form: generated wrapper: initStateBlock_803C352 has no typed C interface yet */
+void init_state_block(void);
+/* generated wrapper: initStateBlock_803C352 calls its typed function init_state_block directly (C values, no guest registers) */
 static inline void call_initStateBlock_803C352(void) {
-    GUEST_CALL(initStateBlock_803C352);
+    init_state_block();
 }
 
 #define SRAM_SAVE_INFO      0x0E007E80  /* SRAM source of the save info block */

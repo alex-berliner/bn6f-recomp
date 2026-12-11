@@ -202,9 +202,10 @@ static inline call_reqBBS_initRequestWorkArea_8046CC8_result call_reqBBS_initReq
     return (call_reqBBS_initRequestWorkArea_8046CC8_result){ R2 };
 }
 
-/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+void copy_overworld_player_to_game_state(void);
+/* generated wrapper: updatePlayerGameState_800107A calls its typed function copy_overworld_player_to_game_state directly (C values, no guest registers) */
 static inline void call_updatePlayerGameState_800107A(void) {
-    GUEST_CALL(updatePlayerGameState_800107A);
+    copy_overworld_player_to_game_state();
 }
 
 typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchShop;
@@ -537,12 +538,10 @@ Next init_resetGameState(void) {
 
 /* ── subsystem_launchMail ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_sub_8127990_result;
-/* register form: generated wrapper: sub_8127990 has no typed C interface yet */
-static inline call_sub_8127990_result call_sub_8127990(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_8127990);
-    return (call_sub_8127990_result){ R2 };
+void flag_submenu_after_pet_prepare(void);
+/* generated wrapper: sub_8127990 calls its typed function flag_submenu_after_pet_prepare directly (C values, no guest registers) */
+static inline void call_sub_8127990(u32 r0) {
+    flag_submenu_after_pet_prepare();
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result;
@@ -3356,10 +3355,10 @@ Next battle_main_8007800(void) {
 
 /* ── battle_finishBattle_8007850 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: eStruct203F7D8_getUnk01 has no typed C interface yet */
+u32 get_eStruct203F7D8_unk01(void);
+/* generated wrapper: eStruct203F7D8_getUnk01 calls its typed function get_eStruct203F7D8_unk01 directly (C values, no guest registers) */
 static inline u32 call_eStruct203F7D8_getUnk01(void) {
-    GUEST_CALL(eStruct203F7D8_getUnk01);
-    return R0;
+    return get_eStruct203F7D8_unk01();
 }
 
 typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_battle_finishBattle_8007850;

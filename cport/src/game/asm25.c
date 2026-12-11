@@ -84,12 +84,10 @@ static inline call_owPlayer_enableWallCollision_809e248_result call_owPlayer_ena
     return (call_owPlayer_enableWallCollision_809e248_result){ R3 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetStruct2000aa0State_809E3B2_result;
 void reset_struct2000aa0_state(void);
-/* register form: generated wrapper: resetStruct2000aa0State_809E3B2 runs its typed function reset_struct2000aa0_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_resetStruct2000aa0State_809E3B2_result call_resetStruct2000aa0State_809E3B2(void) {
+/* generated wrapper: resetStruct2000aa0State_809E3B2 calls its typed function reset_struct2000aa0_state directly (C values, no guest registers) */
+static inline void call_resetStruct2000aa0State_809E3B2(void) {
     reset_struct2000aa0_state();
-    return (call_resetStruct2000aa0State_809E3B2_result){ R4, R5, R6, R7 };
 }
 
 typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;
@@ -370,11 +368,10 @@ Next ow_seatPlayerForBusRide(void) {
 
 /* ── owPlayer_stepTowardTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_owPlayer_turnTowardTarget_808FA38_result;
-/* register form: generated wrapper: owPlayer_turnTowardTarget_808FA38 has no typed C interface yet */
-static inline call_owPlayer_turnTowardTarget_808FA38_result call_owPlayer_turnTowardTarget_808FA38(void) {
-    GUEST_CALL(owPlayer_turnTowardTarget_808FA38);
-    return (call_owPlayer_turnTowardTarget_808FA38_result){ R4, R5 };
+void player_turn_toward_target(void);
+/* generated wrapper: owPlayer_turnTowardTarget_808FA38 calls its typed function player_turn_toward_target directly (C values, no guest registers) */
+static inline void call_owPlayer_turnTowardTarget_808FA38(void) {
+    player_turn_toward_target();
 }
 
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_owPlayer_stepTowardTarget;
@@ -459,12 +456,10 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
     return (call_ReadOWPlayerObjectCoords_result){ R0, R1 };
 }
 
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
+u32 angle_octant(u32 dx, u32 dy);
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 typedef struct { bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_808FA38;
@@ -495,7 +490,7 @@ static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_sub_
 #define OWPLAYERTargetX   (A_word_2000322   - 0x2000310)
 #define OWPLAYERTargetY   (A_dword_2000324  - 0x2000310)
 
-static void player_turn_toward_target(void) {
+void player_turn_toward_target(void) {
     u32 player = LD32(A_owPlayerStatePtr_808F5D4);   /* overworld player object pointer */
 
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
@@ -1023,11 +1018,10 @@ static inline call_battleObject_togglePlayerAllyLockout_808FF44_result call_batt
     return (call_battleObject_togglePlayerAllyLockout_808FF44_result){ R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_callAIDispatch_8046818_result;
-/* register form: generated wrapper: battle_callAIDispatch_8046818 has no typed C interface yet */
-static inline call_battle_callAIDispatch_8046818_result call_battle_callAIDispatch_8046818(void) {
-    GUEST_CALL(battle_callAIDispatch_8046818);
-    return (call_battle_callAIDispatch_8046818_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_ai_dispatch(void);
+/* generated wrapper: battle_callAIDispatch_8046818 calls its typed function run_ai_dispatch directly (C values, no guest registers) */
+static inline void call_battle_callAIDispatch_8046818(void) {
+    run_ai_dispatch();
 }
 
 typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result;
@@ -1255,13 +1249,13 @@ Next spawnSevenOverworldMapObjects(void) {
 }
 
 /* ── checkObjectField20Zero_808FF8C ── */
-/* checkObjectField20Zero_808FF8C: test whether the value at [r5+0x20] (the caller's object pointer, field 0x20)
- * is zero. Returns nonzero (Z clear) when the field is 0, zero (Z set) otherwise. */
+/* Tests whether the object's timer field (oBattleObject_Timer) is zero.
+ * Returns true when it is zero, so the adapter sets Z clear in that case. */
 static bool field_is_zero(u32 object_ptr) {
-    return LD32(object_ptr + 0x20) == 0;
+    return LD32(object_ptr + oBattleObject_Timer) == 0;
 }
 
-/* checkObjectField20Zero_808FF8C(r5 = object pointer) -> nz */
+/* checkObjectField20Zero_808FF8C(object pointer in the R5 register) -> nz */
 Next checkObjectField20Zero_808FF8C(void) {
     bool empty = field_is_zero(R5);
     SET_FLAGS_NZ(empty);

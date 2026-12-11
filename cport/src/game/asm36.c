@@ -129,10 +129,10 @@ Next sub_81322D8(void) {
 
 /* ── dispatchObjectMethod_81322E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
+u32 eLinkState_address(void);
+/* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
 static inline u32 call_sub_803E8F8(void) {
-    GUEST_CALL(link_getELinkStateAddress_803E8F8);
-    return R0;
+    return eLinkState_address();
 }
 
 /* Class-method dispatcher.
@@ -329,9 +329,10 @@ Next sub_81325F4(void) {
 
 /* ── sub_8132614 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_803EBB8 has no typed C interface yet */
+void clear_eStruct200BC30_block(void);
+/* generated wrapper: sub_803EBB8 calls its typed function clear_eStruct200BC30_block directly (C values, no guest registers) */
 static inline void call_sub_803EBB8(void) {
-    GUEST_CALL(sub_803EBB8);
+    clear_eStruct200BC30_block();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_menu_dispatchStateHandler_result;
@@ -3420,10 +3421,10 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles_sub_8133E
     return (call_CopyBackgroundTiles_result){ R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sprite_battleUpdatePosAndFlipSide_8134138 has no typed C interface yet */
-static inline void call_sub_8134138(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sprite_battleUpdatePosAndFlipSide_8134138);
+void update_battle_sprite_pos(u32 obj_ptr);
+/* generated wrapper: sprite_battleUpdatePosAndFlipSide_8134138 calls its typed function update_battle_sprite_pos directly (C values, no guest registers) */
+static inline void call_sub_8134138(u32 obj_ptr) {
+    update_battle_sprite_pos(obj_ptr);
 }
 
 /* bg_redrawScrollingLayers_8133E88: 08133E88-08133EC0 THUMB, bn6f asm36.s:8250
@@ -3726,7 +3727,7 @@ static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setP
  * subtract (s16)x * 8, hand the offset to the range-3 setter, copy
  * sub-id to +0xF, then re-derive sub-id at +0xE from the signed
  * x-distance to target at +0x1A and a threshold on x itself. */
-static void update_battle_sprite_pos(u32 obj_ptr) {
+void update_battle_sprite_pos(u32 obj_ptr) {
     u8 sub_id = LD8(obj_ptr + 0xE);
     u16 base = LD16(A_dword_813418C + (u32)sub_id * 2);
     s32 x_raw = LDS16(obj_ptr + 0x18);
@@ -3828,17 +3829,10 @@ static inline call_battle_loadFolderChipGfx_8120390_result_battleObject_submenuR
     return (call_battle_loadFolderChipGfx_8120390_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_buildChipFolderOamPack_81203E4_result_battleObject_submenuRenderFolderAndChips_81341A0;
-/* register form: generated wrapper: battle_buildChipFolderOamPack_81203E4 has no typed C interface yet */
-static inline call_battle_buildChipFolderOamPack_81203E4_result_battleObject_submenuRenderFolderAndChips_81341A0 call_battle_buildChipFolderOamPack_81203E4_battleObject_submenuRenderFolderAndChips_81341A0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_buildChipFolderOamPack_81203E4);
-    return (call_battle_buildChipFolderOamPack_81203E4_result_battleObject_submenuRenderFolderAndChips_81341A0){ R7 };
+void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
+/* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
+static inline void call_battle_buildChipFolderOamPack_81203E4_battleObject_submenuRenderFolderAndChips_81341A0(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
+    build_chip_slot_list(entry_index, entry_base, out_list, slot_base, count);
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result_battleObject_submenuRenderFolderAndChips_81341A0;
@@ -8810,11 +8804,10 @@ Next navicust_setObjPoseFromTable_81362F8(void) {
 
 /* ── sub_8136318 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
-static inline u32 call_beastsp_getCodeEntry_sub_8136318(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
-    return R0;
+u32 beastsp_code_entry_address(u32 index);
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry_sub_8136318(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r0, r1, r3, r4, r8, r9, r10, r11, r12; } call_ai_getGridMargins_result;
@@ -8862,11 +8855,10 @@ Next sub_8136318(void) {
 
 /* ── sub_813633C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
-static inline u32 call_beastsp_getCodeEntry_sub_813633C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
-    return R0;
+u32 beastsp_code_entry_address(u32 index);
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry_sub_813633C(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r2, r3, r4, r8, r9, r10, r11, r12; } call_ai_getGridMargins_result_sub_813633C;
@@ -9077,11 +9069,10 @@ Next navicust_confirmPartPlacement(void) {
 
 /* ── navicust_checkPartPlacement ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
-static inline u32 call_beastsp_getCodeEntry_navicust_checkPartPlacement(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
-    return R0;
+u32 beastsp_code_entry_address(u32 index);
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry_navicust_checkPartPlacement(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r0, r2, r5, r7, r8, r9, r10, r11, r12; } call_navicust_validatePartPlacement_result;
@@ -9508,11 +9499,10 @@ static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState3
     return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive){ R0, R2 };
 }
 
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
-static inline u32 call_beastsp_getCodeEntry_object_setState30IfAnyUnk2004190EntryActive(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
-    return R0;
+u32 beastsp_code_entry_address(u32 index);
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry_object_setState30IfAnyUnk2004190EntryActive(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_setState30IfAnyUnk2004190EntryActive;
@@ -9585,11 +9575,10 @@ Next object_setState30IfAnyUnk2004190EntryActive(void) {
 
 /* ── beastsp_feedBoardCodeInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beastsp_getCodeEntry has no typed C interface yet */
-static inline u32 call_beastsp_getCodeEntry_beastsp_feedBoardCodeInput(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(beastsp_getCodeEntry);
-    return R0;
+u32 beastsp_code_entry_address(u32 index);
+/* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
+static inline u32 call_beastsp_getCodeEntry_beastsp_feedBoardCodeInput(u32 index) {
+    return beastsp_code_entry_address(index);
 }
 
 typedef struct { u32 r0, r5, r10; } call_beastsp_checkSecretCode_result;
@@ -12796,5 +12785,34 @@ static void tick_object_countdown(u32 object) {
 /* object_countdownTimer(r5 = object) */
 Next object_countdownTimer(void) {
     tick_object_countdown(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_freeAllOfType25 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Type selector handed to FreeAllObjectsOfSpecifiedTypes by this routine. */
+#define FREE_OBJECT_TYPES_25 0x25
+
+/* Free every battle/overworld object selected by type value 0x25.
+ * r4-r7 are only forwarded to the callee, which preserves or reports them. */
+static void free_all_objects_of_type_25(u32 r4, u32 r5, u32 r6, u32 r7) {
+    call_FreeAllObjectsOfSpecifiedTypes(FREE_OBJECT_TYPES_25, r4, r5, r6, r7);
+}
+
+/* object_freeAllOfType25(r4-r7 passed through); r2-r12 are left as the callee leaves them */
+Next object_freeAllOfType25(void) {
+    free_all_objects_of_type_25(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }

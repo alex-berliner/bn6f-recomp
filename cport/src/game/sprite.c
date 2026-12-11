@@ -83,11 +83,10 @@ static inline call_lookupValueForIdInTableAt_200DCA0_8002986_result call_lookupV
     return (call_lookupValueForIdInTableAt_200DCA0_8002986_result){ R0, R5 };
 }
 
-/* register form: generated wrapper: sprite_initialize has no typed C interface yet */
-static inline void call_sprite_initialize(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_initialize);
+void init_sprite_fields(u32 resource_base, u32 sprite);
+/* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
+static inline void call_sprite_initialize(u32 resource_base, u32 sprite) {
+    init_sprite_fields(resource_base, sprite);
 }
 
 #define SPRITE_LOAD_CLEARED_OBJECT_FLAG 0x08
@@ -130,7 +129,7 @@ Next sprite_load(void) {
  * resource_base is the value in r0 on entry: the animation resource pointer is set to
  * resource_base + 4. Every other field is cleared, except OamAttributes and CurFrame (set to 8)
  * and SpriteAttrs2Ptr (set to 0xFFFFFFFF). Returns nothing; r0 is clobbered. */
-static void init_sprite_fields(u32 resource_base, u32 sprite) {
+void init_sprite_fields(u32 resource_base, u32 sprite) {
     ST32(sprite + oObjectSprite_AnimationResourcePtr, resource_base + 4);
     ST8(sprite + oObjectSprite_SpriteFlags2, 0);
     ST8(sprite + oObjectSprite_AnimationIndex, 0);
@@ -253,7 +252,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
 /* Upload the animation frame that the object's frame pointer now selects.
  * The frame record at that pointer is a size word followed by tile data.
  * Does nothing if this frame is already the one last uploaded. */
-static void load_anim_frame_tiles(u32 obj) {
+void load_anim_frame_tiles(u32 obj) {
     u32 frame = LD32(LD32(obj + 0x1C)) + LD32(obj + 0x18);
 
     if (frame == LD32(obj + 0x24))

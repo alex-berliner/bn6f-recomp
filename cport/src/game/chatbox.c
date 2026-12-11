@@ -5049,13 +5049,10 @@ static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurH
     return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_pet_clampNaviStatToCap_80010EC_result;
-/* register form: generated wrapper: pet_clampNaviStatToCap_80010EC has no typed C interface yet */
-static inline call_pet_clampNaviStatToCap_80010EC_result call_pet_clampNaviStatToCap_80010EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pet_clampNaviStatToCap_80010EC);
-    return (call_pet_clampNaviStatToCap_80010EC_result){ R1, R2, R3, R4, R5, R6, R7 };
+void cap_navi_stat_and_store(u32 navi, u32 value);
+/* generated wrapper: pet_clampNaviStatToCap_80010EC calls its typed function cap_navi_stat_and_store directly (C values, no guest registers) */
+static inline void call_pet_clampNaviStatToCap_80010EC(u32 navi, u32 value) {
+    cap_navi_stat_and_store(navi, value);
 }
 
 /* What the command leaves behind for the script interpreter. */

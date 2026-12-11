@@ -2003,7 +2003,7 @@ enum {
 
 /* NaviCust program MegFldr2: raise the current Navi's Mega Chip folder limit
  * by 2, capped at 10. */
-static void apply_megfldr2(void) {
+void apply_megfldr2(void) {
     s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT).r0 + MEGFLDR2_BONUS);
 
     if (limit > MEGA_FOLDER_LIMIT_MAX)
@@ -2603,11 +2603,10 @@ Next navicust_NCP_FldrPak1(void) {
 
 /* ── navicust_NCP_FldrPak2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_navicust_NCP_MegFldr2_result;
-/* register form: generated wrapper: navicust_NCP_MegFldr2 has no typed C interface yet */
-static inline call_navicust_NCP_MegFldr2_result call_navicust_NCP_MegFldr2(void) {
-    GUEST_CALL(navicust_NCP_MegFldr2);
-    return (call_navicust_NCP_MegFldr2_result){ R2, R3 };
+void apply_megfldr2(void);
+/* generated wrapper: navicust_NCP_MegFldr2 calls its typed function apply_megfldr2 directly (C values, no guest registers) */
+static inline void call_navicust_NCP_MegFldr2(void) {
+    apply_megfldr2();
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_navicust_NCP_Custom2_result;

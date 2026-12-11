@@ -2583,11 +2583,10 @@ static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_s
     return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){ R2, R4, R5, R6 };
 }
 
-/* register form: generated wrapper: navi_DecreaseMood_8015C12 has no typed C interface yet */
-static inline void call_navi_DecreaseMood_8015C12(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(navi_DecreaseMood_8015C12);
+void decrease_navi_mood(u32 alliance, u32 amount);
+/* generated wrapper: navi_DecreaseMood_8015C12 calls its typed function decrease_navi_mood directly (C values, no guest registers) */
+static inline void call_navi_DecreaseMood_8015C12(u32 alliance, u32 amount) {
+    decrease_navi_mood(alliance, amount);
 }
 
 /* Collision data fields read here */
@@ -5780,6 +5779,126 @@ Next battleObject_processCollisionResultsForPlayer_801AC6C(void) {
     R5 = res.r5, R8 = res.r8, R9 = res.r9;
     R10 = res.r10, R11 = res.r11, R12 = res.r12;
     R4 = saved_r4, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_finishCollisionHitReaction_801AD12 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result_object_finishCollisionHitReaction_801AD12;
+/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
+static inline call_sprite_clearFinalPalette_result_object_finishCollisionHitReaction_801AD12 call_sprite_clearFinalPalette_object_finishCollisionHitReaction_801AD12(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearFinalPalette);
+    return (call_sprite_clearFinalPalette_result_object_finishCollisionHitReaction_801AD12){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_object_finishCollisionHitReaction_801AD12(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_object_finishCollisionHitReaction_801AD12;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_object_finishCollisionHitReaction_801AD12 call_object_removeCollisionData_object_finishCollisionHitReaction_801AD12(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_object_finishCollisionHitReaction_801AD12){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_object_finishCollisionHitReaction_801AD12;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_object_finishCollisionHitReaction_801AD12 call_battle_isBattleOver_object_finishCollisionHitReaction_801AD12(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_object_finishCollisionHitReaction_801AD12){ R0, R3 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_finishCollisionHitReaction_801AD12(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline void call_object_setFlag2_object_finishCollisionHitReaction_801AD12(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+}
+
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline void call_object_clearFlag2_object_finishCollisionHitReaction_801AD12(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+}
+
+typedef struct { u32 r2, r3; bool v; } call_object_calculateFinalDamage2_result_object_finishCollisionHitReaction_801AD12;
+/* register form: generated wrapper: object_calculateFinalDamage2 has no typed C interface yet */
+static inline call_object_calculateFinalDamage2_result_object_finishCollisionHitReaction_801AD12 call_object_calculateFinalDamage2_object_finishCollisionHitReaction_801AD12(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_calculateFinalDamage2);
+    return (call_object_calculateFinalDamage2_result_object_finishCollisionHitReaction_801AD12){ R2, R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5, r6, r10; bool c, v; } call_object_spawnHiteffect_result_object_finishCollisionHitReaction_801AD12;
+/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
+static inline call_object_spawnHiteffect_result_object_finishCollisionHitReaction_801AD12 call_object_spawnHiteffect_object_finishCollisionHitReaction_801AD12(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(object_spawnHiteffect);
+    return (call_object_spawnHiteffect_result_object_finishCollisionHitReaction_801AD12){ R2, R3, R5, R6, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle flag that must be set for a hit to be finished off. */
+#define BATTLE_FLAG_FINISH_HITS 0x1
+/* Object flags (object_getFlag / object_setFlag2). */
+#define HIT_REACTION_BLOCKED_FLAG 0x100
+#define HIT_REACTION_ARMOR_FLAG   0x40
+#define HIT_REACTION_SET_FLAG2    0x100
+#define HIT_REACTION_CLEAR_FLAG2  0x4
+/* Hit modifier bit that triggers the flag changes. */
+#define HIT_MODIFIER_REACT        0x40
+
+/* Finish a battle object's reaction to a collision hit: clear its hit palette,
+ * remove its collision data, apply the final damage and spawn the hit effect. */
+static void finish_collision_hit_reaction(u32 entry_r4, u32 object) {
+    call_sprite_clearFinalPalette_object_finishCollisionHitReaction_801AD12(object);
+
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    if (!(call_battle_getFlags_object_finishCollisionHitReaction_801AD12() & BATTLE_FLAG_FINISH_HITS))
+        return;
+
+    call_object_removeCollisionData_result_object_finishCollisionHitReaction_801AD12 removed =
+        call_object_removeCollisionData_object_finishCollisionHitReaction_801AD12(entry_r4, object, collision);
+    if (call_battle_isBattleOver_object_finishCollisionHitReaction_801AD12().r0 != 0)
+        return;
+    if (call_object_getFlag_object_finishCollisionHitReaction_801AD12(object) & HIT_REACTION_BLOCKED_FLAG)
+        return;
+
+    u8 hit_modifier = LD8(removed.r7 + oCollisionData_HitModifierFinal);
+    if (!(call_object_getFlag_object_finishCollisionHitReaction_801AD12(object) & HIT_REACTION_ARMOR_FLAG)
+            && (hit_modifier & HIT_MODIFIER_REACT)) {
+        call_object_setFlag2_object_finishCollisionHitReaction_801AD12(HIT_REACTION_SET_FLAG2, object);
+        call_object_clearFlag2_object_finishCollisionHitReaction_801AD12(HIT_REACTION_CLEAR_FLAG2, object);
+        ST8(object + oBattleObject_ContactState, 1);
+    }
+
+    call_object_calculateFinalDamage2_result_object_finishCollisionHitReaction_801AD12 damage =
+        call_object_calculateFinalDamage2_object_finishCollisionHitReaction_801AD12(object);
+    call_object_spawnHiteffect_object_finishCollisionHitReaction_801AD12(damage.r2, object);
+}
+
+/* object_finishCollisionHitReaction_801AD12(r5 = battle object) */
+Next object_finishCollisionHitReaction_801AD12(void) {
+    u32 saved_r4 = R4;   /* r4 and r7 are saved across the whole function */
+    u32 saved_r7 = R7;
+    finish_collision_hit_reaction(R4, R5);
+    R4 = saved_r4;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

@@ -1589,13 +1589,10 @@ Next battle_pickClosestPanelObject_80E1730(void) {
 
 /* ── battle_pickCloserColumnObject_80E175C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_pickCloserRowObject has no typed C interface yet */
-static inline u32 call_battle_pickCloserRowObject(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battle_pickCloserRowObject);
-    return R0;
+u32 pick_closer_row_object(u32 objA, u32 objB, u32 reference);
+/* generated wrapper: battle_pickCloserRowObject calls its typed function pick_closer_row_object directly (C values, no guest registers) */
+static inline u32 call_battle_pickCloserRowObject(u32 objA, u32 objB, u32 reference) {
+    return pick_closer_row_object(objA, objB, reference);
 }
 
 /* Panel column of a battle object (its PanelX byte). */
@@ -1655,7 +1652,7 @@ static s32 abs_s32(s32 value) {
     return value < 0 ? -value : value;
 }
 
-static u32 pick_closer_row_object(u32 objA, u32 objB, u32 reference) {
+u32 pick_closer_row_object(u32 objA, u32 objB, u32 reference) {
     s32 refRow = LD8(reference + oBattleObject_PanelY);
     s32 aRow = LD8(objA + oBattleObject_PanelY);
     s32 bRow = LD8(objB + 0x13);
@@ -2040,11 +2037,10 @@ static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32
     return (call_battle_clearImpactSlot_result){ R2 };
 }
 
-/* register form: generated wrapper: battle_baitSlotToByteOffset_80E199A has no typed C interface yet */
-static inline u32 call_sub_80E199A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_baitSlotToByteOffset_80E199A);
-    return R0;
+u32 record_offset_from_slot(u32 raw_slot);
+/* generated wrapper: battle_baitSlotToByteOffset_80E199A calls its typed function record_offset_from_slot directly (C values, no guest registers) */
+static inline u32 call_sub_80E199A(u32 raw_slot) {
+    return record_offset_from_slot(raw_slot);
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_80E37D2_result;
@@ -2145,7 +2141,7 @@ Next battle_placeObjectOnSourcePanel_80E192C(void) {
 /* Scales the low 11 bits of the raw bait slot value into a 3-byte record offset.
  * Bit 15 selects the second half of the index range, which doubles the index.
  * Returns entry_index * 3. */
-static u32 record_offset_from_slot(u32 raw_slot) {
+u32 record_offset_from_slot(u32 raw_slot) {
     u32 entry_index = raw_slot & 0x7FF;
     if (raw_slot & 0x8000)
         entry_index <<= 1;
@@ -2796,6 +2792,36 @@ static u32 destroy_self_if_battle_over(u32 object) {
 Next battle_destroySelfIfBattleOver(void) {
     R0 = destroy_self_if_battle_over(R5);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_freeClearingOwnerRef ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_freeClearingOwnerRef;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_freeClearingOwnerRef call_object_freeMemory_object_freeClearingOwnerRef(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_freeClearingOwnerRef){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Free a battle object. First, if the owner's reference slot (pointed to by the
+ * object's ExtraVars) still points at this object, clear it so that the owner
+ * does not keep a dangling reference. */
+static void free_object_clearing_owner_ref(u32 object) {
+    u32 owner_ref_slot = LD32(object + oBattleObject_ExtraVars);
+
+    /* The slot may already refer to a different object; leave it alone then. */
+    if (LD32(owner_ref_slot) == object)
+        ST32(owner_ref_slot, 0);
+
+    /* The result registers and flags are the ones object_freeMemory leaves. */
+    call_object_freeMemory_object_freeClearingOwnerRef(object);
+}
+
+/* object_freeClearingOwnerRef(r5 = object) */
+Next object_freeClearingOwnerRef(void) {
+    free_object_clearing_owner_ref(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3960,7 +3986,7 @@ Next spawnIllusionObject_80E33FA(void) {
 /* Store a value into a battle object's scratch slot 3 of its extra-vars block
  * (used by the AI as a general-purpose memory cell). Slot 3 sits at offset 0xC,
  * which is the field oAIState_Unk_0c in the AI state layout. */
-static void battle_object_set_extra_var_c(u32 object, u32 value) {
+void battle_object_set_extra_var_c(u32 object, u32 value) {
     ST32(object + oBattleObject_ExtraVars + oAIState_Unk_0c, value);
 }
 
@@ -5664,6 +5690,48 @@ Next t4_0x40_80E50C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_initExtraVarsAndEnterUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_ai_sortEnemyPanelCoords_result;
+/* register form: generated wrapper: ai_sortEnemyPanelCoords has no typed C interface yet */
+static inline call_ai_sortEnemyPanelCoords_result call_ai_sortEnemyPanelCoords(u32 r4, u32 r5, u32 r6) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(ai_sortEnemyPanelCoords);
+    return (call_ai_sortEnemyPanelCoords_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_object_scriptedEffectTick_result;
+/* register form: generated wrapper: object_scriptedEffectTick has no typed C interface yet */
+static inline call_object_scriptedEffectTick_result call_object_scriptedEffectTick(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_scriptedEffectTick);
+    return (call_object_scriptedEffectTick_result){ R5 };
+}
+
+/* Start a battle object's update state: sort its panel coords, set up its extra
+ * variables, Param2 and current state, then tick its scripted effect once.
+ * Returns the object pointer (r5) from the final tick. */
+#define EXTRA_VARS_BASE_OFFSET 0x64
+#define PARAM2_UPDATE_VALUE    3
+
+static u32 init_extra_vars_and_enter_update(u32 sort_arg_r4, u32 object, u32 sort_arg_r6) {
+    object = call_ai_sortEnemyPanelCoords(sort_arg_r4, object, sort_arg_r6).r5;
+
+    ST32(object + oBattleObject_ExtraVars, object + EXTRA_VARS_BASE_OFFSET);
+    ST8(object + oBattleObject_Param2, PARAM2_UPDATE_VALUE);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+
+    return call_object_scriptedEffectTick(object).r5;
+}
+
+/* object_initExtraVarsAndEnterUpdate(r4, r5 = object, r6) -> r5 */
+Next object_initExtraVarsAndEnterUpdate(void) {
+    R5 = init_extra_vars_and_enter_update(R4, R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_scriptedEffectTick ── */
 #define oBattleObject_Param1_object_scriptedEffectTick 0x4u
 #define oBattleObject_CurStateActionPhaseAndPhaseInitialized_object_scriptedEffectTick 0x8u
@@ -6296,10 +6364,10 @@ Next battle_phaseWaitTimer2(void) {
 
 /* ── battle_destroyObject_80E5314 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_clearDropEntryById has no typed C interface yet */
-static inline void call_battle_clearDropEntryById(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearDropEntryById);
+u32 clear_drop_entry_by_id(u32 dropId);
+/* generated wrapper: battle_clearDropEntryById calls its typed function clear_drop_entry_by_id directly (C values, no guest registers) */
+static inline void call_battle_clearDropEntryById(u32 dropId) {
+    clear_drop_entry_by_id(dropId);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result;
@@ -6404,6 +6472,122 @@ Next object_spawnLinkedType41Helper(void) {
     LinkedSpawnResult result = spawn_linked_type41_helper(R3, R4, R5);
     R0 = result.r0;
     R5 = result.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_findMatchingPanelRunEnd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r5; } call_object_getClosestPanelMatchingRowFiltered_result;
+/* register form: generated wrapper: object_getClosestPanelMatchingRowFiltered has no typed C interface yet */
+static inline call_object_getClosestPanelMatchingRowFiltered_result call_object_getClosestPanelMatchingRowFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_getClosestPanelMatchingRowFiltered);
+    return (call_object_getClosestPanelMatchingRowFiltered_result){ R0, R1, R4, R5 };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_object_getPanelParameters_result_object_findMatchingPanelRunEnd;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_object_findMatchingPanelRunEnd call_object_getPanelParameters_object_findMatchingPanelRunEnd(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_object_findMatchingPanelRunEnd){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlipDirection_result;
+/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
+static inline call_object_getFlipDirection_result call_object_getFlipDirection(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getFlipDirection);
+    return (call_object_getFlipDirection_result){ R0 };
+}
+
+/* object_findMatchingPanelRunEnd: 080E5386-080E5410 THUMB
+ * Finds the far end of a run of panels, starting from the panel closest to the
+ * object that matches its search key. The run keeps the run flag of its first
+ * panel and stops at a blocked panel, at the edge of the row, or where the run
+ * flag changes. Returns 0 if the first panel is blocked. */
+
+#define PANEL_BLOCKED_BIT 0x800000u  /* panel parameter bit that blocks a run */
+#define PANEL_RUN_FLAG    0x20u      /* panel parameter bit a run must keep constant */
+#define PANEL_ROW_LENGTH  6          /* panels per row */
+
+typedef struct {
+    u32 r0;  /* run end position, or 0 if the first panel is blocked */
+    u32 r1;  /* r1 as the original leaves it: the closest-panel search's r1 */
+    u32 r3;  /* r3 as the original leaves it: last panel lookup's r3, or the run flag
+              * when the walk stopped on a flag change */
+    u32 r5;  /* r5 as the closest-panel search leaves it; the rest of the walk reads
+              * the object through it */
+} RunEndResult;
+
+static RunEndResult find_matching_panel_run_end(u32 battle_object, u32 search_arg) {
+    /* Two 8-byte rows of search keys, one per alliance. */
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 dir_flip = LD8(battle_object + oBattleObject_DirectionFlip);
+    u32 table_row = A_byte_80E5400 + (alliance << 3);
+
+    /* Find the closest panel in this row that matches the search key. */
+    call_object_getClosestPanelMatchingRowFiltered_result closest =
+        call_object_getClosestPanelMatchingRowFiltered(alliance ^ dir_flip ^ 1, search_arg,
+                                                       LD32(table_row), LD32(table_row + 4));
+    u32 pos = closest.r0;
+    u32 search_r1 = closest.r1;
+    u32 obj = closest.r5;
+
+    /* A blocked first panel means there is no run. */
+    call_object_getPanelParameters_result_object_findMatchingPanelRunEnd first = call_object_getPanelParameters_object_findMatchingPanelRunEnd(pos, search_r1);
+    if (first.r0 & PANEL_BLOCKED_BIT)
+        return (RunEndResult){0, search_r1, first.r3, obj};
+
+    /* Objects with no run length stop at the closest panel. */
+    if (LD8(obj + oBattleObject_Param1) == 0)
+        return (RunEndResult){pos, search_r1, first.r3, obj};
+
+    /* Walk direction depends on the object's alliance and facing. */
+    u32 step = call_object_getFlipDirection(
+        LD8(obj + oBattleObject_Alliance) ^ LD8(obj + oBattleObject_DirectionFlip),
+        LD8(obj + oBattleObject_DirectionFlip)).r0;
+
+    /* The run flag of the starting panel must stay the same along the run. */
+    call_object_getPanelParameters_result_object_findMatchingPanelRunEnd start = call_object_getPanelParameters_object_findMatchingPanelRunEnd(pos, search_r1);
+    u32 run_flag = start.r0 & PANEL_RUN_FLAG;
+    u32 last_r3 = start.r3;
+
+    /* Walk along the row while the panels keep matching. */
+    for (;;) {
+        pos += step;
+        if (pos - 1 >= PANEL_ROW_LENGTH)  /* unsigned: walked off the edge of the row */
+            break;
+
+        call_object_getPanelParameters_result_object_findMatchingPanelRunEnd cell = call_object_getPanelParameters_object_findMatchingPanelRunEnd(pos, search_r1);
+        last_r3 = cell.r3;
+        if (cell.r0 & PANEL_BLOCKED_BIT)
+            break;
+
+        u32 cell_flag = cell.r0 & PANEL_RUN_FLAG;
+        last_r3 = cell_flag;  /* the original keeps the masked flag in r3 */
+        if (cell_flag != run_flag)
+            break;
+    }
+
+    /* The walk overshot by one step; the run ends on the previous panel. */
+    return (RunEndResult){pos - step, search_r1, last_r3, obj};
+}
+
+/* Thin adapter. r4 is restored to its entry value, as the original's pop does. */
+Next object_findMatchingPanelRunEnd(void) {
+    u32 saved_r4 = R4;
+    RunEndResult res = find_matching_panel_run_end(R5, R1);
+    R0 = res.r0;
+    R1 = res.r1;
+    R3 = res.r3;
+    R5 = res.r5;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -6525,7 +6709,7 @@ Next getBattleDropEntry(void) {
  *
  * Returns the id word last read from the second slot (0 if the second slot
  * matched and was cleared). */
-static u32 clear_drop_entry_by_id(u32 dropId) {
+u32 clear_drop_entry_by_id(u32 dropId) {
     u32 dropTable = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_Drop;
     u32 lastId = 0;
 
@@ -7394,12 +7578,10 @@ Next battle_spawnObject59(void) {
 /* ── t4_0x5a_80E70C8 ── */
 #define oBattleObject_Param1_t4_0x5a_80E70C8 0x4u
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t4_0x5a_80E70C8;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_t4_0x5a_80E70C8 call_object_updateSpritePaused_t4_0x5a_80E70C8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_t4_0x5a_80E70C8){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void update_paused_object_sprite(u32 obj);
+/* generated wrapper: object_updateSpritePaused calls its typed function update_paused_object_sprite directly (C values, no guest registers) */
+static inline void call_object_updateSpritePaused_t4_0x5a_80E70C8(u32 obj) {
+    update_paused_object_sprite(obj);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result;
@@ -10201,11 +10383,10 @@ static inline call_GetBattleNaviStatsByte_result call_GetBattleNaviStatsByte(u32
     return (call_GetBattleNaviStatsByte_result){ R0 };
 }
 
-/* register form: generated wrapper: battle_objectSetExtraVar3_80E341E has no typed C interface yet */
-static inline void call_sub_80E341E(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_objectSetExtraVar3_80E341E);
+void battle_object_set_extra_var_c(u32 object, u32 value);
+/* generated wrapper: battle_objectSetExtraVar3_80E341E calls its typed function battle_object_set_extra_var_c directly (C values, no guest registers) */
+static inline void call_sub_80E341E(u32 object, u32 value) {
+    battle_object_set_extra_var_c(object, value);
 }
 
 /*

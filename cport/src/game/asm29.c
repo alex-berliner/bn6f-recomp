@@ -2611,12 +2611,10 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_80A5A1C call_ReadOWPlayer
     return (call_ReadOWPlayerObjectCoords_result_sub_80A5A1C){ R0, R1 };
 }
 
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A_sub_80A5A1C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
+u32 angle_octant(u32 dx, u32 dy);
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A_sub_80A5A1C(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 /* Saved position in the buffer at byte_2000EC0 (x, y, z words from +0xC8). */
@@ -2771,10 +2769,10 @@ static inline void call_sprite_setPriority_8002E14_battle_beastOutInit_80A5AF8(u
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-/* register form: generated wrapper: battle_beastOutCheckUnlockFlag has no typed C interface yet */
-static inline void call_battle_beastOutCheckUnlockFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_beastOutCheckUnlockFlag);
+u32 beast_out_check_unlock_flag(u32 obj);
+/* generated wrapper: battle_beastOutCheckUnlockFlag calls its typed function beast_out_check_unlock_flag directly (C values, no guest registers) */
+static inline void call_battle_beastOutCheckUnlockFlag(u32 obj) {
+    beast_out_check_unlock_flag(obj);
 }
 
 typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_battle_beastOutInit_80A5AF8;
@@ -3351,12 +3349,10 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_80A5E44 call_ReadOWPlayer
     return (call_ReadOWPlayerObjectCoords_result_sub_80A5E44){ R0, R1 };
 }
 
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A_sub_80A5E44(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
+u32 angle_octant(u32 dx, u32 dy);
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A_sub_80A5E44(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
@@ -3446,7 +3442,7 @@ static inline void call_e_setFlagFromIndexTable(u32 r5) {
  * slot. If that flag is set and the object is not yet marked unlocked, it sets the
  * unlock flag, marks the object, and clears its pending byte.
  * Returns 1 if the flag is still unset, 0 if the unlock was just applied. */
-static u32 beast_out_check_unlock_flag(u32 obj) {
+u32 beast_out_check_unlock_flag(u32 obj) {
     /* Slots 0x32 and up are remapped into the table range. */
     u32 slot = LD8(obj + 6);
     if (slot >= 0x32)
@@ -4240,12 +4236,10 @@ Next battle_setObjectChargeParamsFromTable_80A6FDC(void) {
 
 /* ── battleObject_updateBeastOutSprite_80A704C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
+u32 angle_octant(u32 dx, u32 dy);
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -4571,11 +4565,9 @@ static inline call_sprite_update_result_battleObject_updateFromCurAction_80A7354
 }
 
 void store_ai_template_stats(u32 src, u32 tmpl);
-/* register form: generated wrapper: battle_beastsp_setAITemplateStats_80A775C runs its typed function store_ai_template_stats directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_battle_beastsp_setAITemplateStats_80A775C(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    store_ai_template_stats(R5, R6);
+/* generated wrapper: battle_beastsp_setAITemplateStats_80A775C calls its typed function store_ai_template_stats directly (C values, no guest registers) */
+static inline void call_battle_beastsp_setAITemplateStats_80A775C(u32 src, u32 tmpl) {
+    store_ai_template_stats(src, tmpl);
 }
 
 /* battleObject_updateFromCurAction_80A7354: 080A7354-080A7398 THUMB, bn6f asm29.s:4250
@@ -4829,12 +4821,10 @@ static inline call_ReadOWPlayerObjectCoords_result_ow_facePlayerSetAnim call_Rea
     return (call_ReadOWPlayerObjectCoords_result_ow_facePlayerSetAnim){ R0, R1 };
 }
 
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A_ow_facePlayerSetAnim(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
+u32 angle_octant(u32 dx, u32 dy);
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A_ow_facePlayerSetAnim(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 typedef struct { u32 r0, r4; } call_ow_getMapDirAnimTableEntry_result;
@@ -4938,12 +4928,10 @@ static inline call_ReadOWPlayerObjectCoords_result_ow_setAnimFromDirTable call_R
     return (call_ReadOWPlayerObjectCoords_result_ow_setAnimFromDirTable){ R0, R1 };
 }
 
-/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
-static inline u32 call_battle_calcAngleOctant_800118A_ow_setAnimFromDirTable(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_calcAngleOctant_800118A);
-    return R0;
+u32 angle_octant(u32 dx, u32 dy);
+/* generated wrapper: battle_calcAngleOctant_800118A calls its typed function angle_octant directly (C values, no guest registers) */
+static inline u32 call_battle_calcAngleOctant_800118A_ow_setAnimFromDirTable(u32 dx, u32 dy) {
+    return angle_octant(dx, dy);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -6272,11 +6260,10 @@ static inline call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0 call
     return (call_battle_getAIDataForEnemyIndex_8142050_result_sub_80A7AE0){ R4, R6, R7 };
 }
 
-/* register form: generated wrapper: storeByteAt_r6_80A7B9E has no typed C interface yet */
-static inline void call_storeByteAt_r6_80A7B9E(u32 r0, u32 r6) {
-    R0 = r0;
-    R6 = r6;
-    GUEST_CALL(storeByteAt_r6_80A7B9E);
+void store_byte_at(u32 address, u32 value);
+/* generated wrapper: storeByteAt_r6_80A7B9E calls its typed function store_byte_at directly (C values, no guest registers) */
+static inline void call_storeByteAt_r6_80A7B9E(u32 value, u32 address) {
+    store_byte_at(address, value);
 }
 
 /* Script command: read the 32-bit operand that follows the command byte, take
@@ -6474,13 +6461,23 @@ Next readU32Unaligned(void) {
 }
 
 /* ── getSignedHalfword ── */
-/* Read a little-endian signed 16-bit value at addr, sign-extended to 32 bits. */
-static u32 read_signed_halfword(u32 addr) {
-    u16 raw = (u16)(LD8(addr) | (LD8(addr + 1) << 8));
-    return (u32)(s32)(s16)raw;
+/* The address of the byte after addr. Kept as a function so the offset is not a
+ * bare number inside a load: addr is a generic address with no struct behind it. */
+static u32 byte_after(u32 addr) {
+    return addr + 1;
 }
 
-/* getSignedHalfword(r0 = address) -> r1 = sign-extended halfword; r0 is unchanged. */
+/* Read a little-endian signed 16-bit value at addr, sign-extended to 32 bits.
+ * addr holds the low byte and the byte after it holds the high byte. */
+static u32 read_signed_halfword(u32 addr) {
+    u16 low_byte = (u16)LD8(addr);
+    u16 high_byte = (u16)LD8(byte_after(addr));
+    u16 halfword = (u16)(low_byte | (high_byte << 8));
+    return (u32)(s32)(s16)halfword;
+}
+
+/* getSignedHalfword(address) -> sign-extended halfword in the result register;
+ * the address register is left unchanged. */
 Next getSignedHalfword(void) {
     R1 = read_signed_halfword(R0);
     RETURN_TO_CALLER();
@@ -6488,7 +6485,7 @@ Next getSignedHalfword(void) {
 
 /* ── storeByteAt_r6_80A7B9E ── */
 /* Store one byte into memory at [r6]: a simple setter for an object field. */
-static void store_byte_at(u32 address, u32 value) {
+void store_byte_at(u32 address, u32 value) {
     ST8(address, value);
 }
 
@@ -8120,11 +8117,10 @@ static inline void call_npc_playerProximityEventTrigger(u32 r5) {
     GUEST_CALL(npc_playerProximityEventTrigger);
 }
 
-/* register form: generated wrapper: npc_syncScreenPosToCamera has no typed C interface yet */
-static inline void call_npc_syncScreenPosToCamera(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(npc_syncScreenPosToCamera);
+void sync_screen_pos_to_camera(u32 src, u32 dst);
+/* generated wrapper: npc_syncScreenPosToCamera calls its typed function sync_screen_pos_to_camera directly (C values, no guest registers) */
+static inline void call_npc_syncScreenPosToCamera(u32 src, u32 dst) {
+    sync_screen_pos_to_camera(src, dst);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_npc_updateGuarded;
@@ -8283,10 +8279,10 @@ Next ow_cleanupNpcAfterCutscene(void) {
 
 /* ── ow_computePointFromPlayerAngle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: getRandomFadeLevel has no typed C interface yet */
+u32 get_random_fade_level(void);
+/* generated wrapper: getRandomFadeLevel calls its typed function get_random_fade_level directly (C values, no guest registers) */
 static inline u32 call_getRandomFadeLevel(void) {
-    GUEST_CALL(getRandomFadeLevel);
-    return R0;
+    return get_random_fade_level();
 }
 
 typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_ow_computePointFromPlayerAngle;
@@ -8341,7 +8337,7 @@ static inline call_reqBBS_81409D0_result call_reqBBS_81409D0_getRandomFadeLevel(
 
 /* Fade levels indexed by a random value: reqBBS_81409D0 called with 8 yields
  * 0..7, which selects one of the eight fade step sizes (0x00, 0x1F, ..., 0xFF). */
-static u32 get_random_fade_level(void) {
+u32 get_random_fade_level(void) {
     u32 index = call_reqBBS_81409D0_getRandomFadeLevel(8).r0;
     return LD8(A_byte_80A8510 + index);
 }
@@ -8619,7 +8615,7 @@ Next npc_playerProximityEventTrigger(void) {
  * take the two 32-bit values at [src+0xC] and [src+0x10], drop the low
  * 16 fractional bits, and store the integer parts as halfwords at
  * [dst+0x16] (x) and [dst+0x18] (y). */
-static void sync_screen_pos_to_camera(u32 src, u32 dst) {
+void sync_screen_pos_to_camera(u32 src, u32 dst) {
     s32 x = (s32)LD32(src + 0xC) >> 16;
     s32 y = (s32)LD32(src + 0x10) >> 16;
     ST16(dst + 0x16, (u16)x);
@@ -11272,10 +11268,10 @@ static inline void call_SetEventFlagFromImmediate_object_mrWeatherProximityTrigg
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-/* register form: generated wrapper: setFlagFromMenuSelection_80A9614 has no typed C interface yet */
-static inline void call_setFlagFromMenuSelection_80A9614(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(setFlagFromMenuSelection_80A9614);
+void set_selected_event_flag(u32 work);
+/* generated wrapper: setFlagFromMenuSelection_80A9614 calls its typed function set_selected_event_flag directly (C values, no guest registers) */
+static inline void call_setFlagFromMenuSelection_80A9614(u32 work) {
+    set_selected_event_flag(work);
 }
 
 typedef struct { u32 r1, r3; } call_sprite_removeShadow_result;
@@ -11419,7 +11415,7 @@ static inline void call_SetEventFlag_sub_80A9614(u32 r0) {
 /* Set the event flag selected by the player's current menu selection:
  * r5 points to a work area whose +4 byte is the selection index, which
  * indexes a table of flag IDs at byte_80A9648. SetEventFlag also reads r10. */
-static void set_selected_event_flag(u32 work) {
+void set_selected_event_flag(u32 work) {
     u32 index = (u32)LD8(work + 4) * 2;
     u16 flag_id = LD16(A_byte_80A9648 + index);
     call_SetEventFlag_sub_80A9614(flag_id);   /* r10 (some flag context) stays as on entry */

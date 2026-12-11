@@ -2842,6 +2842,44 @@ Next object_highlightPanelRegion(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_hidePanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_object_getPanelDataOffset_result_object_hidePanel;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_hidePanel call_object_getPanelDataOffset_object_hidePanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_hidePanel){ R0, R1, R2, R3 };
+}
+
+typedef struct {
+    u32 panel_data;  /* address of the panel's data, or 0 if there is no such panel */
+    u32 r1;          /* 0 after hiding a panel, else whatever the lookup left in r1 */
+} HidePanelResult;
+
+/* Make the panel at (panel_x, panel_y) invisible, if it exists. */
+static HidePanelResult hide_panel(u32 panel_x, u32 panel_y) {
+    call_object_getPanelDataOffset_result_object_hidePanel lookup =
+        call_object_getPanelDataOffset_object_hidePanel(panel_x, panel_y);
+    HidePanelResult result = { lookup.r0, lookup.r1 };
+
+    if (result.panel_data != 0) {
+        ST8(result.panel_data + oPanelData_Visible, 0);
+        result.r1 = 0;
+    }
+    return result;
+}
+
+/* object_hidePanel(r0 = panel X, r1 = panel Y) -> r0 = panel data, r1;
+ * r2 and r3 are left as the panel lookup set them. */
+Next object_hidePanel(void) {
+    HidePanelResult result = hide_panel(R0, R1);
+    R0 = result.panel_data;
+    R1 = result.r1;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_getPanelsExceptCurrentFiltered ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getPanelParameters_result;
@@ -2889,6 +2927,53 @@ Next object_getPanelsExceptCurrentFiltered(void) {
     R3 = forbidden;
     R7 = panel_list;
     SET_FLAGS_ADD(R0, 0);       /* clears C and V */
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getPanelsFiltered ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getPanelParameters_result_object_getPanelsFiltered;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_object_getPanelsFiltered call_object_getPanelParameters_object_getPanelsFiltered(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_object_getPanelsFiltered){ R0 };
+}
+
+enum {
+    PANEL_COLUMNS_object_getPanelsFiltered = 6,
+    PANEL_ROWS_object_getPanelsFiltered = 3
+};
+
+/* Build a list of the battle panels that have every flag in `required` and none
+ * of the flags in `excluded`. Each entry is one byte, (row << 4) | column.
+ * Panels are scanned from the last row and column back to the first.
+ * Returns the number of panels written to `list`. */
+static u32 get_panels_filtered(u32 required, u32 excluded, u32 list) {
+    u32 count = 0;
+
+    for (u32 y = PANEL_ROWS_object_getPanelsFiltered; y != 0; y--) {
+        for (u32 x = PANEL_COLUMNS_object_getPanelsFiltered; x != 0; x--) {
+            u32 params = call_object_getPanelParameters_object_getPanelsFiltered(x, y).r0;
+
+            if ((params & excluded) == 0 && (params & required) == required) {
+                ST8(list + count, (y << 4) | x);
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
+/* object_getPanelsFiltered(r2 = required flags, r3 = excluded flags, r7 = list) -> r0 = count */
+Next object_getPanelsFiltered(void) {
+    u32 required = R2;
+    u32 excluded = R3;
+    R0 = get_panels_filtered(required, excluded, R7);
+    R1 = 0;          /* the row counter has run out */
+    R2 = required;   /* both masks are kept across the panel lookups */
+    R3 = excluded;
     RETURN_TO_CALLER();
 }
 
@@ -2956,6 +3041,51 @@ Next object_getPanelsInColumnIgnoreRowFiltered(void) {
     R3 = scan.r3;
     R4 = scan.r4;
     R5 = scan.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getPanelsInRowIgnoreColumnFiltered ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered call_object_checkPanelParameters_object_getPanelsInRowIgnoreColumnFiltered(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getPanelsInRowIgnoreColumnFiltered){ R0, R4, R5 };
+}
+
+/* Scan columns 1..6 of one panel row, skipping ignoredColumn, and write each panel
+ * that passes the parameter check to panelList as (row << 4) | column.
+ * Returns the number of panels written. */
+static u32 collect_row_panels_ignoring_column(u32 ignoredColumn, u32 row, u32 requiredFlags,
+                                              u32 forbiddenFlags, u32 panelList) {
+    u32 count = 0;
+
+    for (u32 column = 1; column <= 6; column++) {
+        if (column == ignoredColumn)
+            continue;
+
+        if (call_object_checkPanelParameters_object_getPanelsInRowIgnoreColumnFiltered(column, row, requiredFlags, forbiddenFlags).r0 != 0) {
+            ST8(panelList + count, column | (row << 4));
+            count++;
+        }
+    }
+    return count;
+}
+
+/* object_getPanelsInRowIgnoreColumnFiltered(r0 = ignored column, r1 = row,
+ * r2, r3 = panel parameter filters, r7 = output list) -> r0 = panel count.
+ * r1-r4 keep their entry values; r5 is left as the last panel check set it. */
+Next object_getPanelsInRowIgnoreColumnFiltered(void) {
+    u32 row = R1, requiredFlags = R2, forbiddenFlags = R3, savedR4 = R4;
+    R0 = collect_row_panels_ignoring_column(R0, row, requiredFlags, forbiddenFlags, R7);
+    R1 = row;
+    R2 = requiredFlags;
+    R3 = forbiddenFlags;
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
@@ -3417,6 +3547,135 @@ static s32 battle_collectAdjacentPanelsByFlags_impl(u32 requiredFlags,
  *   preserves r2 r3 r4 r6 r7 */
 Next battle_collectAdjacentPanelsByFlags(void) {
     R0 = (u32)battle_collectAdjacentPanelsByFlags_impl(R2, R3, R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getEdgePanelMatchingRow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n; } call_object_getPanelInFlipDirection_result;
+/* register form: generated wrapper: object_getPanelInFlipDirection has no typed C interface yet */
+static inline call_object_getPanelInFlipDirection_result call_object_getPanelInFlipDirection(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(object_getPanelInFlipDirection);
+    return (call_object_getPanelInFlipDirection_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Find the edge panel in the object's current row, with the side chosen by its
+ * alliance and facing flip. The results and N/Z flags are exactly what
+ * object_getPanelInFlipDirection leaves behind. */
+static void get_edge_panel_matching_row(u32 object) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 direction_flip = LD8(object + oBattleObject_DirectionFlip);
+    u32 panel_y = LD8(object + oBattleObject_PanelY);
+
+    call_object_getPanelInFlipDirection(alliance, direction_flip, panel_y);
+}
+
+/* object_getEdgePanelMatchingRow(r5 = battle object) -> r0, r1, r3, r5, nz (from the callee) */
+Next object_getEdgePanelMatchingRow(void) {
+    get_edge_panel_matching_row(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getPanelInFlipDirection ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFlipDirection_result_object_getPanelInFlipDirection;
+/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
+static inline call_object_getFlipDirection_result_object_getPanelInFlipDirection call_object_getFlipDirection_object_getPanelInFlipDirection(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getFlipDirection);
+    return (call_object_getFlipDirection_result_object_getPanelInFlipDirection){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_battle_findAllianceEdgeColumn_result;
+/* register form: generated wrapper: battle_findAllianceEdgeColumn has no typed C interface yet */
+static inline call_battle_findAllianceEdgeColumn_result call_battle_findAllianceEdgeColumn(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_findAllianceEdgeColumn);
+    return (call_battle_findAllianceEdgeColumn_result){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool c, v; } call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection;
+/* register form: generated wrapper: object_getFirstPanelInDirectionFiltered has no typed C interface yet */
+static inline call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection call_object_getFirstPanelInDirectionFiltered_object_getPanelInFlipDirection(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_getFirstPanelInDirectionFiltered);
+    return (call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection){ R0, R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_object_getPanelInFlipDirection;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_object_getPanelInFlipDirection call_object_isValidPanel_object_getPanelInFlipDirection(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_object_getPanelInFlipDirection){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of the panel search. */
+typedef struct {
+    u32 column;      /* panel X, or 0 if none was found */
+    u32 row;         /* panel Y if a column was found, else whatever the failing search left in r1 */
+    u32 flagValue;   /* value whose N/Z flags the function returns (0 = no usable panel) */
+} FlipPanel;
+
+/* In the given row, start at the alliance's edge column and scan against the flip
+ * direction for the first panel passing the alliance's panel filter. The result is
+ * the panel one step in the flip direction from that one. */
+static FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row) {
+    FlipPanel result;
+
+    u32 scanDirection = 0 - call_object_getFlipDirection_object_getPanelInFlipDirection(alliance, flip).r0;
+
+    call_battle_findAllianceEdgeColumn_result edge =
+        call_battle_findAllianceEdgeColumn(row, alliance, flip);
+    if (edge.r0 == 0) {
+        result.column = 0;
+        result.row = edge.r1;
+        result.flagValue = 0;
+        return result;
+    }
+
+    /* per-alliance pair of panel filter words: required flags, forbidden flags */
+    u32 filter = A_byte_800D52C + alliance * 8;
+    u32 requiredFlags = LD32(filter);
+    u32 forbiddenFlags = LD32(filter + 4);
+
+    call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection found =
+        call_object_getFirstPanelInDirectionFiltered_object_getPanelInFlipDirection(edge.r0, row, requiredFlags,
+                                                     forbiddenFlags, scanDirection);
+    if (found.r0 == 0) {
+        result.column = 0;
+        result.row = found.r1;
+        result.flagValue = 0;
+        return result;
+    }
+
+    /* step back one panel, in the flip direction */
+    result.column = call_object_getFlipDirection_object_getPanelInFlipDirection(alliance, flip).r0 + found.r0;
+    result.row = row;
+    result.flagValue = call_object_isValidPanel_object_getPanelInFlipDirection(result.column, row).r0;
+    return result;
+}
+
+/* object_getPanelInFlipDirection(r0 = alliance, r1 = flip, r2 = row)
+ * -> r0 = column, r1 = row, Z set if there is no valid panel */
+Next object_getPanelInFlipDirection(void) {
+    u32 savedR4 = R4;   /* r4 carries the scan direction into a callee */
+    FlipPanel panel = get_panel_in_flip_direction(R0, R1, R2);
+    R0 = panel.column;
+    R1 = panel.row;
+    R4 = savedR4;
+    SET_FLAGS_NZ(panel.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -5602,17 +5861,22 @@ typedef struct {
     u32 second;
 } PanelParamArgs;
 
-/* Read the object's alliance entry from a table of 8-byte (two-word) records. */
+/* Load word 0 or 1 of an 8-byte, two-word record. */
+static u32 load_record_word(u32 record, u32 word_index) {
+    return LD32(record + word_index * 4);
+}
+
+/* Read the object's alliance record from a table of 8-byte (two-word) records. */
 static PanelParamArgs get_alliance_panel_params(u32 table, u32 object) {
-    u32 entry = table + (LD8(object + oBattleObject_Alliance) << 3);
+    u32 record = table + (LD8(object + oBattleObject_Alliance) << 3);
     PanelParamArgs args;
 
-    args.first = LD32(entry);
-    args.second = LD32(entry + 4);
+    args.first = load_record_word(record, 0);
+    args.second = load_record_word(record, 1);
     return args;
 }
 
-/* GetAllianceDependentPanelParamArgs2(r3 = table, r5 = battle object) -> r2, r3 */
+/* GetAllianceDependentPanelParamArgs2(table, battle object) -> first and second panel parameter words */
 Next GetAllianceDependentPanelParamArgs2(void) {
     PanelParamArgs args = get_alliance_panel_params(R3, R5);
     R2 = args.first;

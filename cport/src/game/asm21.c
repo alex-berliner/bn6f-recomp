@@ -77,12 +77,10 @@ static inline void call_sub_803537C(void) {
     apply_autoinc_event_28(R10);
 }
 
-typedef struct { u32 r8, r9, r10, r11, r12; } call_battle_loadDeathAnims_8035424_result;
 void gate_load_death_gfx_anims(void);
-/* register form: generated wrapper: battle_loadDeathAnims_8035424 runs its typed function gate_load_death_gfx_anims directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_loadDeathAnims_8035424_result call_battle_loadDeathAnims_8035424(void) {
+/* generated wrapper: battle_loadDeathAnims_8035424 calls its typed function gate_load_death_gfx_anims directly (C values, no guest registers) */
+static inline void call_battle_loadDeathAnims_8035424(void) {
     gate_load_death_gfx_anims();
-    return (call_battle_loadDeathAnims_8035424_result){ R8, R9, R10, R11, R12 };
 }
 
 /* Set up the BG scroll, LCD control and animation data for the current puzzle field.

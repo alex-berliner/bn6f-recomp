@@ -243,7 +243,7 @@ Next sprite_setCoordinates(void) {
 /* Adds (dx, dy) to the X/Y position of the sprite block that obj selects.
  * The block is found by taking the high nibble of the byte at obj+2 and
  * adding it (as a multiple of 16) to obj. Returns the new X position. */
-static u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj) {
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj) {
     u32 block = obj + (LD8(obj + SPRITE_BLOCK_SELECT_OFS) & 0xF0);
 
     u32 new_x = dx + (u32)LDS16(block + SPRITE_X_OFS);

@@ -1205,9 +1205,10 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM_sub_81237E0(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
 typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result;
@@ -1870,16 +1871,10 @@ static inline call_sub_8123E08_result_sub_8123D70 call_sub_8123E08_sub_8123D70(u
     return (call_sub_8123E08_result_sub_8123D70){ R0 };
 }
 
-/* register form: generated wrapper: sub_8123D98 has no typed C interface yet */
-static inline void call_sub_8123D98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sub_8123D98);
+u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off, u32 fwd_r3, u32 base, u32 fwd_r4);
+/* generated wrapper: sub_8123D98 calls its typed function refresh_spawn_slot directly (C values, no guest registers) */
+static inline void call_sub_8123D98(u32 page, u32 offset, u32 table_idx, u32 slot_off, u32 fwd_r3, u32 base, u32 fwd_r4) {
+    refresh_spawn_slot(page, offset, table_idx, slot_off, fwd_r3, base, fwd_r4);
 }
 
 /* Table of two words at byte_8123D90, indexed by the result of sub_8123E08. */
@@ -1950,7 +1945,7 @@ static inline call_sub_8120CC8_result call_sub_8120CC8_sub_8123D98(u32 r0, u32 r
  * one. The original preserves r4 with push/pop, so this helper returns it
  * for the adapter to restore - the battleObject_queueOamFromTableRow_811FAF4 wrapper leaves its own
  * argument in the machine R4. */
-static u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
+u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
                               u32 fwd_r3, u32 base, u32 fwd_r4) {
     /* Descriptor = (page << 16) | (offset + 16 * weight_table[table_idx]),
        where the weight entry lives in the object array itself and counts
@@ -5264,14 +5259,10 @@ Next menu_tickInput_81255F8(void) {
 
 /* ── sprite_stage2SubmenuHandleInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10; } call_menu_confirmExitAndFade_812580C_result_sprite_stage2SubmenuHandleInput;
-/* register form: generated wrapper: menu_confirmExitAndFade_812580C has no typed C interface yet */
-static inline call_menu_confirmExitAndFade_812580C_result_sprite_stage2SubmenuHandleInput call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(u32 r0, u32 r2, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(menu_confirmExitAndFade_812580C);
-    return (call_menu_confirmExitAndFade_812580C_result_sprite_stage2SubmenuHandleInput){ R10 };
+void menu_confirmExitAndFade(u32 exitState, u32 soundArg, u32 base);
+/* generated wrapper: menu_confirmExitAndFade_812580C calls its typed function menu_confirmExitAndFade directly (C values, no guest registers) */
+static inline void call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(u32 exitState, u32 soundArg, u32 base) {
+    menu_confirmExitAndFade(exitState, soundArg, base);
 }
 
 typedef struct { u32 r10; } call_playSoundEffect_7A_81258E8_result_sprite_stage2SubmenuHandleInput;
@@ -5401,12 +5392,10 @@ static inline call_sub_81266E0_result call_sub_81266E0(u32 r5) {
     return (call_sub_81266E0_result){ R10 };
 }
 
-typedef struct { u32 r10; } call_playSoundEffect_7A_81258E8_result;
-/* register form: generated wrapper: playSoundEffect_7A_81258E8 has no typed C interface yet */
-static inline call_playSoundEffect_7A_81258E8_result call_playSoundEffect_7A_81258E8(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(playSoundEffect_7A_81258E8);
-    return (call_playSoundEffect_7A_81258E8_result){ R10 };
+u32 play_sound_effect_7a(u32 r2_arg);
+/* generated wrapper: playSoundEffect_7A_81258E8 calls its typed function play_sound_effect_7a directly (C values, no guest registers) */
+static inline void call_playSoundEffect_7A_81258E8(u32 r2_arg) {
+    play_sound_effect_7a(r2_arg);
 }
 
 typedef struct { u32 r5, r7, r9, r10, r12; } call_sub_8125820_result;
@@ -5547,7 +5536,7 @@ static inline call_SetScreenFade_result_menu_confirmExitAndFade_812580C call_Set
 
 /* menu_confirmExitAndFade_812580C: store the exit state byte at [base+2], play the
  * exit sound (r2 passes through unchanged), then fade the screen with (0xC, 0x10). */
-static void menu_confirmExitAndFade(u32 exitState, u32 soundArg, u32 base) {
+void menu_confirmExitAndFade(u32 exitState, u32 soundArg, u32 base) {
     ST8(base + 2, (u8)exitState);
     call_PlaySoundEffect(SOUND_EXIT_SUBMENU, soundArg);
     call_SetScreenFade_menu_confirmExitAndFade_812580C(0xC, 0x10);
@@ -5574,7 +5563,7 @@ static inline call_PlaySoundEffect_result_playSoundEffect_7A_81258E8 call_PlaySo
  * and returns the r10 that PlaySoundEffect leaves behind. */
 #define SOUND_EFFECT_ID 0x7A
 
-static u32 play_sound_effect_7a(u32 r2_arg) {
+u32 play_sound_effect_7a(u32 r2_arg) {
     return call_PlaySoundEffect_playSoundEffect_7A_81258E8(SOUND_EFFECT_ID, r2_arg).r10;
 }
 

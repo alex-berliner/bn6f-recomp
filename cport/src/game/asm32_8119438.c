@@ -1327,11 +1327,10 @@ static inline call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex call_Get
     return (call_GetCurPETNaviStatsByte_result_pet_getStatusIconIndex){ R0 };
 }
 
-/* register form: generated wrapper: pet_GetNaviStatsBaseOrEmpty_8119C58 has no typed C interface yet */
-static inline u32 call_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(pet_GetNaviStatsBaseOrEmpty_8119C58);
-    return R0;
+u32 pet_navi_stats_base_or_empty(u32 base);
+/* generated wrapper: pet_GetNaviStatsBaseOrEmpty_8119C58 calls its typed function pet_navi_stats_base_or_empty directly (C values, no guest registers) */
+static inline u32 call_pet_GetNaviStatsBaseOrEmpty_8119C58(u32 base) {
+    return pet_navi_stats_base_or_empty(base);
 }
 
 /* pet_getStatusIconIndex: 08119C08-08119C58
@@ -1394,7 +1393,7 @@ static inline call_GetCurPETNaviStatsByte_result_pet_GetNaviStatsBaseOrEmpty_811
 
 /* Returns the stats block base, or base + 4 (the empty entry) when the
  * current navi's stats byte is 0xFF. */
-static u32 pet_navi_stats_base_or_empty(u32 base) {
+u32 pet_navi_stats_base_or_empty(u32 base) {
     u32 navi = call_GetCurPETNavi_pet_GetNaviStatsBaseOrEmpty_8119C58().r0;
     u32 stats_byte = call_GetCurPETNaviStatsByte_pet_GetNaviStatsBaseOrEmpty_8119C58(navi, NAVI_STATS_FIELD_ID).r0;
     if (stats_byte == NAVI_STATS_EMPTY)
@@ -2681,10 +2680,10 @@ static inline void call_sprite_setSubRecordFieldA_8003060_sub_811A434(u32 r0, u3
     GUEST_CALL(sprite_setSubRecordFieldA_8003060);
 }
 
-/* register form: generated wrapper: sprite_setPositionByFlags_811A5BC has no typed C interface yet */
-static inline void call_sprite_setPositionByFlags_811A5BC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setPositionByFlags_811A5BC);
+void sprite_setPositionByFlags(u32 sprite);
+/* generated wrapper: sprite_setPositionByFlags_811A5BC calls its typed function sprite_setPositionByFlags directly (C values, no guest registers) */
+static inline void call_sprite_setPositionByFlags_811A5BC(u32 sprite) {
+    sprite_setPositionByFlags(sprite);
 }
 
 typedef struct { u32 r5, r10, r11; } call_sub_811A640_result;
@@ -2871,12 +2870,10 @@ Next sprite_queueOamRow_811A51C(void) {
 
 /* ── sprite_updatePositionAndClamp_811A57C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
-static inline void call_sprite_addCoordinates(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_addCoordinates);
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_addCoordinates(u32 dx, u32 dy, u32 obj) {
+    sprite_add_coordinates(dx, dy, obj);
 }
 
 typedef struct { u32 r0; } call_sprite_getCoordinates_result;
@@ -2979,7 +2976,7 @@ static u32 position_table_for(u32 sprite) {
     return A_byte_811A600;
 }
 
-static void sprite_setPositionByFlags(u32 sprite) {
+void sprite_setPositionByFlags(u32 sprite) {
     u32 table = position_table_for(sprite);
     u32 pairOffset = (u32)LD8(sprite + 6) << 2;
     u32 x = (u32)(s32)LDS16(table + pairOffset);
@@ -3381,12 +3378,10 @@ Next sub_811A718(void) {
 
 /* ── sub_811A768 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
-static inline void call_sprite_addCoordinates_sub_811A768(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_addCoordinates);
+u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj);
+/* generated wrapper: sprite_addCoordinates calls its typed function sprite_add_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_addCoordinates_sub_811A768(u32 dx, u32 dy, u32 obj) {
+    sprite_add_coordinates(dx, dy, obj);
 }
 
 typedef struct { u32 r0, r3; } call_sprite_getCoordinates_result_sub_811A768;

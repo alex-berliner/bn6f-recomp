@@ -1579,7 +1579,7 @@ Next GetBattleNaviStatsAddr(void) {
 /* ── GetBattleNaviStats2034A60Addr ── */
 /* Address of the NaviStats record with the given index in the battle table.
  * Returns eBattleNaviStats2034A60 + index * sizeof(record). */
-static u32 battle_navi_stats_addr(u32 index) {
+u32 battle_navi_stats_addr(u32 index) {
     return A_eBattleNaviStats2034A60 + index * oNaviStats_Size;
 }
 
@@ -2007,10 +2007,10 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013892){ R0, R1, R6 };
 }
 
-/* register form: generated wrapper: sub_8015C2C has no typed C interface yet */
+u32 get_constant_0x80(void);
+/* generated wrapper: sub_8015C2C calls its typed function get_constant_0x80 directly (C values, no guest registers) */
 static inline u32 call_sub_8015C2C(void) {
-    GUEST_CALL(sub_8015C2C);
-    return R0;
+    return get_constant_0x80();
 }
 
 typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8013892;
@@ -2811,6 +2811,31 @@ static void nullsub_45_body(void) {
 /* nullsub_45(lr = return address) -> no results */
 Next nullsub_45(void) {
     nullsub_45_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── object_giveInvulnerability5sec ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; bool z, n; } call_object_setInvulnerableTime_result;
+/* register form: generated wrapper: object_setInvulnerableTime has no typed C interface yet */
+static inline call_object_setInvulnerableTime_result call_object_setInvulnerableTime(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setInvulnerableTime);
+    return (call_object_setInvulnerableTime_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* 300 frames: five seconds at 60 frames per second. */
+#define INVULNERABLE_5_SEC_FRAMES 300
+
+/* Make the battle object (r5) invulnerable for five seconds. */
+static void give_invulnerability_5sec(u32 battle_object) {
+    call_object_setInvulnerableTime(INVULNERABLE_5_SEC_FRAMES, battle_object);
+}
+
+/* object_giveInvulnerability5sec(r5 = battle object) */
+Next object_giveInvulnerability5sec(void) {
+    give_invulnerability_5sec(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8226,7 +8251,7 @@ Next sub_8015940(void) {
 /* ── storeRequestBytes_8015952 ── */
 /* Record three bytes of request state at byte_203CED0 (offsets 0, 1 and 3; the
  * byte at offset 2 is left untouched). */
-static void store_request_bytes(u32 value0, u32 value1, u32 value2) {
+void store_request_bytes(u32 value0, u32 value1, u32 value2) {
     ST8(A_byte_203CED0, value0);
     ST8(A_byte_203CED0 + 1, value1);
     ST8(A_byte_203CED0 + 3, value2);
@@ -8240,29 +8265,30 @@ Next storeRequestBytes_8015952(void) {
 
 /* ── battle_ai_getActorInfo_801595E ── */
 /* Actor info records are 16 bytes each, laid out from unk_203A980.
- * Byte 0 is returned in r0 and byte 3 in r3. The original also loads byte 1
- * into r1, but r1 is a clobbered register that callers ignore, so it is not read. */
+ * Each record is an AIData entry. The actor type is at offset 0 and the
+ * version variant is at offset 3. Byte 1 (AIIndex) is loaded by the original
+ * but callers ignore it, so it is not read. */
 #define ACTOR_INFO_RECORD_SIZE 0x10
 
 typedef struct {
-    u32 byte0;
-    u32 byte3;
+    u32 actor_type;
+    u32 version_variant;
 } ActorInfoBytes;
 
-/* Returns the bytes at offsets 0 and 3 of the record for actor_index. */
+/* Returns the actor type and version variant of the record for actor_index. */
 static ActorInfoBytes battle_ai_actor_info_bytes(u32 actor_index) {
     u32 record = A_unk_203A980 + actor_index * ACTOR_INFO_RECORD_SIZE;
     ActorInfoBytes info;
-    info.byte0 = LD8(record);
-    info.byte3 = LD8(record + 3);
+    info.actor_type = LD8(record);
+    info.version_variant = LD8(record + oAIData_VersionVariant);
     return info;
 }
 
-/* battle_ai_getActorInfo_801595E(r0 = actor index) -> r0, r3 */
+/* battle_ai_getActorInfo_801595E(actor index in R0) -> actor type in R0, version variant in R3 */
 Next battle_ai_getActorInfo_801595E(void) {
     ActorInfoBytes info = battle_ai_actor_info_bytes(R0);
-    R0 = info.byte0;
-    R3 = info.byte3;
+    R0 = info.actor_type;
+    R3 = info.version_variant;
     RETURN_TO_CALLER();
 }
 
@@ -8757,11 +8783,10 @@ Next possiblyGetBattleEmotion_8015B64(void) {
 
 /* ── battle_getPlayerEmotionPriority ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleNaviStats2034A60Addr has no typed C interface yet */
-static inline u32 call_GetBattleNaviStats2034A60Addr(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleNaviStats2034A60Addr);
-    return R0;
+u32 battle_navi_stats_addr(u32 index);
+/* generated wrapper: GetBattleNaviStats2034A60Addr calls its typed function battle_navi_stats_addr directly (C values, no guest registers) */
+static inline u32 call_GetBattleNaviStats2034A60Addr(u32 index) {
+    return battle_navi_stats_addr(index);
 }
 
 typedef struct { u32 r0, r6; } call_battle_findPlayer_result_battle_getPlayerEmotionPriority;
@@ -8989,7 +9014,7 @@ static inline call_GetBattleNaviStatsAddr_result_navi_DecreaseMood_8015C12 call_
 /* navi_DecreaseMood_8015C12: 08015C12-08015C2C THUMB, bn6f asm00_2.s:16612.
  * Lowers the mood of the battle navi on the given side by `amount`. Mood is
  * left alone when it is already 0, and it never drops below 1 otherwise. */
-static void decrease_navi_mood(u32 alliance, u32 amount) {
+void decrease_navi_mood(u32 alliance, u32 amount) {
     u32 stats = call_GetBattleNaviStatsAddr_navi_DecreaseMood_8015C12(alliance).r0;
     u8 mood = LD8(stats + oNaviStats_Mood);
 
@@ -9013,7 +9038,7 @@ Next navi_DecreaseMood_8015C12(void) {
 /* ── sub_8015C2C ── */
 /* sub_8015C2C: returns the constant 0x80 to its caller.
  * The original's push {lr} / pop {pc} is only the return mechanism, so it is not reproduced. */
-static u32 get_constant_0x80(void) {
+u32 get_constant_0x80(void) {
     return 0x80;
 }
 

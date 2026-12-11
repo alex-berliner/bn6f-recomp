@@ -1245,11 +1245,10 @@ static inline void call_battle_resetLinkSyncFlags_800B460(void) {
     GUEST_CALL(battle_resetLinkSyncFlags_800B460);
 }
 
-typedef struct { u32 r3, r4; } call_transferBattleHandNaviStats_800B3D8_result;
-/* register form: generated wrapper: transferBattleHandNaviStats_800B3D8 has no typed C interface yet */
-static inline call_transferBattleHandNaviStats_800B3D8_result call_transferBattleHandNaviStats_800B3D8(void) {
-    GUEST_CALL(transferBattleHandNaviStats_800B3D8);
-    return (call_transferBattleHandNaviStats_800B3D8_result){ R3, R4 };
+void transfer_battle_hand_navi_stats(void);
+/* generated wrapper: transferBattleHandNaviStats_800B3D8 calls its typed function transfer_battle_hand_navi_stats directly (C values, no guest registers) */
+static inline void call_transferBattleHandNaviStats_800B3D8(void) {
+    transfer_battle_hand_navi_stats();
 }
 
 typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
@@ -4290,11 +4289,10 @@ static inline call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlo
     return (call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotId_8027F84){ R0 };
 }
 
-/* register form: generated wrapper: battle_findFirstRegularChipSlot has no typed C interface yet */
-static inline u32 call_battle_findFirstRegularChipSlot(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_findFirstRegularChipSlot);
-    return R0;
+u32 find_first_regular_chip_slot(u32 slot_addr);
+/* generated wrapper: battle_findFirstRegularChipSlot calls its typed function find_first_regular_chip_slot directly (C values, no guest registers) */
+static inline u32 call_battle_findFirstRegularChipSlot(u32 slot_addr) {
+    return find_first_regular_chip_slot(slot_addr);
 }
 
 /* Chip slot state values that make a slot eligible for update. */
@@ -4346,7 +4344,7 @@ static inline call_getLocOfActiveChips_8027E1C_result_battle_findFirstRegularChi
 /* battle_findFirstRegularChipSlot: starting at a slot-list pointer, skip slots whose
  * active chip has kind 0x0A or 0x0B, and return the first slot value that isn't.
  * Returns the slot byte (the original leaves it in r0). */
-static u32 find_first_regular_chip_slot(u32 slot_addr) {
+u32 find_first_regular_chip_slot(u32 slot_addr) {
     for (;;) {
         u32 chip_id = LD8(slot_addr);
         u32 chip_info = call_getLocOfActiveChips_8027E1C_battle_findFirstRegularChipSlot(chip_id).r0;
@@ -5628,11 +5626,10 @@ Next beastout_loadSelectionScreenChipUseGfx(void) {
 
 /* ── beastout_loadChipUseGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_loadOneSpriteTileRow_80287D2_result_beastout_loadChipUseGfx;
-/* register form: generated wrapper: loadOneSpriteTileRow_80287D2 has no typed C interface yet */
-static inline call_loadOneSpriteTileRow_80287D2_result_beastout_loadChipUseGfx call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx(void) {
-    GUEST_CALL(loadOneSpriteTileRow_80287D2);
-    return (call_loadOneSpriteTileRow_80287D2_result_beastout_loadChipUseGfx){ R4, R5, R6, R7 };
+void load_one_sprite_tile_row(void);
+/* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
+static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx(void) {
+    load_one_sprite_tile_row();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx;
@@ -5678,11 +5675,10 @@ Next beastout_loadChipUseGfx(void) {
 
 /* ── beastout_loadSelectionScreenGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_loadOneSpriteTileRow_80287D2_result_beastout_loadSelectionScreenGfx;
-/* register form: generated wrapper: loadOneSpriteTileRow_80287D2 has no typed C interface yet */
-static inline call_loadOneSpriteTileRow_80287D2_result_beastout_loadSelectionScreenGfx call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx(void) {
-    GUEST_CALL(loadOneSpriteTileRow_80287D2);
-    return (call_loadOneSpriteTileRow_80287D2_result_beastout_loadSelectionScreenGfx){ R4, R5, R6, R7 };
+void load_one_sprite_tile_row(void);
+/* generated wrapper: loadOneSpriteTileRow_80287D2 calls its typed function load_one_sprite_tile_row directly (C values, no guest registers) */
+static inline void call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx(void) {
+    load_one_sprite_tile_row();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenGfx;
@@ -5751,7 +5747,7 @@ static void queue_sprite_tile_gfx(void) {
 }
 
 /* Queue a sprite tile row into VRAM and prime the sprite descriptor slot. */
-static void load_one_sprite_tile_row(void) {
+void load_one_sprite_tile_row(void) {
     sprite_descriptor_fill();
     queue_sprite_tile_gfx();
 }
@@ -6974,10 +6970,10 @@ static inline call_submenu_storeHalfwordListRecord_result call_submenu_storeHalf
     return (call_submenu_storeHalfwordListRecord_result){ R3, R5 };
 }
 
-/* register form: generated wrapper: processChipCommandQueue_8029224 has no typed C interface yet */
-static inline void call_processChipCommandQueue_8029224(u32 r3) {
-    R3 = r3;
-    GUEST_CALL(processChipCommandQueue_8029224);
+void process_chip_command_queue(u32 target_obj);
+/* generated wrapper: processChipCommandQueue_8029224 calls its typed function process_chip_command_queue directly (C values, no guest registers) */
+static inline void call_processChipCommandQueue_8029224(u32 target_obj) {
+    process_chip_command_queue(target_obj);
 }
 
 #define CHIP_BUFFER          A_dword_2033000  /* scratch table built from the selection */
@@ -7138,7 +7134,7 @@ static u32 get_chip_data_sub_8029224(u32 chip_id) {
  *
  * NOTE: r3 (the target object for the merge) is clobbered by the shift loop,
  * exactly as in the original — subsequent iterations use the stale pointer.  */
-static void process_chip_command_queue(u32 target_obj) {
+void process_chip_command_queue(u32 target_obj) {
     u32 r3 = target_obj;
     u32 pos = CHIP_QUEUE_BASE + 2;
 
@@ -7231,12 +7227,10 @@ static inline call_battle_getActorEmotion_802A564_result call_battle_getActorEmo
     return (call_battle_getActorEmotion_802A564_result){ R0, R1, R3, R5, R6 };
 }
 
-/* register form: generated wrapper: storeRequestBytes_8015952 has no typed C interface yet */
-static inline void call_storeRequestBytes_8015952(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(storeRequestBytes_8015952);
+void store_request_bytes(u32 value0, u32 value1, u32 value2);
+/* generated wrapper: storeRequestBytes_8015952 calls its typed function store_request_bytes directly (C values, no guest registers) */
+static inline void call_storeRequestBytes_8015952(u32 value0, u32 value1, u32 value2) {
+    store_request_bytes(value0, value1, value2);
 }
 
 /* Entry and exit register values for battle_queueEmotionRequestSetPending_8029344. The original's pop restores
@@ -7301,12 +7295,10 @@ static inline call_battle_getNaviStatWithBonusSaturated_result_sub_802937A call_
     return (call_battle_getNaviStatWithBonusSaturated_result_sub_802937A){ R0, R4, R6 };
 }
 
-/* register form: generated wrapper: storeRequestBytes_8015952 has no typed C interface yet */
-static inline void call_storeRequestBytes_8015952_sub_802937A(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(storeRequestBytes_8015952);
+void store_request_bytes(u32 value0, u32 value1, u32 value2);
+/* generated wrapper: storeRequestBytes_8015952 calls its typed function store_request_bytes directly (C values, no guest registers) */
+static inline void call_storeRequestBytes_8015952_sub_802937A(u32 value0, u32 value1, u32 value2) {
+    store_request_bytes(value0, value1, value2);
 }
 
 /* battle_queueEmotionSpriteRequestBit_802937A: emotion sprite request.

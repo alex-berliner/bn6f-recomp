@@ -603,14 +603,10 @@ Next library_isCommsBusy_8146BF4(void) {
 
 /* ── rfu_initializeAPI ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_STWI_init_all_result;
-/* register form: generated wrapper: STWI_init_all has no typed C interface yet */
-static inline call_STWI_init_all_result call_STWI_init_all(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(STWI_init_all);
-    return (call_STWI_init_all_result){ R4 };
+void stwi_init(u32 owner, u32 link_slot, u32 mode);
+/* generated wrapper: STWI_init_all calls its typed function stwi_init directly (C values, no guest registers) */
+static inline void call_STWI_init_all(u32 owner, u32 link_slot, u32 mode) {
+    stwi_init(owner, link_slot, mode);
 }
 
 typedef struct { u32 r4, r8; } call_rfu_STC_clearAPIVariables_result;
@@ -1091,7 +1087,7 @@ static inline void call_STWI_init_Callback_S(void) {
  * Points the SIO work area at the owner, resets its state, sets the SIO
  * mode registers, then enables the SIO bit in IE with the master switch
  * off. Returns nothing. */
-static void stwi_init(u32 owner, u32 link_slot, u32 mode) {
+void stwi_init(u32 owner, u32 link_slot, u32 mode) {
     u32 work;
 
     if ((u8)mode == 1) {
@@ -2650,7 +2646,7 @@ static u8 scale_color_channel(u32 channel, u32 weight) {
 /* Cross-fade two colour channels of a sprite toward a source colour.
  * sprite+0x12: fade intensity (unsigned), sprite+0x14: signed bias (-128..127).
  * palette+0x10 / +0x11: source channels. Results go to sprite+2 and sprite+3. */
-static void crossfade_color_channels(u32 sprite, u32 palette) {
+void crossfade_color_channels(u32 sprite, u32 palette) {
     u32 intensity = LD8(sprite + 0x12);
     s32 bias = LDS8(sprite + 0x14);
 

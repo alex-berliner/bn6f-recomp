@@ -21187,6 +21187,41 @@ Next ai_applyAttackDamage(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_highlightPanelByAlliance ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4; } call_object_highlightPanelRegion_result_object_highlightPanelByAlliance;
+/* register form: generated wrapper: object_highlightPanelRegion has no typed C interface yet */
+static inline call_object_highlightPanelRegion_result_object_highlightPanelByAlliance call_object_highlightPanelRegion_object_highlightPanelByAlliance(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_highlightPanelRegion);
+    return (call_object_highlightPanelRegion_result_object_highlightPanelByAlliance){ R1, R2, R3, R4 };
+}
+
+/* Panel region shape passed to object_highlightPanelRegion */
+#define HIGHLIGHT_REGION_BY_ALLIANCE 0x11
+
+/* Highlight a fixed panel region whose centre panel depends on the object's alliance.
+ * The table at A_dword_810668C holds one (panel X, panel Y) byte pair per alliance. */
+static void highlight_panel_by_alliance(u32 obj) {
+    u32 centre = A_dword_810668C + LD8(obj + oBattleObject_Alliance) * 2;
+    u32 panel_x = LD8(centre);
+    u32 panel_y = LD8(centre + 1);
+    u32 alliance_and_flip = LD16(obj + oBattleObject_AllianceAndDirectionFlip);
+
+    call_object_highlightPanelRegion_object_highlightPanelByAlliance(panel_x, panel_y, HIGHLIGHT_REGION_BY_ALLIANCE,
+                                     alliance_and_flip);
+}
+
+/* object_highlightPanelByAlliance(r5 = battle object); r1 and r3 are left as
+ * object_highlightPanelRegion returns them. */
+Next object_highlightPanelByAlliance(void) {
+    highlight_panel_by_alliance(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getAiAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_sub_800FE28_result_battle_getAiAttackBoost2;
@@ -21519,6 +21554,60 @@ Next ai_delayedElementStrike(void) {
     R0 = result.returnValue;
     SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
     SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_getRearPanelIfFlagsMatch ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_object_getRearPanelIfFlagsMatch;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_object_getRearPanelIfFlagsMatch call_object_getFrontDirection_object_getRearPanelIfFlagsMatch(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_object_getRearPanelIfFlagsMatch){ R0 };
+}
+
+typedef struct { u32 r0, r2, r3, r5; bool c, v; } call_object_checkPanelParameters_result_object_getRearPanelIfFlagsMatch;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_object_getRearPanelIfFlagsMatch call_object_checkPanelParameters_object_getRearPanelIfFlagsMatch(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_object_getRearPanelIfFlagsMatch){ R0, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 panelX;   /* column of the rear panel, or 0 if its flags don't match */
+    u32 panelY;   /* row of the rear panel (the object's own row) */
+    u32 match;    /* result of the panel parameter check */
+} RearPanel;
+
+/* Find the panel directly behind `object` and test its parameters against the
+ * required and forbidden flag masks. The facing direction comes from the
+ * battle object in r5 (`self`). */
+static RearPanel get_rear_panel_if_flags_match(u32 object, u32 requiredFlags,
+                                               u32 forbiddenFlags, u32 self) {
+    RearPanel panel;
+
+    u32 frontDirection = call_object_getFrontDirection_object_getRearPanelIfFlagsMatch(self).r0;
+    u32 rearX = LD8(object + oBattleObject_PanelX) - frontDirection;
+    panel.panelY = LD8(object + oBattleObject_PanelY);
+
+    panel.match = call_object_checkPanelParameters_object_getRearPanelIfFlagsMatch(rearX, panel.panelY,
+                                                   requiredFlags, forbiddenFlags).r0;
+    panel.panelX = panel.match != 0 ? rearX : 0;
+    return panel;
+}
+
+/* object_getRearPanelIfFlagsMatch(r0 = object, r2 = required flags, r3 = forbidden flags,
+ *                                 r5 = self) -> r0 = panel X or 0, r1 = panel Y, Z set if no match */
+Next object_getRearPanelIfFlagsMatch(void) {
+    RearPanel panel = get_rear_panel_if_flags_match(R0, R2, R3, R5);
+    R0 = panel.panelX;
+    R1 = panel.panelY;
+    SET_FLAGS_NZ(panel.match);
     RETURN_TO_CALLER();
 }
 
@@ -25313,10 +25402,10 @@ static inline call_spawn_t1_0x47_probablyGeneric_80C468C_result call_spawn_t1_0x
     return (call_spawn_t1_0x47_probablyGeneric_80C468C_result){ R0, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_setObjectExtraFlagC_80C46C6 has no typed C interface yet */
-static inline void call_sub_80C46C6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_setObjectExtraFlagC_80C46C6);
+void set_object_extra_flag(u32 object);
+/* generated wrapper: battle_setObjectExtraFlagC_80C46C6 calls its typed function set_object_extra_flag directly (C values, no guest registers) */
+static inline void call_sub_80C46C6(u32 object) {
+    set_object_extra_flag(object);
 }
 
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_810B30C;

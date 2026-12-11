@@ -935,7 +935,7 @@ static void set_skip_result(u8 flags) {
 /* Step the sprite of a battle object whose logic is paused: adopt a newly selected
  * animation, then advance the sprite one frame. Unflagged objects, and the whole
  * battle while a time-stop is active, leave memory and the register file untouched. */
-static void update_paused_object_sprite(u32 obj) {
+void update_paused_object_sprite(u32 obj) {
     u8 flags = LD8(obj + oObjectHeader_Flags);
     if (!(flags & OBJ_FLAG_SPRITE_UPDATES)) {
         set_skip_result(flags);
@@ -4423,9 +4423,10 @@ Next battle_loadBgTileset_801DE82(void) {
 
 /* ── custGauge_Init_801DED0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearCustGauge has no typed C interface yet */
+void clear_cust_gauge(void);
+/* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
 static inline void call_ClearCustGauge_custGauge_Init_801DED0(void) {
-    GUEST_CALL(ClearCustGauge);
+    clear_cust_gauge();
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0;
@@ -4475,9 +4476,10 @@ Next custGauge_Init_801DED0(void) {
 
 /* ── battle_customGaugeResetForNewTurn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearCustGauge has no typed C interface yet */
+void clear_cust_gauge(void);
+/* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
 static inline void call_ClearCustGauge(void) {
-    GUEST_CALL(ClearCustGauge);
+    clear_cust_gauge();
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueGFXTransfersInList_result;
@@ -4659,7 +4661,7 @@ Next AddCustGauge(void) {
 /* ── GetCustGauge ── */
 /* The custom gauge (0 to 0x4000), kept as a halfword at +0x20 of the battle
  * HUD struct (2035280). */
-static u16 getCustGauge(void) {
+u16 getCustGauge(void) {
     return LD16(A_eStruct2035280 + 0x20);
 }
 
@@ -4929,7 +4931,7 @@ static inline call_dispatch_801DA48_result call_dispatch_801DA48_battle_eStruct2
 /* Stores the two event parameters into the battle event struct, copies
  * a halfword from the linked block into the struct, then posts request
  * bits 0x80 and dispatches. */
-static void post_battle_event(u32 event_kind, u32 event_arg) {
+void post_battle_event(u32 event_kind, u32 event_arg) {
     u32 event = A_eStruct2035280;
     u32 linked = LD32(event + 0x48);
 
@@ -6465,13 +6467,10 @@ static inline call_countHexDigits_8000C5C_result_chip_renderListEntry call_count
     return (call_countHexDigits_8000C5C_result_chip_renderListEntry){ R0 };
 }
 
-typedef struct { u32 r5, r6; } call_sub_801EA34_result;
-/* register form: generated wrapper: chip_queueFourDigitGlyphTransfers_801EA34 has no typed C interface yet */
-static inline call_sub_801EA34_result call_sub_801EA34(u32 r1, u32 r4) {
-    R1 = r1;
-    R4 = r4;
-    GUEST_CALL(chip_queueFourDigitGlyphTransfers_801EA34);
-    return (call_sub_801EA34_result){ R5, R6 };
+void queue_four_digit_gfx(u32 dest, u32 packed_digits);
+/* generated wrapper: chip_queueFourDigitGlyphTransfers_801EA34 calls its typed function queue_four_digit_gfx directly (C values, no guest registers) */
+static inline void call_sub_801EA34(u32 dest, u32 packed_digits) {
+    queue_four_digit_gfx(dest, packed_digits);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry;
@@ -6630,7 +6629,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34 call_Queu
 /* Queue the graphics for a four-digit number packed one digit per nibble.
  * Each digit is two tiles (top and bottom). The lowest digit goes at `dest`,
  * and each higher digit goes one tile to the left. */
-static void queue_four_digit_gfx(u32 dest, u32 packed_digits) {
+void queue_four_digit_gfx(u32 dest, u32 packed_digits) {
     for (int i = 0; i < DIGIT_COUNT; i++) {
         u32 glyph = LD32(A_fourDigitGlyphGfxTable_801FD90 + (packed_digits & 0xF) * 4);
 

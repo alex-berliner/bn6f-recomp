@@ -622,9 +622,10 @@ static inline call_battle_runControllerStep_801483C_result_battle_objAdvanceStat
     return (call_battle_runControllerStep_801483C_result_battle_objAdvanceStateTimer_8008492){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: timer_resetAndStart_801482C has no typed C interface yet */
+void timer_reset_and_start(void);
+/* generated wrapper: timer_resetAndStart_801482C calls its typed function timer_reset_and_start directly (C values, no guest registers) */
 static inline void call_timer_resetAndStart_801482C_battle_objAdvanceStateTimer_8008492(void) {
-    GUEST_CALL(timer_resetAndStart_801482C);
+    timer_reset_and_start();
 }
 
 /* Byte offsets inside the battle object used by this routine. */
@@ -1205,7 +1206,7 @@ static inline void call_PauseBattle_battle_runBattleIntroSpawnStep_80091F0(void)
 }
 
 void apply_navi_stat_table_entry(void);
-/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 runs its typed function apply_navi_stat_table_entry directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_applyNaviStatTableEntry_8014178 calls its typed function apply_navi_stat_table_entry directly (C values, no guest registers) */
 static inline void call_battle_applyNaviStatTableEntry_8014178_battle_runBattleIntroSpawnStep_80091F0(void) {
     apply_navi_stat_table_entry();
 }
@@ -1390,13 +1391,10 @@ static inline call_battle_sceneFrameSetup_801DA24_result_task484_RunFrame_800927
     return (call_battle_sceneFrameSetup_801DA24_result_task484_RunFrame_800927C){ R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result_task484_RunFrame_800927C;
-/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
-static inline call_battle_eStruct2035280_postEvent_801E0A0_result_task484_RunFrame_800927C call_battle_eStruct2035280_postEvent_801E0A0_task484_RunFrame_800927C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_battle_eStruct2035280_postEvent_801E0A0_result_task484_RunFrame_800927C){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void post_battle_event(u32 event_kind, u32 event_arg);
+/* generated wrapper: battle_eStruct2035280_postEvent_801E0A0 calls its typed function post_battle_event directly (C values, no guest registers) */
+static inline void call_battle_eStruct2035280_postEvent_801E0A0_task484_RunFrame_800927C(u32 event_kind, u32 event_arg) {
+    post_battle_event(event_kind, event_arg);
 }
 
 /* task484_RunFrame_800927C: 0800927C-080092A0 THUMB, bn6f asm00_1.s:13820.
@@ -3384,7 +3382,7 @@ static inline void call_PauseBattle_battle_initBattlePhase(void) {
 }
 
 void apply_navi_stat_table_entry(void);
-/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 runs its typed function apply_navi_stat_table_entry directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_applyNaviStatTableEntry_8014178 calls its typed function apply_navi_stat_table_entry directly (C values, no guest registers) */
 static inline void call_battle_applyNaviStatTableEntry_8014178_battle_initBattlePhase(void) {
     apply_navi_stat_table_entry();
 }
@@ -3547,13 +3545,10 @@ static inline call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameS
     return (call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep){ R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transitionFrameStep;
-/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
-static inline call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transitionFrameStep call_battle_eStruct2035280_postEvent_801E0A0_battle_transitionFrameStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
-    return (call_battle_eStruct2035280_postEvent_801E0A0_result_battle_transitionFrameStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void post_battle_event(u32 event_kind, u32 event_arg);
+/* generated wrapper: battle_eStruct2035280_postEvent_801E0A0 calls its typed function post_battle_event directly (C values, no guest registers) */
+static inline void call_battle_eStruct2035280_postEvent_801E0A0_battle_transitionFrameStep(u32 event_kind, u32 event_arg) {
+    post_battle_event(event_kind, event_arg);
 }
 
 /* HUD / scene elements refreshed on every frame of a battle transition. */
@@ -4213,10 +4208,10 @@ static inline call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C cal
     return (call_battle_isBattleOver_result_battle_isCustGaugeFull_800A21C){ R0, R1, R3 };
 }
 
-/* register form: generated wrapper: GetCustGauge has no typed C interface yet */
+u16 getCustGauge(void);
+/* generated wrapper: GetCustGauge calls its typed function getCustGauge directly (C values, no guest registers) */
 static inline u32 call_GetCustGauge(void) {
-    GUEST_CALL(GetCustGauge);
-    return R0;
+    return getCustGauge();
 }
 
 /* battle_isCustGaugeFull_800A21C: returns 1 in r0 when the Cust gauge is full
@@ -6759,7 +6754,7 @@ static void copy_slot_if_active(u32 marker_addr, u32 dst_addr) {
 /* Transfer the battle hand/navi stats: the primary pairs are always copied
  * (subject to per-slot activity), and the AI-flagged pairs additionally
  * when the AI battle-effect flag is set in GetBattleEffects. */
-static void transfer_battle_hand_navi_stats(void) {
+void transfer_battle_hand_navi_stats(void) {
     /* Primary hand/navi stats: copy only if the slot's marker byte is not 0xFF. */
     copy_slot_if_active(A_byte_203F4A4, A_byte_20349C0);
 

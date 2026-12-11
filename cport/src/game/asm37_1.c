@@ -604,9 +604,10 @@ static inline void call_gameState_setUnk09_8001172(u32 r0) {
     GUEST_CALL(gameState_setUnk09_8001172);
 }
 
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
 }
 
 /* Constants for the movflag halves: movflag EVENT_700 sets r0 = 7, r1 = 0. */
@@ -935,15 +936,16 @@ Next e_scenarioEffectDecrementCounter(void) {
 }
 
 /* ── battle_checkScenarioEffectActive_8142190 ── */
-/* Reads the scenario effect state byte at (state + 0x10 + offset).
+/* Reads the scenario effect state byte at the given address.
  * Returns the byte; the caller's flags come from it (Z set when it is zero). */
-static u32 read_scenario_effect_byte(u32 offset) {
-    return LD8(A_eScenarioEffectState2000780 + 0x10 + offset);
+static u32 read_scenario_effect_byte(u32 effect_state_address) {
+    return LD8(effect_state_address);
 }
 
-/* battle_checkScenarioEffectActive_8142190(r0 = offset) -> r0, flags NZ from r0 */
+/* battle_checkScenarioEffectActive_8142190(r0 = offset) -> r0, flags NZ from r0.
+ * The effect state slot sits at a fixed 0x10 displacement from the scenario effect state base. */
 Next battle_checkScenarioEffectActive_8142190(void) {
-    R0 = read_scenario_effect_byte(R0);
+    R0 = read_scenario_effect_byte(A_eScenarioEffectState2000780 + 0x10 + R0);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
