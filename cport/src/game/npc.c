@@ -1678,7 +1678,7 @@ Next NPCCommand_set_animation_force_update(void) {
 
 /* ── NPCCommand_set_transform ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5; } call_sprite_makeUnscalable_result;
+typedef struct { u32 leftover, object; } call_sprite_makeUnscalable_result;
 /* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
 static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r5) {
     R5 = r5;
@@ -1686,7 +1686,7 @@ static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r
     return (call_sprite_makeUnscalable_result){ R2, R5 };
 }
 
-typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
+typedef struct { u32 object, leftover; } call_sprite_makeScalable_result;
 /* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
 static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
     R5 = r5;
@@ -1694,7 +1694,7 @@ static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
     return (call_sprite_makeScalable_result){ R5, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+typedef struct { u32 leftover_a, transform_value, leftover_b, leftover_c, object, command, leftover_d; } call_sprite_setScaleParameters_result;
 /* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
 static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -1705,30 +1705,41 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
     return (call_sprite_setScaleParameters_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* NPCCommand_set_transform (0809F138): make the sprite unscalable, then scalable,
+/* NPC script opcode "set transform": make the sprite unscalable, then scalable,
  * then apply the three scale bytes that follow the command opcode.
- * Returns the command pointer advanced past this 4-byte command (r6 + 4).
- * r2 and r5 are left by the callees' wrappers. */
-static u32 npc_command_set_transform(u32 sprite, u32 command) {
-    call_sprite_makeUnscalable_result unscalable = call_sprite_makeUnscalable(sprite);
-    call_sprite_makeScalable_result scalable = call_sprite_makeScalable(unscalable.r5);
+ * Returns the command pointer advanced past this 4-byte command.
+ * object_out receives the object left by making the sprite scalable;
+ * transform_out receives the value left by applying the scale. */
+static u32 npc_command_set_transform(u32 object, u32 command,
+                                     u32 *object_out, u32 *transform_out) {
+    call_sprite_makeUnscalable_result unscalable = call_sprite_makeUnscalable(object);
+    call_sprite_makeScalable_result scalable = call_sprite_makeScalable(unscalable.object);
 
-    /* The scale bytes are read after the two transform calls, as in the original. */
-    u8 scale_x = LD8(command + 1);
-    u8 scale_y = LD8(command + 2);
-    u8 scale_z = LD8(command + 3);
+    /* Script bytes: [0] is the opcode, [1..3] are the scale arguments.
+     * They are read after the two transform calls, as in the original. */
+    const u8 *script = G(u8, command);
+    u8 scale_x = script[1];
+    u8 scale_y = script[2];
+    u8 scale_z = script[3];
 
     call_sprite_setScaleParameters_result scaled =
-        call_sprite_setScaleParameters(scale_x, scale_y, scale_z, scalable.r5);
+        call_sprite_setScaleParameters(scale_x, scale_y, scale_z, scalable.object);
 
-    /* Advance using the r6 that sprite_setScaleParameters returned. */
-    return scaled.r6 + 4;
+    *object_out = scalable.object;
+    *transform_out = scaled.transform_value;
+
+    /* Advance from the command pointer handed back by the scale routine. */
+    return scaled.command + 4;
 }
 
 /* Thin adapter. Assumes the generated wrappers hand LR back unchanged,
  * so RETURN_TO_CALLER returns to the original caller (the original pop {pc}). */
 Next NPCCommand_set_transform(void) {
-    R6 = npc_command_set_transform(R5, R6);
+    u32 object;
+    u32 transform_value;
+    R6 = npc_command_set_transform(R5, R6, &object, &transform_value);
+    R5 = object;
+    R2 = transform_value;
     RETURN_TO_CALLER();
 }
 
@@ -2662,6 +2673,23 @@ Next npc_clearAllBusyFlags_809F68C(void) {
     R2 = result.r2;
     R3 = result.r3;
     SET_FLAGS_CMP(result.r3, result.r2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809F904 ── */
+/* Byte at +0x19 of the current NPC object */
+#define NPC_BYTE_19 0x19
+
+/* Clear the NPC's byte at +0x19. Returns 0, which is also what callers see in the N/Z flags. */
+static u32 clear_npc_byte_19(u32 npc) {
+    ST8(npc + NPC_BYTE_19, 0);
+    return 0;
+}
+
+/* sub_809F904(r5 = NPC object) -> r0 = 0, nz */
+Next sub_809F904(void) {
+    R0 = clear_npc_byte_19(R5);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

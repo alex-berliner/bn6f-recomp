@@ -4623,10 +4623,10 @@ Next chipAnimFolderCycle(void) {
 
 /* ── sub_802B8B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: get_bg2ScrollXTile has no typed C interface yet */
+u32 bg2_scroll_x_tile(void);
+/* generated wrapper: get_bg2ScrollXTile calls its typed function bg2_scroll_x_tile directly (C values, no guest registers) */
 static inline u32 call_get_bg2ScrollXTile_sub_802B8B0(void) {
-    GUEST_CALL(get_bg2ScrollXTile);
-    return R0;
+    return bg2_scroll_x_tile();
 }
 
 typedef struct { u32 r2, r3, r6; } call_bg_copyTilesIfRequested_result;
@@ -4688,10 +4688,10 @@ static inline call_sub_802B9E4_result_sub_802B8E0 call_sub_802B9E4_sub_802B8E0(u
     return (call_sub_802B9E4_result_sub_802B8E0){ R1, R2, R3, R4, R5, R6 };
 }
 
-/* register form: generated wrapper: get_bg2ScrollXTile has no typed C interface yet */
+u32 bg2_scroll_x_tile(void);
+/* generated wrapper: get_bg2ScrollXTile calls its typed function bg2_scroll_x_tile directly (C values, no guest registers) */
 static inline u32 call_get_bg2ScrollXTile_sub_802B8E0(void) {
-    GUEST_CALL(get_bg2ScrollXTile);
-    return R0;
+    return bg2_scroll_x_tile();
 }
 
 typedef struct { u32 r1, r2; } call_sound_previewPlayIfReady_result_sub_802B8E0;

@@ -319,15 +319,16 @@ static inline void call_SetEventFlagFromImmediate_sub_8083DC4(u32 r0, u32 r1) {
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-/* register form: generated wrapper: struct_copy_8084120 has no typed C interface yet */
-static inline void call_struct_copy_8084120(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(struct_copy_8084120);
+void copy_packed_record(u32 dest);
+/* generated wrapper: struct_copy_8084120 calls its typed function copy_packed_record directly (C values, no guest registers) */
+static inline void call_struct_copy_8084120(u32 dest) {
+    copy_packed_record(dest);
 }
 
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083DC4;
@@ -339,11 +340,10 @@ static inline call_TestEventFlagFromImmediate_result_sub_8083DC4 call_TestEventF
     return (call_TestEventFlagFromImmediate_result_sub_8083DC4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3; } call_chatbox_startDispatchEntry_result;
-/* register form: generated wrapper: chatbox_startDispatchEntry has no typed C interface yet */
-static inline call_chatbox_startDispatchEntry_result call_chatbox_startDispatchEntry(void) {
-    GUEST_CALL(chatbox_startDispatchEntry);
-    return (call_chatbox_startDispatchEntry_result){ R1, R2, R3 };
+void start_chatbox_dispatch_entry(void);
+/* generated wrapper: chatbox_startDispatchEntry calls its typed function start_chatbox_dispatch_entry directly (C values, no guest registers) */
+static inline void call_chatbox_startDispatchEntry(void) {
+    start_chatbox_dispatch_entry();
 }
 
 /* Set event 4FB, load the first scenario state block and set the request BBS flag.
@@ -837,7 +837,7 @@ static inline call_Initialize_eStruct200a6a0_result_chatbox_startDispatchEntry c
 /* Set up the eStruct200a6a0 state that starts the chatbox, using the chatbox
  * dispatch table and its companion routine. The third argument is 0.
  * The r1-r3 results that callers read are the ones the initializer leaves behind. */
-static void start_chatbox_dispatch_entry(void) {
+void start_chatbox_dispatch_entry(void) {
     /* both literals carry the +1 (Thumb bit), as in the original's literal pool */
     call_Initialize_eStruct200a6a0_chatbox_startDispatchEntry(A_chatbox_dispatchTable_804C058 + 1,
                                    A_chatbox_clearEventAndRenderFlag_804C074 + 1,
@@ -1088,7 +1088,7 @@ Next struct_copy_80840C4(void) {
 /* ── struct_copy_8084120 ── */
 /* Copy the saved fields of the record at unk_2000AC0 into a packed 0x20-byte copy at dest.
  * Byte 6 and destination byte 0x11 are left untouched. */
-static void copy_packed_record(u32 dest) {
+void copy_packed_record(u32 dest) {
     const u32 src = A_unk_2000AC0;
     u32 offset;
 

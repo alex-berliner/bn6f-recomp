@@ -801,6 +801,72 @@ Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809A02C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; } call_sub_809A2DC_result;
+/* register form: generated wrapper: sub_809A2DC has no typed C interface yet */
+static inline call_sub_809A2DC_result call_sub_809A2DC(void) {
+    GUEST_CALL(sub_809A2DC);
+    return (call_sub_809A2DC_result){ R1, R2, R3, R5 };
+}
+
+/* Run sub_809A2DC, then set the word at +0x74 of the object it leaves in r5 to 0x20.
+ * Always returns 0. */
+static u32 init_object_field_74(void) {
+    call_sub_809A2DC_result object = call_sub_809A2DC();    /* r5 = the object */
+
+    ST32(object.r5 + 0x74, 0x20);
+    return 0;
+}
+
+/* sub_809A02C() -> nz */
+Next sub_809A02C(void) {
+    u32 caller_r5 = R5;                     /* sub_809A2DC replaces r5; the caller keeps its own */
+    R0 = init_object_field_74();
+    R5 = caller_r5;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A03C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A03C;
+/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
+static inline call_ow_bugfragTraderDrawScreen_result_sub_809A03C call_ow_bugfragTraderDrawScreen_sub_809A03C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ow_bugfragTraderDrawScreen);
+    return (call_ow_bugfragTraderDrawScreen_result_sub_809A03C){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Offset in the r5 work struct of the screen's countdown timer. */
+#define TRADER_TIMER_OFFSET 0x74
+#define TRADER_TIMER_END    0x15
+
+/* Advance the Bug Frag Trader screen countdown by one step (2 units), stopping at
+ * TRADER_TIMER_END, and redraw the screen.
+ * Returns true while the countdown is still running, false once it has finished. */
+static bool bugfrag_trader_step_countdown(u32 work) {
+    s32 timer = (s32)(LD32(work + TRADER_TIMER_OFFSET) - 2);
+    ST32(work + TRADER_TIMER_OFFSET, timer);
+
+    bool running = timer > TRADER_TIMER_END;
+    if (!running) {
+        timer = TRADER_TIMER_END;
+        ST32(work + TRADER_TIMER_OFFSET, timer);
+    }
+
+    call_ow_bugfragTraderDrawScreen_sub_809A03C((u32)timer, work);
+    return running;
+}
+
+/* sub_809A03C(r5 = work struct) -> Z set when the countdown has finished */
+Next sub_809A03C(void) {
+    u32 running = bugfrag_trader_step_countdown(R5);
+    SET_FLAGS_NZ(running);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_bugfragTraderExchange ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_ow_bugfragTraderExchange;
@@ -963,6 +1029,402 @@ Next ow_bugfragTraderExchange(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809A104 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A104;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_809A104 call_chatbox_mask_eFlags2009F38_sub_809A104(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_809A104){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A104;
+/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
+static inline call_ow_bugfragTraderDrawScreen_result_sub_809A104 call_ow_bugfragTraderDrawScreen_sub_809A104(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ow_bugfragTraderDrawScreen);
+    return (call_ow_bugfragTraderDrawScreen_result_sub_809A104){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* r5 work struct: current scroll/slide position of the BugFrag trader screen */
+#define TRADER_SCREEN_POS_OFFSET 0x74
+#define TRADER_SCREEN_POS_STEP 2
+#define TRADER_SCREEN_POS_MAX 0x20
+
+/* Draw the BugFrag trader screen, advancing its slide-in by one step unless the
+ * chatbox holds it (flag 0x80 set while flag 8 is clear).
+ * Returns 0 once the slide has reached its end, 1 otherwise. */
+static u32 update_bugfrag_trader_screen(u32 work) {
+    u32 pos_addr = work + TRADER_SCREEN_POS_OFFSET;
+
+    if (!call_chatbox_mask_eFlags2009F38_sub_809A104(8).z || call_chatbox_mask_eFlags2009F38_sub_809A104(0x80).z) {
+        u32 pos = LD32(pos_addr) + TRADER_SCREEN_POS_STEP;
+        ST32(pos_addr, pos);
+
+        if ((s32)pos >= TRADER_SCREEN_POS_MAX) {
+            /* clamp to the final position and report that the slide is done */
+            ST32(pos_addr, TRADER_SCREEN_POS_MAX);
+            call_ow_bugfragTraderDrawScreen_sub_809A104(LD32(pos_addr), work);
+            return 0;
+        }
+    }
+
+    call_ow_bugfragTraderDrawScreen_sub_809A104(LD32(pos_addr), work);
+    return 1;
+}
+
+/* sub_809A104(r5 = work struct) -> Z set when the slide has finished */
+Next sub_809A104(void) {
+    R0 = update_bugfrag_trader_screen(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A138 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_sub_809A138;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_809A138 call_TestEventFlagFromImmediate_sub_809A138(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_809A138){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138;
+/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
+static inline call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138 call_gameState_getProtectedBugfrags_803D0F4_sub_809A138(void) {
+    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
+    return (call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138){ R0, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_loadTwoCompressedAssets_result;
+/* register form: generated wrapper: loadTwoCompressedAssets has no typed C interface yet */
+static inline call_loadTwoCompressedAssets_result call_loadTwoCompressedAssets(void) {
+    GUEST_CALL(loadTwoCompressedAssets);
+    return (call_loadTwoCompressedAssets_result){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_sub_809A138;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_sub_809A138 call_battle_resetEStructRecords_8046664_sub_809A138(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_sub_809A138){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138 call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A138(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result_sub_809A138;
+/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
+static inline call_setFieldsInThreeTableEntries_811980C_result_sub_809A138 call_setFieldsInThreeTableEntries_811980C_sub_809A138(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
+    return (call_setFieldsInThreeTableEntries_811980C_result_sub_809A138){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A138;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A138 call_sprite_setPositionForIdRange3_8119854_sub_809A138(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A138){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_sub_809A138;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_sub_809A138 call_ClearEventFlagFromImmediate_sub_809A138(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_sub_809A138){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A138;
+/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
+static inline call_ow_bugfragTraderDrawScreen_result_sub_809A138 call_ow_bugfragTraderDrawScreen_sub_809A138(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ow_bugfragTraderDrawScreen);
+    return (call_ow_bugfragTraderDrawScreen_result_sub_809A138){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Fields of the bugfrag trader's work area (r5). */
+enum {
+    TRADER_STATE         = 0x04,  /* u8: current menu state */
+    TRADER_TIMER         = 0x0C,  /* s32: frames left in the countdown */
+    TRADER_SHOWN_FRAGS   = 0x70,  /* u32: bugfrag count shown on screen */
+    TRADER_SCREEN_ARG    = 0x74,  /* u32: argument for the screen drawing */
+    TRADER_TABLE_VALUE_A = 0x7C,
+    TRADER_TABLE_VALUE_B = 0x80
+};
+
+/* BIOS Div (svc 6): returns the remainder of numerator / denominator. */
+static u32 bios_div_remainder(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R1;
+}
+
+/* Advance the trader while EVENT_F6 is set: first run the countdown, ticking
+ * the shown bugfrag count down every 4th frame; once it has expired, resync the
+ * count and, if EVENT_F5 is set, set up the next screen.
+ * Returns 0 after that setup, 1 after drawing the trader screen. */
+static u32 update_bugfrag_trader(u32 trader) {
+    if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF).z) {
+        s32 timer = (s32)LD32(trader + TRADER_TIMER);
+
+        if (timer > 0) {
+            u32 frames_left = (u32)timer - 1;
+
+            ST32(trader + TRADER_TIMER, frames_left);
+            if (bios_div_remainder(frames_left, 4) == 0)
+                ST32(trader + TRADER_SHOWN_FRAGS, LD32(trader + TRADER_SHOWN_FRAGS) - 1);
+        } else {
+            ST32(trader + TRADER_SHOWN_FRAGS, call_gameState_getProtectedBugfrags_803D0F4_sub_809A138().r0);
+
+            if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z) {
+                ST8(trader + TRADER_STATE, 0x20);
+                call_loadTwoCompressedAssets();
+                call_battle_resetEStructRecords_8046664_sub_809A138();
+                call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A138(A_byte_8099E90);
+                call_setFieldsInThreeTableEntries_811980C_sub_809A138(LD32(trader + TRADER_TABLE_VALUE_A),
+                                                          LD32(trader + TRADER_TABLE_VALUE_B),
+                                                          0, 0);
+                call_sprite_setPositionForIdRange3_8119854_sub_809A138(0xFFFFFFD0, 0x58, 0);
+                call_ClearEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF);
+                return 0;
+            }
+        }
+    }
+
+    call_ow_bugfragTraderDrawScreen_sub_809A138(LD32(trader + TRADER_SCREEN_ARG), trader);
+    return 1;
+}
+
+/* sub_809A138(r5 = trader work area) -> nz */
+Next sub_809A138(void) {
+    R0 = update_bugfrag_trader(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A1B4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A1B4;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A1B4 call_sprite_setPositionForIdRange3_8119854_sub_809A1B4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A1B4){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1B4;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1B4 call_entity_runAllUpdateHandlers_80465BC_sub_809A1B4(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1B4){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_sub_809A1B4;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_sub_809A1B4 call_battle_updateEStructSprites_80465F8_sub_809A1B4(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_sub_809A1B4){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A1B4;
+/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
+static inline call_ow_bugfragTraderDrawScreen_result_sub_809A1B4 call_ow_bugfragTraderDrawScreen_sub_809A1B4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ow_bugfragTraderDrawScreen);
+    return (call_ow_bugfragTraderDrawScreen_result_sub_809A1B4){ R2, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809A1B4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_809A1B4 call_TestEventFlagFromImmediate_sub_809A1B4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_809A1B4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* One frame of the screen's slide-in.
+ * Advances the slide counter by 0x10 (capped at 0x60), moves the sprites along with it,
+ * updates the entities and redraws the Bugfrag Trader screen.
+ * Returns true if event flag EVENT_F5 is set. */
+static bool update_bugfrag_trader_slide(u32 trader, u32 toolkit) {
+    u32 slide = LD8(trader + 4) + 0x10;
+
+    if (slide > 0x60) {
+        /* Past the end of the slide: reload two trader fields and hold at the end position */
+        u32 data = LD32(toolkit + 0x2C);
+        ST16(trader + 6, LD32(data + 0x4C));
+        ST8(trader + 5, LD32(data + 0x50));
+        slide = 0x60;
+    }
+    ST8(trader + 4, slide);
+
+    /* x follows the slide, y is fixed */
+    call_sprite_setPositionForIdRange3_8119854_sub_809A1B4(slide - 0x30, 0x58, 0);
+    call_entity_runAllUpdateHandlers_80465BC_sub_809A1B4();
+    call_battle_updateEStructSprites_80465F8_sub_809A1B4();
+    call_ow_bugfragTraderDrawScreen_sub_809A1B4(LD32(trader + 0x74), trader);
+
+    return !call_TestEventFlagFromImmediate_sub_809A1B4(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z;
+}
+
+/* sub_809A1B4(r5 = trader state, r10 = toolkit) -> Z clear if EVENT_F5 is set */
+Next sub_809A1B4(void) {
+    R0 = update_bugfrag_trader_slide(R5, R10);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A1FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC call_sprite_setPositionForIdRange3_8119854_sub_809A1FC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A1FC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1FC;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1FC call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A1FC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A1FC;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_sub_809A1FC call_battle_updateEStructSprites_80465F8_sub_809A1FC(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_sub_809A1FC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A1FC;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_809A1FC call_chatbox_mask_eFlags2009F38_sub_809A1FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_809A1FC){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC;
+/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
+static inline call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC(void) {
+    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
+    return (call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A1FC){ R0, R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_sub_809A1FC;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_sub_809A1FC call_chatbox_GetState_8045F4C_sub_809A1FC(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_sub_809A1FC){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_sub_809A1FC;
+/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
+static inline call_ow_bugfragTraderDrawScreen_result_sub_809A1FC call_ow_bugfragTraderDrawScreen_sub_809A1FC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ow_bugfragTraderDrawScreen);
+    return (call_ow_bugfragTraderDrawScreen_result_sub_809A1FC){ R1, R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Fields of the trader screen's state object (r5) */
+#define TRADER_SLIDE_OFFSET  0x04  /* u8: remaining slide-in distance of the sprites */
+#define TRADER_CANNOT_TRADE  0x09  /* u8: 1 = enough bugfrags and the chatbox is idle clears nothing; passed on to the screen drawer */
+#define TRADER_SCREEN_ARG_sub_809A1FC    0x74  /* u32: argument for ow_bugfragTraderDrawScreen */
+
+#define TRADER_SLIDE_STEP     0x10
+#define TRADER_SPRITE_BASE_X  (-0x30)
+#define TRADER_SPRITE_Y       0x58
+#define TRADER_MIN_BUGFRAGS   10
+
+/* Per-frame update of the bugfrag trader screen.
+ * Returns 0 if chatbox flag 8 is set, 1 otherwise. */
+static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
+    /* Slide the sprites toward their resting position, stopping at 0. */
+    s32 slide = (s32)LD8(trader + TRADER_SLIDE_OFFSET) - TRADER_SLIDE_STEP;
+    if (slide < 0)
+        slide = 0;
+    ST8(trader + TRADER_SLIDE_OFFSET, slide);
+    call_sprite_setPositionForIdRange3_8119854_sub_809A1FC((u32)(slide + TRADER_SPRITE_BASE_X), TRADER_SPRITE_Y, 0);
+
+    call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC();
+    call_battle_updateEStructSprites_80465F8_sub_809A1FC();
+
+    if (call_chatbox_mask_eFlags2009F38_sub_809A1FC(8).z) {
+        /* Flag clear: just redraw, leaving the state byte as it is. */
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
+        return 1;
+    }
+
+    /* The state byte is set only with at least 10 bugfrags and chatbox state 0. */
+    s32 bugfrags = (s32)call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
+    if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC().r0 == 0) {
+        ST8(trader + TRADER_CANNOT_TRADE, 1);
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
+    } else {
+        ST8(trader + TRADER_CANNOT_TRADE, 0);
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
+    }
+    return 0;
+}
+
+/* sub_809A1FC(r5 = trader screen state) -> nz (Z set when chatbox flag 8 is set) */
+Next sub_809A1FC(void) {
+    R0 = update_bugfrag_trader_screen_sub_809A1FC(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A2DC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A2DC;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_sub_809A2DC call_decompAndCopyData_sub_809A2DC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_sub_809A2DC){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Load this screen's graphics from its init-refs list: 0x20 bytes into the
+ * work-RAM buffer at unk_3001B20 and 0x220 bytes into VRAM at 0x600D000. */
+static void load_init_graphics(void) {
+    call_decompAndCopyData_sub_809A2DC(A_byte_809A2EC);
+}
+
+/* sub_809A2DC() -> r1, r2, r3 as left by decompAndCopyData; r5 unchanged */
+Next sub_809A2DC(void) {
+    load_init_graphics();
+    RETURN_TO_CALLER();
+}
+
 /* ── loadTwoCompressedAssets ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_loadTwoCompressedAssets;
@@ -1043,6 +1505,175 @@ Next ow_bugfragTraderDrawScreen(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_809A8E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r10; } call_doPETEffect_8033fc0_result_sub_809A8E4;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_sub_809A8E4 call_doPETEffect_8033fc0_sub_809A8E4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_sub_809A8E4){ R3, R4, R5, R10 };
+}
+
+typedef struct { u32 r1, r5; } call_pet_setEffectStateFlagIfActive_8003984_result_sub_809A8E4;
+/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
+static inline call_pet_setEffectStateFlagIfActive_8003984_result_sub_809A8E4 call_pet_setEffectStateFlagIfActive_8003984_sub_809A8E4(void) {
+    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
+    return (call_pet_setEffectStateFlagIfActive_8003984_result_sub_809A8E4){ R1, R5 };
+}
+
+typedef struct { u32 r5; } call_e_setFlag2001010Bit7_result_sub_809A8E4;
+/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
+static inline call_e_setFlag2001010Bit7_result_sub_809A8E4 call_e_setFlag2001010Bit7_sub_809A8E4(void) {
+    GUEST_CALL(e_setFlag2001010Bit7);
+    return (call_e_setFlag2001010Bit7_result_sub_809A8E4){ R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_sub_809A8E4;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_sub_809A8E4 call_battle_resetEStructRecords_8046664_sub_809A8E4(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_sub_809A8E4){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A8E4;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_sub_809A8E4 call_decompAndCopyData_sub_809A8E4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_sub_809A8E4){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the eS200AC80 record read and cleared here */
+#define S200AC80_VALUE_A  0x04   /* word_200AC84 */
+#define S200AC80_VALUE_B  0x06   /* word_200AC86 */
+#define S200AC80_MODE     0x30   /* low half of dword_200ACB0 */
+
+/* Fields of the caller's state object (r5) */
+#define STATE_STEP        0x04
+#define STATE_SUBSTEP     0x05
+#define STATE_TIMER       0x06
+#define STATE_VALUE_A     0x7C
+#define STATE_VALUE_B     0x80
+
+/* Fields of the chatbox that receive the same two values */
+#define CHATBOX_VALUE_A   0x4C
+#define CHATBOX_VALUE_B   0x50
+
+/* Set up the screen: hand the two pending values from eS200AC80 to the chatbox
+ * and the state object, pick the first step, reset effects and load graphics.
+ * Always returns 0. */
+static u32 init_from_pending_request(u32 effect_arg, u32 state, u32 toolkit) {
+    call_doPETEffect_8033fc0_sub_809A8E4(0, effect_arg);
+
+    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+
+    u32 value_a = LD16(A_eS200AC80 + S200AC80_VALUE_A);
+    ST32(chatbox + CHATBOX_VALUE_A, value_a);
+    ST32(state + STATE_VALUE_A, value_a);
+
+    u32 value_b = LD16(A_eS200AC80 + S200AC80_VALUE_B);
+    ST32(chatbox + CHATBOX_VALUE_B, value_b);
+    ST32(state + STATE_VALUE_B, value_b);
+
+    /* mode 3 starts at step 3, every other mode at step 9 */
+    u32 first_step = 9;
+    if (LD16(A_eS200AC80 + S200AC80_MODE) == 3)
+        first_step = 3;
+    ST8(state + STATE_STEP, first_step);
+
+    /* the request has been consumed */
+    ST16(A_eS200AC80 + S200AC80_MODE, 0);
+    ST16(A_eS200AC80 + S200AC80_VALUE_A, 0);
+    ST16(A_eS200AC80 + S200AC80_VALUE_B, 0);
+    ST16(state + STATE_TIMER, 0);
+    ST8(state + STATE_SUBSTEP, 0);
+
+    call_pet_setEffectStateFlagIfActive_8003984_sub_809A8E4();
+    call_e_setFlag2001010Bit7_sub_809A8E4();
+    call_battle_resetEStructRecords_8046664_sub_809A8E4();
+    call_decompAndCopyData_sub_809A8E4(A_byte_809A934);   /* list of compressed graphics to load */
+
+    return 0;
+}
+
+/* sub_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
+Next sub_809A8E4(void) {
+    R0 = init_from_pending_request(R2, R5, R10);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A950 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809A950;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_809A950 call_TestEventFlagFromImmediate_sub_809A950(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_809A950){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A950;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A950 call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A950){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_setFieldsInThreeTableEntries_811980C_result_sub_809A950;
+/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
+static inline call_setFieldsInThreeTableEntries_811980C_result_sub_809A950 call_setFieldsInThreeTableEntries_811980C_sub_809A950(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
+    return (call_setFieldsInThreeTableEntries_811980C_result_sub_809A950){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A950;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A950 call_sprite_setPositionForIdRange3_8119854_sub_809A950(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A950){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the object in r5 that this routine touches. */
+enum {
+    OBJ_STATE_BYTE   = 0x04,
+    OBJ_TABLE_ARG_0  = 0x7C,
+    OBJ_TABLE_ARG_1  = 0x80,
+};
+
+/* If event flag F5 is set, reset the object's state byte, spawn the records listed at
+ * byte_809A898, set up the three table entries from the object's two stored values and
+ * place sprite ID range 3. Returns 0 if that was done, 1 if the flag is clear. */
+static u32 setup_scene_on_event_f5(u32 object) {
+    if (call_TestEventFlagFromImmediate_sub_809A950(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z)
+        return 1;
+
+    ST8(object + OBJ_STATE_BYTE, 0);
+    call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(A_byte_809A898);
+    call_setFieldsInThreeTableEntries_811980C_sub_809A950(LD32(object + OBJ_TABLE_ARG_0),
+                                              LD32(object + OBJ_TABLE_ARG_1), 0, 0);
+    call_sprite_setPositionForIdRange3_8119854_sub_809A950((u32)-48, 0x58, 0);
+    return 0;
+}
+
+/* sub_809A950(r5 = object) -> r0, with NZ set from it */
+Next sub_809A950(void) {
+    R0 = setup_scene_on_event_f5(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scriptStepSlideSpriteTriple ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple;
@@ -1113,6 +1744,124 @@ static u32 step_slide_sprite_triple(u32 step, u32 toolkit) {
 Next battle_scriptStepSlideSpriteTriple(void) {
     R0 = step_slide_sprite_triple(R5, R10);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809A9CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC;
+/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
+static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC call_sprite_setPositionForIdRange3_8119854_sub_809A9CC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
+    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_809A9CC;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_809A9CC call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_809A9CC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A9CC;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_sub_809A9CC call_battle_updateEStructSprites_80465F8_sub_809A9CC(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_sub_809A9CC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A9CC;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_sub_809A9CC call_chatbox_mask_eFlags2009F38_sub_809A9CC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_sub_809A9CC){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Per-frame step of a sliding sprite group. The byte at state+4 counts down by 0x10
+ * per frame to 0, and the group's x position follows it, ending at -0x30.
+ * Battle entities and sprites keep updating meanwhile.
+ * Returns 1 if chatbox flag 0x80 is set, else 0. */
+static u32 update_sliding_sprites(u32 state) {
+    s32 slide = (s32)LD8(state + 4) - 0x10;
+    if (slide < 0)
+        slide = 0;
+    ST8(state + 4, slide);
+
+    call_sprite_setPositionForIdRange3_8119854_sub_809A9CC((u32)(slide - 0x30), 0x58, 0);
+    call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC();
+    call_battle_updateEStructSprites_80465F8_sub_809A9CC();
+
+    if (call_chatbox_mask_eFlags2009F38_sub_809A9CC(0x80).z)
+        return 0;
+    return 1;
+}
+
+/* sub_809A9CC(r5 = state) -> nz */
+Next sub_809A9CC(void) {
+    R0 = update_sliding_sprites(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809AA04 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_sub_809AA04(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_sub_809AA04(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
+static inline void call_scenario_ClearEffectActiveFlag_800399A_sub_809AA04(void) {
+    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
+}
+
+/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
+static inline void call_event_ackNewFlagByte_8003AEA_sub_809AA04(void) {
+    GUEST_CALL(event_ackNewFlagByte_8003AEA);
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_doPETEffect_8033fc0_result_sub_809AA04;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result_sub_809AA04 call_doPETEffect_8033fc0_sub_809AA04(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result_sub_809AA04){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reset the scripted-effect (cutscene) state: initialise the effect state, clear its
+ * buffer, active flag and new-flag byte, then run PET effect 1. */
+static void reset_effect_state_and_start_pet_effect(void) {
+    call_scenario_initEffectState_8003962_sub_809AA04();
+    call_zeroFill_8003AB2_result fill = call_zeroFill_8003AB2_sub_809AA04();
+    call_scenario_ClearEffectActiveFlag_800399A_sub_809AA04();
+    call_event_ackNewFlagByte_8003AEA_sub_809AA04();
+    /* r2 is whatever the buffer clear left behind */
+    call_doPETEffect_8033fc0_sub_809AA04(1, fill.r2);
+}
+
+/* sub_809AA04() -> Z set (the original ends with r0 = 0); r4-r7 are kept for the caller */
+Next sub_809AA04(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    reset_effect_state_and_start_pet_effect();
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 

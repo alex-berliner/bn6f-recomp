@@ -24,11 +24,10 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 typedef struct { u32 r2, r3; } call_CopyBytes_result;

@@ -391,13 +391,10 @@ static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition
     return (call_enemy_getArmPosition_800F26C_result){ R0, R1, R4 };
 }
 
-typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R3 };
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* Layout of the decompressed-sprite cache at byte_200DCA0 */
@@ -488,11 +485,10 @@ Next decompSprites_80029A8(void) {
 
 /* ── sprite_decompress ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* The table of decompressed sprites kept at byte_200DCA0:
@@ -559,11 +555,9 @@ static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit runs its typed function lz77_uncomp_read_normal_write8 directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    lz77_uncomp_read_normal_write8(R0, R1);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* sprite_decompressTemp (08002B30, bn6f sprite.s:821).

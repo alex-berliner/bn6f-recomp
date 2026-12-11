@@ -2792,18 +2792,15 @@ Next protectZenny_803D02C(void) {
 
 /* ── TakeZenny ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_encryption_zenny_8006f78_result;
+/* The check's results: check_unk0..7 are not identified yet; check_passed is the Z flag
+ * (set when the zenny value passes its check); result_negative is the N flag. */
+typedef struct { u32 check_unk0, check_unk1, check_unk2, check_unk3,
+                  check_unk4, check_unk5, check_unk6, check_unk7;
+                  bool check_passed, result_negative; } call_encryption_zenny_8006f78_result;
 /* register form: generated wrapper: encryption_zenny_8006f78 has no typed C interface yet */
 static inline call_encryption_zenny_8006f78_result call_encryption_zenny_8006f78(void) {
     GUEST_CALL(encryption_zenny_8006f78);
     return (call_encryption_zenny_8006f78_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_encryption_zenny_8006f54_result;
-/* register form: generated wrapper: encryption_zenny_8006f54 has no typed C interface yet */
-static inline call_encryption_zenny_8006f54_result call_encryption_zenny_8006f54(void) {
-    GUEST_CALL(encryption_zenny_8006f54);
-    return (call_encryption_zenny_8006f54_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
 /* TakeZenny result codes */
@@ -2813,6 +2810,18 @@ enum {
     TAKE_ZENNY_FAILED = 2      /* not enough zenny, or the protection check failed */
 };
 
+/* Re-encrypts the zenny counter and its mirror in the game state, and returns the value
+ * the routine leaves in its result register. Defined here because the linker needs a
+ * definition; the body is the call to encryption_zenny_8006f54 that the wrapper made.
+ * Note: the request gave the return type as void, but the caller reads the returned value,
+ * so it is u32 here. Confirm this against the typed definition before merging.
+ * register form: encryption_zenny_8006f54 has no typed C interface yet, and it reads and
+ * writes r0-r3 through the caller's setup, so it is called through GUEST_CALL. */
+u32 update_zenny_checksum(void) {
+    GUEST_CALL(encryption_zenny_8006f54);
+    return R0;
+}
+
 /* register form: encryption_zenny_8006f54 has no parameters in its wrapper, but it hands
  * r0-r3 back to TakeZenny's caller, so the values the original holds in them at the call
  * must be in the registers. Returns r0 as the callee leaves it. */
@@ -2821,17 +2830,17 @@ static u32 reencrypt_zenny(u32 status, u32 zenny, u32 game_state) {
     R1 = zenny;
     R2 = game_state;
     R3 = status;
-    return call_encryption_zenny_8006f54().r0;
+    return update_zenny_checksum();
 }
 
 /* Spend `amount` zenny. The balance is left unchanged if the player cannot afford it. */
-static u32 take_zenny(u32 amount, u32 toolkit) {
+static u32 take_zenny(u32 amount) {
     /* Z clear: the protected zenny value failed its check */
-    if (!call_encryption_zenny_8006f78().z)
+    if (!call_encryption_zenny_8006f78().check_passed)
         return TAKE_ZENNY_FAILED;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 zenny = LD32(game_state + oGameState_ProtectedZenny);
+    u32 game_state = eToolkit.GameStatePtr;
+    u32 zenny = G(GameState, game_state)->ProtectedZenny;
     u32 status;
 
     if (zenny == 0) {
@@ -2843,13 +2852,13 @@ static u32 take_zenny(u32 amount, u32 toolkit) {
         status = TAKE_ZENNY_FAILED;
     }
 
-    ST32(game_state + oGameState_ProtectedZenny, zenny);
+    G(GameState, game_state)->ProtectedZenny = zenny;
     return reencrypt_zenny(status, zenny, game_state);
 }
 
-/* TakeZenny(r0 = amount, r10 = toolkit) -> r0 = result code */
+/* TakeZenny(r0 = amount) -> r0 = result code */
 Next TakeZenny(void) {
-    R0 = take_zenny(R0, R10);
+    R0 = take_zenny(R0);
     RETURN_TO_CALLER();
 }
 

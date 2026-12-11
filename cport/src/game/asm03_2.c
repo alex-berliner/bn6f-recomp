@@ -6923,14 +6923,16 @@ static inline call_zeroFillVRAM_result_sub_804A360 call_zeroFillVRAM_sub_804A360
     return (call_zeroFillVRAM_result_sub_804A360){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_sub_804A360(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_sub_804A360;
@@ -8166,7 +8168,7 @@ Next pet_menuCancel(void) {
 
 /* Latch one of the object's two coordinate pairs, remember which one was
  * selected, and write the pair's sum to the halfword at dest_offset + 2. */
-static void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset) {
+void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset) {
     u16 first = LD16(object + OBJ_PAIR_FIRST);
     u16 second = LD16(object + OBJ_PAIR_SECOND);
 
@@ -8413,13 +8415,10 @@ Next sub_804ADE0(void) {
 
 /* ── sub_804AF10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5; } call_chatbox_runScript_803FD78_result;
-/* register form: generated wrapper: chatbox_runScript_803FD78 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD78_result call_chatbox_runScript_803FD78(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript_803FD78);
-    return (call_chatbox_runScript_803FD78_result){ R1, R2, R3, R5 };
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit);
+/* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
+    chatbox_run_and_queue_next(archive, scriptIdx, A_eToolkit);
 }
 
 /* Open the chatbox on the given script of the Chip Trader's text archive.
@@ -8436,12 +8435,10 @@ Next sub_804AF10(void) {
 
 /* ── pet_menuSpinCursorStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_804AB4C has no typed C interface yet */
-static inline void call_sub_804AB4C(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(sub_804AB4C);
+void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset);
+/* generated wrapper: sub_804AB4C calls its typed function latch_coordinate_pair directly (C values, no guest registers) */
+static inline void call_sub_804AB4C(u32 selector, u32 dest_offset, u32 object) {
+    latch_coordinate_pair(selector, object, dest_offset);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r10; } call_submenu_stageEntry_result;

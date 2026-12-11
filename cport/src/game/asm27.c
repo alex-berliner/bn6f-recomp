@@ -8,6 +8,32 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_80946C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Decompress and copy the graphics/data blocks listed in initRefs_80946D4:
+ * three compressed blocks (the first goes to VRAM at 0x600C000) and one
+ * further entry. Returns 0; callers see the Z flag set from that value.
+ * r1-r3 are left as decompAndCopyData leaves them. */
+static u32 load_init_graphics_80946C4(void) {
+    call_decompAndCopyData(A_initRefs_80946D4);
+    return 0;
+}
+
+/* sub_80946C4() -> nz (always zero) */
+Next sub_80946C4(void) {
+    R0 = load_init_graphics_80946C4();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_restoreTilemapFromSnapshot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void blit_tilemap_block_and_redraw(u32 block);

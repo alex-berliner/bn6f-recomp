@@ -8,6 +8,33 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_80950B8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result call_getIndexed20ByteTableEntry_80355DE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result){ R0, R1, R2 };
+}
+
+/* Look up entry 0x19 of the 20-byte-entry table and store the resulting word
+ * at offset 0x34 of the caller's object.
+ * r1 and r2 are left as the table lookup returns them. */
+static void load_table_entry_0x19(u32 object) {
+    call_getIndexed20ByteTableEntry_80355DE_result entry =
+        call_getIndexed20ByteTableEntry_80355DE(0x19);
+
+    ST32(object + 0x34, entry.r0);
+}
+
+/* sub_80950B8(r5 = object) -> flags of 0 (Z set), r1/r2 from the table lookup */
+Next sub_80950B8(void) {
+    load_table_entry_0x19(R5);
+    SET_FLAGS_NZ(0);    /* the original ends with `mov r0, #0` */
+    RETURN_TO_CALLER();
+}
+
 /* ── copyOamEntryToHeader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_copyOamEntry_80AA004_result;
@@ -57,6 +84,192 @@ Next copy_setHeaderTemplateRow1(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80958BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC call_getIndexed20ByteTableEntry_80355DE_sub_80958BC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC){ R0, R1, R2 };
+}
+
+#define TABLE_ENTRY_INDEX 0x1B
+/* Field of the caller's struct (r5) that holds the looked-up entry. */
+#define OBJECT_TABLE_ENTRY_OFFSET 0x34
+
+/* Look up entry 0x1B of the 20-byte-entry table and store its first result word in the object. */
+static void load_table_entry_1b(u32 object) {
+    call_getIndexed20ByteTableEntry_80355DE_result_sub_80958BC entry =
+        call_getIndexed20ByteTableEntry_80355DE_sub_80958BC(TABLE_ENTRY_INDEX);
+
+    ST32(object + OBJECT_TABLE_ENTRY_OFFSET, entry.r0);
+}
+
+/* sub_80958BC(r5 = object) -> r1, r2 as left by the table lookup; Z set */
+Next sub_80958BC(void) {
+    load_table_entry_1b(R5);
+    SET_FLAGS_NZ(0);    /* the original ends with `mov r0, #0` */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80958CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r7; } call_palette_copyTableRow_80AA104_result;
+/* register form: generated wrapper: palette_copyTableRow_80AA104 has no typed C interface yet */
+static inline call_palette_copyTableRow_80AA104_result call_palette_copyTableRow_80AA104(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(palette_copyTableRow_80AA104);
+    return (call_palette_copyTableRow_80AA104_result){ R1, R2, R3, R4, R5, R7 };
+}
+
+enum { PALETTE_TABLE_ROW = 2 };
+
+/* Load row 2 of the palette table. Always returns 0. */
+static u32 load_palette_table_row_2(void) {
+    call_palette_copyTableRow_80AA104(PALETTE_TABLE_ROW);
+    return 0;
+}
+
+/* sub_80958CC() -> r0 = 0, flags NZ from it; r1-r5, r7 are left by the palette copy */
+Next sub_80958CC(void) {
+    R0 = load_palette_table_row_2();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8095B0C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r7; } call_palette_copyTableRow_80AA104_result_sub_8095B0C;
+/* register form: generated wrapper: palette_copyTableRow_80AA104 has no typed C interface yet */
+static inline call_palette_copyTableRow_80AA104_result_sub_8095B0C call_palette_copyTableRow_80AA104_sub_8095B0C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(palette_copyTableRow_80AA104);
+    return (call_palette_copyTableRow_80AA104_result_sub_8095B0C){ R1, R2, R3, R4, R5, R7 };
+}
+
+/* Copy row 1 of the palette table. Always returns 0, which callers see as the Z flag set. */
+static u32 copy_palette_row_1(void) {
+    call_palette_copyTableRow_80AA104_sub_8095B0C(1);
+    return 0;
+}
+
+/* sub_8095B0C() -> flags from the 0 result; r1-r5 and r7 are as the palette copy leaves them */
+Next sub_8095B0C(void) {
+    u32 result = copy_palette_row_1();
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8095C58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_8095C58;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_8095C58 call_getIndexed20ByteTableEntry_80355DE_sub_8095C58(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_8095C58){ R0, R1, R2 };
+}
+
+/* Index of the 20-byte table entry this object uses. */
+#define OBJECT_TABLE_ENTRY_INDEX 0x1C
+/* Object field (relative to r5) that receives the entry lookup result. */
+#define OBJECT_TABLE_ENTRY_OFFSET_sub_8095C58 0x34
+
+/* Look up table entry 0x1C and store the result in the object.
+ * Returns 0, whose N/Z flags the callers test. r1 and r2 are left as the lookup set them. */
+static u32 set_object_table_entry(u32 object) {
+    ST32(object + OBJECT_TABLE_ENTRY_OFFSET_sub_8095C58,
+         call_getIndexed20ByteTableEntry_80355DE_sub_8095C58(OBJECT_TABLE_ENTRY_INDEX).r0);
+    return 0;
+}
+
+/* sub_8095C58(r5 = object) -> flags N/Z; r1, r2 from the table lookup */
+Next sub_8095C58(void) {
+    u32 result = set_object_table_entry(R5);
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80963C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_notZero_eByte200AD04_result;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sets event flag (1, 0xE3). If the byte at eByte200AD04 is nonzero, also sets
+ * event flag (0, 0x7A) and clears event flag (0, 0x7B).
+ * Always returns 0. r1 and r3 are left as the last callee set them. */
+static u32 update_event_flags_for_byte200AD04(void) {
+    call_SetEventFlagFromImmediate(1, 0xE3);
+
+    if (!call_notZero_eByte200AD04().z) {
+        call_SetEventFlagFromImmediate(0, 0x7A);
+        call_ClearEventFlagFromImmediate(0, 0x7B);
+    }
+
+    return 0;
+}
+
+/* sub_80963C4() -> Z set (r0 = 0); r1, r3 left over from the callees */
+Next sub_80963C4(void) {
+    R0 = update_event_flags_for_byte200AD04();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80968B0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80968B0;
+/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
+static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80968B0 call_getIndexed20ByteTableEntry_80355DE_sub_80968B0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
+    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_80968B0){ R0, R1, R2 };
+}
+
+/* Offset in the r5 work structure that receives the table entry */
+#define WORK_TABLE_ENTRY_OFFSET 0x34
+/* Which 20-byte table entry this routine selects */
+#define TABLE_ENTRY_INDEX_sub_80968B0 0x1D
+
+/* Look up entry 0x1D of the 20-byte-entry table and store the result in the work
+ * structure. Always returns 0. */
+static u32 load_table_entry_1d(u32 work) {
+    u32 entry = call_getIndexed20ByteTableEntry_80355DE_sub_80968B0(TABLE_ENTRY_INDEX_sub_80968B0).r0;
+
+    ST32(work + WORK_TABLE_ENTRY_OFFSET, entry);
+    return 0;
+}
+
+/* sub_80968B0(r5 = work structure) -> Z set; r1, r2 as left by the table lookup */
+Next sub_80968B0(void) {
+    R0 = load_table_entry_1d(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── get_areAllKeyIconsEarned ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5; } call_GetTitleScreenIconCount_result;
@@ -82,6 +295,100 @@ static u32 check_all_key_icons_earned(u32 work) {
 /* get_areAllKeyIconsEarned(r5 = work area) -> r1 = earned key-icon bits, r0 = 0, Z set */
 Next get_areAllKeyIconsEarned(void) {
     R1 = check_all_key_icons_earned(R5);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8097580 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_clear_gameStateForNewScene_result;
+/* register form: generated wrapper: clear_gameStateForNewScene has no typed C interface yet */
+static inline call_clear_gameStateForNewScene_result call_clear_gameStateForNewScene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(clear_gameStateForNewScene);
+    return (call_clear_gameStateForNewScene_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Reset the game state ahead of a new scene. Always returns 0 (so Z is set for the caller). */
+static u32 clear_state_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    call_clear_gameStateForNewScene(r4, r6, r7, r9, r11, r12);
+    return 0;
+}
+
+/* sub_8097580(r4, r6, r7, r9, r11, r12: passed on to the clear routine) -> r0 = 0, flags from it */
+Next sub_8097580(void) {
+    R0 = clear_state_for_new_scene(R4, R6, R7, R9, R11, R12);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8097654 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_init_resetGameState_result;
+/* register form: generated wrapper: init_resetGameState has no typed C interface yet */
+static inline call_init_resetGameState_result call_init_resetGameState(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(init_resetGameState);
+    return (call_init_resetGameState_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Reset the game state, then report 0 (the caller sees the Z flag set). */
+static u32 reset_game_state_and_return_zero(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    /* The reset leaves its own results in the output registers. */
+    call_init_resetGameState(r4, r6, r7, r9, r11, r12);
+    return 0;
+}
+
+/* sub_8097654(r4, r6, r7, r9, r11, r12 passed on to init_resetGameState) -> Z set */
+Next sub_8097654(void) {
+    u32 result = reset_game_state_and_return_zero(R4, R6, R7, R9, R11, R12);
+    R0 = result;
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8098024 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* First of the per-navi event flags, one for each navi after navi 0 (MegaMan). */
+#define EVENT_FLAG_PET_NAVI_BASE 0x3b8
+
+/* If a navi other than MegaMan is in the PET, set that navi's event flag. */
+static void set_current_pet_navi_flag(void) {
+    u32 navi = call_GetCurPETNavi().r0;
+
+    if (navi != 0)
+        call_SetEventFlag(EVENT_FLAG_PET_NAVI_BASE + (navi - 1));
+}
+
+/* sub_8098024() -> nz (always "zero"); r1/r3 are left as the callees set them */
+Next sub_8098024(void) {
+    set_current_pet_navi_flag();
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

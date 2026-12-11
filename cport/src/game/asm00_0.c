@@ -45,7 +45,7 @@ Next call_m4aSoundVSync(void) {
 
 /* ── PlaySoundEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result_PlaySoundEffect;
+typedef struct { u32 driver_state; bool z, n, c, v; } call_m4a_800061E_result_PlaySoundEffect;
 /* register form: generated wrapper: m4a_800061E has no typed C interface yet */
 static inline call_m4a_800061E_result_PlaySoundEffect call_m4a_800061E_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
@@ -54,69 +54,82 @@ static inline call_m4a_800061E_result_PlaySoundEffect call_m4a_800061E_PlaySound
     return (call_m4a_800061E_result_PlaySoundEffect){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* PlaySoundEffect (080005CC): forwards r0/r2 to the sound routine m4a_800061E.
- * The original pushes r1-r7 and lr before the call and pops them after it, so
- * those registers come back with the values they had on entry. r10 and the
- * flags are left as the sound routine sets them. */
+/* PlaySoundEffect: forwards the sound ID and its parameter to the sound routine
+ * m4a_800061E. The caller's saved values and return address are restored
+ * unchanged after the call; the driver state and the flags are left as the
+ * sound routine sets them. */
 typedef struct {
-    u32 r1, r2, r3, r4, r5, r6, r7, lr, r10;
+    u32 preserved_1, sound_param, preserved_3, preserved_4, preserved_5,
+        preserved_6, preserved_7, return_address, driver_state;
 } PlaySoundEffectResult;
 
-static PlaySoundEffectResult play_sound_effect(u32 arg_r0,
-                                               u32 entry_r1, u32 entry_r2,
-                                               u32 entry_r3, u32 entry_r4,
-                                               u32 entry_r5, u32 entry_r6,
-                                               u32 entry_r7, u32 entry_lr) {
-    call_m4a_800061E_result_PlaySoundEffect sound = call_m4a_800061E_PlaySoundEffect(arg_r0, entry_r2);
+static PlaySoundEffectResult play_sound_effect(u32 sound_id,
+                                               u32 preserved_1, u32 sound_param,
+                                               u32 preserved_3, u32 preserved_4,
+                                               u32 preserved_5, u32 preserved_6,
+                                               u32 preserved_7, u32 return_address) {
+    call_m4a_800061E_result_PlaySoundEffect sound = call_m4a_800061E_PlaySoundEffect(sound_id, sound_param);
 
-    /* The saved registers are restored unchanged; only r10 comes from the callee. */
+    /* The saved values are restored unchanged; only the driver state comes from the callee. */
     PlaySoundEffectResult out = {
-        entry_r1, entry_r2, entry_r3, entry_r4, entry_r5,
-        entry_r6, entry_r7, entry_lr, sound.r10
+        preserved_1, sound_param, preserved_3, preserved_4, preserved_5,
+        preserved_6, preserved_7, return_address, sound.driver_state
     };
     return out;
 }
 
-/* PlaySoundEffect(r0, r2) -> r10, with r1-r7 and lr restored to their entry values */
+/* PlaySoundEffect: starts the sound effect or music track given by the first
+ * argument; the caller's saved values and return address come back unchanged. */
 Next PlaySoundEffect(void) {
     PlaySoundEffectResult out = play_sound_effect(R0, R1, R2, R3, R4, R5, R6, R7, LR);
-    R1 = out.r1, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5,
-    R6 = out.r6, R7 = out.r7, LR = out.lr, R10 = out.r10;
+    R1 = out.preserved_1, R2 = out.sound_param, R3 = out.preserved_3, R4 = out.preserved_4, R5 = out.preserved_5,
+    R6 = out.preserved_6, R7 = out.preserved_7, LR = out.return_address, R10 = out.driver_state;
     RETURN_TO_CALLER();
 }
 
 /* ── PlayMusic ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10; bool z, n, c, v; } call_sound_dispatchTask_8000630_result;
+typedef struct {
+    u32 result;   /* value the callee leaves in the first argument register */
+    u32 toolkit;  /* toolkit pointer after the call (passed through unchanged) */
+    bool z, n, c, v;
+} call_sound_dispatchTask_8000630_result;
 /* register form: generated wrapper: sound_dispatchTask_8000630 has no typed C interface yet */
-static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_sound_dispatchTask_8000630_result call_sound_dispatchTask_8000630(u32 song, u32 callee_arg) {
+    R0 = song;
+    R2 = callee_arg;
     GUEST_CALL(sound_dispatchTask_8000630);
-    return (call_sound_dispatchTask_8000630_result){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_dispatchTask_8000630_result){ R0, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result;
+typedef struct {
+    u32 result;   /* value the callee leaves in the first argument register */
+    u32 toolkit;  /* toolkit pointer after the call (passed through unchanged) */
+    bool z, n, c, v;
+} call_m4a_800061E_result;
 /* register form: generated wrapper: m4a_800061E has no typed C interface yet */
-static inline call_m4a_800061E_result call_m4a_800061E(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_m4a_800061E_result call_m4a_800061E(u32 song, u32 callee_arg) {
+    R0 = song;
+    R2 = callee_arg;
     GUEST_CALL(m4a_800061E);
-    return (call_m4a_800061E_result){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_m4a_800061E_result){ R0, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum { BGM_TRACK_DISPATCH = 0x63 };
 
-/* The original leaves C and V from its last flag-setting instruction, and the
- * callees clobber r1-r3 (AAPCS scratch registers), so the adapter restores them. */
+/* The original leaves C and V from its last flag-setting operation, and the
+ * callees overwrite the passthrough values, so the adapter writes them back. */
 typedef struct {
-    u32 r1, r2, r3;          /* entry values of r1-r3, written back by the adapter */
+    u32 result;              /* song value returned to the caller */
+    u32 preserved_1;         /* entry value of the first passthrough value */
+    u32 preserved_2;         /* entry value of the second passthrough value */
+    u32 preserved_3;         /* entry value of the third passthrough value */
     u32 flag_lhs, flag_rhs;  /* operands for SET_FLAGS_CMP that give the wanted C and V */
 } play_music_result;
 
 /* Finds CMP operands whose subtraction sets C (no borrow) and V (signed overflow)
  * as requested. Lets the adapter set the flags without branching. */
-static void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
+void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
     if (c) {
         *lhs = v ? 0x80000000u : 0u;
         *rhs = v ? 1u : 0u;
@@ -128,32 +141,35 @@ static void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
 
 /* Starts a track only when it differs from the current one. Track 0x63 goes
  * through the sound dispatch task; every other track goes through m4a. */
-static play_music_result play_music(u32 toolkit, u32 song, u32 entry_r1,
-                                    u32 entry_r2, u32 entry_r3) {
+static play_music_result play_music(u32 song, u32 callee_arg, u32 preserved_1,
+                                    u32 preserved_2, u32 preserved_3) {
     play_music_result out;
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 current = LD8(game_state + oGameState_BGMusicIndicator);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 current = game_state->BGMusicIndicator;
     bool carry, overflow;
 
-    out.r1 = entry_r1;
-    out.r2 = entry_r2;
-    out.r3 = entry_r3;
+    out.preserved_1 = preserved_1;
+    out.preserved_2 = preserved_2;
+    out.preserved_3 = preserved_3;
 
     if (song == current) {
-        /* Unchanged track: flags are those of CMP(song, current). */
+        /* Unchanged track: song is returned and flags are those of CMP(song, current). */
+        out.result = song;
         out.flag_lhs = song;
         out.flag_rhs = current;
         return out;
     }
 
-    ST8(game_state + oGameState_BGMusicIndicator, song);
+    game_state->BGMusicIndicator = song;
     if (song == BGM_TRACK_DISPATCH) {
         call_sound_dispatchTask_8000630_result d =
-            call_sound_dispatchTask_8000630(song, entry_r2);
+            call_sound_dispatchTask_8000630(song, callee_arg);
+        out.result = d.result;
         carry = d.c;
         overflow = d.v;
     } else {
-        call_m4a_800061E_result m = call_m4a_800061E(song, entry_r2);
+        call_m4a_800061E_result m = call_m4a_800061E(song, callee_arg);
+        out.result = m.result;
         carry = m.c;
         overflow = m.v;
     }
@@ -163,13 +179,14 @@ static play_music_result play_music(u32 toolkit, u32 song, u32 entry_r1,
     return out;
 }
 
-/* Thin adapter. Inputs: r0 = song, r2 = callee argument, r10 = toolkit pointer.
- * Outputs: C and V (see above), with r1-r3 restored to their entry values. */
+/* Thin adapter. Reads song (R0), callee argument (R2) and the passthrough values
+ * (R1, R2, R3); writes the song value to R0, restores the passthrough values and sets C and V. */
 Next PlayMusic(void) {
-    play_music_result res = play_music(R10, R0, R1, R2, R3);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    play_music_result res = play_music(R0, R2, R1, R2, R3);
+    R0 = res.result;
+    R1 = res.preserved_1;
+    R2 = res.preserved_2;
+    R3 = res.preserved_3;
     SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
@@ -1464,7 +1481,7 @@ Next ShuffleByteList_PrimaryRNG(void) {
 
 /* ── ShuffleHwordList_SecondaryRNG ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_GetPositiveSignedRNGSecondary_result;
+typedef struct { u32 value, scratch; } call_GetPositiveSignedRNGSecondary_result;
 /* register form: generated wrapper: GetPositiveSignedRNGSecondary has no typed C interface yet */
 static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRNGSecondary(void) {
     GUEST_CALL(GetPositiveSignedRNGSecondary);
@@ -1476,23 +1493,25 @@ static inline call_GetPositiveSignedRNGSecondary_result call_GetPositiveSignedRN
  * remainder is non-negative and needs no BIOS call. The divisor must be
  * nonzero; the BIOS behaviour for a zero divisor is not reproduced. */
 static s32 random_list_index(u32 divisor) {
-    u32 draw = call_GetPositiveSignedRNGSecondary().r0;
+    u32 draw = call_GetPositiveSignedRNGSecondary().value;
     return (s32)draw % (s32)divisor;
 }
 
 /* Swap the halfword entries at two random indices, `count` times.
  * count is a u32, so 0 wraps and runs 2^32 times, as the original's
  * sub/bne loop does. Returns the remaining count (0). */
-static u32 shuffle_hword_list(u32 list, u32 count, u32 divisor) {
+u32 shuffle_hword_list(u32 list, u32 count, u32 divisor) {
+    u16 *entries = G(u16, list);
+
     do {
         /* The first draw is taken before the second, as in the original. */
-        u32 offset_a = (u32)random_list_index(divisor) * 2;
-        u32 offset_b = (u32)random_list_index(divisor) * 2;
+        u32 index_a = (u32)random_list_index(divisor);
+        u32 index_b = (u32)random_list_index(divisor);
 
-        u16 value_a = LD16(list + offset_a);
-        u16 value_b = LD16(list + offset_b);
-        ST16(list + offset_a, value_b);
-        ST16(list + offset_b, value_a);
+        u16 value_a = entries[index_a];
+        u16 value_b = entries[index_b];
+        entries[index_a] = value_b;
+        entries[index_b] = value_a;
 
         count--;
     } while (count != 0);
