@@ -2648,7 +2648,7 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
 
     /* High map groups (0x80 and up) offer a jack-out instead.
      * The original passes r1 from the flag check unchanged. */
-    if (map_group >= 0x80) {
+    if (map_group >= MAP_GROUP_REAL_WORLD_START) {
         call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 ask = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(A_CutsceneScriptAskJackOut_80988E4, immediate.r1);
         return (jack_in_result){ 1, ask.r2 };
     }
@@ -2917,7 +2917,7 @@ void handle_coordinate_interaction_cutscene(u32 toolkit) {
         if (event_flag_set_HandleCoordinateInteractionCutscene(EVENT_16C0 + slot))
             return;                        /* one-shot interaction, already triggered */
 
-        if ((s32)mapGroup >= INTERNET_MAP_GROUP_START) {
+        if (mapGroup >= INTERNET_MAP_GROUP_START) {
             tableBase  = A_off_8034728;
             groupIndex = mapGroup - INTERNET_MAP_GROUP_START;
         } else {
@@ -3455,11 +3455,11 @@ static u32 load_bg_anim_for_map_group(Toolkit *toolkit) {
     u32 map_group = game_state->MapGroup;
 
     if ((s32)map_group < (s32)INTERNET_MAP_GROUP_START)
-        return (u32)(uintptr_t)game_state;
+        return (uintptr_t)game_state;
 
     u32 table_offset = (map_group - INTERNET_MAP_GROUP_START) * 4;
     u32 loader = LD32(A_InternetLoadBGAnimJumptable + table_offset);
-    return call_internet_bg_anim_loader(table_offset, loader, (u32)(uintptr_t)game_state);
+    return call_internet_bg_anim_loader(table_offset, loader, (uintptr_t)game_state);
 }
 
 /* LoadBGAnimForMapGroup(r10 = toolkit) */
@@ -4012,7 +4012,7 @@ static void update_navi_stats_real_world(u32 toolkit_addr) {
 
     /* High-byte of MapGroup >= 0x80 means we are in a real-world map;
      * use the saved real-world map ID instead of the live halfword. */
-    if (map_group_byte >= 0x80)
+    if (map_group_byte >= MAP_GROUP_REAL_WORLD_START)
         map_id = game_state->SavedRealWorldMapId;
 
     /* Scan the u16 table (entry size 2 bytes, sentinel 0xFFFF). */

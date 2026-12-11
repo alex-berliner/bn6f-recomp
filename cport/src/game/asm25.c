@@ -1576,12 +1576,12 @@ static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger70_8090004 call
  * Returns whether a weather was selected (the caller tests the Z flag). */
 static bool weatherComp_checkTrigger70(u32 weatherObj)
 {
-    s32 requestId = (s32)call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004().r0;
+    s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004().r0;
 
     if (requestId < 0x70 || requestId > 0x79)
         return false;
 
-    ST8(weatherObj + 0xE, (u32)(requestId - 0x70));
+    ST8(weatherObj + 0xE, requestId - 0x70);
     return true;
 }
 
@@ -1612,7 +1612,7 @@ static inline call_reqBBS_81409E4_result_weatherComp_checkTrigger60_8090020 call
 static u32 weatherComp_checkTrigger60_impl(u32 flag, u32 state_obj) {
     u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020().r0;
 
-    if ((s32)code >= 0x60 && (s32)code <= 0x69) {
+    if (code >= 0x60 && code <= 0x69) {
         ST8(state_obj + 0xE, code - 0x60);
         flag = 1;
     }

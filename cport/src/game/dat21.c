@@ -226,9 +226,9 @@ static void spawn_map_object_batch(u32 toolkit) {
 
     for (s32 index = 0; index < count; index++) {
         call_SpawnOverworldMapObject_result spawned =
-            call_SpawnOverworldMapObject(4, 0, 0, 0, (u32)index);
+            call_SpawnOverworldMapObject(4, 0, 0, 0, index);
         /* the callee returns the new object in r5 */
-        ST8(spawned.r5 + 5, (u8)count);
+        ST8(spawned.r5 + 5, count);
     }
 }
 
@@ -1003,7 +1003,7 @@ enum {
 static void update_countdown(u32 obj) {
     s32 phase = LD8(obj + OBJ_PHASE);
 
-    if (phase <= 0) {
+    if (phase == 0) {
         /* Setup keeps the caller's phase value; only the object pointer is taken back. */
         call_sub_80841F0_result setup = call_sub_80841F0(obj);
         obj = setup.r5;
@@ -1020,7 +1020,7 @@ static void update_countdown(u32 obj) {
             u32 cycles = LD8(obj + OBJ_CYCLE_COUNT) + 1;
             ST8(obj + OBJ_CYCLE_COUNT, cycles);
 
-            if ((s32)cycles >= CYCLES_NEEDED) {
+            if (cycles >= CYCLES_NEEDED) {
                 ST8(obj + OBJ_PHASE, PHASE_FINISHED);
                 ST8(obj + OBJ_CYCLE_COUNT, 0);
             } else {

@@ -7075,7 +7075,8 @@ static inline call_PlaySoundEffect_result_sub_8028DD6 call_PlaySoundEffect_sub_8
  * *entry is stepped back to the owning record when needed, and *kind receives
  * the kind of the entry as it was first read.
  * Returns 0 if jacking in, 1 if it is not possible. */
-static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, u32 menu, u32 r2) {
+static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, u32 menu_addr, u32 r2) {
+    S20364C0 *menu = G(S20364C0, menu_addr);
     *kind = LD8(*entry);
     if (*kind == ENTRY_KIND_SHIFTED)
         *entry -= ENTRY_SHIFT;
@@ -7085,8 +7086,8 @@ static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, u32 menu, u32 r2) {
         return 1;
     }
 
-    ST8(menu + oS20364C0_JumpOffset01, CUST_JUMP_JACK_IN);
-    ST16(menu + oS20364C0_StateHandled, 0);
+    menu->JumpOffset01 = CUST_JUMP_JACK_IN;
+    ST16(menu_addr + oS20364C0_StateHandled, 0);
     call_PlaySoundEffect_sub_8028DD6(SOUND_JACK_IN, r2);
     return 0;
 }
@@ -8784,11 +8785,12 @@ enum {
 
 /* Returns the count of places left over: 0, or negative if there were more active chips
  * than places. */
-static s32 refill_battle_folder(u32 toolkit, u32 hand) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+static s32 refill_battle_folder(u32 toolkit_addr, u32 hand) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 reserved_index = 0;                 /* 0 means nothing is reserved */
-    if (LD8(battle_state + BATTLE_STATE_HAS_RESERVED_PAIR) != 0)
-        reserved_index = LD8(battle_state + BATTLE_STATE_RESERVED_INDEX);
+    if (LD8((u32)(uintptr_t)battle_state + BATTLE_STATE_HAS_RESERVED_PAIR) != 0)
+        reserved_index = LD8((u32)(uintptr_t)battle_state + BATTLE_STATE_RESERVED_INDEX);
 
     u32 next_chip = A_word_2036660;
     u32 folder_slot = A_eBattleFolder;

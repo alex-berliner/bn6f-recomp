@@ -5483,7 +5483,7 @@ static inline call_HalfwordFill_result call_HalfwordFill(u32 r0, u32 r1, u32 r2)
 static void build_tilemap(u32 object) {
     u16 total_rows = LD16(object + 0x1E);
     u16 skip       = LD16(object + 0x24);
-    u32 remaining  = (u32)total_rows - (u32)(skip << 1);
+    u32 remaining  = total_rows - (skip << 1);
 
     u32 base = A_SpriteStagingTileIds;
     call_HalfwordFill(base, 0x170, 0x7200);
@@ -8578,7 +8578,7 @@ static inline call_sub_812B3E4_result_sub_8129CB4 call_sub_812B3E4_sub_8129CB4(u
 typedef struct { u32 r4, r5, r6; } SlotTableRegs;
 
 static SlotTableRegs release_object_slots(u32 saved_r4, u32 obj, u32 saved_r6) {
-    u32 limit = (u32)LD8(obj + 0x20) << 2;   /* slot count * 4 bytes */
+    u32 limit = LD8(obj + 0x20) << 2;   /* slot count * 4 bytes */
     u32 table = A_unk_20251A0;
     u32 offset = 0;
 
@@ -8602,7 +8602,7 @@ static SlotTableRegs release_object_slots(u32 saved_r4, u32 obj, u32 saved_r6) {
     {
         call_sub_812B3E4_result_sub_8129CB4 res = call_sub_812B3E4_sub_8129CB4(table, obj);
         /* Clear the busy bit of the object as returned by the callee. */
-        ST8(res.r5 + 0x1B, (u8)(LD8(res.r5 + 0x1B) & ~1u));
+        ST8(res.r5 + 0x1B, LD8(res.r5 + 0x1B) & ~1u);
     }
 
     return (SlotTableRegs){ saved_r4, obj, saved_r6 };

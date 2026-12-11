@@ -922,19 +922,19 @@ static void select_idle_animation(u32 battle_object) {
         if (flags & FLAG_ANIM_IDLE)
             anim = 0;
     }
-    G(BattleObject, battle_object)->CurAnim = (u8)anim;
+    G(BattleObject, battle_object)->CurAnim = anim;
 }
 
 /* Sets up a one-panel step: velocity from the contact offsets, then
  * queue and reserve the target panel and enter the moving sub-state. */
 static u32 commit_panel_step(u32 battle_object, u32 target_x, u32 target_y) {
-    s32 vel_x = (s32)VEL_X_SCALE * (s32)(s8)G(BattleObject, battle_object)->ContactPanelOffsetX;
-    s32 vel_y = (s32)VEL_Y_SCALE * (s32)(s8)G(BattleObject, battle_object)->ContactOffsetY;
-    G(BattleObject, battle_object)->XVelocity = (u32)vel_x;
-    G(BattleObject, battle_object)->YVelocity = (u32)vel_y;
+    s32 vel_x = VEL_X_SCALE * (s8)G(BattleObject, battle_object)->ContactPanelOffsetX;
+    s32 vel_y = VEL_Y_SCALE * (s8)G(BattleObject, battle_object)->ContactOffsetY;
+    G(BattleObject, battle_object)->XVelocity = vel_x;
+    G(BattleObject, battle_object)->YVelocity = vel_y;
 
-    G(BattleObject, battle_object)->FuturePanelX = (u8)target_x;
-    G(BattleObject, battle_object)->FuturePanelY = (u8)target_y;
+    G(BattleObject, battle_object)->FuturePanelX = target_x;
+    G(BattleObject, battle_object)->FuturePanelY = target_y;
     call_object_reservePanel_battleObject_initMoveStep_80178D4(target_x, target_y, battle_object);
     G(BattleObject, battle_object)->MoveSubState = 4;
     return battle_object;
@@ -1005,9 +1005,9 @@ static u32 init_move_step(u32 actor_type, u32 battle_object, u32 ai_index) {
     /* Ask the AI helper for a contact offset (dx, dy) and a step timer. */
     call_sub_800E45E_result contact = call_sub_800E45E(1, battle_object);
     battle_object = contact.battle_object;
-    G(BattleObject, battle_object)->ContactPanelOffsetX = (u8)contact.contact_dx;
-    G(BattleObject, battle_object)->ContactOffsetY = (u8)contact.contact_dy;
-    G(BattleObject, battle_object)->Timer2 = (u16)contact.step_timer;
+    G(BattleObject, battle_object)->ContactPanelOffsetX = contact.contact_dx;
+    G(BattleObject, battle_object)->ContactOffsetY = contact.contact_dy;
+    G(BattleObject, battle_object)->Timer2 = contact.step_timer;
 
     if (contact.step_timer != 0) {
         /* Step toward target panel: check alliance occupancy first. */
@@ -1446,42 +1446,43 @@ enum {
  * while the timer runs, and restored once it reaches zero.
  * Returns what the original leaves in r1: the jittered X coordinate while
  * shaking, otherwise the collision data's trigger value. */
-static u32 shake_render_coords(u32 obj) {
-    call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(obj);
+static u32 shake_render_coords(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(obj_addr);
 
-    if (LD8(obj + oBattleObject_PreventAnim) == 0) {
+    if (obj->PreventAnim == 0) {
         /* remember the resting position */
-        ST16(obj + oBattleObject_ChipID, LD16(obj + oBattleObject_X16));
-        ST16(obj + oBattleObject_Z16Save, LD16(obj + oBattleObject_Z16));
-        ST8(obj + oBattleObject_WobbleOrEffectTimer, 0);
-        ST8(obj + oBattleObject_PreventAnim, SHAKE_PREVENT_ANIM);
+        obj->ChipID = obj->X16;
+        obj->Z16Save = obj->Z16;
+        obj->WobbleOrEffectTimer = 0;
+        obj->PreventAnim = SHAKE_PREVENT_ANIM;
     }
 
-    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 trigger = LD16(collision + COLLISION_SHAKE_TRIGGER);
+    CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
+    u32 trigger = collision->FinalDamage;
     if (trigger != 0)
-        ST8(obj + oBattleObject_WobbleOrEffectTimer, SHAKE_DURATION);
+        obj->WobbleOrEffectTimer = SHAKE_DURATION;
 
-    u32 timer = LD8(obj + oBattleObject_WobbleOrEffectTimer);
+    u32 timer = obj->WobbleOrEffectTimer;
     if (timer == 0) {
         /* done: put the object back where it was */
-        ST16(obj + oBattleObject_X16, LD16(obj + oBattleObject_ChipID));
-        ST16(obj + oBattleObject_Z16, LD16(obj + oBattleObject_Z16Save));
+        obj->X16 = obj->ChipID;
+        obj->Z16 = obj->Z16Save;
         return trigger;
     }
 
-    ST8(obj + oBattleObject_WobbleOrEffectTimer, timer - 1);
+    obj->WobbleOrEffectTimer = timer - 1;
 
     /* jitter around the saved X/Z (16.16 fixed point); Y is left as it is */
-    u32 saved_x = LD16(obj + oBattleObject_ChipID) << 16;
-    u32 y = LD32(obj + oBattleObject_Y);
-    u32 saved_z = LD16(obj + oBattleObject_Z16Save) << 16;
+    u32 saved_x = (u32)obj->ChipID << 16;
+    u32 y = LD32(obj_addr + oBattleObject_Y);
+    u32 saved_z = (u32)obj->Z16Save << 16;
     call_AddRandomVarianceToTwoCoords_result jittered =
         call_AddRandomVarianceToTwoCoords(SHAKE_VARIANCE, saved_x, saved_z);
 
-    ST32(obj + oBattleObject_X, jittered.r1);
-    ST32(obj + oBattleObject_Y, y);
-    ST32(obj + oBattleObject_Z, jittered.r3);
+    ST32(obj_addr + oBattleObject_X, jittered.r1);
+    ST32(obj_addr + oBattleObject_Y, y);
+    ST32(obj_addr + oBattleObject_Z, jittered.r3);
     return jittered.r1;
 }
 
@@ -3349,11 +3350,11 @@ static u32 maybe_set_ai_unk44_flag(u32 battle_object_ptr_addr) {
     BattleObject *battle_object_ptr = G(BattleObject, battle_object_ptr_addr);
     CollisionData *collision_data = G(CollisionData, battle_object_ptr->CollisionDataPtr);
     u8  byte_75 = collision_data->DamageMultiplier;
-    if (byte_75 == 0) return (u32)(uintptr_t)collision_data;
+    if (byte_75 == 0) return (uintptr_t)collision_data;
     u16 half_80 = collision_data->FinalDamage;
-    if (half_80 == 0) return (u32)(uintptr_t)collision_data;
+    if (half_80 == 0) return (uintptr_t)collision_data;
     set_ai_data_unk44_flag(0x80000000);
-    return (u32)(uintptr_t)collision_data;
+    return (uintptr_t)collision_data;
 }
 
 Next battle_ai_markWindBoxReady_801A506(void) {
@@ -3550,7 +3551,7 @@ static void handle_flashing_invis_tick(u32 object) {
 
     timer = LD16(collision + oCollisionData_FlashingInvisTimer);
     if (timer != 0) {
-        timer = (u16)(timer - 1);
+        timer = timer - 1;
         ST16(collision + oCollisionData_FlashingInvisTimer, timer);
 
         /* Still counting: keep the invisibility flag and stop here */
@@ -4208,7 +4209,7 @@ static u32 process_collision_results_battleObject_processCollisionResults_801A9B
     call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResults_801A9B8(object);
 
     /* Objects 0x125..0x12A are immune to status effects */
-    s32 name_id = (s32)G(BattleObject, object)->NameID;
+    s32 name_id = G(BattleObject, object)->NameID;
     if (name_id < NAMEID_STATUS_IMMUNE_LO || name_id > NAMEID_STATUS_IMMUNE_HI)
         call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResults_801A9B8(object);
 

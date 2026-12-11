@@ -236,7 +236,7 @@ Next battle_updateCustomGauge_801FE6C(void) {
 /* eStruct203F7D8_getUnk01: returns the byte at offset 1 of the eStruct203F7D8 block.
  * Returns the byte zero-extended in r0. */
 u32 get_eStruct203F7D8_unk01(void) {
-    return (u32)LD8(A_eStruct203F7D8 + 1);
+    return (u32)eStruct203F7D8.Unk_01;
 }
 
 /* eStruct203F7D8_getUnk01(lr) -> r0 */
@@ -356,7 +356,7 @@ static void battle_link_exchange(u32 mode, u32 toolkit) {
     if (LD8(linkState + 2) & 1) {
         if (call_net_isLinkConnected_803EA2C() != 0)
             return;
-        counter = (u32)((s32)LDS8(linkState + 3) - 1);
+        counter = LDS8(linkState + 3) - 1;
         ST8(linkState + 3, counter);
         if ((s32)counter >= 0) {
             /* Send the next queued word */
@@ -381,9 +381,8 @@ Next sub_801FF18(void) {
 /* Set the "value" byte of eStruct203F7D8 and OR the "flags" byte with 1.
  * Returns 1 in r1, leaves r3 pointing at eStruct203F7D8. */
 static void set_struct_byte_and_flag(u8 value) {
-    u32 base = A_eStruct203F7D8;
-    ST8(base + 3, value);
-    ST8(base + 2, LD8(base + 2) | 1);
+    eStruct203F7D8.Unk_03 = value;
+    eStruct203F7D8.Unk_02 = eStruct203F7D8.Unk_02 | 1;
 }
 
 Next battle_requestSetBattleMode_80200A4(void) {
@@ -482,7 +481,7 @@ static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
                                                     ctx.r8, ctx.r9, ctx.r11, ctx.r12);
     call_dispatch_803C620_result result = call_dispatch_803C620(prep.r2, prep.r4, prep.r5, prep.r6,
                                                                 prep.r8, prep.r9, prep.r11, prep.r12);
-    ST8(A_eStruct2038160_BattleTerminate01, (u8)result.r0);
+    ST8(A_eStruct2038160_BattleTerminate01, result.r0);
 }
 
 /* battleObject_checkTerminateFlagAndDispatch_8020140(battle context in r4-r6, r8-r12) */

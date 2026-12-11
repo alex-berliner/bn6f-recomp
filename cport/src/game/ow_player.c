@@ -1580,21 +1580,22 @@ static inline call_ClearEventFlagFromImmediate_result_ow_playerAdvanceForwardSte
 /* While the coordinate trigger is inside the range, move the player by its per-step
  * offsets. Otherwise clear the advance-forward event flag and reset the player's
  * jump table index, action sub-state and unk_0b. */
-static void ow_player_advance_forward(u32 player) {
-    s32 trigger = (s32)call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep(player + 0x1C).r0;
+static void ow_player_advance_forward(u32 player_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    s32 trigger = (s32)call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep(player_addr + 0x1C).r0;
 
     if (trigger >= COORD_TRIGGER_MIN && trigger <= COORD_TRIGGER_MAX) {
-        u32 dx = LD32(player + oOWPlayerObject_Unk_38);
-        ST32(player + oOWPlayerObject_X, LD32(player + oOWPlayerObject_X) + dx);
+        u32 dx = player->Unk_38;
+        player->X = player->X + dx;
 
-        u32 dy = LD32(player + oOWPlayerObject_Unk_3c);
-        ST32(player + oOWPlayerObject_Y, LD32(player + oOWPlayerObject_Y) + dy);
+        u32 dy = player->Unk_3c;
+        player->Y = player->Y + dy;
     } else {
         call_ClearEventFlagFromImmediate_ow_playerAdvanceForwardStep(EVENT_PLAYER_ADVANCE_FORWARD,
                                          EVENT_PLAYER_ADVANCE_FORWARD);
-        ST8(player + oOWPlayerObject_JumptableIndex_09, 0);
-        ST8(player + oOWPlayerObject_ActionSubState, 0);
-        ST8(player + oOWPlayerObject_Unk_0b, 0);
+        player->JumptableIndex_09 = 0;
+        player->ActionSubState = 0;
+        player->Unk_0b = 0;
     }
 }
 
@@ -1732,33 +1733,35 @@ static void call_809DBC4(u32 r0, u32 r1) {
  *    indexed by facing;
  *  - if game-state byte 0x11 is set, refresh Unk_48 from the table at off_809DC0C indexed by facing;
  *  - always clear Unk_34, Unk_48 and Unk_50 on the player object. */
-static void ow_player_input_tick(u32 player_r5, u32 toolkit_r10) {
+static void ow_player_input_tick(u32 player_r5_addr, u32 toolkit_r10_addr) {
+    OWPlayerObject *player_r5 = G(OWPlayerObject, player_r5_addr);
+    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
     /* Prime Unk_34 with the base animation data. */
-    call_809DBC4(A_byte_809DBF4, player_r5 + oOWPlayerObject_Unk_34);
+    call_809DBC4(A_byte_809DBF4, player_r5_addr + oOWPlayerObject_Unk_34);
 
     /* Skip arrows check when the slip-run event is active. */
     bool slip = event_flag_set_u16(0x17, 0x3D); /* EVENT_IN_SLIPRUN_STATE */
-    u32 joypad_ptr = LD32(toolkit_r10 + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad_ptr);               /* oJoypad_Held */
+    Joypad *joypad_ptr = toolkit_r10->JoypadPtr;
+    u32 held = joypad_ptr->Held;               /* oJoypad_Held */
     bool arrows_held = (held & JOYPAD_ARROWS) != 0;
 
     if (slip || arrows_held) {
-        u32 facing = LD8(player_r5 + oOWPlayerObject_FacingDirection);
+        u32 facing = player_r5->FacingDirection;
         u32 ptr = LD32(A_off_809DCEC + facing * 4);
-        call_809DBC4(ptr, player_r5 + oOWPlayerObject_Unk_50);
+        call_809DBC4(ptr, player_r5_addr + oOWPlayerObject_Unk_50);
     }
 
-    u32 gamestate_ptr = LD32(toolkit_r10 + oToolkit_GameStatePtr);
-    if (LD8(gamestate_ptr + oGameState_CoordInteractionTriggered) != 0) {
-        u32 facing = LD8(player_r5 + oOWPlayerObject_FacingDirection);
+    GameState *gamestate_ptr = G(GameState, toolkit_r10->GameStatePtr);
+    if (gamestate_ptr->CoordInteractionTriggered != 0) {
+        u32 facing = player_r5->FacingDirection;
         u32 ptr = LD32(A_off_809DC0C + facing * 4);
-        call_809DBC4(ptr, player_r5 + oOWPlayerObject_Unk_48);
+        call_809DBC4(ptr, player_r5_addr + oOWPlayerObject_Unk_48);
     }
 
     /* Always clear the three animation slots on the player object. */
-    ST32(player_r5 + oOWPlayerObject_Unk_34, 0);
-    ST32(player_r5 + oOWPlayerObject_Unk_48, 0);
-    ST32(player_r5 + oOWPlayerObject_Unk_50, 0);
+    player_r5->Unk_34 = 0;
+    player_r5->Unk_48 = 0;
+    player_r5->Unk_50 = 0;
 }
 
 Next owPlayerInputTick_809DB60(void) {
@@ -1793,12 +1796,12 @@ static void setup_ow_player_interaction_area(u32 area_ptr, u32 output_ptr,
     OWPlayerObject *player_obj_ptr = G(OWPlayerObject, player_obj_ptr_addr);
     ST32(output_ptr, 0);
 
-    s32 world_x = (s32)player_obj_ptr->X
-                + (s32)LD32(area_ptr + oOWPlayerInteractionArea_XOffset);
-    s32 world_y = (s32)player_obj_ptr->Y
-                + (s32)LD32(area_ptr + oOWPlayerInteractionArea_YOffset);
-    s32 world_z = (s32)player_obj_ptr->Z
-                + (s32)LD32(area_ptr + oOWPlayerInteractionArea_ZOffset);
+    s32 world_x = player_obj_ptr->X
+                + LD32(area_ptr + oOWPlayerInteractionArea_XOffset);
+    s32 world_y = player_obj_ptr->Y
+                + LD32(area_ptr + oOWPlayerInteractionArea_YOffset);
+    s32 world_z = player_obj_ptr->Z
+                + LD32(area_ptr + oOWPlayerInteractionArea_ZOffset);
 
     u32 radius   = LD32(area_ptr + oOWPlayerInteractionArea_Radius_ZReachAmount);
     u32 flags_10 = LD32(area_ptr + oOWPlayerInteractionArea_Flags_10);
@@ -2754,7 +2757,7 @@ static u32 clear_ow_player_layer_index_override(void) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     player->LayerIndexOverride = 0;
-    return (u32)(uintptr_t)player;
+    return (uintptr_t)player;
 }
 
 Next ClearOWPlayerLayerIndexOverride(void) {
@@ -2769,7 +2772,7 @@ static u32 set_ow_player_facing_direction(u8 facing) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     player_object->FacingDirection = facing;
-    return (u32)(uintptr_t)player_object;
+    return (uintptr_t)player_object;
 }
 
 /* SetOWPlayerFacingDirection(facing, toolkit) -> player object pointer */
@@ -3291,7 +3294,7 @@ static u32 make_ow_player_visible(void) {
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     u8 flags = player->Flags;
     player->Flags = flags | OBJECT_FLAG_VISIBLE;
-    return (u32)(uintptr_t)player;
+    return (uintptr_t)player;
 }
 
 /* MakeOWPlayerVisible() -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
@@ -3448,7 +3451,7 @@ static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
 static void disable_ow_player_alpha(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
-    call_sprite_disableAlpha((u32)(uintptr_t)player);
+    call_sprite_disableAlpha((uintptr_t)player);
 }
 
 /* DisableOWPlayerAlpha(r10 = toolkit) -> nothing.

@@ -195,8 +195,8 @@ static u32 timer_countdown_step(u32 obj) {
     }
 
     /* Count down. The branch tests the value before the decrement: continue while it was >= 1. */
-    s32 remaining = (s32)LD32(obj + TIMER_COUNT_OFFSET);
-    ST32(obj + TIMER_COUNT_OFFSET, (u32)remaining - 1u);
+    s32 remaining = LD32(obj + TIMER_COUNT_OFFSET);
+    ST32(obj + TIMER_COUNT_OFFSET, remaining - 1u);
     if (remaining >= 1)
         return 0;
 
@@ -2241,7 +2241,7 @@ Next TestPETMenuDataFlag(void) {
 void set_pet_menu_data_flags(u32 flag_mask) {
     u32 flags_addr = A_ePETMenuData + (A_eFlags200DF25 - 0x200DF20);
     u8 current_flags = LD8(flags_addr);
-    ST8(flags_addr, current_flags | (u8)flag_mask);
+    ST8(flags_addr, current_flags | flag_mask);
 }
 
 /* SetPETMenuDataFlag(r0 = flag mask) -> no results */
@@ -2616,8 +2616,8 @@ static inline call_CopyBackgroundTiles_onNaviSelect_811F54C_result call_CopyBack
 static void navi_select_tick(u32 state) {
     /* Advance the timer. The sign test uses the unwrapped 32-bit sum,
      * but the stored value is 16 bits, so the rest of the tick re-reads it. */
-    s32 timer = (s32)LDS16(state + NAVI_SEL_TIMER_OFS) + 4;
-    ST16(state + NAVI_SEL_TIMER_OFS, (u16)timer);
+    s32 timer = LDS16(state + NAVI_SEL_TIMER_OFS) + 4;
+    ST16(state + NAVI_SEL_TIMER_OFS, timer);
 
     if (timer >= 0) {
         /* Timer has run out: load the intro animations and reset the screen state. */
@@ -3981,14 +3981,14 @@ static inline call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0 call_Ze
 void prepare_menu_on_return(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
-    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((u32)(uintptr_t)submenu, 0x80);
+    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((uintptr_t)submenu, 0x80);
 
     u32 menu_data = A_ePETMenuData;
     u8 menu_state = LD8(menu_data + 4);
-    submenu->idx_00 = (u8)(menu_state << 2);
+    submenu->idx_00 = menu_state << 2;
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, LD16((u32)(uintptr_t)game_state + oGameState_MapGroup));
+    ST16((uintptr_t)game_state + oGameState_LastMapGroup, LD16((uintptr_t)game_state + oGameState_MapGroup));
 }
 
 /* pet_prepareMenuOnReturn_811F6C0(r10 = toolkit). r2 is left by ZeroFillByWord,
@@ -4017,13 +4017,13 @@ static inline call_ZeroFillByWord_result_sub_811F6E0 call_ZeroFillByWord_sub_811
 void init_pet_menu(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
-    call_ZeroFillByWord_sub_811F6E0((u32)(uintptr_t)submenu, 0x80);
+    call_ZeroFillByWord_sub_811F6E0((uintptr_t)submenu, 0x80);
 
     submenu->idx_00 = 0x10;
-    ST8((u32)(uintptr_t)submenu + 0xD, 1);
+    ST8((uintptr_t)submenu + 0xD, 1);
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, LD16((u32)(uintptr_t)game_state + oGameState_MapGroup));
+    ST16((uintptr_t)game_state + oGameState_LastMapGroup, LD16((uintptr_t)game_state + oGameState_MapGroup));
 }
 
 /* petMenu_openSubmenuAndSaveMapGroup_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
@@ -6139,8 +6139,9 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
  * the library). If the byte at params+2 is zero, the list is also written into
  * the chip folder numbered folderIndex. Entries with chip ID 0 are skipped, and
  * their folder slot is left as it was. */
-static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, u32 toolkit) {
-    u32 folderSlot = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr)
+static void install_chip_folder(u32 chipList, u32 folderIndex, u32 params, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 folderSlot = toolkit->S_Chip_2002178_Ptr
                      + folderIndex * FOLDER_SIZE_BYTES;
     u32 entry = chipList;
 

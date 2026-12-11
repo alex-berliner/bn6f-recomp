@@ -764,7 +764,7 @@ static void spawn_overworld_map_objects(void) {
     GameState *gameState = G(GameState, eToolkit.GameStatePtr);
 
     u32 count;
-    if (gameState->MapGroup == 0x85) {
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD) {
         count = 12;
     } else if (gameState->MapNumber != 0) {
         count = 9;

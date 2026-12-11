@@ -1181,8 +1181,9 @@ enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
 
 /* Clear the PET's stat slot buffer (found through the toolkit).
  * r2 is left as ZeroFillByByte leaves it. */
-static void zero_stat_slot_buffer(u32 toolkit) {
-    u32 buffer = LD32(toolkit + oToolkit_Unk200431c_Ptr);
+static void zero_stat_slot_buffer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 buffer = toolkit->Unk200431c_Ptr;
 
     call_ZeroFillByByte_pet_zeroStatSlotBuffer(buffer, STAT_SLOT_BUFFER_SIZE);
 }

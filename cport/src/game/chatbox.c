@@ -1104,37 +1104,38 @@ static void chatbox_clear_flags_3e(u32 mask) {
 
 /* Configure the chatbox state for the given text script index.
  * Returns the script pointer (r4) and the flag value loaded into r1 just before the ORR. */
-static u32 chatbox_config(u32 chatbox, u32 script_idx, u32 *out_r1) {
+static u32 chatbox_config(u32 chatbox_addr, u32 script_idx, u32 *out_r1) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     /* Record the requested script entry. */
-    ST8(chatbox + oChatbox_TextScriptIdx, script_idx);
+    chatbox->TextScriptIdx = script_idx;
 
     /* Resolve the script cursor from the array of u16 offsets at TextScriptPtr. */
-    u32 script_array = LD32(chatbox + oChatbox_TextScriptPtr);
+    u32 script_array = chatbox->TextScriptPtr;
     u16 rel = LD16(script_array + script_idx * 2);
     u32 script_ptr = script_array + rel;
 
-    ST32(chatbox + oChatbox_TextScriptCursorPtr, script_ptr);
-    ST32(chatbox + oChatbox_CurrTextScriptPtr, script_ptr);
+    chatbox->TextScriptCursorPtr = script_ptr;
+    chatbox->CurrTextScriptPtr = script_ptr;
 
     /* Clear the small script-state fields. */
-    ST8(chatbox + oChatbox_TextScriptState_04, 0);
-    ST32(chatbox + oChatbox_TextScriptTimer, 0);
-    ST8(chatbox + oChatbox_ChoicesPageTag, 0);
-    ST8(chatbox + oChatbox_CurrLine, 0);
-    ST8(chatbox + oChatbox_MugshotAnimTableIdx, 0);
-    ST8(chatbox + 0x3D, 0);
-    ST32(chatbox + 0x80, 0);
+    chatbox->TextScriptState_04 = 0;
+    ST32(chatbox_addr + oChatbox_TextScriptTimer, 0);
+    chatbox->ChoicesPageTag = 0;
+    chatbox->CurrLine = 0;
+    chatbox->MugshotAnimTableIdx = 0;
+    chatbox->DroppedName = 0;
+    ST32(chatbox_addr + 0x80, 0);
 
     /* Set jump-table offset / Unk_74 to 1. */
-    ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
-    ST32(chatbox + oChatbox_ScriptFlags, 1);
+    chatbox->JumpTableOffset_11 = 1;
+    chatbox->ScriptFlags = 1;
 
     /* Mirror the current text-coordinate into unk_94. */
-    u32 text_coord = LD8(chatbox + oChatbox_TextScriptCharIdx);
-    ST8(chatbox + 0x94, text_coord);
+    u32 text_coord = chatbox->TextScriptCharIdx;
+    chatbox->Unk_94 = text_coord;
 
     /* Reset the chatbox's internal buffers. */
-    chatbox_reset_buffers(chatbox);
+    chatbox_reset_buffers(chatbox_addr);
 
     /* Clear the two unrelated chatbox flags. */
     u32 mask = FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800;
@@ -1176,19 +1177,20 @@ static void call_sub_802FE28(u32 a1, u32 a2, u32 not_used, u32 a4) {
 
 /* Drives one frame of the chatbox ED-select animation: streams a tile row into VRAM,
  * advances the frame index (wrapping to 1 at end), and queues the OAM DMA. */
-static void chatbox_ed_select_load_frame(u32 chatbox) {
-    u32 src_idx = LD8(chatbox + oChatbox_SelectCursorFrame);
+static void chatbox_ed_select_load_frame(u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    u32 src_idx = chatbox->SelectCursorFrame;
     u32 src = (LD8(A_dword_80409B2 + src_idx) << 7) + A_chatboxEdSelectTileGFX_86A48C0;
     queue_eight_word_aligned_gfx_transfer(src, 0x6017F80u, 0x80u);
 
-    u32 row_index = LD8(chatbox + 0x94);
-    u32 x_origin = LD32(chatbox + oChatbox_TileBufferOffset) + row_index - 6;
-    u32 y_origin = LD8(chatbox + oChatbox_BoxGfxLoadState_0F) * 0xEu
-                 + LD8(chatbox + oChatbox_CursorY) - 1u;
+    u32 row_index = chatbox->Unk_94;
+    u32 x_origin = chatbox->TileBufferOffset + row_index - 6;
+    u32 y_origin = (u32)chatbox->BoxGfxLoadState_0F * 0xEu
+                 + (u32)chatbox->CursorY - 1u;
 
     /* Advance the frame counter; if the next table entry is 0xFF, wrap to slot 1
      * and pull the tile id from slot 0. Otherwise use the looked-up tile id. */
-    u32 frame = LD8(chatbox + oChatbox_SelectCursorFrame);
+    u32 frame = chatbox->SelectCursorFrame;
     u32 next_frame = frame + 1u;
     u32 frame_to_store = next_frame;
     u32 tile_id;
@@ -1198,7 +1200,7 @@ static void chatbox_ed_select_load_frame(u32 chatbox) {
     } else {
         tile_id = LD8(A_dword_80409B2 + next_frame);
     }
-    ST8(chatbox + oChatbox_SelectCursorFrame, frame_to_store);
+    chatbox->SelectCursorFrame = frame_to_store;
 
     /* Build OAM attr0 (y in bits 16..23) and attr1 (tile id in bits 0..11 + affine bit
      * merged in via the 0x40000000 OR on attr0 to set the affine flag). */
@@ -1825,8 +1827,10 @@ typedef struct {
  * the button that advanced the previous line is not still held), then a newly
  * pressed button -- or holding B until the counter climbs back to 10 -- ends
  * the pause and consumes the two opcode bytes. */
-static ButtonHaltResult chatbox_buttonhalt(u32 self, u32 script, u32 prev_script_byte) {
-    ButtonHaltResult out = { script, prev_script_byte };
+static ButtonHaltResult chatbox_buttonhalt(u32 self_addr, u32 script_addr, u32 prev_script_byte) {
+    Chatbox *self = G(Chatbox, self_addr);
+    Chatbox *script = G(Chatbox, script_addr);
+    ButtonHaltResult out = { script_addr, prev_script_byte };
     bool confirmed = false;
     u16 counter;
     u16 confirm_buttons;
@@ -1835,47 +1839,47 @@ static ButtonHaltResult chatbox_buttonhalt(u32 self, u32 script, u32 prev_script
      * while the wait is still running. */
     set_3e_flags(FLAGS_3E_UNK_0400_chatbox_E7_buttonhalt);
     set_3e_flags(FLAGS_3E_UNK_0020 | FLAGS_3E_UNK_0001_chatbox_E7_buttonhalt);
-    ST8(self + oChatbox_SubState, 0);
+    self->SubState = 0;
 
-    switch (LD8(self + oChatbox_TextScriptState_04)) {
+    switch (self->TextScriptState_04) {
     case 2: /* already waiting for a button */
         break;
 
     case 1: /* still counting down; arm the buttons once the count runs out */
-        counter = LD16(self + oChatbox_BoxYX);
+        counter = self->BoxYX;
         if (counter == 0) {
-            ST8(self + oChatbox_TextScriptState_04, 2);
+            self->TextScriptState_04 = 2;
             break;
         }
-        ST16(self + oChatbox_BoxYX, counter - 1);
+        self->BoxYX = counter - 1;
         return out;
 
     default: /* first frame of the pause */
-        ST16(self + oChatbox_BoxYX, 5);
-        ST8(self + oChatbox_TextScriptState_04, 1);
+        self->BoxYX = 5;
+        self->TextScriptState_04 = 1;
         return out;
     }
 
-    out.script_byte = LD8(script + oChatbox_TextScriptIdx);
+    out.script_byte = script->TextScriptIdx;
     confirm_buttons = out.script_byte != 0 ? JOYPAD_ANY : JOYPAD_A | JOYPAD_B;
 
-    if (LD16(self + oChatbox_JoypadUp) & confirm_buttons)
+    if (self->JoypadUp & confirm_buttons)
         confirmed = true;
-    else if (LD16(self + oChatbox_JoypadHeld) & JOYPAD_B) {
+    else if (self->JoypadHeld & JOYPAD_B) {
         /* holding B ends the pause once the counter gets back to ten */
-        counter = LD16(self + oChatbox_BoxYX);
+        counter = self->BoxYX;
         if ((s16)counter >= 10) /* signed compare, as in the original's bge */
             confirmed = true;
         else
-            ST16(self + oChatbox_BoxYX, counter + 1);
+            self->BoxYX = counter + 1;
     }
 
     if (confirmed) {
         clear_3e_flags(FLAGS_3E_UNK_0020 | FLAGS_3E_UNK_0001_chatbox_E7_buttonhalt);
-        ST8(self + oChatbox_TextScriptState_04, 0);
-        ST16(self + oChatbox_BoxYX, 0);
-        ST32(self + oChatbox_ScriptFlags, 1);
-        out.script = script + 2; /* skip the opcode and its operand byte */
+        self->TextScriptState_04 = 0;
+        self->BoxYX = 0;
+        self->ScriptFlags = 1;
+        out.script = script_addr + 2; /* skip the opcode and its operand byte */
     }
     return out;
 }
@@ -2774,7 +2778,7 @@ static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, u32 toolkit_addr) 
     u32 range_max = LD8(entry + 3);
     u32 map_number = G(GameState, toolkit->GameStatePtr)->MapNumber;
 
-    bool in_range = (s32)map_number >= (s32)range_min && (s32)map_number <= (s32)range_max;
+    bool in_range = map_number >= range_min && (s32)map_number <= (s32)range_max;
     u32 script_offset = in_range ? 4 : 5;
     u32 script_id = LD8(entry + script_offset);
 
@@ -4423,17 +4427,18 @@ static u32 setup_text_script(u32 scriptPtr, u32 param, u32 textBank) {
     return R0;
 }
 
-static ChatboxPushResult chatbox_push_text_level(u32 arg1, u32 arg2, u32 arg3, u32 cmd, u32 chat) {
+static ChatboxPushResult chatbox_push_text_level(u32 arg1, u32 arg2, u32 arg3, u32 cmd, u32 chat_addr) {
+    Chatbox *chat = G(Chatbox, chat_addr);
     ChatboxPushResult out;
 
     /* one more nested text level is now open */
-    ST8(chat + oChatbox_TextScriptDepth, LD8(chat + oChatbox_TextScriptDepth) + 1);
+    chat->TextScriptDepth = (u32)chat->TextScriptDepth + 1;
 
     /* where does the text for this box come from? */
     u32 slot = LD8(cmd + 3);
     u32 scriptPtr;
     if (slot != 0)
-        scriptPtr = LD32(chat + 0x4C + (slot - 1) * 4);  /* script saved by the interrupted box */
+        scriptPtr = LD32(chat_addr + 0x4C + (slot - 1) * 4);  /* script saved by the interrupted box */
     else
         scriptPtr = default_text_script(0, arg1, arg2, arg3);
 
@@ -4443,16 +4448,16 @@ static ChatboxPushResult chatbox_push_text_level(u32 arg1, u32 arg2, u32 arg3, u
     /* the setup routine may have edited the command word, so re-read the slot */
     slot = LD8(cmd + 3);
     textBank = A_chatboxTextSlots + (slot << 6);
-    ST32(chat + oChatbox_TextScriptCursorPtr, textBank);
+    chat->TextScriptCursorPtr = textBank;
 
     /* when this level closes, resume the command list after this word */
     cmd += 4;
-    ST32(chat + oChatbox_NextScriptCursorPtr, cmd);
+    chat->NextScriptCursorPtr = cmd;
 
     /* stack the resume point for the level we just opened */
-    u32 depth = LD8(chat + oChatbox_TextScriptDepth);  /* re-read: the callee may have changed it */
+    u32 depth = chat->TextScriptDepth;  /* re-read: the callee may have changed it */
     u32 historyOffset = 0x140 + (depth - 1) * 4;
-    ST32(chat + historyOffset, cmd);
+    ST32(chat_addr + historyOffset, cmd);
 
     out.result = 1;
     out.historyOffset = historyOffset;
@@ -4493,11 +4498,11 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
 static u32 chatbox_advance(u32 script_ptr, u32 chatbox_addr) {
     Chatbox *chatbox = G(Chatbox, chatbox_addr);
     /* Bump the one-byte recursion depth on the chatbox struct. */
-    u32 depth = (u32)chatbox->TextScriptDepth + 1;
+    u32 depth = chatbox->TextScriptDepth + 1;
     chatbox->TextScriptDepth = depth;
 
     /* Each table entry is 8 bytes: [src u32, word_count u32]. */
-    u32 table = A_byte_8043B54 + ((u32)LD8(script_ptr + 2) << 3);
+    u32 table = A_byte_8043B54 + (LD8(script_ptr + 2) << 3);
     u32 src   = LD32(table);
     u32 count = LD32(table + 4);
 
@@ -4519,7 +4524,7 @@ static u32 chatbox_advance(u32 script_ptr, u32 chatbox_addr) {
     chatbox->NextScriptCursorPtr = new_ptr;
 
     /* Save script position in the depth-indexed slot. */
-    ST32(chatbox_addr + 0x140 + ((u32)chatbox->TextScriptDepth - 1) * 4, new_ptr);
+    ST32(chatbox_addr + 0x140 + (chatbox->TextScriptDepth - 1) * 4, new_ptr);
 
     return dst;
 }

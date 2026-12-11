@@ -35,7 +35,7 @@ static void spawn_map_objects(u32 toolkit_addr) {
     u32 count;
     u32 i;
 
-    if (gameState->MapGroup == 0x81)
+    if (gameState->MapGroup == MAP_GROUP_BEAST_OUT)
         tableIndex = gameState->MapNumber;
     else
         tableIndex = 3;
@@ -97,7 +97,7 @@ static SwarmSpawnResult spawn_object_swarm(u32 toolkit_addr) {
     /* Map group 0x81 picks its table entry from game state byte 5;
      * every other map group uses the last entry. */
     u32 table_index = SWARM_DEFAULT_SLOT;
-    if (game_state->MapGroup == 0x81)
+    if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
         table_index = game_state->MapNumber;
 
     s32 swarm_size = LD8(A_dword_8086F9C + table_index);
@@ -280,7 +280,7 @@ void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
     bool seen_already;   /* true → cleanup, false → set flag + play cutscene */
     u32 flag_bank = 0, flag_lo = 0, script_addr = 0;
 
-    if (map_group == 0x85) {
+    if (map_group == MAP_GROUP_OVERWORLD) {
         /* Green Town Foyer: use event FC0. */
         flag_bank = 0xF;
         flag_lo   = 0xC0;
@@ -315,7 +315,7 @@ void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
     }
 
     /* Cleanup path (loc_80870D8): optional SFX, then ow_spawnMapGroupObjects_8086F18 + object swarm. */
-    if (map_group == 0x81) {
+    if (map_group == MAP_GROUP_BEAST_OUT) {
         call_sound_queueSfxWithVolume(0x23, r2_in);
     }
     call_sub_8086F18();

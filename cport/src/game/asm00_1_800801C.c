@@ -714,13 +714,13 @@ static void for_each_alive_actor(u32 toolkit_addr) {
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     call_object_syncField24ToMinOrReset(
-        LD32((u32)(uintptr_t)battle_state + oBattleState_AlivePlayerActors),
-        LD32((u32)(uintptr_t)battle_state + oBattleState_AlivePlayerActors + 4),
+        LD32((uintptr_t)battle_state + oBattleState_AlivePlayerActors),
+        LD32((uintptr_t)battle_state + oBattleState_AlivePlayerActors + 4),
         battle_state->AliveActorTurnIndex);
 
     call_object_syncField24ToMinOrReset(
-        LD32((u32)(uintptr_t)battle_state + oBattleState_AliveOpponentActors),
-        LD32((u32)(uintptr_t)battle_state + oBattleState_AliveOpponentActors + 4),
+        LD32((uintptr_t)battle_state + oBattleState_AliveOpponentActors),
+        LD32((uintptr_t)battle_state + oBattleState_AliveOpponentActors + 4),
         battle_state->OpponentAliveCount);
 }
 
@@ -1289,7 +1289,8 @@ enum {
 
 /* Battle-end delay: wait 30 frames (counting the first call), then flag this step
  * as done and move the game state's battle end sub-state to 1. */
-static void wait_then_end_battle(u32 battle_state, u32 toolkit) {
+static void wait_then_end_battle(u32 battle_state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 phase_addr = battle_state + 3;
     u32 done_addr = battle_state + 4;
     u32 timer_addr = battle_state + 8;
@@ -1306,7 +1307,7 @@ static void wait_then_end_battle(u32 battle_state, u32 toolkit) {
         return;
 
     ST8(done_addr, 1);
-    ST8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_BattleEndSubState, 1);
+    G(GameState, toolkit->GameStatePtr)->BattleEndSubState = 1;
     call_eStruct200A008_setUnk02_sub_8008F52(0);
 }
 
@@ -2635,8 +2636,9 @@ static void call_battle_state_handler(u32 handler, u32 stateIndex) { /* register
 /* Run one step of the battle's current top-level state (intro, ..., finish phase, result
  * processing, and so on). The state index is a byte offset into the handler table, so it
  * advances in steps of 4. */
-static void run_battle_state(u32 battleState) {
-    u32 stateIndex = LD8(battleState + oBattleState_Index_01);
+static void run_battle_state(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
+    u32 stateIndex = battleState->Index_01;
     u32 handler = LD32(A_off_8009630 + stateIndex);
 
     call_battle_state_handler(handler, stateIndex);
@@ -2995,8 +2997,9 @@ static void call_battle_phase_handler_sub_8009734(u32 phase, u32 handler) { /* r
     GUEST_CALL_ADDR(handler);
 }
 
-static void run_battle_state4_phase(u32 battle_state) {
-    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+static void run_battle_state4_phase(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_8009748 + phase);
 
     call_battle_phase_handler_sub_8009734(phase, handler);
@@ -3720,7 +3723,7 @@ static void battle_state4_event_wait_or_skip(u32 state_addr) {
 
     if (state->State4EventCount != 0) {
         state->CountdownTimer = 0xA;
-        state->SubPhaseInitFlag = 4;
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
@@ -4074,8 +4077,9 @@ static void call_phase_handler_sub_8009D78(u32 phase, u32 handler) {
     GUEST_CALL_ADDR(handler);
 }
 
-static void run_battle_state_phase(u32 battle_state) {
-    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+static void run_battle_state_phase(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_8009D8C + phase);
 
     call_phase_handler_sub_8009D78(phase, handler);

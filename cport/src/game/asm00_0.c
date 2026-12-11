@@ -1736,11 +1736,12 @@ static s32 bios_div_remainder(u32 numerator, u32 denominator) {
     return (s32)R1;
 }
 
-static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit)
+static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
-    u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
+    u32 frame = LD16(toolkit->CurFramePtr);
     s32 extra_draws = (rng >> 30) + (frame & 3);
 
     do {
@@ -2966,29 +2967,30 @@ static void call_copy_halfwords(u32 src, u32 dest, u32 count) {
 
 /* Copy display-registers data from the toolkit's cached tables into hardware I/O.
  * Returns the render_info pointer so the adapter can reproduce the ADDS flag. */
-static u32 render_display_registers(u32 tk) {
+static u32 render_display_registers(u32 tk_addr) {
+    Toolkit *tk = G(Toolkit, tk_addr);
     /* RenderInfo holds the cached DISPCNT, BG0CTL, mosaic, etc. */
-    u32 ri = LD32(tk + oToolkit_RenderInfoPtr);
+    RenderInfo *ri = G(RenderInfo, tk->RenderInfoPtr);
 
     /* Mosaic size (halfword at RenderInfo+2) -> MOSAIC register */
-    ST16(A_MosaicSize, LD16(ri + oRenderInfo_MosaicSize));
+    REG_MOSAIC = ri->MosaicSize;
 
     /* BG0 control block: 0x38 bytes starting at RenderInfo+4 */
-    call_copy_words(ri + 4, A_BG0Control, 0x38);
+    call_copy_words((u32)(uintptr_t)ri + 4, A_BG0Control, 0x38);
 
     /* Window0 horizontal dimensions: 12 halfwords from toolkit's window table */
-    call_copy_halfwords(LD32(tk + oToolkit_Unk200f3a0_Ptr),
+    call_copy_halfwords(tk->Unk200f3a0_Ptr,
                         A_Window0HorizontalDimensions, 0xc);
 
     /* Color-special-effects selection: word + halfword fade coefficient */
-    u32 fx = LD32(tk + oToolkit_Unk2009740_Ptr);
-    ST32(A_ColorSpecialEffectsSelection,     LD32(fx));
-    ST16(A_ColorSpecialEffectsSelection + 4, LD16(fx + 4));
+    S2009740 *fx = G(S2009740, tk->Unk2009740_Ptr);
+    ST32(A_ColorSpecialEffectsSelection,     LD32((u32)(uintptr_t)fx));
+    REG_BLDY = LD16((u32)(uintptr_t)fx + 4);
 
     /* DISPCNT low halfword from the render-info header */
-    ST16(A_LCDControl, LD16(ri));
+    REG_DISPCNT = ri->LCDControl;
 
-    return ri;
+    return (u32)(uintptr_t)ri;
 }
 
 /* render_flushDisplayRegisters_800172C(r10 = Toolkit) -> v from (render_info + 4) */
@@ -3004,7 +3006,7 @@ Next render_flushDisplayRegisters_800172C(void) {
 static u32 set_render_info_lcd_control(u16 lcd_control) {
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
     render_info->LCDControl = lcd_control;
-    return (u32)(uintptr_t)render_info;
+    return (uintptr_t)render_info;
 }
 
 /* SetRenderInfoLCDControl(r0 = LCD control) -> r1 = render info */
@@ -3198,10 +3200,11 @@ static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_z
 /* zeroFill_e2009740: clears the 8-byte buffer at toolkit->Unk2009740_Ptr.
  * Calls ZeroFillByWord(buffer, 8 bytes). The original leaves r2 holding the
  * toolkit pointer it copied from r10, so the adapter restores that value after the call. */
-u32 zero_fill_toolkit_buffer(u32 toolkit) {
-    u32 buffer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    call_ZeroFillByWord_zeroFill_e2009740(buffer, 8);
-    return toolkit;
+u32 zero_fill_toolkit_buffer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *buffer = G(S2009740, toolkit->Unk2009740_Ptr);
+    call_ZeroFillByWord_zeroFill_e2009740((u32)(uintptr_t)buffer, 8);
+    return toolkit_addr;
 }
 
 /* zeroFill_e2009740(r10 = toolkit) -> returns to lr; r2 = toolkit */
@@ -3223,9 +3226,10 @@ static inline call_ZeroFillByWord_result_zeroFill_e200F3A0 call_ZeroFillByWord_z
 
 /* Zero the 12-byte block whose pointer is stored in the toolkit's
  * Unk200f3a0 slot. The caller passes the toolkit pointer in r10. */
-void zero_fill_unk200f3a0_block(u32 toolkit) {
-    u32 block = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    call_ZeroFillByWord_zeroFill_e200F3A0(block, 0xC);
+void zero_fill_unk200f3a0_block(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200F3A0 *block = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    call_ZeroFillByWord_zeroFill_e200F3A0((u32)(uintptr_t)block, 0xC);
 }
 
 /* zeroFill_e200F3A0(r10 = toolkit). r2 and r3 are left as ZeroFillByWord returns them. */
@@ -3738,7 +3742,7 @@ static void scroll_bg1_up(void) {
     eBGScrollCBCounters.Counter0 = counter;
 
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollY = (u16)(counter >> 4);
+    render_info->BGScrollY = counter >> 4;
 }
 
 /* BGScrollCB_BG1UpScroll: inputs r10 (Toolkit), lr; no outputs. */
@@ -3756,7 +3760,7 @@ static void scroll_bg3_up(void) {
     ST32(counter_addr, counter);
 
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BG3ScrollY = (u16)(counter >> 4);
+    render_info->BG3ScrollY = counter >> 4;
 }
 
 /* BGScrollCB_BG3UpScroll(r10 = toolkit) -> no register outputs */
@@ -3848,7 +3852,7 @@ static void scroll_bg1_fast_left(void) {
     eBGScrollCBCounters.Counter0 = counter;
 
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollXOffset = (u16)(counter >> 4);
+    render_info->BGScrollXOffset = counter >> 4;
 }
 
 /* Entry point: the toolkit is the global A_eToolkit, so nothing is read from registers. */
@@ -3985,7 +3989,7 @@ static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePa
 /* Clear the animation state's active byte, then hand the original index to the
  * palette-terminate routine, which returns its results in r1/r2. */
 static call_Terminate_ePalette20097a0_Transform_result terminate_gfx_anim(u32 anim_index) {
-    u32 state = A_eGFXAnimStates + anim_index * oGFXAnimState_Size;
+    u32 state = A_eGFXAnimStates + anim_index * (u32)sizeof(GFXAnimState);
     ST8(state, 0);
     return call_Terminate_ePalette20097a0_Transform(anim_index);
 }
@@ -4002,7 +4006,7 @@ Next TerminateGFXAnim(void) {
 /* Read the state byte of GFX animation slot `anim_index`: eGFXAnimStates[anim_index].
  * IsGFXAnimActive returns this byte and sets the flags from it (TST r0, r0). */
 static u32 read_gfx_anim_state(u32 anim_index) {
-    u32 state_addr = A_eGFXAnimStates + anim_index * (u32)sizeof(GFXAnimState);
+    u32 state_addr = A_eGFXAnimStates + anim_index * sizeof(GFXAnimState);
     return LD8(state_addr);
 }
 
@@ -4169,19 +4173,20 @@ static void call_tile_handler(u32 handler, u32 entry_byte_off, u32 type_x4,
  * slot's EWRAM scratch buffer, then queue a word-aligned copy of the whole
  * scratch sheet to the state's destination region.
  * anim_data = *GFXAnimDataNext, state = *GFXAnimState. */
-static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state,
+static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_addr,
                                                      u32 entry_r4, u32 entry_r7) {
+    GFXAnimState *state = G(GFXAnimState, state_addr);
     /* u16 tile descriptors of the frame to draw */
     u32 entry_list = LD32(anim_data);
 
     /* EWRAM scratch buffer selected by the state's Param3 slot index */
-    u32 slot = LD8(state + oGFXAnimState_Param3);
+    u32 slot = state->Param3;
     u32 scratch = LD32(A_off_8001AB8 + (slot << 2));
 
     /* base address of this animation's tile graphics */
-    u32 tile_base = LD32(state + oGFXAnimState_Param0);
+    u32 tile_base = state->Param0;
 
-    u32 entry_count = LD8(state + oGFXAnimState_Param2);
+    u32 entry_count = state->Param2;
     u32 list_bytes = entry_count << 1;
 
     /* The original only tests the offset after the first pass, so the body
@@ -4194,7 +4199,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state,
 
         call_tile_handler(LD32(A_off_8001CEC + type_x4), byte_off, type_x4,
                           tile_off, tile_base + tile_off, scratch,
-                          entry_list, state);
+                          entry_list, state_addr);
 
         scratch += 0x20;    /* one tile (32 bytes) of scratch per entry */
         byte_off += 2;
@@ -4202,9 +4207,9 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state,
 
     /* Queue the copy of the finished scratch sheet. The original re-reads the
      * slot index here, so a handler may have updated the state in the meantime. */
-    u32 copy_src = LD32(A_off_8001AB8 + (LD8(state + oGFXAnimState_Param3) << 2));
-    u32 copy_dest = LD32(state + oGFXAnimState_Param1);
-    u32 copy_size = LD8(state + oGFXAnimState_Param2) << 5;
+    u32 copy_src = LD32(A_off_8001AB8 + ((u32)state->Param3 << 2));
+    u32 copy_dest = state->Param1;
+    u32 copy_size = (u32)state->Param2 << 5;
 
     call_QueueEightWordAlignedGFXTransfer_result dma =
         call_QueueEightWordAlignedGFXTransfer(copy_src, copy_dest, copy_size);
@@ -4247,8 +4252,9 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_800
  * Then the whole frame is queued as one GFX transfer. */
 
 /* Frame buffer slot for this state, from the table indexed by Param3. */
-static u32 frame_buffer_slot(u32 state) {
-    u32 slot_index = LD8(state + oGFXAnimState_Param3);
+static u32 frame_buffer_slot(u32 state_addr) {
+    GFXAnimState *state = G(GFXAnimState, state_addr);
+    u32 slot_index = state->Param3;
     return LD32(A_off_8001AB8 + (slot_index << 2));
 }
 
@@ -4268,10 +4274,11 @@ static void call_frame_handler(u32 handler, u32 list_offset, u32 table_offset,
 }
 
 /* The typed body. anim_data is the pointer to the list pointer; state is GFXAnimState. */
-static void build_gfx_anim_frame(u32 anim_data, u32 state) {
+static void build_gfx_anim_frame(u32 anim_data, u32 state_addr) {
+    GFXAnimState *state = G(GFXAnimState, state_addr);
     u32 list = LD32(anim_data);
-    u32 src_base = LD32(state + oGFXAnimState_Param0);
-    u32 dest = frame_buffer_slot(state);
+    u32 src_base = state->Param0;
+    u32 dest = frame_buffer_slot(state_addr);
     u32 list_offset = 0;
 
     /* The loop body always runs at least once. The limit is re-read each pass,
@@ -4286,15 +4293,15 @@ static void build_gfx_anim_frame(u32 anim_data, u32 state) {
                            src_offset, src_base + src_offset, dest, list);
         dest += 0x40;
         list_offset += 2;
-    } while ((s32)list_offset < (s32)(LD8(state + oGFXAnimState_Param2) << 1));
+    } while ((s32)list_offset < (s32)((u32)state->Param2 << 1));
 
     /* Queue the built frame: source is the buffer slot (read again, as the original does),
      * dest is Param1, size is Param2 * 64. The wrapper leaves the N/Z/C/V flags of the
      * transfer in place, so the adapter sets no flags itself. */
     call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(
-        frame_buffer_slot(state),
-        LD32(state + oGFXAnimState_Param1),
-        LD8(state + oGFXAnimState_Param2) << 6);
+        frame_buffer_slot(state_addr),
+        state->Param1,
+        (u32)state->Param2 << 6);
 }
 
 /* Thin adapter. The original restores r4, r7 and lr on return (pop {r4,r7,pc}),
@@ -4572,10 +4579,10 @@ static void get_palette_and_transition(void) {
     const u32 slots_end = A_ePalette20097a0 + PALETTE_SLOTS_BYTES;
 
     do {
-        if (LD8(slot + oPalette20097a0_ActiveFlag) != 0) {
-            u32 source = LD32(slot + oPalette20097a0_SourceAddress);
-            u32 priority = LD8(slot + oPalette20097a0_Priority);
-            u32 palette_index = LD32(slot + oPalette20097a0_PalettePointerOrIndex);
+        if (G(Palette20097a0, slot)->ActiveFlag != 0) {
+            u32 source = G(Palette20097a0, slot)->SourceAddress;
+            u32 priority = G(Palette20097a0, slot)->Priority;
+            u32 palette_index = G(Palette20097a0, slot)->PalettePointerOrIndex;
             u32 dest;
             u32 byte_count;
 
@@ -4589,14 +4596,14 @@ static void get_palette_and_transition(void) {
                 byte_count = last - first;
             } else {
                 dest = palette_index;
-                byte_count = LD8(slot + oPalette20097a0_ColorCountOrDepth);
+                byte_count = G(Palette20097a0, slot)->ColorCountOrDepth;
             }
             byte_count <<= 5;
 
             u32 routine = LD32(A_byte_8002450 + priority);
             call_palette_routine(routine, source, r1_value, priority, slot, byte_count, dest);
         }
-        slot += oPalette20097a0_Size;
+        slot += (u32)sizeof(Palette20097a0);
     } while (slot < slots_end);
 }
 

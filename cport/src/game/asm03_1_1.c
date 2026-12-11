@@ -1227,12 +1227,13 @@ static void call_loc_8045FE4(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32
 
 /* Stores the toolkit state fields, then calls one of the two callees with the fields of the
  * table entry selected by index. */
-static void run_script_entry(u32 toolkit, u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
-    u32 state = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(state + 0x8, arg1);
-    ST32(state + 0xC, arg2);
-    ST32(state + 0x10, arg3);
-    ST32(state + 0x14, caller_r8);
+static void run_script_entry(u32 toolkit_addr, u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *state = toolkit->Unk200a220_Ptr;
+    state->Unk_08 = arg1;
+    state->Unk_0c = arg2;
+    state->Unk_10 = arg3;
+    state->Unk_14 = caller_r8;
 
     /* Table entry: flags = byte0 | (byte3 << 16); byte1 and byte2 are passed as-is. */
     u32 entry = A_byte_803B574 + index * SCRIPT_ENTRY_SIZE;
@@ -3513,9 +3514,9 @@ Next logoScreen_loadLogoTiles_803D2B8(void) {
 /* Store the three link-state fields used by the link code.
  * Offsets into eLinkState: +0x1C word, +0xA halfword, +0xE halfword. */
 static void store_link_state_fields(u32 word_1C, u16 half_0A, u16 half_0E) {
-    ST32(A_eLinkState + 0x1C, word_1C);
-    ST16(A_eLinkState + 0xA, half_0A);
-    ST16(A_eLinkState + 0xE, half_0E);
+    eLinkState.Unk_1c = word_1C;
+    eLinkState.Unk_0a = half_0A;
+    eLinkState.Unk_0e = half_0E;
 }
 
 /* sub_803DCD8(r0 = word, r1 = halfword, r2 = halfword): no results; r4-r7 preserved. */
@@ -3562,39 +3563,38 @@ static void zero_fill_by_byte(void *dst, u32 num_bytes) {
  *                          to 0x10/0x12/0x14/0x16 as 0xFFFF).
  *   r2 -> .unk_53 (u8), r3 -> .unk_52 (u8). */
 static void camera_init(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
-    u32 cam = A_eLinkState;
 
-    ST32(cam + oCamera_unk_70, ptr);
-    ST32(cam + oCamera_unk_74, ptr);
-    ST8 (cam + oCamera_unk_53, r2);
-    ST8 (cam + oCamera_unk_52, r3);
+    ST32(A_eLinkState + oCamera_unk_70, ptr);
+    ST32(A_eLinkState + oCamera_unk_74, ptr);
+    ST8 (A_eLinkState + oCamera_unk_53, r2);
+    ST8 (A_eLinkState + oCamera_unk_52, r3);
 
     {
         u32 cfg = A_off_803DC78 + (layout_ix << 4);
         u32 v;
 
-        v = LD32(cfg + 0);  ST32(cam + oCamera_unk_84, v);
-        v = LD32(cfg + 4);  ST32(cam + oCamera_unk_88, v);
-        v = LD32(cfg + 8);  ST32(cam + oCamera_unk_8C, v);
+        v = LD32(cfg + 0);  eLinkState.Unk_34 = v;
+        v = LD32(cfg + 4);  ST32(A_eLinkState + oCamera_unk_88, v);
+        v = LD32(cfg + 8);  ST32(A_eLinkState + oCamera_unk_8C, v);
         v = LD8 (cfg + 0xC);
-        ST8(cam + oCamera_unk_50, v);
-        ST8(cam + oCamera_unk_51, v);
+        eLinkState.Unk_00 = v;
+        ST8(A_eLinkState + oCamera_unk_51, v);
     }
 
-    ST8 (cam + oCamera_unk_55, 0);
-    ST8 (cam + oCamera_unk_58, 0);
-    ST16(cam + oCamera_unk_68, 0);
+    eLinkState.Unk_05 = 0;
+    ST8 (A_eLinkState + oCamera_unk_58, 0);
+    ST16(A_eLinkState + oCamera_unk_68, 0);
 
     {
         u16 all_ones = (u16)~0;
-        ST16(cam + oCamera_unk_60, all_ones);
-        ST16(cam + oCamera_unk_62, all_ones);
-        ST16(cam + oCamera_unk_64, all_ones);
-        ST16(cam + oCamera_unk_66, all_ones);
+        ST16(A_eLinkState + oCamera_unk_60, all_ones);
+        ST16(A_eLinkState + oCamera_unk_62, all_ones);
+        ST16(A_eLinkState + oCamera_unk_64, all_ones);
+        ST16(A_eLinkState + oCamera_unk_66, all_ones);
     }
 
-    zero_fill_by_byte((void *)LD32(cam + oCamera_unk_88), LD32(cam + oCamera_unk_74));
-    zero_fill_by_byte((void *)LD32(cam + oCamera_unk_8C), LD32(cam + oCamera_unk_74));
+    zero_fill_by_byte((void *)LD32(A_eLinkState + oCamera_unk_88), LD32(A_eLinkState + oCamera_unk_74));
+    zero_fill_by_byte((void *)LD32(A_eLinkState + oCamera_unk_8C), LD32(A_eLinkState + oCamera_unk_74));
 }
 
 Next sub_803DCE8(void) {
@@ -5207,9 +5207,10 @@ static inline call_ZeroFillByWord_result_sub_803FB28 call_ZeroFillByWord_sub_803
 /* Clear the 8-byte state buffer at eS200F348, then set the main jumptable
  * index to 0x14 so the game dispatches to cb_dispatchS200F348State_803FB3C.
  * `toolkit` is the toolkit pointer the caller passed in r10. */
-static void trigger_s200f348_state(u32 toolkit) {
+static void trigger_s200f348_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
-    u32 jumptable_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 jumptable_index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(jumptable_index_ptr, 0x14);
 }
 

@@ -599,9 +599,9 @@ static void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
     Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
 
     warp->WarpState = WARP_STATE_PENDING;
-    warp->WarpIndex = (u8)(map_index + 1);
+    warp->WarpIndex = map_index + 1;
     warp->WarpDataPtr = warp_data_ptr;
-    warp->MapGroupTransitionType = (u8)transition_type;
+    warp->MapGroupTransitionType = transition_type;
 }
 
 /* warp_ArmPendingTransition_8005EEC(r0 = warp data ptr, r1 = map index,
@@ -1136,8 +1136,8 @@ static FadePaletteStopResult stop_and_free_fade_palettes(u32 fadeIndex, u32 save
     u32 fadeBlock = call_screenFade_InitFadeBlock_800634C(fadeIndex).r5;
 
     /* Re-read the palette base byte before each call, as the original does. */
-    call_Terminate_ePalette20097a0_Transform((u32)LD8(fadeBlock + 0xC) + 0x12);
-    result.r2 = call_Terminate_ePalette20097a0_Transform((u32)LD8(fadeBlock + 0xC) + 0x13).r2;
+    call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x12);
+    result.r2 = call_Terminate_ePalette20097a0_Transform(LD8(fadeBlock + 0xC) + 0x13).r2;
 
     result.r5 = savedR5;
     return result;
@@ -1479,13 +1479,13 @@ static u32 step_color_cycle(u32 object, u32 toolkit_addr) {
 
     /* Advance the cycle, holding at the last step */
     u32 next_step = LD8(object + 0xD) + 1;
-    if ((s32)next_step < COLOR_CYCLE_STEPS)
+    if (next_step < COLOR_CYCLE_STEPS)
         ST8(object + 0xD, next_step);
 
     /* Flag the three render layer controls */
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
-    ST16((u32)(uintptr_t)render_info + 6, LD16((u32)(uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
-    ST16((u32)(uintptr_t)render_info + 8, LD16((u32)(uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
+    ST16((uintptr_t)render_info + 6, LD16((uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
+    ST16((uintptr_t)render_info + 8, LD16((uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
     render_info->DisplayControlBits = render_info->DisplayControlBits | RENDER_LAYER_FLAG;
 
     /* Replicate the object's nibble into a blend coefficient word */
@@ -2117,7 +2117,7 @@ static void set_extra_toolkit_pointers(u32 toolkit, u32 index, u32 base,
                                        u32 offsets_addr) {
     u32 dst = toolkit + oToolkit_GameStatePtr;
     u32 off = index;
-    while ((s32)off < (s32)TOOLKIT_EXTRA_PTRS_TABLE_SIZE) {
+    while ((s32)off < TOOLKIT_EXTRA_PTRS_TABLE_SIZE) {
         ST32(dst + off, LD32(offsets_addr + off) + base);
         off += 4;
     }

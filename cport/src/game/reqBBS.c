@@ -210,8 +210,9 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40 call_Q
 #define BBS_TRANSFER_SIZE     0x80
 
 /* Queue the BBS graphics at byte_813DEC4 for transfer into the BG tile ID blocks. */
-static void queue_bbs_tile_transfer(u32 toolkit) {
-    u32 tileIdBlocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+static void queue_bbs_tile_transfer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 tileIdBlocks = toolkit->iBGTileIdBlocks_Ptr;
 
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(A_byte_813DEC4,
                                           tileIdBlocks + BBS_TILE_BLOCK_OFFSET,
@@ -329,10 +330,9 @@ static void call_reqbbs_handler(u32 handler, u32 table_offset, u32 gui) {
 
 /* Reads the current subsystem's jump-table offset and handler, then runs the handler. */
 static void reqbbs_subsystem_control(void) {
-    u32 gui = A_eReqBBSGui;
-    u32 table_offset = LD8(gui + oReqBBSGui_SubsystemJumpTableOffset);
+    u32 table_offset = eReqBBSGui.SubsystemJumpTableOffset;
     u32 handler = LD32(A_ReqBBSSubSystemJumpTable + table_offset);
-    call_reqbbs_handler(handler, table_offset, gui);
+    call_reqbbs_handler(handler, table_offset, A_eReqBBSGui);
 }
 
 /* Outputs r4-r9 and r12 are restored by the helper, so the adapter writes no results.
@@ -983,17 +983,18 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F6F8 call_reqBBS_813F8F0_reqB
  * Inputs:  r5 = request state pointer, r10 = toolkit pointer (and the LR for the call)
  * Outputs: r10 = toolkit pointer (unchanged), r11 unchanged
  */
-static void reqBBS_813F6F8_impl(u32 r5, u32 r10) {
-    u32 ptr9740 = LD32(r10 + oToolkit_Unk2009740_Ptr);
-    u32 obj9740_6 = LD8(ptr9740 + 6) - 8;
-    ST8(ptr9740 + 6, obj9740_6);
-    ST8(ptr9740 + 4, obj9740_6 >> 4);
+static void reqBBS_813F6F8_impl(u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
+    S2009740 *ptr9740 = G(S2009740, r10->Unk2009740_Ptr);
+    u32 obj9740_6 = (u32)ptr9740->Unk_06 - 8;
+    ptr9740->Unk_06 = obj9740_6;
+    ptr9740->Unk_04 = obj9740_6 >> 4;
 
-    u32 ptrF3A0 = LD32(r10 + oToolkit_Unk200f3a0_Ptr);
-    ST8(ptrF3A0 + 9, 0x1B);
+    S200F3A0 *ptrF3A0 = G(S200F3A0, r10->Unk200f3a0_Ptr);
+    ptrF3A0->Unk_09 = 0x1B;
 
-    ST8(ptrF3A0 + 7, LD8(ptrF3A0 + 7) + 8);
-    ST8(ptrF3A0 + 6, LD8(ptrF3A0 + 6) - 8);
+    ptrF3A0->Unk_07 = (u32)ptrF3A0->Unk_07 + 8;
+    ptrF3A0->Unk_06 = (u32)ptrF3A0->Unk_06 - 8;
 
     s32 count = (s32)LD8(r5 + 8) - 1;
     ST8(r5 + 8, count);
@@ -1005,13 +1006,13 @@ static void reqBBS_813F6F8_impl(u32 r5, u32 r10) {
     ST8(r5, 4);
     call_reqBBS_813FEB0_reqBBS_813F6F8(r5);
 
-    ptrF3A0 = LD32(r10 + oToolkit_Unk200f3a0_Ptr);
-    ST8(ptrF3A0 + 9, 0x3F);
-    ST8(ptrF3A0 + 10, 0x3F);
-    ST8(ptrF3A0 + 3, 0xFF);
-    ST8(ptrF3A0 + 2, 0);
-    ST8(ptrF3A0 + 7, 0xFF);
-    ST8(ptrF3A0 + 6, 0);
+    ptrF3A0 = G(S200F3A0, r10->Unk200f3a0_Ptr);
+    ptrF3A0->Unk_09 = 0x3F;
+    ptrF3A0->Unk_0a = 0x3F;
+    ptrF3A0->Unk_03 = 0xFF;
+    ptrF3A0->Unk_02 = 0;
+    ptrF3A0->Unk_07 = 0xFF;
+    ptrF3A0->Unk_06 = 0;
 
     call_reqBBS_813F8F0_reqBBS_813F6F8(r5);
 }
@@ -1042,14 +1043,15 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F754 call_reqBBS_813F8F0_reqB
 
 /* Configure the BBS fade/transition parameters stored in the toolkit block
  * pointed to by offset oToolkit_Unk200f3a0_Ptr. */
-static void init_fade_block(u32 toolkit) {
-    u32 fade_block = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(fade_block + 9,  0x1A);
-    ST8(fade_block + 10, 0x36);
-    ST8(fade_block + 3,  0);
-    ST8(fade_block + 2,  0xFF);
-    ST8(fade_block + 7,  0x50);
-    ST8(fade_block + 6,  0x50);
+static void init_fade_block(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200F3A0 *fade_block = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    fade_block->Unk_09 = 0x1A;
+    fade_block->Unk_0a = 0x36;
+    fade_block->Unk_03 = 0;
+    fade_block->Unk_02 = 0xFF;
+    fade_block->Unk_07 = 0x50;
+    fade_block->Unk_06 = 0x50;
 }
 
 struct bbs_req_out { u32 r10, r11; };
@@ -1057,22 +1059,23 @@ struct bbs_req_out { u32 r10, r11; };
 /* Drive the BBS screen transition: set up fade parameters, force an extra
  * fast-forward command through the 0x9740 control block when no screen fade
  * is already running, then dispatch the actual request. */
-static struct bbs_req_out reqBBS_813F754_impl(u32 r5, u32 r10) {
-    init_fade_block(r10);
+static struct bbs_req_out reqBBS_813F754_impl(u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
+    init_fade_block(r10_addr);
 
     if (!call_IsScreenFadeActive_reqBBS_813F754().z) {
         /* No fade active – send the fast-forward byte, clear timers,
          * stamp the caller's request buffer, and re-init the fade block. */
-        u32 ctrl = LD32(r10 + oToolkit_Unk2009740_Ptr);
-        ST8(ctrl,     0xF7);
-        ST8(ctrl + 4, 0);
-        ST8(ctrl + 6, 0);
+        S2009740 *ctrl = G(S2009740, r10->Unk2009740_Ptr);
+        ctrl->Unk_00 = 0xF7;
+        ctrl->Unk_04 = 0;
+        ctrl->Unk_06 = 0;
         ST8(r5,       0x0C);
-        init_fade_block(r10);
+        init_fade_block(r10_addr);
     }
 
     call_reqBBS_813F8F0_result_reqBBS_813F754 res = call_reqBBS_813F8F0_reqBBS_813F754(r5);
-    return (struct bbs_req_out){ r10, res.r11 };
+    return (struct bbs_req_out){ r10_addr, res.r11 };
 }
 
 /* reqBBS_813F754(r5 = caller buffer, r10 = toolkit) -> r10 r11 */
@@ -1101,34 +1104,36 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F7B0 call_reqBBS_813F8F0_reqB
 }
 
 /* Write the fixed byte sequence into the f3a0 toolkit buffer. */
-static void set_f3a0_bytes(u32 buf) {
-    ST8(buf + 9,   0x1A);
-    ST8(buf + 0xA, 0x36);
-    ST8(buf + 3,   0);
-    ST8(buf + 2,   0xFF);
-    ST8(buf + 7,   0x50);
-    ST8(buf + 6,   0x50);
+static void set_f3a0_bytes(u32 buf_addr) {
+    S200F3A0 *buf = G(S200F3A0, buf_addr);
+    buf->Unk_09 = 0x1A;
+    buf->Unk_0a = 0x36;
+    buf->Unk_03 = 0;
+    buf->Unk_02 = 0xFF;
+    buf->Unk_07 = 0x50;
+    buf->Unk_06 = 0x50;
 }
 
 /* Prepare the BBS request: configure the f3a0 buffer, check whether a screen fade
  * is active, optionally write the pending-request marker (0xF7, 0x1C), then
  * dispatch through reqBBS_813F8F0. */
-static void bbs_request_setup(u32 toolkit, u32 slot) {
-    u32 f3a0 = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    set_f3a0_bytes(f3a0);
+static void bbs_request_setup(u32 toolkit_addr, u32 slot) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200F3A0 *f3a0 = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    set_f3a0_bytes((u32)(uintptr_t)f3a0);
 
     /* IsScreenFadeActive: Z set → fade active, skip the pending mark. */
     call_IsScreenFadeActive_result_reqBBS_813F7B0 fade = call_IsScreenFadeActive_reqBBS_813F7B0();
     if (!fade.z) {
-        u32 bbs = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-        ST8(bbs,     0xF7);
-        ST8(bbs + 4, 0);
-        ST8(bbs + 6, 0);
+        S2009740 *bbs = G(S2009740, toolkit->Unk2009740_Ptr);
+        bbs->Unk_00 = 0xF7;
+        bbs->Unk_04 = 0;
+        bbs->Unk_06 = 0;
         ST8(slot,    0x1C);
 
         /* Re-initialise the f3a0 buffer after marking the request. */
-        f3a0 = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-        set_f3a0_bytes(f3a0);
+        f3a0 = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+        set_f3a0_bytes((u32)(uintptr_t)f3a0);
     }
 
     call_reqBBS_813F8F0_reqBBS_813F7B0(slot);
@@ -2690,8 +2695,9 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588 call_Q
 /* Queue an 8-word-aligned GFX transfer of the BBS tile block from the
  * toolkit's iBGTileIdBlocks pointer, starting 0x180 bytes in, into VRAM
  * source 0x80 bytes long. Source is the byte_813F22C table. */
-static void queue_bbs_tile_block_transfer(u32 toolkit) {
-    u32 tile_blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+static void queue_bbs_tile_block_transfer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 tile_blocks = toolkit->iBGTileIdBlocks_Ptr;
     u32 dest = tile_blocks + (6 << 6);   /* 0x180 offset into the block table */
     call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, 0x80);
 }
@@ -2965,11 +2971,12 @@ static u32 one_lsl(u32 shift) {
     return 1u << s;
 }
 
-static u32 build_sprite_mask(u32 r5) {
+static u32 build_sprite_mask(u32 r5_addr) {
+    ReqBBSGui *r5 = G(ReqBBSGui, r5_addr);
     u32 mask = 0x3FFFFFFFu;
 
     /* --- HP half-word (offset 0x1E): band bit 0x0A..0x0E --- */
-    u32 hp = LD16(r5 + 0x1E);
+    u32 hp = r5->TotalNewRequests;
     u32 hp_base, hp_band;
     if (hp >= 0x28u)      { hp_base = 0x28u; hp_band = 0x0Au; }
     else if (hp >= 0x1Eu) { hp_base = 0x1Eu; hp_band = 0x0Bu; }
@@ -2979,11 +2986,11 @@ static u32 build_sprite_mask(u32 r5) {
     mask ^= one_lsl(hp_band);
 
     /* Progress bit within the band: 9 - (current_hp - band_floor), re-reads HP. */
-    u32 hp_delta = LD16(r5 + 0x1E) - hp_base;
+    u32 hp_delta = (u32)r5->TotalNewRequests - hp_base;
     mask ^= one_lsl(9u - hp_delta);
 
     /* --- Stock byte (offset 0x5): band bit 0x19..0x1D --- */
-    u32 stock = LD8(r5 + 5);
+    u32 stock = r5->NumNewRequests;
     u32 stock_base, stock_band;
     if (stock >= 0x28u)      { stock_base = 0x28u; stock_band = 0x19u; }
     else if (stock >= 0x1Eu) { stock_base = 0x1Eu; stock_band = 0x1Au; }
@@ -2993,7 +3000,7 @@ static u32 build_sprite_mask(u32 r5) {
     mask ^= one_lsl(stock_band);
 
     /* Progress bit for stock: 9 - delta + 0xF, re-reads stock. */
-    u32 stock_delta = LD8(r5 + 5) - stock_base;
+    u32 stock_delta = (u32)r5->NumNewRequests - stock_base;
     mask ^= one_lsl((9u - stock_delta) + 0xFu);
 
     return mask;
@@ -3199,8 +3206,8 @@ typedef struct {
  * The index is the caller's r0 on entry; the original keeps it on the stack
  * across the rank lookup. The comparison is signed, as the original's blt is. */
 static ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 index, u32 r5) {
-    s32 rank = (s32)call_reqBBS_getRequestBBSRank().r0;
-    s32 threshold = (s32)LD8(A_byte_813F380 + index);
+    s32 rank = call_reqBBS_getRequestBBSRank().r0;
+    s32 threshold = LD8(A_byte_813F380 + index);
     ReqBBSResult_reqBBS_8140884 result;
 
     if (rank < threshold)
@@ -3301,7 +3308,7 @@ static inline call_reqBBS_81408C8_result call_reqBBS_81408C8(u32 r5) {
 static void store_req_bbs_gui_byte(u32 arg_r5) {
     u32 value = call_reqBBS_81408C8(arg_r5).r0;
 
-    ST8(A_eReqBBSGui + 0xF, value);
+    eReqBBSGui.Unk_0F = value;
 }
 
 /* reqBBS_81408DC(r5 = argument for reqBBS_81408C8) */

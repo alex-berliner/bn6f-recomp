@@ -1482,15 +1482,14 @@ static void call_callback(u32 code_address, u32 eStruct, u32 cursor, u32 mask_bi
  * callback at entry i of the table at off_801BF88. The walk stops once the remaining
  * mask is zero. */
 static void run_flagged_callbacks(void) {
-    u32 eStruct = A_eStruct2035280;
-    u32 mask = LD32(eStruct + 0x44);
+    u32 mask = eStruct2035280.UnkFlags_44;
     u32 entry = A_off_801BF88;
 
     for (;;) {
         u32 bit = mask & 1u;
         mask >>= 1;
         if (bit) {
-            call_callback(LD32(entry), eStruct, entry, mask);
+            call_callback(LD32(entry), A_eStruct2035280, entry, mask);
             entry += 4;
         } else if (mask == 0) {
             return;
@@ -1559,8 +1558,8 @@ Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
 static u32 step_toward_target(u32 value, u32 target, u32 object) {
     /* The struct is inferred from the summary (a battle object with a state
      * byte and a counter byte). The counter byte is at the CurAction offset. */
-    ST8(object + oBattleObject_CurState, 2);   /* state = 2 */
-    ST8(object + oBattleObject_CurAction, 10); /* counter = 10 */
+    ST8(object + oBattleObject_CurState, BATTLE_OBJECT_CUR_STATE_EASING_TOWARD_TARGET);   /* state = 2 */
+    ST8(object + oBattleObject_CurAction, CUR_ACTION_STEP_TOWARD); /* counter = 10 */
 
     s32 diff = target - value;
     u32 result = value + ((diff >> 3) + 2);
@@ -1654,8 +1653,8 @@ static u32 render_hp_digits(u32 r3_in, u32 r4, u32 r6, u32 r7) {
     ST8(r7 + 3, (bcd >> 12) & 0xF);
 
     u32 digits = count_hex_digits(bcd);
-    s32 x_offset = -(s32)(0x20 - (digits << 2));
-    ST32(r7 + 4, (u32)x_offset);
+    s32 x_offset = -(0x20 - (digits << 2));
+    ST32(r7 + 4, x_offset);
 
     /* Right-justify: blank the high (leftmost) nibble positions with 0xA. */
     for (u32 i = digits; i < 4; i++) {
@@ -3486,8 +3485,8 @@ typedef struct { u32 r4, r5, r6; } queue_regs;
  * r3, so r4-r6 come back as they went in. */
 static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
     queue_regs out = { entry_r4, entry_r5, entry_r6 };
-    u32 attr = (0x8100u + ((u32)LD8(obj + 2) << 16) + LD8(obj + 3))
-             | ((u32)LD8(obj + 6) << 25);
+    u32 attr = (0x8100u + (LD8(obj + 2) << 16) + LD8(obj + 3))
+             | (LD8(obj + 6) << 25);
     u32 tile = 0xB370u;
     u32 parts = LD8(obj + 9);
     u32 extra;
@@ -4428,7 +4427,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object_addr)
 
     u16 name_id = object->NameID;
     u8 kind = STATUS_KIND_NORMAL;
-    if (name_id == 0xEB || (name_id >= 0x49 && name_id <= 0x4E))
+    if (name_id == BATTLE_OBJECT_NAME_ID_STATUS_LIST_MEMBER || (name_id >= BATTLE_OBJECT_NAME_ID_BLOCK_FIRST && name_id <= BATTLE_OBJECT_NAME_ID_BLOCK_LAST))
         kind = STATUS_KIND_SPECIAL;  /* a few special name IDs use the other kind */
 
     ST16(slot + oStatus_NameID, name_id);
@@ -4986,7 +4985,7 @@ Next SetCustGauge(void) {
  * the limit check is signed, and only the low halfword of the sum is stored.
  * Returns the base of the gauge's struct, which callers receive in r2. */
 static u32 add_cust_gauge(u32 amount) {
-    s32 gauge = (s32)(amount + LD16(A_eStruct2035280 + CUST_GAUGE_OFFSET));
+    s32 gauge = amount + LD16(A_eStruct2035280 + CUST_GAUGE_OFFSET);
 
     if (gauge > CUST_GAUGE_FULL)
         gauge = CUST_GAUGE_FULL;
@@ -6656,10 +6655,10 @@ static inline call_battle_queueScoreAndTiles_801E838_result call_battle_queueSco
  * compare), then call battle_queueScoreAndTiles with (r4, object). The callee's
  * outputs (r3, r5) are left in the registers by its wrapper call. */
 static void set_byte_field_capped99(u32 value, u32 object, u32 arg_r4) {
-    s32 capped = (s32)value;
+    s32 capped = value;
     if (capped > 0x63)
         capped = 0x63;
-    ST8(object + 9, (u8)capped);
+    ST8(object + 9, capped);
     call_battle_queueScoreAndTiles_801E838(arg_r4, object);
 }
 
@@ -7085,10 +7084,10 @@ static u32 side_select_word(void) {
 static void select_player_side(u32 *out_base, u32 *out_pal_base) {
     u32 side = side_select_word();
     if (side == 1) {
-        *out_base = (u32)A_eBattleState_PanelDamage;
+        *out_base = A_eBattleState_PanelDamage;
         *out_pal_base = 0x6017280;
     } else {
-        *out_base = (u32)A_byte_203EDA0;
+        *out_base = A_byte_203EDA0;
         *out_pal_base = 0x6016E00;
     }
 }

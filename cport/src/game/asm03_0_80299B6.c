@@ -422,7 +422,9 @@ typedef struct {
     u32 flag_lhs, flag_rhs; /* operands of the CMP that sets N/Z/C/V on this path */
 } ChipSelectTickResult;
 
-static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
+static ChipSelectTickResult chip_select_tick(u32 obj_addr, u32 toolkit_addr) {
+    S20364C0 *obj = G(S20364C0, obj_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ChipSelectTickResult res;
     u8 jumpOffset;
     u32 y = 0;
@@ -431,10 +433,10 @@ static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
     u32 idx;
     u8 table0, table1;
 
-    jumpOffset = LD8(obj + oS20364C0_JumpOffset01);
+    jumpOffset = obj->JumpOffset01;
 
     if (jumpOffset != 0x48 && jumpOffset != 0x44) {
-        y = LD16(LD32(toolkit + oToolkit_RenderInfoPtr) + 0x18);
+        y = G(RenderInfo, toolkit->RenderInfoPtr)->BG2ScrollX;
         if (y > 0x67) {
             /* Off the bottom of the visible range: nothing to queue. */
             res.r0 = jumpOffset;  res.keep_r0 = 0;
@@ -447,8 +449,8 @@ static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
     /* Y position in bits 16..24 on top of the fixed attribute bits. */
     attr = (((0x57 - y) & 0x1FF) << 16) + 0x800001FC;
 
-    actor = LD8(obj + oS20364C0_ActorIndex);
-    phase = LD8(obj + oS20364C0_PulsePhase);
+    actor = obj->ActorIndex;
+    phase = obj->PulsePhase;
 
     /* Pulse wobble: nudge the Y field by one or two steps depending on the phase. */
     if (phase >= 2 && phase <= 6) {
@@ -466,7 +468,7 @@ static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
     call_fifo_pushRecord16_8009FF8(attr, 0xB782, 1, 0);
 
     /* Re-read the phase: the queue call may have run other code. */
-    phase = LD8(obj + oS20364C0_PulsePhase);
+    phase = obj->PulsePhase;
 
     /* Default path: r0 = 0, r1 left by the queue call, flags from CMP 0, 0. */
     res.r0 = 0;  res.keep_r0 = 0;
@@ -479,12 +481,12 @@ static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
 
     if (phase >= 0x14) {
         /* Pulse finished: reset the phase and stop. */
-        ST8(obj + oS20364C0_PulsePhase, 0);
+        obj->PulsePhase = 0;
         return res;
     }
 
     /* Advance the phase and apply this step's affine transform. */
-    ST8(obj + oS20364C0_PulsePhase, phase + 1);
+    obj->PulsePhase = phase + 1;
 
     idx = (phase - 1) << 1;
     table0 = LD8(A_byte_8029CAC + idx);
@@ -1244,14 +1246,14 @@ static u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr) {
     u8 navi_id = battle_state->PlayerSide;
 
     /* Stat selector 0x32 is passed as the second argument. */
-    u32 base = call_GetBattleNaviStatsSignedByte((u32)navi_id, 0x32).r0;
+    u32 base = call_GetBattleNaviStatsSignedByte(navi_id, 0x32).r0;
 
-    s32 total = (s32)(base + bonus);
+    s32 total = base + bonus;
     if (total > 9)
         return 9;
     if (total < 0)
         return 1;
-    return (u32)total;
+    return total;
 }
 
 /* battle_getNaviStatWithBonusSaturated(r0 = stat slot, r10 = toolkit) -> r0 */
@@ -1922,12 +1924,13 @@ Next battle_clearActiveChipState2(void) {
 /* ── expireBattleFlag_802A646 ── */
 /* If the battle-state flag at offset 0x44 is set and the counter at offset 0x45
  * is strictly less than the byte at r5+6, clear the flag. */
-static void expire_battle_flag(u32 battle_state_ptr, u32 source) {
-    if (LD8(battle_state_ptr + 0x44) == 0)
+static void expire_battle_flag(u32 battle_state_ptr_addr, u32 source) {
+    BattleState *battle_state_ptr = G(BattleState, battle_state_ptr_addr);
+    if (battle_state_ptr->Unk_44 == 0)
         return;
-    if (LD8(battle_state_ptr + 0x45) >= LD8(source + 6))
+    if ((u32)battle_state_ptr->Unk_45 >= LD8(source + 6))
         return;
-    ST8(battle_state_ptr + 0x44, 0);
+    battle_state_ptr->Unk_44 = 0;
 }
 
 /* register form: r5, r10 and lr arrive in guest registers; the body dereferences
@@ -3626,7 +3629,8 @@ typedef struct {
 
 /* Advance the BG2 column wipe by one frame: blank the next one or two tile
  * columns and scroll BG2 along by 12 pixels. */
-static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit) {
+static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     WipeBg2Result result;
 
     if (LD8(wipe + WIPE_STATE) == 0) {
@@ -3649,7 +3653,7 @@ static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit) {
 
     ST32(wipe + WIPE_SCROLL_X, scroll_x);
     result.scroll_x = scroll_x;
-    result.render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    result.render_info = toolkit->RenderInfoPtr;
     ST16(result.render_info + oRenderInfo_BG2ScrollX, scroll_x);
     return result;
 }
@@ -5712,8 +5716,8 @@ static u32 setup_chip_soul_visual(u32 toolkit) {
         case 3: {
             u32 offset;
             if ((s32)sub_id <= 1)      offset = 0;
-            else if ((s32)sub_id <= 2) offset = 0x20;
-            else if ((s32)sub_id <= 3) offset = 0x40;
+            else if (sub_id <= 2) offset = 0x20;
+            else if (sub_id <= 3) offset = 0x40;
             else                       offset = 0x60;
             image_src = A_dword_87343F4;
             extra_src = A_dword_8734934 + offset;
@@ -6265,8 +6269,8 @@ static void setup_navi_display(u32 attr_base, u32 toolkit) {
     ST32(disp + 0x14, LD32(entry + 8));  /* tile-data word 1 */
 
     /* Push the two halfwords of tile-data word 1 into the navi display object */
-    navi_struct_set_field4((u16)LD16(disp + 0x14));
-    navi_struct_set_field6((u16)LD16(disp + 0x16));
+    navi_struct_set_field4(LD16(disp + 0x14));
+    navi_struct_set_field6(LD16(disp + 0x16));
 
     /* Mark the struct as active */
     ST8(disp + 0x06, BATTLEDISPLAY_FLAG);
@@ -9540,7 +9544,7 @@ static AddMailResult add_mail_entry(u32 raw_id) {
         out.r3 = moved_byte;
     }
 
-    ST8(MAIL_LIST, (u8)mail_id);
+    ST8(MAIL_LIST, mail_id);
     ST32(MAIL_COUNT, count + 1);
     return out;
 }

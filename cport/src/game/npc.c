@@ -877,7 +877,7 @@ static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
  * opcode in the NPC script (at r6+1), clear every flag named in it, and
  * advance the script pointer past the opcode and the bitfield (r6 += 3). */
 static u32 clear_event_flag_advance(u32 script_ptr) {
-    u16 flag_bits = (u16)call_ReadNPCScriptHalfword_NPCCommand_clear_event_flag(script_ptr + 1).r0;
+    u16 flag_bits = call_ReadNPCScriptHalfword_NPCCommand_clear_event_flag(script_ptr + 1).r0;
     call_ClearEventFlag(flag_bits);
     return script_ptr + 3;
 }
@@ -1025,7 +1025,7 @@ Next NPCCommand_init_hop(void) {
 static u32 npc_command_face_player_when_interacted(OverworldNPCObject *npc, u32 script) {
     u32 flags = npc->UnkFlags_60;
 
-    flags &= ~(u32)OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
+    flags &= ~OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
     npc->UnkFlags_60 = flags;
 
     return script + 1; /* skip the command byte */
@@ -1567,7 +1567,7 @@ static u32 setup_mystery_data_npc(u32 npc, u32 script) {
     /* A small orb: tight collision circle with its center at (+2, -2). */
     ST8(npc + oOverworldNPCObject_CollisionRadius, 4);
     ST8(npc + oOverworldNPCObject_CenterOffsetX, 2);
-    ST8(npc + oOverworldNPCObject_CenterOffsetY, (u8)-2);
+    ST8(npc + oOverworldNPCObject_CenterOffsetY, -2);
 
     return script + 3; /* skip the opcode byte and the halfword argument */
 }
@@ -1667,7 +1667,7 @@ static u8 read_script_byte(u32 script_ptr, u32 byte_offset) {
 static u32 set_animation_force_update(OverworldNPCObject *npc, u32 script_ptr) {
     u8 animation = read_script_byte(script_ptr, 1);  /* operand byte after the opcode */
     npc->AnimationSelect = animation;
-    npc->AnimationSelectUpdate = (u8)~animation;
+    npc->AnimationSelectUpdate = ~animation;
     return script_ptr + 2;
 }
 
@@ -2078,8 +2078,7 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equa
 /* Script command: if the cutscene variable selected by byte +1 equals the byte at +2,
  * continue at the 32-bit word that follows (script +3). Otherwise skip this 7-byte command.
  * Returns the new script pointer. */
-static u32 jump_if_cutscene_var_equals(u32 cutscene_toolkit_addr, u32 script_ptr) {
-    Toolkit *cutscene_toolkit = G(Toolkit, cutscene_toolkit_addr);
+static u32 jump_if_cutscene_var_equals(Toolkit *cutscene_toolkit, u32 script_ptr) {
     CutsceneState *cutscene_state = G(CutsceneState, cutscene_toolkit->CutsceneStatePtr);
     u8 var_index = LD8(script_ptr + 1);
     u8 expected = LD8(script_ptr + 2);
@@ -2094,7 +2093,7 @@ static u32 jump_if_cutscene_var_equals(u32 cutscene_toolkit_addr, u32 script_ptr
 /* NPCCommand_jump_if_cutscene_var_equals: 0809F2A2-0809F2C0 THUMB
  * inputs: r6 (script pointer), r10 (toolkit); outputs: r6 */
 Next NPCCommand_jump_if_cutscene_var_equals(void) {
-    R6 = jump_if_cutscene_var_equals(R10, R6);
+    R6 = jump_if_cutscene_var_equals(G(Toolkit, R10), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2140,7 +2139,7 @@ Next NPCCommand_wait_cutscene_var(void) {
  * pointer only advances past the command byte. */
 static u32 npc_command_clear_flag_0x200(OverworldNPCObject *npc, u32 script) {
     u32 flags = npc->UnkFlags_60;
-    npc->UnkFlags_60 = flags & ~(u32)OW_NPC_UNK_FLAGS_60_0x200;
+    npc->UnkFlags_60 = flags & ~OW_NPC_UNK_FLAGS_60_0x200;
     return script + 1;
 }
 
@@ -2714,8 +2713,8 @@ static bool event_1708_set(void) {
 static void clear_battle_state_if_pending(void) {
     if (event_1708_set())
         return;  /* flag already set – nothing to reset */
-    ST8(A_byte_2000210, 0);
-    ST32(A_byte_2000210 + 8, 0);
+    byte_2000210.Unk_00 = 0;
+    byte_2000210.Unk_08 = 0;
 }
 
 /* clearBattleStateIfEvent1708Pending_809F90C() – clobbers r0, r1, nz; outputs c, v, r3 (left by GUEST_CALL) */
@@ -2743,11 +2742,11 @@ static void record_capsule(u32 value) {
     if (!call_TestEventFlagFromImmediate(0x17, 8).z)
         return;
 
-    u8 count = LD8(A_byte_2000210);
+    u8 count = byte_2000210.Unk_00;
     if (count >= 0x10)
         return;
 
-    ST8(A_byte_2000210, count + 1);
+    byte_2000210.Unk_00 = count + 1;
     ST32(A_byte_2000210 + 0x10 + count * 4, value);
 }
 
@@ -2788,17 +2787,17 @@ static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearB
 #define DIAMOND_SUM_MAX      0x001C0000
 #define DIAMOND_SUM_MIN     (-0x001C0000)
 
-static u32 check_npc_collision(u32 toolkit) {
+static u32 check_npc_collision(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* If event 0x0817 is already set, nothing to do. */
     call_TestEventFlagFromImmediate_result_sub_809F942 evt = call_TestEventFlagFromImmediate_sub_809F942(0x17, 8);
     if (!evt.z)
         return evt.r3;
 
     /* Resolve the player's overworld object: toolkit → gameState → player. */
-    u32 player_obj = LD32(LD32(toolkit + oToolkit_GameStatePtr)
-                                + oGameState_OverworldPlayerObjectPtr);
+    OWPlayerObject *player_obj = G(OWPlayerObject, G(GameState, toolkit->GameStatePtr)->OverworldPlayerObjectPtr);
 
-    s32  remaining = LD8(A_byte_2000210);
+    s32  remaining = byte_2000210.Unk_00;
     u32  list_ptr  = A_byte_2000210 + 0x10;
     u32  hit_npc   = 0;
     bool found     = false;
@@ -2808,9 +2807,9 @@ static u32 check_npc_collision(u32 toolkit) {
         u32 npc = LD32(list_ptr);
 
         /* NPC must be on the same Z-plane as the player. */
-        if (LD32(npc + 0x2C) == LD32(player_obj + 0x24)) {
-            s32 dx   = LD32(npc + 0x24) - LD32(player_obj + 0x1C);
-            s32 dy   = LD32(npc + 0x28) - LD32(player_obj + 0x20);
+        if (LD32(npc + 0x2C) == player_obj->Z) {
+            s32 dx   = LD32(npc + 0x24) - player_obj->X;
+            s32 dy   = LD32(npc + 0x28) - player_obj->Y;
             s32 diff = dx - dy;
             s32 sum  = dx + dy;
 
@@ -2831,7 +2830,7 @@ static u32 check_npc_collision(u32 toolkit) {
         call_clearBattleStateIfEvent1708Pending_809F90C();
 
     if (found)
-        ST32(A_byte_2000210 + 8, hit_npc);
+        byte_2000210.Unk_08 = hit_npc;
 
     return cl.r3;
 }
@@ -2845,7 +2844,7 @@ Next npc_checkProximityDiamond_809F942(void) {
 /* ── getMysteryDataId ── */
 /* Read the current mystery data id: the word at offset 8 of the block at byte_2000210. */
 static u32 get_mystery_data_id(void) {
-    return LD32(A_byte_2000210 + 8);
+    return byte_2000210.Unk_08;
 }
 
 /* getMysteryDataId() -> r7 */

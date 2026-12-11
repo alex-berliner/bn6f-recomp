@@ -2301,7 +2301,7 @@ static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, u32 toolkit,
 
     /* Ask the generic button-handler whether a Start/A/B button is held. */
     u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 held = (u32)LD16(joypad + oJoypad_LowSensitivityHeld);
+    u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
     call_sub_811F7F8_result f = call_sub_811F7F8(held, 7, 0, 0, r5);
     r5 = f.r5;
     res.r8 = f.r8;
@@ -6535,8 +6535,9 @@ static inline call_PlaySoundEffect_result_folder_chipMoveError call_PlaySoundEff
  * mark the folder slot as rejected. The original leaves r4 holding its entry
  * value on the mode-5 rejection path, so `chatbox` starts as `entry_r4`. */
 static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
-                                 u32 entry_r4, u32 state, u32 toolkit) {
-    u32 chatbox = entry_r4;
+                                 u32 entry_r4, u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Chatbox *chatbox = G(Chatbox, entry_r4);
     u32 script;
 
     if (flag == 0) {
@@ -6545,12 +6546,12 @@ static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
         } else {
             /* Script id comes from a table indexed by the slot */
             script = LD8(A_byte_813523C + index);
-            chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-            ST32(chatbox + 0x4C, message);
+            chatbox = toolkit->ChatboxPtr;
+            chatbox->TextParam1 = message;
         }
     } else {
-        chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-        ST32(chatbox + 0x4C, message);
+        chatbox = toolkit->ChatboxPtr;
+        chatbox->TextParam1 = message;
         if (mode == 5) {
             script = 9;
         } else {
@@ -6562,7 +6563,7 @@ static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
 
     /* Show the chatbox line; its r2 result is what the sound call receives. */
     call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_folder_chipMoveError text =
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_folder_chipMoveError(script, chatbox, state);
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_folder_chipMoveError(script, (u32)(uintptr_t)chatbox, state);
     call_PlaySoundEffect_result_folder_chipMoveError sound =
         call_PlaySoundEffect_folder_chipMoveError(SOUND_CANT_JACK_IN, text.r2);
 
@@ -9329,12 +9330,12 @@ static void write_beast_oam_attr0(u32 mode) {
             value = LD16(table_ptr + 7 * 2);
         } else {
             /* Normal path: index*2 byte offset into the table */
-            value = LD16(table_ptr + (u16)idx * 2);
+            value = LD16(table_ptr + idx * 2);
         }
 
         /* Output slot index from the constant table at byte_81366C8 */
         u8 slot = LD8(A_byte_81366C8 + i);
-        ST16(A_unk_30019E0 + (u16)slot * 2, value);
+        ST16(A_unk_30019E0 + slot * 2, value);
     }
 }
 
@@ -9678,7 +9679,8 @@ static inline void call_copy_loadBackgroundChunk_object_beastOutSetup(u32 r0, u3
 
 /* Sets up the beast-out object: its state fields, the toolkit's sprite,
  * render and background records, and loads the background chunk. */
-void setup_beast_out_object(u32 obj, u32 toolkit) {
+void setup_beast_out_object(u32 obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Object state */
     ST8(obj + 3, 0);
     ST8(obj + 0x12, 8);
@@ -9688,24 +9690,24 @@ void setup_beast_out_object(u32 obj, u32 toolkit) {
     call_battle_spawnEStructRecordsFromTable_80465A0_object_beastOutSetup(A_byte_8136828);
 
     /* Sprite palette/attribute bytes */
-    u32 sprite = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(sprite + 9, 0x27);
-    ST8(sprite + 0xA, 0x37);
-    ST8(sprite + 0xB, 0x3F);
+    S200F3A0 *sprite = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    sprite->Unk_09 = 0x27;
+    sprite->Unk_0a = 0x37;
+    sprite->Unk_0b = 0x3F;
 
     /* Render info: value picked from the table by the object's index byte */
-    u32 render = LD32(toolkit + oToolkit_RenderInfoPtr);
+    RenderInfo *render = G(RenderInfo, toolkit->RenderInfoPtr);
     u32 tableIndex = (u32)LD8(obj + 0xF) << 2;
     u32 renderValue = LD32(A_byte_81368C8 + tableIndex);
-    ST16(render + 0x18, renderValue);
-    ST16(render + 0x1A, 0);
+    render->BG2ScrollX = renderValue;
+    render->BG3ScrollY = 0;
 
     /* Background setup */
-    u32 background = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(background + 0, 0x48);
-    ST8(background + 2, 0xC);
-    ST8(background + 3, 0x10);
-    ST8(background + 1, 0x37);
+    S2009740 *background = G(S2009740, toolkit->Unk2009740_Ptr);
+    background->Unk_00 = 0x48;
+    background->Unk_02 = 0xC;
+    background->Unk_03 = 0x10;
+    background->Unk_01 = 0x37;
 
     /* Load background chunk 0 for this object. */
     call_copy_loadBackgroundChunk_object_beastOutSetup(0, obj);

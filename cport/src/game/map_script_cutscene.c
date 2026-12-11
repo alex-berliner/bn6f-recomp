@@ -840,7 +840,7 @@ static u32 map_script_jump_if_player_z(u32 toolkit, u32 script_pc) {
      * Returns { r4 = operand, r7 = advanced PC } */
     call_ReadMapScriptSignedHalfword_result_MapScriptCmd_jump_if_player_z_equals half =
         call_ReadMapScriptSignedHalfword_MapScriptCmd_jump_if_player_z_equals(/*r6*/1, script_pc);
-    s32 operand = (s32)half.r4;
+    s32 operand = half.r4;
     u32 pc      = half.r7;
 
     if (player_z != operand) {
@@ -891,7 +891,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_eq
 static u32 map_script_jump_if_player_z_not_equal(u32 toolkit, u32 scriptPtr) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    u32 playerZ = (u32)((s32)LD32(playerObject + oOWPlayerObject_Z) >> 16);
+    u32 playerZ = (s32)LD32(playerObject + oOWPlayerObject_Z) >> 16;
 
     /* Read the halfword operand (size 1) and advance the script pointer. */
     call_ReadMapScriptSignedHalfword_result operand =
@@ -1128,7 +1128,7 @@ static EnterMapFadeResult set_enter_map_fade(u32 cursor, Toolkit *toolkit) {
     game_state->EnterMapFadeParam2 = second.r4;
 
     /* The command consumes three bytes in total (the command byte plus two parameters) */
-    result.game_state = (u32)(uintptr_t)game_state;
+    result.game_state = (uintptr_t)game_state;
     result.last_byte = second.r4;
     result.cursor = second.r7 + 3;
     return result;
@@ -2345,7 +2345,7 @@ static CutsceneSkipResult cutscene_skip_test(Toolkit *toolkit) {
     }
     Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
     u16 pressed = joypad->Pressed;
-    CutsceneSkipResult skip_on = { JOYPAD_SELECT, (u32)(pressed & JOYPAD_SELECT) };
+    CutsceneSkipResult skip_on = { JOYPAD_SELECT, (pressed & JOYPAD_SELECT) };
     return skip_on;
 }
 
@@ -2545,32 +2545,34 @@ static u32 scroll_axis(u32 camera, u32 field_offset, u32 script_offset, u32 scri
  *     flag and advance the script cursor by 9 bytes (1 cmd + 8 data); otherwise
  *     leave the cursor alone.
  *   - Always returns r0=1. */
-static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, u32 info_ptr, u32 toolkit_ptr) {
-    if (LD8(info_ptr + oCutsceneCameraInfo_CommandInitialized) == 0) {
-        ST8(info_ptr + oCutsceneCameraInfo_CommandInitialized, TRUE);
-        ST16(info_ptr + oCutsceneCameraInfo_Timer, read_script_halfword(1, r1_in));
+static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, u32 info_ptr_addr, u32 toolkit_ptr_addr) {
+    CutsceneCameraInfo *info_ptr = G(CutsceneCameraInfo, info_ptr_addr);
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+    if (LD8(info_ptr_addr + oCutsceneCameraInfo_CommandInitialized) == 0) {
+        ST8(info_ptr_addr + oCutsceneCameraInfo_CommandInitialized, TRUE);
+        info_ptr->Timer = read_script_halfword(1, r1_in);
     }
 
-    u32 camera = LD32(toolkit_ptr + oToolkit_CameraPtr);
-    scroll_axis(camera, oCamera_X, 3, r1_in);
-    scroll_axis(camera, oCamera_Y, 5, r1_in);
-    u32 z_pre = scroll_axis(camera, oCamera_Z, 7, r1_in);
+    Camera *camera = toolkit_ptr->CameraPtr;
+    scroll_axis((u32)(uintptr_t)camera, oCamera_X, 3, r1_in);
+    scroll_axis((u32)(uintptr_t)camera, oCamera_Y, 5, r1_in);
+    u32 z_pre = scroll_axis((u32)(uintptr_t)camera, oCamera_Z, 7, r1_in);
 
     /* u16 timer stored zero-extended; the original does a 32-bit sub so the
      * subsequent signed CMP #0 sees the full 32-bit result. */
-    u32 timer = LD16(info_ptr + oCutsceneCameraInfo_Timer) - 1;
-    ST16(info_ptr + oCutsceneCameraInfo_Timer, timer);
+    u32 timer = (u32)info_ptr->Timer - 1;
+    info_ptr->Timer = timer;
     bool done = ((s32)timer <= 0);
 
     if (done) {
-        ST8(info_ptr + oCutsceneCameraInfo_CommandInitialized, FALSE);
+        ST8(info_ptr_addr + oCutsceneCameraInfo_CommandInitialized, FALSE);
     }
 
     SimpleScrollResult r;
     r.r0 = 1;
     r.r1 = done ? (r1_in + 9) : r1_in;
     r.r3 = z_pre;
-    r.r6 = camera;
+    r.r6 = (u32)(uintptr_t)camera;
     if (done) {
         /* Last flag-setter on this path: ADDS r1, r1, #9 (r1 is the input r1,
          * untouched by the preceding mov r0,#0 / strb r0,...). */
@@ -2639,9 +2641,9 @@ static CutsceneCameraWaitResult cutscene_camera_wait(u32 script_pos, CutsceneCam
 {
     CutsceneCameraWaitResult out;
 
-    if (LD8((u32)(uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized) == 0) {
+    if (LD8((uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized) == 0) {
         u32 wait_time;
-        ST8((u32)(uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
+        ST8((uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
         wait_time = read_cutscene_camera_script_halfword(1);
         camera->Timer = wait_time;
     }
@@ -2665,7 +2667,7 @@ static CutsceneCameraWaitResult cutscene_camera_wait(u32 script_pos, CutsceneCam
              * wait instruction. `adds r1,#3` on a script pointer never
              * carries or overflows, so its flags equal CMP(0, -new cursor)
              * (same N/Z from the new cursor, C=0, V=0). */
-            ST8((u32)(uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, 0);
+            ST8((uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, 0);
             out.r0 = 1;
             out.r1 = script_pos + 3;
             out.r2 = 0;
@@ -2722,16 +2724,16 @@ static AutoScrollResult run_auto_scroll_to_player(u32 counter, u32 cmd_state, To
     int axis;
 
     for (axis = 0; axis < 3; axis++) {
-        u32 coord = LD32((u32)(uintptr_t)camera + camera_offset[axis]);
-        u32 target = LD32((u32)(uintptr_t)player + player_offset[axis]);
+        u32 coord = LD32((uintptr_t)camera + camera_offset[axis]);
+        u32 target = LD32((uintptr_t)player + player_offset[axis]);
         coord += auto_scroll_delta_for_coord(target - coord);
-        ST32((u32)(uintptr_t)camera + camera_offset[axis], coord);
+        ST32((uintptr_t)camera + camera_offset[axis], coord);
         cam_coord[axis] = coord;
         player_coord[axis] = target;
     }
 
-    out.camera = (u32)(uintptr_t)camera;
-    out.player = (u32)(uintptr_t)player;
+    out.camera = (uintptr_t)camera;
+    out.player = (uintptr_t)player;
     out.camera_z = cam_coord[2];
 
     for (axis = 0; axis < 3; axis++) {
@@ -4474,7 +4476,7 @@ static CoordSpecialStep coord_special_step(u32 cutscene, u32 script) {
     script = call_coord_handler(handler, x << 12, y << 12, z << 12);
 
     /* Count down; keep waiting while the timer is still positive */
-    timer = (u32)LD8(cutscene + oCutsceneState_OWPlayerCoordSpecialTimer) - 1u;
+    timer = LD8(cutscene + oCutsceneState_OWPlayerCoordSpecialTimer) - 1u;
     ST8(cutscene + oCutsceneState_OWPlayerCoordSpecialTimer, timer);
     if ((s32)timer > 0)
         return coord_special_result(0, script);
@@ -6140,7 +6142,7 @@ static BbsMessageRangeResult add_bbs_message_range(u32 script_cursor) {
     message_id = range.start_id;
     messages_left = range.count;
     do {
-        queue_bbs_message(message_id, (u32)messages_left);
+        queue_bbs_message(message_id, messages_left);
         message_id++;
         messages_left--;
     } while (messages_left > 0);
@@ -6705,7 +6707,7 @@ static RequestRangeRegs queue_request_range(u32 cursor) {
         last = call_reqBBS_addRequest_813F9A0(id);
         cursor = last.r7;
         id = id + 1;
-        before = (s32)remaining;
+        before = remaining;
         remaining = remaining - 1;
     } while (before > 1);
 

@@ -267,7 +267,7 @@ static void central_town_enter_map(GameState *state) {
     call_uncompSprite_8002906_CentralTown_EnterMapGroup(G(u32, CENTRAL_TOWN_SPRITE_LISTS)[sprite_map]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CentralTown_EnterMapGroup();
-    call_CentralTown_SpawnMapObjectsForMap((u32)(uintptr_t)state);
+    call_CentralTown_SpawnMapObjectsForMap((uintptr_t)state);
 
     u32 table_map = state->MapNumber;
     state->Unk_64 = G(u32, CENTRAL_TOWN_UNK_64_TABLE)[table_map];
@@ -586,7 +586,7 @@ static u32 seaside_town_enter_map_group(GameState *game_state) {
     call_uncompSprite_8002906_SeasideTown_EnterMapGroup(G(u32, A_off_8059624)[game_state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SeasideTown_EnterMapGroup();
-    u32 state_after_spawn = call_SeasideTown_SpawnMapObjectsForMap((u32)(uintptr_t)game_state).game_state;
+    u32 state_after_spawn = call_SeasideTown_SpawnMapObjectsForMap((uintptr_t)game_state).game_state;
 
     /* per-map pointer */
     game_state->Unk_64 = G(u32, A_off_8059DE8)[game_state->MapNumber];
@@ -1401,9 +1401,9 @@ static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState,
 /* Run the robot-control handler for the current map (all known entries are nullsubs). */
 static void robot_control_run_map_handler(Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    u32 tableOffset = (u32)gameState->MapNumber << 2;
+    u32 tableOffset = gameState->MapNumber << 2;
     u32 handler = LD32(ROBOT_CONTROL_MAP_HANDLERS + tableOffset);
-    call_map_handler_RobotControlComp_UnkFunction_806651c((u32)(uintptr_t)gameState, tableOffset, handler);
+    call_map_handler_RobotControlComp_UnkFunction_806651c((uintptr_t)gameState, tableOffset, handler);
 }
 
 /* RobotControlComp_UnkFunction_806651c(r10 = toolkit) */
@@ -2000,10 +2000,10 @@ static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 handler, u32 
 /* Run the JudgeTree comp routine that belongs to the current map number. */
 static void run_judge_tree_comp_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 table_offset = (u32)game_state->MapNumber * 4;
+    u32 table_offset = game_state->MapNumber * 4;
     u32 handler = LD32(A_off_80691EC + table_offset);
 
-    call_map_handler_JudgeTreeComp_UnkFunction_80691d4(handler, (u32)(uintptr_t)game_state, table_offset);
+    call_map_handler_JudgeTreeComp_UnkFunction_80691d4(handler, (uintptr_t)game_state, table_offset);
 }
 
 /* JudgeTreeComp_UnkFunction_80691d4(r10 = toolkit); r1-r3 and r8-r11 are left as the handler sets them */
@@ -2324,10 +2324,10 @@ static void call_map_handler_MrWeatherComp_UnkFunction_806a1b4(u32 handler, u32 
 /* Run the Mr. Weather's comp routine that belongs to the current map. */
 static void run_mr_weather_comp_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 table_offset = (u32)game_state->MapNumber * 4;
+    u32 table_offset = game_state->MapNumber * 4;
     u32 handler = LD32(A_off_806A1CC + table_offset);
 
-    call_map_handler_MrWeatherComp_UnkFunction_806a1b4(handler, (u32)(uintptr_t)game_state, table_offset);
+    call_map_handler_MrWeatherComp_UnkFunction_806a1b4(handler, (uintptr_t)game_state, table_offset);
 }
 
 Next MrWeatherComp_UnkFunction_806a1b4(void) {
@@ -3007,7 +3007,7 @@ static void run_home_page_map_handler(u32 arg0, u32 arg1, u32 toolkit) {
     call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8F);  /* EVENT_8F */
 
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 tableOffset = (u32)LD8(gameState + oGameState_MapNumber) * 4;
+    u32 tableOffset = LD8(gameState + oGameState_MapNumber) * 4;
     u32 handler = LD32(A_off_806C4DC + tableOffset);
 
     call_home_page_handler(handler, arg0, arg1, gameState, tableOffset);
@@ -3503,7 +3503,7 @@ static void comps1_run_map_handler(u32 arg0, u32 arg1, u32 toolkit) {
     call_ClearEventFlagFromImmediate(0, 0x8F);  /* EVENT_8F */
 
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 table_offset = (u32)LD8(game_state + oGameState_MapNumber) << 2;
+    u32 table_offset = LD8(game_state + oGameState_MapNumber) << 2;
     u32 handler = LD32(A_off_806DC38 + table_offset);
 
     call_map_handler_Comps1_UnkFunction_806dc0c(arg0, arg1, game_state, table_offset, handler);
@@ -3925,7 +3925,7 @@ static void update_map_story_flags(u32 arg0, u32 arg1, u32 toolkit) {
     call_ClearEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8F);
 
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 table_offset = (u32)LD8(game_state + oGameState_MapNumber) << 2;
+    u32 table_offset = LD8(game_state + oGameState_MapNumber) << 2;
     u32 handler = LD32(A_jt_806FF34 + table_offset);
     call_map_handler_Comps2_UnkFunction_806ff08(handler, arg0, arg1, game_state, table_offset);
 }

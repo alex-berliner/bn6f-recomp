@@ -1256,8 +1256,8 @@ static SpriteSetupResult setup_sprite_from_map(u32 object, u32 saved_r4, u32 sav
     entry = lookup.r1;
 
     /* Store the entry's two 16-bit values, shifted to the top half of each word. */
-    ST32(object + 0x0C, (u32)LD16(entry) << 16);
-    ST32(object + 0x10, (u32)LD16(entry + 2) << 16);
+    ST32(object + 0x0C, LD16(entry) << 16);
+    ST32(object + 0x10, LD16(entry + 2) << 16);
     ST32(object + 0x14, 0);
 
     loaded = call_sprite_load_sub_80A5448(0x80, LD8(table), LD8(table + 1), object);
@@ -2018,7 +2018,7 @@ static u32 bbs_table_for_current_map_group(void) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 map_group = game_state->MapGroup;
 
-    if (map_group == 0x85)
+    if (map_group == MAP_GROUP_OVERWORLD)
         return A_byte_80A579C;
     return A_byte_80A578C;
 }
@@ -4830,7 +4830,7 @@ u32 lookup_map_table_value(u32 obj) {
     ST8(obj + oBattleObject_Param2, map_index);
 
     u32 table_entry = LD32(A_off_80A70EC + (u32)map_index * 4);
-    u32 row_offset = (u32)LD8(obj + oBattleObject_Param1) * 4;
+    u32 row_offset = LD8(obj + oBattleObject_Param1) * 4;
     return table_entry + row_offset;
 }
 
@@ -4947,7 +4947,7 @@ static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj_addr) {
 
     ST8(A_byte_2000ED6, obj->Param2);
     ST8(byte_table_17 + slot, obj->Param3);
-    ST8(byte_table_26 + slot, (u8)LD32(obj_addr + oBattleObject_X));
+    ST8(byte_table_26 + slot, LD32(obj_addr + oBattleObject_X));
     ST32(word_table_2c + (slot << 2), LD32(obj_addr + oBattleObject_DirectionAngle));
     last_loaded = LD32(obj_addr + oBattleObject_CurAnim);
     ST32(word_table_44 + (slot << 2), last_loaded);
@@ -5631,7 +5631,7 @@ static u32 lookup_map_table_entry(u32 entity_addr) {
 
     u32 table = A_off_80A75CC;
     u32 base = LD32(table + slot * 4);
-    u32 row_offset = (u32)entity->Param1 * 8;   /* the object's row byte */
+    u32 row_offset = entity->Param1 * 8;   /* the object's row byte */
 
     return base + row_offset;
 }
@@ -7009,7 +7009,7 @@ Next storeByteAt_r6_80A7B9E(void) {
  * added to it (full 32-bit ADDS, so C/V reflect that addition), and the low
  * byte is written back. Returns the full sum, which the original leaves in r1. */
 static u32 add_to_byte(u32 addr, u32 addend) {
-    u32 sum = (u32)LD8(addr) + addend;
+    u32 sum = LD8(addr) + addend;
     ST8(addr, sum);
     return sum;
 }
@@ -7723,9 +7723,9 @@ Next object_waitThenSetAnim(void) {
 static void update_entry_state(u32 owner_addr, u32 entry_addr) {
     BattleObject *owner = G(BattleObject, owner_addr);
     AIState *entry = G(AIState, entry_addr);
-    s32 level = (s32)entry->SubState;
+    s32 level = entry->SubState;
 
-    if (level > 0) {
+    if (level != 0) {
         entry->StepCounter = 0;
     } else {
         entry->StepCounter = 8;
@@ -10716,8 +10716,8 @@ static void cybercrow_flee_from_player(u32 toolkit, u32 crow) {
 
     s32 cosine = LDS16(A_math_cosTable + angle * 2);
     s32 sine = LDS16(A_math_sinTable + angle * 2);
-    u32 stepX = ((u32)cosine * 0x80) << 5;
-    u32 stepY = ((u32)sine * 0x80) << 5;
+    u32 stepX = (cosine * 0x80) << 5;
+    u32 stepY = (sine * 0x80) << 5;
 
     ST32(crow + CROW_X_sub_80A8C08, LD32(crow + CROW_X_sub_80A8C08) + stepX);
     ST32(crow + CROW_Y_sub_80A8C08, LD32(crow + CROW_Y_sub_80A8C08) + stepY);
@@ -10945,8 +10945,8 @@ static AngleStep step_angle_toward_target(s32 maxStep, u32 mover, u32 state, u32
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
-    u32 playerY = LD32((u32)(uintptr_t)player + OW_OBJECT_Y);
-    u32 playerX = LD32((u32)(uintptr_t)player + OW_OBJECT_X);
+    u32 playerY = LD32((uintptr_t)player + OW_OBJECT_Y);
+    u32 playerX = LD32((uintptr_t)player + OW_OBJECT_X);
     u32 dy = LD32(mover + OW_MOVER_Y) - playerY;
     u32 dx = LD32(mover + OW_MOVER_X) - playerX;
 
@@ -10960,7 +10960,7 @@ static AngleStep step_angle_toward_target(s32 maxStep, u32 mover, u32 state, u32
         magnitude = maxStep;
 
     AngleStep result;
-    result.step = diff < 0 ? 0u - (u32)magnitude : (u32)magnitude;
+    result.step = diff < 0 ? 0u - magnitude : magnitude;
     result.angle = LD16(state + OW_MOVER_STATE_ANGLE) + result.step;
     ST16(state + OW_MOVER_STATE_ANGLE, result.angle);
     return result;
@@ -16289,7 +16289,7 @@ static EncounterResult try_encounter(u32 toolkit, u32 entry_r2) {
 
     /* Random encounters only happen in map groups 0x80 and up. */
     u8 map_group = LD8(game_state + oGameState_MapGroup);
-    if (map_group < 0x80)
+    if (map_group < MAP_GROUP_REAL_WORLD_START)
         return make_result(0, out_r2);
 
     /* A roll is made every 0x40 steps. */
@@ -16744,7 +16744,7 @@ static u32 lucky_roll_succeeds(void) {
 
     /* The RNG wrapper leaves its r2/r7 results in the registers, as the original does. */
     u32 roll = call_GetPositiveSignedRNG().r0 & 0xFF;
-    if ((s32)roll > (s32)0xC0)
+    if (roll > 0xC0)
         return 0;
 
     return 1;

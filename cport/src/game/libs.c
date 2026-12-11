@@ -337,7 +337,7 @@ static LinkStateResult link_state_update(u32 entry_r4) {
 
     /* SIO mode is bits 5:4 of SIOCNT. */
     u32 sio_control = LD32(A_SIOControlRegister);
-    ST8(A_byte_200F462, (u8)((sio_control >> 4) & 3));
+    ST8(A_byte_200F462, (sio_control >> 4) & 3);
 
     u8 link_state = LD8(A_byte_200F461);
     if (link_state == 2) {
@@ -364,7 +364,7 @@ static LinkStateResult link_state_update(u32 entry_r4) {
     }
 
     /* Advance the frame counter. On every 8th frame, refresh the cached byte. */
-    u8 frame = (u8)(LD8(A_byte_200F46D) + 1);
+    u8 frame = LD8(A_byte_200F46D) + 1;
     ST8(A_byte_200F46D, frame);
     ST8(A_byte_200F450, 0);
 
@@ -1094,8 +1094,8 @@ void stwi_init(u32 owner, u32 link_slot, u32 mode) {
         /* Mode 1 also sets up DMA3 for the link buffer. */
         u32 link_buffer = owner + 0xE8;
         ST32(link_slot, link_buffer);
-        ST32(A_DMA3SourceAddress, A_IntrSIO32);
-        ST32(A_DMA3DestinationAddress, link_buffer);
+        REG_DMA3SAD = A_IntrSIO32;
+        REG_DMA3DAD = link_buffer;
         ST32(A_DMA3WordCount, 0x800004B0);
         work = owner + 0xA48;
     } else {
@@ -1121,7 +1121,7 @@ void stwi_init(u32 owner, u32 link_slot, u32 mode) {
     ST8(work + 0x2C, 0);
 
     /* Set the SIO mode select registers. */
-    ST16(A_SIOModeSelect_GeneralPurposeData, 0x100);
+    REG_RCNT = 0x100;
     ST16(A_SIOModeSelect_GeneralPurposeData - 0xC, 0x5003);
 
     call_STWI_init_Callback_M();
@@ -1130,9 +1130,9 @@ void stwi_init(u32 owner, u32 link_slot, u32 mode) {
     /* Enable the SIO bit in IE with the master switch off, then restore it. */
     {
         u16 ime_saved = LD16(A_InterruptMasterEnableRegister);
-        u16 ie = LD16(A_InterruptEnableRegister);
+        u16 ie = REG_IE;
         ST16(A_InterruptMasterEnableRegister, 0);
-        ST16(A_InterruptEnableRegister, ie | 0x80);
+        REG_IE = ie | 0x80;
         ST16(A_InterruptMasterEnableRegister, ime_saved);
     }
 }
@@ -1379,7 +1379,7 @@ static Sio32Result sio32_id_run(u32 base) {
         ST16(A_InterruptMasterEnableRegister, 1);           /* unmask IME (1) */
         ST8(base + SIO32_ID_STATE_OFF, 1);                  /* advance stage */
         ST8(A_SIOControlRegister,
-            (u8)(LD8(A_SIOControlRegister) | SIO32_ID_ENABLE)); /* low-byte pulse */
+            LD8(A_SIOControlRegister) | SIO32_ID_ENABLE); /* low-byte pulse */
         result = 0;
     } else if (state == 1) {
         u32 partner = LD16(base + SIO32_ID_PARTNER_OFF);
@@ -2318,7 +2318,7 @@ static void battleObj_runUpdateAndSetActive(u32 battleObj) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result update =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(battleObj);
 
-    ST8(battleObj + 0x12, (u8)update.r3);
+    ST8(battleObj + 0x12, update.r3);
 
     u8 state = LD8(battleObj);
     ST8(battleObj, state | 3);
@@ -2349,10 +2349,10 @@ static void sprite_moveYUp64AndMarkDirty(u32 battleObject) {
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sprite_moveYUp64AndMarkDirty_814E1D4(battleObject);
 
     /* Store the new Y (current Y - 0x40) as a byte at offset 0x14. */
-    ST8(battleObject + 0x14, (u8)(update.r3 - 0x40));
+    ST8(battleObject + 0x14, update.r3 - 0x40);
 
     /* Set the dirty bits (0x3) in the object's first flag byte. */
-    ST8(battleObject, (u8)(LD8(battleObject) | 3));
+    ST8(battleObject, LD8(battleObject) | 3);
 }
 
 /* sprite_moveYUp64AndMarkDirty_814E1D4(r1 = battle object) -> none.
@@ -2383,7 +2383,7 @@ static u32 battleObject_clearElementAndSetFlags(u32 object, u32 return_addr) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 update =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8(object);
 
-    ST8(object + 0xE, (u8)(update.r3 - 0x40));
+    ST8(object + 0xE, update.r3 - 0x40);
     ST8(object, LD8(object) | 0xC);
     return return_addr;
 }
@@ -2446,7 +2446,7 @@ static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_batt
 static void run_charge_tick_and_store_charge_time(u32 battle_object) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runChargeTickAndStoreChargeTime_814E210 tick =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runChargeTickAndStoreChargeTime_814E210(battle_object);
-    ST8(battle_object + 0x1B, (u8)tick.r3);
+    ST8(battle_object + 0x1B, tick.r3);
 }
 
 /* battleObject_runChargeTickAndStoreChargeTime_814E210: 0814E210-0814E21C THUMB

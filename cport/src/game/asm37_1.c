@@ -35,7 +35,7 @@ Next eventStruct_setActiveFlag_81418AA(void) {
 typedef struct { u32 r4, r5, r7; } SavedRegs;
 
 static SavedRegs clear_struct_flag_byte(u32 r4, u32 r5, u32 r7) {
-    ST8(A_eStruct2001010 + 0xD, 0);
+    eStruct2001010.Unk_0d = 0;
     SavedRegs kept;
     kept.r4 = r4;
     kept.r5 = r5;
@@ -58,8 +58,8 @@ Next clear_eStruct2001010_flagByte0D_81418B6(void) {
  * (offsets 0x14 and 0x15, i.e. dword_2001024 and the byte after it).
  * r5 is saved and restored by the original, so it is left unchanged. */
 static void store_spawn_coords(u8 x, u8 y) {
-    ST8(A_eStruct2001010 + 0x14, x);
-    ST8(A_eStruct2001010 + 0x15, y);
+    eStruct2001010.Unk_14 = x;
+    eStruct2001010.Unk_15 = y;
 }
 
 /* beast_setSpawnCoords(r0 = x, r1 = y) -> nothing */
@@ -441,7 +441,7 @@ void tickBeastOutActionCooldown(u32 battleObject_addr) {
         return;
     }
     battleObject->CurAnim = nextCooldown;
-    battleObject->PhaseInitialized = 2;
+    battleObject->PhaseInitialized = BATTLE_OBJECT_PHASE_NEXT_STEP;
 }
 
 Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
@@ -2268,10 +2268,10 @@ static u32 init_player_offset_matrix(void) {
         s32 dx = record[0];
         s32 dy = record[1];
         if (dx == OFFSET_RECORD_END_MARKER)
-            return (u32)dy;
+            return dy;
 
-        u32 packed_x = (player_tile_pos & 0xFF) + (u32)dx;
-        u32 packed_y = ((player_tile_pos >> 8) + (u32)dy) << 8;
+        u32 packed_x = (player_tile_pos & 0xFF) + dx;
+        u32 packed_y = ((player_tile_pos >> 8) + dy) << 8;
         G(u32, offset_buffer)[0] = packed_x | packed_y;
 
         offset_buffer += OFFSET_MATRIX_ENTRY_SIZE;
@@ -2635,8 +2635,9 @@ Next ow_calcMapTileOffset_8142D58(void) {
  * offset = ((delta * 2 * width + delta * 4) << 1)   [delta = |index - 0x80|]
  *
  * r5 (the tile-state pointer) is preserved for the caller. */
-static u32 resolve_map_tile_addr(u32 base_addr, u32 tile_state_ptr, u32 tile_data_ptr) {
-    u32 map_width = LD8(tile_state_ptr);
+static u32 resolve_map_tile_addr(u32 base_addr, u32 tile_state_ptr_addr, u32 tile_data_ptr) {
+    MapTilesState200be70 *tile_state_ptr = G(MapTilesState200be70, tile_state_ptr_addr);
+    u32 map_width = tile_state_ptr->MapWidth;
     u32 tile_byte = LD8(tile_data_ptr + 9);
     u32 delta, offset;
 

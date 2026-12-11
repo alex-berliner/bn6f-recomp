@@ -848,7 +848,7 @@ static inline call_ow_bugfragTraderDrawScreen_result_sub_809A03C call_ow_bugfrag
  * TRADER_TIMER_END, and redraw the screen.
  * Returns true while the countdown is still running, false once it has finished. */
 static bool bugfrag_trader_step_countdown(u32 work) {
-    s32 timer = (s32)(LD32(work + TRADER_TIMER_OFFSET) - 2);
+    s32 timer = LD32(work + TRADER_TIMER_OFFSET) - 2;
     ST32(work + TRADER_TIMER_OFFSET, timer);
 
     bool running = timer > TRADER_TIMER_END;
@@ -857,7 +857,7 @@ static bool bugfrag_trader_step_countdown(u32 work) {
         ST32(work + TRADER_TIMER_OFFSET, timer);
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A03C((u32)timer, work);
+    call_ow_bugfragTraderDrawScreen_sub_809A03C(timer, work);
     return running;
 }
 
@@ -1185,10 +1185,10 @@ static u32 bios_div_remainder(u32 numerator, u32 denominator) { /* register form
  * Returns 0 after that setup, 1 after drawing the trader screen. */
 static u32 update_bugfrag_trader(u32 trader) {
     if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF).z) {
-        s32 timer = (s32)LD32(trader + TRADER_TIMER);
+        s32 timer = LD32(trader + TRADER_TIMER);
 
         if (timer > 0) {
-            u32 frames_left = (u32)timer - 1;
+            u32 frames_left = timer - 1;
 
             ST32(trader + TRADER_TIMER, frames_left);
             if (bios_div_remainder(frames_left, 4) == 0)
@@ -1786,12 +1786,12 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_809A9CC call_chatbox_ma
  * Battle entities and sprites keep updating meanwhile.
  * Returns 1 if chatbox flag 0x80 is set, else 0. */
 static u32 update_sliding_sprites(u32 state) {
-    s32 slide = (s32)LD8(state + 4) - 0x10;
+    s32 slide = LD8(state + 4) - 0x10;
     if (slide < 0)
         slide = 0;
     ST8(state + 4, slide);
 
-    call_sprite_setPositionForIdRange3_8119854_sub_809A9CC((u32)(slide - 0x30), 0x58, 0);
+    call_sprite_setPositionForIdRange3_8119854_sub_809A9CC(slide - 0x30, 0x58, 0);
     call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC();
     call_battle_updateEStructSprites_80465F8_sub_809A9CC();
 

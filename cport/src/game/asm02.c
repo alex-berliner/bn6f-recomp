@@ -342,7 +342,7 @@ static ChipPackAddResult add_chips_to_chip_pack(u32 countAddr, u32 amount) {
         result.status = CHIP_ADD_ALREADY_FULL;
     } else {
         sum = count + amount;
-        if ((s32)sum <= (s32)CHIP_PACK_MAX) {
+        if ((s32)sum <= CHIP_PACK_MAX) {
             result.value = sum;
             result.status = CHIP_ADD_OK;
         } else {
@@ -422,7 +422,7 @@ static struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount
         }
     }
 
-    ST8(found.count_addr, (u8)new_count);
+    ST8(found.count_addr, new_count);
 
     result.count = new_count != 0 ? new_count : found.empty_value;
     result.status = status;
@@ -464,7 +464,7 @@ static u8 get_chip_count_of_code(u32 chip_idx, u32 search_item, u32 off) {
     if (!chip_code_is_valid(chip_idx, search_item))
         return 0;
     u32 addr = chip_code_quantity_addr(chip_idx, search_item, off);
-    return (u8)LD8(addr);
+    return LD8(addr);
 }
 
 /* GetChipCountOfCode(r0 = chip_idx, r1 = search_item, r2 = off) -> r0 */
@@ -487,8 +487,7 @@ typedef struct {
 } ChipSum;
 
 /* Sum the 4 chip-count bytes for a given chip ID from the toolkit table. */
-static ChipSum compute_chip_count(u32 chip_id, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
     if (!pack_test_passes(chip_id))
         return (ChipSum){0, 0};
 
@@ -507,7 +506,7 @@ static ChipSum compute_chip_count(u32 chip_id, u32 toolkit_addr) {
  * Calls encryption_testPack first; returns 0 if that test fails.
  * r1 ends with the 4th byte (success) or 0 (failure – unused by callers). */
 Next GetTotalChipCount(void) {
-    ChipSum res = compute_chip_count(R0, R10);
+    ChipSum res = compute_chip_count(R0, G(Toolkit, R10));
     R0 = res.count;
     R1 = res.last_byte;
     RETURN_TO_CALLER();
@@ -592,8 +591,9 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 
 /* Zero the toolkit's Unk2002230 buffer (ZERO_FILL_BYTES bytes).
  * toolkit: pointer to the toolkit struct (passed in r10 by callers). */
-static void zero_toolkit_buffer(u32 toolkit) {
-    u32 buffer = LD32(toolkit + oToolkit_Unk2002230_Ptr);
+static void zero_toolkit_buffer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 buffer = toolkit->Unk2002230_Ptr;
     call_ZeroFillByWord(buffer, ZERO_FILL_BYTES);
 }
 

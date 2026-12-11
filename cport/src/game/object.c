@@ -228,20 +228,20 @@ static inline call_IsScreenFadeActive_result_battle_waitScreenFadeEnd call_IsScr
 /* Battle step: start a screen fade on the first frame, then wait for it to finish
  * and advance the object's current action. */
 static void wait_screen_fade_end(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+    if (G(BattleObject, obj)->PhaseInitialized == 0) {
         /* The rest of the step uses r5 as SetScreenFade leaves it. */
         obj = call_SetScreenFade_battle_waitScreenFadeEnd(0x78, 0x80).r5;
-        ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        G(BattleObject, obj)->Timer = 0;
+        G(BattleObject, obj)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    ST16(obj + oBattleObject_Timer, LD16(obj + oBattleObject_Timer) + 1);
+    G(BattleObject, obj)->Timer = (u32)G(BattleObject, obj)->Timer + 1;
 
     /* IsScreenFadeActive returns zero in r0 once the fade is over. */
     if (call_IsScreenFadeActive_battle_waitScreenFadeEnd().r0 == 0) {
-        ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + 4);
+        G(BattleObject, obj)->CurAction = (u32)G(BattleObject, obj)->CurAction + 4;
         /* Reset both the phase and its initialized flag for the next action. */
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
     }
 }
 
@@ -1089,7 +1089,7 @@ static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
 
 static void battle_object_try_setup(u32 object) {
     /* Unsigned wrap-around: IDs below the base become huge and fail the range test. */
-    u32 chip_index = (u32)LD16(object + oBattleObject_ChipID) - CHIP_ID_RANGE_BASE;
+    u32 chip_index = LD16(object + oBattleObject_ChipID) - CHIP_ID_RANGE_BASE;
     u32 side = LD8(object + oBattleObject_Alliance) ^ 1;
 
     bool accepted = chip_index <= CHIP_ID_RANGE_MAX
@@ -1097,7 +1097,7 @@ static void battle_object_try_setup(u32 object) {
 
     if (!accepted) {
         ST8(object + oBattleObject_CurAction,
-            (u8)(LD8(object + oBattleObject_CurAction) + ACTION_ADVANCE));
+            LD8(object + oBattleObject_CurAction) + ACTION_ADVANCE);
         ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
         return;
     }
@@ -5040,12 +5040,12 @@ static HitModifierResult compute_hit_offsets(u32 object_ptr_addr, u32 r4_in, u32
     /* Bit 7 marks a "final" hit variant; index shifts by 5. */
     u32 index_base = 0;
     if (modifier & 0x80) {
-        modifier &= (u8)~0x80;
+        modifier &= ~0x80;
         index_base = 5;
     }
 
     /* Count trailing zeros of (modifier >> 2), capped at 4. */
-    u32 value = (u32)modifier >> 2;
+    u32 value = modifier >> 2;
     u32 shift_count = 0;
     while (true) {
         bool carry_out = (value & 1) != 0;
@@ -5057,15 +5057,15 @@ static HitModifierResult compute_hit_offsets(u32 object_ptr_addr, u32 r4_in, u32
 
     u32 entry_addr = HIT_MODIFIER_TABLE + (shift_count + index_base) * 3;
 
-    s8 multiplier = (s8)LD8(entry_addr);
-    s8 offset_x   = (s8)LD8(entry_addr + 1);
+    s8 multiplier = LD8(entry_addr);
+    s8 offset_x   = LD8(entry_addr + 1);
     u8 offset_y   = LD8(entry_addr + 2);
 
     HitModifierResult res;
-    res.result        = (u32)((s32)direction * (s32)multiplier);
-    res.offset_x      = (u32)(s32)offset_x;
-    res.offset_y      = (u32)offset_y;
-    res.collision_ptr = (u32)(uintptr_t)collision_ptr;
+    res.result        = direction * multiplier;
+    res.offset_x      = offset_x;
+    res.offset_y      = offset_y;
+    res.collision_ptr = (uintptr_t)collision_ptr;
     return res;
 }
 
@@ -5731,7 +5731,7 @@ static CounterResult set_counter_time(u32 value, u32 battle_obj_addr, u32 entry_
 
     /* Default path: flags from CMP(ai_type, 2) */
     out.r1 = ai_type;
-    out.r2 = (u32)(uintptr_t)ai_data;
+    out.r2 = (uintptr_t)ai_data;
     out.flag_lhs = ai_type;
     out.flag_rhs = 2;
     out.r3 = entry_r3;
@@ -5750,7 +5750,7 @@ static CounterResult set_counter_time(u32 value, u32 battle_obj_addr, u32 entry_
 
     coll = G(CollisionData, battle_obj->CollisionDataPtr);
     coll->CounterTimer = value;
-    out.r3 = (u32)(uintptr_t)coll;
+    out.r3 = (uintptr_t)coll;
     return out;
 }
 
@@ -5838,10 +5838,10 @@ u32 clear_collision_queue(u32 object_addr) {
 
     total = collision->FinalDamage;
     for (offset = COLLISION_QUEUE_START_OFFSET; offset != COLLISION_QUEUE_END_OFFSET; offset += 2) {
-        total -= LD16((u32)(uintptr_t)collision + offset);
-        ST16((u32)(uintptr_t)collision + offset, 0);
+        total -= LD16((uintptr_t)collision + offset);
+        ST16((uintptr_t)collision + offset, 0);
     }
-    ST32((u32)(uintptr_t)collision + COLLISION_QUEUE_END_OFFSET, 0);
+    ST32((uintptr_t)collision + COLLISION_QUEUE_END_OFFSET, 0);
     collision->FinalDamage = total;
 
     return COLLISION_TOTAL_OFFSET;
@@ -6100,7 +6100,7 @@ static u32 load_record_word(u32 record, u32 word_index) {
 
 /* Read the object's alliance record from a table of 8-byte (two-word) records. */
 static PanelParamArgs get_alliance_panel_params(u32 table, BattleObject *object) {
-    u32 record = table + ((u32)object->Alliance << 3);
+    u32 record = table + (object->Alliance << 3);
     PanelParamArgs args;
 
     args.first = load_record_word(record, 0);

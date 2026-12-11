@@ -1814,13 +1814,13 @@ static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initE
 static void init_folder_entry_list(u32 toolkit_addr, u32 menu) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *folder_state = G(S2001c04, toolkit->S2001c04_Ptr);
-    s32 entry_count = LD8((u32)(uintptr_t)folder_state + 5);
+    s32 entry_count = LD8((uintptr_t)folder_state + 5);
     s32 index = 0;
 
     do {
-        u32 params = (u32)index << FOLDER_ENTRY_INDEX_SHIFT;
+        u32 params = index << FOLDER_ENTRY_INDEX_SHIFT;
 
-        if (LD8(menu + 0xC) == (u32)index)
+        if (LD8(menu + 0xC) == index)
             params |= FOLDER_ENTRY_SELECTED;
         params |= FOLDER_ENTRY_ENABLED;
 
@@ -5308,15 +5308,16 @@ static u32 move_list_cursor(u32 keys, u32 param, u32 menu) {
 
 /* Handle one frame of joypad input for the submenu:
  * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list. */
-static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
 
-    if (LD16(joypad + oJoypad_Pressed) & (JOYPAD_START | JOYPAD_B)) {
+    if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
         call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(0x3C, r2, menu);
         return;
     }
 
-    u32 keys = LD16(joypad + JOYPAD_NAV_OFFSET);
+    u32 keys = joypad->LowSensitivityHeld;
 
     if (keys & KEY_DPAD_RIGHT) {
         if (LD32(menu + SUBMENU_RIGHT_CHOICE) == 0)
@@ -5341,8 +5342,8 @@ static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit) {
     u16 saved_scroll = LD16(menu + SUBMENU_SCROLL);
     ST16(menu + SUBMENU_SCROLL, list_scroll);
 
-    keys = LD16(joypad + JOYPAD_NAV_OFFSET);
-    u32 held = LD16(joypad + JOYPAD_HELD_OFFSET);
+    keys = joypad->LowSensitivityHeld;
+    u32 held = joypad->Held;
     if (keys & KEY_SHOULDERS) {
         /* L/R take priority: drop Up/Down */
         menu = move_list_cursor(keys & ~(u32)KEY_DPAD_UP_DOWN, param, menu);

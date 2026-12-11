@@ -43,12 +43,13 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 /* Clears the start screen's state block and resets the toolkit's main jump-table
  * index to 0, which makes the game run startscreen_render_802F544 next.
  * The wrapper call leaves r2/r3/c/v as ZeroFillByWord set them. */
-static void startScreen_clear_and_reset_index(u32 toolkit) {
+static void startScreen_clear_and_reset_index(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* eStartScreen is 0x20 bytes, zero-filled by words */
     call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
     /* Write 0 to the main jump-table index byte, selecting the render step */
-    u32 index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(index_ptr, 0);
 }
 
@@ -711,7 +712,7 @@ static u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
     camera->X = camera_x;
     camera->Y = camera_y;
     camera->Z = camera_z;
-    return (u32)(uintptr_t)camera;
+    return (uintptr_t)camera;
 }
 
 /* SetCameraXYZ: x, y, z in; the camera object pointer is returned in the output. */
@@ -2554,9 +2555,9 @@ static void call_camera_moveByDelta(s32 dx, s32 dy) {
 
 /* "neg ; lsr #1 ; neg" on a signed value, matching the original's bit pattern. */
 static s32 neg_lsr1_neg(s32 v) {
-    u32 a = 0u - (u32)v;
+    u32 a = 0u - v;
     a >>= 1;
-    return (s32)(0u - a);
+    return 0u - a;
 }
 
 typedef struct {
@@ -3386,7 +3387,7 @@ static cam_scroll_result_t two_pass_cam_scroll(u32 r0, u32 r5, u32 r12_in) {
     /* Pass 2: adjust objects in reverse, then nudge camera vertically (dx = 0). */
     u32 r0b = call_sub_8031136_sub_8031478(r0, r5);
     call_sub_8030F04_result_sub_8031478 f04 =
-        call_sub_8030F04_sub_8031478(r0b, 0x20, 0, (u32)(0 - 1), (u32)(0 - 1), 0);
+        call_sub_8030F04_sub_8031478(r0b, 0x20, 0, 0 - 1, 0 - 1, 0);
     call_camera_moveByDelta_80310B0_result_sub_8031478 cam2 =
         call_camera_moveByDelta_80310B0_sub_8031478(0, f04.r1);
 

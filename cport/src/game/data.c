@@ -69,13 +69,13 @@ static inline call_camera_raiseYWithLimit_result call_camera_raiseYWithLimit(u32
 static void tick_camera_raise_timer(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
-    s32 timer = (s32)LD32((u32)(uintptr_t)state + 0x38) + 1;
+    s32 timer = LD32((uintptr_t)state + 0x38) + 1;
 
     if (timer >= CAMERA_RAISE_INTERVAL) {
         call_camera_raiseYWithLimit(CAMERA_RAISE_ARG0, CAMERA_RAISE_ARG1);
         timer = 0;
     }
-    ST32((u32)(uintptr_t)state + 0x38, (u32)timer);
+    ST32((uintptr_t)state + 0x38, timer);
 }
 
 /* camera_tickRaiseTimer_8072B54(r10 = toolkit); r1-r3 are whatever camera_raiseYWithLimit leaves */
@@ -154,8 +154,8 @@ Next ow_tickAdvanceSoundEffect_8072B70(void) {
 static void reset_s2001c04_fields(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
-    ST32((u32)(uintptr_t)s2001c04 + 0x3C, 0x10);
-    ST32((u32)(uintptr_t)s2001c04 + 0x38, 0);
+    ST32((uintptr_t)s2001c04 + 0x3C, 0x10);
+    ST32((uintptr_t)s2001c04 + 0x38, 0);
 }
 
 /* sub_8072BA4(r10 = toolkit); r5/r7 are restored by the original's pop, so unchanged */

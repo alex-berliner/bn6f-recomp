@@ -246,10 +246,10 @@ Next sprite_setCoordinates(void) {
 u32 sprite_add_coordinates(u32 dx, u32 dy, u32 obj) {
     u32 block = obj + (LD8(obj + SPRITE_BLOCK_SELECT_OFS) & 0xF0);
 
-    u32 new_x = dx + (u32)LDS16(block + SPRITE_X_OFS);
+    u32 new_x = dx + LDS16(block + SPRITE_X_OFS);
     ST16(block + SPRITE_X_OFS, new_x);
 
-    u32 new_y = dy + (u32)LDS16(block + SPRITE_Y_OFS);
+    u32 new_y = dy + LDS16(block + SPRITE_Y_OFS);
     ST16(block + SPRITE_Y_OFS, new_y);
 
     return new_x;
@@ -276,8 +276,8 @@ static SpriteCoords sprite_get_coordinates(u32 sprite) {
     u32 flags_byte = LD8(sprite + 2);
 
     c.base = sprite + (flags_byte & 0xF0);  /* lsr #4 / lsl #4 clears the low nibble */
-    c.x = (s32)LDS16(c.base + 0xC);         /* signed halfword at +0xC */
-    c.y = (s32)LDS16(c.base + 0xE);         /* signed halfword at +0xE */
+    c.x = LDS16(c.base + 0xC);         /* signed halfword at +0xC */
+    c.y = LDS16(c.base + 0xE);         /* signed halfword at +0xE */
     return c;
 }
 
@@ -320,7 +320,7 @@ static struct ShadowOffset get_shadow_offset(u32 sprite_object_addr, u32 target_
         if (flag == 0xFF)
             return (struct ShadowOffset){ 0, 0 };
         if (i == target_frame)
-            return (struct ShadowOffset){ (s32)LDS8(entry + 1), (s32)LDS8(entry + 2) };
+            return (struct ShadowOffset){ LDS8(entry + 1), LDS8(entry + 2) };
     }
 }
 

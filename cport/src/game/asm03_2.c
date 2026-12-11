@@ -230,23 +230,23 @@ typedef struct {
  * bit cursor, shifted by the cursor's sub-word offset, then advances the
  * cursor by the entry's width. */
 static BlitTileResult blit_tile_entry(u32 entry_index) {
-    u32 ctx = A_byte_200A220;
+    S200A220 *ctx = G(S200A220, A_byte_200A220);
 
-    u32 bias = LD32(ctx + CTX_BIAS);
-    u32 cursor = LD32(ctx + CTX_BIT_CURSOR);
+    u32 bias = LD32((u32)(uintptr_t)ctx + CTX_BIAS);
+    u32 cursor = LD32((u32)(uintptr_t)ctx + CTX_BIT_CURSOR);
     u32 bit_shift = cursor & 31;                                  /* offset within the word */
-    u32 dst = LD32(ctx + CTX_BUF_BASE) + (cursor >> 5) * 4;       /* word containing the cursor */
-    u32 src = LD32(ctx + CTX_SRC_BASE) + entry_index * BLIT_ENTRY_BYTES;
+    u32 dst = LD32((u32)(uintptr_t)ctx + CTX_BUF_BASE) + (cursor >> 5) * 4;       /* word containing the cursor */
+    u32 src = LD32((u32)(uintptr_t)ctx + CTX_SRC_BASE) + entry_index * BLIT_ENTRY_BYTES;
 
     /* Width of this entry, from the table chosen by the mode byte */
-    u32 table_sel = LD8(ctx + CTX_TABLE_SEL) << 2;
+    u32 table_sel = LD8((u32)(uintptr_t)ctx + CTX_TABLE_SEL) << 2;
     u32 advance_table = LD32(A_off_8046284 + table_sel);
     u32 advance = LD8(advance_table + entry_index);
 
     /* Advance the running totals */
-    ST32(ctx + CTX_ADVANCE_SUM, LD32(ctx + CTX_ADVANCE_SUM) + advance);
+    ST32((u32)(uintptr_t)ctx + CTX_ADVANCE_SUM, LD32((u32)(uintptr_t)ctx + CTX_ADVANCE_SUM) + advance);
     u32 advance_bits = advance << 2;
-    ST32(ctx + CTX_BIT_CURSOR, cursor + advance_bits);
+    ST32((u32)(uintptr_t)ctx + CTX_BIT_CURSOR, cursor + advance_bits);
 
     u32 trim_shift = 0x40 - advance_bits;   /* trims the high word of each row */
     u32 span = advance_bits + bit_shift;    /* how far this entry reaches in bits */
@@ -283,7 +283,7 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
         }
 
         src += BLIT_ROW_BYTES;
-        dst += LD8(ctx + CTX_ROW_PITCH);
+        dst += LD8((u32)(uintptr_t)ctx + CTX_ROW_PITCH);
         rows_left--;
     } while (rows_left >= 0);
 
@@ -464,12 +464,12 @@ struct bitmap_reveal_result {
 
 static struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
 {
-    u32 state = A_byte_200A220;     /* reveal state block */
+    S200A220 *state = G(S200A220, A_byte_200A220);     /* reveal state block */
 
     u32 packed = LD32(A_dword_200A23C);     /* packed bit position */
     u32 rows   = LD32(A_dword_200A240);     /* base of the bitmap row words */
     u32 mask   = LD32(A_dword_200A258);     /* pixel mask for this column */
-    u32 stride = LD8(state);                /* row stride in bytes */
+    u32 stride = state->Unk_00;                /* row stride in bytes */
 
     u32 bit     = packed & 0x1F;
     u32 row     = rows + ((packed >> 5) << 2);
@@ -491,7 +491,7 @@ static struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
     struct bitmap_reveal_result result;
     result.incoming_plus_one = incoming_value + 1;
     result.packed_position   = new_packed;
-    result.state_base        = state;
+    result.state_base        = (u32)(uintptr_t)state;
     result.one               = 1;
     result.step_counter      = step_counter;
     result.bit_offset        = bit;
@@ -2872,8 +2872,9 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * (two tiles apart). The base tile cycles over a 32-frame animation.
  * If the arrow is hidden, nothing is queued and the nonzero hide byte is stored
  * in *hiddenOut (the original leaves it in r3). */
-static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, u32 toolkit,
+static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, u32 toolkit_addr,
                                u32 *hiddenOut) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 hidden = LD8(menu + SHOP_MENU_HIDE_ARROW_OFFSET);
     if (hidden != 0) {
         *hiddenOut = hidden;
@@ -2881,7 +2882,7 @@ static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, u32 toolki
     }
 
     u32 attr01 = (x << 16) | attr0;
-    u32 animFrame = LD16(LD32(toolkit + oToolkit_CurFramePtr)) & 0x1F;
+    u32 animFrame = LD16(toolkit->CurFramePtr) & 0x1F;
     /* byte_8047268: one halfword of OAM attr2 per animation frame */
     u32 attr2 = LD16(A_byte_8047268 + animFrame * 2) + (arrow << 1);
 
@@ -4382,7 +4383,8 @@ typedef struct { u32 r0; u32 r2; u32 r3; } ShopCheckResult;
 #define SHOP_KIND_UNIQUE    1
 #define SHOP_PRICE_SENTINEL 0x70
 
-static ShopCheckResult check_shop_entry(u32 shop_index, u32 toolkit) {
+static ShopCheckResult check_shop_entry(u32 shop_index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Locate the per-shop descriptor in the global table at dword_8046B98. */
     u32 table_base   = A_dword_8046B98;
     u32 descriptor   = table_base + shop_index * SHOP_TABLE_STRIDE;
@@ -4390,7 +4392,7 @@ static ShopCheckResult check_shop_entry(u32 shop_index, u32 toolkit) {
     u32 data_offset  = LD32(descriptor + 8);
 
     /* Shop data lives at a toolkit-relative pointer + an offset from the descriptor. */
-    u32 shop_ptr     = LD32(toolkit + oToolkit_ShopDataPtr);
+    u32 shop_ptr     = toolkit->ShopDataPtr;
     u32 cur          = data_offset + shop_ptr;
     u32 counter      = 0;
     u32 flag;
@@ -4562,7 +4564,8 @@ typedef struct {
 #define STOCK_QTY_MAX           255
 
 static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
-                                          u32 toolkit, u32 initR2) {
+                                          u32 toolkit_addr, u32 initR2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     StockAddResult res;
     u32 r0, r1, r2, r3;
     u32 slotCount, stockBase, source, slot;
@@ -4573,7 +4576,7 @@ static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
     r0 = tableIndex * STOCK_TABLE_ENTRY_SIZE;
     slotCount = LD32(tableEntry + STOCK_TABLE_COUNT_OFF);
     stockBase = LD32(tableEntry + STOCK_TABLE_OFFSET_OFF)
-              + LD32(toolkit + oToolkit_ShopDataPtr);
+              + toolkit->ShopDataPtr;
 
     source = sourceList;
     r1 = STOCK_TABLE_ENTRY_SIZE;
@@ -4996,7 +4999,7 @@ typedef struct {
 static InitSaveStateResult init_save_state_block(u32 entry_value, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Zero the whole save-state block. */
-    call_ZeroFillByWord(A_eS200A290, 0x1B0);
+    call_ZeroFillByWord(A_eS200A290, ZERO_FILL_SAVE_STATE_BLOCK);
 
     /* Point the main state machine at the start-of-save state (0x30). */
     u32 index_ptr = toolkit->MainJumptableIndexPtr;
@@ -9399,7 +9402,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 static u32 clear_render_info_flag(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* movflag EVENT_4FE: flag 0x4FE, passed as r0 = 4, r1 = 0xFE */
-    call_ClearEventFlagFromImmediate(4, 0xFE);
+    call_ClearEventFlagFromImmediate(4, EVENT_FLAG_RENDER_INFO_PENDING);
 
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u16 flags = render_info->LCDControl;
@@ -9901,9 +9904,9 @@ static void restore_saved_settings(u32 object, u32 toolkit_addr) {
     render_info->BG1ScrollXAlt = LD16(A_word_2000ADA);
     render_info->BGScrollY2 = LD16(A_word_2000ADC);
 
-    u32 unk_struct = toolkit->Unk2009740_Ptr;
-    ST8(unk_struct + 2, LD8(A_byte_2000AD8));
-    ST8(unk_struct + 3, LD8(A_byte_2000AD9));
+    S2009740 *unk_struct = G(S2009740, toolkit->Unk2009740_Ptr);
+    unk_struct->Unk_02 = LD8(A_byte_2000AD8);
+    unk_struct->Unk_03 = LD8(A_byte_2000AD9);
 }
 
 /* battleToolkit_restoreSavedSettings_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
@@ -10016,8 +10019,9 @@ static inline call_battle_render_setBlurAndAnimUpdate_804C478_result call_battle
 /* Does all of the work; r10 (toolkit pointer) is the only input the original
  * actually reads -- r5/r7 are only pushed/popped, never used before being
  * overwritten by the GFX queuer's results. */
-static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(u32 toolkit)
+static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Queue an 8-word-aligned tile transfer: the effect's GFX at BlurEffectGFX
      * is sent to VRAM at 0x600CB00, 0x4C0 bytes. The queuer leaves the affected
      * object pointer in r5 (and r7) behind, which the rest of the code uses. */
@@ -10025,13 +10029,13 @@ static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(
         call_QueueEightWordAlignedGFXTransfer(A_BlurEffectGFX, 0x600CB00, 0x4C0);
 
     /* Reset the render info fade counter to its initial value. */
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + 0xA, 0x1F82);
+    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    renderInfo->DisplayControlBits = 0x1F82;
 
     /* Reset the blur state block: blend amount 0x3F, frame timer 0x17. */
-    u32 blurState = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(blurState + 9, 0x3F);
-    ST8(blurState + 0xA, 0x17);
+    S200F3A0 *blurState = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    blurState->Unk_09 = 0x3F;
+    blurState->Unk_0a = 0x17;
 
     /* Mark the object the GFX queuer returned as being in blur state 4. */
     ST8(gfx.r5 + 0x10, 4);

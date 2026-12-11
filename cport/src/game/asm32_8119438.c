@@ -2078,8 +2078,8 @@ static u32 sprite_scaleShrinkStep(u32 sprite) {
     u32 scale;
 
     ST8(sprite, LD8(sprite) | 2);
-    scale = (u32)(LD8(sprite + 0x12) - 0x20);
-    ST8(sprite + 0x12, (u8)scale);
+    scale = LD8(sprite + 0x12) - 0x20;
+    ST8(sprite + 0x12, scale);
 
     if ((s32)scale > 0x40)
         return call_sprite_setScaleParameters_sprite_scaleShrinkStep_811A160(0, scale, 0x40, sprite).r5;
@@ -2333,11 +2333,11 @@ static inline call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220 c
  * are skipped. The original's stack spills of r0-r2 are just the loop's inputs,
  * so the parameters replace them. Result registers come from the callees. */
 static void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
-    s32 slot = (s32)first_slot;
+    s32 slot = first_slot;
     s32 end = (s32)first_slot + SPRITE_GROUP_SLOT_COUNT;
 
     do {
-        call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 found = call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220((u32)slot);
+        call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 found = call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(slot);
         if (!found.z) {
             call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(x, y, found.r1);
         }
@@ -2376,8 +2376,8 @@ static CursorCompare compare_cursor_bytes(u32 cursorBlock) {
     }
 
     SubMenu *submenu = G(SubMenu, A_sSubmenu);
-    result.a = LD8((u32)(uintptr_t)submenu + 0xE);  /* sSubmenu.unk_0E */
-    result.b = LD8((u32)(uintptr_t)submenu + 0xF);  /* sSubmenu.unk_0F */
+    result.a = LD8((uintptr_t)submenu + 0xE);  /* sSubmenu.unk_0E */
+    result.b = LD8((uintptr_t)submenu + 0xF);  /* sSubmenu.unk_0F */
     return result;
 }
 
@@ -2909,9 +2909,9 @@ static inline call_sub_811A51C_result call_sub_811A51C(u32 r5) {
 static u32 sprite_updatePositionAndClamp(u32 sprite) {
     call_sprite_addCoordinates(0x10, 0, sprite);
 
-    s32 coordinate = (s32)call_sprite_getCoordinates(sprite).r0;
+    s32 coordinate = call_sprite_getCoordinates(sprite).r0;
     if (coordinate >= 0x3C) {
-        u32 table_offset = (u32)LD8(sprite + 6) * 2;
+        u32 table_offset = LD8(sprite + 6) * 2;
         u32 target = LD16(A_byte_811A5AC + table_offset);
 
         call_sprite_setCoordinates_sprite_updatePositionAndClamp_811A57C(0x3C, target, sprite);
@@ -3040,8 +3040,8 @@ typedef struct {
 /* A result whose SET_FLAGS_CMP leaves V equal to v: 0x80000000 - 1 overflows, 0 - 0 does not. */
 static SetEntityAnimResult result_keep_v(bool v, u32 r2_force) {
     SetEntityAnimResult out;
-    out.flag_a = (u32)v << 31;
-    out.flag_b = (u32)v;
+    out.flag_a = v << 31;
+    out.flag_b = v;
     out.r2_force = r2_force;
     return out;
 }
@@ -3971,11 +3971,12 @@ static void call_submenu_handler_submenu_runModeHandler_811BD64(u32 handler_addr
     R6 = saved_r6;
 }
 
-static void run_submenu_mode(u32 object, u32 toolkit) {
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
+static void run_submenu_mode(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    SubMenu *submenu = toolkit->SubmenuPtr;
     u32 mode_index = LD8(object + 8);
     u32 handler_address = LD32(A_off_811BD7C + mode_index);
-    call_submenu_handler_submenu_runModeHandler_811BD64(handler_address, mode_index, submenu);
+    call_submenu_handler_submenu_runModeHandler_811BD64(handler_address, mode_index, (u32)(uintptr_t)submenu);
 }
 
 /* submenu_runModeHandler_811BD64(r5 = object, r10 = toolkit) -> no results; the handler sets its own outputs */

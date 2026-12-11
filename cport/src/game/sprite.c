@@ -11,10 +11,11 @@
 /* ── sprite_loadAnimationData ── */
 /* Sprite data for an object sits at an offset from the object, given by the
  * high nibble of its type byte, in 16-byte units. */
-static u32 sprite_data_address(u32 object) {
-    u32 typeAndSprite = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+static u32 sprite_data_address(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u32 typeAndSprite = object->TypeAndSpriteOffset;
     u32 spriteOffset = (typeAndSprite >> 4) << 4;
-    return object + spriteOffset;
+    return object_addr + spriteOffset;
 }
 
 /* register form: the loader at A__sprite_loadAnimationData+1 takes its object
@@ -945,10 +946,11 @@ static void tail_cont_scalable(u32 scaled_ptr, u32 rounded_offset) {
 /* Round the sprite offset in an object header down to a 16-byte boundary
  * and add it to the object pointer, yielding the scalable sprite data pointer.
  * Then tail-jump into the continuation routine at loc_8002D22. */
-static void sprite_make_scalable(u32 obj_ptr) {
-    u32 raw_off = LD8(obj_ptr + oObjectHeader_SpriteOffset);
+static void sprite_make_scalable(u32 obj_ptr_addr) {
+    ObjectHeader *obj_ptr = G(ObjectHeader, obj_ptr_addr);
+    u32 raw_off = obj_ptr->SpriteOffset;
     u32 rounded = (raw_off >> 4) << 4;
-    u32 scaled  = obj_ptr + rounded;
+    u32 scaled  = obj_ptr_addr + rounded;
     tail_cont_scalable(scaled, rounded);
 }
 
@@ -1133,10 +1135,10 @@ static SpritePaletteInfo clear_final_palette(u32 header_addr) {
     u8  shifted      = (u8)((type_and_off >> 4) << 4); /* same as & 0xF0 */
     ObjectSprite *sprite = G(ObjectSprite, header_addr + shifted);
 
-    u8 masked = (u8)sprite->OamAttributes & 0x0F;
+    u8 masked = sprite->OamAttributes & 0x0F;
     sprite->OamAttributes = masked;
 
-    return (SpritePaletteInfo){ .sprite_ptr = (u32)(uintptr_t)sprite, .masked = masked, .shifted = shifted };
+    return (SpritePaletteInfo){ .sprite_ptr = (uintptr_t)sprite, .masked = masked, .shifted = shifted };
 }
 
 /* sprite_clearFinalPalette(r5 = object header ptr)
@@ -1276,9 +1278,9 @@ Next sprite_removeShadow(void) {
 static void set_sprite_cur_frame_bit1(u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
     ObjectSprite *sprite = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
-    u8 cur_frame = LD8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame);
+    u8 cur_frame = LD8((uintptr_t)sprite + oObjectSprite_CurFrame);
 
-    ST8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame | 2);
+    ST8((uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame | 2);
 }
 
 /* sub_8002EAC(r5 = object) */

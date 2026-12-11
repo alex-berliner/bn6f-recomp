@@ -181,7 +181,7 @@ static void init_type41_state(u32 helperArg, u32 aiData_addr, u32 object_addr, u
     u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, object_addr).r0;
 
     ST32(object_addr + oBattleObject_ExtraVars, linkedHelper);
-    aiState->ScriptId = 4;
+    aiState->ScriptId = AI_SCRIPT_WAIT;
     ST16(aiState_addr + oAIState_SubState, 0);
 }
 
@@ -228,8 +228,7 @@ static void call_attack_step_handler_sub_810D7E4(u32 stepOffset, u32 handler) {
 }
 
 /* Run the current step of this AI attack: look up its handler and call it. */
-static void run_attack_step_sub_810D7E4(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void run_attack_step_sub_810D7E4(AIAttackVars *attackVars) {
     u32 stepOffset = attackVars->HitElement;
     u32 handler = LD32(A_off_810D7F8 + stepOffset);
     call_attack_step_handler_sub_810D7E4(stepOffset, handler);
@@ -238,7 +237,7 @@ static void run_attack_step_sub_810D7E4(u32 attackVars_addr) {
 /* aiAttack_runCurrentStep_810D7E4(r7 = AI attack vars; r2 r4 r5 r6 r10 passed through to the step handler)
  * -> r1 r3 r5 r8-r12 as the handler leaves them */
 Next aiAttack_runCurrentStep_810D7E4(void) {
-    run_attack_step_sub_810D7E4(R7);
+    run_attack_step_sub_810D7E4(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

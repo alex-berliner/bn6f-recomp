@@ -684,12 +684,12 @@ static u32 unlink_battle_object(u32 obj_addr) {
 
     /* Unlink the object's list node from its neighbours. */
     node = G(BattleObject, obj_addr - oBattleObject_LinkedList_Size);
-    prev = G(BattleObject, LD32((u32)(uintptr_t)node + oBattleObject_LinkedList_Prev));
-    next = G(BattleObject, LD32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next));
-    ST32((u32)(uintptr_t)prev + oBattleObject_LinkedList_Next, (u32)(uintptr_t)next);
-    ST32((u32)(uintptr_t)next + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)prev);
+    prev = G(BattleObject, LD32(node + oBattleObject_LinkedList_Prev));
+    next = G(BattleObject, LD32((uintptr_t)node + oBattleObject_LinkedList_Next));
+    ST32((uintptr_t)prev + oBattleObject_LinkedList_Next, next);
+    ST32(next + oBattleObject_LinkedList_Prev, prev);
 
-    return (u32)(uintptr_t)next;
+    return (uintptr_t)next;
 }
 
 /* object_freeMemory: r5 = battle object. The original sets r2 to the old
@@ -726,7 +726,7 @@ static InitStructsResult initialize_structs_of_object_type(u32 object_type) {
     u32 table_entry = A_InitializeStructsOfObjectType_ObjectInitializationTable + object_type * 16;
 
     /* Clear the active-object bitfield: one bit per object, rounded up to whole words. */
-    u32 bitfield_words = ((u32)LD8(table_entry + 0xC) + 0x1F) >> 5;
+    u32 bitfield_words = (LD8(table_entry + 0xC) + 0x1F) >> 5;
     u32 bitfield_base = LD32(A_ActiveObjectBitfieldPointers + object_type * 4);
     zero_fill_by_word(bitfield_base, bitfield_words * 4);
 
@@ -1632,20 +1632,19 @@ typedef struct {
 
 static MinigameEffectResult init_minigame_effect(u32 effect_arg) {
     u8 effect_index = effect_arg;
-    u32 state = A_eStruct2001010;
     u32 table_offset = effect_index * 0x10;
     u32 table_entry;
     MinigameEffectResult res;
 
-    call_ZeroFillByWord_initMinigameEffect_8003a64(state, 0x48);
+    call_ZeroFillByWord_initMinigameEffect_8003a64(A_eStruct2001010, 0x48);
 
-    ST8(state + (A_byte_2001011 - 0x2001010), effect_index);
+    ST8(A_eStruct2001010 + (A_byte_2001011 - 0x2001010), effect_index);
 
     table_entry = A_off_80039F8 + table_offset;
-    ST32(state + (A_dword_2001014 - 0x2001010), LD32(table_entry + 0x8));
-    ST8(state + (A_byte_2001012 - 0x2001010), LD32(table_entry + 0xC));
-    ST8(state, 1);
-    ST8(state + (A_byte_2001013 - 0x2001010), 1);
+    ST32(A_eStruct2001010 + (A_dword_2001014 - 0x2001010), LD32(table_entry + 0x8));
+    ST8(A_eStruct2001010 + (A_byte_2001012 - 0x2001010), LD32(table_entry + 0xC));
+    eStruct2001010.Unk_00 = 1;
+    ST8(A_eStruct2001010 + (A_byte_2001013 - 0x2001010), 1);
 
     res.r0 = 1;
     res.r1 = 0x10;
@@ -1741,12 +1740,11 @@ static inline call_ZeroFillByWord_result_zeroFill_8003AB2 call_ZeroFillByWord_ze
  * then set its byte at +3.
  * The C/V flags and r2/r3 are left as the fill leaves them (or untouched if it is skipped). */
 void init_struct_2001010(void) {
-    u32 work = A_eStruct2001010;
 
-    if (LD8(work + (A_byte_2001012 - 0x2001010)) == 0)
-        call_ZeroFillByWord_zeroFill_8003AB2(work, STRUCT_2001010_SIZE);
+    if (LD8(A_eStruct2001010 + (A_byte_2001012 - 0x2001010)) == 0)
+        call_ZeroFillByWord_zeroFill_8003AB2(A_eStruct2001010, STRUCT_2001010_SIZE);
 
-    ST8(work + (A_byte_2001013 - 0x2001010), 1);
+    ST8(A_eStruct2001010 + (A_byte_2001013 - 0x2001010), 1);
 }
 
 /* zeroFill_8003AB2() */
@@ -1760,10 +1758,10 @@ Next zeroFill_8003AB2(void) {
  * Returns 0x80 after setting the bit. If the byte is zero, nothing is written
  * and current_value is returned unchanged. */
 static u32 set_flag2001010_bit7(u32 current_value) {
-    u8 flags = LD8(A_eStruct2001010);
+    u8 flags = eStruct2001010.Unk_00;
     if (flags == 0)
         return current_value;
-    ST8(A_eStruct2001010, flags | 0x80);
+    eStruct2001010.Unk_00 = flags | 0x80;
     return 0x80;
 }
 
@@ -1782,8 +1780,8 @@ Next e_setFlag2001010Bit7(void) {
 /* Acknowledge the new-flag event: clear bit 7 of the flag byte at eStruct2001010.
  * Returns the mask used, which the original leaves in r1. */
 u32 ack_new_flag_byte(void) {
-    u8 flags = LD8(A_eStruct2001010);
-    ST8(A_eStruct2001010, flags & NEW_FLAG_ACK_MASK);
+    u8 flags = eStruct2001010.Unk_00;
+    eStruct2001010.Unk_00 = flags & NEW_FLAG_ACK_MASK;
     return NEW_FLAG_ACK_MASK;
 }
 
@@ -1821,7 +1819,7 @@ static void call_dispatch_entry(u32 entry, u32 table_entry, u32 struct_addr) {
  * handler for the current object type. Each type table entry is 0x10 bytes
  * and begins with the handler's code address. */
 void dispatch_object_by_type(void) {
-    u8 state = LD8(A_eStruct2001010);
+    u8 state = eStruct2001010.Unk_00;
     if (state == 0 || (state & 0x80) != 0)
         return;
 
@@ -2457,8 +2455,8 @@ static u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
 
     while (active & slotBit) {            /* skip objects that are spawned */
         slotBit >>= 1;
-        npc += (u32)sizeof(OverworldNPCObject);
-        if ((s32)npc >= (s32)tableEnd)    /* walked past the table: it is full */
+        npc += sizeof(OverworldNPCObject);
+        if (npc >= tableEnd)    /* walked past the table: it is full */
             return 0;
     }
 
@@ -2652,7 +2650,7 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
         }
 
         slotMask = (slotMask >> 1) | (slotMask << 31);
-        object += (u32)sizeof(OverworldMapObject);
+        object += sizeof(OverworldMapObject);
     }
 
     result.resultIndex = index;
@@ -2818,7 +2816,7 @@ static void update_overworld_map_objects(u32 toolkit) {
 
             if (!paused || (flags & OBJECT_FLAG_PAUSE_UPDATE)) {
                 /* dispatch on the object's type byte */
-                u32 type_offset = (u32)LD8(object + 1) << 2;
+                u32 type_offset = LD8(object + 1) << 2;
                 u32 handler = LD32(A_OverworldMapObjectUpdateJumptable + type_offset);
 
                 object = run_map_object_update(handler, type_offset, object, game_state);
@@ -4291,10 +4289,9 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
 /* Runs one battle_main step. If it returns with Z clear (battle still going),
  * nothing changes. If Z is set (battle over), sets the GameState subsystem
  * index to 0 so the game moves to the EnterMap subsystem next. */
-static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, u32 game_state_addr, u32 r6,
+static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, GameState *game_state, u32 r6,
                                                 u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    GameState *game_state = G(GameState, game_state_addr);
-    if (!call_battle_main_8007800(r2, r4, game_state_addr, r6, r7, r8, r9, r11, r12).z)
+    if (!call_battle_main_8007800(r2, r4, (u32)(uintptr_t)game_state, r6, r7, r8, r9, r11, r12).z)
         return;
     game_state->SubsystemIndex = 0;
 }
@@ -4302,7 +4299,7 @@ static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, u32 game_state_a
 /* Thin adapter: the callee's register results are already left in the guest
  * registers by the wrapper, so only the call is needed. */
 Next HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap(void) {
-    run_battle_step_and_maybe_enter_map(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    run_battle_step_and_maybe_enter_map(R2, R4, G(GameState, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
