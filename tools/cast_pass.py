@@ -27,7 +27,7 @@ and data) is compared with the object of the part as it is. An edit stays only w
 into an implicit one. The edits go in rounds (all at once; when that differs, one at a time) until a round
 accepts nothing. An edit whose code differs is counted ("differs") and not applied. The batch step still runs
 farm.py's test on the rewritten part (as for every installed part). What the compare cannot see: LTO inlining
-across files (the route suite on the spare is the proof for that) and the 64-bit host build (farm.test).
+across files (the route suite on the spare is the proof for that) and the -m32 host build (farm.test).
 
 Cache: build-claude-convert/_casts/cache/XX/HASH.json, one file per part text (sha1 of the part's text): found,
 removed by kind, differs by kind, the rewritten text. cast_clean(NAME) reads it for the current text; a part

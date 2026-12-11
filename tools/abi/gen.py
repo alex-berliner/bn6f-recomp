@@ -411,13 +411,13 @@ def generate(specs: list[Spec], out_dir: str) -> list[str]:
 
 ARM_CC = ["arm-none-eabi-gcc", "-mcpu=arm7tdmi", "-mthumb", "-mthumb-interwork", "-ffreestanding",
           "-fno-strict-aliasing", "-fomit-frame-pointer", "-DTARGET_GBA", "-Os"]
-HOST_CC = ["gcc", "-O1", "-DTARGET_FLAT", "-DDIFFTEST", "-fno-strict-aliasing"]
+HOST_CC = ["gcc", "-m32", "-O1", "-DTARGET_FLAT", "-DDIFFTEST", "-fno-strict-aliasing"]
 WARN = ["-Wall", "-Wextra", "-Werror"]
 
 
 def self_test() -> dict:
     """Generate from tools/abi/tests into cport/build-abi/gen-test and compile abi_thunks.c and
-    tests/use_abi.c for the GBA and the 64-bit host. The lifter still declares `Next NAME(void)`
+    tests/use_abi.c for the GBA and the -m32 host. The lifter still declares `Next NAME(void)`
     for every function (until §3.7), so the test uses a copy of cport/include/lifted.h without
     the C-convention functions' declarations."""
     specs, errors = load_specs([os.path.join(HERE, "tests")])

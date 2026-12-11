@@ -172,6 +172,21 @@ functions were never compared"). What each proves, and what it cannot see:
 | Other sweeps (not in a workflow yet) | 108 maps, every chip, random play | `tools/mapsweep.py` + `tools/tracesweep.sh`, `tools/chipsweep.py`, `tools/fuzzsweep.sh` |
 | Static sweeps (current, run by hand) | the asm against the C: call arguments, live registers, return flags, shift carry, signedness; readable blocks no route runs; code nothing reaches | `tools/verify/check_call_args.py`, `check_live_regs.py`, `check_return_flags.py`, `check_shift_carry.py`, `check_signedness.py` (shared parser `tools/asmparse.py`; write-ups in `docs/reviews/*-sweep.md`), `tools/blockcov/uncovered.py`, `tools/find_hidden_code.py` |
 
+**Host builds are 32-bit** (2026-12-11, user: struct pointers are real C pointers, so a pointer is 4 bytes as on the GBA).
+Every host build of game C is `-m32`: `cport/host/Makefile` (difftest, the wf builds, mutate, blockcov), farm.py's
+candidate library (`tools/convert/farm.py` CFLAGS) and `tools/abi/gen.py --test`; it needs `gcc-multilib`
+(`sudo apt install gcc-multilib`), also on the spare. Guest memory is mapped at its GBA addresses as before (`mmap`
+at fixed addresses works in a 32-bit process). One difference had to be closed: a random 32-bit address is
+unmapped on a 64-bit host (a fault: the input is out of domain) but may be the difftest's own stack or heap on a
+32-bit one, so `flat_chk` in `cport/include/cpu.h` makes an LD/ST outside 0x02000000-0x0EFFFFFF fault in the host build
+(the same abort the 64-bit host got from the missing mapping). Farm.py also pins r10 to the toolkit when the
+candidate names `eToolkit` (it did for `A_eToolkit` only: with a typed global the original ran with a random r10 and
+the port with the real toolkit, which only looked equal while a 64-bit host faulted on the random r10).
+Proof that no verdict changed: `tools/farm_sample.py -n 500 -j 10 --out FILE` runs farm.test over a seeded sample of
+the installed parts; 500 parts, 64-bit host: 434 pass, 66 fail; 32-bit host, three runs: the same 434/66 and no part
+differs (`tools/farm_sample.py --compare A B`). Before `flat_chk` two parts flipped between runs on a wild list walk.
+A host build dir from before this change rebuilds on the next `make` (the Makefile is a prerequisite of every object).
+
 By hand, for triage: `(cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -n 2000 NAME)`,
 `build-host/difftest -S DIR/NAME NAME`, `tools/verify/oracle.py --base SNAPDIR --states 24 --out OUT NAME...`,
 `tools/verify/lockstep.sh ROM tools/traces/ROUTE.trace N`, `JOBS=6 tools/battlesweep.sh ROM`.

@@ -1,7 +1,8 @@
 # Host build of the lifted C + hand-written replacements, for differential
 # testing (`make -C cport/host test`). Guest RAM is mapped at its real
 # addresses, so memory accesses are plain pointer accesses as on the GBA.
-CC      := $(shell command -v ccache >/dev/null && echo "ccache gcc" || echo gcc)
+# -m32: the guest pointers in bn6f_structs.h are C pointers, 4 bytes as on the GBA (needs gcc-multilib).
+CC      := $(shell command -v ccache >/dev/null && echo "ccache gcc -m32" || echo "gcc -m32")
 BUILD   := ../build-host
 CFLAGS  := -O1 -g0 -DTARGET_FLAT -DDIFFTEST -I../include -I. -fno-strict-aliasing \
            -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable -w -Werror=implicit-function-declaration

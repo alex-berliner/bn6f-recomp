@@ -31,6 +31,7 @@
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <signal.h>
+#include <ucontext.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -243,14 +244,13 @@ static void die(int sig) {
 /* A memory fault: with DIFFTEST_VERBOSE, say where (a store into the
  * read-only ROM is the one cause worth naming: host/memmap.c). */
 static void die_fault(int sig, siginfo_t *si, void *ctx) {
-    (void)ctx;
     if (getenv("DIFFTEST_VERBOSE")) {
         u32 a = (u32)(uintptr_t)si->si_addr;
-        char msg[96];
-        int n = snprintf(msg, sizeof msg, "[child] %s at %#x, guest pc-ish lr=%#x\n",
+        char msg[128];
+        int n = snprintf(msg, sizeof msg, "[child] %s at %#x, guest pc-ish lr=%#x host pc=%p\n",
                          a - 0x08000000u < 0x06000000u && si->si_code == SEGV_ACCERR ? "store into ROM"
                                                                                     : "bad access",
-                         a, cpu.r[14]);
+                         a, cpu.r[14], (void *)((ucontext_t *)ctx)->uc_mcontext.gregs[14]);
         write(2, msg, n);
     }
     (void)sig;

@@ -73,24 +73,33 @@ __attribute__((weak)) u32 g_flat_min_sp;
 static inline void flat_sp(void) {
     if (cpu.r[13] < g_flat_min_sp) g_flat_min_sp = cpu.r[13];
 }
+/* An address outside the guest's 0x02000000-0x0EFFFFFF is a wild pointer. A 64-bit host has nothing mapped
+ * there, so the access faults; a -m32 host has its own stack, heap and libraries somewhere in the 4 GB, which
+ * a random input could read (and read differently in the original's run and the port's). Fault the same way. */
+static inline void flat_chk(u32 a) {
+    if (a - 0x02000000u >= 0x0D000000u) __builtin_abort();
+}
 static inline u32 flat_ld32(u32 a) {
+    flat_chk(a);
     u32 v = *(volatile u32 *)(uintptr_t)(a & ~3u), s = (a & 3) * 8;
     flat_sp();
     if (s) g_flat_misaligned++;
     return s ? (v >> s) | (v << (32 - s)) : v;
 }
 static inline u32 flat_ld16(u32 a) {
+    flat_chk(a);
     u32 v = *(volatile u16 *)(uintptr_t)(a & ~1u);
     flat_sp();
     if (a & 1) g_flat_misaligned++;
     return (a & 1) ? (v >> 8) | (v << 24) : v;
 }
-static inline u32 flat_ld8(u32 a) { flat_sp(); return *(volatile u8 *)(uintptr_t)a; }
+static inline u32 flat_ld8(u32 a) { flat_chk(a); flat_sp(); return *(volatile u8 *)(uintptr_t)a; }
 static inline u32 flat_lds16(u32 a) {
+    flat_chk(a);
     flat_sp();
     return (a & 1) ? (u32)(s32)*(volatile s8 *)(uintptr_t)a : (u32)(s32)*(volatile s16 *)(uintptr_t)a;
 }
-static inline u32 flat_lds8(u32 a) { flat_sp(); return (u32)(s32)*(volatile s8 *)(uintptr_t)a; }
+static inline u32 flat_lds8(u32 a) { flat_chk(a); flat_sp(); return (u32)(s32)*(volatile s8 *)(uintptr_t)a; }
 #define LD32(a)  flat_ld32((u32)(a))
 #define LD16(a)  flat_ld16((u32)(a))
 #define LD8(a)   flat_ld8((u32)(a))
@@ -101,12 +110,13 @@ static inline u32 flat_lds8(u32 a) { flat_sp(); return (u32)(s32)*(volatile s8 *
  * but neither the original nor the port makes one on any recorded route
  * (checked 2026-10-10 by counting mGBA's cartridge-store log over all of
  * them), so in a test build it is a bug: the difftest reports it as a crash. */
-#define ST32(a, v) do { u32 fa_ = (u32)(a); flat_sp(); *(volatile u32 *)(uintptr_t)(fa_ & ~3u) = (u32)(v); } while (0)
-#define ST16(a, v) do { u32 fa_ = (u32)(a); flat_sp(); *(volatile u16 *)(uintptr_t)(fa_ & ~1u) = (u16)(v); } while (0)
+#define ST32(a, v) do { u32 fa_ = (u32)(a); flat_chk(fa_); flat_sp(); *(volatile u32 *)(uintptr_t)(fa_ & ~3u) = (u32)(v); } while (0)
+#define ST16(a, v) do { u32 fa_ = (u32)(a); flat_chk(fa_); flat_sp(); *(volatile u16 *)(uintptr_t)(fa_ & ~1u) = (u16)(v); } while (0)
 /* Byte stores to video memory, as the GBA does them: palette RAM and BG
  * VRAM store the byte to both halves of its halfword, OBJ VRAM (tile modes)
  * and OAM ignore them. */
 static inline void flat_st8(u32 a, u32 v) {
+    flat_chk(a);
     flat_sp();
     if (a >= 0x05000000u && a < 0x08000000u) {
         if (a >= 0x06010000u)

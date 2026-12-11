@@ -18,7 +18,7 @@ import gamepaths  # noqa: E402  # tools/gamepaths.py: the game profile (tools/pa
 
 HOST = os.path.join(ROOT, "cport")
 DIFFTEST = os.path.join(HOST, "build-host", "difftest")
-CFLAGS = ["-O1", "-fPIC", "-shared", "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/include", f"-I{HOST}/host",
+CFLAGS = ["-m32", "-O1", "-fPIC", "-shared", "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/include", f"-I{HOST}/host",
           "-fno-strict-aliasing", "-Werror=implicit-function-declaration", "-Werror=return-type",  # no -w: it silenced these too
           "-Werror=int-conversion", "-Werror=incompatible-pointer-types"]
 
@@ -615,7 +615,7 @@ def _difftest(name, snaps, contract, workdir, code=""):
     regs, flags = compare_args(contract)
     base = [DIFFTEST, "-L", so, "-R", ",".join(regs)] + (["-F", ",".join(flags)] if flags else [])
     env = dict(os.environ, BN6F_ROM=gamepaths.ORIG_ROM)
-    if re.search(r"\bA_eToolkit\b", code):
+    if re.search(r"\b(?:A_)?eToolkit\b", code):
         env["DIFFTEST_CFG"] = pinned_cfg(name, workdir)
     reports = []
     ok = True
