@@ -1,0 +1,24 @@
+name: sub_8146CFC
+address: '0x08146CFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mem_fillZeroSharedStateBlock_8146CFC. Clears a shared 24-byte state block at
+  0x0200AF80 to zero using a BIOS fill call.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores zero in a halfword on the stack and calls SWI_CpuSet with mode 0x0100000C,
+    which is a fill of 12 halfwords. The target is byte_200AF80, so the function zeroes a 24-byte block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Callers include battle_transitionToStart and rfu_maintainLink, which are both named state-handling
+    routines, and the block at 0x0200AF80 is also used by sub_8146D20. This suggests a shared state block
+    that gets reset, though the callers do not state what the block holds.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146CFC|mem_fillZeroSharedStateBlock_8146CFC'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+open_questions:
+- What the fields inside the 24-byte block at 0x0200AF80 represent.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

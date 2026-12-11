@@ -1,0 +1,26 @@
+name: sub_8144AFC
+address: '0x08144AFC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sio_advanceCommStateSendWord_8144AFC. Advances the serial comm state by one step
+  and loads the next outgoing halfword into the SIO data register.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sio_linkStateUpdate is a per-frame SIO state machine that calls this function. The caller's
+    description matches advancing a comm state and moving data out.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144AFC|sio_advanceCommStateSendWord_8144AFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function checks the comm state at +0x28. In state 8 it copies a halfword from +0x16 into
+    SIOData_Normal_8bitandUARTMode_. Otherwise it may set or read the flag at byte_2006DFE, and it either
+    writes zero to SIOData or loads a halfword from a table indexed by the state and writes it to SIOData.
+    It then increments the state byte at +0x28.
+open_questions:
+- The protocol behind the flag at byte_2006DFE and the meaning of the counter at 0x211 are not established
+  here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

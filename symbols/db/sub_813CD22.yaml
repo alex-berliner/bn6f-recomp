@@ -1,0 +1,24 @@
+name: sub_813CD22
+address: '0x0813CD22'
+kind: function
+status: hypothesis
+summary: 'Proposed name: pet_resetCurNaviRoundState_813CD22. Clears the selected navi''s round control
+  and round-related stats bytes before a PET round.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls pet_initCurNaviStatsRoundControl first, then pet_clearCurNaviStatsByte19 with r2 set
+    to 3, which clears two adjacent state bytes in sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee names describe round control and clearing of the selected navi's stats, and the caller
+    is the PET bug dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD22|pet_resetCurNaviRoundState_813CD22'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The exact meaning of r2 = 3 in the second call and the precise round state are not confirmed by the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,28 @@
+name: sub_814FA14
+address: '0x0814FA14'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sound_applyChannelPanVolumeRequest_814FA14. Applies a two-byte volume or pan
+  value to every active sound channel that matches a bit mask, when the sound structure is valid.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sound_800065A queues one sound request and attaches this function as the fixed handler. That
+    makes it a sound request handler, not a general helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FA14|sound_applyChannelPanVolumeRequest_814FA14'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loops over a count at [r4,#8] and walks an array of 0x50-byte entries from [r4,#0x2c].
+    For each entry whose mask bit matches and whose byte 0 has bit 0x80 set, it writes the argument's
+    high byte to +0xb, its low byte to +0xd, and ORs 0x0C into the entry's flag byte.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function uses the same 0x68736D53 sentinel guard at offset 0x34 as sub_814EACC, and it increments
+    that counter during the update and restores it afterwards.
+open_questions:
+- The exact meaning of the two bytes (volume, pan, or pitch) and of the 0x0C flag bits is not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

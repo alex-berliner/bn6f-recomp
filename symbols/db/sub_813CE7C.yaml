@@ -1,0 +1,23 @@
+name: sub_813CE7C
+address: '0x0813CE7C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: pet_setNaviStatByteTo0x1a_813CE7C. Writes the fixed value 0x1a, with a second
+  argument of 9, into one NaviStats byte of the selected navi in the PET.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads 0, 0x1a and 9 into r0, r1 and r2, then tail-calls SetCurPETNaviStatsByte.
+    It is the same shape as sub_813CE6A with a different constant and an extra argument.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller pet_processPETNaviStatSlots_813CBCC handles NaviCust bug categories and applies stat
+    effects by category, which fits a stat-setting helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE7C|pet_setNaviStatByteTo0x1a_813CE7C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
+open_questions:
+- The roles of the values 0x1a and 9 and the reason this path is chosen are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

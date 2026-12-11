@@ -1,8 +1,9 @@
 name: sub_813D5DC
 address: '0x0813D5DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_callVBlankHandler_813D5DC. Thin thunk that tail-calls sub_814692C with no arguments.'
+status: probable
+summary: 'Proposed name: rfu_callVBlankHandler_813D5DC. Calls the RFU (wireless) VBlank handler sub_814692C
+  with no arguments and returns, leaving the registers that sub_814692C sets.'
 interface: void sub_813D5DC(void); // tail-call to sub_814692C, no params, no return value
 details: 'A three-instruction wrapper. It pushes lr, branches-and-links to
 
@@ -76,6 +77,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5DC|rfu_callVBlankHandler_813D5DC' bn6f | grep
     -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly is push {lr}, bl sub_814692C, pop {pc}. It has no other work, so it is a plain
+    call-and-return thunk.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5DC' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee sub_814692C is confirmed as the tail-call trampoline that runs the RFU VBlank handler.
+    This supports the rfu_callVBlankHandler part of the name.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_3005CF0 is only a hypothesis and runs once per frame. That context is weaker
+    support and does not confirm the name by itself.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm37_0.c
@@ -89,6 +110,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm37_0.c
 coverage:
 - menus3

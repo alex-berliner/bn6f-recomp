@@ -1,9 +1,10 @@
 name: sub_80BF284
 address: '0x080BF284'
 kind: function
-status: hypothesis
-summary: 'Proposed name: t1_0x24_initSpriteAndPlace_80BF284. Sets up a type 0x24 battle object once: loads
-  its sprite and animation, sets flip and shadow, places it on its panel and hands it to the update state.'
+status: probable
+summary: 'Proposed name: t1_0x24_initSpriteAndPlace_80BF284. One-time setup for a type 0x24 battle object:
+  it loads its sprite and animation data, sets the shadow and flip, places it on its panel, and moves
+  it into the update state by dispatching its first update.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -40,6 +41,34 @@ evidence:
     calls battle_dispatchObjectActionUpdate.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls sprite_decompressTemp, sprite_load and sprite_loadAnimationData in order,
+    then sprite_hasShadow, then reads object_getFlip and passes it to sprite_setFlip, then calls object_setCoordinatesFromPanels.
+    This matches the loading, shadow, flip and placement steps in the meaning.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF284' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It ends by storing CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+    and calling battle_dispatchObjectActionUpdate, which matches handing the object to the update state.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It also sets oBattleObject_Z to 0x400000, sets bit 2 of the object's header flags, and clears
+    CurAnim while setting CurAnimCopy to 0xFF. The meaning does not mention these, but nothing contradicts
+    it. The 'once' part is inferred from it being an init-style routine that moves the object to the update
+    state, not shown directly.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The caller does not say which object this is, so the name only covers the generic setup steps. The reason

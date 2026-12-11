@@ -1,10 +1,10 @@
 name: sub_8049636
 address: '0x08049636'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_waitScreenFadeThenStepFrame_8049636. While the screen fade is still running,
-  does nothing extra; once it has finished, moves the state byte to a new step and clears the sub-state,
-  then runs one battle frame.'
+status: probable
+summary: 'Proposed name: battle_waitScreenFadeThenStepFrame_8049636. Waits for the first screen fade to
+  finish. While IsScreenFadeActive reports the fade as running, nothing changes. Once it is done, it sets
+  the state byte to 4 and clears the sub-state byte at offset 1, then runs one battle frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049636|battle_waitScreenFadeThenStepFrame_8049636'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The beq after the call to IsScreenFadeActive skips the state update when the zero flag is set,
+    which is when the fade is still running (active flag equals 1). The state update runs only once the
+    fade has finished, as the summary says.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049636' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The update writes 4 to the state byte at [r5] and 0 to the sub-state byte at [r5,#1], then calls
+    battle_stepFrame in both cases. This matches the proposed wait-then-advance behaviour.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - The meaning of state values 4 and 0 and the identity of the fade are not in the context. The caller
   sub_8049080 has no description.

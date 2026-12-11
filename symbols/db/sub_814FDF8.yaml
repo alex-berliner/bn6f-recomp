@@ -1,0 +1,24 @@
+name: sub_814FDF8
+address: '0x0814FDF8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mplayCommand_readScriptByteToTrackField2d_814FDF8. Reads the next byte from the
+  track script and stores it in track field at offset 0x2d, then advances the script pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Only referrer is the music player command jump table mplayCommandHandlerTable_81C06C0, so this
+    is one of its track command handlers and is dispatched by the command byte of a track script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FDF8|mplayCommand_readScriptByteToTrackField2d_814FDF8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The handler loads the script pointer from track offset 0x40, reads one byte from it, stores
+    that byte at track offset 0x2d, and increments the script pointer by 1. That is the standard pattern
+    for a one-byte command operand.
+open_questions:
+- The exact meaning of track field 0x2d is not known from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,9 +1,10 @@
 name: sub_807A9FE
 address: '0x0807A9FE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: map_loadBgScrollAndTilesForMap_807A9FE. Sets up the background scroll callbacks,
-  enables BG layer bits in the LCD control, and decompresses the background tiles for the current map.'
+status: probable
+summary: 'Proposed name: map_loadBgScrollAndTilesForMap_807A9FE. Loads the BG scroll callbacks and LCD
+  control bits for the current map from a table indexed by map number, then queues the background tiles
+  for that map.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,6 +24,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_807A9FE|map_loadBgScrollAndTilesForMap_807A9FE'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The map number is read from the game state, shifted left by 4, and used to index a 16-byte entry
+    table. The first three words go to SetBGScrollCallbacks, which matches installing scroll callbacks
+    for the map.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_807A9FE' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/maps/SkyACDCArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The fourth word of each entry (0x800) is ORed into the value from GetRenderInfoLCDControl and
+    written back with SetRenderInfoLCDControl. Bit 0x800 is BG3 enable in DISPCNT, so this enables a BG
+    layer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: A second table, indexed by map number shifted left by 2, supplies the tileset descriptor passed
+    to bg_decompressAndQueueTiles, which matches decompressing the background tiles for the current map.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callees include BGScrollCB_BG3Diagonal3to2Scroll, a confirmed BG3 scroll callback, which
+    supports the description of the scroll setup.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - No callers are listed, so the trigger for this map background setup is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

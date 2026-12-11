@@ -1,9 +1,9 @@
 name: sub_80B87A6
 address: '0x080B87A6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setPhaseToEight_80B87A6. Writes the constant 8 into offset +0x8 of the object/struct
-  passed in r0 (a state or ID field reset to 8).'
+status: probable
+summary: 'Proposed name: battleObject_setPhaseToEight_80B87A6. Stores 8 into the word at offset +0x8 of
+  the battle object passed in r0, which is its phase field, and returns 8 in r1.'
 interface: void sub_80B87A6(u32 *obj) /* r0 = object pointer; returns value 8 in r1; sets N/Z flags from 8 */
 details: 'Three-instruction setter: stores the immediate value 8 at [r0,#0x8] of the structure addressed by r0,
   leaves that same value in r1, and returns via mov pc, lr without touching any other registers. Because the value
@@ -62,6 +62,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6|battleObject_setPhaseToEight_80B87A6' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is three instructions: mov r1, #8, str r1, [r0,#8], mov pc, lr. It writes the
+    constant 8 at [r0,#8] and leaves 8 in r1, so the meaning is a plain store of 8 into one field.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B87A6' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed caller runs the update phase and then checks whether the object ended at phase
+    8. That supports reading offset +0x8 as the phase field and value 8 as the phase that triggers the
+    extra-var handler.
+  refs:
+  - cport/src/game/asm31.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31.c
@@ -75,6 +90,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 coverage:
 - beastsp

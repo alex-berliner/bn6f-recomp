@@ -1,0 +1,23 @@
+name: sub_814695C
+address: '0x0814695C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_initLinkSlotBuffers_814695C. Clears the link buffer area, sets the link-ready
+  flag, and scans for a free slot in the buffer before a link session starts.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Three of its callers are link or wireless session setup routines (rfu_tryStartLinkSession, start_wirelessLinkSession,
+    rfu_initLinkSessionState), so it runs as part of link session initialization.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814695C|rfu_initLinkSlotBuffers_814695C'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_81469F0 with an 8-byte size to clear a buffer at unk_200FE63, sets the flag byte_200FE60
+    to 1, and loops over the buffer incrementing an index in byte_200FE62 until it finds a zero byte.
+open_questions:
+- The exact meaning of the buffer and of the flag at byte_200FE60 is not shown, and sub_81469F0 is unnamed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

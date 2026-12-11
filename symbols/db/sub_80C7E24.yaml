@@ -1,10 +1,11 @@
 name: sub_80C7E24
 address: '0x080C7E24'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update that bursts a battle
-  object into particles and destroys it when it has hit something, otherwise runs its action and refreshes
-  its sprite and collision.'
+status: probable
+summary: 'Proposed name: battleObject_updateAndDestroyOnHit_80C7E24. Per-frame update: if the object has
+  hit something, it bursts into particles, clears its collision region, decrements an extra counter if
+  one is present, and sets the destroy state. Otherwise it runs its action handler, then refreshes its
+  sprite and collision data.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +31,38 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24|battleObject_updateAndDestroyOnHit_80C7E24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls object_removeCollisionData and object_spawnCollisionEffect first, then tests
+    FlagsFromCollision in the object's collision data. A nonzero value takes the hit path.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7E24' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The hit path calls battle_spawnRandomParticleBurstAtObject and object_clearCollisionRegion,
+    decrements the counter at ExtraVars if that pointer is non-null, and writes CUR_STATE_DESTROY to the
+    state field.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The miss path indexes the action table by CurAction and calls the handler (object_updateFalling
+    in the table entry shown), then calls object_updateSprite and object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The existing summary omits the decrement of the ExtraVars counter on a hit. The core meaning
+    is otherwise correct.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact meaning of the extra-vars counter that gets decremented is not clear from this function alone.

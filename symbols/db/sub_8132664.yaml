@@ -1,0 +1,23 @@
+name: sub_8132664
+address: '0x08132664'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_refreshPackScreenNaviId_8132664. Computes the pack screen navi id and stores
+  it as the current value.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function does nothing but call e_packScreenNaviId and pass its return value to e_setPackScreenNaviId,
+    so it is a simple compute-then-store wrapper.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four callers, sub_804918A, sub_804946E, sub_804952C and sub_812A168, all run this wrapper, which
+    fits a refresh step before the pack screen is used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132664|e_refreshPackScreenNaviId_8132664'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+open_questions:
+- Whether the callers always refresh on entry or only on some events.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

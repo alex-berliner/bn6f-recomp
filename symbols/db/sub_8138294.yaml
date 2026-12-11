@@ -1,0 +1,24 @@
+name: sub_8138294
+address: '0x08138294'
+kind: function
+status: hypothesis
+summary: 'Proposed name: game_clearSceneStructAndSetMode_8138294. Clears the scene state block and sets
+  the main mode index to 0x38 when a new scene starts'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clear_gameStateForNewScene is described as a full reset of game state when changing scene, and
+    this function is called from it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138294|game_clearSceneStructAndSetMode_8138294'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls ZeroFillByWord on a 0x24-byte block, then writes 0x38 through the main jumptable index
+    pointer loaded from the toolkit structure.
+open_questions:
+- The purpose of sub_8138750 and the exact meaning of the 0x24-byte block are unknown, and mode 0x38 is
+  not identified.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

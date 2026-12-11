@@ -1,9 +1,10 @@
 name: sub_81278D8
 address: '0x081278D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_petNaviDisplayGetEntryAddr_81278D8. Returns the address of the entry selected by
-  the signed byte index at struct+0xD within the 8-byte-element array whose base pointer is stored at struct+0x40.'
+status: probable
+summary: 'Proposed name: battle_petNaviDisplayGetEntryAddr_81278D8. Returns the address of entry [index]
+  in an 8-byte-element array, where index is the signed byte at struct+0xD and the array base is the 32-bit
+  pointer loaded from struct+0x40.'
 interface: 'Next sub_81278D8(void *structR5); /* in: r5 = struct pointer; out: r0 = &struct->field40[index] */'
 details: 'Small helper that indexes into an array of 8-byte elements. It reads a signed byte at
 
@@ -74,6 +75,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81278D8|battle_petNaviDisplayGetEntryAddr_81278D8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly does ldrsb r0,[r5,#0xd] (signed index), shifts it left by 3 (times 8), loads the
+    base pointer with ldr r1,[r5,#0x40], and adds them. The result in r0 is base + index*8, which matches
+    the summary.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81278D8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C comment says the result is struct + 0x40 + index*8, which is wrong. The code loads the
+    pointer value stored at +0x40 and does not add the struct address. The code itself is correct, so
+    only the comment should change.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The single probable caller, battle_petNaviDisplayUpdate_8126CC0, is a per-frame PET navi-display
+    update that positions entries, which fits an entry-address lookup helper.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -92,6 +115,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story2

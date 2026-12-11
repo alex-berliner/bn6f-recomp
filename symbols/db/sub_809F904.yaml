@@ -1,9 +1,9 @@
 name: sub_809F904
 address: '0x0809F904'
 kind: function
-status: hypothesis
-summary: 'Proposed name: npc_clearByte19Field_809F904. Clears a one-byte field at offset 0x19 of the current
-  NPC object and returns zero.'
+status: probable
+summary: 'Proposed name: npc_clearByte19Field_809F904. Clears the byte at offset +0x19 of the current
+  NPC object (r5) and returns 0 with the N and Z flags set accordingly.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +30,32 @@ evidence:
     | grep -v '// symdb:'
   result: '18 lines in 6 files: bn6f/asm/npc.s, bn6f/maps/CentralArea/data.s, bn6f/maps/ExpoSite/data.s,
     bn6f/maps/JudgeTreeComp/data.s, and 2 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is a mov of 0 into r0 followed by strb r0, [r5,#0x19], then pop pc. The C matches:
+    it stores 0 at npc + 0x19 and returns 0.'
+  refs:
+  - cport/src/game/npc.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809F904' bn6f | grep -v '// symdb:'
+  result: '18 lines in 6 files: bn6f/asm/npc.s, bn6f/maps/CentralArea/data.s, bn6f/maps/ExpoSite/data.s,
+    bn6f/maps/JudgeTreeComp/data.s, and 2 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The Thumb mov of an immediate sets the N and Z flags, which matches the nz note in the C.
+  refs:
+  - cport/src/game/npc.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several callers describe clearing the NPC byte at offset 0x19 in the same way, which supports
+    the NPC reading. Those callers are all still hypothesis, so this is supporting context rather than
+    confirmation.
+  refs:
+  - cport/src/game/npc.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/npc.c
 open_questions:
 - The meaning of the byte at +0x19 is not known, so the field name is only a placeholder for what gets

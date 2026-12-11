@@ -1,0 +1,25 @@
+name: sub_8146C60
+address: '0x08146C60'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_queueLinkSendData_8146C60. Queues a data packet for the current wireless
+  link slot and sets the state byte to 4 on success or 2 on failure.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the slot id from rfuSlotId, builds a slot mask, and passes a data buffer
+    at byte_200DD10 and a length to rfu_NI_setSendData. A nonzero return writes 4 to the state byte, and
+    a zero return writes 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8146C20 calls this function as the send step of the link state machine. The callee rfu_NI_setSendData
+    is described as queuing outgoing data for one link slot, which matches the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146C60|rfu_queueLinkSendData_8146C60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The contents of the buffer at byte_200DD10 and what the state values 2 and 4 mean for the caller are
+  not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

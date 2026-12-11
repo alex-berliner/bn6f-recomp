@@ -1,9 +1,11 @@
 name: sub_80CE7EE
 address: '0x080CE7EE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object and copies
-  the caller''s panel position, extra value and alliance direction flip into it.'
+status: probable
+summary: 'Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object
+  through object_spawnType3. On success it stores entry r2 as ExtraVars, entry r0 and r1 as PanelX and
+  PanelY, sets Element to 2, copies the spawn''s r6 into the damage counter disabler, and copies the alliance/direction
+  flip from the object passed in r5. On failure it returns the entry values unchanged.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +31,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7EE|battleObject_placeType51FromCaller_80CE7EE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly pushes r0-r2 and r5, calls object_spawnType3 with r0 = 0x51, then pops them back
+    as r1-r3 and r5. The C matches this mapping, so the stored values are the original entry arguments.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7EE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The stores in the assembly and C are ExtraVars from r3, PanelX from r1, PanelY from r2, Element
+    set to 2, the disabler from r6, and AllianceAndDirectionFlip from the r5 object. The existing summary
+    leaves out the Element and disabler writes, but nothing contradicts it.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The beq after the spawn call skips all the stores when the spawn fails, which matches the C's
+    early return when new_obj is 0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The meaning of type 0x51 and the role of the caller sub_810A4D0 are not stated in the context.
@@ -39,3 +62,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

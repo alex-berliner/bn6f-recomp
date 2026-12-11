@@ -1,9 +1,9 @@
 name: t3_0x1b_80C793C
 address: '0x080C793C'
 kind: function
-status: hypothesis
-summary: 'State dispatcher for a battle object. It reads the object''s current state and calls one of three handlers:
-  two unnamed state routines, or the unlink and destroy routine for state 2.'
+status: probable
+summary: 'State dispatcher for a battle object: it runs the handler for the current state, which is sub_80C795C
+  for state 0, sub_80C7980 for state 1, and battle_destroyUnlinkRelated2 for state 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -20,6 +20,20 @@ evidence:
   date: '2026-12-09'
   detail: State 2 goes to battle_destroyUnlinkRelated2, whose description says it clears the partner back reference
     before the generic destroy. This suggests the state table covers a normal life cycle ending in removal.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code reads CurState with ldrb and indexes a table of three handler pointers. State 2 goes
+    to battle_destroyUnlinkRelated2, which matches the existing summary's unlink-and-destroy routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1b_80C793C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C7980 is described as the attached-object tick that runs its action or destroys itself,
+    so it fits the state 1 role of running the object's current action. Its status is only probable.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function does not call the sprite refresh, unlike t3_0x1_80C50B8. The sub_80C795C handler
+    has no entry, so its role is not established by the context.
 open_questions:
 - What sub_80C795C and sub_80C7980 do, and which object type uses this table. The table address alone does not give
   the purpose of states 0 and 1.
@@ -30,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

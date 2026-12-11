@@ -1,9 +1,10 @@
 name: sub_809A9CC
 address: '0x0809A9CC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_slideSpriteGroupStep_809A9CC. Per-frame step that slides a sprite group
-  toward its end position, updates entities and sprites, and returns whether chatbox flag 0x80 is set.'
+  toward x = -0x30 by 0x10 per frame (byte at state+4 counts down to 0), updates entities and sprites,
+  and returns 1 if chatbox flag 0x80 is set, else 0.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +35,39 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A9CC|battle_slideSpriteGroupStep_809A9CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and assembly both subtract 0x10 from the byte at state+4, clamp it at 0, and store it
+    back. The x argument is slide - 0x30 (the 0xffffffd0 literal), so the group ends at -0x30 when the
+    slide reaches 0.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A9CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The call to chatbox_mask_eFlags2009F38 with 0x80 is followed by bne in the assembly. Z clear
+    means the flag is set, so the function returns 1. The C returns 0 when z is set, which matches.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two of the callees, entity_runAllUpdateHandlers and battle_updateEStructSprites, are the per-frame
+    update routines, which supports the claim that entities and sprites keep updating during the slide.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller listed is get_bugfragTraderCost, which is a menu function and is recorded only
+    as refers to. It does not confirm the battle context, so the battle prefix rests mainly on battle_updateEStructSprites,
+    which is only probable.
+  refs:
+  - cport/src/game/asm28_0.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - The meaning of the chatbox flag 0x80 for the caller is unknown, and the caller only refers to this function.

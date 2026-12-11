@@ -1,0 +1,24 @@
+name: sub_81421E8
+address: '0x081421E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: scenarioEffect_isEntryRegistered_81421E8. Searches the scenario effect table
+  for a given value and returns whether it is present'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It walks a list of words starting at offset 0x18 of the scenario effect state, stops at the
+    first zero entry, and returns 1 if any entry equals the argument in r0, otherwise 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two unnamed functions call it, so their purpose is not yet known and the search role is only
+    inferred from the code shape.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81421E8|scenarioEffect_isEntryRegistered_81421E8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm37_1.s'
+open_questions:
+- What kind of value is stored in the table (object id, effect id or similar) and what the two callers
+  do with the answer is still unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

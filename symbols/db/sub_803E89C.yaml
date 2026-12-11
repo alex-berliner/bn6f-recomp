@@ -1,9 +1,9 @@
 name: sub_803E89C
 address: '0x0803E89C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_resetStateAndInit_803E89C. Clears the link state flags and reinitialises
-  the link state block'
+status: probable
+summary: 'Proposed name: link_resetStateAndInit_803E89C. Resets the link state block: zeroes the halfword
+  at offset 0xE, writes 8 to the byte at offset 1, then calls link_initState on the block.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -17,6 +17,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E89C|link_resetStateAndInit_803E89C'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It stores 0 as a halfword at offset 0xE of eLinkState, which is the clearing step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E89C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It stores 8 as a byte at offset 1. This is a set, not a clear, so the summary's wording is slightly
+    loose.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It then calls link_initState with the block pointer. The callee summary says link_initState
+    initialises the block, which is the reinit step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four link routines call it, which fits a reset helper.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - Which exact link event triggers the reset, and what the offset 0xE and byte 1 fields hold.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

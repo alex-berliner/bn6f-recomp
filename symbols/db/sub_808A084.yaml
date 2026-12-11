@@ -1,9 +1,10 @@
 name: sub_808A084
 address: '0x0808A084'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Runs one step of a cutscene object, counts
-  down its timer, and moves it to state 2 once the step target is reached and the timer has run out.'
+status: probable
+summary: 'Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Runs one overworld orbit step for
+  a cutscene object, counts its halfword timer at +0x18 down to zero, and sets the state byte at +0 to
+  2 once the step result equals the target at params+0x14 and the timer is zero. Always returns 1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +29,41 @@ evidence:
     2 at +0x00 when the step result equals the target at +0x14 and the timer is zero.
   refs:
   - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C wrapper call_sub_808A0BE passes the object in r5 and the params in r7 to owPlayer_orbitAroundAnchor_808A0BE,
+    and the returned r0 is used as step_value. The assembly does the same with bl owPlayer_orbitAroundAnchor_808A0BE
+    before comparing r0 with r4.
+  refs:
+  - cport/src/game/dat23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A084' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The timer is read from object+0x18 and decremented. The assembly skips the store when the result
+    is negative (blt), which matches the C check that only stores when timer is not zero.
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The target is loaded from params+0x14 before the call (ldr r4, [r7, #0x14] and LD32(params
+    + 0x14) in the C), so the comparison matches the description.'
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'When step_value equals the target and the timer reads zero after the decrement, the state byte
+    at object+0 is set to 2 (mov r0, #2; strb r0, [r5, #0]). The C does the same with ST8(object + 0x0,
+    2).'
+  refs:
+  - cport/src/game/dat23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The routine always returns 1 in r0 (mov r0, #1 before the pop), and the C sets result.status
+    = 1. The jump table off_808A048 refers to this object''s state handlers, which fits a cutscene state
+    machine.'
+  refs:
+  - cport/src/game/dat23.c
 readable_c: cport/src/game/dat23.c
 open_questions:
 - sub_808A0BE has no name yet, so what the step itself does is unknown, and the timer's meaning is inferred only
@@ -39,3 +75,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

@@ -1,9 +1,10 @@
 name: sub_81130E4
 address: '0x081130E4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_clearRelatedAndRunAI_81130E4. Trivial sequence that calls sub_8113114 then
-  sub_8016B02, then returns to the caller.'
+status: probable
+summary: 'Proposed name: battleObject_clearRelatedAndRunAI_81130E4. Calls battleObject_clearRelatedObject1Ptr_8113114
+  to clear the related object pointer, then calls battleObject_initAndRunAI_8016B02 to run the battle
+  object''s AI, and returns.'
 interface: void callAndReturn_81130E4(void) /* uses r4 r5 r10 from caller; clobbers most regs; no preserved regs
   */
 details: 'A two-call tail wrapper. The function pushes only LR, calls sub_8113114, then calls sub_8016B02, and uses
@@ -64,6 +65,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130E4|battleObject_clearRelatedAndRunAI_81130E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly is push lr, bl to the clear routine, bl to the AI routine, pop pc. There is no
+    other logic, so the two-step sequence in the name is accurate.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81130E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed callee battleObject_clearRelatedObject1Ptr_8113114 clears RelatedObject1Ptr to
+    0, which matches the first step.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed caller ai_8113038 handles attack-state updates for a battle object, which fits
+    this wrapper running the AI after clearing. The C wrapper's assumption that the first callee preserves
+    r4, r5, r7 and r8 is not verified here, and the hypothesis interface lists r10 instead of r7 and r8.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32.c
@@ -85,6 +107,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles2

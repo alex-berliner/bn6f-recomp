@@ -1,10 +1,10 @@
 name: sub_80FFAA0
 address: '0x080FFAA0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_judgeMan_lookupTierValueWithBonus_80FFAA0. Looks up a byte value from a small 4-entry
-  table via sub_800FE28 using the object at r5, then adds 60 (0x3C) if the object''s 0xA000 status flag bits are
-  set, returning the result.'
+status: probable
+summary: 'Proposed name: ai_judgeMan_lookupTierValueWithBonus_80FFAA0. Looks up a base value from the
+  4-entry table at dword_80FFAC0 (bytes 36, 30, 24, 18) through sub_800FE28, keyed by r5. It adds 0x3C
+  when object_getFlag(r5) has bit 15 or bit 13 (mask 0xA000) set.'
 interface: int sub_80FFAA0(void *obj /* r5 */); returns the computed value in r0; clobbers r1, r2, lr, flags; preserves
   r4
 details: 'Takes the object/entity pointer (or index) in r5. First calls sub_800FE28 with the pointer to dword_80FFAC0,
@@ -66,6 +66,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0|ai_judgeMan_lookupTierValueWithBonus_80FFAA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls sub_800FE28 with dword_80FFAC0, saves the result in r4, then calls object_getFlag
+    with r5, tests the result against 0xA000 with tst, and adds 0x3C only when the bits are set (beq skips
+    the add).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The data word 0x12181E24 is stored little endian, so the bytes are 0x24, 0x1E, 0x18, 0x12, which
+    is 36, 30, 24, 18 as the entry says.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_getFlag is confirmed as returning the object-flag word from the battle object collision
+    data, which fits the bonus being driven by an object status flag.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -79,6 +100,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

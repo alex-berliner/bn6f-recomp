@@ -1,0 +1,33 @@
+name: sub_8130EDC
+address: '0x08130EDC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchSubStateTick_8130EDC. Runs the current sub-state handler
+  for a battle object from a 4-entry table, then either deactivates it or refreshes its background tiles
+  when it is active.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateFrame is the per-frame battle tick and calls this function, so it is a per-object
+    update step in the frame loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130EDC|battleObject_dispatchSubStateTick_8130EDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It indexes a 4-entry handler table with the byte at [r5,#0xc] and calls it, then returns early
+    if the byte at [r5,#0x16] is zero. This matches a sub-state dispatcher on the object at r5.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When bit 0x8 of [r5,#0x1b] is set it calls battleObject_setFlag40AndDispatchUpdate with 0. Otherwise
+    it calls e_copyBgTileBlock11x3 and sub_8131458, which suggests a background redraw step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table targets include rfu_stopOrFadeScene and battle_initScenarioScene, which are scene-level
+    handlers, so the table holds per-state actions.
+open_questions:
+- The table length (4 here versus the 13-entry table in battle_updateFrame) and the exact meaning of bit
+  0x8 and the redraw are not confirmed. The sub-state handlers beyond the names listed are unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

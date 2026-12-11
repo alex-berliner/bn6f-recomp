@@ -1,0 +1,25 @@
+name: sub_8142ADA
+address: '0x08142ADA'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_countEntriesAdjacentToPlayer_8142ADA. Counts the active entries in the 20-slot
+  byte_2006670 buffer whose tile lies next to the player''s tile.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loops 0x14 times over byte_2006670 in 8-byte entries. For each nonzero halfword at offset 4,
+    it compares that tile with the player's tile using get_isAdjacentPos and counts the matches, returning
+    the count.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are Beast-mode or SP-cust logic (battle_tickBeastSp_808985A and battleObject_beastModeAiPhaseInit_80898B2),
+    which suggests the count is used to decide a BeastOut or AI phase based on nearby entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142ADA|ow_countEntriesAdjacentToPlayer_8142ADA'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
+open_questions:
+- What the entries in byte_2006670 represent is not established by this context, so the purpose of the
+  count is uncertain.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

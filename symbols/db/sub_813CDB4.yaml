@@ -1,0 +1,23 @@
+name: sub_813CDB4
+address: '0x0813CDB4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: pet_selectBugStatSlotMode1_813CDB4. Thin wrapper that loads a fixed slot value
+  of 6 and mode 1, then runs the shared bug stat slot routine.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches NaviCust bug categories and calls this function
+    in that loop, so it is one of several per-category entry points.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDB4|pet_selectBugStatSlotMode1_813CDB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets r4 to 6 and r6 to 1, then calls sub_813CDD8 and returns. Its sibling sub_813CDCC differs
+    only in those two constants.
+open_questions:
+- What slot 6 and mode 1 mean in the bug stat display, and what sub_813CDD8 does with them.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,9 +1,10 @@
 name: sub_812AFA4
 address: '0x0812AFA4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_decompressInitRefAssets_812AFA4. Trivial wrapper that decompresses the blob at byte_812B1C0
-  and copies it into place via decompAndCopyData.'
+status: probable
+summary: 'Proposed name: sprite_decompressInitRefAssets_812AFA4. Loads the address of byte_812B1C0 into
+  r0 and tail-calls decompAndCopyData, which decompresses and copies the referenced init-ref data into
+  place.'
 interface: void sub_812AFA4(void); // tail-calls decompAndCopyData(u32 *src), so effectively returns whatever that
   returns
 details: 'Pushes lr, loads the address of byte_812B1C0 from the literal pool at off_812B1BC into r0, and tail-calls
@@ -66,6 +67,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AFA4|sprite_decompressInitRefAssets_812AFA4' bn6f
     | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly pushes lr, loads off_812B1BC (which points to byte_812B1C0) into r0, calls decompAndCopyData,
+    and pops pc. This is a thin wrapper around that loader.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AFA4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The comment in the assembly labels the data as initRefs, and decompAndCopyData's description
+    matches a table-driven decompress-and-copy loader.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers, scene_loadAndStartCutscene_812AF18 and sprite_loadBattleHudAssets, are described
+    as loading assets with an init-ref table, which fits this wrapper.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -84,6 +105,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - maps

@@ -1,9 +1,10 @@
 name: sub_8089808
 address: '0x08089808'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_startFadeIfNoneActive_8089808. Starts a screen fade and queues AI data if
-  no fade is running, then sets the object state to 0x28.'
+status: probable
+summary: 'Proposed name: battleObject_startFadeIfNoneActive_8089808. If no screen fade is running, starts
+  fade 0 with a 0x10 step count, stores 5 into the object''s AIData+0x18 field, and sets the object state
+  byte to 0x28. Returns 1 either way.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +30,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089808|battleObject_startFadeIfNoneActive_8089808'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls IsScreenFadeActive and uses beq to skip the body when Z is set. IsScreenFadeActive
+    compares the active flag with 1, so Z set means a fade is already running. The body therefore runs
+    only when no fade is running, which matches the proposed meaning.
+  refs:
+  - cport/src/game/asm23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089808' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the body runs, it calls SetScreenFade with r0=0 and r1=0x10, then ai_setAIDataUnk18_8089CB0
+    with r0=5, then strb 0x28 to [r5]. The C rewrite shows the same sequence.
+  refs:
+  - cport/src/game/asm23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both paths set r0 to 1 before the return, so the return value is always 1, as the summary says.
+  refs:
+  - cport/src/game/asm23.c
 readable_c: cport/src/game/asm23.c
 open_questions:
 - Whether the fade is in or out, and what AI data unit 0x18 with type 5 does, are not stated in the context.
@@ -39,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

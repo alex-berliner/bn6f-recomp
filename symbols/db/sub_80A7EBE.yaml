@@ -1,9 +1,10 @@
 name: sub_80A7EBE
 address: '0x080A7EBE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_aiEntry_updateStateFromLevel_80A7EBE. Sets an AI entry''s state byte from its level
-  byte (0 if the level is positive, otherwise 8) and clears the owner''s byte at offset 9.'
+status: probable
+summary: 'Proposed name: battle_aiEntry_updateStateFromLevel_80A7EBE. Sets an AI entry''s state byte at
+  offset 6 to 0 when its level byte at offset 2 is above zero, otherwise to 8, and clears the owner''s
+  byte at offset 9.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +30,22 @@ evidence:
     byte that the dispatcher reads.
   refs:
   - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the level byte from [r7,#2] and branches on a signed compare with zero. The
+    positive branch stores 0 to [r7,#6], and the other branch stores 8 there. Both branches then clear
+    [r5,#9], so the owner clear happens after the state write in each path.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7EBE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C matches this order and these offsets. The caller battle_dispatchAIActionByAction_80A7E4C
+    is a confirmed dispatcher that routes on the byte at [object+9], which fits this function clearing
+    that same byte.
+  refs:
+  - cport/src/game/asm29.c
 readable_c: cport/src/game/asm29.c
 open_questions:
 - The meaning of the level byte, the values 0 and 8 at entry+6, and the owner byte is not described in the context.
@@ -40,3 +57,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

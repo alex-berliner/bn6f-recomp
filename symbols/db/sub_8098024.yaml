@@ -1,9 +1,9 @@
 name: sub_8098024
 address: '0x08098024'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_setCurrentPetNaviFlag_8098024. Code label at the start of a routine;
-  no meaning recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_setCurrentPetNaviFlag_8098024. If the current PET navi is not MegaMan
+  (navi 0), sets that navi''s event flag at 0x3b8 plus (navi minus 1). Returns 0 with the Z flag set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +35,31 @@ evidence:
     with base 0x3b8 plus navi minus 1, matching the C comment about per-navi flags.
   refs:
   - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C calls GetCurPETNavi, and only when the result is not 0 does it call SetEventFlag
+    with EVENT_FLAG_PET_NAVI_BASE + (navi - 1), which is 0x3b8 plus navi minus 1.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098024' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly matches the C: it calls GetCurPETNavi, branches past the flag call when r0 is
+    0, subtracts 1, adds 0x3b8 and calls SetEventFlag. It then sets r0 to 0 and returns.'
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both confirmed callees, GetCurPETNavi and SetEventFlag, support this reading. The two cutscene
+    callers fit a routine that marks a navi event flag during a scene.
+  refs:
+  - cport/src/game/dat27.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_8098024 does; its entry would settle this label.
 sources:

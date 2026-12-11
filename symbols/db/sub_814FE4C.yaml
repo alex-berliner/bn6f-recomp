@@ -1,0 +1,25 @@
+name: sub_814FE4C
+address: '0x0814FE4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mplayCmd_readArgByteToField26_814FE4C. Reads one byte from the track script and
+  stores it in the track''s field at offset 0x26, then moves the script pointer past it.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function is referenced from mplayCommandHandlerTable_81C06C0, a jump table of music player
+    track command handlers indexed by the command byte from a tracks script. This function is one of those
+    command handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE4C|mplayCmd_readArgByteToField26_814FE4C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the script read pointer from the track struct at offset 0x40, reads one byte through
+    it, stores that byte at offset 0x26 of the track struct, then adds 1 to the read pointer and saves
+    it back. That is the pattern of a one-byte command argument read.
+open_questions:
+- The meaning of the track field at offset 0x26 is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_813040C
+address: '0x0813040C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: t4_getFolderCursorIndexFlagged_813040C. Returns the current folder cursor index
+  from the t4 work struct with the high flag bit 0x8000 set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Gets the t4 work struct, loads the byte at offset 0xc (the same field the cursor handler uses
+    as its cursor index), ORs in 0x8000, and returns the result.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_812F190, the routine that contains the folder cursor input handler, so
+    it likely supplies the cursor value to that routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813040C|t4_getFolderCursorIndexFlagged_813040C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat35.s'
+open_questions:
+- Why the value needs the 0x8000 flag, and what consumes the flagged return value, is not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

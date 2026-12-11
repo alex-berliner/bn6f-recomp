@@ -1,0 +1,29 @@
+name: sub_8131C04
+address: '0x08131C04'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_linkDispatchSubStateTick_8131C04. Looks up the current sub-state index and
+  calls the matching per-state tick handler from a small three-entry table.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls sub_81312EC to get an object pointer, reads the byte at [r5,#0xc], shifts
+    it left by 2 to make a word index, and calls the handler from the table off_8131C20 through a blx-style
+    call.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The table holds three entries: sub_8131C2C, sub_8131CAC, and sub_8131D80. This is a standard
+    sub-state dispatch.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller e_linkMatchObjectUpdate is a per-frame state machine, so this function is its sub-state
+    tick dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131C04|e_linkDispatchSubStateTick_8131C04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- What sub_81312EC returns and what the three handlers do is not shown. sub_8131C2C is only described
+  as a table shuffle, which does not confirm the handler's purpose.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

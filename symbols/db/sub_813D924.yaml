@@ -1,0 +1,23 @@
+name: sub_813D924
+address: '0x0813D924'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_pickIdByStateFlag7_813D924. Returns one of two fixed ids, 0x214 or 0x2b, chosen
+  by whether the state byte at offset 7 is set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte at offset 7 of eS200BC50. If it is nonzero it returns 0x214, otherwise
+    it returns 0x2b. It has no side effects.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, sub_81465FC, is listed with no description, so the use of the returned id is
+    not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D924|e_pickIdByStateFlag7_813D924' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+open_questions:
+- What the two returned ids represent and what the flag at offset 7 signals.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

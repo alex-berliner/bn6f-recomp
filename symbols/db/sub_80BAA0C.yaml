@@ -1,10 +1,10 @@
 name: sub_80BAA0C
 address: '0x080BAA0C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_spawnOnListedPanels_80BAA0C. Loops over the panel list stored in
-  the object and calls a spawner once for each listed panel, passing the panel''s X and Y and the object''s
-  parameters.'
+  the battle object at +0x68 and calls sub_80D7C7E once per listed panel (at least once), passing each
+  panel''s X (low 3 bits) and Y (high nibble) plus the object''s parameters.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -35,6 +35,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C|battleObject_spawnOnListedPanels_80BAA0C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly starts with r7 = 0 and loops on the byte at obj+0x68+i. It takes the low 3 bits
+    as X and the high nibble as Y, then calls sub_80D7C7E. The loop ends when i reaches the count at ExtraVars+4,
+    so it is a do-while that runs at least once.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BAA0C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C passes Param1, StaminaDamageCounterDisabler and the masked Damage top nibble into the
+    call's parameters, which matches the assembly's ldrh/ldrb/orr sequence before the call.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The spawn target sub_80D7C7E has no typed interface yet, so calling it a spawner rests on the
+    name and the SPAWN_INDEX_FLAG and work-offset arguments rather than on its code. The caller battle_objTimedWaitHandler
+    is only described as calling this function.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The purpose of sub_80D7C7E, the spawned effect or hit object, is unknown, so the name rests on the loop

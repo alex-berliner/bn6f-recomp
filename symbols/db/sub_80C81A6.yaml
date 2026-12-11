@@ -1,9 +1,10 @@
 name: sub_80C81A6
 address: '0x080C81A6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a battle projectile (type 0x1F) at
-  the given panel, inheriting element, damage counter and alliance/flip from the source object.'
+status: probable
+summary: 'Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a type 0x1F battle object
+  at a panel through object_spawnType3. On success it copies element and damage counter from the arguments,
+  copies the alliance and flip halfword from the source object, and sets flag bit 0x10 on the new object.'
 interface: void battleSpawnProjectile_80C81A6(u8 panelX /* r0 */, u8 panelY /* r1 */, u8 element /* r2 */, struct
   BattleObject* spawned /* r5 out */, struct BattleObject* source /* r5 in */, u32 damageCounter /* r6 */);  clobbers
   r0,r2,r3,lr; preserves r4,r6,r7; NZCV clobbered; r1 returns 0x10 on success else original r0
@@ -65,6 +66,33 @@ evidence:
     flag bit 0x10.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly pushes r0 to r2 and r5, calls object_spawnType3 with r0 = 0x1F, then pops them
+    back. If the spawn succeeded, it stores the panel X, panel Y and element into the new object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C81A6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It stores r6, the value returned by object_spawnType3, as the DamageAndStaminaDamageCounterDisabler
+    field. It copies AllianceAndDirectionFlip from the source object and ORs 0x10 into the new object's
+    flags.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C matches this. On the failure path (newObj == 0) it returns with r1 set to the
+    panel X and writes nothing else.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Calling type 0x1F a projectile is inferred from the caller aiAttack_windupAndFireAtFrontPanel_80FD6A6,
+    which launches a hit at the panel. The context does not show what type 0x1F is.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -78,6 +106,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battlesweep

@@ -1,9 +1,10 @@
 name: sub_81322B8
 address: '0x081322B8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: menu_lookupStateTableEntry_81322B8. Returns a small-table byte indexed by byte at offset
-  0x12 of an object pointed to by r5 (also exposes the table pointer in r1).'
+status: probable
+summary: 'Proposed name: menu_lookupStateTableEntry_81322B8. Reads the byte at offset 0x12 of the object
+  in r5, uses it as an index into the 4-byte table at byte_81322C4 (0x18, 0x18, 0x1C, 0x00), and returns
+  that entry in r0 with the table address in r1.'
 interface: "u32 lookupByteFromField12_81322B8(const void* obj /* r5 */)\n  // in:  r5 = object pointer\n  // out:\
   \ r0 = byte_81322C4[ obj->byte_0x12 ]\n  //      r1 = &byte_81322C4 (base of lookup table)\n"
 details: 'Thumb function at 0x081322B8. Loads the byte at offset 0x12 from the object in r5 as an
@@ -74,6 +75,26 @@ evidence:
     (0x18, 0x18, 0x1C, 0x00), and returns the entry in r0 while also leaving the table address in r1.
   refs:
   - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322C0, and returns
+    ldrb r0,[r1,r0]. The C version does the same lookup and sets R1 to the table base.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table bytes in the assembly (0x18, 0x18, 0x1C, 0x0) match the table contents given in the
+    existing summary.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is menu_dispatchStateHandler, which the context lists as probable. The menu
+    prefix in the name relies on that status. The function itself does not show that r5 is a menu record.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -87,6 +108,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3

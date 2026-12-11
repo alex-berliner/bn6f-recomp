@@ -1,9 +1,9 @@
 name: t3_0xb2_80DB994
 address: '0x080DB994'
 kind: function
-status: hypothesis
-summary: State dispatcher for a battle projectile object. It runs the handler for the current state (set up as a
-  projectile, update, or destroy), then refreshes the sprite animation.
+status: probable
+summary: State dispatcher for a battle projectile object. It runs the handler for the current state (set
+  up as a projectile, update, or destroy), then refreshes the sprite animation.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +19,21 @@ evidence:
     projectile handling. The caller link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb2_80DB994' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine indexes a three-entry table by oBattleObject_CurState, calling battle_initProjectileObject,
+    sub_80DBA50 or object_genericDestroy.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb2_80DB994' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the state call it unconditionally calls object_updateSprite, which matches the sprite
+    refresh step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initProjectileObject loads sprites, sets facing-based X velocity and switches to the
+    update state, which supports the projectile set up role. The update role for sub_80DBA50 is inferred
+    from its table position only.
 open_questions:
 - What sub_80DBA50 does during the update state, such as movement or collision, and which attacks use this projectile
   object.
@@ -29,3 +44,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

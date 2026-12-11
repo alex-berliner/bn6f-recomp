@@ -1,0 +1,23 @@
+name: sub_814189A
+address: '0x0814189A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: beast_spreadSetupAndFinish_814189A. Runs the setup step of the beast spread routine,
+  then returns 0 to the caller.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller beast_spawnObjectsAndSetup_8141F7C spawns a set of scriptable objects for a beast
+    spread config, so this routine is likely one of the steps of that setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814189A|beast_spreadSetupAndFinish_814189A'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat23.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads the eStruct2001010 base, calls two helpers in sequence and returns 0. It is
+    a thin sequencing wrapper with no logic of its own.
+open_questions:
+- What sub_814187C and sub_81418F0 do is not known, so the name only reflects the sequence of calls.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

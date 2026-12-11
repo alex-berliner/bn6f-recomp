@@ -1,0 +1,26 @@
+name: sub_81469BC
+address: '0x081469BC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_initLinkWorkArea_81469BC. Clears the RFU link work area and stores two setup
+  bytes into it before a link session starts.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls sub_8146A48 with the link buffer base unk_2010150 and a count of 0xB, which looks like
+    a clear or init of the work area. It then stores two bytes from the arguments at offsets 0xB and 0xC
+    of the same block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_tryStartLinkSession is described as initializing the RFU link work area before calling rfu_initLinkSession,
+    and rfu_initLinkSessionState prepares link buffers before the same call. Both match this function's
+    role as the setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469BC|rfu_initLinkWorkArea_81469BC' bn6f
+    | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+open_questions:
+- The meaning of the two stored bytes (for example a link ID, mode, or player slot) is not shown in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

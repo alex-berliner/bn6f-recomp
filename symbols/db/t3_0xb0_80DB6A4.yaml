@@ -1,10 +1,10 @@
 name: t3_0xb0_80DB6A4
 address: '0x080DB6A4'
 kind: function
-status: hypothesis
-summary: Per-frame state handler for a battle object. It runs the handler for the objects current state (set up,
-  update, or destroy), then animates the sprite, using the paused path when Param1 is zero and the time-stop path
-  otherwise.
+status: probable
+summary: Per-frame state handler for a battle object. It runs the handler for the current state (set up,
+  update, or destroy), then animates the sprite, using the paused path when Param1 is zero and the time-stop
+  path otherwise.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -20,6 +20,22 @@ evidence:
     bookkeeping) does not obviously match an object tick. The caller link is therefore weak support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb0_80DB6A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine indexes a three-entry table by oBattleObject_CurState and calls the selected handler.
+    The entries are object_initAppearance, sub_80DB726 and object_genericDestroy, which fits set up, update
+    and destroy.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb0_80DB6A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the state call, Param1 is compared with zero. A zero value calls object_updateSpritePaused
+    and any other value calls object_updateSpriteTimestop, matching the stated branch.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_initAppearance places the object, loads its sprite and hands control to the update state.
+    object_genericDestroy frees the object. These support the set up and destroy roles. The update role
+    rests only on its table position, since sub_80DB726 has no description.
 open_questions:
 - What object type 0xb0 is in game terms, and what sub_80DB726 does during the update state. The meaning of Param1
   is also unconfirmed.
@@ -30,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

@@ -1,10 +1,10 @@
 name: sub_81297DC
 address: '0x081297DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleState_dispatchPhaseHandler_81297DC. Battle-state dispatcher that reads a phase/handler
-  index from r5+3, jumps through the off_81297F4 table to handle the corresponding action, then posts battle message
-  0x12 via sub_812B25C.'
+status: probable
+summary: 'Proposed name: battleState_dispatchPhaseHandler_81297DC. Battle-state dispatcher. Reads the
+  state byte at r5+3, calls the matching handler from the table at off_81297F4, then calls battle_runFrameUpdate
+  with message 0x12.'
 interface: 'void sub_81297DC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) -> u32 r5, u32 r8, u32 r9, u32 r10, u32 r11,
   u32 r12. Clobbers: n, z, c, v, r0, r1, r2, r3, r4, r6, r7, lr. Preserves: none.'
 details: 'Pushes lr for the tail call. Loads the base of the handler table at off_81297F4 (= off_81297F4),
@@ -81,6 +81,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC|battleState_dispatchPhaseHandler_81297DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the byte at [r5,#3], indexes the table at off_81297F4 with it, and calls
+    the handler with mov lr, pc and bx r0. The handler returns to the instruction after bx.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the handler returns, the code sets r0 to 0x12 and calls battle_runFrameUpdate. The entry
+    names this callee sub_812B25C, which the generated wrapper also maps to battle_runFrameUpdate, so
+    the posting of message 0x12 matches.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table holds sub_8129808, sub_812982C, menu_verticalListTickInput_8129870, battleObj_setCanceledPose_81298D4
+    and sub_81298F8, all handlers of battle objects or battle state. This matches a phase dispatcher.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller menu_screens3Dispatch is a state-machine dispatcher that jumps through a table by
+    a state byte, the same pattern used here.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -94,6 +121,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3

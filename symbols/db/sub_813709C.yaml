@@ -1,0 +1,23 @@
+name: sub_813709C
+address: '0x0813709C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beastSpDialogWaitChatIdle_813709C. Beast SP dialog step that waits
+  until the chatbox is free, then sets the next dialog state to 0x20.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine tests flag 0x80 through chatbox_mask_eFlags2009F38 and only writes 0x20 to the state
+    byte at [r5] when that bit is clear, so it acts as a wait-for-chatbox gate before advancing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is battleObject_runBeastSpFunction_8136DE0, the per-frame Beast SP dialog state
+    machine that dispatches handlers through a jump table, so this routine is one state of that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813709C|battleObject_beastSpDialogWaitChatIdle_813709C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The exact dialog line that follows state 0x20 is not shown, so the purpose of that state is unconfirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

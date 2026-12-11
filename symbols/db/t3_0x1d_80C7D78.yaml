@@ -1,9 +1,9 @@
 name: t3_0x1d_80C7D78
 address: '0x080C7D78'
 kind: function
-status: hypothesis
-summary: State dispatcher for a battle object. It reads the current state and calls one of two unnamed state routines,
-  or the generic destroy routine for state 2.
+status: probable
+summary: 'State dispatcher for a battle object: state 0 places it on its current panel (sub_80C7D98),
+  state 1 updates it and destroys it on hit (sub_80C7E24), and state 2 runs the generic destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +19,20 @@ evidence:
   date: '2026-12-09'
   detail: State 2 goes to object_genericDestroy, which releases panel tile reserves, collision data, and object
     memory. This points to a final state that removes the object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code reads CurState with ldrb and indexes a three-entry table. Entry 2 is object_genericDestroy,
+    which is confirmed, so the destroy state is well supported.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1d_80C7D78' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C7D98 is described as placing the object on its current panel and setting up its sprite
+    and collision, which matches a state 0 init role. It is probable.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C7E24 is described as bursting the object into particles when it hits something, which
+    fits state 1. Its status is only hypothesis, so that part is weaker.
 open_questions:
 - What sub_80C7D98 and sub_80C7E24 do, and which object type uses this table.
 sources:
@@ -28,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

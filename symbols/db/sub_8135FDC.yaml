@@ -1,0 +1,25 @@
+name: sub_8135FDC
+address: '0x08135FDC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: navicust_handleBoardCursorInput_8135FDC. Reads the joypad each frame on the Navi
+  Customizer board and moves the cursor with the D-pad, exits on B, or opens a sub-menu on A.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: navicust_stepSnapshotCoordsThenInput_81358FC runs it as the input step of the beast-sp NaviCust
+    screen sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135FDC|navicust_handleBoardCursorInput_8135FDC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the joypad pointer, maps Up, Down, Left and Right to cursor changes on two coordinate
+    pairs, plays SOUND_MENU_CUR_MOVE on change, and calls navicust_boardCursorUp, navicust_exitBoardScreen
+    and navicust_exitScreen on the relevant buttons.
+open_questions:
+- Its role relative to the similar navicust_handleBoardInput is not spelled out, so it may be a per-screen
+  variant of the same input handler.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

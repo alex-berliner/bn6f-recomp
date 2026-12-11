@@ -1,8 +1,8 @@
 name: GetBattleSettingsUnk01
 address: '0x0802D258'
 kind: function
-status: hypothesis
-summary: Returns the "Unk01" battle-settings value for the currently running battle.
+status: probable
+summary: Returns the Unk01 field of the current battle's BattleSettings in r0.
 interface: Next GetCurrentBattleSettingsUnk01(tools in r10) -> u32 in r0
 details: 'Wrapper getter: reads the toolkit''s battle-state pointer (r10 + oToolkit_BattleStatePtr), loads that
   state''s BattleSettings pointer (oBattleState_BattleSettings), then tail-calls GetBattleSettingsUnk01FromBattleSettings,
@@ -45,6 +45,28 @@ evidence:
   date: '2026-10-08'
   detail: 'Executed by: fuzz, story2.'
   reproduce: grep -l '^0802d258 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and assembly both load the toolkit's battle state pointer, then its BattleSettings pointer,
+    and pass that to GetBattleSettingsUnk01FromBattleSettings. The callee's result is returned in r0 without
+    change.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetBattleSettingsUnk01' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed callee returns the settings byte at offset 1, which matches the Unk01 name and
+    the summary.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is the chip cursor routine, which is probable. It shows this getter is
+    used during battle menus, but the code here does not say what that caller does with the value.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -58,6 +80,10 @@ changes:
   what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - fuzz

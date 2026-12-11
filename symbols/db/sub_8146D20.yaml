@@ -1,0 +1,23 @@
+name: sub_8146D20
+address: '0x08146D20'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mem_tryClaimSharedFlagByte_8146D20. Tests a flag byte at offset 2 of the shared
+  block at 0x0200AF80; if it was clear it sets it and returns 0, otherwise it returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the byte at byte_200AF80+2. If it is zero, it writes 1 and returns 0. If
+    it is nonzero, it returns 1 without changing anything. This is a test-and-set pattern.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The two callers, sub_803C9DC and sub_803CA64, are unnamed, so the test-and-set reading is not
+    confirmed by how the result is used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146D20|mem_tryClaimSharedFlagByte_8146D20'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+open_questions:
+- Whether the return value means the claim succeeded, and what resource the flag guards.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

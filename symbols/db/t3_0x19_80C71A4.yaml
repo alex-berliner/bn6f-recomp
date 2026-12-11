@@ -1,9 +1,10 @@
 name: t3_0x19_80C71A4
 address: '0x080C71A4'
 kind: function
-status: hypothesis
-summary: Per-frame state dispatcher for a battle object with two unnamed state handlers followed by a generic destroy
-  step.
+status: probable
+summary: Per-frame state dispatcher for battle object type 3, ID 0x19. It calls one of two state handlers,
+  sub_80C71C4 (panel object setup) or sub_80C7250 (purpose not yet known), or object_genericDestroy, based
+  on CurState.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +16,21 @@ evidence:
     and does not explain this routine. The two unnamed handlers have no descriptions, so their roles are unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x19_80C71A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CurState is used as the byte offset into the table at off_80C71B8. The table holds sub_80C71C4+1,
+    sub_80C7250+1 and object_genericDestroy+1, so the routine dispatches to one of three handlers by state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x19_80C71A4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The first handler is described as setting up a new battle object on its panel, which suggests
+    it is the init state. The second handler, sub_80C7250, has only a readable C comment and no meaning
+    yet, so its role as a step handler is not confirmed.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine has the same structure as t3_0x12_80C6946, which also dispatches init, step and
+    destroy handlers through a state-indexed table.
 open_questions:
 - What sub_80C71C4 and sub_80C7250 do. Their names and purposes would confirm or change the reading of this state
   machine.
@@ -25,3 +41,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

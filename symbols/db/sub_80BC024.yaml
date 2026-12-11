@@ -1,9 +1,11 @@
 name: sub_80BC024
 address: '0x080BC024'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_runWaitTimerAnimStep_80BC024. Runs one frame of a 0x22 frame wait:
-  starts animation 0xF, switches to animation 0x11 at 9 frames left, then changes to action 0xC.'
+status: probable
+summary: 'Proposed name: battleObject_runWaitTimerAnimStep_80BC024. Runs one frame of a 0x22 frame wait
+  on a battle object: on the first frame it sets phase 4, animation 0xF and timer 0x22; on later frames
+  it counts the timer down, switches to animation 0x11 when 9 frames remain, and at 0 sets action 0xC
+  and clears the phase.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +30,38 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC024|battleObject_runWaitTimerAnimStep_80BC024'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When CurPhase is 0, the assembly stores 4 to CurPhase, 0xF to CurAnim and 0x22 to TimerAndTimer2,
+    then returns 0x22 in r0. This matches the first-frame branch of the C.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC024' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On later frames the assembly decrements the halfword Timer. If the result is 9 it stores 0x11
+    to CurAnim. If the result is 0 or below it stores 0xC to CurAction and 0 to CurPhaseAndPhaseInitialized.
+    Otherwise it leaves the object alone. This matches the C and the summary.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C flag-encoding helpers are bookkeeping for the C and V flags left by the original code.
+    They do not change the meaning of the function.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_80BBF6E is a probable action dispatcher for type 0x18 objects, which fits a per-action
+    state like this one, though the link is not confirmed here.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of animations 0xF and 0x11 and of action 0xC is not in the context, and the caller sub_80BBF6E

@@ -1,9 +1,9 @@
 name: sub_806ACF4
 address: '0x0806ACF4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pavilionComp_mapRoutineNoop_806ACF4. Does nothing; fills a per-map slot in the
-  pavilion map routine table.'
+status: probable
+summary: 'Proposed name: pavilionComp_mapRoutineNoop_806ACF4. Does nothing. Its body is only a push and
+  pop of the return address, so it is a no-op routine that returns to the caller.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -27,6 +27,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACF4|pavilionComp_mapRoutineNoop_806ACF4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly is only push {lr} followed by pop {pc}, with no other instructions, so the function
+    has no effect beyond returning.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACF4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C calls an empty stub and then returns, which matches the assembly.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller PavilionComp_UnkFunction_806acc0 is said to pick one of five map routines by map
+    number. That supports the idea that this no-op is one table slot, but the table itself is not shown
+    in the context.
+  refs:
+  - cport/src/game/loader.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/loader.c
 open_questions:
 - Which pavilion map number uses this slot, and whether a later build or hack was meant to fill it.

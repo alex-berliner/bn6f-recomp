@@ -1,0 +1,24 @@
+name: sub_8135918
+address: '0x08135918'
+kind: function
+status: hypothesis
+summary: 'Proposed name: beastsp_enterStateSaveAnchorPos_8135918. Enters a beast-sp state that stores
+  the entity''s two position words into backup slots, and clears a flag when the mode byte is zero.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: beastsp_dispatchHandler_81357C4 selects this routine from a type byte as one of the beast-sp
+    update handlers, so it is one state of the beast-sp sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135918|beastsp_enterStateSaveAnchorPos_8135918'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the byte at offset 0xd is zero, it writes state 4 to offset 2, copies the words at offsets
+    0x20 and 0x24 into offsets 0x38 and 0x3a, and clears the byte at offset 0x10. The copy looks like
+    saving a position for later restore.
+open_questions:
+- What the words at 0x20 and 0x24 represent, and what the byte at 0xd selects, are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

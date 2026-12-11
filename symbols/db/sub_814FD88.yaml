@@ -1,0 +1,23 @@
+name: sub_814FD88
+address: '0x0814FD88'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mplay_trackReadWordArgument_814FD88. Reads a 4-byte little-endian operand from
+  the track script into the track''s 0x28 field and advances the script pointer by 4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the script pointer from [r1,#0x40], combines four consecutive bytes into one 32-bit value
+    with shifts and masks, stores it to [r1,#0x28], then adds 4 to the script pointer and saves it back.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Listed as referenced from mplayCommandHandlerTable_81C06C0, a jump table of track command handlers
+    indexed by the command byte read from a tracks script, so this is one of the per-command operand readers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88|mplay_trackReadWordArgument_814FD88'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+open_questions:
+- The exact music player command that uses the 0x28 field is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

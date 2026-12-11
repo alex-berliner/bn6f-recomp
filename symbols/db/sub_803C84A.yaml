@@ -1,9 +1,9 @@
 name: sub_803C84A
 address: '0x0803C84A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_stepSampleSlotLinkState_803C84A. Link step that reads the current slot link
-  state and the connected player count, then returns zero.'
+status: probable
+summary: 'Proposed name: rfu_stepSampleSlotLinkState_803C84A. Samples the slot link state and the connected
+  player count, discards both, and returns zero in r0 and r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C84A|rfu_stepSampleSlotLinkState_803C84A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function calls rfu_getSlotLinkState and then rfu_getConnectedPlayerCount. It never uses
+    the first result beyond copying it into r4, and it always returns 0 in r0 and r1, which matches a
+    read-only sampling step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C84A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: r4 is written but never read, and the function pushes only lr, so the clobbered r4 is not restored.
+    This is a quirk of the code, not a change to the meaning.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - Why the link state and player count are read but discarded, and whether the reads have side effects
   that matter to the step.

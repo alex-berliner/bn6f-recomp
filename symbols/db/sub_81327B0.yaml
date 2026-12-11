@@ -1,0 +1,25 @@
+name: sub_81327B0
+address: '0x081327B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_customScreen_startChipCursor_81327B0. When the state is 8, runs the setup
+  steps for the custom screen, starts the chip cursor, and moves the state to 12.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It only proceeds when the state byte equals 8. It then calls sub_81328D0 and sub_811AE7C, sets
+    a field at offset 0x2e to 0x100, moves a sprite through sprite_setCoordinatesIfActive, writes state
+    12, and calls battleObject_setupCustomChipCursorState_803C59C with arguments 0xDA and 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee battleObject_setupCustomChipCursorState_803C59C is documented as setting up the chip
+    cursor state for the custom screen, which matches the routine's final step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81327B0|battle_customScreen_startChipCursor_81327B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The purpose of sub_81328D0, the field at offset 0x2e, and the arguments 0xDA and 2 are not known from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

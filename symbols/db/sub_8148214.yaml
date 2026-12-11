@@ -1,0 +1,23 @@
+name: sub_8148214
+address: '0x08148214'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickConnectionContext_8148214. Runs one update step on the wireless connection
+  context by handing it to the helper routine.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads rfuConnectionContext_814FE90 and passes it to sub_8148234, then returns, so it is a
+    thin entry point for that context.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers t3_runStateHandler, t4_dispatchWaitStep and sub_803A5DC are task or state dispatch
+    steps, which suggests it is called repeatedly as a per-frame update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148214|rfu_tickConnectionContext_8148214'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+open_questions:
+- sub_8148234 is unnamed, so what the connection context update actually does is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

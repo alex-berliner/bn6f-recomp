@@ -1,0 +1,25 @@
+name: sub_81349B4
+address: '0x081349B4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_placeSpriteAtEntryClearFlag_81349B4. Computes a sprite position
+  from the arguments and the object''s stored offset, moves the matching eStruct entry''s sprite there,
+  then clears a flag bit on that entry.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It passes a computed X/Y pair and an entry index to battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4,
+    which sets sprite coordinates, and then calls battleObject_setFlags6Bit_81171F4 with flag 0 on the
+    same entry index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, sub_81353B8, passes it the value 0x20 and the arguments it received, so it
+    is a placement step inside a spawn sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81349B4|battleObject_placeSpriteAtEntryClearFlag_81349B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The game-level meaning of the clear-flag step is not visible from this function alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

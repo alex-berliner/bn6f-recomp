@@ -1,9 +1,9 @@
 name: sub_80494CA
 address: '0x080494CA'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: rfu_refreshConnectedPlayerDisplay_80494CA. Redraws the connected player entries
-  and queues the slot icons for the wireless link screen.'
+  and then queues the slot icons for the wireless link screen.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +20,21 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494CA|rfu_refreshConnectedPlayerDisplay_80494CA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The whole body is push, bl rfu_drawConnectedPlayerEntries, bl submenu_queueSlotIcons, pop. It
+    has no branches or other logic, so it only performs these two calls in order.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494CA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callees are described as drawing the connected-player lines and loading the slot icon tiles,
+    which matches a refresh of the display.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - It is not known whether this is called only from sub_8049080 or from other link-screen code that is
   not in the context.

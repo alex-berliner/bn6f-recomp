@@ -1,10 +1,10 @@
 name: sub_811F214
 address: '0x0811F214'
 kind: function
-status: hypothesis
-summary: 'Proposed name: naviSelect_queueFixedOamEntries_811F214. Iterates a built-in three-entry table and passes
-  each (word0, word1) pair to sub_802FE28 with fixed arguments (0, 1), most likely registering three related display/animation
-  entries.'
+status: probable
+summary: 'Proposed name: naviSelect_queueFixedOamEntries_811F214. Queues three fixed OAM entries by walking
+  an 8-byte-per-entry table at dword_811F234 and calling sprite_queueOamEntryThunk_802FE28 with (word0,
+  word1, 0, 1) for each.'
 interface: void runEntryTableTriple_811F214(void)
 details: 'No-argument, no-result helper. It walks a three-entry, eight-bytes-per-entry table stored right after
   the function''s literal pool (dword_811F234). Every entry shares the same word0 (0x80804076) while word1 steps
@@ -67,6 +67,27 @@ evidence:
     with notUsed 0 and list position 1.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loops three times (r6 from 0 to 3). Each pass loads r0 from [r7], r1 from [r7,#4],
+    sets r2 = 0 and r3 = 1, calls the thunk, then advances r7 by 8. The C does the same with LD32(entry),
+    LD32(entry + 4), 0, 1 and entry += 8.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F214' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The thunk is a confirmed callee that forwards r0 to r3 to the OAM queueing routine, which matches
+    the 'queue OAM entries' meaning.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are PET/navi-select screen setup routines (naviSelect_SetupBackgrounds_811EF0C
+    and initPetSelectScreen_811EF28), so the naviSelect prefix in the name fits the context.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_24.c
@@ -89,6 +110,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:
 - battles1

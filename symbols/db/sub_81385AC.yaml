@@ -1,0 +1,26 @@
+name: sub_81385AC
+address: '0x081385AC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_scriptCmdSetStateByteField_81385AC. Script command that copies a one-byte
+  operand from the script stream into a state field of the current object, then advances the script pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the operand byte from [r3,#1] and stores it to the object field at [r5,#9].
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds 2 to r3 and stores it to [r5,#0x18], the same script pointer advance seen in sub_8138598,
+    then returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_813842C, the same unnamed dispatcher that calls sub_8138598, so the two
+    are probably sibling script command handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81385AC|battle_scriptCmdSetStateByteField_81385AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- What the field at offset 9 holds in the object struct, so the exact state it sets is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,9 +1,10 @@
 name: sub_80E1A86
 address: '0x080E1A86'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_notifySpawnerIfPresent_80E1A86. Sets an object''s field at offset 8 to value 8 if
-  the object pointer is non-NULL.'
+status: probable
+summary: 'Proposed name: battle_notifySpawnerIfPresent_80E1A86. If the object pointer in r0 is non-null,
+  stores 8 at offset 8 of that object and returns 8 in r1. If r0 is null, it returns without writing and
+  leaves r1 unchanged.'
 interface: void sub_80E1A86(void *r0_obj); // returns 8 in r1, clobbers nz; r0 unchanged
 details: 'Guarded setter: when r0 is non-NULL, writes the constant 8 (held in r1) to
 
@@ -70,6 +71,34 @@ evidence:
     is a one-field flag write.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly tests r0, branches to the return when it is zero, otherwise sets r1 to 8 and stores
+    it at [r0,#8]. The C does the same: it returns r1_in when obj is 0, and otherwise writes 8 at obj+8
+    and returns 8.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1A86' bn6f | grep -v '// symdb:'
+  result: '11 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_countdownNotifySourceAndDestroy (probable) is described as flagging its source object
+    with field 8 = 8 when its timer expires. That is the same write this function performs, so it is likely
+    the notify step.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectTimerExpire (probable) is described as notifying the object it was spawned from
+    when its timer reaches zero, which fits the 'spawner' reading.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code writes only to offset 8 of whatever object it receives. It does not show that the target
+    is a spawner, so the spawner role depends on the probable callers.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80E0F02.c
@@ -83,6 +112,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - story7

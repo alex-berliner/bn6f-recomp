@@ -1,9 +1,10 @@
 name: sub_809323A
 address: '0x0809323A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: motion_setupLinearVelocity_809323A. Code label at the start of a routine; no
-  meaning recorded yet.'
+status: probable
+summary: 'Proposed name: motion_setupLinearVelocity_809323A. Computes the per-step X and Y velocity from
+  the start point to the target over the given step count, stores them at motion+4 and motion+8, then
+  passes the step count to sub_80931FA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +36,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809323A|motion_setupLinearVelocity_809323A'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly subtracts start X from target X, divides by the step count (svc 6, BIOS Div), and
+    stores the quotient at [r7,#4]. It then does the same for Y and stores the result at [r7,#8]. This
+    matches the C setup_linear_motion function.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809323A' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the two stores, the routine moves the step count into r0 and calls sub_80931FA. The C
+    treats that callee as a black box, and its meaning is not established, so only the call itself is
+    confirmed here.
+  refs:
+  - cport/src/game/dat26.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_809323A does; its entry would settle this label.
 sources:

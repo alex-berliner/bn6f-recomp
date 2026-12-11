@@ -1,9 +1,9 @@
 name: sub_803EB04
 address: '0x0803EB04'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_updateStateAndDispatch_803EB04. Thin dispatcher that calls sub_803DEB4 and, only when
-  it returns 2, additionally calls sub_803ED1C.'
+status: probable
+summary: 'Proposed name: link_updateStateAndDispatch_803EB04. Calls battle_updateLinkState_803DEB4 and,
+  only when it returns 2, also calls e_dispatchStateHandler.'
 interface: void sub_803EB04(void); /* uses r3 r4 r5 r6 r8 r9 r10 r11 r12 lr in; clobbers nz- c- v? r0 r1 r2 r3 r8
   r9 r10 r11 r12 lr; preserves r4 r5 r6 r7 */
 details: '
@@ -59,6 +59,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB04|link_updateStateAndDispatch_803EB04' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is push lr, bl battle_updateLinkState_803DEB4, cmp r0 #2, bne to the pop, bl e_dispatchStateHandler,
+    pop pc. The function calls the first callee, tests for 2, and calls the second only on a match.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB04' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The C wrappers and the comment block describe the same sequence, with the flags left by the
+    dispatch call or by CMP r0 #2.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The callee summaries match the call pattern: the first returns a numeric phase code and the
+    second dispatches via a byte in eStruct200BC30 and can surface 4.'
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -80,6 +100,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - menus3

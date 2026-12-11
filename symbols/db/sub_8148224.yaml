@@ -1,0 +1,24 @@
+name: sub_8148224
+address: '0x08148224'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickConnectionState_8148224. Runs one step of the RFU connection state machine
+  using the shared connection context.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads the address of rfuConnectionContext_814FE94 into r0 and tail-calls sub_8148234,
+    so it is a thin wrapper that passes the connection context to the state stepper.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_rfuCheckAndSpinUpdate calls it when the EWRAM state is not 4, so it serves as the non-connected
+    update path for the RFU connection logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148224|rfu_tickConnectionState_8148224'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/libs.s'
+open_questions:
+- Whether submenu_step uses it as a per-frame tick or only on a specific menu state is not clear from
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

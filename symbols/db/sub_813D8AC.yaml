@@ -1,0 +1,23 @@
+name: sub_813D8AC
+address: '0x0813D8AC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: t1_applyStepFlagAndIndex_813D8AC. Sets flag bit 0x200 on the object, then stores
+  a 2-bit index taken from a data word into a byte field for the current sequence step.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1StepSequence is the only listed caller and runs the 21-state sequence through a table of handlers.
+    This routine is a small per-step helper of the same kind as sub_813D88C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D8AC|t1_applyStepFlagAndIndex_813D8AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine ORs 0x200 into the word at [r5,#0x1c], then stores the low two bits of the source
+    word at [r7,#4] into the byte at [r5,#0xb].
+open_questions:
+- The meaning of the 0x200 flag and of the byte at [r5,#0xb] is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

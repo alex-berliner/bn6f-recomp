@@ -1,0 +1,26 @@
+name: sub_8137E4C
+address: '0x08137E4C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_refreshTimeDisplayBg_8137E4C. Clears the time display buffer, draws the
+  BCD time digits into it, and copies the result into background tile block 2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zero-fills a 0xE0-byte buffer, calls battle_renderTimeBcdDigits with the halfword
+    at offset 0x24 of r7 as the time value, then calls copy_bgTilesToBlock2 to blit the buffer into a
+    7x14 rectangle of block 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers include battle_initRoundState and submenu_handleConfirmCancelCursorInput, which
+    fits a screen that refreshes a time readout during round setup or menu use. The name of the time source
+    is not given in the context, so the exact meaning of the value is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137E4C|battle_refreshTimeDisplayBg_8137E4C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- What the halfword at offset 0x24 holds (remaining time, elapsed time, or another counter) is not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,10 +1,11 @@
 name: sub_8098E6C
 address: '0x08098E6C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Copies three per-entry setting bytes (with 0xFF meaning
-  "keep current") from a 0x1C-byte-per-entry table into bytes 6-8 of the work struct reached via R10+0x3C, indexed
-  by the byte at R5+4.'
+status: probable
+summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Reads the entry index from byte +4 of the
+  object in r5, looks up the 0x1C-byte entry in off_8098CFC, and copies each of its three bytes at +0x18
+  to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping any byte equal to 0xFF. Returns 0 with
+  r1 = index and r2 = 0x1C * index.'
 interface: 'int sub_8098E6C(void) /* in: r5 = source object/entry struct, r10 = context whose +0x3C holds the destination
   struct pointer; out: r0 = 0, r1 = entry index, r2 = 0x1C*index, NZ set from r0 */'
 details: 'Reads the entry selector byte at [R5+4] and indexes the fixed table off_8098CFC with a 0x1C-byte stride.
@@ -69,6 +70,35 @@ evidence:
     are stored to struct bytes 6, 7 and 8 unless they equal 0xFF. It returns 0 with NZ flags set.
   refs:
   - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads [r5, #4] into r1, computes 0x1C * index, and adds it to the table base.
+    It reads entry bytes 0x18, 0x19 and 0x1A and compares each to 0xFF with beq before storing to [r7,
+    #6], [r7, #7] and [r7, #8]. The C matches this exactly.'
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The function returns with pop {r4-r7, pc} after mov r0, #0. This matches the C''s preservation
+    of r4 to r7 and its return of 0.'
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The listed callees loc_8098E84, loc_8098E8C and loc_8098E94 are local labels inside this function,
+    not separate calls. The listed callees start_battle_809913C, ow_cutsceneLoadEntry and camera_setUnk0314
+    do not appear as bl calls in the assembly, so the function appears to be a leaf. These callee entries
+    look wrong and do not support the meaning either way.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only confirmed caller is cross_loadEntryFields_8098CCC, which loads a Cross System entry's
+    fixed fields. This fits a routine that applies per-entry settings to the work struct.
+  refs:
+  - cport/src/game/asm28_0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm28_0.c
@@ -82,6 +112,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm28_0.c
 coverage:
 - story2

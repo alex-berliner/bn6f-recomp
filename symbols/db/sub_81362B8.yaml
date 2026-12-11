@@ -1,0 +1,25 @@
+name: sub_81362B8
+address: '0x081362B8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: navicust_clampSelectionIndex_81362B8. Looks up a per-mode limit in a small table,
+  caps it at 3, and clamps the current selection index so it stays inside the valid range.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code reads a byte from byte_81362E0 at an offset set by r5+0xf times 8 plus r5+0x2c. It
+    caps that value at 3 and then clamps the value in r1, read from r5+0x1e, to one less than the list
+    size. The result is stored to r5+0x20.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: navicust_exitScreen calls this function. The naming follows that caller, since it is part of
+    the Navi Customizer code path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81362B8|navicust_clampSelectionIndex_81362B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The meaning of the table bytes and of the fields at r5+0x1e, r5+0x20 and r5+0x2c is not confirmed, so
+  the exact selection being clamped is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_8131CAC
+address: '0x08131CAC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rng_pickRandomRecordSetA_8131CAC. Picks two random records from one table and
+  one from a second table, then flattens them into a 60 byte buffer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls GetRNGSecondary to index off_8131CFC (16 entries) twice, skipping a repeat
+    of the previous index, then indexes off_8131D40 (16 entries) once. It stores the three picks into
+    dword_202522C and then calls sub_8131EB0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8131C04, which refers to it. The caller does not describe what
+    the picked records are for.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131CAC|rng_pickRandomRecordSetA_8131CAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- What the byte_ tables hold and what gameplay selection sub_8131C04 is making. The subsystem prefix is
+  a guess.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

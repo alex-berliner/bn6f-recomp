@@ -1,9 +1,10 @@
 name: sub_811B48C
 address: '0x0811B48C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_petNaviDisplaySetEntryStatus_811B48C. Looks up an entry by id in the table at 0x2008450
-  and sets its state byte to 0x23 when a flag is set, otherwise to 1.'
+status: probable
+summary: 'Proposed name: battle_petNaviDisplaySetEntryStatus_811B48C. Looks up an entry by id with getStructFrom2008450.
+  If the lookup succeeds (Z clear), it writes 0x23 to the entry''s status byte when the flag is nonzero,
+  or 1 when the flag is zero. If the lookup fails, it does nothing.'
 interface: u32 sub_811B48C(u32 flag /*r0*/, u32 tableId /*r1*/); /* returns the lookup result (nonzero if the entry
   exists) in r0; also leaves the original flag in r2 for the caller; clobbers r2, NZCV */
 details: Saves the flag argument (r0) on the stack, then calls getStructFrom2008450 with the table id in r0. That
@@ -87,6 +88,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B48C|battle_petNaviDisplaySetEntryStatus_811B48C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The flag is saved to the stack, r0 is set to the table id (r1 on entry), and bl getStructFrom2008450
+    is called. beq skips the store when Z is set, so a failed lookup leaves memory unchanged.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B48C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the call, the original flag is reloaded into r2 and tested. Nonzero keeps 0x23 in r0.
+    Zero sets r0 to 1. strb r0, [r1] then stores that value to the address returned in r1. This matches
+    the C store_status_byte logic exactly.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The getStructFrom2008450 note says it returns the entry's first byte with flags set from it.
+    That conflicts with this code, which uses r1 as a store address. The meaning of this function still
+    holds, but the callee note appears inaccurate about what it returns in r1.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -109,6 +132,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2

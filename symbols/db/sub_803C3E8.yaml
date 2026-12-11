@@ -1,9 +1,9 @@
 name: sub_803C3E8
 address: '0x0803C3E8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_copyInitTablesToWorkBuffer_803C3E8. Copies two 32-byte data blocks from
-  a fixed table into the shared work buffer.'
+status: probable
+summary: 'Proposed name: battle_copyInitTablesToWorkBuffer_803C3E8. Copies two 32-byte blocks from eS200A290
+  (offsets 0x70 and 0xD0) into word_2006770 (offsets 0x8 and 0x28), using CopyBytes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E8|battle_copyInitTablesToWorkBuffer_803C3E8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The first call sets r0 to eS200A290+0x70, r1 to word_2006770+8, and r2 to 0x20, then calls CopyBytes.
+    The second call does the same with eS200A290+0xD0 and word_2006770+0x28.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CopyBytes is confirmed as a byte-copy routine that takes (src, dest, count), so the two calls
+    copy two 32-byte blocks as the meaning says.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battle_waitFadeThenInit (probable), which fits a battle setup step. The word
+    'Init' in the name is not shown by the code itself.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - The contents of the source table eS200A290 and the purpose of the two copied blocks are not shown in
   the context.

@@ -1,9 +1,10 @@
 name: sub_8123678
 address: '0x08123678'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_advanceStateIfSpriteFlagged_8123678. Runs a check (sub_81190F8 with argument
-  0); on success sets the object''s state byte to 4 and advances the object via sub_8123D70, otherwise does nothing.'
+status: probable
+summary: 'Proposed name: battleObject_advanceStateIfSpriteFlagged_8123678. If sprite_testFrameParamsMaskC0_81190F8(0)
+  reports the sprite as not flagged, return unchanged. Otherwise set the object''s state byte at +3 to
+  4 and call sub_8123D70 with the object.'
 interface: void sub_8123678(r5 = object pointer); outputs r0 and flags from the last callee; preserves r4-r7
 details: Tail-call-style state handler for an object (likely an NPC or interactable) whose state machine byte lives
   at offset +3. It calls sub_81190F8 with r0 = 0, which appears to be a shared check/routine whose nonzero result
@@ -60,6 +61,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123678|battleObject_advanceStateIfSpriteFlagged_8123678'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly does mov r0, #0, then bl sprite_testFrameParamsMaskC0_81190F8, then beq locret.
+    If the flag result is zero, it returns early. Otherwise it stores 4 with strb r0, [r5,#3] and calls
+    sub_8123D70. The C matches this exactly.'
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123678' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee summary says the check returns 1 when the status bits 0xC0 are set, so beq (zero
+    result) means 'not flagged' and the early return is consistent with the meaning.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_812365C dispatches to this function on state byte 0 using the same object at
+    r5, which fits a state handler that advances the object's state when a condition is met.
+  refs:
+  - cport/src/game/asm33.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -82,6 +104,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1

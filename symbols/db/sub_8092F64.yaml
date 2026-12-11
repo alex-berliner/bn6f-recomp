@@ -1,9 +1,9 @@
 name: sub_8092F64
 address: '0x08092F64'
 kind: function
-status: hypothesis
-summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Resets the state fields, then sets the state
+  byte of the block that sub_8093212 leaves in r5 to 0x0C (state 0x0C). Returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +34,37 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64|e_resetAndEnterState0C_8092F64'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly calls e_resetStateFields first, then sub_8093212, then writes mov r0, #0xc and
+    strb r0, [r5], which matches reset_and_enter_state_0c in the C.'
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C reads state_block from the r5 value returned by call_sub_8093212 and stores NEXT_STATE_sub_8092F64
+    (0x0C) there with ST8. This matches the assembly store through r5.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The routine ends with mov r0, #1, and the C returns 1, so the return value is confirmed by
+    both forms.'
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The state block identity depends on sub_8093212, which has no meaning recorded, so what that
+    block is remains unverified.
+  refs:
+  - cport/src/game/dat26.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_8092F64 does; its entry would settle this label.
 sources:

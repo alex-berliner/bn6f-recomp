@@ -1,0 +1,31 @@
+name: sub_81327E8
+address: '0x081327E8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_customScreen_slideCursorStep_81327E8. Moves the chip cursor one step toward
+  its resting position each frame, then places its sprite and refreshes the cursor tiles.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Subtracts 0x10 from a halfword field at offset 0x2e each call and clamps it at 0x7e, which reads
+    as a per-frame slide toward a fixed position.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Sets a state byte at index 0x48 to 0x10 when the slide reaches the threshold, then calls sprite_setCoordinatesIfActive
+    for that same index.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Ends by calling battleObject_setupCustomChipCursorState_803C59C with 0xda and 2, the chip-cursor
+    tile upload routine, so it works on the custom chip screen cursor.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only referrer is sub_8132764, which is unnamed, so the wider flow is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81327E8|battle_customScreen_slideCursorStep_81327E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- Whether the caller sub_8132764 is a chip-select screen entry routine, and what the 0x2e and 0x48 fields
+  hold exactly.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

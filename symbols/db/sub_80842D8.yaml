@@ -1,9 +1,10 @@
 name: sub_80842D8
 address: '0x080842D8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_loadKindTableValues_80842D8. Loads two per-kind values for an object from
-  the byte tables, choosing the table row from the object kind and the toolkit state variant.'
+status: probable
+summary: 'Proposed name: battleObject_loadKindTableValues_80842D8. Loads two per-kind values for an object
+  from byte_8140A74 and byte_8140A8C. The row comes from the object''s kind (byte +4), shifted by the
+  toolkit state variant (+0, +6, or +15).'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +30,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80842D8|battleObject_loadKindTableValues_80842D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and the assembly both read the kind from object+4 and the variant from the state struct
+    at [toolkit+0x3C]+5. Variant 0 adds nothing, variant 1 adds 6, and any other value adds 15.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80842D8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly stores byte_8140A74[row] as a halfword at object+0x14 and byte_8140A8C[row] as
+    a halfword at object+0x16. It also stores that second byte at object+0xB, which matches the C.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller in the context is loc_8083E18, inside cutscene_runIntroStateMachine_8083DF0.
+    That fits a setup step that prepares per-kind object values before the intro state runs.
+  refs:
+  - cport/src/game/dat21.c
 readable_c: cport/src/game/dat21.c
 open_questions:
 - What the two tables hold and which object type loc_8083E18 is setting up.
@@ -39,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,24 @@
+name: sub_81312D8
+address: '0x081312D8'
+kind: function
+status: hypothesis
+summary: 'Proposed name: e_linkLookupRecordFlags_81312D8. Looks up a link record and returns its flag
+  byte at offset 0xC with bit 15 set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: e_linkMatchObjectUpdate calls this to get a value it then matches against the eLinkState global,
+    so the return value is a flag word for a looked-up record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312D8|e_linkLookupRecordFlags_81312D8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_81312EC to get a pointer, loads the byte at offset 0xC, ORs in 0x8000 (0x80 shifted
+    left by 8), and returns the result. The fixed bit 15 suggests a marker or valid flag added to the
+    record byte.
+open_questions:
+- What sub_81312EC looks up, and what the bit 15 marker means, are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

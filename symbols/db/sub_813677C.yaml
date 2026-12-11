@@ -1,9 +1,9 @@
 name: sub_813677C
 address: '0x0813677C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies 8 bytes from the battle state buffer
-  at 0x2022B70 into the work buffer at 0x2000090.'
+status: probable
+summary: 'Proposed name: battle_copyTrackedTagsToWorkBuffer_813677C. Copies 8 bytes from the battle state
+  slot eBattleState_TrackedObjectTags (0x2022B70) to the IWRAM work buffer at 0x2000090.'
 interface: void sub_813677C(void)
 details: Trivial wrapper around CopyBytes (u8 *src, u8 *dest, int count) with a fixed count of 8. Source is unk_2022B70
   (an IWRAM battle/state slot), destination is unk_2000090 (IWRAM work buffer). Takes no arguments and returns nothing;
@@ -59,6 +59,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C|battle_copyTrackedTagsToWorkBuffer_813677C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the source and destination addresses from literal pools, sets r2 = 8, and
+    calls CopyBytes, which matches the C wrapper copy_state_to_work_buffer.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813677C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function takes no arguments and does nothing else, so the copy is its whole behaviour.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The meaning of the 8 bytes (tracked object tags) comes only from the symbol name, not from this
+    code. The name is consistent with the source label but is not proven here.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c
@@ -72,6 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - beastsp

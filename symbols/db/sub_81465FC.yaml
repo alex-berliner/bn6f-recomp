@@ -1,0 +1,24 @@
+name: sub_81465FC
+address: '0x081465FC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_initLinkRecordDefaults_81465FC. Fills a link record structure with default
+  values and values copied from global link variables.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two callers, sub_8147350 and sub_8147F98, call this function, so it is a shared setup routine
+    rather than a one-off handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81465FC|rfu_initLinkRecordDefaults_81465FC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores a fixed type value 4 at +0, copies several globals (byte_2010160, unk_2010150, byte_2010164,
+    word_200FE50, byte_200FFE4) into the record fields, stores a timer of 0x96 shifted left by 2 at +0x14,
+    and clears the byte at +0x10. It also stores the return value of sub_813D924 at +6.
+open_questions:
+- The meaning of the record type and the exact contents of each field are not known from this code alone.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,23 @@
+name: sub_814187C
+address: '0x0814187C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: story_initStateAndSetEventFlag700_814187C. Clears a 16-byte state block, sets
+  one state byte to 0x50, and sets story event flag 700, then returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It zeroes 0x10 bytes at offset 8 of a global struct, writes 0x50 to offset 0x10, sets event
+    flag EVENT_700 through SetEventFlagFromImmediate, and returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_814189A calls it, and chatbox_8043A5C refers to it. The chatbox handler acts on NaviCust
+    programs, which hints at a NaviCust state reset, but this is not confirmed by the code shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814187C|story_initStateAndSetEventFlag700_814187C'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
+open_questions:
+- What the global struct at 0x2001010 holds, and whether the reset is tied to NaviCust or to a story step.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

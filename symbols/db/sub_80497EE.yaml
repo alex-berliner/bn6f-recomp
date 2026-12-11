@@ -1,10 +1,10 @@
 name: sub_80497EE
 address: '0x080497EE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_gatedSubstateStep_80497EE. Per-frame state driver for an object: tests flag 0x80
-  of eFlags2009F38; if unset, calls sub_803BB80 and, on a non-zero result, sets state byte 1 to 0xC, then always
-  runs battle_moduleInit_803A820.'
+status: probable
+summary: 'Proposed name: chatbox_gatedSubstateStep_80497EE. Object step gated by chatbox flag 0x80. If
+  the flag is clear and object_consumeUseCounter_803BB80 returns nonzero, it sets the object''s state
+  byte at [r5+1] to 0x0C. It then always runs battle_moduleInit_803A820.'
 interface: 'void sub_80497EE(void);
 
   // no in/out regs (r5 points to object, r10 to caller context); preserves r4-r9,r12
@@ -74,6 +74,33 @@ evidence:
     bit is clear, writes 0x0C to [r5+1] on a nonzero result, and always tail-calls battle_moduleInit_803A820.
   refs:
   - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and the assembly agree. The mask test with 0x80 is followed by a skip when the result
+    is nonzero, so the consume call only runs when the flag is clear.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80497EE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The state byte write happens only when object_consumeUseCounter_803BB80 returns a nonzero result
+    (bne in the C, beq skip in the assembly). This matches the callee's own description of its return
+    value.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_moduleInit_803A820 is called unconditionally at the end, which matches the meaning.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The summary calls the consume function sub_803BB80 and says 0x0C is a standard sub-state index.
+    The callee's proper name is object_consumeUseCounter_803BB80, and the claim about 0x0C is not shown
+    in the context.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -91,6 +118,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3

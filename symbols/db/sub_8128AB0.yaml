@@ -1,10 +1,11 @@
 name: sub_8128AB0
 address: '0x08128AB0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_buildStagingTileIdTable_8128AB0. Builds an interleaved two-buffer tile-ID lookup
-  table in the sprite staging area (unk_201C040), filling 0x170 halfwords with blank tile 0x7200 and overlaying
-  0x7201+ tile pairs whose row count is gated by the sprite''s row/skip fields.'
+status: probable
+summary: 'Proposed name: sprite_buildStagingTileIdTable_8128AB0. Fills the sprite staging tile-ID buffer
+  with the blank tile 0x7200, then, if the sprite''s total row count is nonzero, writes incrementing tile
+  IDs from 0x7201 into two interleaved buffers. The row count is limited to total rows minus twice the
+  skip count, with at most 4 outer passes.'
 interface: void sub_8128AB0(struct sprite *r5 /* in/out, preserved */);
 details: "Operates on a sprite (or similarly-shaped object) at r5; reads:\n  - [r5+0x1E] u16 total_rows (zero short-circuits\
   \ the entire overlay pass)\n  - [r5+0x24] u16 skip_rows (shifted left by 1)\nComputes `remaining = total_rows\
@@ -67,6 +68,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128AB0|sprite_buildStagingTileIdTable_8128AB0' bn6f
     | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls HalfwordFill with 0x7200 right after loading the buffer base, then returns
+    early if [r5+0x1E] is zero. This matches the blank-fill and the zero short-circuit in the summary.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128AB0' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The remaining counter is total rows minus (skip << 1), stored on the stack. It is decremented
+    once per half-row and the loop breaks at zero, which matches the row-budget gating described in the
+    summary.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The outer counter starts at 4 and the buffer pointers advance by 0x5C per pass. The two stores
+    per pair write tile and tile+1 into buf_a and buf_b, so the loops match the interleaved two-buffer
+    layout.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C comment says the length is 0x170 halfwords, but the HalfwordFill callee description says
+    it fills a byte range. The length unit is not confirmed, so the meaning avoids stating it.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -84,6 +113,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3

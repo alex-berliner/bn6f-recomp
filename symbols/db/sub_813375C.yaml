@@ -1,0 +1,23 @@
+name: sub_813375C
+address: '0x0813375C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: submenu_checkFlagAndAdvanceState_813375C. Waits on a chatbox event flag and,
+  once it is clear, moves the submenu to its next state and copies a saved state byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If the flag is not set, it writes 4 to [r5,#2]
+    (the state byte) and copies [r5,#0xd] into [r5,#3]. Otherwise it returns without change.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_dispatchState selects this routine by the object state field at [r5,#0x68], so it is
+    one state handler in a state machine. The state write and flag test fit a wait-then-advance step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813375C|submenu_checkFlagAndAdvanceState_813375C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The meaning of flag 0x80 and of the byte at [r5,#0xd] is not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

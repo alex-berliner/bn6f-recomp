@@ -1,9 +1,9 @@
 name: sub_80950B8
 address: '0x080950B8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_loadTableEntry19ToObject_80950B8. Code label at the start of a routine;
-  no meaning recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_loadTableEntry19ToObject_80950B8. Looks up entry 0x19 of the 20-byte-entry
+  table and stores the first returned word at offset 0x34 of the object in r5, then returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +34,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80950B8|cutscene_loadTableEntry19ToObject_80950B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads 0x19 into r0, calls getIndexed20ByteTableEntry_80355DE, then stores r0 at
+    [r5, #0x34]. The C matches this exactly.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80950B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The function ends with mov r0, #0, so the return value is 0 and the Z flag is set, as the C
+    comment states.'
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed and returns a pointer into the fixed 20-byte table, so the stored word
+    is a table-derived value. The entry is only shown as the result of the lookup, so the exact data it
+    holds is not known from this context.
+  refs:
+  - cport/src/game/dat27.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_80950B8 does; its entry would settle this label.
 sources:

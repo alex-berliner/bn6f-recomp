@@ -1,0 +1,29 @@
+name: sub_8145D54
+address: '0x08145D54'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickLinkPollAndTeardown_8145D54. Runs one wireless link service tick: polls
+  the link watchdog, reads a pending ACK, runs any queued request, and ends the connection when the link
+  is not active.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers are rfu_initREQ and rfu_setMscCallbackArg, both RFU setup routines, which suggests
+    it is part of the periodic RFU link machinery rather than a one-off action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8145D54|rfu_tickLinkPollAndTeardown_8145D54'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls rfu_pollLinkWatchdog first, then reads an ACK packet with rfu_UNI_PARENT_getDRAC_ACK,
+    then calls the queued request through the tail-call stub and waits with rfu_waitREQComplete.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the link state at offset 2 is not 1 it calls rfu_reqEndConnection, so it tears the connection
+    down in that case.
+open_questions:
+- The exact meaning of the state values at offset 2 and the byte at offset 0xe is not confirmed from the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,24 @@
+name: sub_8137538
+address: '0x08137538'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beastSpDialogMatchAdvance_8137538. Checks the dialog trigger pair
+  in the Beast SP dialog state and, when it matches, clears a counter and moves the dialog state to 0x80.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runBeastSpFunction_8136DE0 is the per-frame tick of the Beast SP dialog state machine
+    and dispatches its handlers through a jump table. This function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137538|battleObject_beastSpDialogMatchAdvance_8137538'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It compares the byte at [r7+2] with 0x2c and the byte at [r7+3] with 0x30. On a match it zeroes
+    the halfword at [r5+0xe] and writes 0x80 to the state byte at [r5]. Otherwise it returns with no change.
+open_questions:
+- The meaning of the 0x2c and 0x30 values and the exact role of the r7 and r5 pointers are not established
+  by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

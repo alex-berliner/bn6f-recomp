@@ -1,9 +1,11 @@
 name: sub_80BF428
 address: '0x080BF428'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_tickHalfSecondWait_80BF428. Counts down a 30-frame wait on a battle
-  object, arming the timer on first call, and switches the object to action 0xC when the wait ends.'
+  object. The first call arms the timer and sets the phase-initialized byte. When the timer runs out,
+  the object switches to action 0xC and its phase state is cleared. It returns the frames remaining, or
+  0 once the wait has ended.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +31,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF428|battleObject_tickHalfSecondWait_80BF428'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly stores 0x1E into oBattleObject_Timer and 4 into oBattleObject_PhaseInitialized
+    when PhaseInitialized is 0. This is the arming step on first call.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF428' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The timer is decremented each call. While it stays above zero the routine returns with the remaining
+    value in r0. Otherwise it stores 0xC in oBattleObject_CurAction, clears oBattleObject_CurPhaseAndPhaseInitialized,
+    and leaves r0 at 0. This matches the end-of-wait behaviour.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C names the constant written to PhaseInitialized as BATTLE_OBJECT_PHASE_DESPAWN, which does
+    not match a half-second wait. The stored value is 4 in both the assembly and the C, so the constant
+    name is likely misleading, but the behaviour in the meaning is unaffected. The caller sub_80BF3B0
+    is a phase 3 to 4 dispatcher, which is consistent with this being a timed wait in that phase.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of action 0xC and the name of the caller sub_80BF3B0 are not in the context, so the exact

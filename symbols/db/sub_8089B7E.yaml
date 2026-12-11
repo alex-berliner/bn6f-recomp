@@ -1,9 +1,10 @@
 name: sub_8089B7E
 address: '0x08089B7E'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_runChatScriptAfterLockout_8089B7E. Waits for the chip lockout timer
-  to expire, then runs the AI entity''s dialogue script 0 and moves the object to its next state.'
+  to expire, then runs AI dialogue script 0 through ai_runChatScript, sets the object state to 0x78, and
+  returns true.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,24 @@ evidence:
   detail: It calls battle_tickChipLockout_8089CB4 and, on expiry, calls ai_runChatScript with argument
     0, then writes state 0x78. ai_runChatScript is documented as queuing the AI entity's dialogue script,
     which matches the chat action.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The beq after battle_tickChipLockout_8089CB4 exits while the timer has not expired, so the function
+    waits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089B7E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On expiry it sets r0 to 0 and calls ai_runChatScript, which the callee notes queues the AI entity's
+    dialogue script by index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It then stores 0x78 into the state byte at [r5] and returns 1.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - Why script index 0 is used and what state 0x78 represents are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

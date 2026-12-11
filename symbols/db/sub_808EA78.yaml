@@ -1,9 +1,9 @@
 name: sub_808EA78
 address: '0x0808EA78'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_storeIndexedTableEntryPtr_808EA78. Looks up fixed table entry 0x15 and stores
-  the returned pointer in the object at offset 0x34.'
+status: probable
+summary: 'Proposed name: cutscene_storeIndexedTableEntryPtr_808EA78. Looks up fixed table entry 0x15 with
+  getIndexed20ByteTableEntry_80355DE and stores the returned pointer in the object at offset 0x34 of r5.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +28,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78|cutscene_storeIndexedTableEntryPtr_808EA78'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly sets r0 = 0x15, calls getIndexed20ByteTableEntry_80355DE, and then runs str r0,
+    [r5, #0x34]. The object pointer in r5 receives the lookup result at offset 0x34.'
+  refs:
+  - cport/src/game/dat24.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed as returning a pointer to entry index of a fixed 20-byte-per-entry table,
+    which matches the lookup and the stored pointer.
+  refs:
+  - cport/src/game/dat24.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function returns with r0 = 0 and pops pc. The return value is not used in any way that changes
+    the stored pointer.
+  refs:
+  - cport/src/game/dat24.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller cutscenescript_808EA33 is a probable cutscene script. That supports the cutscene
+    prefix in the proposed name, but only as a probable link.
+  refs:
+  - cport/src/game/dat24.c
 readable_c: cport/src/game/dat24.c
 open_questions:
 - The meaning of table entry 0x15 and the exact role of the object at r5 are not shown in the context.
@@ -38,3 +64,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

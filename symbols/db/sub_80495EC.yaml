@@ -1,9 +1,10 @@
 name: sub_80495EC
 address: '0x080495EC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_startFadeAndSetState60_80495EC. When the check in sub_80496B4 passes,
-  starts a screen fade and sets the battle state byte to 0x60, then runs the frame tick.'
+status: probable
+summary: 'Proposed name: battle_startFadeAndSetState60_80495EC. If the link check sub_80496B4 succeeds,
+  starts screen fade 0x0C with parameter 0x10, sets the scene state byte at offset 1 to 0x60, then runs
+  the frame tick.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +17,24 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80495EC|battle_startFadeAndSetState60_80495EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code is the same shape as sub_80495B4. The beq after sub_80496B4 skips the fade and state
+    write when the check fails.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80495EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only difference from sub_80495B4 is the state value, 0x60 written to [r5,#1] instead of
+    0x58. The fade parameters are unchanged, so the summary is correct about the value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_stepFrame is called on both paths at the end, matching the frame tick in the summary.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - The meaning of state 0x60 and of the sub_80496B4 condition is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

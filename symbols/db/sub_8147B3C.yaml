@@ -1,0 +1,24 @@
+name: sub_8147B3C
+address: '0x08147B3C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickLinkStateWithBuffers_8147B3C. Runs one wireless link state step using
+  two fixed RAM buffers and a size of 12.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function only loads two fixed RAM addresses (byte_2010390 and unk_20103A0), sets r2 to 0xC,
+    and tail-calls sub_8147C20. It is a thin wrapper that supplies arguments and does no logic of its
+    own.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers sub_803EB60 and sub_813D66C are not named here, so the buffer roles are unknown.
+    The name follows from the wrapped call to sub_8147C20, which is a link state machine step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147B3C|rfu_tickLinkStateWithBuffers_8147B3C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+open_questions:
+- What the two buffers and the length 12 hold, and what sub_803EB60 and sub_813D66C do with the link.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

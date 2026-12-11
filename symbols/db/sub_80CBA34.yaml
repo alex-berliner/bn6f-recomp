@@ -1,10 +1,11 @@
 name: sub_80CBA34
 address: '0x080CBA34'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_checkFrameFlagEnterAction_80CBA34. If the current animation frame has flag
-  0x80 set, hands the battle object over to action 4 by resetting its animation and phase, after choosing its enemy
-  Y target direction.'
+status: probable
+summary: 'Proposed name: battleObject_checkFrameFlagEnterAction_80CBA34. If the sprite''s current frame
+  parameters have flag 0x80 set, hands the battle object over to action 4 by clearing its animation, setting
+  the action to 4 and clearing the phase, after calling battleObject_decideEnemyYTargetDirection_80CBAFA.
+  Otherwise it leaves the object alone and returns r1 = 0x80.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -30,6 +31,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBA34|battleObject_checkFrameFlagEnterAction_80CBA34'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls sprite_getFrameParameters, tests the result against 0x80, and returns early
+    with beq if the flag is clear.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CBA34' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the flag is set, it calls battleObject_decideEnemyYTargetDirection_80CBAFA, then stores
+    0 to CurAnim, 4 to CurAction, and 0 to the phase halfword, matching the C code exactly.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battleObject_handleCollisionFrame_80CB9E2 is a per-frame collision routine, which
+    fits a check made each frame on the animation flag.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game meaning of frame flag 0x80 and of action 4 is not stated in the context, so the trigger is only inferred.
@@ -40,3 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

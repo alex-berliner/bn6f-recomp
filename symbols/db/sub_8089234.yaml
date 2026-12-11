@@ -1,9 +1,9 @@
 name: sub_8089234
 address: '0x08089234'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ow_cameraTargetPlayerAndPetEffect_8089234. Points the overworld camera at the
-  player, queues PET effect 1, and returns 0 to the state dispatcher.'
+  player, queues PET effect 1, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -16,6 +16,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089234|ow_cameraTargetPlayerAndPetEffect_8089234'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls camera_targetPlayer with no arguments, then calls doPETEffect_8033fc0 with
+    r0 set to 1, then sets r0 to 0 as the return value.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089234' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee doPETEffect_8033fc0 is confirmed as a PET effect queue, which matches the effect
+    index passed in r0. The claim that the state dispatcher uses the return value cannot be checked from
+    this function alone, since dispatch_8089140 is only a hypothesis.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - Which game event triggers this state and why the PET effect index is 1 is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

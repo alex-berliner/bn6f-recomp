@@ -1,9 +1,10 @@
 name: sub_804312C
 address: '0x0804312C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry by clearing its flag byte,
-  claiming the next 12-byte slot in the entry table, and copying the entry id and two state words into it.'
+status: probable
+summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the flag
+  byte at id+0x4C, claims the next 12-byte slot in the entry table at 0x154 (count kept at 0x1CC), writes
+  the entry id and two chatbox words into that slot, and advances the record pointer by 3.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +30,27 @@ evidence:
     by 3.
   refs:
   - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the id from [r4,#2], clears the byte at r5 + (id + 0x4C), then increments
+    the count at 0x1CC and multiplies it by 12 to get the slot offset from base 0x154. This matches the
+    C one for one.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804312C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly stores the id byte at the slot start, the TileBufferOffset word at +4 and the Unk_7C
+    word at +8, then adds 3 to r4 and sets r0 to 1. The C result struct matches these outputs.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_FE_numberinput is confirmed and is the only referrer, so the queueing role fits the
+    caller's dispatch on the chatbox state byte.
+  refs:
+  - cport/src/game/chatbox.c
 readable_c: cport/src/game/chatbox.c
 open_questions:
 - What the queued entries are used for later, and the meaning of the flag table at +0x4C, are not shown in the context.
@@ -39,3 +61,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

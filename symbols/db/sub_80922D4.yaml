@@ -1,9 +1,9 @@
 name: sub_80922D4
 address: '0x080922D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: pet_recordCurNaviToWork_80922D4. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: pet_recordCurNaviToWork_80922D4. Records the navi currently selected on the PET
+  into byte 4 of the work area passed in r5, then returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +34,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4|pet_recordCurNaviToWork_80922D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is push {r4-r7, lr}, bl GetCurPETNavi, strb r0 to [r5, #4], mov r0 #0, pop. The
+    function stores the GetCurPETNavi result at offset 4 of the work area in r5 and returns 0.'
+  refs:
+  - cport/src/game/dat25.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80922D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat25.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: GetCurPETNavi is confirmed and is described as returning the navi currently selected on the
+    PET. That matches the value stored.
+  refs:
+  - cport/src/game/dat25.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller cutscenescript_8091F48 is listed only as 'refers to', so its use of the work area
+    is not confirmed by the context. The Z-flag return behaviour rests on the C wrapper, not on the listed
+    assembly.
+  refs:
+  - cport/src/game/dat25.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_80922D4 does; its entry would settle this label.
 sources:

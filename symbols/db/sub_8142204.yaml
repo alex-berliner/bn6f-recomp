@@ -1,0 +1,24 @@
+name: sub_8142204
+address: '0x08142204'
+kind: function
+status: hypothesis
+summary: 'Proposed name: scenarioEffect_appendTableValue_8142204. Appends a value taken from a small byte
+  table to a counted list in the scenario effect state'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a count at offset 0x28, increments it, and stores the table entry for the index in
+    r0 into the list at offset 0x2c plus count times four. The table holds the bytes 0x00, 0x0A, 0x14
+    and 0x1E.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is sub_80A7F78, which is unnamed, so the list's purpose is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142204|scenarioEffect_appendTableValue_8142204'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
+open_questions:
+- What the table values represent (they are 0, 10, 20 and 30) and what the list is later used for is not
+  shown here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

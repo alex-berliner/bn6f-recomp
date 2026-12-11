@@ -1,9 +1,9 @@
 name: sub_809FE36
 address: '0x0809FE36'
 kind: function
-status: hypothesis
-summary: 'Proposed name: bumpCounterIfMatchesWord2000210_6_809FE36. Increments a caller-supplied counter when r4
-  equals the halfword index/state field at byte_2000210+6; otherwise returns the counter unchanged.'
+status: probable
+summary: 'Proposed name: bumpCounterIfMatchesWord2000210_6_809FE36. Adds 1 to r0 when r4 equals the halfword
+  at byte_2000210+6, and returns r0 unchanged otherwise.'
 interface: int bumpCounterIfMatchesWord2000210_6(int counter /* r0 */, int value /* r4 */)
 details: Loads the u16 at byte_2000210+6 (offset 6 of the block at byte_2000210 in IWRAM, apparently some selection/index
   state shared with other routines) and compares it to the value passed in r4. On a match it returns r0+1, otherwise
@@ -61,6 +61,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36|bumpCounterIfMatchesWord2000210_6_809FE36'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads a halfword from byte_2000210 plus 6, compares it with r4, and runs add r0,
+    #1 only on equal. This matches the C and the summary.'
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The push and pop of r4-r7 and lr keep those registers intact, which is consistent with the stated
+    contract.
+  refs:
+  - cport/src/game/asm28_1.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller mysteryData_registerNpcVisit is the only referrer, so the wider role of the value
+    at byte_2000210+6 is not shown beyond this one use.
+  refs:
+  - cport/src/game/asm28_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -79,6 +99,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm28_1.c
 coverage:
 - maps

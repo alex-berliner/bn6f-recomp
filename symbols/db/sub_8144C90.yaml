@@ -1,0 +1,28 @@
+name: sub_8144C90
+address: '0x08144C90'
+kind: function
+status: hypothesis
+summary: 'Proposed name: timerEnable_fillTableBlocksWithValue_8144C90. Fills several 8 by 30 halfword
+  blocks of a table with a caller-supplied value, starting from a caller-supplied base pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function uses the value in r6 and the base pointer in r7 as inputs. It stores r6 as halfwords
+    across 8 rows and 30 columns using the same 60-byte row stride as sub_8144C24, and wraps this in an
+    outer loop that compares against 3.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It appears to be a parameterized version of sub_8144C24, with the same table layout and loop
+    structure. Its loop labels are loc_8144C9A and loc_8144CA4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8144C90 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144C90|timerEnable_fillTableBlocksWithValue_8144C90'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- No caller is listed, so the source of the r6 value and the r7 base pointer is unknown. The end of the
+  function branches back to its own start, which is unusual and may be a disassembly artifact.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

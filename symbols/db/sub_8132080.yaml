@@ -1,0 +1,25 @@
+name: sub_8132080
+address: '0x08132080'
+kind: function
+status: hypothesis
+summary: 'Proposed name: linkMenu_stepCancelOrJackInStart_8132080. Handles one frame of the link submenu:
+  B cancels to an exit state, and otherwise a jack-in check with RFU status moves the menu to the next
+  state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the B button is pressed, the code calls rfu_setStateEnded and writes 0x0C to [r5,#0x0C].
+    Otherwise it tests RFU status flag 2 and the jack-in flag, and if both pass it writes 4 to the state
+    byte and clears [r5,#0x0D].
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_step calls this routine as one of its state-machine steps. The B-button cancel and the
+    jack-in gating fit a menu state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132080|linkMenu_stepCancelOrJackInStart_8132080'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The exact meaning of state values 4 and 0x0C, and what the RFU status flag 2 represents.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

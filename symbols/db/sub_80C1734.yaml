@@ -1,9 +1,9 @@
 name: sub_80C1734
 address: '0x080C1734'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_startAnim1AndAdvancePhase_80C1734. Starts animation 1 on the battle
-  object and advances its phase to 8.'
+status: probable
+summary: 'Proposed name: battleObject_startAnim1AndAdvancePhase_80C1734. Marks the phase as initialized
+  if it was not, sets the current animation to 1, and sets the current phase to 8.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +28,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1734|battleObject_startAnim1AndAdvancePhase_80C1734'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads PhaseInitialized and writes 1 to it only when it is zero, which matches the
+    initialization check in the C.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1734' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly writes 1 to CurAnim and then stores 8 as a halfword to CurPhaseAndPhaseInitialized.
+    The halfword store overwrites the initialized byte, so the earlier write to PhaseInitialized is effectively
+    replaced.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only known caller, battleObject_runPhaseHandlerByCurPhase, steps the object through its
+    phase state machine, which fits a function that advances the phase.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of animation 1 and phase 8 in the game is not shown in the context.

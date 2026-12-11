@@ -1,9 +1,10 @@
 name: sub_81187DC
 address: '0x081187DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns a pointer into a record selected by
-  the high nibble of the record''s byte at offset 2, each nibble step addressing one 16-byte slot.'
+status: probable
+summary: 'Proposed name: battle_getSubRecordByNibbleSelector_81187DC. Returns a pointer to the sub-record
+  selected by the high nibble of the byte at [base+2]. The nibble, times 16, is added to the base pointer,
+  so 16 slots of 16 bytes each are addressable.'
 interface: u32 *getSubRecordByNibbleSelector(void *base /* r5 */)
 details: 'Takes a record base pointer in r5, loads the byte at [r5+2], and keeps only its high nibble (lsl/lsr round
   the whole byte down to a multiple of 16). That value, 0x00-0xF0, is added to the base pointer and returned in
@@ -64,6 +65,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81187DC|battle_getSubRecordByNibbleSelector_81187DC'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the byte at [r5+2], shifts right by 4 and left by 4 (a mask of 0xF0), and
+    adds the result to r5. The C helper does the same mask and add, so the two match.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81187DC' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function has no callees and returns only r0. Its probable callers, such as battle_beastOutScrollStep
+    and battle_beastOutTransformAdvanceTimers, do not contradict the selector reading.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm32.c
@@ -77,6 +92,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32.c
 coverage:
 - beastsp

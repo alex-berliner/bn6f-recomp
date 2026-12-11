@@ -1,9 +1,10 @@
 name: sub_80BEC68
 address: '0x080BEC68'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTwoPhaseHandler_80BEC68. Looks up the handler for the battle
-  object''s current phase in a two entry table and calls it.'
+status: probable
+summary: 'Proposed name: battleObject_dispatchTwoPhaseHandler_80BEC68. Dispatches the battle object to
+  the handler for its current phase, picking one of two code addresses from a small table indexed by oBattleObject_CurPhase,
+  and returns whatever that handler returns.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,26 @@ evidence:
     and it returns whatever the handler leaves in r0.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads oBattleObject_CurPhase from r5, uses it as an index into off_80BEC7C (two
+    word entries: sub_80BEC84 and sub_80BECC6), and calls the chosen address with mov lr, pc and bx r1.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEC68' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_actionHandlerByCurAction runs this routine when oBattleObject_Param1 is 0,
+    which fits a phase dispatcher. The two callees are the two table entries, so the two-entry dispatch
+    is confirmed by the neighbours.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The purpose of sub_80BEC84 and sub_80BECC6 is not known from the context, so the name only describes

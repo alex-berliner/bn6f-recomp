@@ -1,0 +1,30 @@
+name: sub_8147C20
+address: '0x08147C20'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_runLinkStateMachineTick_8147C20. Advances the wireless link state machine
+  by one step, dispatching on the current link state to connect, disconnect, or reset the link.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a link state byte and a state word at eS200BC50+8, then runs a 55-entry jump
+    table on that state. Its branches call rfu_updateConnState, rfu_REQ_disconnect, rfu_waitREQComplete,
+    rfu_pollLinkLossState, rfu_clearAllSlot and rfu_clearConnFlag, which together describe a connect,
+    disconnect and reset cycle.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also calls rfu_setLinkCommand with command 0xF when the link is in a certain mode, and it
+    calls sub_8147DE0 once per tick to handle slot status. This matches a per-frame link driver.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8147B3C, which passes it two buffers and a length. The wrapper's
+    role is consistent with this tick being the main step of the link.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147C20|rfu_runLinkStateMachineTick_8147C20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The exact meaning of each state value in the jump table, and what sub_81453F0, sub_8147F50 and eStruct200FE00_setUnk04To15h
+  do.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

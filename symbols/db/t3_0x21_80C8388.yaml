@@ -1,9 +1,10 @@
 name: t3_0x21_80C8388
 address: '0x080C8388'
 kind: function
-status: hypothesis
-summary: Per-frame driver for a battle object. It runs one of three state handlers picked by the current state,
-  then updates the sprite, using the time-stop-aware or paused update depending on Param1.
+status: probable
+summary: Per-frame driver for a battle object. It runs one of three state handlers picked by CurState,
+  then updates the sprite with the time-stop-aware update when Param1 is 4, and with the paused (time-stop
+  immune) update otherwise.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -19,6 +20,22 @@ evidence:
     recording palette counts. That does not clearly match a per-object handler, so the calling context is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x21_80C8388' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The state table at off_80C83AC has three entries: sub_80C83B8, sub_80C8498 and object_genericDestroy.
+    The handler is chosen by the byte at oBattleObject_CurState, so the three-handler part of the summary
+    matches the code.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x21_80C8388' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the handler returns, Param1 is compared with 4. Equal calls object_updateSpriteTimestop,
+    and any other value calls object_updateSpritePaused. The description of object_updateSpriteTimestop
+    (it stops when a time stop freezes the object) and of object_updateSpritePaused (time-stop immune)
+    supports the summary's split.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C8498 has no entry yet, so its role as the middle state is not confirmed by the context.
 open_questions:
 - What the two live state handlers (sub_80C83B8 and sub_80C8498) do in game terms, and what Param1 value 4 stands
   for.
@@ -29,3 +46,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

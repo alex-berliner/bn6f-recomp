@@ -1,0 +1,25 @@
+name: sub_8144010
+address: '0x08144010'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_mapGaugeValueToLevel_8144010. Clamps a 0 to 100 gauge value from the shared
+  struct and maps it to a fill level from 0 to 4 using a threshold table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_buildGaugeTiles builds a horizontal gauge strip and masks tiles according to a fill level,
+    and this routine supplies that level.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144010|sprite_mapGaugeValueToLevel_8144010'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The value is shifted right by 16, clamped to the range 0 to 100, then compared against the byte
+    table 0x1B, 0x35, 0x4A, 0x5A, 0x64. The first threshold the value is below gives the returned index,
+    capped at 4.
+open_questions:
+- The source of the gauge value at dword_2001024 is not identified, and the level scale is inferred from
+  the caller's description.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

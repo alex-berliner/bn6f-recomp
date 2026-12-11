@@ -1,9 +1,10 @@
 name: sub_80988CC
 address: '0x080988CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_attachObjectRecordTableEntry_80988CC. Points an overworld object at its entry in the
-  record table, using the object''s record index, and copies one byte from that entry into the object.'
+status: probable
+summary: 'Proposed name: ow_attachObjectRecordTableEntry_80988CC. Points the overworld object in r5 at
+  its record in the record table, using the object''s record index (byte +4), stores that address at +0x34,
+  and copies the record''s byte at +0x10 into the object''s byte +5.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +29,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80988CC|ow_attachObjectRecordTableEntry_80988CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads the index from [r5, #4], multiplies it by 0x14, adds the table base, and
+    stores the result at [r5, #0x34]. The C matches this step for step.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80988CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly reads byte [record, #0x10] and stores it to [r5, #5]. This is the copied-byte
+    step in the C, and r0 is set to 0 before returning.'
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is CutsceneScriptJackIn_8098824, a probable jack-in cutscene. The context
+    does not show more about how the record is used afterwards.
+  refs:
+  - cport/src/game/dat27.c
 readable_c: cport/src/game/dat27.c
 open_questions:
 - The meaning of the record table entries and of the copied byte at +0x10 is not in the context.
@@ -38,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

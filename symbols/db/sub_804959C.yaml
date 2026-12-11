@@ -1,9 +1,11 @@
 name: sub_804959C
 address: '0x0804959C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_waitFadeThenLoadGraphics_804959C. Each frame, waits while a screen fade
-  runs. When the fade ends, it loads graphics and runs a cleanup step.'
+status: probable
+summary: 'Proposed name: battle_waitFadeThenLoadGraphics_804959C. Each frame it checks whether screen
+  fade slot 1 is active. While the fade is active it steps the battle frame. Once the fade is no longer
+  active it copies a fixed graphics block to VRAM, then runs the cleanup that clears the 8-byte state
+  and sets the main jump index to 0x20.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +22,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804959C|battle_waitFadeThenLoadGraphics_804959C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: IsScreenFadeActive sets Z when the active flag equals 1, so beq loc_80495AE branches to battle_stepFrame
+    while the fade runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804959C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the fade is not active, copyMemory_8001850 is called, which loads a fixed 0x800-byte block
+    into VRAM. Then sub_803CCC0 is called, which clears the state block and writes 0x20 to the main jump
+    index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The fall-through path returns without calling battle_stepFrame, so the frame step runs only
+    while waiting.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - Which graphics copyMemory_8001850 loads for this screen and what sub_803CCC0 does are not shown. The
   branch sense may be inverted.

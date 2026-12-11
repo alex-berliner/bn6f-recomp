@@ -1,9 +1,9 @@
 name: sub_803DE5C
 address: '0x0803DE5C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: setFlag_200A284_803DE5C. Sets the boolean flag at EWRAM 0x200A284 to 1 (true), with no
-  other side effects.'
+status: probable
+summary: 'Proposed name: setFlag_200A284_803DE5C. Stores the value 1 into the 32-bit EWRAM word unk_200A284
+  and returns. It sets a boolean flag to true.'
 interface: void setFlag_200A284(void)
 details: 'Trivial one-store routine: loads the address of unk_200A284 (a single 32-bit field in EWRAM, used as a
   boolean flag) and writes the immediate value 1 to it, then returns. It takes no input registers (only LR for the
@@ -61,6 +61,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE5C|setFlag_200A284_803DE5C' bn6f | grep -v '//
     symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the address of unk_200A284, moves 1 into r1 and stores r1 to that address,
+    then pops pc. The readable C matches this exactly.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE5C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: main_initToolkitAndOtherSubsystems is the only referrer and calls this routine during init,
+    which fits a one-time flag set at startup.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -79,6 +93,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

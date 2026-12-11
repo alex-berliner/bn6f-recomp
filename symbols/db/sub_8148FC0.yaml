@@ -1,0 +1,26 @@
+name: sub_8148FC0
+address: '0x08148FC0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_tickLinkShutdownState_8148FC0. Runs one step of the link shutdown or teardown
+  state machine, clearing slots and connection flags and resetting the link state word.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Two unnamed functions, sub_803EB60 and sub_813D9E8, call this function. It runs once per tick,
+    which fits a per-frame state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148FC0|rfu_tickLinkShutdownState_8148FC0'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first calls sub_81453F0 with 0. It then switches on the 16-bit state word in eS200BC50 at
+    offset 8, which has 64 cases. Several cases call rfu_clearAllSlot, rfu_softResetLinkState and rfu_clearConnFlag,
+    then write 0 back to the state word. The case that calls rfu_updateConnState with 1 is a connection-advance
+    step rather than a teardown step.
+open_questions:
+- The name is based on the teardown callees. Whether the state sequence is a disconnect or a full reset
+  is not fully confirmed. The meaning of sub_81453F0 and the two callers is unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

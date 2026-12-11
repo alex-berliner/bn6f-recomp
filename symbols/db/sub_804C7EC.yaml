@@ -1,9 +1,10 @@
 name: sub_804C7EC
 address: '0x0804C7EC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleBg_queuePacketAndFireEvent_804C7EC. Queues a background packet from a fixed
-  table, then fires the pending event callback unless a flag byte is set.'
+  table through e_queuePacketEntry, then calls run_eStruct200a6a0_Callback_8002484 unless the byte at
+  [r5+0xd] is nonzero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -17,6 +18,28 @@ evidence:
   detail: It calls e_queuePacketEntry with a fixed table, then reads the byte at offset 0xD of r5. If
     that byte is zero, it calls run_eStruct200a6a0_Callback_8002484, which fires and clears the event
     block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads a table pointer and calls e_queuePacketEntry first, so a packet is queued
+    before anything else happens.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C7EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It reads ldrb r0,[r5,#0xd] and skips the callback when the result is nonzero, which matches
+    the flag-byte condition in the summary.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callback call is a plain bl to run_eStruct200a6a0_Callback_8002484, which is confirmed to
+    fire the installed callback on the event block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller is the battlefield background setup routine, which fits a background-related name.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - The meaning of the byte at offset 0xD of r5 and the contents of the packet table are not known from
   this context.

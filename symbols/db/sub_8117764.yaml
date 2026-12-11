@@ -1,9 +1,9 @@
 name: sub_8117764
 address: '0x08117764'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getFixedSoundAttrValue_8117764. Trivial thunk that always returns the constant 9
-  (with flags set from it), likely one of a family of hardcoded value getters.'
+status: probable
+summary: 'Proposed name: battle_getFixedSoundAttrValue_8117764. Returns the constant 9 and sets the N
+  and Z flags from it; one of three fixed attribute getters used by the sound routine battle_playObjectTripleSound_81176D0.'
 interface: int battle_returnConstant9_ADDRESS(void) /* returns 9; also sets N/Z from the returned value */
 details: 'Two-instruction function: loads r0 = 9 and returns to the caller via lr, so N and Z are updated from the
   value 9 (negative clear, zero clear) as a side effect. Nothing else is touched - no memory, no other registers.
@@ -62,6 +62,22 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764|battle_getFixedSoundAttrValue_8117764' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and assembly both load 9 into r0, set N and Z from it, and return. Nothing else is read
+    or written.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117764' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_playObjectTripleSound_81176D0 is described as selecting an object-specific
+    attribute through one of three getter routines, which supports treating this as a sound attribute
+    getter. The function body itself contains no sound logic, so the sound part of the name rests on the
+    caller.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -80,6 +96,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1

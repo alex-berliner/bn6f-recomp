@@ -1,0 +1,24 @@
+name: sub_8137334
+address: '0x08137334'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_beastSpConfirmDialogStep_8137334. Second Beast SP dialog step: under the
+  same flag and use-count checks, shows NaviCust dialog 0x1e and moves the dialog state to 0x60'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runBeastSpFunction_8136DE0 dispatches it in the same Beast SP dialog state machine
+    as sub_81372F4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137334|battle_beastSpConfirmDialogStep_8137334'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Its control flow is the same as sub_81372F4 (flag test, use count, chatbox mask check, state
+    clear, script show, state write), but it uses fixed constants 0x48 and 0x52 for the sub_81375F4 call
+    instead of values from the battle object, and it shows script 0x1e and sets state 0x60.
+open_questions:
+- What distinguishes this step from sub_81372F4 in game terms, and what script 0x1E contains.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

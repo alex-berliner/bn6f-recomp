@@ -393,7 +393,7 @@ def clean(s: str) -> str:
 
 def final_name(label: str, p: dict) -> str:
     base = str(p.get("name") or "").strip()
-    suffix = PLACEHOLDER.match(label)[2].upper()
+    suffix = (PLACEHOLDER.match(label) or FUNC_PH.match(label))[2].upper()
     if p.get("keep_suffix") and not base.upper().endswith("_" + suffix):   # the model sometimes writes the suffix itself
         base += "_" + suffix
     return base
@@ -766,10 +766,10 @@ def function_evidence(old, new, p, path, funcs) -> list[dict]:
     for e in p["evidence"]:
         if isinstance(e, dict) and clean(e.get("detail")):
             kind = e.get("kind") if e.get("kind") in ("caller-analysis", "assembly-reading") else "assembly-reading"
-            ev.append({"method": kind, "date": TODAY, "detail": clean(e["detail"]), "refs": [rel(Path(path))]})
+            ev.append({"method": kind, "date": TODAY, "detail": clean(e["detail"]), **({"refs": [rel(Path(path))]} if path else {})})
     first = next((e for e in ev if e["method"] == "caller-analysis"), None)
     if first is None:
-        first = {"method": "caller-analysis", "date": TODAY, "detail": f"{old} and its callers and callees in bn6f.", "refs": [rel(Path(path))]}
+        first = {"method": "caller-analysis", "date": TODAY, "detail": f"{old} and its callers and callees in bn6f.", **({"refs": [rel(Path(path))]} if path else {})}
         ev.append(first)
     first["reproduce"], first["result"] = grep, result
     return ev
@@ -803,6 +803,15 @@ def write_function_entry(old, new, addr, p, path, run_id, funcs) -> None:
         if gone:   # a stale path an older entry already carries would make `symdb check` fail on a touched entry
             raise ValueError(f"the entry's reproduce lines name paths that do not exist: {gone[:2]}")
         ep.write_text(text2)
+        return
+    if not path:   # a lifted-only function: the assembly, callers and callees are the evidence
+        entry = {"name": old, "address": f"0x{addr:08X}", "kind": "function", "status": "hypothesis",
+                 "summary": f"Proposed name: {new}. {meaning}", "evidence": ev}
+        oq = [clean(p["open_question"])] if clean(p.get("open_question")) else []
+        oq.append("No readable C yet: the meaning comes from the assembly and the neighbours only.")
+        entry["open_questions"] = oq
+        entry["sources"] = [f"tools/name_data.py functions --lifted {run_id} (claude {p.get('_model', 'haiku')}; nothing run, lifted only, so hypothesis)"]
+        ep.write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
         return
     h, subj = install_commit(old)
     rc = re.search(r"(\d+) of (\d+) routes passed", subj)
@@ -1375,6 +1384,190 @@ def cmd_promote(a) -> None:
     print(f"promote {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
 
 
+# ── promote-functions: hypothesis function entries that the readable C and the neighbours support ─────────
+
+PFSYSTEM = """You check the proposed meaning of a function of a disassembly of Mega Man Battle Network 6 Falzar (GBA).
+You get the function's current entry (a first, quick look), its readable C when there is some (a faithful typed rewrite
+that passed the project's route suite), its assembly, and its callers and callees with their status (probable,
+confirmed, hypothesis) and known meanings. Decide whether the code and the neighbours support the meaning and the name.
+Answer "yes" only when what the code does matches the meaning. Answer "partly" when it is about right but details
+differ (give the corrected meaning). Answer "no" when the code contradicts it or shows nothing. Never claim more than
+the context shows.
+
+Reply with one JSON array and nothing else, one object per function:
+{"label": "sub_8001092", "holds": "yes" | "partly" | "no", "meaning": "the meaning in one plain line (corrected if needed)",
+ "cited_functions": ["callers or callees from the context that show it"],
+ "evidence": [{"detail": "what in the C, the assembly or the neighbours shows it, one or two sentences"}],
+ "name_fits": true, "name_problem": ""}
+No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
+
+
+def apply_function_promotion(n, e, p, run_id, path) -> None:
+    ep = DB / f"{n}.yaml"
+    text = ep.read_text()
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{n}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({x.split(":", 1)[0] for x in out})
+    result = f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
+    items = []
+    for ev in p.get("evidence") or []:
+        if isinstance(ev, dict) and clean(ev.get("detail")):
+            items.append({"method": "caller-analysis", "date": TODAY, "detail": clean(ev["detail"]), **({"refs": [rel(Path(path))]} if path else {})})
+    if not items:
+        items.append({"method": "caller-analysis", "date": TODAY, "detail": "; ".join(p["cited_functions"])})
+    items[0]["reproduce"], items[0]["result"] = grep, result
+    block = yaml.safe_dump(items, sort_keys=False, width=100, allow_unicode=True)
+    m = re.search(r"^evidence:\n", text, re.M)
+    nxt = re.search(r"^[A-Za-z_]\w*:", text[m.end():], re.M)
+    at = m.end() + nxt.start() if nxt else len(text)
+    lead = re.match(r"([ ]*)-", text[m.end():])
+    if lead and lead[1]:
+        block = "".join(lead[1] + x if x.strip() else x for x in block.splitlines(True))
+    text = text[:at] + block + text[at:]
+    text = re.sub(r"^status: hypothesis$", "status: probable", text, count=1, flags=re.M)
+    prop = re.match(r"Proposed name: (\w+)\.", clean(e.get("summary")))
+    summary = (f"Proposed name: {prop[1]}. " if prop else "") + clean(p["meaning"])
+    sblock = yaml.safe_dump({"summary": summary}, width=100, allow_unicode=True)
+    text, k = re.subn(r"^summary:.*(?:\n[ ]+\S.*)*\n", lambda _: sblock, text, count=1, flags=re.M)
+    assert k == 1
+    change = yaml.safe_dump([{"date": TODAY, "what": "status hypothesis -> probable: the readable C and the neighbours' entries agree with the meaning",
+                              "where": f"recomp (the commit of tools/name_data.py promote-functions {run_id})",
+                              "tool": "tools/name_data.py promote-functions"}], sort_keys=False, width=100, allow_unicode=True)
+    cm = re.search(r"^changes:\n", text, re.M)
+    key = cm or re.search(r"^evidence:\n", text, re.M)
+    nx = re.search(r"^[A-Za-z_]\w*:", text[key.end():], re.M)
+    at2 = key.end() + nx.start() if nx else len(text)
+    text = text[:at2] + ("" if cm else "changes:\n") + change + text[at2:]
+    import symdb
+    e2 = yaml.safe_load(text)
+    e2["_file"] = f"symbols/db/{n}.yaml"
+    e2["_reproduce_paths"] = symdb.reproduce_paths(e2)
+    gone = symdb.missing_paths([e2]).get(e2["_file"])
+    if gone:
+        raise ValueError(f"reproduce paths that do not exist: {gone[:2]}")
+    ep.write_text(text)
+
+
+def cmd_promote_functions(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import funcindex
+    readable = funcindex.readable_functions()
+    elf = elf_symbols()
+    names, addrs, summ = db_index()
+    stat = entry_statuses()
+    cand = []
+    for n in sorted(stat):
+        if stat[n] != "hypothesis" or n not in elf:
+            continue
+        e = yaml.safe_load((DB / f"{n}.yaml").read_text())
+        if e.get("kind") == "function":
+            cand.append((n, e))
+    tried = load_set(OUT / "promote-functions-tried.tsv") if not a.retry else set()
+    work_items = [t for t in cand if t[0] not in tried and (not a.names or t[0] in a.names)]
+    print(f"{len(cand)} hypothesis function entries; {len(work_items)} not tried yet")
+    chosen = work_items[a.skip:a.skip + a.limit]
+    if a.dry:
+        return
+    graph = asm_graph()
+    ccom = c_function_comments()
+    counts, lock, results = collections.Counter(), threading.Lock(), []
+    queued = load_set(OUT / "queue.tsv")
+    used = load_set(OUT / "queue.tsv", 1) | set(summ)
+
+    def work(batch):
+        ctx = {}
+        for n, e in batch:
+            try:
+                t, funcs = function_context(n, readable.get(n), graph, summ, ccom, elf)
+            except Exception:  # noqa: BLE001
+                continue
+            nb = [f"- {c}: status {stat.get(c, 'no entry')}" for c in sorted(funcs)[:12]]
+            ctx[n] = (t + "\nneighbour statuses:\n" + ("\n".join(nb) or "- none"), funcs,
+                      [c for c in funcs if stat.get(c) in ("probable", "confirmed")])
+        if not ctx:
+            return
+        prompt = "Check these functions. Context follows.\n\n" + "\n\n".join(ctx[n][0] for n, _ in batch if n in ctx)
+        props = None
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, PFSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception:  # noqa: BLE001
+                pass
+        for n, e in batch:
+            if n not in ctx:
+                continue
+            with lock:
+                with open(OUT / "promote-functions-tried.tsv", "a") as f:
+                    f.write(f"{n}\t{run_id}\n")
+                p = (props or {}).get(n)
+                reason = None
+                funcs, good = ctx[n][1], ctx[n][2]
+                if p is None:
+                    reason = "no usable reply"
+                elif p.get("holds") != "yes":
+                    reason = f"model says {p.get('holds')}"
+                elif p.get("name_fits") is False:
+                    reason = "name does not fit: " + clean(p.get("name_problem"))[:80]
+                elif re.search(r"Maybe|Probably|Unknown|Unk_", re.sub(r"^Proposed name: ", "", clean(e.get("summary"))).split(".")[0] + " " + n):
+                    reason = "the name itself says it is a guess"
+                else:
+                    cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
+                    ev = [x for x in (p.get("evidence") or []) if isinstance(x, dict) and clean(x.get("detail"))]
+                    if funcs and (not cited or any(c not in funcs for c in cited)):
+                        reason = "cited functions are not neighbours"
+                    elif not ev:
+                        reason = "no evidence"
+                    else:
+                        # readable C is the evidence; without it, two probable neighbours that share a word with the meaning
+                        mw = words_of(clean(p.get("meaning")) + " " + re.sub(r"^Proposed name: (\w+)\.", r"\1", clean(e.get("summary"))) + " " + n)
+                        seen = set()
+                        for c in good:
+                            seen |= words_of(c + " " + summ.get(c, ""))
+                        if n not in readable and (len(good) < 2 or not (mw & seen)):
+                            reason = "lifted only and fewer than two probable neighbours sharing a word"
+                        elif n in readable and funcs and good and not (mw & seen) and len(good) >= 2:
+                            reason = "no probable neighbour shares a word with the meaning"
+                        elif FUNC_PH.match(n) and not re.match(r"Proposed name: (\w+)\.", clean(e.get("summary"))):
+                            reason = "placeholder without a proposed name"
+                if reason:
+                    counts["kept: " + reason.split(":")[0][:60]] += 1
+                    results.append((n, "kept", reason))
+                    continue
+                m = re.match(r"Proposed name: (\w+)\.", clean(e.get("summary")))
+                new_name = m[1] if m else None
+                if new_name and (new_name in used and n not in queued):
+                    counts["kept: proposed name already used"] += 1
+                    results.append((n, "kept", "proposed name already used"))
+                    continue
+                try:
+                    apply_function_promotion(n, e, p, run_id, readable.get(n))
+                except Exception as ex:  # noqa: BLE001
+                    counts["promotion failed"] += 1
+                    results.append((n, "failed", str(ex)[:100]))
+                    continue
+                counts["promoted"] += 1
+                if new_name and n not in queued:
+                    used.add(new_name)
+                    queued.add(n)
+                    with open(OUT / "queue.tsv", "a") as f:
+                        f.write(f"{n}\t{new_name}\n")
+                    counts["queued"] += 1
+                print(f"promoted {n}{' -> ' + new_name if new_name else ''}: {clean(p['meaning'])[:100]}", flush=True)
+
+    batches = [chosen[i:i + a.per_call] for i in range(0, len(chosen), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    with open(OUT / "promote-functions-kept.tsv", "a") as f:
+        for l, k, r in results:
+            f.write(f"{l}\t{k}\t{r}\n")
+    print(f"promote-functions {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
 # ── fields: entries for the named struct fields of bn6f/include/structs ──────────────────────────────────
 
 FIELD_LINE = re.compile(r"^\s*(u0|u8|u16|u32)\s+(\w+)\b[^\n]*?//[^\n]*?loc=(0x[0-9a-fA-F]+)", re.M)
@@ -1547,14 +1740,19 @@ def cmd_functions(a) -> None:
     processed = set() if a.retry else load_set(OUT / "processed.tsv")
     if a.names:
         cand = list(a.names)
+    elif a.lifted:
+        units = funcindex.unit_ranges(funcindex.LIFTED_DIR)
+        have = {p.stem for p in DB.glob("*.yaml")}
+        cand = sorted((n for n in units if FUNC_PH.match(n) and n not in readable and n not in have),
+                      key=lambda n: int(FUNC_PH.match(n)[2], 16))
     elif a.all_readable:
         cand = sorted((n for n in readable if FUNC_PH.match(n)), key=lambda n: int(FUNC_PH.match(n)[2], 16))
     else:
-        sys.exit("give NAME... or --all-readable")
+        sys.exit("give NAME... or --all-readable or --lifted")
     names, addrs, summ = db_index()
     keep, skipped = [], collections.Counter()
     for n in cand:
-        if n not in readable or not FUNC_PH.match(n) or n not in elf:
+        if (n not in readable and not a.lifted) or not FUNC_PH.match(n) or n not in elf:
             skipped["not a readable placeholder function of the ELF"] += 1
         elif n in processed:
             skipped["already processed"] += 1
@@ -1572,7 +1770,7 @@ def cmd_functions(a) -> None:
     ctx = {}
     for n in chosen:
         try:
-            ctx[n] = function_context(n, readable[n], graph, summ, ccom, elf)
+            ctx[n] = function_context(n, readable.get(n), graph, summ, ccom, elf)
         except Exception as e:  # noqa: BLE001
             with open(OUT / "dropped.tsv", "a") as f:
                 f.write(f"{n}\tno context: {e!r}\n")
@@ -1608,6 +1806,8 @@ def cmd_functions(a) -> None:
                     dropped.append((n, "no proposal in reply"))
                     continue
                 p["_model"] = a.model
+                if n not in readable:
+                    p["status"] = "hypothesis"   # lifted only: nothing but the assembly and the neighbours to go on
                 suffix = FUNC_PH.match(n)[2]
                 base = str(p.get("name") or "").strip()
                 if base.upper().endswith("_" + suffix):
@@ -1627,7 +1827,7 @@ def cmd_functions(a) -> None:
                     continue
                 used.add(name)
                 try:
-                    write_function_entry(n, name, elf[n], p, readable[n], run_id, ctx[n][1])
+                    write_function_entry(n, name, elf[n], p, readable.get(n), run_id, ctx[n][1])
                 except Exception as e:  # noqa: BLE001
                     counts["entry not written"] += 1
                     dropped.append((n, f"entry not written: {str(e)[:100]}"))
@@ -2155,6 +2355,7 @@ def main() -> None:
     f = sub.add_parser("functions")
     f.add_argument("names", nargs="*")
     f.add_argument("--all-readable", action="store_true")
+    f.add_argument("--lifted", action="store_true", help="placeholder functions with no readable C and no entry: hypothesis entries only")
     f.add_argument("--limit", type=int, default=10**6)
     f.add_argument("--per-call", type=int, default=3)
     f.add_argument("-j", type=int, default=6)
@@ -2184,6 +2385,15 @@ def main() -> None:
     pr.add_argument("--model", default="haiku")
     pr.add_argument("--dry", action="store_true")
     pr.add_argument("--retry", action="store_true")
+    pf = sub.add_parser("promote-functions")
+    pf.add_argument("names", nargs="*")
+    pf.add_argument("--limit", type=int, default=10**6)
+    pf.add_argument("--skip", type=int, default=0)
+    pf.add_argument("--per-call", type=int, default=3)
+    pf.add_argument("-j", type=int, default=6)
+    pf.add_argument("--model", default="haiku")
+    pf.add_argument("--dry", action="store_true")
+    pf.add_argument("--retry", action="store_true")
     fr = sub.add_parser("fill-rest")
     fr.add_argument("--limit", type=int, default=10**6)
     fr.add_argument("--dry", action="store_true")
@@ -2214,7 +2424,7 @@ def main() -> None:
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "promote-functions": cmd_promote_functions, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
 
 
 if __name__ == "__main__":

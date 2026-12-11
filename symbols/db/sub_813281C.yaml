@@ -1,0 +1,29 @@
+name: sub_813281C
+address: '0x0813281C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_initPairedDefaultAnims_813281C. Initialises two sprite slots by copying
+  a 0x20-byte block into each work buffer and starting a default animation for each.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loops twice over a 4-byte index from 0 to 8, and in each pass copies 0x20 bytes with CopyBytes
+    into a buffer chosen from a pointer table.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each pass writes 2 into a halfword at the buffer head, then calls sprite_runDefaultAnimation
+    with per-slot parameter tables (r2 to r7).
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Takes its base pointers from getWorkBufTriplePtrs, so it works on the shared work buffer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initAreaScene calls it as one of the scene-entry setup helpers, which fits a one-time init step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813281C|sprite_initPairedDefaultAnims_813281C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- What the copied 0x20-byte blocks contain and which sprite or tile data the two slots are meant to display.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

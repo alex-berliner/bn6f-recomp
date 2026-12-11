@@ -1,0 +1,29 @@
+name: sub_8136100
+address: '0x08136100'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_checkItemFlagThenSpawn_8136100. Checks an item flag for the current entry
+  and, if it is set, resets the position fields, spawns the effect records from a table and plays a sound.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls battle_checkItemFlagFor_813B9B4 with the values at r5+0x28 and r5+0x2c. When
+    the result is zero it skips to the sound call. When it is nonzero it clears two halfword fields, sets
+    a state byte to 0x1c and spawns records from byte_8135654.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The sound ID is 0x69 by default and becomes 0x81 only on the spawn path, and PlaySoundEffect
+    is called at the end in both cases.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_8135FDC, which gives no clear purpose, so the name rests mainly
+    on the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136100|battle_checkItemFlagThenSpawn_8136100'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The meaning of the item flag check and of the spawned effect records is not known, and the caller sub_8135FDC
+  has no name yet.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

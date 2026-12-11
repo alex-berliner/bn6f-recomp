@@ -1,0 +1,24 @@
+name: sub_8131704
+address: '0x08131704'
+kind: function
+status: hypothesis
+summary: 'Proposed name: pet_setNaviStatModeFlag_8131704. Sets a mode byte in the PET navi stats block
+  to 1 or 2, using two entry points that differ only in the value they pass.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The entry at sub_8131704 loads r2 with 1 and the entry at loc_813170A loads r2 with 2, then
+    both branch to loc_8131710. That shared tail calls SetNaviStats203CCE0Byte with r0=0, r1=3 and r2
+    as the value, so it writes byte 3 of the navi stats block to 1 or 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: pet_applyStatModsToCurNavi re-initializes the same navi stats block at 203CCE0 and then applies
+    stat overrides, which fits a routine that sets a state byte in that block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131704|pet_setNaviStatModeFlag_8131704'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The exact meaning of value 1 versus value 2 and of byte 3 is not visible from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

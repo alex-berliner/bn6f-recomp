@@ -1,9 +1,9 @@
 name: sub_813C678
 address: '0x0813C678'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_naviStatsClearHalfword_813C678. Writes zero to the halfword pointed at by the toolkit''s
-  Unk2004334 pointer (likely resetting some global UI/state counter).'
+status: probable
+summary: 'Proposed name: battle_naviStatsClearHalfword_813C678. Stores zero as a halfword at the address
+  held in the toolkit''s Unk2004334 pointer field. The target halfword is not identified.'
 interface: void sub_813C678(Toolkit* toolkit /* r10 */)
 details: 'Tail-ish leaf helper: loads the pointer stored in the toolkit (r10) at offset
 
@@ -72,6 +72,21 @@ evidence:
     0 at that address. It has no other reads or writes and no callees.
   refs:
   - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the pointer at oToolkit_Unk2004334_Ptr from the toolkit in r10, then runs
+    strh r0, [r1] with r0 set to 0. That is a single halfword clear and nothing else.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813C678' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, applyNaviStatsMaybe_813C458, is confirmed to rebuild and re-apply navi stats.
+    That gives the battle_naviStats part of the name some support, but this function alone does not show
+    what the cleared halfword holds.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -90,6 +105,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm37_0.c
 coverage:
 - battle

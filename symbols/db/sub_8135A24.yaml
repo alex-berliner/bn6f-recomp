@@ -1,0 +1,24 @@
+name: sub_8135A24
+address: '0x08135A24'
+kind: function
+status: hypothesis
+summary: 'Proposed name: beastsp_enterStateResetWorkAndClear_8135A24. Enters a beast-sp reset state that
+  clears working bytes, writes zero to the shared work byte, and clears a flag when the mode byte is zero.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: beastsp_dispatchHandler_81357C4 dispatches this routine as one of the beast-sp handlers, so
+    it is a state of the sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135A24|beastsp_enterStateResetWorkAndClear_8135A24'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the byte at offset 0xd is zero, it sets state 8 at offset 2, clears the bytes at offsets
+    0xe and 0x14, calls storeWorkByte_813B920 with zero, and clears the byte at offset 0x10.
+open_questions:
+- Why state 8 is used and what the work byte at 0x20096D8 is for in this sequence is not shown in this
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

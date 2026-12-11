@@ -1,0 +1,23 @@
+name: sub_81384E0
+address: '0x081384E0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: game_startBgScrollYFromScript_81384E0. Script opcode that starts a background
+  vertical scroll with a timer taken from the next script byte'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the next byte after the script pointer, multiplies it by 0x40 and stores the result
+    as a halfword timer, sets the state byte to 4, then advances the script pointer by 2.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is entry 1 in the handler table used by sub_813842C, and it calls game_stepBgScrollYWithTimer_81385BC,
+    which scrolls the background Y and counts down a timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81384E0|game_startBgScrollYFromScript_81384E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The meaning of the state value 4 and the unit of the timer are not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

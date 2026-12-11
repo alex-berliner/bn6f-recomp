@@ -1,0 +1,23 @@
+name: sub_8138750
+address: '0x08138750'
+kind: function
+status: hypothesis
+summary: 'Proposed name: scene_getStateBlockPtr_8138750. Returns the address of a fixed RAM block used
+  for scene state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The whole function loads the constant address unk_2011CE0 into r0 and returns. It is a pure
+    pointer getter with no side effects.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both sub_8138294 and cb_81382AC call it. cb_81382AC is the per-frame scene callback, so the
+    returned block is likely shared scene state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750|scene_getStateBlockPtr_8138750'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The contents of unk_2011CE0 and what the callers do with the pointer are not shown in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

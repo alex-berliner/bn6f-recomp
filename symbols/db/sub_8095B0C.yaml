@@ -1,9 +1,9 @@
 name: sub_8095B0C
 address: '0x08095B0C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_copyPaletteRow1_8095B0C. Code label at the start of a routine; no meaning
-  recorded yet.'
+status: probable
+summary: 'Proposed name: cutscene_copyPaletteRow1_8095B0C. Copies palette table row 1 into the work buffer
+  via palette_copyTableRow_80AA104 and returns 0 (flags set to Z).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +34,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C|cutscene_copyPaletteRow1_8095B0C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly sets r0 to 1, calls palette_copyTableRow_80AA104, then sets r0 to 0 and returns.
+    This is the same pattern as sub_80958CC with index 1 instead of 2.
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8095B0C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C comment and the copy_palette_row_1 helper both describe copying row 1 and returning 0,
+    which matches the code.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed callee copies one palette row selected by index, so index 1 selects row 1.
+  refs:
+  - cport/src/game/dat27.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_8095B0C does; its entry would settle this label.
 sources:

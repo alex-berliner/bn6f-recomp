@@ -1,0 +1,26 @@
+name: sub_81323B0
+address: '0x081323B0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_copyValidPacketsToBuffer_81323B0. Copies valid 16-byte link packets into
+  the receive buffer and returns the packet that matches the current sequence counter, or -1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Many callers are link-communication routines, including link_verifyChecksumAndMatchPartner,
+    camera_checkLinkConnectionType and e_recvQueueEntries, so the function works on link packets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81323B0|link_copyValidPacketsToBuffer_81323B0'
+    bn6f | grep -v '// symdb:'
+  result: '60 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s,
+    and 1 more'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: For two 16-byte packets it checks whether the top six bits of the first byte equal 0xfc. When
+    they do, it calls CopyWords to copy the packet into the buffer at unk_2033800, using the packet's
+    index byte to pick the slot. It then compares a byte at r5+0xf and increments that counter when no
+    match is found.
+open_questions:
+- The exact packet format and the meaning of the counter at r5+0xf are not fully confirmed by this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

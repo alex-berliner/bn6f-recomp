@@ -1,9 +1,10 @@
 name: sub_80BADB4
 address: '0x080BADB4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_runTimedAnimPhase_80BADB4. Runs a 20-frame timed phase that switches the
-  animation to 8 with 5 frames left, then moves the object to action 0x18.'
+status: probable
+summary: 'Proposed name: battle_runTimedAnimPhase_80BADB4. Runs a 20-frame timed phase for a battle object:
+  on the first call it sets the phase to running and the timer to 20; each later call counts the timer
+  down, switches the animation to 8 when 5 frames remain, and sets the action to 0x18 when time runs out.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +35,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4|battle_runTimedAnimPhase_80BADB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The first-entry branch stores 4 to PhaseInitialized and 0x14 (20) to Timer, then returns without
+    decrementing. Later calls decrement Timer and compare it with 5 and 0, which matches the C in run_timed_phase.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the timer equals 5 the assembly stores 8 to CurAnim. When the timer reaches 0 or below
+    it stores 0x18 to CurAction and clears CurPhaseAndPhaseInitialized, as the summary states.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_80BAB00 is only listed as referring to this function, so it adds no further detail
+    on meaning.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What the animation change and the follow-up action 0x18 mean in game terms, and what sub_80BAB00 does,

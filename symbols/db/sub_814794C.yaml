@@ -1,0 +1,28 @@
+name: sub_814794C
+address: '0x0814794C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_buildLinkStatusPacket_814794C. Fills the 64-byte outgoing wireless status
+  buffer with the link flags, connected slot count and per-slot player data before it is sent'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_syncWirelessState calls this function when the link state byte changes, then sends the buffer
+    at byte_2010290 as a 0x40-byte payload, so this function builds that payload.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814794C|rfu_buildLinkStatusPacket_814794C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the buffer with SWI_CpuSet, counts the set bits of byte_2010280 into the slot count
+    at byte_2010293, and writes a link flag byte at byte_2010292.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It copies name and per-slot fields from the structures pointed to by dword_2010CC0 into the
+    buffer with repeated sub_81469F0 calls, looping over four slots.
+open_questions:
+- The meaning of each buffer field (for example the byte at offset 0x36 or the flags at byte_2010291)
+  is inferred from the code and not documented.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

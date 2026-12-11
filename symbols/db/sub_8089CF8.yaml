@@ -1,9 +1,10 @@
 name: sub_8089CF8
 address: '0x08089CF8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_allocateThreeMapObjects_8089CF8. Allocates three overworld map objects of type 0x12
-  and stores their handles in consecutive words.'
+status: probable
+summary: 'Proposed name: ow_allocateThreeMapObjects_8089CF8. Allocates three overworld map objects of
+  type 0x12 with map_allocObject_8004822 and stores each returned handle in consecutive words starting
+  at r7, then returns the r1 to r3 values from the last call.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +29,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089CF8|ow_allocateThreeMapObjects_8089CF8' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loops three times (mov r4 #0, cmp r4 #3, blt). Each pass sets r0 to 0x12, calls
+    map_allocObject_8004822, stores r5 at [r7], then advances r7 by 4.'
+  refs:
+  - cport/src/game/asm23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089CF8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The C helper alloc_three_objects matches this loop: it passes 0x12 as the type, stores res.r5
+    through dst, increments dst by 4, and loops while slot is below 3.'
+  refs:
+  - cport/src/game/asm23.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee summary describes map_allocObject_8004822 as allocating type 9 objects, but this
+    caller passes 0x12 in r0. The type wording in the callee summary may be inaccurate, though it does
+    not change what this function does.
+  refs:
+  - cport/src/game/asm23.c
 readable_c: cport/src/game/asm23.c
 open_questions:
 - What the type 0x12 objects represent in the game, and what sub_80896B0 does with the three handles.
@@ -38,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

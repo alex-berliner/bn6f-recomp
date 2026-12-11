@@ -1,0 +1,26 @@
+name: sub_813D90C
+address: '0x0813D90C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: link_setSceneModeByte_813D90C. Stores the given byte into the link state block
+  to set the current link scene mode.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Seven callers use it when entering link or companion scenes: startCompanionInit calls it with
+    1 as part of its setup, and startLinkSceneSetup, e_setupE5rbSceneAfterFade and initLinkSceneState
+    all set up link scene state near it. load_game_802F756 calls it when leaving the title screen for
+    the game.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D90C|link_setSceneModeByte_813D90C'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads the address eS200BC50 and stores r0 as a single byte at offset 7 (byte_200BC57).
+    It does nothing else.
+open_questions:
+- What the individual byte values mean, and whether byte_200BC57 is read only as a mode flag, is not shown
+  here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

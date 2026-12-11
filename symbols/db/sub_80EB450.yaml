@@ -2,9 +2,11 @@ name: sub_80EB450
 address: '0x080EB450'
 kind: function
 previous_names: []
-status: hypothesis
-summary: 'Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: plays the buster fire/hit sounds
-  and spawns the buster shot, charge-pellet and the temporary attack object for an AttackVars-driven attack.'
+status: probable
+summary: 'Proposed name: aiAttack_busterFireStep_80EB450. AI buster attack step: on first entry it starts
+  animation 0x0E, clears the attack vars, sets flag bit 22 and sets the attack element to 4. On the second
+  tick it plays the buster sound, spawns buster shots and a charge pellet at the front panel depending
+  on difficulty tier, then spawns the temporary attack object.'
 interface: (r7 = AIAttackVars*, r5 = battle object (caster), r2, r10) -> no return ; side effects spawns battle
   objects, plays SFX, mutates AIAttackVars and the caster's flag/animation
 details: "- On first entry (`AIAttackVars_Unk_01 == 0`), starts animation 0x0E, calls `sub_80EB562`, sets `OBJECT_FLAGS_UNK_BIT_22`\
@@ -61,6 +63,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB450|aiAttack_busterFireStep_80EB450' bn6f | grep
     -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When AttackElement is 0, the assembly calls object_setAnimation(0x0E), ai_clearAttackVar, object_setFlag1
+    with bit 22, then stores 4 into AttackElement and 0 into StepTimer. This matches the first-entry description.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB450' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When StepTimer is 1, it plays SOUND_BUSTER_6A. For tier 2 it plays 0xFF, computes the front-panel
+    coordinates and calls object_spawnLinkedType3 with r4=6. For other tiers it calls battle_SpawnObjectOnFrontPanel_800FAAC
+    one to three times, which fits a buster and charge-pellet pattern.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both branches then call spawn_t1_0x5_tempAttackObject_80B8E30 with r7 set to r5+0x4C. The StepTimer
+    increments and sets HitElement to 4 after it passes 4, so the timing is consistent.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C is only a wrapper around ai_attackStep, which is not in the callee list, so the
+    behaviour is judged from the assembly and the confirmed callees. The name aiAttack_busterFireStep
+    fits.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
 - Exact AIAttackVars field meanings (`Unk_00`/`Unk_01`/`Unk_03`/`Unk_0c`/`Unk_0d`/`Unk_10`/`Unk_12`) — names in
   the struct are still `Unk_*`, so whether `Unk_03==2` is "cannon/cannon GS" vs a different buster variant can't
@@ -82,3 +112,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

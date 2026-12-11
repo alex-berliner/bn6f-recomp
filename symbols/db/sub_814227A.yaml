@@ -1,0 +1,23 @@
+name: sub_814227A
+address: '0x0814227A'
+kind: function
+status: hypothesis
+summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up the current map''s entry
+  in the soul weapons table and stores that value in the scenario effect state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls GetSoulWeaponsMapIndex, uses the result to index a byte-sized table (byte_8142294, 4-byte
+    stride), and writes the looked-up word to eScenarioEffectState2000780 at offset 0x10.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clearSoulWeaponsMapState re-invokes this function as part of resetting the per-map Soul/Beast
+    state, which fits a per-map state refresh.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814227A|soulWeapons_setStateForCurrentMap_814227A'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
+open_questions:
+- The meaning of the table values and of the state field at offset 0x10 are not known from this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

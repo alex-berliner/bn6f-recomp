@@ -1,9 +1,9 @@
 name: t3_0x1_80C50B8
 address: '0x080C50B8'
 kind: function
-status: hypothesis
-summary: 'Per frame handler for a panel moving object: state 0 runs sub_80C50DC, state 1 runs object_panelSlideStep,
-  state 2 runs object_genericDestroy, and it then always refreshes the sprite with object_updateSprite.'
+status: probable
+summary: 'Per-frame state dispatcher for a panel moving battle object: it runs the handler for the current
+  state (init, panel slide step, or generic destroy), then refreshes the sprite with object_updateSprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,6 +17,21 @@ evidence:
     is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1_80C50B8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code loads CurState with ldrb and indexes a four-byte table of handler pointers. The table
+    holds sub_80C50DC, object_panelSlideStep and object_genericDestroy for states 0, 1 and 2, which matches
+    the existing summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1_80C50B8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the state handler returns, the function always calls object_updateSprite, so the sprite
+    refresh does not depend on the state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Neighbour statuses are confirmed for object_genericDestroy and object_updateSprite, and probable
+    for sub_80C50DC and object_panelSlideStep, which supports the handler roles.
 open_questions:
 - What sub_80C50DC does, and why the per frame scene function that is described as palette recording calls this
   object handler.
@@ -27,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

@@ -1,0 +1,25 @@
+name: sub_81375AC
+address: '0x081375AC'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_beastSpDialogInjectKeyStep_81375AC. Checks the same dialog trigger
+  pair and, when it matches, injects a fake button press and moves the dialog state to 0x90.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runBeastSpFunction_8136DE0 runs the Beast SP dialog handlers each frame, and this
+    function is one of them. ow_forceKeyState is the only callee and injects held buttons into the joypad
+    state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375AC|battleObject_beastSpDialogInjectKeyStep_81375AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It uses the same 0x2c and 0x30 byte check as its sibling sub_8137538. On a match it loads the
+    constant 1 and passes it to ow_forceKeyState, then writes 0x90 to the state byte at [r5].
+open_questions:
+- The key bit 1 is not mapped to a button name in the context, so it is unclear which button is simulated.
+  The meaning of the 0x2c and 0x30 trigger values is also unknown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

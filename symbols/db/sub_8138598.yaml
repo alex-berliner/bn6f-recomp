@@ -1,0 +1,28 @@
+name: sub_8138598
+address: '0x08138598'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battle_scriptCmdStartScreenFade_8138598. Script command that starts a screen
+  fade using a one-byte operand read from the script stream, then advances the script pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the constant 8 as a fade id, reads one operand byte from [r3,#1], and calls
+    SetScreenFade with that data.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds 2 to r3 and stores the result to [r5,#0x18], which is the pattern of a bytecode interpreter
+    advancing its read pointer past a two-byte command, then returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, sub_813842C, is an unnamed dispatcher. The command-handler shape suggests it
+    selects this handler from a script table, but the context does not confirm that.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138598|battle_scriptCmdStartScreenFade_8138598'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- Which script table or dispatcher invokes this handler, and whether fade id 8 is always the same screen
+  fade.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

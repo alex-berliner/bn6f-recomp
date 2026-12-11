@@ -1,0 +1,23 @@
+name: sub_8138528
+address: '0x08138528'
+kind: function
+status: hypothesis
+summary: 'Proposed name: bgEffect_drawTileBandAndAdvance_8138528. Draws the scrolling background tile
+  band for this effect, advances the script pointer, sets a state flag, and returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls copyBgTileBand, advances the script pointer by 1, writes 1 to the state byte
+    at [r5+8], and returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: copyBgTileBand is described as drawing a scrolling background band into BG tile block 1, and
+    sub_813842C dispatches to this step as one part of the same effect sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138528|bgEffect_drawTileBandAndAdvance_8138528'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- Whether the return value 0 means the step continues or ends is not shown by the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

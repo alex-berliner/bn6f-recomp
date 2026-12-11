@@ -1,9 +1,9 @@
 name: sub_80C00C2
 address: '0x080C00C2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setByte10IfNonNull_80C00C2. Writes a byte value into the byte at
-  offset 0x10 of an object, doing nothing when the object pointer is null.'
+status: probable
+summary: 'Proposed name: battleObject_setByte10IfNonNull_80C00C2. Writes a byte value to offset 0x10 of
+  an object. It does nothing when the object pointer is zero.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +28,25 @@ evidence:
     at offset 0x10 of the object.
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly tests r0 and branches past the store when it is zero. Otherwise it stores r1 as
+    a byte at [r5, #0x10], where r5 holds r0. This matches the summary exactly.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C00C2' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function has no callees. Its callers are AI attack and timer functions, which fits a generic
+    setter for a field used by enemy AI objects, though the context does not name that field.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of the byte at offset 0x10 is not known from this context.

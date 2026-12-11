@@ -1,9 +1,10 @@
 name: sub_8123D54
 address: '0x08123D54'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnEStructVariantRecords_8123D54. Picks one of two fixed text/label tables based
-  on r0 and passes it to the printer routine sub_80465A0.'
+status: probable
+summary: 'Proposed name: battle_spawnEStructVariantRecords_8123D54. Spawns E-struct records from one of
+  two fixed tables. A zero selector in r0 picks byte_81233F0, and any nonzero value picks byte_81233F8.
+  The chosen table goes to battle_spawnEStructRecordsFromTable_80465A0.'
 interface: void sub_8123D54(u32 selection /* r0 */)
 details: 'A two-way dispatcher: if r0 is 0 the pointer byte_81233F0 is loaded, otherwise byte_81233F8, and the chosen
   table address is passed to sub_80465A0, which takes a single pointer argument. The two tables sit side by side
@@ -63,6 +64,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54|battle_spawnEStructVariantRecords_8123D54'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly moves r0 into r1, loads the address of byte_81233F0 into r0, and tests r1. On a
+    nonzero value it reloads r0 with byte_81233F8. It then branches to the bl to battle_spawnEStructRecordsFromTable_80465A0
+    with the table pointer in r0. The readable C has the same selection.
+  refs:
+  - cport/src/game/asm33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee's neighbour description says it is a table-driven spawner that walks a 0xFF-terminated
+    table of (id, slot, param) entries and creates eStruct records. That matches a function that only
+    chooses a table and hands it over.
+  refs:
+  - cport/src/game/asm33.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function takes no other input and returns nothing useful, so the name should describe the
+    table choice and the spawn, as the proposed name does. The callers do not show what selector values
+    they pass, so the exact meaning of the two tables is not confirmed here.
+  refs:
+  - cport/src/game/asm33.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -85,6 +109,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1

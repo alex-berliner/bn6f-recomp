@@ -1,0 +1,25 @@
+name: sub_814E12C
+address: '0x0814E12C'
+kind: function
+status: hypothesis
+summary: 'Proposed name: battleObject_scriptOpWaitUpdates_814E12C. Script opcode that holds a battle object
+  for a set number of updates, then moves the script past its 5-byte command.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the handlers in battleObjectScriptOpcodeTable_81C0418, which the battle object
+    script runner uses to dispatch script commands, so it is a script opcode.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E12C|battleObject_scriptOpWaitUpdates_814E12C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It increments a counter at [r1+3] on each call and calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0.
+    When the counter reaches the value that routine returns, it resets the counter and advances the script
+    pointer by 5. Until then it stays on the same command, which is a timed wait.
+open_questions:
+- The exact meaning of the value returned by battleObject_runUpdateRoutineAndAdvancePC_814E0D0 is not
+  confirmed, and the 5-byte operand layout is inferred only from the pointer step.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -1,0 +1,25 @@
+name: sub_81312F4
+address: '0x081312F4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at
+  0x2037700 that holds the submenu state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function is a two-instruction leaf that loads the constant address unk_2037700 into r0 and
+    returns, so it is a plain pointer getter for a fixed RAM block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers are submenu_drawCursorHighlight_8117CD4, submenu_isStateChanged_81198B0 and battleObject_checkPwrAtkTargetSwitch_8119880.
+    Those callers read the submenu cursor and state, and submenu_isStateChanged_81198B0 compares bytes
+    of sSubmenu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312F4|submenu_getStateBlockPtr_81312F4'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+open_questions:
+- pet_applyStatModsToCurNavi also touches the block at 0x2037700 for stat overrides, so the block may
+  be shared or may have a different owner. The submenu name follows the callers, not a confirmed layout.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

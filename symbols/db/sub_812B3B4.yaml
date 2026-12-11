@@ -1,9 +1,10 @@
 name: sub_812B3B4
 address: '0x0812B3B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_runObjectScriptFromTable_812B3B4. Looks up a script number from a small table indexed
-  by a byte in the calling struct and runs it on the eTextScript201BA20 script via the chatbox subsystem.'
+status: probable
+summary: 'Proposed name: chatbox_runObjectScriptFromTable_812B3B4. Reads a byte at +0x12 of the calling
+  object, uses it as an index into a byte table at dword_812B3C8, and runs the chatbox text script with
+  that id on eTextScript201BA20.'
 interface: 'void sub_812B3B4(void); /* in: r4 r5 r10 lr; out: c v r2 r3 r4 r5 r6 lr; clobber: r0 r1 nz; preserved:
   r6 r7 */'
 details: 'r5 points at a caller struct; only offset 0x12 (low byte) is read. That byte indexes into
@@ -70,6 +71,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3B4|chatbox_runObjectScriptFromTable_812B3B4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads a byte from [r5,#0x12], uses it to index dword_812B3C8, loads the byte found
+    there, and passes it to chatbox_runScript_803FD9C_on_eTextScript201BA20. The C does the same.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B3B4' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is a chatbox wrapper that runs eTextScript201BA20 from a caller-supplied script index,
+    which is the role the summary gives it.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table is a single word 0xD0C, so only index 0 gives a meaningful script id (0x0C). The code
+    does not show whether other indices are used, so the table should not be described as a general multi-entry
+    table.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -83,6 +105,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3

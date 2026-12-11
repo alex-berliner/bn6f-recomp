@@ -1,0 +1,24 @@
+name: sub_8143F58
+address: '0x08143F58'
+kind: function
+status: hypothesis
+summary: 'Proposed name: ow_groundmanStoreStateWord_8143F58. Stores a word value into the shared state
+  struct for the groundman minigame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores r0 as a dword at offset 0x10 of the global struct eStruct2001010 and does
+    nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller is ow_groundmanMinigameTick, which updates a coordinate state and sets event
+    flags, so the stored word is probably minigame state. That caller is an overworld minigame tick, which
+    suggests the ow_groundman prefix.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58|ow_groundmanStoreStateWord_8143F58'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
+open_questions:
+- What the stored dword represents, and whether it is the coordinate state the caller updates.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

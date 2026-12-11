@@ -1,9 +1,9 @@
 name: sub_80BC0B0
 address: '0x080BC0B0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_lingerThenDestroyObject_80BC0B0. Plays a 4 frame animation, then
-  disables the object''s collision and switches it to the destroy state when the timer runs out.'
+status: probable
+summary: 'Proposed name: battleObject_lingerThenDestroyObject_80BC0B0. Plays a 4 frame despawn animation
+  on a battle object, then when the timer runs out disables its collision data and sets its state to destroy.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +28,39 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC0B0|battleObject_lingerThenDestroyObject_80BC0B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On the first frame, when CurPhase is 0, the assembly stores 4 to CurPhase, 4 to CurAnim and
+    4 to TimerAndTimer2. This sets up a 4 frame animation, as the summary says.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC0B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On later frames the assembly decrements the halfword Timer. If the result is negative (bge is
+    not taken), it writes 0 to the Enabled byte of CollisionDataPtr and stores CUR_STATE_DESTROY into
+    CurStateActionPhaseAndPhaseInitialized. Otherwise it returns unchanged. This matches the C and the
+    summary.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The halfword load zero-extends the timer, so a timer of 0 gives a negative result and triggers
+    the destroy branch. The C check (s32)result < 0 agrees with this.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_80BBF6E is a probable action dispatcher, which fits a per-action state like this
+    one.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact game-side role of the 4 frame animation and whether it is a defeat or vanish effect is not

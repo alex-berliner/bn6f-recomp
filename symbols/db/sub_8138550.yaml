@@ -1,0 +1,25 @@
+name: sub_8138550
+address: '0x08138550'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138550. Copies a halfword from the object
+  at offset 0xe into the 0x200a220 animation struct, then advances the animation frame.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the toolkit pointer from r10, reads a halfword at [r5,#0xe], stores it at +8 of the 0x200a220
+    struct, then tail-calls sprite_advanceAnimFrame, which per its description copies frame parameters
+    from that struct and advances the animation.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_813842C, which also calls the two sibling wrappers sub_8138560
+    and sub_8138570. The three differ only in the source offset, so they are one family of per-field variants.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138550|sprite_copyHalfwordAndAdvanceAnim_8138550'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- What the field at offset 0xe of the object represents (frame index, duration, or sheet ID) is not shown
+  in the context, and sub_813842C is not described.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

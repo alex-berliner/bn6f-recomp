@@ -1,0 +1,24 @@
+name: sub_8146CE4
+address: '0x08146CE4'
+kind: function
+status: hypothesis
+summary: 'Proposed name: mem_copyStructBlockToBuf_8146CE4. Copies a block of words described by a small
+  struct (source pointer at offset 8, word count at offset 0x10) into the fixed work buffer at 0x0200DD10.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads a source pointer from [r0,#8] and a size from [r0,#0x10], then calls CopyWords
+    with byte_200DD10 as the destination. The destination is fixed and the source comes from the argument
+    struct.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_8146C20, which is also unnamed, so the purpose of the copied data
+    is not known from the callers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146CE4|mem_copyStructBlockToBuf_8146CE4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What data is copied into byte_200DD10, and which higher-level feature uses that buffer.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

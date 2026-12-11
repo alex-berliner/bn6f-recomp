@@ -1,0 +1,23 @@
+name: sub_8138600
+address: '0x08138600'
+kind: function
+status: hypothesis
+summary: 'Proposed name: object_runActionScriptStepLoop_8138600. Runs action-script steps one after another,
+  picking each handler from the opcode byte, until a step reports it is finished.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads an opcode byte through the pointer at [r5+0x1c], indexes a table of handlers,
+    calls the chosen one, and repeats the loop while the handler returns zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: game_dispatchStepThenSubstep_81383F4 calls it as a step handler, and its callees include object_setStateAndWaitFrames,
+    which is described as an action-script step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138600|object_runActionScriptStepLoop_8138600'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+open_questions:
+- The exact meaning of the r5+0x1c script pointer and the full opcode list are not visible in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

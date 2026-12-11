@@ -942,6 +942,17 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   `field-contradictions.tsv`; proposed names for placeholders: `field-placeholder-names.tsv`; `field-judge-tried.tsv`
   stops a rerun asking again. Confirmed stays out of reach here: runtime evidence needs a watch tool and none is kept.
   Repro: `python3 tools/name_data.py field-judge --dry` prints 0 fields; `python3 tools/north_star.py`.
+- **Function entries: lifted-only names and promotion** (2026-12-11; `tools/name_data.py`).
+  - `functions --lifted [--limit N]`: placeholder functions with no readable C and no entry (2,749 on 12-11). Haiku sees the
+    assembly, callers and callees with their meanings; same mechanical checks as `functions` (valid unused name, cited
+    functions really neighbours, evidence). Status is capped at hypothesis (no C, nothing run), so the entry holds
+    "Proposed name: X" and no rename is queued. Rejects with reasons: `build-claude-convert/_names/dropped.tsv`.
+  - `promote-functions [--limit N] [--skip N] [-j 3] [NAME...]`: hypothesis function entries are re-judged with the
+    readable C and the neighbours' statuses. Probable needs: verdict "yes", the name fits, cited functions are real
+    neighbours, evidence present, a name that does not say Maybe/Unknown, and (without readable C) two probable
+    neighbours that share a word with the meaning. A placeholder with a proposed name is queued for renaming
+    (`queue.tsv`). Kept ones with reasons: `promote-functions-kept.tsv`; `promote-functions-tried.tsv` stops a rerun.
+  - Repro: `python3 tools/name_data.py functions --lifted --dry` and `promote-functions --dry`; `python3 tools/north_star.py`.
 - **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
   candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
   r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the

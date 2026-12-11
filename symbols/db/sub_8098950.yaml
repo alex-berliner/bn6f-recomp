@@ -1,9 +1,9 @@
 name: sub_8098950
 address: '0x08098950'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutsceneScript_copyLinkedStateToObject_8098950. Copies one state byte from the struct linked
-  to the toolkit into the object and returns that linked struct.'
+status: probable
+summary: 'Proposed name: cutsceneScript_copyLinkedStateToObject_8098950. Reads the struct pointer at toolkit+0x3C,
+  copies its byte 9 into byte 4 of the object in r5, and returns that struct pointer in r3.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +28,26 @@ evidence:
     object. It then returns the source pointer in r3 with flags set from zero.
   refs:
   - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly loads [r10, #0x3c] into r3, reads byte [r3, #9], and stores it to [r5, #4]. The
+    C copies byte 9 of the linked struct into object byte 4, as stated.'
+  refs:
+  - cport/src/game/dat27.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098950' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: r3 is left holding the source struct and r0 is set to 0, which matches the C's returned pointer
+    and flag setup.
+  refs:
+  - cport/src/game/dat27.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is CutsceneScriptAskJackOut_80988E4, a probable jack-out question script.
+    The context does not show what the byte means.
+  refs:
+  - cport/src/game/dat27.c
 readable_c: cport/src/game/dat27.c
 open_questions:
 - What the byte at offset 9 means and what the object's byte 4 controls for the Ask Jack Out cutscene.
@@ -38,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

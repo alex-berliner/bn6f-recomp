@@ -1,9 +1,10 @@
 name: t3_0x12_80C6946
 address: '0x080C6946'
 kind: function
-status: hypothesis
-summary: Per-frame state dispatcher for battle object type 3, ID 0x12. It runs the init, step, or destroy handler
-  that matches the object's current state.
+status: probable
+summary: Per-frame state dispatcher for battle object type 3, ID 0x12. It indexes a three-entry handler
+  table with the object's CurState byte and calls the init (spawn and collision setup), step (tick update),
+  or destroy handler for that state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,6 +18,21 @@ evidence:
     the purpose here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x12_80C6946' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The routine loads CurState from the object (r5), uses it as the byte offset into the table
+    at off_80C6958, and calls the handler found there. The table holds three entries, in order: battle_objectInitSpawnCollision_80C6964,
+    battle_object_stepTick_80C69AC, object_genericDestroy.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x12_80C6946' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Because the byte state is used directly as the table offset, the valid CurState values are presumably
+    0, 4 and 8, one per 4-byte table entry. This is an inference from the code, not a confirmed fact.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The callee descriptions match the roles in the summary: spawn-time setup for init, per-tick
+    update with panel landing detection for step, and a generic destructor for destroy.'
 open_questions:
 - The game role of object 0x12 is not stated in the context. The caller description conflicts with the dispatch
   code, so the real caller of this routine is still unknown.
@@ -27,3 +43,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

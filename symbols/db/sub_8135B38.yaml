@@ -1,0 +1,25 @@
+name: sub_8135B38
+address: '0x08135B38'
+kind: function
+status: hypothesis
+summary: 'Proposed name: beastsp_hideChatboxWhenFlagsSet_8135B38. Checks two chatbox event flags and,
+  when both are set, hides the chatbox and marks the beast-sp state byte as done.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: beastsp_dispatchHandler_81357C4 dispatches this as one of the beast-sp update handlers, so it
+    belongs to the beast-sp subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135B38|beastsp_hideChatboxWhenFlagsSet_8135B38'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It tests event flag 0x80 and then flag 0x08 with chatbox_mask_eFlags2009F38, returns early if
+    either is clear, then calls chatbox_8040818 (hide chatbox) and stores 8 into the object's byte at
+    offset 2.
+open_questions:
+- The exact meaning of flags 0x80 and 0x08 and of the value 8 written to offset 2 is not stated in the
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

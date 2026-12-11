@@ -1,9 +1,10 @@
 name: sub_80C8AC8
 address: '0x080C8AC8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndCollision_80C8AC8. Sets up a battle object at its panel
-  with a sprite, facing, and collision data, plays a sound effect, and moves it to the update state.'
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80C8AC8. Places a battle object at its panel,
+  sets up its sprite, facing and collision data, plays a sound effect and moves it to the update state.
+  If collision data cannot be allocated, it frees the object instead.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -31,6 +32,38 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8AC8|battleObject_initSpriteAndCollision_80C8AC8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly calls object_setCoordinatesFromPanels, clears Z16, loads a sprite and disables
+    its shadow. It then sets the animation, palette and flip, which matches the sprite and facing part
+    of the meaning.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C8AC8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It calls object_createCollisionData. If that returns zero, it calls object_freeMemory and returns.
+    Otherwise it calls object_setupCollisionData, object_setCollisionHitEffect and object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It stores object_getFrontDirection in Param4, plays a sound effect (0x106 after the mov and
+    add) and writes CUR_STATE_UPDATE into the state field.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C only wraps init_battle_object_sub_80C8AC8, whose body is not in the context,
+    so this judgment rests on the assembly. The state dispatcher t3_0x25_80C8AA4 is the caller.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The specific attack or object that this init step serves is not named in the context. The name only

@@ -1,9 +1,10 @@
 name: sub_81322C8
 address: '0x081322C8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: menu_lookupStateTableByte_81322C8. Looks up a byte in a 4-entry table indexed by offset
-  0x12 of the caller-supplied object.'
+status: probable
+summary: 'Proposed name: menu_lookupStateTableByte_81322C8. Reads the byte at offset 0x12 of the object
+  in r5, uses it as an index into the 4-byte table at byte_81322D4 (0x20, 0x24, 0x00, 0x00), and returns
+  that entry in r0 with the table address in r1.'
 interface: u8 lookupField0x12_81322C8(const void *r5_obj); // returns r0=table[idx], r1=table base
 details: 'Reads a single byte at +0x12 from the struct pointed to by r5, uses it as an index into a
 
@@ -69,6 +70,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8|menu_lookupStateTableByte_81322C8' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322D0, and returns
+    ldrb r0,[r1,r0]. The C version matches this step for step, including the table base in R1.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The table bytes (0x20, 0x24, 0x0, 0x0) match the values in the existing summary.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: This function has the same shape as sub_81322B8 and shares the caller menu_dispatchStateHandler,
+    which is only probable. The table and index mechanics are confirmed by the code, but the menu meaning
+    is not.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -82,6 +103,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3

@@ -1,9 +1,9 @@
 name: sub_80CD0E0
 address: '0x080CD0E0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_beginTimedAction_80CD0E0. Plays a start sound, loads the object''s
-  timer from its extra variables, and switches the object to action 8 at phase 0.'
+status: probable
+summary: 'Proposed name: battleObject_beginTimedAction_80CD0E0. Plays sound 0x94, loads the object''s
+  timer from the first byte of its extra variables, sets its action to 8, and clears its phase.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +29,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD0E0|battleObject_beginTimedAction_80CD0E0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly does mov r0, #0x94 and bl PlaySoundEffect first, which matches the start sound
+    in the C.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD0E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads r7 from oBattleObject_ExtraVars, copies the byte at [r7] into Timer2, and
+    stores 8 into CurAction. This matches the timer and action steps in the C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly stores 0 into CurPhaseAndPhaseInitialized, which is the phase reset described in
+    the summary.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What action 8 does in game, and which object kind uses this timed action, are not shown in the context.

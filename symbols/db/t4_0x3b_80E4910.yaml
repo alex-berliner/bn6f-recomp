@@ -1,9 +1,9 @@
 name: t4_0x3b_80E4910
 address: '0x080E4910'
 kind: function
-status: hypothesis
-summary: Per-state dispatcher for a battle object that runs a time freeze. It starts the freeze, runs an unnamed
-  middle step, then ends the freeze, based on the object's state.
+status: probable
+summary: 'Per-state dispatcher for a battle object that runs a time freeze: it begins the freeze, runs
+  an unnamed middle step, then ends the freeze.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -15,6 +15,20 @@ evidence:
   detail: The only listed caller is sub_80042A6, which has no description, so the calling context is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x3b_80E4910' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The routine indexes a word table at off_80E4924 by CurState. Entry 0 is object_timefreezeBegin,
+    entry 1 is sub_80E4930 and entry 2 is object_timefreezeEnd.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x3b_80E4910' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_timefreezeBegin is confirmed to start a time freeze for the object in R5, which matches
+    the first state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_timefreezeEnd is described as end-of-turn cleanup for a time-freeze object, releasing
+    memory and resetting counters. That matches the last state.
 open_questions:
 - What sub_80E4930 does during the freeze, and whether it is the same middle step as in t4_0x39_80E47B4.
 sources:
@@ -24,3 +38,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions

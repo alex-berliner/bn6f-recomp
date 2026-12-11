@@ -1,0 +1,30 @@
+name: sub_8132A50
+address: '0x08132A50'
+kind: function
+status: hypothesis
+summary: 'Proposed name: sprite_queueOamPairAtOffset_8132A50. Queues two OAM entries in a row, stepping
+  the position and tile offset each time, using the packed x and y arguments and a fixed sprite size.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A loop counter in r6 starts at 2 and the body runs twice. Each pass packs the x and y arguments
+    into a 0x80005000-based OAM attribute word, ORs in a fixed 0x0400 flag, and calls sprite_queueOamEntryThunk_802FE28
+    with size and shape values 2 and 7.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After each pass the first argument advances by 0x20 and the third argument advances by 8, so
+    the two entries are placed side by side at fixed offsets.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_queueSlotIcons calls it to draw slot icons, and sprite_drawMarkerForObject calls it
+    to draw a small marker at a fixed offset from a sprite. Both are sprite-drawing uses that fit a paired
+    OAM draw.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132A50|sprite_queueOamPairAtOffset_8132A50'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+open_questions:
+- The exact meaning of the 0x0400 flag and the size and shape values is not confirmed, and the game-level
+  purpose of the pair (slot icon or marker) is not fixed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

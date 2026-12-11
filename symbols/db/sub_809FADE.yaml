@@ -1,9 +1,10 @@
 name: sub_809FADE
 address: '0x0809FADE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: mysteryData_getFlagEntryAddr_809FADE. Returns the address of a halfword-sized entry inside
-  the toolkit''s 0x02004xxx buffer, given an offset measured relative to 0x1400.'
+status: probable
+summary: 'Proposed name: mysteryData_getFlagEntryAddr_809FADE. Returns base + (r0 - 0x1400) * 2 as the
+  address of a halfword entry in a buffer whose base is read from the toolkit field oToolkit_Unk2004348_Ptr,
+  and returns that base in r2.'
 interface: u16* sub_809FADE(u32 offset /* r0, toolkit in r10 */); also returns the buffer base in r2
 details: 'Loads the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr (a buffer in the
 
@@ -74,6 +75,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FADE|mysteryData_getFlagEntryAddr_809FADE' bn6f
     | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads the toolkit pointer into r2, subtracts 0x1400 from r0, multiplies by 2, and
+    adds r2. This matches the C and the stated return values in r0 and r2.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FADE' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The name getFlagEntryAddr fits the caller mysteryData_writeFlagPairAtOffset_809FACE, which writes
+    a 16-bit value at the returned address. getMysteryDataRewards also uses the result as a per-type counter,
+    so the name covers more than event flags.
+  refs:
+  - cport/src/game/asm28_1.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: That the buffer is in the 0x02004xxx region comes only from the field name. The code itself
+    does not show the region, so that part of the summary is unverified.
+  refs:
+  - cport/src/game/asm28_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -92,6 +114,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm28_1.c
 coverage:
 - battle

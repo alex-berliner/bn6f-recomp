@@ -1,9 +1,10 @@
 name: sub_80B9376
 address: '0x080B9376'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_waitThirtyFramesThenAdvance_80B9376. Shows animation 0 and waits
-  30 frames, then moves the object to action 8.'
+status: probable
+summary: 'Proposed name: battleObject_waitThirtyFramesThenAdvance_80B9376. On its first frame, shows animation
+  0 and loads a 30-frame timer (0x1E) while moving to phase 4. On later frames, counts the timer down
+  and, when it reaches zero or below, moves the object to action 8 from phase 0.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +30,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9376|battleObject_waitThirtyFramesThenAdvance_80B9376'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The first-frame branch sets CurPhase to 4, CurAnim to 0, and TimerAndTimer2 to 0x1E. This matches
+    showing animation 0 and waiting 30 frames.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9376' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The countdown branch decrements Timer and, when the result is at or below zero (bgt not taken),
+    stores 8 in CurAction and clears the phase. This matches moving to action 8.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only neighbour is the referrer sub_80B931A, which has no entry and is not confirmed, so
+    it gives no extra support beyond the body.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of action 8 and of animation 0 is not given in the context, so the 30-frame wait may be

@@ -1,9 +1,9 @@
 name: sub_808D25C
 address: '0x0808D25C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: shop_registerKind4StockEntry_808D25C. Pure glue routine that runs the worker at sub_8048F88
-  once and then sets r0 to 0 (Z set, N clear) before returning.'
+status: probable
+summary: 'Proposed name: shop_registerKind4StockEntry_808D25C. Runs shop_addStockEntry_kind4_8048F88 once,
+  then returns with r0 set to 0.'
 interface: 'void sub_808D25C(void) // in: r10 (forwarded to the worker); out: flags N/Z from 0, r2/r3/r4/r5/r7/r8/r9/r12
   pass through from the worker'
 details: 'The whole body is three instructions: push {lr}, bl sub_8048F88, mov r0, #0, pop {pc}. It forwards r10
@@ -66,6 +66,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808D25C|shop_registerKind4StockEntry_808D25C' bn6f
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly is push {lr}, bl shop_addStockEntry_kind4_8048F88, mov r0, #0, pop {pc}. The function
+    does nothing else, so it is a plain wrapper that calls the worker and returns 0.'
+  refs:
+  - cport/src/game/asm24.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808D25C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed as registering a single shop stock entry of kind 4, so the wrapper's
+    role as a shop-registration step fits its code.
+  refs:
+  - cport/src/game/asm24.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The readable C comments call the callee a game-state unpacker. That conflicts with the confirmed
+    callee meaning and should be corrected, but it does not change what sub_808D25C itself does.
+  refs:
+  - cport/src/game/asm24.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm24.c
@@ -83,6 +103,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm24.c
 coverage:
 - beastsp

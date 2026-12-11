@@ -1,9 +1,10 @@
 name: sub_80CCEAC
 address: '0x080CCEAC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_waitFramesThenNextAction_80CCEAC. Makes a battle object wait about
-  one second, then switches it to its next action.'
+status: probable
+summary: 'Proposed name: battleObject_waitFramesThenNextAction_80CCEAC. Makes a battle object wait 0x3C
+  (60) frames, about one second at 60 fps, by counting its Timer down, then switches it to action 8 and
+  clears its phase when the timer goes negative.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCEAC|battleObject_waitFramesThenNextAction_80CCEAC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On the first call, when CurPhase is 0, the assembly sets CurPhase to 4 and Timer to 0x3C, then
+    returns without changing the action.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCEAC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: On later calls it decrements Timer and, when the result is negative (bge not taken), sets CurAction
+    to 8 and clears the phase halfword, matching the C NEXT_ACTION and reset logic.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller object_runCollisionHandler is a per-frame handler that dispatches the current action,
+    which is consistent with this being an action step called every frame.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The name of action 8 and the specific attack or effect that uses this wait are not in the context.

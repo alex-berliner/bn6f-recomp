@@ -1,9 +1,10 @@
 name: sub_80C02CA
 address: '0x080C02CA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_switchToAction4_80C02CA. Switches an object to action 4 and resets
-  its step to the first phase, doing nothing for a null object.'
+status: probable
+summary: 'Proposed name: battleObject_switchToAction4_80C02CA. Sets an object''s action byte at +0x9 to
+  4 and its phase byte at +0xA to 0. It returns 0 in r1 after the writes, and does nothing for a zero
+  object pointer.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +29,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02CA|battleObject_switchToAction4_80C02CA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly tests r0 and skips the body when it is zero. Otherwise it stores 4 at [r0, #9]
+    and 0 at [r0, #0xa]. This matches the summary.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C02CA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The return value in r1 is 0 after the writes, or unchanged when the object is null. The summary
+    does not mention this, so the meaning line records it.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The context does not confirm that the byte at +0xA is the same field as oBattleObject_CurPhase,
+    which sub_80BF800 reads. The name and the phase wording depend on that link, which is still unverified.
+  refs:
+  - cport/src/game/asm31.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What action 4 means for the object, and which game event makes sub_80F2290 call this.

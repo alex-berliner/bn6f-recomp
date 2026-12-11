@@ -1,0 +1,24 @@
+name: sub_81469F0
+address: '0x081469F0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_copyPeerBufferBytes_81469F0. Copies a run of bytes from a source buffer to
+  a destination buffer, with the count given as one byte.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A byte-by-byte loop that copies r2 bytes (masked to 8 bits) from the source in r0 to the destination
+    in r1, then returns.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rfu_refreshPeerBuffers copies 13-byte and 8-byte peer buffers, and populateLookupEntriesFromStaging
+    copies 13 bytes and then 8 bytes from staging buffers. Both use this function for per-peer data moves.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469F0|rfu_copyPeerBufferBytes_81469F0'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- The function is generic, so the name relies on the callers. Its use by sub_814695C and sub_814794C is
+  not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

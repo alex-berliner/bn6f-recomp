@@ -1,0 +1,29 @@
+name: sub_8147DE0
+address: '0x08147DE0'
+kind: function
+status: hypothesis
+summary: 'Proposed name: rfu_stepSlotConnectionStatus_8147DE0. Checks the status of the current link slot
+  and, when it reports a connection event, clears the slot and advances the link step.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the current slot from rfuSlotId and the slot record from rfuConnectionSlots, then compares
+    a status halfword at +0x34 with 0x46, 0x47 and 0x48. On a match it calls rfu_clearSlot with mask 8
+    and sets a step byte at its struct.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the step byte is 0 and the status is 0x46, it calls t1StepSequence with the second argument,
+    which is the sequencing step seen in the other RFU code.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8147C20, the link state machine tick, so this is a helper for
+    that tick's slot handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147DE0|rfu_stepSlotConnectionStatus_8147DE0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+open_questions:
+- What the status codes 0x46, 0x47 and 0x48 mean, and why the check on eS200BC50 value 0x31 sets the step
+  byte to 2.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
