@@ -411,35 +411,36 @@ Next battle_beastSpEvolveStep_8141A10(void) {
 
 /* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
 /* Beast-out action cooldown tick for one battle object. */
-void tickBeastOutActionCooldown(u32 battleObject) {
+void tickBeastOutActionCooldown(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     /* Nothing to do while the object's move sub-state is busy. */
-    if (LD8(battleObject + oBattleObject_MoveSubState) != 0)
+    if (battleObject->MoveSubState != 0)
         return;
 
     /* Reset the two per-action flags and reload the 30-tick frame counter. */
-    ST8(battleObject + oBattleObject_PanelY, 0);
-    ST8(battleObject + oBattleObject_DirectionFlip, 0);
-    ST8(battleObject + oBattleObject_DirectionAngle, 0x1E);
+    battleObject->PanelY = 0;
+    battleObject->DirectionFlip = 0;
+    battleObject->DirectionAngle = 0x1E;
 
     /* Count down the action timer. Only act once it has run out. */
-    u8 actionTimer = LD8(battleObject + oBattleObject_PhaseInitialized);
-    ST8(battleObject + oBattleObject_PhaseInitialized, (u8)(actionTimer - 1));
+    u8 actionTimer = battleObject->PhaseInitialized;
+    battleObject->PhaseInitialized = (u8)(actionTimer - 1);
     if (actionTimer > 1)
         return;
 
     /* Decrement the secondary counter, stopping at zero. */
-    u8 secondaryCounter = LD8(battleObject + oBattleObject_CurAnimCopy);
+    u8 secondaryCounter = battleObject->CurAnimCopy;
     if (secondaryCounter != 0)
-        ST8(battleObject + oBattleObject_CurAnimCopy, (u8)(secondaryCounter - 1));
+        battleObject->CurAnimCopy = (u8)(secondaryCounter - 1);
 
     /* Advance the main cooldown. Past 0x50 it clears the secondary counter and waits. */
-    u32 nextCooldown = (u32)LD8(battleObject + oBattleObject_CurAnim) + 1;
+    u32 nextCooldown = (u32)battleObject->CurAnim + 1;
     if (nextCooldown > 0x50) {
-        ST8(battleObject + oBattleObject_CurAnimCopy, 0);
+        battleObject->CurAnimCopy = 0;
         return;
     }
-    ST8(battleObject + oBattleObject_CurAnim, (u8)nextCooldown);
-    ST8(battleObject + oBattleObject_PhaseInitialized, 2);
+    battleObject->CurAnim = (u8)nextCooldown;
+    battleObject->PhaseInitialized = 2;
 }
 
 Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
@@ -2969,7 +2970,7 @@ Next groundmanMinigame_getCountdownScaled40_8143F90(void) {
 #define STATE_FIELD_1C_INITIAL 0x2000
 
 /* Reset three consecutive state words in eStruct2001010 (+0x14, +0x18, +0x1C). */
-static void reset_state_fields(void) {
+void reset_state_fields(void) {
     ST32(A_dword_2001024, 0);
     ST32(A_dword_2001028, 0);
     ST32(A_dword_200102C, STATE_FIELD_1C_INITIAL);

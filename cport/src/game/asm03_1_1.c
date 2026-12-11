@@ -484,10 +484,11 @@ Next sub_803A85C(void) {
 /* Marks a battle object's turn as completed: sets its AI type to 1,
  * clears its contact offset Y, and sets its type to 4.
  * Returns 4, the value the original leaves in r0 (and sets NZ from). */
-static u32 mark_turn_completed(u32 object) {
-    ST8(object + oBattleObject_AIType, 1);
-    ST8(object + oBattleObject_ContactOffsetY, 0);
-    ST8(object + oBattleObject_Type, 4);
+static u32 mark_turn_completed(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->AIType = 1;
+    object->ContactOffsetY = 0;
+    object->Type = 4;
     return 4;
 }
 

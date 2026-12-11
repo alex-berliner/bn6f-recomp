@@ -596,12 +596,12 @@ enum { WARP_STATE_PENDING = 1 };
 
 static void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
                                    u32 transition_type) {
-    u32 warp = LD32(A_eToolkit + oToolkit_Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
 
-    ST8(warp + oWarp2011bb0_WarpState, WARP_STATE_PENDING);
-    ST8(warp + oWarp2011bb0_WarpIndex, (u8)(map_index + 1));
-    ST32(warp + oWarp2011bb0_WarpDataPtr, warp_data_ptr);
-    ST8(warp + oWarp2011bb0_MapGroupTransitionType, (u8)transition_type);
+    warp->WarpState = WARP_STATE_PENDING;
+    warp->WarpIndex = (u8)(map_index + 1);
+    warp->WarpDataPtr = warp_data_ptr;
+    warp->MapGroupTransitionType = (u8)transition_type;
 }
 
 /* warp_ArmPendingTransition_8005EEC(r0 = warp data ptr, r1 = map index,
@@ -709,11 +709,11 @@ typedef struct {
 
 static WarpEntry get_current_warp_entry(void) {
     WarpEntry entry;
-    u32 warpState = LD32(A_eToolkit + oToolkit_Warp2011bb0_Ptr);
+    Warp2011bb0 *warpState = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
 
-    entry.warpData = LD32(warpState + oWarp2011bb0_WarpDataPtr);
-    entry.warpIndex = (u32)LD8(warpState + oWarp2011bb0_WarpIndex) - 1;
-    entry.transitionType = LD8(warpState + oWarp2011bb0_MapGroupTransitionType);
+    entry.warpData = warpState->WarpDataPtr;
+    entry.warpIndex = (u32)warpState->WarpIndex - 1;
+    entry.transitionType = warpState->MapGroupTransitionType;
     return entry;
 }
 
@@ -4906,18 +4906,19 @@ Next battle_runFrame_8007B9C(void) {
 /* Runs one frame of the countdown on the battle state at `state`.
  * First frame (sub-phase init flag clear): arm the countdown and set the flag.
  * Later frames: decrement the timer; once it runs past zero, advance the state phase. */
-static void battle_countdown_tick_frame(u32 state) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
-        ST16(state + oBattleState_CountdownTimer, COUNTDOWN_FRAMES);
-        ST8(state + oBattleState_SubPhaseInitFlag, PHASE_AFTER_COUNTDOWN);
+static void battle_countdown_tick_frame(u32 state_addr) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0) {
+        state->CountdownTimer = COUNTDOWN_FRAMES;
+        state->SubPhaseInitFlag = PHASE_AFTER_COUNTDOWN;
         return;
     }
 
     /* The timer is a u16. Decrement in signed 32-bit so that going below zero is visible. */
-    s32 timer = (s32)LD16(state + oBattleState_CountdownTimer) - 1;
-    ST16(state + oBattleState_CountdownTimer, (u16)timer);
+    s32 timer = (s32)state->CountdownTimer - 1;
+    state->CountdownTimer = (u16)timer;
     if (timer < 0)
-        ST16(state + oBattleState_StatePhaseAndInitFlag, PHASE_AFTER_COUNTDOWN);
+        state->StatePhaseAndInitFlag = PHASE_AFTER_COUNTDOWN;
 }
 
 /* battle_stateCountdownTick_8007BD0: r5 = battle state. No register outputs; clobbers r0 only. */

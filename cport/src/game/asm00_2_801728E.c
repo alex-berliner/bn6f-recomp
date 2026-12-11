@@ -1907,13 +1907,14 @@ Next battle_SetObjectHitModifier_8019F86(void) {
 /* Store an element byte on a battle object and split it into its two nibbles
  * on the object's collision data: low nibble = primary, high nibble = secondary.
  * Returns 0xF0, the high-nibble mask the original leaves in r2. */
-u32 battle_object_set_element(u32 object, u32 element) {
+u32 battle_object_set_element(u32 object_addr, u32 element) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 highMask = 0xF0;
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
-    ST8(object + oBattleObject_Element, element);
-    ST8(collision + oCollisionData_PrimaryElement, element & 0x0F);
-    ST8(collision + oCollisionData_SecondaryElement, element & highMask);
+    object->Element = element;
+    collision->PrimaryElement = element & 0x0F;
+    collision->SecondaryElement = element & highMask;
     return highMask;
 }
 
@@ -3040,12 +3041,13 @@ Next battle_startPlayerContact(void) {
 /* ── battleObject_tickCounterTimer_801A420 ── */
 /* Count the object's counter-hit window down by one frame, stopping at 0.
  * Returns the timer value from before the tick. */
-static u32 tick_counter_timer(u32 battle_object) {
-    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    u32 timer = LD8(collision + oCollisionData_CounterTimer);
+static u32 tick_counter_timer(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
+    u32 timer = collision->CounterTimer;
 
     if (timer != 0)
-        ST8(collision + oCollisionData_CounterTimer, timer - 1);
+        collision->CounterTimer = timer - 1;
     return timer;
 }
 

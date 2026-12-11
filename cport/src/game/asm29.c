@@ -7707,15 +7707,17 @@ Next object_waitThenSetAnim(void) {
 /* Updates the AI entry at `entry` from its level byte (stored in the SubState field) and clears
  * the CurAction byte of the owning battle object. Sets the entry's StepCounter byte to 0 if the
  * level is positive, else to 8. Writes happen in the original order. */
-static void update_entry_state(u32 owner, u32 entry) {
-    s32 level = (s32)LD8(entry + oAIState_SubState);
+static void update_entry_state(u32 owner_addr, u32 entry_addr) {
+    BattleObject *owner = G(BattleObject, owner_addr);
+    AIState *entry = G(AIState, entry_addr);
+    s32 level = (s32)entry->SubState;
 
     if (level > 0) {
-        ST8(entry + oAIState_StepCounter, 0);
+        entry->StepCounter = 0;
     } else {
-        ST8(entry + oAIState_StepCounter, 8);
+        entry->StepCounter = 8;
     }
-    ST8(owner + oBattleObject_CurAction, 0);
+    owner->CurAction = 0;
 }
 
 /* Adapter: the owner object and the AI entry are passed in; no results, so only the clobbered
@@ -15344,11 +15346,10 @@ static inline void call_sprite_setPalette_object_initSprite(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: sub_80AA134 has no typed C interface yet */
-static inline u32 call_sub_80AA134(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_80AA134);
-    return R0;
+u32 get_palette_work_byte_shifted(u32 offset);
+/* generated wrapper: sub_80AA134 calls its typed function get_palette_work_byte_shifted directly (C values, no guest registers) */
+static inline u32 call_sub_80AA134(u32 offset) {
+    return get_palette_work_byte_shifted(offset);
 }
 
 typedef struct { u32 r2, r4, r5; } call_object_stepApproachTarget_result;
@@ -15410,11 +15411,10 @@ Next object_initSprite(void) {
 
 /* ── object_stepApproachTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_80AA134 has no typed C interface yet */
-static inline u32 call_sub_80AA134_object_stepApproachTarget(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_80AA134);
-    return R0;
+u32 get_palette_work_byte_shifted(u32 offset);
+/* generated wrapper: sub_80AA134 calls its typed function get_palette_work_byte_shifted directly (C values, no guest registers) */
+static inline u32 call_sub_80AA134_object_stepApproachTarget(u32 offset) {
+    return get_palette_work_byte_shifted(offset);
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
@@ -15507,7 +15507,7 @@ Next palette_copyTableRow_80AA104(void) {
 /* ── sub_80AA134 ── */
 /* Read a signed byte from the palette copy work buffer and return it
  * shifted into the upper halfword (value << 16). */
-static u32 get_palette_work_byte_shifted(u32 offset) {
+u32 get_palette_work_byte_shifted(u32 offset) {
     s32 value = LDS8(A_paletteCopyWorkBuffer + offset);
 
     return (u32)value << 16;
@@ -15550,6 +15550,97 @@ static void dispatch_reveal_object_state(u32 object) {
 /* ow_dispatchRevealObjectState_80AA140(r5 = object) */
 Next ow_dispatchRevealObjectState_80AA140(void) {
     dispatch_reveal_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80AA160 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80AA160;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_sub_80AA160 call_sprite_load_sub_80AA160(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_sub_80AA160){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_80AA160(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_80AA160;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_80AA160 call_sprite_loadAnimationData_sub_80AA160(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_80AA160){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_80AA160(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_sub_80AA160;
+/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
+static inline call_applyLayerEffectToOWObject_8035694_result_sub_80AA160 call_applyLayerEffectToOWObject_8035694_sub_80AA160(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(applyLayerEffectToOWObject_8035694);
+    return (call_applyLayerEffectToOWObject_8035694_result_sub_80AA160){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_sprite_setPriority_8002E14_result_sub_80AA160;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_80AA160 call_sprite_setPriority_8002E14_sub_80AA160(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_80AA160){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r10; } call_object_revealOnFlag_result;
+/* register form: generated wrapper: object_revealOnFlag has no typed C interface yet */
+static inline call_object_revealOnFlag_result call_object_revealOnFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_revealOnFlag);
+    return (call_object_revealOnFlag_result){ R2, R10 };
+}
+
+#define OBJ_FLAGS_OFFSET        0x00
+#define OBJ_STATE_OFFSET        0x08
+#define OBJ_LAYER_DATA_OFFSET   0x0C  /* part of the object handed to the layer effect */
+
+#define OBJ_INIT_FLAGS          3
+#define OBJ_INIT_STATE          4
+#define OBJ_INIT_ANIMATION      2
+
+/* Set up an overworld object's sprite: load it, start its animation without a
+ * shadow, place it on the right layer, then reveal it if its flag allows. */
+static void init_ow_object_sprite(u32 object) {
+    ST8(object + OBJ_FLAGS_OFFSET, OBJ_INIT_FLAGS);
+
+    call_sprite_load_sub_80AA160(0x80, 0x1C, 0x82, object);
+    call_sprite_setAnimation_sub_80AA160(OBJ_INIT_ANIMATION, object);
+    call_sprite_loadAnimationData_sub_80AA160(object);
+    call_sprite_noShadow_sub_80AA160(object);
+
+    /* The layer effect picks the priority that the sprite is then given. */
+    u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80AA160(object + OBJ_LAYER_DATA_OFFSET).r0;
+    call_sprite_setPriority_8002E14_sub_80AA160(priority, object);
+
+    ST8(object + OBJ_STATE_OFFSET, OBJ_INIT_STATE);
+    call_object_revealOnFlag(object);
+}
+
+/* sub_80AA160(r5 = overworld object) */
+Next sub_80AA160(void) {
+    init_ow_object_sprite(R5);
     RETURN_TO_CALLER();
 }
 

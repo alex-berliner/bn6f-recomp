@@ -1100,11 +1100,10 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138 cal
     return (call_gameState_getProtectedBugfrags_803D0F4_result_sub_809A138){ R0, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5; } call_loadTwoCompressedAssets_result;
-/* register form: generated wrapper: loadTwoCompressedAssets has no typed C interface yet */
-static inline call_loadTwoCompressedAssets_result call_loadTwoCompressedAssets(void) {
-    GUEST_CALL(loadTwoCompressedAssets);
-    return (call_loadTwoCompressedAssets_result){ R5 };
+void load_two_compressed_assets(void);
+/* generated wrapper: loadTwoCompressedAssets calls its typed function load_two_compressed_assets directly (C values, no guest registers) */
+static inline void call_loadTwoCompressedAssets(void) {
+    load_two_compressed_assets();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_sub_809A138;
@@ -1437,7 +1436,7 @@ static inline call_decompAndCopyData_result_loadTwoCompressedAssets call_decompA
 
 /* Decompress the two compressed assets listed in initRefs_809A318
  * (comp_86C7980 and comp_86C73D8) and copy each to its destination. */
-static void load_two_compressed_assets(void) {
+void load_two_compressed_assets(void) {
     call_decompAndCopyData_loadTwoCompressedAssets(A_initRefs_809A318);
 }
 
@@ -1809,11 +1808,10 @@ Next sub_809A9CC(void) {
 
 /* ── sub_809AA04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_sub_809AA04(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void init_effect_state(void);
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_sub_809AA04(void) {
+    init_effect_state();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result;
@@ -1823,9 +1821,10 @@ static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_sub_809AA04(voi
     return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: scenario_ClearEffectActiveFlag_800399A has no typed C interface yet */
+void clear_effect_active_flag(void);
+/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
 static inline void call_scenario_ClearEffectActiveFlag_800399A_sub_809AA04(void) {
-    GUEST_CALL(scenario_ClearEffectActiveFlag_800399A);
+    clear_effect_active_flag();
 }
 
 /* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */

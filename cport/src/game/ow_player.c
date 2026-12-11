@@ -2181,19 +2181,20 @@ static MovingCheck check_axis(u32 cur, u32 next) {
  * moving while any of its X/Y/Z coordinates differs from the "next" coordinate
  * it is heading toward. Checks stop at the first axis that differs, so later
  * axes are not read in that case. */
-static MovingCheck owPlayer_checkMoving(u32 player) {
-    MovingCheck check = check_axis(LD32(player + oOWPlayerObject_X),
-                                   LD32(player + oOWPlayerObject_NextX));
+static MovingCheck owPlayer_checkMoving(u32 player_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    MovingCheck check = check_axis(player->X,
+                                   player->NextX);
     if (check.moving)
         return check;
 
-    check = check_axis(LD32(player + oOWPlayerObject_Y),
-                       LD32(player + oOWPlayerObject_NextY));
+    check = check_axis(player->Y,
+                       player->NextY);
     if (check.moving)
         return check;
 
-    return check_axis(LD32(player + oOWPlayerObject_Z),
-                      LD32(player + oOWPlayerObject_NextZ));
+    return check_axis(player->Z,
+                      player->NextZ);
 }
 
 /* Thin adapter: returns 1 if the player is still moving, 0 if stationary.
@@ -2611,12 +2612,12 @@ Next ReadOWPlayerObjectCoords(void) {
 typedef struct { u32 x, y, z; } PlayerPos;
 
 static PlayerPos read_player_position(void) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     PlayerPos pos;
-    pos.x = LD32(player + oOWPlayerObject_X);
-    pos.y = LD32(player + oOWPlayerObject_Y);
-    pos.z = LD32(player + oOWPlayerObject_Z);
+    pos.x = player->X;
+    pos.y = player->Y;
+    pos.z = player->Z;
     return pos;
 }
 
@@ -2742,10 +2743,10 @@ Next owPlayer_disableWallCollision_809e254(void) {
 /* Clear the overworld player's layer-index override so it renders with its
  * default layer again. Returns the overworld player object pointer. */
 static u32 clear_ow_player_layer_index_override(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    ST8(player + oOWPlayerObject_LayerIndexOverride, 0);
-    return player;
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    player->LayerIndexOverride = 0;
+    return (u32)(uintptr_t)player;
 }
 
 Next ClearOWPlayerLayerIndexOverride(void) {
@@ -2757,10 +2758,10 @@ Next ClearOWPlayerLayerIndexOverride(void) {
 /* Store the facing direction (low byte of the value) into the overworld player object.
  * Returns the player object pointer. */
 static u32 set_ow_player_facing_direction(u8 facing) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    ST8(player_object + oOWPlayerObject_FacingDirection, facing);
-    return player_object;
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    player_object->FacingDirection = facing;
+    return (u32)(uintptr_t)player_object;
 }
 
 /* SetOWPlayerFacingDirection(facing, toolkit) -> player object pointer */
@@ -2776,9 +2777,9 @@ Next SetOWPlayerFacingDirection(void) {
 u32 get_ow_player_facing_direction(u32 unused) {
     (void)unused;
 
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    return LD8(player + oOWPlayerObject_FacingDirection);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    return player->FacingDirection;
 }
 
 /* GetOWPlayerFacingDirection() -> r0 = facing direction */
@@ -3287,11 +3288,11 @@ Next getOWPlayerSpriteFrameParameters_809E434(void) {
  * Returns the player object pointer. The original's ldrb uses oOWPlayerObject_Flags
  * as an offset, so the load and store both apply it. */
 static u32 make_ow_player_visible(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    u8 flags = LD8(player + oOWPlayerObject_Flags);
-    ST8(player + oOWPlayerObject_Flags, flags | OBJECT_FLAG_VISIBLE);
-    return player;
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    u8 flags = player->Flags;
+    player->Flags = flags | OBJECT_FLAG_VISIBLE;
+    return (u32)(uintptr_t)player;
 }
 
 /* MakeOWPlayerVisible() -> r1 = OBJECT_FLAG_VISIBLE, r3 = player object */
@@ -3305,11 +3306,11 @@ Next MakeOWPlayerVisible(void) {
 /* Clear OBJECT_FLAG_VISIBLE on the overworld player object.
  * Returns the player object's address. */
 static u32 hide_overworld_player(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    u8 flags = LD8(player);
-    ST8(player, (u8)(flags & ~OBJECT_FLAG_VISIBLE));
-    return player;
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    u8 flags = player->Flags;
+    player->Flags = (u8)(flags & ~OBJECT_FLAG_VISIBLE);
+    return (u32)(uintptr_t)player;
 }
 
 /* MakeOWPlayerInvisible: hides the overworld player and reports its flag mask and object address. */

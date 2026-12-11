@@ -1950,14 +1950,13 @@ Next init_saveFresh(void) {
  * and oOWPlayerObject_Z. Neither name is in the offset list supplied for this
  * part, so both must exist in the bn6f struct headers for this to compile. */
 void copy_overworld_player_to_game_state(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
 
-    ST32(game_state + oGameState_PlayerX, LD32(player_object + oOWPlayerObject_X));
-    ST32(game_state + oGameState_PlayerY, LD32(player_object + oOWPlayerObject_Y));
-    ST32(game_state + oGameState_PlayerZ, LD32(player_object + oOWPlayerObject_Z));
-    ST32(game_state + oGameState_FacingDirectionAfterWarp,
-         LD8(player_object + oOWPlayerObject_FacingDirection));
+    game_state->PlayerX = player_object->X;
+    game_state->PlayerY = player_object->Y;
+    game_state->PlayerZ = player_object->Z;
+    game_state->FacingDirectionAfterWarp = player_object->FacingDirection;
 }
 
 /* Adapter: copies the overworld player's position and facing into the game
@@ -3041,16 +3040,16 @@ Next GetRenderInfoLCDControl(void) {
 void clear_render_info(u32 unused_toolkit) {
     (void)unused_toolkit;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
 
-    ST16(render_info + oRenderInfo_RenderEntryCountA, 0);
-    ST16(render_info + oRenderInfo_RenderEntryCountB, 0);
-    ST16(render_info + oRenderInfo_BGScrollXOffset, 0);
-    ST16(render_info + oRenderInfo_BGScrollY, 0);
-    ST16(render_info + oRenderInfo_BG1ScrollXAlt, 0);
-    ST16(render_info + oRenderInfo_BGScrollY2, 0);
-    ST16(render_info + oRenderInfo_BG3ScrollY, 0);
-    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+    render_info->RenderEntryCountA = 0;
+    render_info->RenderEntryCountB = 0;
+    render_info->BGScrollXOffset = 0;
+    render_info->BGScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+    render_info->BGScrollY2 = 0;
+    render_info->BG3ScrollY = 0;
+    render_info->BG2ScrollX = 0;
 }
 
 /* renderInfo_8001788() -> () */
@@ -3683,18 +3682,17 @@ Next nullsub_36(void) {
  * Pixel offsets are the counters divided by 16. The toolkit is always the
  * global A_eToolkit. */
 static void bg1_diagonal_3to2_scroll_step(void) {
-    u32 counters = A_eBGScrollCBCounters;
 
-    u32 x_counter = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
-    ST32(counters + oBGScrollCBCounters_Counter0, x_counter);
+    u32 x_counter = eBGScrollCBCounters.Counter0 - 8;
+    eBGScrollCBCounters.Counter0 = x_counter;
 
-    u32 y_counter = LD32(counters + oBGScrollCBCounters_Counter1) - 4;
-    ST32(counters + oBGScrollCBCounters_Counter1, y_counter);
+    u32 y_counter = eBGScrollCBCounters.Counter1 - 4;
+    eBGScrollCBCounters.Counter1 = y_counter;
 
     /* Push the new scroll offsets into the render info block. */
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BGScrollXOffset, (u16)(x_counter >> 4));
-    ST16(render_info + oRenderInfo_BGScrollY, (u16)(y_counter >> 4));
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BGScrollXOffset = (u16)(x_counter >> 4);
+    render_info->BGScrollY = (u16)(y_counter >> 4);
 }
 
 /* BGScrollCB_BG1Diagonal3to2Scroll: no inputs or outputs. */
@@ -3708,17 +3706,16 @@ Next BGScrollCB_BG1Diagonal3to2Scroll(void) {
  * per frame (BG2 X) and counter 1 moves 4 units (BG3 Y). Both scroll values are
  * the counters divided by 16 and written to the render info block. */
 static void scroll_bg3_diagonal_3to2(void) {
-    u32 counters = A_eBGScrollCBCounters;
 
-    u32 scroll_x = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
-    ST32(counters + oBGScrollCBCounters_Counter0, scroll_x);
+    u32 scroll_x = eBGScrollCBCounters.Counter0 - 8;
+    eBGScrollCBCounters.Counter0 = scroll_x;
 
-    u32 scroll_y = LD32(counters + oBGScrollCBCounters_Counter1) - 4;
-    ST32(counters + oBGScrollCBCounters_Counter1, scroll_y);
+    u32 scroll_y = eBGScrollCBCounters.Counter1 - 4;
+    eBGScrollCBCounters.Counter1 = scroll_y;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x >> 4);
-    ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y >> 4);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BG2ScrollX = scroll_x >> 4;
+    render_info->BG3ScrollY = scroll_y >> 4;
 }
 
 /* BGScrollCB_BG3Diagonal3to2Scroll: works on the toolkit at A_eToolkit, no outputs */
@@ -3732,12 +3729,11 @@ Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
  * publish the counter divided by 16 as the BG1 vertical scroll.
  * Reads the render info pointer from the global Toolkit. */
 static void scroll_bg1_up(void) {
-    u32 counters = A_eBGScrollCBCounters;
-    u32 counter = LD32(counters + oBGScrollCBCounters_Counter0) - 4;
-    ST32(counters + oBGScrollCBCounters_Counter0, counter);
+    u32 counter = eBGScrollCBCounters.Counter0 - 4;
+    eBGScrollCBCounters.Counter0 = counter;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BGScrollY, (u16)(counter >> 4));
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BGScrollY = (u16)(counter >> 4);
 }
 
 /* BGScrollCB_BG1UpScroll: inputs r10 (Toolkit), lr; no outputs. */
@@ -3768,11 +3764,11 @@ Next BGScrollCB_BG3UpScroll(void) {
 /* Scroll BG1 downwards: advance the callback's counter by 4 each call and use
  * the counter divided by 16 as the background's Y scroll (1 pixel every 4 calls). */
 static void scroll_bg1_down(void) {
-    u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0) + 4;
-    ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
+    u32 counter = eBGScrollCBCounters.Counter0 + 4;
+    eBGScrollCBCounters.Counter0 = counter;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BGScrollY, counter >> 4);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BGScrollY = counter >> 4;
 }
 
 /* BGScrollCB_BG1DownScroll(r10 = toolkit) */
@@ -3803,11 +3799,11 @@ Next BGScrollCB_BG3DownScroll(void) {
 /* Scroll BG1 slowly: bump the frame counter and set the BG1 X offset to 1/16 of it,
  * so the background moves one pixel every 16 frames. */
 static void scroll_bg1_slow_right(void) {
-    u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0) + 1;
-    ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
+    u32 counter = eBGScrollCBCounters.Counter0 + 1;
+    eBGScrollCBCounters.Counter0 = counter;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BGScrollXOffset, counter >> 4);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BGScrollXOffset = counter >> 4;
 }
 
 /* BGScrollCB_BG1SlowRightScroll(): the toolkit is always A_eToolkit */
@@ -3843,12 +3839,11 @@ Next BGScrollCB_BG3SlowRightScroll(void) {
  * counter divided by 16 into the render info's BG1 X scroll offset.
  * Nothing is returned and no flags are passed back. */
 static void scroll_bg1_fast_left(void) {
-    u32 counters = A_eBGScrollCBCounters;
-    u32 counter = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
-    ST32(counters + oBGScrollCBCounters_Counter0, counter);
+    u32 counter = eBGScrollCBCounters.Counter0 - 8;
+    eBGScrollCBCounters.Counter0 = counter;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BGScrollXOffset, (u16)(counter >> 4));
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BGScrollXOffset = (u16)(counter >> 4);
 }
 
 /* Entry point: the toolkit is the global A_eToolkit, so nothing is read from registers. */
@@ -3861,12 +3856,12 @@ Next BGScrollCB_BG1FastLeftScroll(void) {
 /* BG3 fast left-scroll callback: advance the shared BG scroll counter by 8 and
  * feed the top 16 bits of it into RenderInfo.Unk_18 for the BG3 layer. */
 static void bg3_fast_left_scroll(void) {
-    u32 counter = LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0);
+    u32 counter = eBGScrollCBCounters.Counter0;
     counter -= 8;
-    ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, counter);
+    eBGScrollCBCounters.Counter0 = counter;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BG2ScrollX, counter >> 4);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BG2ScrollX = counter >> 4;
 }
 
 Next BGScrollCB_BG3FastLeftScroll(void) {
@@ -4445,17 +4440,17 @@ Next zeroFill_e20097A0(void) {
  * activates it only when both source and color count are nonzero. Returns the new
  * ActiveFlag value (1 if activated, else 0). */
 static u32 set_palette_slot(u32 slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
-    u32 entry = A_ePalette20097a0 + slot * oPalette20097a0_Size;
+    Palette20097a0 *entry = G(Palette20097a0, A_ePalette20097a0 + slot * (u32)sizeof(Palette20097a0));
     u32 active = 0;
 
     if (source != 0 && color_count != 0) {
-        ST8(entry + oPalette20097a0_Priority, priority);
-        ST32(entry + oPalette20097a0_SourceAddress, source);
-        ST8(entry + oPalette20097a0_ColorCountOrDepth, color_count);
+        entry->Priority = priority;
+        entry->SourceAddress = source;
+        entry->ColorCountOrDepth = color_count;
         active = 1;
-        ST32(entry + oPalette20097a0_PalettePointerOrIndex, palette_ptr);
+        entry->PalettePointerOrIndex = palette_ptr;
     }
-    ST8(entry + oPalette20097a0_ActiveFlag, active);
+    entry->ActiveFlag = active;
     return active;
 }
 

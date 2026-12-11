@@ -1722,25 +1722,26 @@ Next battle_dispatchStatePhase_80092A0(void) {
  * While SubPhaseInitFlag is set, count CountdownTimer down; when it runs out,
  * move StatePhaseAndInitFlag to 4. Otherwise, if State4EventCount is nonzero,
  * start a 10-tick countdown; if it is zero, advance to state index 8. */
-static void battle_countdownOrAdvance(u32 battleState) {
-    u8 subPhaseInit = LD8(battleState + oBattleState_SubPhaseInitFlag);
+static void battle_countdownOrAdvance(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
+    u8 subPhaseInit = battleState->SubPhaseInitFlag;
 
     if (subPhaseInit != 0) {
-        u16 timer = LD16(battleState + oBattleState_CountdownTimer);
-        ST16(battleState + oBattleState_CountdownTimer, timer - 1);
+        u16 timer = battleState->CountdownTimer;
+        battleState->CountdownTimer = timer - 1;
         if (timer != 0)
             return;                      /* still counting down */
-        ST16(battleState + oBattleState_StatePhaseAndInitFlag, 4);
+        battleState->StatePhaseAndInitFlag = 4;
         return;
     }
 
-    u8 eventCount = LD8(battleState + oBattleState_State4EventCount);
+    u8 eventCount = battleState->State4EventCount;
     if (eventCount != 0) {
-        ST16(battleState + oBattleState_CountdownTimer, 10);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+        battleState->CountdownTimer = 10;
+        battleState->SubPhaseInitFlag = 4;
     } else {
-        ST8(battleState + oBattleState_Index_01, 8);
-        ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+        battleState->Index_01 = 8;
+        battleState->StatePhaseAndInitFlag = 0;
     }
 }
 
@@ -1815,24 +1816,25 @@ Next battle_stateIntroEffectWait(void) {
 #define SUB_PHASE_COUNTING      4
 #define NEXT_STATE_INDEX        8
 
-static void phase_delay_to_state8(u32 state) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+static void phase_delay_to_state8(u32 state_addr) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0) {
         /* First call: arm the countdown and mark the sub-phase as counting. */
-        ST16(state + oBattleState_CountdownTimer, DELAY_FRAMES_INITIAL);
-        ST8(state + oBattleState_SubPhaseInitFlag, SUB_PHASE_COUNTING);
+        state->CountdownTimer = DELAY_FRAMES_INITIAL;
+        state->SubPhaseInitFlag = SUB_PHASE_COUNTING;
         return;
     }
 
     /* Later calls: tick the countdown. The original tests the 32-bit result
      * of (timer - 1) for sign, so the comparison must use a signed value. */
-    s32 remaining = (s32)LD16(state + oBattleState_CountdownTimer) - 1;
-    ST16(state + oBattleState_CountdownTimer, remaining);
+    s32 remaining = (s32)state->CountdownTimer - 1;
+    state->CountdownTimer = remaining;
     if (remaining >= 0)
         return;
 
     /* Countdown expired: advance to state index 8 and clear the phase word. */
-    ST8(state + oBattleState_Index_01, NEXT_STATE_INDEX);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    state->Index_01 = NEXT_STATE_INDEX;
+    state->StatePhaseAndInitFlag = 0;
 }
 
 /* battle_phaseDelayToState8: r5 = battle state pointer. No outputs. */
@@ -3149,26 +3151,27 @@ static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
 
 /* Battle phase: wait 10 frames, then switch to battle phase 8.
  * carry/overflow are the incoming flags, which the setup frame leaves alone. */
-static PhaseWaitResult wait_then_set_phase8(u32 battleState, bool carry, bool overflow) {
+static PhaseWaitResult wait_then_set_phase8(u32 battleState_addr, bool carry, bool overflow) {
+    BattleState *battleState = G(BattleState, battleState_addr);
     u32 timer;
 
     /* First frame: start the countdown. */
-    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
-        ST16(battleState + oBattleState_CountdownTimer, WAIT_FRAMES);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, SUBPHASE_STARTED);
+    if (battleState->SubPhaseInitFlag == 0) {
+        battleState->CountdownTimer = WAIT_FRAMES;
+        battleState->SubPhaseInitFlag = SUBPHASE_STARTED;
         return phase_wait_result(SUBPHASE_STARTED, carry, overflow);
     }
 
-    timer = LD16(battleState + oBattleState_CountdownTimer);
-    ST16(battleState + oBattleState_CountdownTimer, timer - 1);
+    timer = battleState->CountdownTimer;
+    battleState->CountdownTimer = timer - 1;
 
     /* Still counting down (the decrement did not borrow). */
     if (timer != 0)
         return phase_wait_result(timer - 1, true, false);
 
     /* Time is up: advance the phase and reset its sub-state. */
-    ST8(battleState + oBattleState_Index_01, NEXT_BATTLE_PHASE);
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    battleState->Index_01 = NEXT_BATTLE_PHASE;
+    battleState->StatePhaseAndInitFlag = 0;
     return phase_wait_result(0, false, false);
 }
 
@@ -3698,24 +3701,25 @@ Next battle_stateDispatchStep_8009A88(void) {
  * With a sub-phase active, count the countdown down and leave the state once it
  * goes negative. Otherwise start the countdown if there are state-4 events to show,
  * or move straight to state 0xC when there are none. */
-static void battle_state4_event_wait_or_skip(u32 state) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) != 0) {
-        s32 timer = (s32)LD16(state + oBattleState_CountdownTimer) - 1;
-        ST16(state + oBattleState_CountdownTimer, (u16)timer);
+static void battle_state4_event_wait_or_skip(u32 state_addr) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag != 0) {
+        s32 timer = (s32)state->CountdownTimer - 1;
+        state->CountdownTimer = (u16)timer;
         if (timer >= 0)
             return;
-        ST16(state + oBattleState_StatePhaseAndInitFlag, 4);
+        state->StatePhaseAndInitFlag = 4;
         return;
     }
 
-    if (LD8(state + oBattleState_State4EventCount) != 0) {
-        ST16(state + oBattleState_CountdownTimer, 0xA);
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+    if (state->State4EventCount != 0) {
+        state->CountdownTimer = 0xA;
+        state->SubPhaseInitFlag = 4;
         return;
     }
 
-    ST8(state + oBattleState_Index_01, 0xC);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    state->Index_01 = 0xC;
+    state->StatePhaseAndInitFlag = 0;
 }
 
 /* battleState4EventWaitOrSkip(r5 = battle state) */
@@ -4087,22 +4091,23 @@ enum {
 
 /* If any State4 events were counted, wait a short countdown and then advance
  * the state phase; otherwise switch straight to the next battle state. */
-static void update_state4_wait(u32 battle_state) {
-    if (LD8(battle_state + oBattleState_SubPhaseInitFlag) != 0) {
+static void update_state4_wait(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    if (battle_state->SubPhaseInitFlag != 0) {
         /* countdown running: tick it, and advance once it goes below zero */
-        s32 timer = (s32)LD16(battle_state + oBattleState_CountdownTimer) - 1;
+        s32 timer = (s32)battle_state->CountdownTimer - 1;
 
-        ST16(battle_state + oBattleState_CountdownTimer, timer);
+        battle_state->CountdownTimer = timer;
         if (timer < 0)
-            ST16(battle_state + oBattleState_StatePhaseAndInitFlag, NEXT_STATE_PHASE);
-    } else if (LD8(battle_state + oBattleState_State4EventCount) != 0) {
+            battle_state->StatePhaseAndInitFlag = NEXT_STATE_PHASE;
+    } else if (battle_state->State4EventCount != 0) {
         /* first frame with events pending: start the countdown */
-        ST16(battle_state + oBattleState_CountdownTimer, WAIT_FRAMES_sub_8009D98);
-        ST8(battle_state + oBattleState_SubPhaseInitFlag, SUBPHASE_WAITING);
+        battle_state->CountdownTimer = WAIT_FRAMES_sub_8009D98;
+        battle_state->SubPhaseInitFlag = SUBPHASE_WAITING;
     } else {
         /* nothing to wait for */
-        ST8(battle_state + oBattleState_Index_01, NEXT_STATE_INDEX_sub_8009D98);
-        ST16(battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+        battle_state->Index_01 = NEXT_STATE_INDEX_sub_8009D98;
+        battle_state->StatePhaseAndInitFlag = 0;
     }
 }
 

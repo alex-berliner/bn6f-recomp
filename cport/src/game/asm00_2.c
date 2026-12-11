@@ -552,31 +552,22 @@ Next battleObject_refreshSpriteAndArm_800F2C6(void) {
 }
 
 /* ── ai_followTargetObject_800F2F0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_800F2FC_result;
+/* battleObject_faceTargetObject_800F2FC: turns a battle object to face a target on its row. */
 void face_target(u32 targetObj, u32 obj);
-/* register form: generated wrapper: battleObject_faceTargetObject_800F2FC runs its typed function face_target directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_800F2FC_result call_sub_800F2FC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    face_target(R0, R5);
-    return (call_sub_800F2FC_result){ R2, R3, R4, R5, R6, R7 };
-}
 
-/* ai_followTargetObject_800F2F0 is a thin trampoline: from the battle object whose AI is running
- * (r5), fetch battleObject->aiData->battleObject and tail-call battleObject_faceTargetObject_800F2FC
- * with that object in r0, r5 passed through untouched. Callers only read what
- * battleObject_faceTargetObject_800F2FC leaves behind in r3/r4/r5, so nothing needs to be copied here. */
-static void follow_ai_battle_object(u32 selfObject)
-{
-    u32 aiData      = LD32(selfObject + oBattleObject_AIDataPtr);
-    u32 battleObject = LD32(aiData + oAIData_BattleObjectPtr);
+/* Turns the battle object that owns this AI's data block to face the target on its row.
+ * selfObject is the battle object whose AI is running. Returns selfObject, which is what
+ * the original leaves in the output register. */
+static u32 follow_ai_battle_object(u32 selfObject) {
+    u32 aiData = G(BattleObject, selfObject)->AIDataPtr;
+    u32 ownerObject = G(AIData, aiData)->BattleObjectPtr;
 
-    call_sub_800F2FC(battleObject, selfObject);
+    face_target(ownerObject, selfObject);
+    return selfObject;
 }
 
 Next ai_followTargetObject_800F2F0(void) {
-    follow_ai_battle_object(R5);
+    R5 = follow_ai_battle_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -643,17 +634,18 @@ Next battle_SetObjectAIDataField78_800F318(void) {
 /* Decrement a battle object's held-chip count. When the count drops to zero
  * (it was 1), also clear the selected chip slot to 0xFFFF, the game's
  * "no chip held" marker. Objects with no chip held are left untouched. */
-static void decrement_chip_held_and_clear_chip(u32 object) {
-    u32 chips_held = LD8(object + oBattleObject_ChipsHeld);
+static void decrement_chip_held_and_clear_chip(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 chips_held = object->ChipsHeld;
 
     if (chips_held == 0)
         return;
 
     chips_held--;
-    ST8(object + oBattleObject_ChipsHeld, chips_held);
+    object->ChipsHeld = chips_held;
 
     if (chips_held == 0)
-        ST16(object + oBattleObject_Chip, chips_held - 1); /* 0xFFFF */
+        object->Chip = chips_held - 1; /* 0xFFFF */
 }
 
 Next battleObject_decrementChipHeldAndClearChip_800F322(void) {
@@ -1180,7 +1172,8 @@ typedef struct {
 
 /* Advance a destroyed battle object's blink-out by one frame. The first call
  * starts a 20-frame timer; the sprite is shown for two frames out of every four. */
-static BlinkResult destroy_blink_step(u32 status, u32 object) {
+static BlinkResult destroy_blink_step(u32 status, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     BlinkResult result;
     u32 timer;
 
@@ -1190,22 +1183,20 @@ static BlinkResult destroy_blink_step(u32 status, u32 object) {
         return result;
     }
 
-    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
-        ST8(object + oBattleObject_PhaseInitialized, 1);
-        ST16(object + oBattleObject_Timer, DESTROY_BLINK_FRAMES);
+    if (object->PhaseInitialized == 0) {
+        object->PhaseInitialized = 1;
+        object->Timer = DESTROY_BLINK_FRAMES;
     }
 
     /* Show the sprite, then hide it again on the "off" frames. */
-    ST8(object + oObjectHeader_Flags,
-        LD8(object + oObjectHeader_Flags) | BLINK_VISIBLE_FLAG);
-    if (!(LD16(object + oBattleObject_Timer) & BLINK_TIMER_BIT)) {
-        ST8(object + oObjectHeader_Flags,
-            LD8(object + oObjectHeader_Flags) & ~BLINK_VISIBLE_FLAG);
+    object->Flags = object->Flags | BLINK_VISIBLE_FLAG;
+    if (!(object->Timer & BLINK_TIMER_BIT)) {
+        object->Flags = object->Flags & ~BLINK_VISIBLE_FLAG;
     }
 
     /* Count down; finished once the new value is no longer positive. */
-    timer = LD16(object + oBattleObject_Timer);
-    ST16(object + oBattleObject_Timer, timer - 1);
+    timer = object->Timer;
+    object->Timer = timer - 1;
 
     result.state = (s32)timer > 1 ? BLINK_RUNNING : BLINK_FINISHED;
     result.scratch = BLINK_VISIBLE_FLAG;
@@ -2645,11 +2636,12 @@ typedef struct {
 
 /* Sets flag_bits in the AI flags of the battle object's AIData.
  * Returns the new flags and the AIData pointer. */
-static AIFlagsResult set_ai_data_flags(u32 flag_bits, u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    u32 flags = LD32(ai_data + oAIData_AIFlags) | flag_bits;
-    ST32(ai_data + oAIData_AIFlags, flags);
-    return (AIFlagsResult){ .flags = flags, .ai_data = ai_data };
+static AIFlagsResult set_ai_data_flags(u32 flag_bits, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    u32 flags = ai_data->AIFlags | flag_bits;
+    ai_data->AIFlags = flags;
+    return (AIFlagsResult){ .flags = flags, .ai_data = (u32)(uintptr_t)ai_data };
 }
 
 /* SetAIData_Unk_44_Flag(r0 = flag_bits, r5 = battle object) -> r1 = flags, r3 = AIData ptr, nz set from r1 */
@@ -2995,16 +2987,17 @@ Next battle_tickCollisionTimer_8010162(void) {
 /* Clears a pending hit countdown on a battle object's collision data, but only
  * once the collision has actually been processed (non-zero flags).
  * Returns the collision data pointer, which the original leaves in r3. */
-u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object) {
-    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    u16 hit_countdown = LD16(collision + oCollisionData_HitCountdown);
+u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
+    u16 hit_countdown = collision->HitCountdown;
 
     if (hit_countdown != 0) {
-        u32 flags_from_collision = LD32(collision + oCollisionData_FlagsFromCollision);
+        u32 flags_from_collision = collision->FlagsFromCollision;
         if (flags_from_collision != 0)
-            ST16(collision + oCollisionData_HitCountdown, 0);
+            collision->HitCountdown = 0;
     }
-    return collision;
+    return (u32)(uintptr_t)collision;
 }
 
 /* battle_objectClearPendingHitIfCollisionProcessed_8010198(r5 = battle object) -> r3 = collision data */
@@ -3832,12 +3825,13 @@ Next battle_stepObjectForward(void) {
 /* ── battle_aiAddTotalDamageTaken_8010548 ── */
 /* Add damage taken this turn to the AI's running total, capped at 0xFFFF.
  * The stored value is 16 bits, and the total is clamped before the store. */
-static void add_total_damage_taken(u32 battleObject, u32 damage) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    u32 total = LD16(aiData + oAIData_TotalDamageTaken) + damage;
+static void add_total_damage_taken(u32 battleObject_addr, u32 damage) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    u32 total = (u32)aiData->TotalDamageTaken + damage;
     if ((s32)total > 0xFFFF)
         total = 0xFFFF;
-    ST16(aiData + oAIData_TotalDamageTaken, total);
+    aiData->TotalDamageTaken = total;
 }
 
 /* battle_aiAddTotalDamageTaken_8010548(r0 = damage, r5 = battle object) -> r4 preserved.
@@ -6298,17 +6292,19 @@ Next nullsub_43(void) {
 /* Fills in the basic battle-object fields of `object` and copies the alliance /
  * direction-flip halfword from `relatedObject` into it. Returns that halfword
  * (the original leaves it in r1). */
-static u16 basic_battle_object_initialize(u32 object, u32 panelX, u32 panelY,
-                                          u32 element, u32 relatedObject,
+static u16 basic_battle_object_initialize(u32 object_addr, u32 panelX, u32 panelY,
+                                          u32 element, u32 relatedObject_addr,
                                           u32 damageCounterDisabler) {
-    ST8(object + oBattleObject_PanelX, panelX);
-    ST8(object + oBattleObject_PanelY, panelY);
-    ST8(object + oBattleObject_Element, element);
-    ST32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler, damageCounterDisabler);
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *relatedObject = G(BattleObject, relatedObject_addr);
+    object->PanelX = panelX;
+    object->PanelY = panelY;
+    object->Element = element;
+    object->DamageAndStaminaDamageCounterDisabler = damageCounterDisabler;
 
-    u16 alliance = LD16(relatedObject + oBattleObject_AllianceAndDirectionFlip);
-    ST16(object + oBattleObject_AllianceAndDirectionFlip, alliance);
-    ST32(object + oBattleObject_RelatedObject1Ptr, relatedObject);
+    u16 alliance = relatedObject->AllianceAndDirectionFlip;
+    object->AllianceAndDirectionFlip = alliance;
+    object->RelatedObject1Ptr = relatedObject_addr;
     return alliance;
 }
 
@@ -8123,12 +8119,13 @@ Next battle_setupBeastPwrAttackVars(void) {
 /* Initialize the AI's attack parameters for an incoming attack:
  * base damage 10, extra damage 0x8A, init flag 4, attack boost 6, timer 6.
  * Returns 9 in r0 (the original ends with `mov r0, #9`). */
-static u32 ai_setup_attack_vars(u32 attack_vars) {
-    ST16(attack_vars + oAIAttackVars_Damage, 0xA);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x8A);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 4);
-    ST8(attack_vars + oAIAttackVars_AttackBoost2, 6);
-    ST8(attack_vars + oAIAttackVars_TimerOrCycles, 6);
+static u32 ai_setup_attack_vars(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->Damage = 0xA;
+    attack_vars->ExtraDamage = 0x8A;
+    attack_vars->InitFlag = 4;
+    attack_vars->AttackBoost2 = 6;
+    attack_vars->TimerOrCycles = 6;
     return 9;
 }
 
@@ -8181,12 +8178,13 @@ Next sub_80122C2(void) {
 /* ── sub_80122F2 ── */
 /* Set up the AI attack variables for this attack: 10 damage with no extra damage,
  * not yet initialised. Returns 0xB. */
-static u32 init_attack_vars_80122F2(u32 attackVars) {
-    ST16(attackVars + oAIAttackVars_Damage, 10);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 0);
-    ST8(attackVars + oAIAttackVars_InitFlag, 0);
-    ST8(attackVars + oAIAttackVars_AttackBoost2, 6);
-    ST8(attackVars + oAIAttackVars_TimerOrCycles, 6);
+static u32 init_attack_vars_80122F2(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->Damage = 10;
+    attackVars->ExtraDamage = 0;
+    attackVars->InitFlag = 0;
+    attackVars->AttackBoost2 = 6;
+    attackVars->TimerOrCycles = 6;
     return 0xB;
 }
 
@@ -8200,12 +8198,13 @@ Next sub_80122F2(void) {
 /* Set up the AI attack variables for a 10-damage attack with no extra damage,
  * leaving it uninitialised so it starts fresh. Returns 0xC to the caller
  * (presumably the id of the attack to run). */
-static u32 setup_attack_vars(u32 attack_vars) {
-    ST16(attack_vars + oAIAttackVars_Damage, 10);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
-    ST8(attack_vars + oAIAttackVars_AttackBoost2, 6);
-    ST8(attack_vars + oAIAttackVars_TimerOrCycles, 6);
+static u32 setup_attack_vars(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->Damage = 10;
+    attack_vars->ExtraDamage = 0;
+    attack_vars->InitFlag = 0;
+    attack_vars->AttackBoost2 = 6;
+    attack_vars->TimerOrCycles = 6;
     return 0xC;
 }
 

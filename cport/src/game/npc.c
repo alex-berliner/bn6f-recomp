@@ -98,16 +98,17 @@ Next npc_doHopMovement_809e8cc(void) {
 
 /* ── npc_initHopMovement_809e8fc ── */
 /* Start an NPC's hop: set the hop speed deltas, lock interaction, and set the movement flag to 4. */
-static void npc_init_hop_movement(u32 npc) {
-    u32 speed = LD8(npc + oOverworldNPCObject_MovementSpeed);
-    ST32(npc + oOverworldNPCObject_HopDeltaCompounded, speed << 12);
+static void npc_init_hop_movement(u32 npc_addr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 speed = npc->MovementSpeed;
+    npc->HopDeltaCompounded = speed << 12;
 
     /* signed byte at offset 5 is the per-frame hop delta */
-    s32 hop_delta = LDS8(npc + 5);
-    ST32(npc + oOverworldNPCObject_HopDelta, (u32)hop_delta << 12);
+    s32 hop_delta = (s8)npc->MovementDistance;
+    npc->HopDelta = (u32)hop_delta << 12;
 
-    ST8(npc + oOverworldNPCObject_InteractionLocked, 1);
-    ST8(npc + oOverworldNPCObject_MovementFlag_0a, 4);
+    npc->InteractionLocked = 1;
+    npc->MovementFlag_0a = 4;
 }
 
 /* npc_initHopMovement_809e8fc(r5 = NPC object) */

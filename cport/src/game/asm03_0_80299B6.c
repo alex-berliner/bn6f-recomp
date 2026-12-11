@@ -79,19 +79,20 @@ Next battle_getPrepStatus_80299B6(void) {
  *   phase 0x0A          -> 0x25 if the flag is clear, else 0
  *   any other phase     -> 0x24 if the flag is clear, else 0
  */
-static u32 battleTutorial_pick_message(u32 battle_state) {
-    u32 phase = LD8(battle_state + oBattleState_BattlePhase);
+static u32 battleTutorial_pick_message(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 phase = battle_state->BattlePhase;
 
     if (phase == 0x0B)
         return 0;
 
     if (phase == 0x0A) {
-        if (LD8(battle_state + oBattleState_BeastOutFlag) != 0)
+        if (battle_state->BeastOutFlag != 0)
             return 0;
         return 0x25;
     }
 
-    if (LD8(battle_state + oBattleState_BeastOutFlag) != 0)
+    if (battle_state->BeastOutFlag != 0)
         return 0;
     return 0x24;
 }
@@ -136,14 +137,15 @@ Next battle_tutorialCheckEmotionMsg(void) {
 /* Tutorial hint check for the first battle tutorial custMenu. Returns the hint
  * message id (4) when the battle phase byte is 1, the object's wobble/effect timer
  * byte is zero, and the object's index byte is not 0x54; otherwise 0. */
-static u32 tutorial_hint_message_id(u32 battle_object) {
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+static u32 tutorial_hint_message_id(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
 
-    if (LD8(battle_state + oBattleState_BattlePhase) != 1)
+    if (battle_state->BattlePhase != 1)
         return 0;
-    if (LD8(battle_object + oBattleObject_WobbleOrEffectTimer) != 0)
+    if (battle_object->WobbleOrEffectTimer != 0)
         return 0;
-    if (LD8(battle_object + oBattleObject_Index) == 0x54)
+    if (battle_object->Index == 0x54)
         return 0;
     return 4;
 }

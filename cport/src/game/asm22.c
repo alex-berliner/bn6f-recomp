@@ -371,11 +371,11 @@ Next battle_beastSpStartCutscene(void) {
  * Dropping the parameter would require updating those callers too. */
 u8 ai_get_cur_action_panel_y(u32 unused_caller_arg) {
     (void)unused_caller_arg;
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     /* The field is named for the overworld player; this lookup treats the
      * object it points to as a battle object. */
-    u32 actor = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    return LD8(actor + oBattleObject_PanelY);
+    u32 actor = game_state->OverworldPlayerObjectPtr;
+    return G(BattleObject, actor)->PanelY;
 }
 
 /* battle_aiGetCurActionPanelY_8087140() -> panel Y */

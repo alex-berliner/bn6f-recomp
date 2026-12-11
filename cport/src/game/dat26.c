@@ -177,11 +177,10 @@ Next sub_8092EC4(void) {
 
 /* ── sub_8092F64 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_e_resetStateFields_result;
-/* register form: generated wrapper: e_resetStateFields has no typed C interface yet */
-static inline call_e_resetStateFields_result call_e_resetStateFields(void) {
-    GUEST_CALL(e_resetStateFields);
-    return (call_e_resetStateFields_result){ R5 };
+void reset_state_fields(void);
+/* generated wrapper: e_resetStateFields calls its typed function reset_state_fields directly (C values, no guest registers) */
+static inline void call_e_resetStateFields(void) {
+    reset_state_fields();
 }
 
 typedef struct { u32 r1, r2, r5; } call_sub_8093212_result;

@@ -574,21 +574,22 @@ Next camera_LoadPositionFromSource_8030126(void) {
 /* ── camera_applyDeltaToRenderInfoScroll_8030136 ── */
 /* Shift the BG scroll by how far the camera moved since the last frame.
  * camera: the camera struct. The battle toolkit is A_eToolkit. */
-static void camera_apply_delta_to_render_info_scroll(u32 camera) {
-    u32 delta_x = LD16(camera + oCamera_ScrollX) - LD16(camera + oCamera_SavedScrollX);
-    u32 delta_y = LD16(camera + oCamera_CameraYInt) - LD16(camera + oCamera_SavedCameraYInt);
+static void camera_apply_delta_to_render_info_scroll(u32 camera_addr) {
+    Camera *camera = G(Camera, camera_addr);
+    u32 delta_x = (u32)camera->ScrollX - (u32)camera->SavedScrollX;
+    u32 delta_y = (u32)camera->CameraYInt - (u32)camera->SavedCameraYInt;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
 
     /* Add the camera movement to the current background scroll (16-bit wrap). */
-    u16 scroll_x = (u16)(LD16(render_info + oRenderInfo_BGScrollXOffset) + delta_x);
-    u16 scroll_y = (u16)(LD16(render_info + oRenderInfo_BGScrollY) + delta_y);
+    u16 scroll_x = (u16)((u32)render_info->BGScrollXOffset + delta_x);
+    u16 scroll_y = (u16)((u32)render_info->BGScrollY + delta_y);
 
     /* Write the new scroll to the primary and alternate background registers. */
-    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
-    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
-    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
-    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
+    render_info->BGScrollXOffset = scroll_x;
+    render_info->BGScrollY = scroll_y;
+    render_info->BG1ScrollXAlt = scroll_x;
+    render_info->BGScrollY2 = scroll_y;
 }
 
 /* camera_applyDeltaToRenderInfoScroll_8030136: 08030136-08030158 THUMB
@@ -685,10 +686,10 @@ Next camera_writeUnk03_14_80301b2(void) {
 /* Read the current camera position (X/Y/Z) from the toolkit's active camera object.
  * The toolkit is the global A_eToolkit; its camera pointer is at oToolkit_CameraPtr. */
 static void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z) {
-    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
-    *out_x = LD32(camera + oCamera_X);
-    *out_y = LD32(camera + oCamera_Y);
-    *out_z = LD32(camera + oCamera_Z);
+    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    *out_x = camera->X;
+    *out_y = camera->Y;
+    *out_z = camera->Z;
 }
 
 /* GetCameraXYZ(inputs: lr; outputs: r0 r1 r2; clobbers: r3) */
@@ -705,12 +706,12 @@ Next GetCameraXYZ(void) {
 /* Store a new X/Y/Z camera position into the camera object that the
  * active toolkit points to. Returns the camera object pointer. */
 static u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
-    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
+    Camera *camera = G(Camera, eToolkit.CameraPtr);
 
-    ST32(camera + oCamera_X, camera_x);
-    ST32(camera + oCamera_Y, camera_y);
-    ST32(camera + oCamera_Z, camera_z);
-    return camera;
+    camera->X = camera_x;
+    camera->Y = camera_y;
+    camera->Z = camera_z;
+    return (u32)(uintptr_t)camera;
 }
 
 /* SetCameraXYZ: x, y, z in; the camera object pointer is returned in the output. */
@@ -724,10 +725,10 @@ Next SetCameraXYZ(void) {
  * Stores the shake magnitude and duration into the camera struct.
  * Returns the camera pointer. */
 static u32 camera_initShakeEffect(u16 magnitude, u16 duration) {
-    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
-    ST16(camera + oCamera_ShakeMagnitude, magnitude);
-    ST16(camera + oCamera_ShakeDuration, duration);
-    return camera;
+    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    camera->ShakeMagnitude = magnitude;
+    camera->ShakeDuration = duration;
+    return (u32)(uintptr_t)camera;
 }
 
 /* camera_initShakeEffect_80302a8(r0 = magnitude, r1 = duration) -> r2 */
@@ -740,10 +741,10 @@ Next camera_initShakeEffect_80302a8(void) {
 /* cameraSetShake: store the shake index and frame count in the camera object.
  * Returns the camera pointer, which the original leaves in r2. */
 u32 camera_set_shake(u32 shake_index, u32 shake_frames) {
-    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
-    ST16(camera + oCamera_ShakeIndex, (u16)shake_index);
-    ST16(camera + oCamera_ShakeFrames, (u16)shake_frames);
-    return camera;
+    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    camera->ShakeIndex = (u16)shake_index;
+    camera->ShakeFrames = (u16)shake_frames;
+    return (u32)(uintptr_t)camera;
 }
 
 /* cameraSetShake(shake index, shake frames) -> camera pointer */
@@ -765,18 +766,18 @@ typedef struct {
 
 static CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue) {
     CameraRaiseResult result;
-    u32 cameraPtr = LD32(A_eToolkit + oToolkit_CameraPtr);
+    Camera *cameraPtr = G(Camera, eToolkit.CameraPtr);
     /* The summary calls the 0xE slot the camera's Y limit; the field name is the struct's name at that offset */
-    u16 currentLimitY = LD16(cameraPtr + oCamera_ShakeMagnitude);
+    u16 currentLimitY = cameraPtr->ShakeMagnitude;
 
-    result.cameraPtr = cameraPtr;
+    result.cameraPtr = (u32)(uintptr_t)cameraPtr;
     result.previousLimitY = currentLimitY;
 
     /* Only raise the limit when the new value is not below the current one */
     if ((s32)candidateY >= (s32)currentLimitY) {
         /* 0xE: Y limit; 0xC: companion value written alongside it */
-        ST16(cameraPtr + oCamera_ShakeMagnitude, candidateY);
-        ST16(cameraPtr + oCamera_ShakeDuration, companionValue);
+        cameraPtr->ShakeMagnitude = candidateY;
+        cameraPtr->ShakeDuration = companionValue;
     }
     return result;
 }

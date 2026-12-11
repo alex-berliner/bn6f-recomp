@@ -6580,15 +6580,16 @@ Next folder_chipMoveError(void) {
  * object's other fields are left untouched. The battle-object struct is
  * assumed from the object's use; the field names are the nearest offset
  * matches. */
-void tick_countdowns(u32 object) {
-    u16 primary_timer = LD16(object + oBattleObject_Chip);
+void tick_countdowns(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u16 primary_timer = object->Chip;
     if (primary_timer != 0) {
-        ST16(object + oBattleObject_Chip, primary_timer - 1);
+        object->Chip = primary_timer - 1;
         return;
     }
-    u16 secondary_timer = LD16(object + oBattleObject_StaminaDamageCounterDisabler);
+    u16 secondary_timer = object->StaminaDamageCounterDisabler;
     if (secondary_timer != 0)
-        ST16(object + oBattleObject_StaminaDamageCounterDisabler, secondary_timer - 1);
+        object->StaminaDamageCounterDisabler = secondary_timer - 1;
 }
 
 /* tickDualTimer_8135244(object) -> nothing. The caller's other registers are
