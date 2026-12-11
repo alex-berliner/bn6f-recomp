@@ -1,0 +1,40 @@
+name: oCutsceneState_Size
+address: '0x90'
+kind: struct-field
+status: hypothesis
+summary: Not a real data field. It marks the total byte size of the cutscene state struct, which is used
+  as the length when the whole struct is cleared.
+struct: CutsceneState
+offset: '0x90'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCutsceneState_Size is a 0-byte field at offset 0x90 of struct CutsceneState.
+  refs:
+  - bn6f/include/structs/CutsceneState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x90$' bn6f/include/structs/CutsceneState.inc
+  result: "49:\tu0 Size // loc=0x90"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCutsceneState_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_Size' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Size of struct CutsceneState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boCutsceneState_Size\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/map_script_cutscene.c:2112:    zero_fill_by_word(state,
+    oCutsceneState_Size);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_cutscene and the asm StartCutscene both pass oCutsceneState_Size as the byte count to
+    ZeroFillByWord to wipe the state before loading the new script.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The struct file gives size 0 for this entry, so the real struct size is not shown in the context. Only
+  one function family uses it.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oCutsceneState_Size)

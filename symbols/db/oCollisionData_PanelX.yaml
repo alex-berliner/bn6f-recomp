@@ -1,0 +1,42 @@
+name: oCollisionData_PanelX
+address: '0xa'
+kind: struct-field
+status: hypothesis
+summary: The column of the battle-grid panel the object stands on or is moving to, copied from the battle
+  object's panel X.
+struct: CollisionData
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCollisionData_PanelX is a 1-byte field at offset 0xa of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelX[[:space:]].*loc=0xa$' bn6f/include/structs/CollisionData.inc
+  result: "105:\tu8 PanelX // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 43 assembly lines use oCollisionData_PanelX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelX' bn6f | grep -v '// symdb:'
+  result: '43 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 35 lines of readable C name the field (PanelX of struct CollisionData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelX\b|\boCollisionData_PanelX\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1563:        u32 panelX = object->PanelX;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_emerge_at_panel and rush_forward_arrive set the object's PanelX from FuturePanelX when
+    it arrives on a panel. copy_panel_pos_from_related copies PanelX from a related object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: compute_move_target_panel uses object->PanelX as the panel column and packs it into the target
+    value. object_getPanelDataOffset receives the collision PanelX and PanelY as the panel coordinates.
+open_questions:
+- 'Kept hypothesis: a cited function does not use it.'
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oCollisionData_PanelX)

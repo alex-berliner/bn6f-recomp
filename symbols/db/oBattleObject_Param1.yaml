@@ -1,0 +1,52 @@
+name: oBattleObject_Param1
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: A general per-object parameter byte. It seeds a wait timer for some objects and selects a table
+  entry for others.
+struct: BattleObject
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Param1 is a 1-byte field at offset 0x4 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Param1[[:space:]].*loc=0x4$' bn6f/include/structs/BattleObject.inc
+  result: "29:\tu8 Param1 // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 532 assembly lines use oBattleObject_Param1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param1' bn6f | grep -v '// symdb:'
+  result: '532 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 270 lines of readable C name the field (Param1 of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param1\b|\boBattleObject_Param1\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:462:    u32 param1 = LD8(R5 + oBattleObject_Param1);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: wait_timer_then_set_action4 and update_wait_timer_phase copy Param1 directly into Timer, so
+    it acts as a countdown seed. battle_objectDestroyAfterTimer_impl stores Param1 minus 0xA as its Timer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: mul_table_lookup, lookup_map_entry_pair, and battle_mulTableLookup use Param1 as an index into
+    lookup tables. The lookup_map_entry_pair comment calls it a selector byte scaled by 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_applyPanelStateColumn, battle_objInitSpriteAndSpawn, and battle_initNaviSprite_80B8CF8
+    also index small per-Param1 tables for panel state, sprite choice, and navi setup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: alloc_overworld_map_object stores its incoming param argument into Param1, so the caller decides
+    the value per object.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The field has two roles, timer seed and table index. It is unclear whether the role is fixed per object
+  type or per function. The exact table contents behind each lookup are not in this context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Param1)

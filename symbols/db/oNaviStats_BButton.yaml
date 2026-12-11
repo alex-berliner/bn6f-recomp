@@ -1,0 +1,33 @@
+name: oNaviStats_BButton
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: A default byte for the navi's B-button slot, copied from the per-navi table at byte 8 when battle
+  stats are initialised.
+struct: NaviStats
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oNaviStats_BButton is a 1-byte field at offset 0x4 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BButton[[:space:]].*loc=0x4$' bn6f/include/structs/NaviStats.inc
+  result: "10:\tu8 BButton // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oNaviStats_BButton.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_BButton' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: init_8013B64 loads table byte 8 and stores it at offset 0x4 of the stats block, right after
+    the GigaLevel store. Only this one function touches the field, so the name is only weakly supported.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- Whether the byte is a B-button chip or ability ID, or a power value. Only one assembly function uses
+  the field, and no C code or other readers were given.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oNaviStats_BButton)

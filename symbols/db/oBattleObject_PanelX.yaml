@@ -1,0 +1,44 @@
+name: oBattleObject_PanelX
+address: '0x12'
+kind: struct-field
+status: probable
+summary: The battle object's current panel column on the battle grid.
+struct: BattleObject
+offset: '0x12'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_PanelX is a 1-byte field at offset 0x12 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelX[[:space:]].*loc=0x12$' bn6f/include/structs/BattleObject.inc
+  result: "63:\tu8 PanelX // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1846 assembly lines use oBattleObject_PanelX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PanelX' bn6f | grep -v '// symdb:'
+  result: '1846 lines in 7 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 3 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 768 lines of readable C name the field (PanelX of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelX\b|\boBattleObject_PanelX\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1563:        u32 panelX = object->PanelX;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_emerge_at_panel and rush_forward_arrive copy the future panel column into the current
+    panel column when an attack lands or an object arrives.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_tryGetNextPanelInFacingDirection_800F964 and battle_findPanelInAllianceDir read
+    the field as the starting column for a move or search, and compute_move_target_panel reads it to pick
+    a target panel.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Spawn functions and basic_battle_object_initialize write the starting column into the field.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_PanelX)

@@ -1,0 +1,21 @@
+name: oS20364C0_Size
+address: '0x40'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct S20364C0 (0 byte(s) at 0x40); meaning not yet established.
+struct: S20364C0
+offset: '0x40'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS20364C0_Size is a 0-byte field at offset 0x40 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x40$' bn6f/include/structs/S20364C0.inc
+  result: "48:\tu0 Size // loc=0x40"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS20364C0_Size)

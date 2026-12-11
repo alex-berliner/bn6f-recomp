@@ -1,0 +1,47 @@
+name: oAIData_BLeftAbility
+address: '0x8'
+kind: struct-field
+status: probable
+summary: The id of the Navi's left-side ability. It selects a per-ability handler through a jump table,
+  and 0xFF means none.
+struct: AIData
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_BLeftAbility is a 1-byte field at offset 0x8 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BLeftAbility[[:space:]].*loc=0x8$' bn6f/include/structs/AIData.inc
+  result: "16:\tu8 BLeftAbility // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oAIData_BLeftAbility.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BLeftAbility' bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (BLeftAbility of struct AIData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BLeftAbility\b|\boAIData_BLeftAbility\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2.c:2496:    ST8(aiData + oAIData_BLeftAbility,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_b_left_ability and ai_dispatchBLeftAbility index a jump table with this byte to run
+    the chosen ability handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_burst_shot returns early when the byte is 0xFF, and pwrAtkRelated_readsFromJoypad_8012FC8
+    also treats 0xFF as no ability.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_initAIData_800FEEC and refresh_ai_data load it from navi stat 7 or from a template
+    row, so it is set from the Navi's stats.
+open_questions:
+- The name suggests a B plus left input, but this context does not confirm what the left part of the name
+  means in game.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_BLeftAbility)

@@ -1,0 +1,46 @@
+name: oBattleObject_Y
+address: '0x38'
+kind: struct-field
+status: hypothesis
+summary: Vertical position of the object in 32-bit fixed point. Its upper half is Y16. One tile is 0xC00000.
+struct: BattleObject
+offset: '0x38'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Y is a 2-byte field at offset 0x38 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Y[[:space:]].*loc=0x38$' bn6f/include/structs/BattleObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 353 assembly lines use oBattleObject_Y.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Y' bn6f | grep -v '// symdb:'
+  result: '353 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 179 lines of readable C name the field (Y of struct BattleObject); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Y\b|\boBattleObject_Y\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2408:    u32 y = LD32(related + oBattleObject_Y);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Attack routines add 0xC00000 to Y to lift the attacker one tile, which fits a vertical position.
+    Spawn routines write Y as part of the initial position.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_emerge_at_panel and rush_forward_arrive read Y as a 32-bit value next to X and Z to place
+    spawned effects.
+open_questions:
+- 'The name may be wrong: rise_object and sink_object subtract from Y16 while the attack lift adds to
+  Y. The sign convention is not consistent across functions. The declared size of 2 bytes also conflicts
+  with the 32-bit loads and stores.'
+- 'Kept hypothesis: model says partly.'
+- Whether Y is the screen vertical axis or the height axis. Its sign convention. Why the struct declares
+  size 2 when the code uses 32-bit accesses.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Y)

@@ -1,0 +1,46 @@
+name: oOverworldNPCObject_Unk_74
+address: '0x74'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: NextY. The target Y position for the current 8-pixel walking step, in fixed point
+  with the pixel value in the upper half. (field Unk_74 of struct OverworldNPCObject, still a placeholder
+  name.)'
+struct: OverworldNPCObject
+offset: '0x74'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Unk_74 is a 4-byte field at offset 0x74 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_74[[:space:]].*loc=0x74$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "118:\tu32 Unk_74 // loc=0x74"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOverworldNPCObject_Unk_74.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Unk_74' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (Unk_74 of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_74\b|\boOverworldNPCObject_Unk_74\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/npc_actions.c:60:    ST32(npc + oOverworldNPCObject_Unk_74,
+    y + (LDS16(step + 2) << 16));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_nonCutsceneMovementInit_809E704 stores y + (step y << 16) into Unk_74 at the start of each
+    step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_nonCutsceneMovementUpdate_809E7D8 copies Unk_74 into the Y field when the step ends, so
+    it works as the Y target for the walk.
+open_questions:
+- The exact unit and rounding of the 16.16 value are not stated in the context.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Unk_74)

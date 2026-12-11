@@ -1,0 +1,45 @@
+name: oScreenFade_Size
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: Byte offset 0x20 that steps from the first screen fade slot to the second, so it works as the
+  size of one ScreenFade entry.
+struct: ScreenFade
+offset: '0x20'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oScreenFade_Size is a 0-byte field at offset 0x20 of struct ScreenFade.
+  refs:
+  - bn6f/include/structs/ScreenFade.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x20$' bn6f/include/structs/ScreenFade.inc
+  result: "9:\tu0 Size // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oScreenFade_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oScreenFade_Size' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Size of struct ScreenFade); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boScreenFade_Size\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1_8005C04.c:1051: * The second entry at 080062FC
+    uses offset oScreenFade_Size and is not '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: isScreenFadeActive_80062FC loads oScreenFade_Size (0x20) into r3 and then reads the active flag
+    of the second slot through the common routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: screen_fade_active_flag reads the first slot's active flag with r3 = 0, so the 0x20 value in
+    the other routine points at the next entry in the same table.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The field is never read as a struct member in C, only as an offset constant in assembly. The stride
+  reading is inferred from the r3 values, and the struct size of 0x20 should be confirmed against the
+  table layout.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oScreenFade_Size)

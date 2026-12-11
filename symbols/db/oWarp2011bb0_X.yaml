@@ -1,0 +1,41 @@
+name: oWarp2011bb0_X
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: The horizontal position where the player appears after this warp.
+struct: Warp2011bb0
+offset: '0x4'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oWarp2011bb0_X is a 4-byte field at offset 0x4 of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+X[[:space:]].*loc=0x4$' bn6f/include/structs/Warp2011bb0.inc
+  result: "14:\tu32 X // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oWarp2011bb0_X.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_X' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (X of struct Warp2011bb0); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)X\b|\boWarp2011bb0_X\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:690:    *out_x = camera->X;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C port reads it with LD32 into x in trigger_enter_map_on_warp, alongside y, so it is a destination
+    coordinate.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads it into r1 in map_triggerEnterMapOnWarp_8005C04, next to Y in r2 and Z in
+    r3. This matches the routine's stated job of stashing overworld player coordinates.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The context does not show the units (pixels, tiles, or sub-units). The uses come from one routine only.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oWarp2011bb0_X)

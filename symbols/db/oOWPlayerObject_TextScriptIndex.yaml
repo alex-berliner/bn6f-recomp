@@ -1,0 +1,21 @@
+name: oOWPlayerObject_TextScriptIndex
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: Field TextScriptIndex of struct OWPlayerObject (1 byte(s) at 0x1c); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x1c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_TextScriptIndex is a 1-byte field at offset 0x1c of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextScriptIndex[[:space:]].*loc=0x1c$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "94:\t\tu8 TextScriptIndex // loc=0x1c"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_TextScriptIndex)

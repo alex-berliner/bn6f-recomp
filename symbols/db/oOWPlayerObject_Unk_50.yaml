@@ -1,0 +1,57 @@
+name: oOWPlayerObject_Unk_50
+address: '0x50'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: StatusFlags. A 32-bit status word on the overworld player. Its high bits (mask
+  0xC00000) mark blocking states, and other bits mark the slip-run state. It is refreshed each tick from
+  a facing-based table. (field Unk_50 of struct OWPlayerObject, still a placeholder name.)'
+struct: OWPlayerObject
+offset: '0x50'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Unk_50 is a 4-byte field at offset 0x50 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_50[[:space:]].*loc=0x50$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "43:\tu32 Unk_50 // loc=0x50 / 112:\t\tu32 Unk_50 // loc=0x50"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oOWPlayerObject_Unk_50.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_Unk_50' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (Unk_50 of struct OWPlayerObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_50\b|\boOWPlayerObject_Unk_50\b' cport/src/game --include='*.c' | head
+    -5
+  result: '4 lines shown; first: cport/src/game/ow_player.c:1744:        call_809DBC4(ptr, player_r5 +
+    oOWPlayerObject_Unk_50);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_TickCountdownOrWait_809DDCC loads the word and tests it against 0xC00000 once its countdown
+    expires, so it reads the field as blocking status bits.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sliprun_bit_active loads the word and masks it with SLIPRUN_ACTIVE_MASK, so it reads the field
+    as slip-run status bits.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: oowExitSlipRun_809DDF0 checks the slip-run event flag, then tests the word against 0xC00000
+    before leaving the slip-run state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_input_tick and owPlayerInputTick_809DB60 store a value from a facing-indexed table
+    into the field, and ow_player_input_tick stores 0 there at the end of the tick. The assembly also
+    passes the field's address (player + 0x50) to call_809DBC4 as a pointer argument.
+open_questions:
+- What call_809DBC4 does with its pointer argument, whether the 4 bytes are a word or the start of a larger
+  sub-structure, what each bit in 0xC00000 and SLIPRUN_ACTIVE_MASK means, and what the facing-indexed
+  table at off_809DCEC contains.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Unk_50)

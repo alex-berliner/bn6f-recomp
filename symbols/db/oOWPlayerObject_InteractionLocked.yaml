@@ -1,0 +1,55 @@
+name: oOWPlayerObject_InteractionLocked
+address: '0x17'
+kind: struct-field
+status: probable
+summary: A one-byte flag on the overworld player. TRUE means the player cannot start a new interaction,
+  such as during a cutscene or dialog. FALSE lets the player act again.
+struct: OWPlayerObject
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_InteractionLocked is a 1-byte field at offset 0x17 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+InteractionLocked[[:space:]].*loc=0x17$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "25:\tu8 InteractionLocked // loc=0x17 / 89:\t\tu8 InteractionLocked // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oOWPlayerObject_InteractionLocked.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_InteractionLocked' bn6f | grep
+    -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (InteractionLocked of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)InteractionLocked\b|\boOWPlayerObject_InteractionLocked\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/ow_player.c:381:    ST8(obj + oOWPlayerObject_InteractionLocked,
+    TRUE);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_spawnInit sets the flag to TRUE when it initializes the overworld player object, so
+    the player starts in the locked state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_setInteractionLocked_809e230 stores TRUE into the flag, and its comment says this stops
+    the player acting during a cutscene or dialog.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_clearInteractionLocked_809e23c stores FALSE into the flag, which matches its comment
+    that it lets the player start a new interaction. The setter and clearer are separate functions that
+    act on the same byte.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 and ow_player_updateCollisionAndPos_809D800 both read the flag, but
+    only after an elevator-hover check, so they treat it as a gate on some behavior, not as a plain input
+    lock.
+open_questions:
+- The exact behavior gated by the flag in the two update functions is not clear from the context. The
+  elevator branch that reads it, and what happens when the flag is set there, are not fully shown.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_InteractionLocked)

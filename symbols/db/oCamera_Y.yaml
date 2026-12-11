@@ -1,0 +1,48 @@
+name: oCamera_Y
+address: '0x34'
+kind: struct-field
+status: hypothesis
+summary: The vertical (Y) position of the camera in the map or battle scene.
+struct: Camera
+offset: '0x34'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCamera_Y is a 4-byte field at offset 0x34 of struct Camera.
+  refs:
+  - bn6f/include/structs/Camera.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Y[[:space:]].*loc=0x34$' bn6f/include/structs/Camera.inc
+  result: "26:\tu32 Y // loc=0x34"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 12 assembly lines use oCamera_Y.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_Y' bn6f | grep -v '// symdb:'
+  result: '12 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (Y of struct Camera); that C passed the full route suite
+    (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Y\b|\boCamera_Y\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/map_script_cutscene.c:2485:    ST32(camera + oCamera_Y,
+    y_pos);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: get_camera_xyz and GetCameraXYZ read it as the current camera Y position for the caller.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_renderHpOverlays_801C202 reads it, shifts it right by 16 bits and negates it to place
+    the HP readouts on screen, which fits a vertical screen offset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_camera_xyz, set_camera_pos_from_script and camera_init write it, and cutscene_camera_simple_scroll
+    scrolls it along the Y axis.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_doShakeEffect_80301e8 reads it and adds a shake offset to produce a new Y value.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The fixed-point format and units of the stored value are not shown in this context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oCamera_Y)

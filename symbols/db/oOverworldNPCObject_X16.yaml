@@ -1,0 +1,38 @@
+name: oOverworldNPCObject_X16
+address: '0x26'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit per-axis value in the high half of the 32-bit X word at 0x24, most likely the whole-pixel
+  X coordinate. The movement code steps it one unit at a time.
+struct: OverworldNPCObject
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_X16 is a 2-byte field at offset 0x26 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+X16[[:space:]].*loc=0x26$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "75:\tu16 X16 // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oOverworldNPCObject_X16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_X16' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The three movement routines list oOverworldNPCObject_X16 in their direction tables, paired with
+    Y16, so they step X16 or Y16 along a chosen axis during diagonal and leap moves.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: No C function reads or writes X16 directly. The 32-bit accesses to X at 0x24 cover this halfword,
+    and the position setters use a left shift by 16, which puts the integer part in the high half.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- Only movement tables reference this halfword in the context. It is not confirmed whether it holds the
+  integer position or a separate step counter.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_X16)

@@ -1,0 +1,48 @@
+name: oGFXAnimState_Param3
+address: '0x17'
+kind: struct-field
+status: hypothesis
+summary: A slot index that selects one EWRAM scratch buffer from the table at A_off_8001AB8.
+struct: GFXAnimState
+offset: '0x17'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oGFXAnimState_Param3 is a 1-byte field at offset 0x17 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Param3[[:space:]].*loc=0x17$' bn6f/include/structs/GFXAnimState.inc
+  result: "17:\tu8 Param3 // loc=0x17"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oGFXAnimState_Param3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_Param3' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (Param3 of struct GFXAnimState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param3\b|\boGFXAnimState_Param3\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:8241:    object->Param3 = 1;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: frame_buffer_slot reads Param3, shifts it left by 2, and loads a pointer from A_off_8001AB8
+    at that index, so the field selects a buffer pointer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: render_anim_tile_sheet and the asm in gfx_renderAnimTileSheet_8001C94 use the same index scheme
+    to load the scratch address before the copy.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: buildGFXAnimFrame_8001CFC and sub_8001C52 apply the same index-to-pointer lookup, so the field
+    is used consistently across these handlers.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The comment in render_anim_tile_sheet says a handler may change the state between reads, so the slot
+  can differ across the reads. What the table entries point to beyond being scratch buffers is not stated
+  in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oGFXAnimState_Param3)

@@ -1,0 +1,33 @@
+name: oReqBBS2001150_Size
+address: '0x2c'
+kind: struct-field
+status: hypothesis
+summary: Byte size of the ReqBBS2001150 request screen state block, used as the length when that block
+  is cleared. The field itself stores no data (size 0 in the struct).
+struct: ReqBBS2001150
+offset: '0x2c'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oReqBBS2001150_Size is a 0-byte field at offset 0x2c of struct ReqBBS2001150.
+  refs:
+  - bn6f/include/structs/ReqBBS2001150.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x2c$' bn6f/include/structs/ReqBBS2001150.inc
+  result: "11:\tu0 Size // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oReqBBS2001150_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBS2001150_Size' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_813E07C loads the size constant into r1 as the num_bytes argument to ZeroFillByWord,
+    so it clears the whole state block to zero.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The numeric value of the size is not in the context. Only one function uses it, so the name is supported
+  by a single use. The struct size of 0 means this is a size constant, not stored data.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oReqBBS2001150_Size)

@@ -1,0 +1,53 @@
+name: oOverworldNPCObject_Z
+address: '0x2c'
+kind: struct-field
+status: hypothesis
+summary: The NPC's height (vertical position) above the ground in the overworld, stored as fixed point.
+  Hops, falls and vertical moves change it.
+struct: OverworldNPCObject
+offset: '0x2c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Z is a 2-byte field at offset 0x2c of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Z[[:space:]].*loc=0x2c$' bn6f/include/structs/OverworldNPCObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 19 assembly lines use oOverworldNPCObject_Z.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Z' bn6f | grep -v '// symdb:'
+  result: '19 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s, bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 lines of readable C name the field (Z of struct OverworldNPCObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Z\b|\boOverworldNPCObject_Z\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/map_script_cutscene.c:4986:    u32 npc_z = LD32(npc +
+    oOverworldNPCObject_Z);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_overworld_npc and SpawnOverworldNPCObject store the caller's z value into Z when a new
+    NPC object is created, next to X and Y.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: hop_advance adds a hop delta to Z each frame, then snaps Z to a ground value when the hop ends,
+    so Z works as height above the ground.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_set_coords and setup_mystery_data_npc write Z from script or data operands, shifted
+    left by 16, which suggests a 16.16 fixed-point value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_nonCutsceneMovementInit computes NextZ from Z plus DeltaZ, and npc_nonCutsceneMovementUpdate
+    copies NextZ back into Z when a walking step ends.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The header says size 2, but every use is a 32-bit store or load (ST32/LD32) starting at 0x2c. That overlaps
+  Z16 at 0x2e, so the header size is probably wrong, or Z16 is the high half of this 32-bit value. The
+  context does not settle which.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Z)

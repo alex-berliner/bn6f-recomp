@@ -1,0 +1,21 @@
+name: oOWPlayerObject_DeltaY
+address: '0x44'
+kind: struct-field
+status: hypothesis
+summary: Field DeltaY of struct OWPlayerObject (4 byte(s) at 0x44); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_DeltaY is a 4-byte field at offset 0x44 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DeltaY[[:space:]].*loc=0x44$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "109:\t\tu32 DeltaY // loc=0x44"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_DeltaY)

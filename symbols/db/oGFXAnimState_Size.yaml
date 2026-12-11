@@ -1,0 +1,39 @@
+name: oGFXAnimState_Size
+address: '0x18'
+kind: struct-field
+status: probable
+summary: The byte size of one graphics animation state entry, used as the stride when indexing the array
+  of animation slots.
+struct: GFXAnimState
+offset: '0x18'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oGFXAnimState_Size is a 0-byte field at offset 0x18 of struct GFXAnimState.
+  refs:
+  - bn6f/include/structs/GFXAnimState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x18$' bn6f/include/structs/GFXAnimState.inc
+  result: "21:\tu0 Size // loc=0x18"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oGFXAnimState_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_Size' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (Size of struct GFXAnimState); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boGFXAnimState_Size\b' cport/src/game --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm00_0.c:3927:    u32 state = A_eGFXAnimStates + (u32)index
+    * oGFXAnimState_Size;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Each function computes the slot address as the base array plus index times the size, and process_gfx_anims
+    advances its pointer by this size on each loop pass.
+open_questions:
+- This is a struct size constant rather than data stored in the struct, and its numeric value is not given
+  in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oGFXAnimState_Size)

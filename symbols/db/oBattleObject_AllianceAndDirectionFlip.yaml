@@ -1,0 +1,51 @@
+name: oBattleObject_AllianceAndDirectionFlip
+address: '0x16'
+kind: struct-field
+status: hypothesis
+summary: A 2-byte value that holds the object's alliance (team) and probably a direction flip bit. Child
+  objects inherit it from their parent.
+struct: BattleObject
+offset: '0x16'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_AllianceAndDirectionFlip is a 2-byte field at offset 0x16 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AllianceAndDirectionFlip[[:space:]].*loc=0x16$' bn6f/include/structs/BattleObject.inc
+  result: "81:\tu16 AllianceAndDirectionFlip // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 573 assembly lines use oBattleObject_AllianceAndDirectionFlip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_AllianceAndDirectionFlip' bn6f
+    | grep -v '// symdb:'
+  result: '573 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 305 lines of readable C name the field (AllianceAndDirectionFlip of struct BattleObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AllianceAndDirectionFlip\b|\boBattleObject_AllianceAndDirectionFlip\b'
+    cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1390:    r1 = LD16(r5 + oBattleObject_AllianceAndDirectionFlip);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: add_alliance_entry and battle_addObjectToAllianceEntryList_80077D2 read this field together
+    with NameID to record which combatants belong to which alliance list in the battle state. This supports
+    the alliance half of the name.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: BasicBattleObjectInitialize, basic_battle_object_initialize, and spawn_linked_object_sub_80B84EC
+    copy the value from a related or parent object into a new object, so child objects share their parent's
+    alliance.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_collision_data and object_setupCollisionData copy the value into the collision data block,
+    so collision logic can see the team.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- None of the using functions shows a direction flip being read or written. The direction part of the
+  name is unconfirmed, and it is unclear whether the flip is a bit inside this value or a separate concept.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_AllianceAndDirectionFlip)

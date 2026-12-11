@@ -1,0 +1,46 @@
+name: oPalette20097a0_Size
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: The byte size of one palette slot, 0xc (12) bytes. It is a stride constant, not a stored field.
+struct: Palette20097a0
+offset: '0xc'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oPalette20097a0_Size is a 0-byte field at offset 0xc of struct Palette20097a0.
+  refs:
+  - bn6f/include/structs/Palette20097a0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0xc$' bn6f/include/structs/Palette20097a0.inc
+  result: "12:\tu0 Size // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oPalette20097a0_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_Size' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (Size of struct Palette20097a0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boPalette20097a0_Size\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm00_0.c:4462:    SET_FLAGS_ADD(A_ePalette20097a0, R3
+    * oPalette20097a0_Size);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: palette_fillSoftwareSlot_8002378 and terminate_palette_slot multiply a slot index by Size to
+    get the slot address from the ePalette20097a0 base.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: get_palette_and_transition and getPalleteAndTransition_80023E0 advance a slot pointer by Size,
+    and the asm routines multiply the index by Size to find each entry.
+open_questions:
+- 'The name may be wrong: The field is 0 bytes in the struct, so it holds no data. It describes the spacing
+  between entries, which the name does not make clear.'
+- 'Kept hypothesis: model says partly.'
+- Whether the struct is 0xc bytes per entry in every use. The context shows only the stride, not the full
+  entry layout.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oPalette20097a0_Size)

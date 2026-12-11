@@ -1,0 +1,43 @@
+name: oAIData_JoypadUp
+address: '0x26'
+kind: struct-field
+status: probable
+summary: The bitmask of virtual joypad buttons released this frame. A bit is set when the button was held
+  last frame and is no longer held.
+struct: AIData
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_JoypadUp is a 2-byte field at offset 0x26 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadUp[[:space:]].*loc=0x26$' bn6f/include/structs/AIData.inc
+  result: "43:\tu16 JoypadUp // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oAIData_JoypadUp.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_JoypadUp' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (JoypadUp of struct AIData); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)JoypadUp\b|\boAIData_JoypadUp\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm00_2_8012BA2.c:497:        ST16(ai_data + oAIData_JoypadUp,       0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_navi_ai_joypad and battle_updateNaviAIJoypad_8012DFC compute it as the previous held
+    mask AND NOT the new mask, which is a button-release edge.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_b_attack and update_chip_use read it to fire charged shots and chips on release. The
+    code comment says charge fires on release, which fits a release edge.
+open_questions:
+- The name Up is an abbreviation for button up, so it reads as a release edge. The name is not a placeholder,
+  but it is easy to confuse with JoypadReleased, which holds a different value (see that field).
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_JoypadUp)

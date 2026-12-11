@@ -1,0 +1,21 @@
+name: oPalette20097a0_End
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Field End of struct Palette20097a0 (0 byte(s) at 0xc); meaning not yet established.
+struct: Palette20097a0
+offset: '0xc'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oPalette20097a0_End is a 0-byte field at offset 0xc of struct Palette20097a0.
+  refs:
+  - bn6f/include/structs/Palette20097a0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+End[[:space:]].*loc=0xc$' bn6f/include/structs/Palette20097a0.inc
+  result: "13:\tu0 End // loc=0xc"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oPalette20097a0_End)

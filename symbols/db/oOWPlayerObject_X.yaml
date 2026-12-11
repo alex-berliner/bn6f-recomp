@@ -1,0 +1,55 @@
+name: oOWPlayerObject_X
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: The player's horizontal position on the overworld map, used as the player's world X coordinate.
+struct: OWPlayerObject
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_X is a 4-byte field at offset 0x1c of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+X[[:space:]].*loc=0x1c$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "29:\tu32 X // loc=0x1c / 100:\t\tu32 X // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 32 assembly lines use oOWPlayerObject_X.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_X' bn6f | grep -v '// symdb:'
+  result: '32 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/map_script_cutscene.s,
+    bn6f/asm/npc.s, and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 28 lines of readable C name the field (X of struct OWPlayerObject); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)X\b|\boOWPlayerObject_X\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/map_script_cutscene.c:592:    u32 x = LD32(player + oOWPlayerObject_X);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: copy_overworld_player_to_game_state copies it to game_state->PlayerX, and read_player_position
+    copies it to pos.x. Both treat it as the player's X position.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_checkMoving passes it with NextX to check_axis, so it is the current X that movement
+    is checked against.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: trigger_enter_map_on_warp and the warp finaliser save it as the saved overworld player X, so
+    a warp remembers where the player stood.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: coordinate_trigger_equals_cmd and the matching map script command compare it with the trigger
+    position on X, so it is the position that triggers are tested against.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: save_writeAndVerifyEWRAMToSRAM_803F79E copies it into game state PlayerX before saving, and
+    CutsceneCameraCmd_auto_scroll_to_player compares it with the camera X to scroll toward the player.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The exact unit of the stored value (tile or sub-tile precision) is not stated in the context. The camera
+  and NextX comparisons suggest it shares units with those fields.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_X)

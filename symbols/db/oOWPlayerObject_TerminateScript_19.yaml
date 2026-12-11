@@ -1,0 +1,21 @@
+name: oOWPlayerObject_TerminateScript_19
+address: '0x19'
+kind: struct-field
+status: hypothesis
+summary: Field TerminateScript_19 of struct OWPlayerObject (1 byte(s) at 0x19); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x19'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_TerminateScript_19 is a 1-byte field at offset 0x19 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TerminateScript_19[[:space:]].*loc=0x19$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: no match
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_TerminateScript_19)

@@ -825,6 +825,17 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     comment, and a word shared by name and meaning; everything else gets a hypothesis entry with the reason in its
     open questions and in `build-claude-convert/_names/document-data-kept.tsv`. No rename (the names exist);
     `document-data-tried.tsv` stops a rerun from asking again.
+- **Struct-field entries and levels** (2026-12-11; `tools/name_data.py field-judge [--mode new|rejudge|all] [--limit N]
+  [--skip N] [-j 6] [NAME...]`). An entry is named for the bare field (`Name`, a name only one struct uses) or for the struct
+  field (`oStruct_Name`: names shared by several structs, and placeholder `Unk_xx` fields, whose entry says "Proposed name: X"
+  and is hypothesis at most). `tools/north_star.py` takes, per field, the higher of the two entries. Haiku judges each
+  field against its assembly uses and the readable C that names it (`p->Field`, `oStruct_Field`; that C passed the route
+  suite). Probable needs verdict "yes", at least two cited functions that really use the field, a word shared by name and
+  meaning, and a C use or three assembly users; a hypothesis entry is promoted by the same rule (`rejudge`). Kept ones
+  and reasons: `build-claude-convert/_names/field-judge-kept.tsv`; names the uses contradict (not renamed, for review):
+  `field-contradictions.tsv`; proposed names for placeholders: `field-placeholder-names.tsv`; `field-judge-tried.tsv`
+  stops a rerun asking again. Confirmed stays out of reach here: runtime evidence needs a watch tool and none is kept.
+  Repro: `python3 tools/name_data.py field-judge --dry` prints 0 fields; `python3 tools/north_star.py`.
 - **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
   candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
   r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the

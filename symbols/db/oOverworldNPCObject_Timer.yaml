@@ -1,0 +1,47 @@
+name: oOverworldNPCObject_Timer
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit frame countdown. It holds the frames left for a wait, a pause, or one walking step.
+struct: OverworldNPCObject
+offset: '0x20'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Timer is a 2-byte field at offset 0x20 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Timer[[:space:]].*loc=0x20$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "71:\tu16 Timer // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oOverworldNPCObject_Timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Timer' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (Timer of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Timer\b|\boOverworldNPCObject_Timer\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2045:        obj->Timer = 0x1E;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_waitTimer_809e6c8 decrements Timer each frame and lets the script continue when it reaches
+    zero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_nonCutsceneMovementInit_809E704 loads Timer with a step length, and npc_nonCutsceneMovementUpdate_809E7D8
+    counts it down to finish the step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_pause loads Timer from a script byte, giving the number of frames to wait.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- NPCCommand_init_native_callback_with_args stores a script byte into Timer, and its meaning there is
+  not clear from the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Timer)

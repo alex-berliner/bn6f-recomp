@@ -1,0 +1,47 @@
+name: oBattleObject_PanelY
+address: '0x13'
+kind: struct-field
+status: probable
+summary: The battle object's current panel row on the battle grid.
+struct: BattleObject
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_PanelY is a 1-byte field at offset 0x13 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelY[[:space:]].*loc=0x13$' bn6f/include/structs/BattleObject.inc
+  result: "64:\tu8 PanelY // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1736 assembly lines use oBattleObject_PanelY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PanelY' bn6f | grep -v '// symdb:'
+  result: '1736 lines in 7 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 3 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 716 lines of readable C name the field (PanelY of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelY\b|\boBattleObject_PanelY\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm22.c:378:    return G(BattleObject, actor)->PanelY;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_emerge_at_panel and rush_forward_arrive copy the future panel row into the current panel
+    row, then remove the panel reservation at that spot.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_highlightCrossPanels reads the row to highlight the panels around an object, and battleObject_tryGetNextPanelInFacingDirection_800F964
+    adds a row offset to it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_get_cur_action_panel_y returns the row stored in the overworld player object, which reads
+    the same meaning from a different caller.
+open_questions:
+- ai_get_cur_action_panel_y reads this field from an overworld player object, so the field may be shared
+  across battle and overworld structs. This is not confirmed here.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_PanelY)

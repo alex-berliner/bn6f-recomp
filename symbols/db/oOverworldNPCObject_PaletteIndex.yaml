@@ -1,0 +1,47 @@
+name: oOverworldNPCObject_PaletteIndex
+address: '0x16'
+kind: struct-field
+status: probable
+summary: The palette index applied to the NPC sprite. Script commands set it, and the sprite update passes
+  it to sprite_setPalette.
+struct: OverworldNPCObject
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_PaletteIndex is a 1-byte field at offset 0x16 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PaletteIndex[[:space:]].*loc=0x16$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "61:\tu8 PaletteIndex // loc=0x16"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oOverworldNPCObject_PaletteIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_PaletteIndex' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (PaletteIndex of struct OverworldNPCObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PaletteIndex\b|\boOverworldNPCObject_PaletteIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/npc_script.c:50:    ST8(npc + oOverworldNPCObject_PaletteIndex,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_set_npc_palette_index copies a script byte into this field. NPCCommand_set_sprite
+    sets it to 0 or to a value from a lookup table.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_standard_809E5E2 reads the field and passes it to sprite_setPalette on every frame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_mystery_data_npc and NPCCommand_init_mystery_data take the value from a byte table indexed
+    by the mystery data variant.
+open_questions:
+- The palette numbering scheme is not in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_PaletteIndex)

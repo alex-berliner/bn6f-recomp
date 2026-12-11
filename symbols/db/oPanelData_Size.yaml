@@ -1,0 +1,41 @@
+name: oPanelData_Size
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Size of one PanelData record in bytes, used as the step between panels in the battle panel array.
+struct: PanelData
+offset: '0x20'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oPanelData_Size is a 0-byte field at offset 0x20 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x20$' bn6f/include/structs/PanelData.inc
+  result: "35:\tu0 Size // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oPanelData_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_Size' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (Size of struct PanelData); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boPanelData_Size\b' cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/object.c:1261:            panel += oPanelData_Size;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_battle_panels advances the panel pointer by Size after each panel. It advances by Size
+    times two to skip the two hidden border columns at the end of a row.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: panel_800BFC4 adds Size to the panel pointer after each panel and adds Size times two at the
+    end of a row. This matches the same row layout.
+open_questions:
+- The field has size 0 in the struct definition at offset 0x20, so it is a size constant rather than stored
+  data. The actual byte size of one record is not confirmed by these uses.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oPanelData_Size)

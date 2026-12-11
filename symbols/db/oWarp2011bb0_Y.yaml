@@ -1,0 +1,43 @@
+name: oWarp2011bb0_Y
+address: '0x8'
+kind: struct-field
+status: hypothesis
+summary: The Y coordinate of the warp destination, passed along with X and Z to place the player when
+  entering the target map.
+struct: Warp2011bb0
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oWarp2011bb0_Y is a 4-byte field at offset 0x8 of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Y[[:space:]].*loc=0x8$' bn6f/include/structs/Warp2011bb0.inc
+  result: "15:\tu32 Y // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oWarp2011bb0_Y.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_Y' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Y of struct Warp2011bb0); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Y\b|\boWarp2011bb0_Y\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:691:    *out_y = camera->Y;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C port of trigger_enter_map_on_warp loads Y from the warp struct at offset 0x8 and passes
+    it alongside X and Z as a position triple.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly in map_triggerEnterMapOnWarp_8005C04 loads Y with X and Z and stores them when
+    the warp is finalised, so the field is treated as one part of a position.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- Only one function, under two names (asm and C port), uses this field. The context does not show whether
+  Y is a height axis or a tile or pixel coordinate, or how the game applies it on arrival.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oWarp2011bb0_Y)

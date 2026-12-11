@@ -1,0 +1,50 @@
+name: oOverworldNPCObject_AnimationSelect
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: The animation index the overworld NPC plays. Script opcodes set it, and the sprite system reads
+  it to choose the animation.
+struct: OverworldNPCObject
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_AnimationSelect is a 1-byte field at offset 0x14 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimationSelect[[:space:]].*loc=0x14$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "59:\tu8 AnimationSelect // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oOverworldNPCObject_AnimationSelect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_AnimationSelect' bn6f |
+    grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (AnimationSelect of struct OverworldNPCObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AnimationSelect\b|\boOverworldNPCObject_AnimationSelect\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/npc_script.c:61:    ST8(npc + oOverworldNPCObject_AnimationSelect,
+    0xFF);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_set_animation stores the script's operand byte into this field. set_animation_force_update
+    does the same and also writes the inverted value to AnimationSelectUpdate.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_resetToStandardState_809F612 reads the field and passes it to sprite_setAnimation, so the
+    sprite plays the stored animation.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneCmd_set_player_coords_anim_facing_as_npc reads the NPC's value and passes it to owPlayer_setS200ace0_fixedAnimationSelect,
+    so a cutscene can copy an NPC's animation to the player.
+open_questions:
+- 'Kept hypothesis: a cited function does not use it.'
+- The cutscene path shows the value is also used for the player object. The exact animation ID table is
+  not in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_AnimationSelect)

@@ -1,0 +1,37 @@
+name: oAIState_Unk_0d
+address: '0xd'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: PhaseToggleB. A one-bit toggle flag that flips each time an enemy AI step runs.
+  (field Unk_0d of struct AIState, still a placeholder name.)'
+struct: AIState
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIState_Unk_0d is a 1-byte field at offset 0xd of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_0d[[:space:]].*loc=0xd$' bn6f/include/structs/AIData.inc
+  result: "103:\tu8 Unk_0d // loc=0xd"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 8 assembly lines use oAIState_Unk_0d.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_Unk_0d' bn6f | grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_advanceAIActionCounters and ai_decidePatternAction both load the byte, xor it with 1, store
+    it back, and branch on the zero result. This is a plain toggle.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_advanceTurnStateCounters loads the same byte and xors it with 1 before its branch. The same
+    toggle appears in three functions.
+open_questions:
+- The function descriptions name Unk_0c as the field that gets toggled, so the game meaning of Unk_0d
+  is still unclear. No C code uses this byte, so it is unknown what reads the flag.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIState_Unk_0d)

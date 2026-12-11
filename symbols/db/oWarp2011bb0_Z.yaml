@@ -1,0 +1,43 @@
+name: oWarp2011bb0_Z
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: The third coordinate of the warp destination, read with X and Y and the facing direction when
+  entering the target map.
+struct: Warp2011bb0
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oWarp2011bb0_Z is a 4-byte field at offset 0xc of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Z[[:space:]].*loc=0xc$' bn6f/include/structs/Warp2011bb0.inc
+  result: "16:\tu32 Z // loc=0xc"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oWarp2011bb0_Z.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_Z' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Z of struct Warp2011bb0); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Z\b|\boWarp2011bb0_Z\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:692:    *out_z = camera->Z;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C port of trigger_enter_map_on_warp loads Z from offset 0xc and passes it with X and Y,
+    so Z is part of the destination position.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly in map_triggerEnterMapOnWarp_8005C04 loads Z with X, Y, the facing direction and
+    the map id, which fits a field that sets where the player appears.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- Only one function, under two names (asm and C port), uses this field. The context does not show which
+  axis Z maps to in the game world, or whether it is used only on arrival.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oWarp2011bb0_Z)

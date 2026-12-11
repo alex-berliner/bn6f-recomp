@@ -1,0 +1,42 @@
+name: oS20047CC_Unk_0C
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: TitleIconCount. A one byte count taken from the first result of the title screen
+  icon count call, stored at offset 0xc of the start screen struct. (field Unk_0C of struct S20047CC,
+  still a placeholder name.)'
+struct: S20047CC
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS20047CC_Unk_0C is a 1-byte field at offset 0xc of struct S20047CC.
+  refs:
+  - bn6f/include/structs/S20047CC.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_0C[[:space:]].*loc=0xc$' bn6f/include/structs/S20047CC.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (Unk_0C of struct S20047CC); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_0C\b|\boS20047CC_Unk_0C\b' cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/start_screen.c:43:_Static_assert(offsetof(StartScreen,
+    Unk_0C) == 0xC, "StartScreen.Unk_0C");'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_init_gfx calls call_GetTitleScreenIconCount and stores the low byte of its r0 result
+    into self->Unk_0C. The r1 result goes to AchievmentFlags in the next line, so the two values come
+    from one call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only other mention is a compile-time offsetof assert that checks the field sits at 0xc.
+    That check does not read or write the value.
+open_questions:
+- Only one function touches this field, and no reader is in the context. The meaning rests on the callee
+  name call_GetTitleScreenIconCount, whose r0 return value is not shown to be an icon count. It is unclear
+  whether any other code reads this byte later.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS20047CC_Unk_0C)

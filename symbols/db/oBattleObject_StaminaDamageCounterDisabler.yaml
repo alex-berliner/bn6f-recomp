@@ -1,0 +1,50 @@
+name: oBattleObject_StaminaDamageCounterDisabler
+address: '0x2e'
+kind: struct-field
+status: probable
+summary: A countdown timer in the battle object. While it is above zero, it disables the stamina damage
+  counter for that object.
+struct: BattleObject
+offset: '0x2e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_StaminaDamageCounterDisabler is a 2-byte field at offset 0x2e of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StaminaDamageCounterDisabler[[:space:]].*loc=0x2e$'
+    bn6f/include/structs/BattleObject.inc
+  result: "124:\tu16 StaminaDamageCounterDisabler // loc=0x2e"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 assembly lines use oBattleObject_StaminaDamageCounterDisabler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_StaminaDamageCounterDisabler'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 8 lines of readable C name the field (StaminaDamageCounterDisabler of struct BattleObject);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StaminaDamageCounterDisabler\b|\boBattleObject_StaminaDamageCounterDisabler\b'
+    cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm32.c:9342:    ST16(object + oBattleObject_StaminaDamageCounterDisabler,
+    disabler);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_countdowns reads this field and, while it is non-zero, writes it back as the value minus
+    1, so it counts down like a timer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_stamina_damage_disabler and init_navi_battle_state write the value (10 in the navi setup),
+    and setup_collision_data copies it into the collision record's StaminaDamageCounterDisabler field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: abort_attack writes it into collision data as well, and the spawn and hitbox helpers pass it
+    on, which fits a flag that travels with the attack.
+open_questions:
+- The context does not show what the stamina damage counter does when it is disabled, so the game effect
+  is only inferred from the name.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_StaminaDamageCounterDisabler)

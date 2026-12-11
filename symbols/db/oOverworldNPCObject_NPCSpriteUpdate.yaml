@@ -1,0 +1,43 @@
+name: oOverworldNPCObject_NPCSpriteUpdate
+address: '0x3e'
+kind: struct-field
+status: probable
+summary: The sprite id last applied to the NPC's display. The frame update compares it with NPCSprite
+  to see whether the sprite has changed.
+struct: OverworldNPCObject
+offset: '0x3e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_NPCSpriteUpdate is a 2-byte field at offset 0x3e of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NPCSpriteUpdate[[:space:]].*loc=0x3e$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "84:\tu16 NPCSpriteUpdate // loc=0x3e"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOverworldNPCObject_NPCSpriteUpdate.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_NPCSpriteUpdate' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (NPCSpriteUpdate of struct OverworldNPCObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NPCSpriteUpdate\b|\boOverworldNPCObject_NPCSpriteUpdate\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/npc_script.c:60:    ST16(npc + oOverworldNPCObject_NPCSpriteUpdate,
+    0xFF);     /* script picks '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_init_809E590 sets it to 0xFF, so the first frame treats the sprite as not yet applied.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_standard_809E5E2 compares it with NPCSprite, and after a change copies NPCSprite into it.
+open_questions:
+- The name suggests a pending value, but the uses show the last applied value. The routine that actually
+  applies the sprite is not in this context, so this reading is not fully confirmed.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_NPCSpriteUpdate)

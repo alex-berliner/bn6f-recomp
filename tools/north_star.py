@@ -70,6 +70,30 @@ def level(name: str, placeholder: bool, status: dict[str, str]) -> int:
     return 0 if placeholder else 1
 
 
+def field_levels(fields: list[str], st: dict[str, str]) -> list[int]:
+    """One level per field. An entry is named for the bare field (`Name`, a name used by one struct) or for the struct field
+    (`oStruct_Name`, the form for names shared by several structs and for placeholders); a field takes the higher of its two.
+    A bare name used by several structs counts for each struct that has no entry of its own."""
+    from collections import defaultdict
+    sys.path.insert(0, str(ROOT / "tools"))
+    import name_data
+    by = defaultdict(list)
+    for f in name_data.parse_structs(placeholders=True):
+        by[f["field"]].append(f["sym"])
+    out = []
+    for name, total in Counter(fields).items():
+        ph = bool(FIELD_PLACEHOLDER.search(name))
+        syms = by.get(name, [])
+        bare = level(name, False, st) if name in st else None
+        lv = []
+        for s in syms:
+            own = level(s, False, st) if s in st else None
+            lv.append(max(x for x in (own, bare) if x is not None) if own is not None or bare is not None else (0 if ph else 1))
+        lv += [bare if bare is not None else (0 if ph else 1)] * (total - len(syms))
+        out += lv
+    return out
+
+
 def symbols() -> tuple[dict[str, Counter], float]:
     """Per kind (functions, struct fields, data labels): how many items sit at each level 0 to 3; and the earlier
     measure for comparison (a function done when named with an entry, a field or label when named)."""
@@ -81,7 +105,7 @@ def symbols() -> tuple[dict[str, Counter], float]:
               for m in LABEL.finditer(p.read_text(errors="replace"))}
     levels = {
         "functions": Counter(level(n, bool(FUNC_PLACEHOLDER.match(n)), st) for n in units),
-        "struct fields": Counter(level(f, bool(FIELD_PLACEHOLDER.search(f)), st) for f in fields),
+        "struct fields": Counter(field_levels(fields, st)),
         "data labels": Counter(level(n, bool(DATA_PLACEHOLDER.match(n)), st) for n in labels),
     }
     done = (sum(1 for n in units if not FUNC_PLACEHOLDER.match(n) and n in st)

@@ -1,0 +1,45 @@
+name: oNaviStats_Size
+address: '0x64'
+kind: struct-field
+status: probable
+summary: The byte size of one NaviStats record. Code uses it as the stride between navi entries and as
+  the length to copy for one entry.
+struct: NaviStats
+offset: '0x64'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oNaviStats_Size is a 0-byte field at offset 0x64 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x64$' bn6f/include/structs/NaviStats.inc
+  result: "62:\tu0 Size // loc=0x64"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 23 assembly lines use oNaviStats_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Size' bn6f | grep -v '// symdb:'
+  result: '24 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 24 lines of readable C name the field (Size of struct NaviStats); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boNaviStats_Size\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_1_800801C.c:7359:    call_CopyWords(A_eBattleNaviStats203F4AC,
+    A_eBattleNaviStats0,      '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'copy_battle_structs passes oNaviStats_Size as the byte count to call_CopyWords when copying
+    the working navi stats into the active navi slots. The asm in battle_copyStructsIncludingBattleStats_800b2d8
+    does the same with mov r2, #oNaviStats_Size.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: navi_stats_addr, battle_navi_stats_addr, set_navi_stats_byte, and the GetBattleNaviStats*Addr
+    helpers all multiply a navi index by oNaviStats_Size to find that navi's record. This is the stride.
+open_questions:
+- The field sits at offset 0x64 with size 0 in the layout, so it is a size constant and not stored data.
+  The numeric value of the record size is not given in the context. It is also unclear why the constant
+  is placed inside the struct at that offset.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oNaviStats_Size)

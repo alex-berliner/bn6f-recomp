@@ -1,0 +1,43 @@
+name: oS20047CC_Unk_02
+address: '0x2'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: CondFlag. A boolean flag in the start screen struct. It is set to 1 during init
+  when call_sub_803F838 returns true, and later code tests it to decide whether to set an event flag and
+  enter a map. (field Unk_02 of struct S20047CC, still a placeholder name.)'
+struct: S20047CC
+offset: '0x2'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS20047CC_Unk_02 is a 1-byte field at offset 0x2 of struct S20047CC.
+  refs:
+  - bn6f/include/structs/S20047CC.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_02[[:space:]].*loc=0x2$' bn6f/include/structs/S20047CC.inc
+  result: '9:    u8 Unk_02  // loc=0x2'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 lines of readable C name the field (Unk_02 of struct S20047CC); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_02\b|\boS20047CC_Unk_02\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/start_screen.c:35:_Static_assert(offsetof(StartScreen,
+    Unk_02) == 0x2, "StartScreen.Unk_02");'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_init_gfx clears Unk_02 to 0, then sets it to 1 when call_sub_803F838() returns
+    true.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_load_game sets event flag EVENT_1704 when Unk_02 is nonzero, and in case 1 it calls
+    call_scenario_prepareEnterMap_8004D48 only when Unk_02 is nonzero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_update_frame calls call_notZero_eByte200AD04 only when Unk_02 is zero.
+open_questions:
+- What call_sub_803F838 checks in game terms is unknown, so the game meaning of the flag is unclear. The
+  name CondFlag is a neutral placeholder.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS20047CC_Unk_02)

@@ -1,0 +1,21 @@
+name: oOWPlayerObject_Undetected_1b
+address: '0x1b'
+kind: struct-field
+status: hypothesis
+summary: Field Undetected_1b of struct OWPlayerObject (1 byte(s) at 0x1b); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x1b'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Undetected_1b is a 1-byte field at offset 0x1b of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Undetected_1b[[:space:]].*loc=0x1b$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "93:\t\tu8 Undetected_1b // loc=0x1b"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Undetected_1b)

@@ -1,0 +1,50 @@
+name: oAIAttackVars_Unk_40
+address: '0x40'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: PackedPanelOrCounter. A multi-use attack word: a packed panel X and Y position
+  in the slide lunge, a vertical damping value in the hop, and a cycle counter in the Z Savers slash.
+  (field Unk_40 of struct AIAttackVars, still a placeholder name.)'
+struct: AIAttackVars
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIAttackVars_Unk_40 is a 4-byte field at offset 0x40 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_40[[:space:]].*loc=0x40$' bn6f/include/structs/AIData.inc
+  result: "149:\tu32 Unk_40 // loc=0x40"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oAIAttackVars_Unk_40.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_Unk_40' bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (Unk_40 of struct AIAttackVars); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_40\b|\boAIAttackVars_Unk_40\b' cport/src/game --include='*.c' | head
+    -5
+  result: '2 lines shown; first: cport/src/game/asm31_80EBE00.c:25588:        u32 packed  = LD32(vars
+    + oAIAttackVars_Unk_40);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_slideLungeAttackStart packs PanelX and PanelY<<4 into it, and ai_set_attack_target_panel
+    unpacks the low 3 bits as a panel X value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attack_jump_step reads it as zdamp and subtracts it from the object's vertical velocity,
+    described as the AI hop deceleration value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_chargeAttackStep increments it by 1 for each extra slash cycle, ai_resetAttackVars sets
+    it to 3, and sub_81023C0 clears it to 0.
+open_questions:
+- The reason the reset value is 3, and whether the hop damping and slash counter are used in the same
+  attack, are not clear from the context.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIAttackVars_Unk_40)

@@ -1,0 +1,48 @@
+name: oAIAttackVars_Damage
+address: '0x8'
+kind: struct-field
+status: probable
+summary: The base damage of the current attack as a 16-bit value. It is loaded from the chip stats for
+  chip attacks and set to a default of 10 in the setup routines.
+struct: AIAttackVars
+offset: '0x8'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIAttackVars_Damage is a 2-byte field at offset 0x8 of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Damage[[:space:]].*loc=0x8$' bn6f/include/structs/AIData.inc
+  result: "123:\tu16 Damage // loc=0x8"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 390 assembly lines use oAIAttackVars_Damage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_Damage' bn6f | grep -v '// symdb:'
+  result: '390 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 101 lines of readable C name the field (Damage of struct AIAttackVars); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Damage\b|\boAIAttackVars_Damage\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:12508:            u32 damage = LD32(vars
+    + oAIAttackVars_Damage);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The setup routines write 10 (or 0xA) into Damage, and ExtraDamage is set beside it. ai_useChipAttack
+    stores a chip table value into it, and the chip-attack routines read it back with a halfword load
+    to pass it on.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: beast_strike_step and buster_shot_attack read Damage as part of a 32-bit word, and thunder_attack_step
+    combines it with ExtraDamage. battle_onHit adds Damage to SubStepIndex when the target is invincible,
+    which fits a damage amount.
+open_questions:
+- The exact layout of ExtraDamage and the 32-bit reads needs care. ai_useChipAttack stores a full word
+  into Damage, so the high half may overlap ExtraDamage at offset 0xA. That overlap is not fully settled
+  by the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIAttackVars_Damage)

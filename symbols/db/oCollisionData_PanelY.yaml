@@ -1,0 +1,49 @@
+name: oCollisionData_PanelY
+address: '0xb'
+kind: struct-field
+status: probable
+summary: The row (Y coordinate) of the battle panel the object currently occupies, copied from the object's
+  panel Y.
+struct: CollisionData
+offset: '0xb'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCollisionData_PanelY is a 1-byte field at offset 0xb of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelY[[:space:]].*loc=0xb$' bn6f/include/structs/CollisionData.inc
+  result: "106:\tu8 PanelY // loc=0xb"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 40 assembly lines use oCollisionData_PanelY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelY' bn6f | grep -v '// symdb:'
+  result: '40 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 34 lines of readable C name the field (PanelY of struct CollisionData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelY\b|\boCollisionData_PanelY\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm22.c:378:    return G(BattleObject, actor)->PanelY;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_setCollisionPanelsToCurrent and object_updateCollisionPanels copy the object's BattleObject
+    PanelY byte into this field, so it mirrors the object's panel row.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_updatePoisonPanelStatus_801A186 and object_tickIcePanelFreeze_801A36A pass this byte
+    with PanelX to object_getPanelDataOffset to look up the panel the object stands on, so it works as
+    a row index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The highlight helper's comment describes rows PanelY-1 to PanelY+1 around the object, which
+    matches a row coordinate. ai_get_cur_action_panel_y returns the same value from the player object's
+    PanelY.
+open_questions:
+- The exact panel grid size and the origin of the coordinates are not in the context, so the valid row
+  range is unconfirmed.
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oCollisionData_PanelY)

@@ -1,0 +1,45 @@
+name: oWarp2011bb0_FacingDirection
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: The direction the player faces after arriving through this warp.
+struct: Warp2011bb0
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oWarp2011bb0_FacingDirection is a 1-byte field at offset 0x3 of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+FacingDirection[[:space:]].*loc=0x3$' bn6f/include/structs/Warp2011bb0.inc
+  result: "13:\tu8 FacingDirection // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oWarp2011bb0_FacingDirection.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oWarp2011bb0_FacingDirection' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (FacingDirection of struct Warp2011bb0); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)FacingDirection\b|\boWarp2011bb0_FacingDirection\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines shown; first: cport/src/game/asm00_1_8005C04.c:148:        facing_direction = LD8(warp
+    + oWarp2011bb0_FacingDirection);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C port reads it with LD8 into facing_direction inside trigger_enter_map_on_warp, next to
+    the destination coordinates.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loads it with ldrb into r4 in map_triggerEnterMapOnWarp_8005C04, passing it alongside
+    the warp's Z value and map id to the warp-entry code.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The context does not show how facing_direction is applied to the player, so the meaning of its values
+  (for example which number is down or up) is unconfirmed. The uses come from one routine only.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oWarp2011bb0_FacingDirection)

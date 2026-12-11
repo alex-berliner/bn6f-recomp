@@ -1,0 +1,46 @@
+name: oAIData_PwrAtkState
+address: '0x1d'
+kind: struct-field
+status: probable
+summary: Power attack (charge) state of a battle navi. The value 2 means the charge is complete and the
+  power attack is ready to fire. Zero means idle.
+struct: AIData
+offset: '0x1d'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_PwrAtkState is a 1-byte field at offset 0x1d of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PwrAtkState[[:space:]].*loc=0x1d$' bn6f/include/structs/AIData.inc
+  result: "37:\tu8 PwrAtkState // loc=0x1d / 138:\tu8 PwrAtkState // loc=0x1d"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 assembly lines use oAIData_PwrAtkState.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_PwrAtkState' bn6f | grep -v '// symdb:'
+  result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 lines of readable C name the field (PwrAtkState of struct AIData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PwrAtkState\b|\boAIData_PwrAtkState\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2.c:8731:    if (LD8(ai_data + oAIData_PwrAtkState)
+    != 2)'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several predicates (pwr_atk_chip_ready, chip_matches_hp_full_restore_ai_branch, battle_isPowerAttackChipArmed_8012AFA,
+    ai_decidePowerAttack_8012BA2) return success only when this byte equals 2. They treat it as a ready
+    flag.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Clear routines (clear_pwr_atk_state, clear_power_attack, reset_charge_and_state, battleObject_clearPwrAtkState_8012EA8)
+    zero it together with the charge timer, and update_power_attack_charge writes a new state value. That
+    matches a charge state machine.
+open_questions:
+- The meaning of the values 1 and 3 and above is not shown. It is unclear whether 1 means charging and
+  what the other states are.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_PwrAtkState)

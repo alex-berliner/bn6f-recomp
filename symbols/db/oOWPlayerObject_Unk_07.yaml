@@ -1,0 +1,59 @@
+name: oOWPlayerObject_Unk_07
+address: '0x7'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: PendingTileInteraction. A pending overworld action byte. It holds a jump-table
+  index for a queued tile interaction. Handlers clear it once the request is consumed or suppressed, and
+  it is reset when the overworld player state is cleared. (field Unk_07 of struct OWPlayerObject, still
+  a placeholder name.)'
+struct: OWPlayerObject
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Unk_07 is a 1-byte field at offset 0x7 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_07[[:space:]].*loc=0x7$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "9:\tu8 Unk_07 // loc=0x7 / 73:\t\tu8 Unk_07 // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oOWPlayerObject_Unk_07.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_Unk_07' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (Unk_07 of struct OWPlayerObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_07\b|\boOWPlayerObject_Unk_07\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/start_screen.c:39:_Static_assert(offsetof(StartScreen,
+    Unk_07) == 0x7, "StartScreen.Unk_07");'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_process_action writes 0 to the byte right after dispatching one action, so the pending
+    request is consumed and cleared.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_gate_tile_interaction and ow_gatePendingTileInteraction_809DED4 write 0 when a PET menu flag
+    or cutscene suppresses the interaction. They also read the byte, shift it left by 2, and use it as
+    an index into the one-entry jump table off_809DEF8 that leads to ow_tryTileInteraction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayerObject_clearStateUnk10_809D7D8 zeroes the byte together with the game-state busy byte
+    and the JumptableIndex_09 byte when the chatbox event flag is clear, so it acts as a reset of pending
+    player state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_try_tile_interaction comment says the byte indexes the single-entry jump table off_809DEF8
+    when no PET menu or cutscene blocks the interaction.
+open_questions:
+- Only the value 0 appears in the given context, and the jump table has one entry, so the non-zero values
+  the byte can hold are not confirmed. The exact meaning of the 0x10 value passed to owPlayer_setJumptableIndex09AndOthers
+  is not covered here.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Unk_07)

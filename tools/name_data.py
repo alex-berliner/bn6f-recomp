@@ -1397,8 +1397,9 @@ users_agree is true only when at least two different using functions treat the f
 No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
 
 
-def parse_structs() -> list[dict]:
-    """Every named u0/u8/u16/u32 field: {struct, prefix, field, offset, size, file, sym}."""
+def parse_structs(placeholders: bool = False) -> list[dict]:
+    """Every named u0/u8/u16/u32 field: {struct, prefix, field, offset, size, file, sym}; placeholders=True also
+    the Unk_xx ones (marked "placeholder")."""
     out = []
     for p in sorted((BN6F / "include" / "structs").glob("*.inc")):
         text = p.read_text(errors="replace")
@@ -1413,10 +1414,11 @@ def parse_structs() -> list[dict]:
             if not prefix:
                 continue
             for m in FIELD_LINE.finditer(body):
-                if FIELD_PH.search(m[2]):
+                ph = bool(FIELD_PH.search(m[2]))
+                if ph and not placeholders:
                     continue
                 out.append({"struct": prefix[1:], "prefix": prefix, "field": m[2], "offset": int(m[3], 16), "size": SIZES[m[1]],
-                            "file": rel(p), "sym": f"{prefix}_{m[2]}"})
+                            "file": rel(p), "sym": f"{prefix}_{m[2]}", "placeholder": ph})
     return out
 
 
@@ -1909,6 +1911,233 @@ def cmd_document_data(a) -> None:
     print(f"document-data {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
 
 
+# ── field-judge (2026-12-11): entries for every struct field, and hypothesis -> probable by the C that uses it ──
+
+FJSYSTEM = """You judge one field of a data structure of Mega Man Battle Network 6 Falzar (GBA).
+You get the structure, the field's offset, size and name, and the places that use it: assembly (the field appears
+as oStruct_Field in a load or store) and readable C that passed the full route test suite (the field appears as
+p->Field or as oStruct_Field). Each use names its function and that function's known meaning.
+Decide from the code only. Never invent facts that are not in the context.
+
+Reply with one JSON array and nothing else, one object per field, in this form:
+{"label": "STRUCT.FIELD", "verdict": "yes|partly|no|unknown", "meaning": "one plain line: what the field holds, in game terms",
+ "cited_functions": ["using functions from the context that show this"],
+ "evidence": [{"detail": "how a using function reads or writes the field, one or two sentences"}],
+ "suggested_name": "a CamelCase field name, only when the field name is a placeholder like Unk_0c, else empty",
+ "contradiction": "when the uses clearly contradict the name, say how, else empty", "open_question": "what is still unknown, or empty"}
+verdict: yes = at least two different using functions treat the field as its name says (for a placeholder: as your meaning
+says); partly = the uses fit only in part, or only one function uses it; no = the uses contradict the name; unknown = the
+context is too thin. No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
+
+
+def c_field_uses(fields: list[dict]) -> dict[str, list[tuple[Path, int, str]]]:
+    """sym -> [(file, 0-based line, C function)]: readable C that names the field as `->Field` or `.Field` in a function that
+    also mentions the struct (so a name shared by several structs is told apart), or by its oStruct_Field name."""
+    by = collections.defaultdict(list)
+    for f in fields:
+        by[f["field"]].append(f)
+    syms = {f["sym"] for f in fields}
+    out = collections.defaultdict(list)
+    for p in sorted(GAME.glob("*.c")):
+        lines = p.read_text(errors="replace").splitlines()
+        cur, start = "", 0
+        for i, raw in enumerate(lines):
+            m = C_DEF.match(raw)
+            if m:
+                cur, start = m[1], i
+            for t in set(re.findall(r"(?:->|\.)(\w+)", raw)) & by.keys():
+                text = "\n".join(lines[start:i + 1])
+                for f in by[t]:
+                    if len(by[t]) == 1 or re.search(r"\b" + re.escape(f["struct"]) + r"\b", text) or f["sym"] in text:
+                        out[f["sym"]].append((p, i, cur))
+    return out
+
+
+def field_paths(f: dict, uniq: bool) -> list[Path]:
+    """Existing entries of a field: the bare-name one (unique names only) and the oStruct_Field one."""
+    ps = [DB / f"{f['field']}.yaml"] if uniq and not f["placeholder"] else []
+    return [p for p in ps + [DB / f"{f['sym']}.yaml"] if p.exists()]
+
+
+def cmd_field_judge(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    fl = parse_structs(placeholders=True)
+    cnt = collections.Counter(f["field"] for f in fl)
+    _, _, summ = db_index()
+    todo = []
+    for f in fl:
+        uniq = cnt[f["field"]] == 1
+        ps = field_paths(f, uniq)
+        sts = [yaml.safe_load(p.read_text()).get("status") for p in ps]
+        if a.names and f["sym"] not in a.names and f["field"] not in a.names:
+            continue
+        if not ps and a.mode in ("new", "all"):
+            todo.append((f, uniq, "new", ps))
+        elif ps and "hypothesis" in sts and a.mode in ("rejudge", "all") and not f["placeholder"]:
+            todo.append((f, uniq, "rejudge", ps))
+    done = load_set(OUT / "field-judge-tried.tsv")
+    if not a.retry:
+        todo = [x for x in todo if x[0]["sym"] not in done]
+    todo = todo[a.skip:a.skip + a.limit]
+    print(f"{len(todo)} fields ({dict(collections.Counter(x[2] for x in todo))}; placeholders {sum(1 for x in todo if x[0]['placeholder'])})")
+    if a.dry:
+        return
+    wanted = {x[0]["sym"] for x in todo}
+    refs = index_references(wanted)
+    cuses = c_field_uses([x[0] for x in todo])
+    cache: dict = {}
+    counts, lock = collections.Counter(), threading.Lock()
+
+    def ctx_of(f):
+        asm = [r for r in refs.get(f["sym"], []) if r[0].suffix != ".c"]
+        cs = list(dict.fromkeys(cuses.get(f["sym"], []) + [r for r in refs.get(f["sym"], []) if r[0].suffix == ".c"]))
+        funcs = {fn for _, _, fn in asm + cs if fn}
+        out = [f"### {f['struct']}.{f['field']}", f"struct {f['struct']} ({f['file']}); offset 0x{f['offset']:x}; size {f['size']} byte(s); "
+               f"{len(asm)} assembly lines and {len(cs)} C lines use it" + ("; the name is a placeholder" if f["placeholder"] else "")]
+        per = collections.Counter()
+        for kind, sites in (("C", cs), ("asm", asm)):
+            n = 0
+            for p, i, fn in sites:
+                if n >= (6 if kind == "C" else 5) or per[fn] >= 2:
+                    continue
+                per[fn] += 1
+                n += 1
+                lines = read_lines(p, cache)
+                sn = " / ".join(lines[k].strip()[:130] for k in range(max(0, i - 1), min(len(lines), i + 2))) if kind == "C" else snippet(p, i, f["sym"], cache)
+                out.append(f"- {kind} in {fn or '(top level)'} [{rel(p)}:{i + 1}] {summ.get(fn, '')[:140]}\n    {sn}")
+        return "\n".join(out), funcs, len(cs), len(asm)
+
+    def evidence(f, p, nc, na):
+        sym, name = f["sym"], f["field"]
+        grep = f"grep -rnwE --include='*.s' --include='*.inc' '{sym}' bn6f | grep -v '// symdb:'"
+        o = sh(grep).splitlines()
+        files = sorted({x.split(":", 1)[0] for x in o})
+        ev = []
+        if o:
+            ev.append({"method": "caller-analysis", "date": TODAY, "detail": f"{na} assembly lines use {sym}.", "reproduce": grep,
+                       "result": f"{len(o)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")})
+        if nc:
+            cg = f"grep -rnE '(->|\\.){name}\\b|\\b{sym}\\b' cport/src/game --include='*.c' | head -5"
+            co = sh(cg).splitlines()
+            if co:
+                ev.append({"method": "caller-analysis", "date": TODAY,
+                           "detail": f"{nc} lines of readable C name the field ({name} of struct {f['struct']}); that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).",
+                           "reproduce": cg, "result": f"{len(co)} lines shown; first: " + co[0].strip()[:110]})
+        for e in (p or {}).get("evidence") or []:
+            if isinstance(e, dict) and clean(e.get("detail")):
+                ev.append({"method": "caller-analysis", "date": TODAY, "detail": clean(e["detail"])})
+        return ev
+
+    def work(batch):
+        ctx = {x[0]["sym"]: ctx_of(x[0]) for x in batch}
+        props = {}
+        withuse = [x for x in batch if ctx[x[0]["sym"]][2] + ctx[x[0]["sym"]][3]]
+        if withuse:
+            prompt = "Judge these fields. Context follows.\n\n" + "\n\n".join(ctx[x[0]["sym"]][0] for x in withuse)
+            for _ in (1, 2):
+                try:
+                    text, _u = ask(a.model, prompt, FJSYSTEM)
+                    props = {str(y.get("label")): y for y in parse_reply(text)}
+                    break
+                except Exception:  # noqa: BLE001
+                    pass
+        for f, uniq, mode, ps in batch:
+            _, funcs, nc, na = ctx[f["sym"]]
+            p = props.get(f"{f['struct']}.{f['field']}")
+            verdict = (p or {}).get("verdict")
+            cited = [c for c in ((p or {}).get("cited_functions") or []) if isinstance(c, str)]
+            reason = None
+            if p is None:
+                reason = "no model answer" if (nc + na) else "nothing uses it by name"
+            elif not clean(p.get("meaning")):
+                reason = "model gave no meaning"
+            elif verdict != "yes":
+                reason = f"model says {verdict}"
+            elif any(c not in funcs for c in cited):
+                reason = "a cited function does not use it"
+            elif len(set(cited) & funcs) < 2:
+                reason = "fewer than two cited functions really use it"
+            elif not f["placeholder"] and not name_fits_words(f["field"], clean(p["meaning"])):
+                reason = "meaning shares no word with the name"
+            elif not nc and len(funcs) < 3:
+                reason = "no C use and fewer than three assembly users"
+            with lock:
+                if p and clean(p.get("contradiction")) and verdict in ("no", "partly") and not f["placeholder"]:
+                    with open(OUT / "field-contradictions.tsv", "a") as fh:
+                        fh.write(f"{f['sym']}\t{f['field']}\t{verdict}\t{clean(p['contradiction'])[:300]}\n")
+                    counts["contradiction"] += 1
+                if f["placeholder"] and p and clean(p.get("suggested_name")) and verdict in ("yes", "partly"):
+                    with open(OUT / "field-placeholder-names.tsv", "a") as fh:
+                        fh.write(f"{f['sym']}\t{clean(p['suggested_name'])}\t{verdict}\t{clean(p.get('meaning'))[:200]}\n")
+                status = "probable" if (reason is None and not f["placeholder"]) else "hypothesis"
+                ev = evidence(f, p, nc, na)
+                if status == "probable" and not any(x.get("reproduce") for x in ev):
+                    status, reason = "hypothesis", "no reproducible evidence"
+                if mode == "rejudge":
+                    if status == "hypothesis":
+                        counts["kept: " + (reason or "placeholder")[:50]] += 1
+                        with open(OUT / "field-judge-kept.tsv", "a") as fh:
+                            fh.write(f"{f['sym']}\t{reason}\n")
+                    else:
+                        for path in ps:
+                            e = yaml.safe_load(path.read_text())
+                            if e.get("status") != "hypothesis":
+                                continue
+                            e["status"] = "probable"
+                            e["summary"] = clean(p["meaning"])
+                            e["evidence"] = (e.get("evidence") or []) + ev
+                            oq = [clean(p["open_question"])] if clean(p.get("open_question")) else []
+                            if oq:
+                                e["open_questions"] = oq
+                            else:
+                                e.pop("open_questions", None)
+                            e["changes"] = (e.get("changes") or []) + [{"date": TODAY, "what": "status hypothesis -> probable: readable C that passed the route suite and the assembly use the field as its name says",
+                                                                      "where": f"recomp (tools/name_data.py field-judge {run_id})", "tool": "tools/name_data.py field-judge"}]
+                            path.write_text(yaml.safe_dump(e, sort_keys=False, width=100, allow_unicode=True))
+                        counts["promoted"] += 1
+                else:
+                    ename = f["field"] if (uniq and not f["placeholder"]) else f["sym"]
+                    dgrep = f"grep -n -E '(u0|u8|u16|u32)[[:space:]]+{f['field']}[[:space:]].*loc=0x{f['offset']:x}$' {f['file']}"
+                    dout = sh(dgrep).splitlines()
+                    ev = [{"method": "data-inspection", "date": TODAY,
+                           "detail": f"{f['sym']} is a {f['size']}-byte field at offset 0x{f['offset']:x} of struct {f['struct']}.",
+                           "refs": [f["file"]], "reproduce": dgrep, "result": " / ".join(x.strip()[:80] for x in dout[:2]) or "no match"}] + ev
+                    if f["placeholder"]:
+                        sg = clean((p or {}).get("suggested_name"))
+                        meaning = clean((p or {}).get("meaning")) or "meaning not yet established"
+                        summary = (f"Proposed name: {sg}. " if sg else "") + f"{meaning} (field {f['field']} of struct {f['struct']}, still a placeholder name.)"
+                    else:
+                        summary = clean(p["meaning"]) if p and clean(p.get("meaning")) else f"Field {f['field']} of struct {f['struct']} ({f['size']} byte(s) at 0x{f['offset']:x}); meaning not yet established."
+                    oq = []
+                    if reason and not f["placeholder"]:
+                        oq.append(f"Kept hypothesis: {reason}.")
+                    if p and clean(p.get("contradiction")) and verdict in ("no", "partly") and not f["placeholder"]:
+                        oq.insert(0, f"The name may be wrong: {clean(p['contradiction'])[:300]}")
+                    if p and clean(p.get("open_question")):
+                        oq.append(clean(p["open_question"]))
+                    if f["placeholder"]:
+                        oq.append("The field still has a placeholder name; a rename needs review.")
+                    entry = {"name": ename, "address": f"0x{f['offset']:x}", "kind": "struct-field", "status": status, "summary": summary,
+                             "struct": f["struct"], "offset": f"0x{f['offset']:x}", "size": f["size"], "evidence": ev}
+                    if oq:
+                        entry["open_questions"] = oq
+                    entry["sources"] = [f"tools/name_data.py field-judge {run_id} (claude {a.model} judged the assembly and the readable C uses of {f['sym']})"]
+                    (DB / f"{ename}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+                    counts["new " + status + (" placeholder" if f["placeholder"] else "")] += 1
+                    if reason and not f["placeholder"]:
+                        with open(OUT / "field-judge-kept.tsv", "a") as fh:
+                            fh.write(f"{f['sym']}\t{reason}\n")
+                with open(OUT / "field-judge-tried.tsv", "a") as fh:
+                    fh.write(f"{f['sym']}\t{run_id}\n")
+
+    batches = [todo[i:i + a.per_call] for i in range(0, len(todo), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    print(f"field-judge {run_id}: {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1972,10 +2201,20 @@ def main() -> None:
     fd.add_argument("-j", type=int, default=6)
     fd.add_argument("--model", default="haiku")
     fd.add_argument("--dry", action="store_true")
+    fj = sub.add_parser("field-judge")
+    fj.add_argument("names", nargs="*")
+    fj.add_argument("--mode", choices=("new", "rejudge", "all"), default="all")
+    fj.add_argument("--limit", type=int, default=10**6)
+    fj.add_argument("--skip", type=int, default=0)
+    fj.add_argument("--per-call", type=int, default=4)
+    fj.add_argument("-j", type=int, default=6)
+    fj.add_argument("--model", default="haiku")
+    fj.add_argument("--dry", action="store_true")
+    fj.add_argument("--retry", action="store_true")
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+name: oBGScrollCallbacks_Size
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct BGScrollCallbacks (0 byte(s) at 0xc); meaning not yet established.
+struct: BGScrollCallbacks
+offset: '0xc'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBGScrollCallbacks_Size is a 0-byte field at offset 0xc of struct BGScrollCallbacks.
+  refs:
+  - bn6f/include/structs/BGScrollCallbacks.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0xc$' bn6f/include/structs/BGScrollCallbacks.inc
+  result: "9:\tu0 Size // loc=0xc"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBGScrollCallbacks_Size)

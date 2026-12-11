@@ -1,0 +1,55 @@
+name: oOWPlayerObject_Unk_13
+address: '0x13'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: MoveStepState. A per-frame movement-step or state flag. It is cleared each frame
+  and then set by the countdown and knockback or snap handlers. (field Unk_13 of struct OWPlayerObject,
+  still a placeholder name.)'
+struct: OWPlayerObject
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Unk_13 is a 1-byte field at offset 0x13 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_13[[:space:]].*loc=0x13$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "21:\tu8 Unk_13 // loc=0x13 / 85:\t\tu8 Unk_13 // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oOWPlayerObject_Unk_13.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_Unk_13' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (Unk_13 of struct OWPlayerObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_13\b|\boOWPlayerObject_Unk_13\b' cport/src/game --include='*.c' | head
+    -5
+  result: '3 lines shown; first: cport/src/game/ow_player.c:684:    ST8(player + oOWPlayerObject_Unk_13,
+    LD8(player + oOWPlayerObject_Unk_13));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 clears the byte to 0 each frame, and its comment describes this as resetting
+    the movement-step state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_countdown_update stores a caller-supplied state value into the byte, and owPlayer_applyCountdownUpdate_809D5C4
+    stores 1 into it, so the countdown path sets it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_knockback_or_snap stores 2 into the byte right after it writes the new Y position, which
+    suggests a knockback or snap state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_ow_player and owPlayer_tickPerFrame_809D4DC only load the byte and store the same value
+    back, so they do not change it.
+open_questions:
+- The meaning of the values 1 and 2 is not clear from these uses. The placeholder name also could not
+  be confirmed as a movement-step field from code alone.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Unk_13)

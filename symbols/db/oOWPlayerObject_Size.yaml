@@ -1,0 +1,47 @@
+name: oOWPlayerObject_Size
+address: '0xd8'
+kind: struct-field
+status: probable
+summary: The size in bytes of one overworld player object record. The pool code uses it as the stride
+  between object slots.
+struct: OWPlayerObject
+offset: '0xd8'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Size is a 0-byte field at offset 0xd8 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0xd8$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "137:\t\tu0 Size // loc=0xd8"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oOWPlayerObject_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_Size' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Size of struct OWPlayerObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boOWPlayerObject_Size\b' cport/src/game --include='*.c' | head
+    -5
+  result: '1 lines shown; first: cport/src/game/asm00_1.c:1950:        object += oOWPlayerObject_Size;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_update_ow_players advances the object pointer with object += oOWPlayerObject_Size, so each
+    step moves one record forward.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'TryUpdateEachOWPlayerObject_8003BA2 walks the table with add r5, #oOWPlayerObject_Size, stepping
+    slot by slot through the object array.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: InitializeStructsOfObjectType and ObjectMemorySizes use oOWPlayerObject_Size to set the pool
+    element size, and ow_explosionSpawnerTick_80A4ACC uses it when it walks the object table.
+open_questions:
+- The uses take the size from the oOWPlayerObject_Size constant, not from a load at offset 0xd8. It is
+  not shown whether the field at 0xd8 is read at runtime or only documents the size.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Size)

@@ -1,0 +1,42 @@
+name: oBattleObject_Y16
+address: '0x3a'
+kind: struct-field
+status: hypothesis
+summary: Upper halfword of the 32-bit vertical position Y. Small per-frame vertical steps and sprite offsets
+  are applied to it.
+struct: BattleObject
+offset: '0x3a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Y16 is a 2-byte field at offset 0x3a of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Y16[[:space:]].*loc=0x3a$' bn6f/include/structs/BattleObject.inc
+  result: "135:\tu16 Y16 // loc=0x3a"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 70 assembly lines use oBattleObject_Y16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Y16' bn6f | grep -v '// symdb:'
+  result: '70 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 24 lines of readable C name the field (Y16 of struct BattleObject); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Y16\b|\boBattleObject_Y16\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2951:        ST16(object + oBattleObject_Y16,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rise_object and sink_object change Y16 by a step or amount, which moves the object vertically.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Sprite sync and attached-effect code add fixed offsets (0x20, +2) to Y16 to place the drawn
+    sprite. This is a rendering offset, not a pure position.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- Whether the sprite offsets are part of the logical position. The sign used by rise_object and sink_object
+  is opposite to the lift in the attack code.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Y16)

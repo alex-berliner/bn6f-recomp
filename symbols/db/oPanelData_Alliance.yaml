@@ -1,0 +1,46 @@
+name: oPanelData_Alliance
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: Which side owns the panel, shown as a small side value. Panels and objects use the same encoding,
+  so a match means the same side.
+struct: PanelData
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oPanelData_Alliance is a 1-byte field at offset 0x3 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Alliance[[:space:]].*loc=0x3$' bn6f/include/structs/PanelData.inc
+  result: "9:\tu8 Alliance // loc=0x3"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 29 assembly lines use oPanelData_Alliance.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_Alliance' bn6f | grep -v '// symdb:'
+  result: '29 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 17 lines of readable C name the field (Alliance of struct PanelData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Alliance\b|\boPanelData_Alliance\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1569:        u32 side = object->Alliance'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several functions read the panel side and compare it with the battle object's Alliance, for
+    example sub_80BD278 and battle_spawnEffectOnRandomEnemyPanel, which decide whether a panel is an enemy
+    panel.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: get_opponent_navi_stats_byte flips the object's Alliance with XOR 1 to find the opponent side,
+    and object_updateCollisionPanelState uses eor to compare panel and object sides. Both fit a two-side
+    value.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The context does not show the exact numeric values for each side, only that the value is compared and
+  flipped as a side.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oPanelData_Alliance)

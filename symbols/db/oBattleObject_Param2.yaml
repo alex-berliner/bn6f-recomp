@@ -1,0 +1,53 @@
+name: oBattleObject_Param2
+address: '0x5'
+kind: struct-field
+status: hypothesis
+summary: A duration or speed byte. It reloads a timer for some objects and sets a per-frame rise or sink
+  step (plus one) for others.
+struct: BattleObject
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Param2 is a 1-byte field at offset 0x5 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Param2[[:space:]].*loc=0x5$' bn6f/include/structs/BattleObject.inc
+  result: "30:\tu8 Param2 // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 313 assembly lines use oBattleObject_Param2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param2' bn6f | grep -v '// symdb:'
+  result: '313 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 152 lines of readable C name the field (Param2 of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param2\b|\boBattleObject_Param2\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:554:        ST16(object + oBattleObject_Timer2,
+    LD8(object + oBattleObject_Para'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: phase_tick_to_next, object_waitTimerThenDestroy_step, and reset_timers_to_update_state copy
+    Param2 into Timer or Timer2, so it is a reload value for a countdown.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: rise_object and sink_object_by_param2 compute step or amount as Param2 plus 1, so it sets how
+    far the object moves each update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_state_entry_params clears Param2 to 0, and battle_spawnEnemyObject writes it at spawn, so
+    the value is set at object creation or state entry.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_teardownObject_80165F8, battle_defeatObject, battleObject_destroy_80170E4, and battle_destroyBattleObject_801741C
+    compare Param2 against 1 with a signed branch, which suggests a threshold check.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- 'The meaning of the cmp Param2, #1 checks in the destroy and defeat paths is not shown in the C context.
+  It may be a flag or a minimum step, and that is not confirmed here.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Param2)

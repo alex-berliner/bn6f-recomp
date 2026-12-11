@@ -1,0 +1,50 @@
+name: oAIData_JoypadReleased
+address: '0x28'
+kind: struct-field
+status: hypothesis
+summary: The full held mask from the previous frame, not a set of buttons released this frame. The release
+  edges are kept in AIData.JoypadUp.
+struct: AIData
+offset: '0x28'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_JoypadReleased is a 2-byte field at offset 0x28 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadReleased[[:space:]].*loc=0x28$' bn6f/include/structs/AIData.inc
+  result: "44:\tu16 JoypadReleased // loc=0x28"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oAIData_JoypadReleased.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_JoypadReleased' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (JoypadReleased of struct AIData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)JoypadReleased\b|\boAIData_JoypadReleased\b' cport/src/game --include='*.c'
+    | head -5
+  result: '4 lines shown; first: cport/src/game/asm29.c:5599:    ST32(battle_obj + oAIData_JoypadReleased,
+    ai_ptr); /* AI pointer slot */'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_navi_ai_joypad and battle_updateNaviAIJoypad_8012DFC copy the old JoypadHeld value into
+    this word before writing the new held mask. The stored value is last frame's full held mask, not an
+    edge.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clear_ai_joypad_state and battleObject_playerAIUpdate_8012E74 zero it. select_ai_ptr_from_table
+    writes a 32-bit pointer to battle_obj + oAIData_JoypadReleased, which is a different object and is
+    likely a wrong offset or a type mix-up.
+open_questions:
+- 'The name may be wrong: The name suggests buttons released this frame. The uses show it holds the previous
+  frame''s full held mask. The real release edges are in AIData.JoypadUp.'
+- 'Kept hypothesis: model says no.'
+- No function in the context reads this word, so its consumer is unknown. The select_ai_ptr_from_table
+  use needs checking, since it writes a pointer into a field of an AIData offset on a battle object.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_JoypadReleased)

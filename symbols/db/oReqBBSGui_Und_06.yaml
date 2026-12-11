@@ -1,0 +1,21 @@
+name: oReqBBSGui_Und_06
+address: '0x6'
+kind: struct-field
+status: hypothesis
+summary: Field Und_06 of struct ReqBBSGui (1 byte(s) at 0x6); meaning not yet established.
+struct: ReqBBSGui
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oReqBBSGui_Und_06 is a 1-byte field at offset 0x6 of struct ReqBBSGui.
+  refs:
+  - bn6f/include/structs/ReqBBSGui.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Und_06[[:space:]].*loc=0x6$' bn6f/include/structs/ReqBBSGui.inc
+  result: no match
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oReqBBSGui_Und_06)

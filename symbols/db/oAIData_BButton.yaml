@@ -1,0 +1,46 @@
+name: oAIData_BButton
+address: '0x6'
+kind: struct-field
+status: probable
+summary: The Navi's B-button action id. It selects which B-button handler runs and is set from the Navi
+  stats or a template table.
+struct: AIData
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_BButton is a 1-byte field at offset 0x6 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+BButton[[:space:]].*loc=0x6$' bn6f/include/structs/AIData.inc
+  result: "14:\tu8 BButton // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oAIData_BButton.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BButton' bn6f | grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 lines of readable C name the field (BButton of struct AIData); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BButton\b|\boAIData_BButton\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2.c:2484:    ST8(aiData + oAIData_BButton,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: calledOnBAtkProbInit_8011764 indexes a jump table with this byte to pick the B-button handler
+    for the active object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_initAIData_800FEEC and ai_refreshNaviAiDataFromStats_800FF5E load this byte from
+    navi stat 4, so it comes from the Navi's stats.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_setBeastOutPwrAtk_800FFAA resets it to 0 while in Beast Out when the value is 3 or 4, which
+    remaps the B-button action during that state. pwrAtkRelated_readsFromJoypad_8012FC8 treats 0xFF as
+    no action.
+open_questions:
+- The meaning of each id value (for example 3, 4 and 0) is not stated in this context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_BButton)

@@ -1,0 +1,47 @@
+name: oOWPlayerObject_Coords
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: The address of the player's coordinate block (X, Y, Z) at offset 0x1c. Trigger, collision and
+  camera routines take this address to test the player's position.
+struct: OWPlayerObject
+offset: '0x1c'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Coords is a 0-byte field at offset 0x1c of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Coords[[:space:]].*loc=0x1c$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "28:\tu0 Coords // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oOWPlayerObject_Coords.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_Coords' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s,
+    bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (Coords of struct OWPlayerObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Coords\b|\boOWPlayerObject_Coords\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm03_1_0.c:3245:    R1 = R5 + oOWPlayerObject_Coords;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: check_map_warp_start and owMap_checkWarpTrigger_80058D0 pass player plus Coords to check_coordinate_trigger,
+    so the warp check reads the player position block.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_update_809D348 passes Coords to checkCollision and checkZCoordModifiers, and owPlayer_80350a8
+    and the cutscene camera pass it to the camera routines, so the same block is used for collision and
+    camera focus.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The field has size 0, so it is a label for the start of the block that X overlaps. The exact X, Y, Z
+  ordering is inferred from the callers and is not stated directly.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Coords)

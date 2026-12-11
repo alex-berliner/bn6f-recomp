@@ -1,0 +1,38 @@
+name: oChatbox_Unk_7C
+address: '0x7c'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_7C of struct Chatbox, still a placeholder name.)
+struct: Chatbox
+offset: '0x7c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_Unk_7C is a 4-byte field at offset 0x7c of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_7C[[:space:]].*loc=0x7c$' bn6f/include/structs/Chatbox.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 21 assembly lines use oChatbox_Unk_7C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_Unk_7C' bn6f | grep -v '// symdb:'
+  result: '21 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 14 lines of readable C name the field (Unk_7C of struct Chatbox); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_7C\b|\boChatbox_Unk_7C\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:361:            blit_glyph(glyph, cursor, chatbox,
+    LD32(chatbox + oChatbox_Unk_7C));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_E9_newline overwrites the field with a value loaded from a table (A_byte_803FCE4) on
+    a newline, which fits a reset of the draw position but the function's comment describes a loader state
+    and box-ready flag instead.
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_Unk_7C)

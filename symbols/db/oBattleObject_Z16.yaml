@@ -1,0 +1,50 @@
+name: oBattleObject_Z16
+address: '0x3e'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit Z coordinate of a battle object. Rise, sink and shift routines adjust it, and the hover
+  and wobble routines save and restore it.
+struct: BattleObject
+offset: '0x3e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Z16 is a 2-byte field at offset 0x3e of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Z16[[:space:]].*loc=0x3e$' bn6f/include/structs/BattleObject.inc
+  result: "138:\tu16 Z16 // loc=0x3e"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 208 assembly lines use oBattleObject_Z16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Z16' bn6f | grep -v '// symdb:'
+  result: '208 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 95 lines of readable C name the field (Z16 of struct BattleObject); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Z16\b|\boBattleObject_Z16\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2552:    ST16(R5 + oBattleObject_Z16,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: shift_y16_z16_by_one adds 1 to Z16 and stores it back. rise_object and sink_object_by_param2
+    subtract a step or amount from Z16 and Y16 together.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: hover_bob_update writes Z16 as a bob offset plus a saved Z16, and battle_hoverBobObjectUpdate
+    reloads Z16 from the saved copy. stepBattleObjectWobble_8016BFC and battle_aiPlayerUseChipAction_8017AB4
+    copy Z16 into Z16Save and back.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_phase_anim_wait_update stores 0xFF into Z16 when its timer goes negative, alongside a
+    phase change.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The context does not confirm whether Z is depth or height. Rise and sink move Y and Z together, which
+  suggests a vertical-style offset, but this is not stated. The 0xFF write in battle_phase_anim_wait_update
+  may be a sentinel rather than a position.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Z16)

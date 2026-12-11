@@ -1,0 +1,37 @@
+name: oObjectHeader_Index
+address: '0x1'
+kind: struct-field
+status: hypothesis
+summary: A byte in the object header that selects which NPC handler runs for the object, used as an index
+  into the NPC handler table.
+struct: ObjectHeader
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oObjectHeader_Index is a 1-byte field at offset 0x1 of struct ObjectHeader.
+  refs:
+  - bn6f/include/structs/ObjectHeader.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Index[[:space:]].*loc=0x1$' bn6f/include/structs/ObjectHeader.inc
+  result: "16:\tu8 Index // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Index of struct ObjectHeader); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Index\b|\boObjectHeader_Index\b' cport/src/game --include='*.c' | head
+    -5
+  result: '2 lines shown; first: cport/src/game/npc_update.c:19:#define NPC_HANDLERS     0x080045BCu  /*
+    off_80045BC: by ObjectHeader.Index; on'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only use is a comment on the NPC_HANDLERS define in npc_update.c saying the table at off_80045BC
+    is indexed by ObjectHeader.Index, with a single entry for npc_dispatch_809E570. No code in the context
+    reads the field, so this is a claim from a comment, not a checked use.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- No function in the context reads the field. The table lookup is only described in a comment. The field
+  also has one entry in the table, so the index's real range is not shown.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oObjectHeader_Index)

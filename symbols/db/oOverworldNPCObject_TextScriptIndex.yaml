@@ -1,0 +1,50 @@
+name: oOverworldNPCObject_TextScriptIndex
+address: '0x1c'
+kind: struct-field
+status: probable
+summary: Which entry of the NPC's text script archive the NPC plays when the player talks to it. Mystery
+  data orbs set it to 0xFF.
+struct: OverworldNPCObject
+offset: '0x1c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_TextScriptIndex is a 1-byte field at offset 0x1c of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+TextScriptIndex[[:space:]].*loc=0x1c$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "67:\tu8 TextScriptIndex // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 8 assembly lines use oOverworldNPCObject_TextScriptIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_TextScriptIndex' bn6f |
+    grep -v '// symdb:'
+  result: '8 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (TextScriptIndex of struct OverworldNPCObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextScriptIndex\b|\boOverworldNPCObject_TextScriptIndex\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/npc.c:524:            ST8(npc_ptr + oOverworldNPCObject_TextScriptIndex,
+    (u8)mys_r2);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_set_text_script_index reads an immediate byte from the script and stores it in this
+    field, so a map script chooses which message the NPC gives.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_cur_action_init and npc_inChatbox_curAction_init_809EB20 read this byte and pass it
+    as the script index to the chatbox run-script call, together with the archive pointer at TextScriptPtr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_mystery_data_npc and NPCCommand_init_mystery_data write 0xFF here while pointing at the
+    shared mystery data archive, and the C comment says the id picks the message. init_groundman_minigame_prog
+    writes a caller-supplied index. Several other setters also write this byte.
+open_questions:
+- The 0xFF value for mystery data is not explained in the context. The C comment says the mystery data
+  id picks the message, but the id is not stored in this field, so it is unclear where that id is kept.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_TextScriptIndex)

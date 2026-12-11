@@ -1,0 +1,21 @@
+name: oOWPlayerObject_Unk_78
+address: '0x78'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_78 of struct OWPlayerObject, still a placeholder name.)
+struct: OWPlayerObject
+offset: '0x78'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_Unk_78 is a 4-byte field at offset 0x78 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_78[[:space:]].*loc=0x78$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "122:\t\tu32 Unk_78 // loc=0x78"
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_Unk_78)

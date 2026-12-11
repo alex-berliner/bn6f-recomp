@@ -1,0 +1,48 @@
+name: oOverworldNPCObject_Coords
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: The start of the NPC's position block (fixed-point X, Y and Z). Functions pass its address to
+  ground-height, Z-modifier, layer, and interaction-area code.
+struct: OverworldNPCObject
+offset: '0x24'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Coords is a 0-byte field at offset 0x24 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Coords[[:space:]].*loc=0x24$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "73:\tu0 Coords // loc=0x24"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oOverworldNPCObject_Coords.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Coords' bn6f | grep -v
+    '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (Coords of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Coords\b|\boOverworldNPCObject_Coords\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/npc_script.c:138:        R0 = npc + oOverworldNPCObject_Coords;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: hop_advance passes npc + Coords to get_ground_z to find the ground height of the NPC's position.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_nonCutsceneMovementUpdate_809E7D8 adds to the Z value at Coords when the NPC is not in the
+    keep-Z state, so it follows the ground.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The hop, leap and diagonal leap updates and npc_createInteractionAreas_809F526 all pass the
+    Coords address to checkZCoordModifiers_8031612, and npc_standard_809E5E2 passes it to applyLayerEffectToOWObject_8035694.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The size is listed as 0, so this is a block start rather than one field. The offsets of X, Y and Z inside
+  the block are not shown.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Coords)

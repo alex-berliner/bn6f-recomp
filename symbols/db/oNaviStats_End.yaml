@@ -1,0 +1,21 @@
+name: oNaviStats_End
+address: '0x64'
+kind: struct-field
+status: hypothesis
+summary: Field End of struct NaviStats (0 byte(s) at 0x64); meaning not yet established.
+struct: NaviStats
+offset: '0x64'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oNaviStats_End is a 0-byte field at offset 0x64 of struct NaviStats.
+  refs:
+  - bn6f/include/structs/NaviStats.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+End[[:space:]].*loc=0x64$' bn6f/include/structs/NaviStats.inc
+  result: "63:\tu0 End // loc=0x64"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oNaviStats_End)

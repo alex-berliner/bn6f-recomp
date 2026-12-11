@@ -1,0 +1,48 @@
+name: oBattleObject_Damage
+address: '0x2c'
+kind: struct-field
+status: probable
+summary: The pending damage value of a battle object, a 16-bit amount applied when its attack or collision
+  resolves.
+struct: BattleObject
+offset: '0x2c'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Damage is a 2-byte field at offset 0x2c of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Damage[[:space:]].*loc=0x2c$' bn6f/include/structs/BattleObject.inc
+  result: "118:\tu16 Damage // loc=0x2c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 26 assembly lines use oBattleObject_Damage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Damage' bn6f | grep -v '// symdb:'
+  result: '26 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 22 lines of readable C name the field (Damage of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Damage\b|\boBattleObject_Damage\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:10445:    u32 damage = LD16(obj + oBattleObject_Damage);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: beast_strike_step, thunder_attack_step and front_strike_step read the damage from this field
+    and add AttackBoost to it before the hit is resolved.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_collision_data and update_collision_data copy it into the collision record's SelfDamage
+    field, so the collision system uses it as the hit's damage.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_status_tick_damage and battle_applyStatusTickDamage_80142B0 write a fixed pending damage
+    of 10, and battle_spawnEnemyObject also sets it to 10 on spawn.
+open_questions:
+- beast_strike_step and thunder_attack_step read it as a 32-bit word or with ExtraDamage in the high half.
+  The struct lists the high half (offset 0x2e) as StaminaDamageCounterDisabler, so the ExtraDamage name
+  in those C files is not confirmed by this struct.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Damage)

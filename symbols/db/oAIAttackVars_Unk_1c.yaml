@@ -1,0 +1,46 @@
+name: oAIAttackVars_Unk_1c
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: AttackMode. A one-byte attack mode code for the current AI attack. Values 3,
+  4 and 5 each trigger different handling. (field Unk_1c of struct AIAttackVars, still a placeholder name.)'
+struct: AIAttackVars
+offset: '0x1c'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIAttackVars_Unk_1c is a 1-byte field at offset 0x1c of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_1c[[:space:]].*loc=0x1c$' bn6f/include/structs/AIData.inc
+  result: "137:\tu8 Unk_1c // loc=0x1c"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oAIAttackVars_Unk_1c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_Unk_1c' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Unk_1c of struct AIAttackVars); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_1c\b|\boAIAttackVars_Unk_1c\b' cport/src/game --include='*.c' | head
+    -5
+  result: '1 lines shown; first: cport/src/game/asm31_80EBE00.c:6270:                && LD8(s->r3 + oAIAttackVars_Unk_1c)
+    != 5) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_scheduleChipAttack writes 3 into the field, and object_exitAttackState_801171C checks for
+    4 to run a special cleanup path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: use_chip and playerAI_sub_80F0354 both skip their branch when the field equals 5, so 5 works
+    as a block or exclusion code. object_setAttack5 stores its argument r2 into the field when starting
+    an attack.
+open_questions:
+- What the values 3, 4 and 5 mean in game terms, and whether object_setAttack5 always stores 5 or only
+  the value the caller passes.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIAttackVars_Unk_1c)

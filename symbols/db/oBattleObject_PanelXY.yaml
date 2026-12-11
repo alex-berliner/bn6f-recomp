@@ -1,0 +1,48 @@
+name: oBattleObject_PanelXY
+address: '0x12'
+kind: struct-field
+status: probable
+summary: The panel grid position (X and Y packed in two bytes) that the battle object currently occupies
+  on the field.
+struct: BattleObject
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_PanelXY is a 2-byte field at offset 0x12 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+PanelXY[[:space:]].*loc=0x12$' bn6f/include/structs/BattleObject.inc
+  result: "66:\tu16 PanelXY // loc=0x12"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 79 assembly lines use oBattleObject_PanelXY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PanelXY' bn6f | grep -v '// symdb:'
+  result: '79 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 33 lines of readable C name the field (PanelXY of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelXY\b|\boBattleObject_PanelXY\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:5443:    ST16(panelBuf, LD16(obj + oBattleObject_PanelXY));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several functions copy FuturePanelXY into PanelXY when a move completes, then call the routine
+    that converts panel coordinates to world coordinates. This makes PanelXY the current panel position.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_collision_data copies PanelXY into the collision record, so collision checks use the object's
+    panel location.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: lobbed_projectile_hit_panel writes 0 to PanelXY with the comment 'move the object to panel (0,
+    0), off the field', which confirms the field stores grid coordinates.
+open_questions:
+- The exact byte order of X and Y inside the 2-byte value is not shown here. The sub_80B84EC asm writes
+  a separate PanelY byte at the next offset, which suggests PanelX sits at 0x12.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_PanelXY)

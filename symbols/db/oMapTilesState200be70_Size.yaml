@@ -1,0 +1,21 @@
+name: oMapTilesState200be70_Size
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct MapTilesState200be70 (0 byte(s) at 0x24); meaning not yet established.
+struct: MapTilesState200be70
+offset: '0x24'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oMapTilesState200be70_Size is a 0-byte field at offset 0x24 of struct MapTilesState200be70.
+  refs:
+  - bn6f/include/structs/MapTilesState200be70.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x24$' bn6f/include/structs/MapTilesState200be70.inc
+  result: "19:\tu0 Size // loc=0x24"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oMapTilesState200be70_Size)

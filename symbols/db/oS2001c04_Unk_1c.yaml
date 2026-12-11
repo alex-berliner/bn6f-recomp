@@ -1,0 +1,42 @@
+name: oS2001c04_Unk_1c
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: BattleDataPtr. A 32-bit pointer to the current battle data. It is saved when
+  a battle starts from the overworld. (field Unk_1c of struct S2001c04, still a placeholder name.)'
+struct: S2001c04
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2001c04_Unk_1c is a 4-byte field at offset 0x1c of struct S2001c04.
+  refs:
+  - bn6f/include/structs/S2001c04.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_1c[[:space:]].*loc=0x1c$' bn6f/include/structs/S2001c04.inc
+  result: '21:  u32 Unk_1c // loc=0x1c'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS2001c04_Unk_1c.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_Unk_1c' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Unk_1c of struct S2001c04); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_1c\b|\boS2001c04_Unk_1c\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_1.c:6991:        ST32(s2001c04 + oS2001c04_Unk_1c,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: StartBattle loads CurBattleDataPtr from the game state and stores it into this field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_battle_StartBattle stores the battle data pointer from the game state into this field,
+    which matches the assembly.
+open_questions:
+- Whether the store in start_battle_StartBattle is conditional on the 0x4000 battle effect flag is not
+  clear from the excerpt.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS2001c04_Unk_1c)

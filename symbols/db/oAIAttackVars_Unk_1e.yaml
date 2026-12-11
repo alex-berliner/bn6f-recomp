@@ -1,0 +1,33 @@
+name: oAIAttackVars_Unk_1e
+address: '0x1e'
+kind: struct-field
+status: hypothesis
+summary: Part of the Power Attack state that is cleared with the PwrAtkState field. Its exact role is
+  not clear from the context. (field Unk_1e of struct AIAttackVars, still a placeholder name.)
+struct: AIAttackVars
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIAttackVars_Unk_1e is a 1-byte field at offset 0x1e of struct AIAttackVars.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_1e[[:space:]].*loc=0x1e$' bn6f/include/structs/AIData.inc
+  result: "139:\tu8 Unk_1e // loc=0x1e"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oAIAttackVars_Unk_1e.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_Unk_1e' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_clearPwrAtkStateFromBattleObject_801011A clears this field together with PwrAtkState, using
+    a halfword store, and then calls battleObject_clearAIDataUnknown_80E1662.
+open_questions:
+- The field is declared as 1 byte, but the store is a halfword (strh), so it may cover 2 bytes. No function
+  reads it, so its meaning and whether it relates to button input are unknown.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIAttackVars_Unk_1e)

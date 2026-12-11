@@ -1,0 +1,46 @@
+name: oOverworldNPCObject_DeltaZ
+address: '0x48'
+kind: struct-field
+status: hypothesis
+summary: Per-frame Z (height) step of an overworld NPC. Zero for flat walking, and set from the movement
+  speed for a diagonal leap.
+struct: OverworldNPCObject
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_DeltaZ is a 4-byte field at offset 0x48 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+DeltaZ[[:space:]].*loc=0x48$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "88:\t\tu32 DeltaZ // loc=0x48"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOverworldNPCObject_DeltaZ.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_DeltaZ' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (DeltaZ of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)DeltaZ\b|\boOverworldNPCObject_DeltaZ\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/npc_actions.c:74:    ST32(npc + oOverworldNPCObject_DeltaZ,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_nonCutsceneMovementInit_809E704 writes 0 to DeltaZ with a comment that a walking step has
+    no Z delta.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_initDiagonalLeapMovement_809e9c0 loads MovementSpeed, shifts it left by 12, and stores it
+    in DeltaZ, so a leap gives the NPC a vertical speed.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- No function in the context reads DeltaZ. The per-frame update that applies the Z delta to a height value
+  is not shown.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_DeltaZ)

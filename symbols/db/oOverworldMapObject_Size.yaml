@@ -1,0 +1,43 @@
+name: oOverworldMapObject_Size
+address: '0x78'
+kind: struct-field
+status: probable
+summary: The byte size of one overworld map object entry, used as the stride when walking the object array.
+struct: OverworldMapObject
+offset: '0x78'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldMapObject_Size is a 0-byte field at offset 0x78 of struct OverworldMapObject.
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x78$' bn6f/include/structs/OverworldMapObject.inc
+  result: "262:\tu0 Size // loc=0x78"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oOverworldMapObject_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldMapObject_Size' bn6f | grep -v '//
+    symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (Size of struct OverworldMapObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boOverworldMapObject_Size\b' cport/src/game --include='*.c' | head
+    -5
+  result: '2 lines shown; first: cport/src/game/asm00_1.c:2656:        object += oOverworldMapObject_Size;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_overworld_map_object and update_overworld_map_objects both advance the object pointer
+    by oOverworldMapObject_Size, and update_overworld_map_objects stops at the end of the array.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: InitializeStructsOfObjectType uses it as the per-object header byte when seeding the pool, and
+    SpawnOverworldMapObject and TryUpdateEachOverworldMapObject_80048D2 step through the array by it.
+open_questions:
+- The field has zero bytes, so it is a struct size constant rather than a stored field. Its value is not
+  shown in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldMapObject_Size)

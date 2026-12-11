@@ -1,0 +1,44 @@
+name: oBattleObject_X16
+address: '0x36'
+kind: struct-field
+status: hypothesis
+summary: The integer (high 16-bit) part of the battle object's horizontal position, which is the value
+  that gets saved, restored, and offset during attacks and wobbles.
+struct: BattleObject
+offset: '0x36'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_X16 is a 2-byte field at offset 0x36 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+X16[[:space:]].*loc=0x36$' bn6f/include/structs/BattleObject.inc
+  result: "133:\tu16 X16 // loc=0x36"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 43 assembly lines use oBattleObject_X16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_X16' bn6f | grep -v '// symdb:'
+  result: '43 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 16 lines of readable C name the field (X16 of struct BattleObject); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)X16\b|\boBattleObject_X16\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:3161:        ST16(obj + oBattleObject_X16,
+    LD16(obj + oBattleObject_X16) + offs'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: step_battle_object_wobble and shake_render_coords save X16 as the resting X and restore it when
+    the effect ends.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_launchObjectAtPanel loads X16, shifts it left by 16, and uses it as the starting X for
+    the throw. init_snake_arm_battleObject_initSnakeArm_80C53FA moves X16 by 0x28 times the direction.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The exact relation to X (a 32-bit word starting at the same offset) is inferred from the shift by 16
+  in battle_launchObjectAtPanel, not stated directly.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_X16)

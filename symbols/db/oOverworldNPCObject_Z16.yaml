@@ -1,0 +1,45 @@
+name: oOverworldNPCObject_Z16
+address: '0x2e'
+kind: struct-field
+status: hypothesis
+summary: A 16-bit vertical value that the vertical and diagonal movement routines change one step per
+  frame.
+struct: OverworldNPCObject
+offset: '0x2e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Z16 is a 2-byte field at offset 0x2e of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Z16[[:space:]].*loc=0x2e$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "79:\tu16 Z16 // loc=0x2e"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 8 assembly lines use oOverworldNPCObject_Z16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Z16' bn6f | grep -v '//
+    symdb:'
+  result: '8 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (Z16 of struct OverworldNPCObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Z16\b|\boOverworldNPCObject_Z16\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31.c:11007:    u32 new_z = (u32)object->Z16 + 1;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_doVerticalMovement_809e84e reads Z16 as a 16-bit value and raises or lowers it by a per-frame
+    amount over MovementSpeed frames, depending on MovementDistance.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_doDiagonalMovement_809E878 moves Z16 by 1 per frame alongside the X16 or Y16 change, so
+    it is a vertical position that the diagonal move also updates.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- It is not clear how Z16 relates to the 32-bit Z at 0x2c. It may be the high halfword of Z or a separate
+  sub-pixel height. The uses in the context do not show which.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Z16)

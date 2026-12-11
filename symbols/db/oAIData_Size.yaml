@@ -1,0 +1,42 @@
+name: oAIData_Size
+address: '0x100'
+kind: struct-field
+status: probable
+summary: Size of one AI data slot in bytes, 0x100. It covers AIData, AIState and AIAttackVars together.
+struct: AIData
+offset: '0x100'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIData_Size is a 0-byte field at offset 0x100 of struct AIData.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x100$' bn6f/include/structs/AIData.inc
+  result: "82:\tu0 Size // loc=0x100"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oAIData_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_Size' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Size of struct AIData); that C passed the full route suite
+    (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boAIData_Size\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/object.c:6216:#define AI_DATA_SLOT_STRIDE 0x100 /* oAIData_Size:
+    AIData + AIState + AIAttackVar'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_createAIData uses oAIData_Size to set the number of words to zero-fill when it allocates
+    a slot from the eight-slot pool.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: zero_fill_by_word_object_createAIData defines AI_DATA_SLOT_STRIDE as 0x100 and labels it oAIData_Size,
+    so the C side uses the same value as the slot stride.
+open_questions:
+- This value is a constant used for allocation and zeroing, not a field the game reads from the struct
+  at runtime, so the name describes the slot size and not stored data.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIData_Size)

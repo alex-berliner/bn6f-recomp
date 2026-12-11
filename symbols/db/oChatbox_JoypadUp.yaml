@@ -1,0 +1,57 @@
+name: oChatbox_JoypadUp
+address: '0x26'
+kind: struct-field
+status: hypothesis
+summary: Buttons newly pressed on this frame, copied from the joypad's pressed state. Bit 0 is A. It does
+  not hold a direction.
+struct: Chatbox
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oChatbox_JoypadUp is a 2-byte field at offset 0x26 of struct Chatbox.
+  refs:
+  - bn6f/include/structs/Chatbox.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+JoypadUp[[:space:]].*loc=0x26$' bn6f/include/structs/Chatbox.inc
+  result: "59:\tu16 JoypadUp // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oChatbox_JoypadUp.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_JoypadUp' bn6f | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (JoypadUp of struct Chatbox); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)JoypadUp\b|\boChatbox_JoypadUp\b' cport/src/game --include='*.c' | head
+    -5
+  result: '4 lines shown; first: cport/src/game/chatbox.c:415:    if ((LD16(R5 + oChatbox_JoypadUp) &
+    1) != 0 || LD8(R5 + 8) == 0) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_onUpdate copies oJoypad_Pressed into this field each frame while the chatbox is visible,
+    and writes zero when it is not. So the field holds the buttons pressed this frame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_checkAdvanceTextPrint_8040154 and chatbox_ED_select test the mask 1 against this field,
+    and the C comment calls it a newly pressed button. Bit 0 is therefore A, which advances text and confirms
+    a choice.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_E7_buttonhalt tests this field against the mask 0x3ff, and chatbox_buttonhalt tests
+    it against confirm_buttons. Both treat it as a set of pressed buttons, not a direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: choice_frame and chatbox_choice_update read this field and test it against CHOICE_JOYPAD_UP_B,
+    so the choice menu uses the same pressed-button bits for cursor input.
+open_questions:
+- 'The name may be wrong: The name suggests a directional up input or a button release. The uses show
+  a bitmask of buttons pressed this frame, with A at bit 0 and confirm checks against several bits. A
+  name like JoypadPressed fits better.'
+- 'Kept hypothesis: model says no.'
+- Which bit is the D-pad up button in this field. CHOICE_JOYPAD_UP_B in choice_frame and chatbox_choice_update
+  suggests the choice menu reads it, but its value is not in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092555 (claude haiku judged the assembly and the readable C
+  uses of oChatbox_JoypadUp)

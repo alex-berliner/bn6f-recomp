@@ -1,0 +1,21 @@
+name: oS20364C0_Unk_16
+address: '0x16'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_16 of struct S20364C0, still a placeholder name.)
+struct: S20364C0
+offset: '0x16'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS20364C0_Unk_16 is a 1-byte field at offset 0x16 of struct S20364C0.
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_16[[:space:]].*loc=0x16$' bn6f/include/structs/S20364C0.inc
+  result: "30:\tu8 Unk_16 // loc=0x16"
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oS20364C0_Unk_16)

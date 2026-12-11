@@ -1,0 +1,21 @@
+name: oOverworldMapObject_Coords
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: Field Coords of struct OverworldMapObject (0 byte(s) at 0xc); meaning not yet established.
+struct: OverworldMapObject
+offset: '0xc'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldMapObject_Coords is a 0-byte field at offset 0xc of struct OverworldMapObject.
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Coords[[:space:]].*loc=0xc$' bn6f/include/structs/OverworldMapObject.inc
+  result: "256:\tu0 Coords // loc=0xc"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldMapObject_Coords)

@@ -1,0 +1,43 @@
+name: oOWObjectInteractionArea_Size
+address: '0x14'
+kind: struct-field
+status: probable
+summary: The byte size of one overworld interaction-area entry, used as the array stride.
+struct: OWObjectInteractionArea
+offset: '0x14'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWObjectInteractionArea_Size is a 0-byte field at offset 0x14 of struct OWObjectInteractionArea.
+  refs:
+  - bn6f/include/structs/OWObjectInteractionArea.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x14$' bn6f/include/structs/OWObjectInteractionArea.inc
+  result: "33:\tu0 Size // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOWObjectInteractionArea_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_Size' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (Size of struct OWObjectInteractionArea); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boOWObjectInteractionArea_Size\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1.c:1225:        u32 outer = base + i * oOWObjectInteractionArea_Size;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: scan_ow_pairs computes each entry address as base + i * oOWObjectInteractionArea_Size, which
+    is the stride for indexing the array.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: createOWObjectInteractionArea_80037ac multiplies the entry count by this size to find the next
+    free slot, and checkOWObjectInteractions_80037f4 uses it the same way to index eOWObjectInteractionAreas.
+open_questions:
+- The field has size 0 and sits at offset 0x14, so it is an assembler constant marking the struct length
+  rather than stored data. The context does not confirm this directly.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWObjectInteractionArea_Size)

@@ -1,0 +1,44 @@
+name: oOverworldNPCObject_Y
+address: '0x28'
+kind: struct-field
+status: hypothesis
+summary: The NPC's Y position on the overworld map, stored as a 32-bit 16.16 fixed-point value with the
+  whole-pixel part in the high half.
+struct: OverworldNPCObject
+offset: '0x28'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Y is a 2-byte field at offset 0x28 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Y[[:space:]].*loc=0x28$' bn6f/include/structs/OverworldNPCObject.inc
+  result: no match
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oOverworldNPCObject_Y.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Y' bn6f | grep -v '// symdb:'
+  result: '13 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/map_script_cutscene.s, bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 11 lines of readable C name the field (Y of struct OverworldNPCObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Y\b|\boOverworldNPCObject_Y\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/map_script_cutscene.c:4985:    u32 npc_y = LD32(npc +
+    oOverworldNPCObject_Y);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_overworld_npc and SpawnOverworldNPCObject store the spawn Y into the field, and NPCCommand_set_coords
+    writes a script value shifted left by 16 into it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_cur_action_init computes the vertical distance from this Y and the player's Y, and npc_nonCutsceneMovementInit
+    adds DeltaY to it to produce NextY.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The declared size is 2 bytes, but every access is 32-bit. The access at 0x28 also covers 0x2a, which
+  is Y16, so the size in the struct header looks wrong.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Y)

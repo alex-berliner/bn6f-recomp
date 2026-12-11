@@ -1,0 +1,45 @@
+name: oGameState_MapNumber
+address: '0x5'
+kind: struct-field
+status: probable
+summary: The map number inside the current map group. Together with MapGroup it names the overworld location
+  the player is standing in.
+struct: GameState
+offset: '0x5'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oGameState_MapNumber is a 1-byte field at offset 0x5 of struct GameState.
+  refs:
+  - bn6f/include/structs/GameState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapNumber[[:space:]].*loc=0x5$' bn6f/include/structs/GameState.inc
+  result: "24:\tu8 MapNumber // loc=0x5"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 233 assembly lines use oGameState_MapNumber.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_MapNumber' bn6f | grep -v '// symdb:'
+  result: '234 lines in 37 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_2.s,
+    and 33 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 236 lines of readable C name the field (MapNumber of struct GameState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MapNumber\b|\boGameState_MapNumber\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/asm28_1.c:588:    u32 mapNumber = LD8(gameState + oGameState_MapNumber);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: central_town_enter_map uses the byte as an index into a warp data table, and acdc_town_enter_map_group
+    and cyber_academy_enter_map_group pass it to the tile and event loaders. EnterMap and map_triggerEnterMapOnWarp_8005C04
+    pass it to the map lookup by group and number.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC compares it with LastMapNumber to detect
+    a map change. map_triggerEnterMapOnWarp_8005C04 also packs it with MapGroup into a halfword.
+open_questions:
+- Whether get_ai_mode_for_map_group is wrong about this offset, or whether the AI mode is derived from
+  the map number, is not settled by the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oGameState_MapNumber)

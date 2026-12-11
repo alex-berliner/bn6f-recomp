@@ -1,0 +1,21 @@
+name: oOverworldNPCObject_End
+address: '0xd8'
+kind: struct-field
+status: hypothesis
+summary: Field End of struct OverworldNPCObject (0 byte(s) at 0xd8); meaning not yet established.
+struct: OverworldNPCObject
+offset: '0xd8'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_End is a 0-byte field at offset 0xd8 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+End[[:space:]].*loc=0xd8$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "142:\tu0 End // loc=0xd8"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_End)

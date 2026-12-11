@@ -1,0 +1,46 @@
+name: oBattleObject_Coords
+address: '0x34'
+kind: struct-field
+status: hypothesis
+summary: A zero-size marker at offset 0x34 that gives the base address of the object's X, Y, Z position
+  block, used when code passes or reads the whole position.
+struct: BattleObject
+offset: '0x34'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Coords is a 0-byte field at offset 0x34 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Coords[[:space:]].*loc=0x34$' bn6f/include/structs/BattleObject.inc
+  result: "131:\tu0 Coords // loc=0x34"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oBattleObject_Coords.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Coords' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (Coords of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Coords\b|\boBattleObject_Coords\b' cport/src/game --include='*.c' | head
+    -5
+  result: '3 lines shown; first: cport/src/game/asm31.c:45891:    u32 coords = bomb + oBattleObject_Coords;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: bomb_break_panel_phase and battle_bombBreakPanelPhase use Coords as a base and load three consecutive
+    words from it (x, y, z).
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initSpawnMotion_impl passes obj + Coords to call_math_getThrowSpeeds, and snakearmAI_update_0x4_8114856
+    computes the same address before its attack setup. Both treat it as a pointer to the position block.
+open_questions:
+- 'The name may be wrong: reset_tagged_sequence_step reads the 32-bit value at Coords as an object type
+  tag, not as a position. That use does not fit a coordinates reading.'
+- 'Kept hypothesis: model says partly.'
+- Coords overlaps X at the same offset, so it is unclear whether it is a true separate field or an alias.
+  The tag read in reset_tagged_sequence_step may be a different field reached through the same offset.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Coords)

@@ -1,0 +1,34 @@
+name: oCutsceneCameraInfo_Timer
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: Field Timer of struct CutsceneCameraInfo (2 byte(s) at 0x4); meaning not yet established.
+struct: CutsceneCameraInfo
+offset: '0x4'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCutsceneCameraInfo_Timer is a 2-byte field at offset 0x4 of struct CutsceneCameraInfo.
+  refs:
+  - bn6f/include/structs/CutsceneCameraInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Timer[[:space:]].*loc=0x4$' bn6f/include/structs/CutsceneCameraInfo.inc
+  result: "9:\t\tu16 Timer // loc=0x4"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 11 assembly lines use oCutsceneCameraInfo_Timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_Timer' bn6f | grep -v '//
+    symdb:'
+  result: '11 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (Timer of struct CutsceneCameraInfo); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Timer\b|\boCutsceneCameraInfo_Timer\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2045:        obj->Timer = 0x1E;'
+open_questions:
+- 'Kept hypothesis: no model answer.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oCutsceneCameraInfo_Timer)

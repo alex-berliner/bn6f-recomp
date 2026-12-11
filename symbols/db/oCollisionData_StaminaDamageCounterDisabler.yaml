@@ -1,0 +1,46 @@
+name: oCollisionData_StaminaDamageCounterDisabler
+address: '0x7'
+kind: struct-field
+status: probable
+summary: A countdown byte that is set to a nonzero value and ticks down each frame. While it is above
+  zero, the object is shielded from stamina damage.
+struct: CollisionData
+offset: '0x7'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oCollisionData_StaminaDamageCounterDisabler is a 1-byte field at offset 0x7 of struct CollisionData.
+  refs:
+  - bn6f/include/structs/CollisionData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+StaminaDamageCounterDisabler[[:space:]].*loc=0x7$'
+    bn6f/include/structs/CollisionData.inc
+  result: "100:\tu8 StaminaDamageCounterDisabler // loc=0x7"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 44 assembly lines use oCollisionData_StaminaDamageCounterDisabler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StaminaDamageCounterDisabler'
+    bn6f | grep -v '// symdb:'
+  result: '44 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (StaminaDamageCounterDisabler of struct CollisionData);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StaminaDamageCounterDisabler\b|\boCollisionData_StaminaDamageCounterDisabler\b'
+    cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm32.c:10277:    ST8(collision_data + oCollisionData_StaminaDamageCounterDisabler,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_countdowns reads the field and, if it is nonzero, writes it back as the value minus one.
+    This is the behaviour of a countdown timer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Several functions write it: abort_attack, battleObject_initStaticActor_80D761C (set to 0x1e),
+    ai_attackDashAdvanceStep and sub_80F12AC (set to 0), and pick_random_sign_and_reset_action (set to
+    STAMINA_DAMAGE_COUNTER_DISABLE_VALUE). These are setup and reset writes of a timer.'
+open_questions:
+- No using function in the context checks this field against stamina damage, so the disabling effect itself
+  is inferred from the name.
+sources:
+- tools/name_data.py field-judge 20261211-092502 (claude haiku judged the assembly and the readable C
+  uses of oCollisionData_StaminaDamageCounterDisabler)

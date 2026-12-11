@@ -1,0 +1,51 @@
+name: oBattleObject_MaxHP
+address: '0x26'
+kind: struct-field
+status: hypothesis
+summary: Maximum hit points of a battle object. HP is capped here, and HP-based thresholds are computed
+  from it.
+struct: BattleObject
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_MaxHP is a 2-byte field at offset 0x26 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MaxHP[[:space:]].*loc=0x26$' bn6f/include/structs/BattleObject.inc
+  result: "106:\tu16 MaxHP // loc=0x26"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 96 assembly lines use oBattleObject_MaxHP.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_MaxHP' bn6f | grep -v '// symdb:'
+  result: '96 lines in 7 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 3 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 39 lines of readable C name the field (MaxHP of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MaxHP\b|\boBattleObject_MaxHP\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm00_2_801B9E6.c:3627:    u32 lowHp = LD16(opponent +
+    oBattleObject_MaxHP) >> 2;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_heal_effect sets HP to MaxHP when the heal amount is zero, so MaxHP is the full-health
+    cap.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnEnemyObject writes the same starting value to both HP and MaxHP.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: trigger_low_hp_tile, battle_state_update, and update_opponent_hp_readout compute one quarter
+    of MaxHP as the low-HP threshold.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: compute_battle_score and battle_computeBustingLevelScore_800AC20 read it next to current HP
+    for scoring.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_MaxHP)

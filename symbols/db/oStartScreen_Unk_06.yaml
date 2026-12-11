@@ -1,0 +1,40 @@
+name: oStartScreen_Unk_06
+address: '0x6'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: AnimCounter. Small animation step counter for the title screen. It is reset to
+  0 at init and advanced once per frame. (field Unk_06 of struct StartScreen, still a placeholder name.)'
+struct: StartScreen
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oStartScreen_Unk_06 is a 1-byte field at offset 0x6 of struct StartScreen.
+  refs:
+  - bn6f/include/structs/StartScreen.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_06[[:space:]].*loc=0x6$' bn6f/include/structs/StartScreen.inc
+  result: "12:\tu8 Unk_06 // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (Unk_06 of struct StartScreen); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_06\b|\boStartScreen_Unk_06\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/start_screen.c:38:_Static_assert(offsetof(StartScreen,
+    Unk_06) == 0x6, "StartScreen.Unk_06");'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_menu_init sets it to 0 right after the LCD control call and the background tile
+    copy.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_update_frame reads it, adds 1, checks whether the result reaches 0x12, and stores
+    the result back, so it counts steps up to 18.
+open_questions:
+- The body of the 0x12 branch is not in the context, so it is unclear whether the counter wraps, stops,
+  or triggers another step when it reaches the limit.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oStartScreen_Unk_06)

@@ -1,0 +1,41 @@
+name: oWarp2011bb0_MapNumber
+address: '0x1'
+kind: struct-field
+status: hypothesis
+summary: Probably the map number within the destination map group, based on its name and its pairing with
+  MapGroup. The context does not confirm this.
+struct: Warp2011bb0
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oWarp2011bb0_MapNumber is a 1-byte field at offset 0x1 of struct Warp2011bb0.
+  refs:
+  - bn6f/include/structs/Warp2011bb0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MapNumber[[:space:]].*loc=0x1$' bn6f/include/structs/Warp2011bb0.inc
+  result: "8:\t\tu8 MapNumber // loc=0x1"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 103 lines of readable C name the field (MapNumber of struct Warp2011bb0); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MapNumber\b|\boWarp2011bb0_MapNumber\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_1_0.c:4217:    game_state->MapNumber = 0;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: central_town_enter_map uses state->MapNumber (the game state, not the warp struct) as the index
+    into CENTRAL_TOWN_WARP_DATA and stores the result in warp->WarpDataPtr. The warp's own MapNumber field
+    is not accessed in the shown lines.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The other shown uses pass gameState->MapNumber to init_map_tiles_state and the coordinate event
+    loaders. These are game state reads, not reads of the warp struct field.
+open_questions:
+- 'Kept hypothesis: model says unknown.'
+- The field has 103 C uses, but only five are shown, and all are on game state. No shown function reads
+  or writes Warp2011bb0.MapNumber directly, and there is no assembly use. Whether it holds the destination
+  map number needs the other uses or the warp table layout.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oWarp2011bb0_MapNumber)

@@ -1,0 +1,36 @@
+name: oAIState_Unk_0f
+address: '0xf'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: PhaseToggleF. A one-bit toggle flag, flipped in two enemy AI functions. (field
+  Unk_0f of struct AIState, still a placeholder name.)'
+struct: AIState
+offset: '0xf'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oAIState_Unk_0f is a 1-byte field at offset 0xf of struct AIState.
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_0f[[:space:]].*loc=0xf$' bn6f/include/structs/AIData.inc
+  result: "105:\tu8 Unk_0f // loc=0xf"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oAIState_Unk_0f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_Unk_0f' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_advanceAIActionCounters loads the byte at this offset, xors it with 1, stores it back, and
+    branches on the zero result.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_decidePatternAction uses the same load, xor, store, and branch sequence on this byte.
+open_questions:
+- Whether 0xf is a separate flag or part of the 0xe halfword timer. No C function reads this byte on its
+  own, so its game meaning is unknown.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oAIState_Unk_0f)

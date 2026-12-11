@@ -1,0 +1,50 @@
+name: oOverworldNPCObject_Size
+address: '0xd8'
+kind: struct-field
+status: probable
+summary: The total size in bytes of one overworld NPC object, used as the stride between entries in the
+  NPC pool.
+struct: OverworldNPCObject
+offset: '0xd8'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_Size is a 0-byte field at offset 0xd8 of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0xd8$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "141:\tu0 Size // loc=0xd8"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 12 assembly lines use oOverworldNPCObject_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_Size' bn6f | grep -v '//
+    symdb:'
+  result: '13 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s,
+    bn6f/asm/npc.s, and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (Size of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boOverworldNPCObject_Size\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/npc_update.c:43:        for (R5 = NPC_POOL; (s32)R5 <
+    (s32)NPC_POOL_END; R5 += oOverworldNPCObj'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_overworld_npc, clear_npc_busy_flags, and TryUpdateEachOverworldNPCObject_800461E advance
+    a pointer by this value each loop step and stop at the pool end.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: spawn_map_object_relative_to_npc computes an NPC address as npc_index times this value, which
+    is the indexing of the pool by entry number.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: InitializeStructsOfObjectType and the asm word tables use this value as the element size when
+    clearing and seeding the pool.
+open_questions:
+- The field has size 0 in the struct file, so it is a constant at offset 0xd8 and not stored data inside
+  each object.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_Size)

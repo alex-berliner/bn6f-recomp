@@ -1,0 +1,21 @@
+name: oRenderInfo_Size
+address: '0x40'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct RenderInfo (0 byte(s) at 0x40); meaning not yet established.
+struct: RenderInfo
+offset: '0x40'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oRenderInfo_Size is a 0-byte field at offset 0x40 of struct RenderInfo.
+  refs:
+  - bn6f/include/structs/RenderInfo.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x40$' bn6f/include/structs/RenderInfo.inc
+  result: "21:\tu0 Size // loc=0x40"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oRenderInfo_Size)

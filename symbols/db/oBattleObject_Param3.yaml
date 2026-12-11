@@ -1,0 +1,47 @@
+name: oBattleObject_Param3
+address: '0x6'
+kind: struct-field
+status: hypothesis
+summary: A 0/1 flag that is set to 1 when an object lands on or is dismissed from a panel, and cleared
+  to 0 when a new forward attack or form change starts.
+struct: BattleObject
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Param3 is a 1-byte field at offset 0x6 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Param3[[:space:]].*loc=0x6$' bn6f/include/structs/BattleObject.inc
+  result: "31:\tu8 Param3 // loc=0x6"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 303 assembly lines use oBattleObject_Param3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param3' bn6f | grep -v '// symdb:'
+  result: '303 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 159 lines of readable C name the field (Param3 of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param3\b|\boBattleObject_Param3\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:533:    if (LD8(object + oBattleObject_Param3)
+    & WHITE_FLASH_IGNORES_PAUSE)'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Landing and dismiss paths (battleObject_commitMoveLanding_8014B18, ai_relocateToFuturePanel,
+    ai_attackStepLandAtTargetPanel, dismiss_related_object2) write 1 to this byte and also OR 0x14 into
+    ObjectHeader Flags, so the two are set together.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Attack and form change starters (attack_rush_forward, form_change_step3, begin_form_change,
+    step_forward_attack_update, ai_stepForwardAttackUpdate, battle_ai_attackVars_step3_8014E08) write
+    0 to this byte, so it is cleared when a new move begins.
+open_questions:
+- 'Kept hypothesis: model says partly.'
+- The name is inferred from the write pattern only. It is not confirmed whether the byte means landed,
+  arrived, or something else, and whether other readers exist that would confirm it.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Param3)

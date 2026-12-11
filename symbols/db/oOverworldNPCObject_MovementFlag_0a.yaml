@@ -1,0 +1,52 @@
+name: oOverworldNPCObject_MovementFlag_0a
+address: '0xa'
+kind: struct-field
+status: hypothesis
+summary: The current stage of the NPC's hop, leap, or walking movement. It selects which handler runs
+  next through a jump table.
+struct: OverworldNPCObject
+offset: '0xa'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOverworldNPCObject_MovementFlag_0a is a 1-byte field at offset 0xa of struct OverworldNPCObject.
+  refs:
+  - bn6f/include/structs/OverworldNPCObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+MovementFlag_0a[[:space:]].*loc=0xa$' bn6f/include/structs/OverworldNPCObject.inc
+  result: "40:\t\tu8 MovementFlag_0a // loc=0xa"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oOverworldNPCObject_MovementFlag_0a.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementFlag_0a' bn6f |
+    grep -v '// symdb:'
+  result: '13 lines in 2 files: bn6f/asm/npc.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 12 lines of readable C name the field (MovementFlag_0a of struct OverworldNPCObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MovementFlag_0a\b|\boOverworldNPCObject_MovementFlag_0a\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/npc_actions.c:44:    R0 = LD8(R5 + oOverworldNPCObject_MovementFlag_0a);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_doHopMovement and npc_doHopMovement_809e8cc load the byte and use it as an index into the
+    hop/leap jump table, so each stage runs a different handler.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_initHopMovement_809e8fc and npc_init_hop_movement store 4, and npc_initLeapMovement_809e944
+    stores 0xc, which moves the NPC to a later stage of a hop or leap.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_wait_anim_frame tests the byte for 0 and then stores 4. npc_doNonCutsceneMovement_809E6DC
+    and npc_nonCutsceneMovementInit_809E704 use the same byte to step a walking move through a second
+    table.
+open_questions:
+- 'The name may be wrong: The name says flag, but the byte holds a stage index. Its values (0, 4, 0xc)
+  work as byte offsets into word jump tables, not as bit flags.'
+- 'Kept hypothesis: model says partly.'
+- The meaning of 0 and the full set of stage values are not shown. The walking table (jt_809E6F0) and
+  the hop table (jt_809E8E0) read the same byte, so the stage numbers may differ between tables.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOverworldNPCObject_MovementFlag_0a)

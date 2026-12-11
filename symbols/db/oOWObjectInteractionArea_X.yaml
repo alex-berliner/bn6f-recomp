@@ -1,0 +1,44 @@
+name: oOWObjectInteractionArea_X
+address: '0x0'
+kind: struct-field
+status: hypothesis
+summary: The horizontal position of an overworld interaction area, stored as a 16-bit value.
+struct: OWObjectInteractionArea
+offset: '0x0'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWObjectInteractionArea_X is a 2-byte field at offset 0x0 of struct OWObjectInteractionArea.
+  refs:
+  - bn6f/include/structs/OWObjectInteractionArea.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+X[[:space:]].*loc=0x0$' bn6f/include/structs/OWObjectInteractionArea.inc
+  result: "7:\tu16 X // loc=0x0"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOWObjectInteractionArea_X.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWObjectInteractionArea_X' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (X of struct OWObjectInteractionArea); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)X\b|\boOWObjectInteractionArea_X\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:690:    *out_x = camera->X;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: scan_ow_pairs and checkOWObjectInteractions_80037f4 copy this halfword into the player object
+    at oOWPlayerObject_Unk_72, so the player takes on the touched area's X value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: checkOWObjectInteractionAreasOverlap_8003894 loads this field from two areas as signed halfwords
+    and computes aX minus bX to test circle overlap on the X axis.
+open_questions:
+- 'Kept hypothesis: meaning shares no word with the name.'
+- The context does not say whether X is the centre or the edge of the area. The overlap test treats it
+  as a centre point for the circle check.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWObjectInteractionArea_X)

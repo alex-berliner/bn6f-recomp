@@ -1,0 +1,49 @@
+name: oBattleObject_Timer
+address: '0x20'
+kind: struct-field
+status: probable
+summary: Frame countdown for a battle object. It is used as a wait, lifetime, blink, or charge timer,
+  and it reaches zero to trigger the next step.
+struct: BattleObject
+offset: '0x20'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oBattleObject_Timer is a 2-byte field at offset 0x20 of struct BattleObject.
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Timer[[:space:]].*loc=0x20$' bn6f/include/structs/BattleObject.inc
+  result: "99:\tu16 Timer // loc=0x20"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2298 assembly lines use oBattleObject_Timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Timer' bn6f | grep -v '// symdb:'
+  result: '2298 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1310 lines of readable C name the field (Timer of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Timer\b|\boBattleObject_Timer\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:276:    ST16(object + oBattleObject_Timer,
+    10);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: wait_then_next_action and delay_step read the timer, subtract 1, and write it back each frame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectTimerCountdown decrements the timer and destroys the object when it reaches zero
+    or when the battle ends.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: destroy_blink_step and battle_objectDestroyBlinkStep set it to a blink frame count and test
+    a bit of it to toggle visibility.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiAttackFireStep_8014D70 sets it to a charge length before firing the attack.
+open_questions:
+- The meaning of the different preset values, such as 0x14 and 0x36, is not stated in the context.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oBattleObject_Timer)

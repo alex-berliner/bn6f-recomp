@@ -1,0 +1,44 @@
+name: oPanelData_Flags
+address: '0x14'
+kind: struct-field
+status: probable
+summary: Panel state flags. Bit 0x80 marks the panel as reserved by an object.
+struct: PanelData
+offset: '0x14'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oPanelData_Flags is a 4-byte field at offset 0x14 of struct PanelData.
+  refs:
+  - bn6f/include/structs/PanelData.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Flags[[:space:]].*loc=0x14$' bn6f/include/structs/PanelData.inc
+  result: "21:\tu32 Flags // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 28 assembly lines use oPanelData_Flags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPanelData_Flags' bn6f | grep -v '// symdb:'
+  result: '28 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm38.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 38 lines of readable C name the field (Flags of struct PanelData); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Flags\b|\boPanelData_Flags\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31.c:23588:        u32 flags = obj->Flags;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_reservePanel ORs 0x80 into the panel's Flags and stores the reserving object pointer.
+    It then sets a flag on the reserving object.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_removePanelReserve clears 0x80 from the panel's Flags and clears the reserver pointer.
+    This is the release side of the same reserve bit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80E362C loads the panel Flags and tests them against a mask taken from the stack. This reads
+    the same flag word.
+open_questions:
+- Only bit 0x80 is confirmed. The mask tested in sub_80E362C and any other bits are not identified.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oPanelData_Flags)

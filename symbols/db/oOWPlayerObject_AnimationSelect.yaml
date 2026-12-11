@@ -1,0 +1,52 @@
+name: oOWPlayerObject_AnimationSelect
+address: '0x14'
+kind: struct-field
+status: probable
+summary: The index of the current player sprite animation. It is chosen from the facing direction or from
+  a pending animation request.
+struct: OWPlayerObject
+offset: '0x14'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_AnimationSelect is a 1-byte field at offset 0x14 of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+AnimationSelect[[:space:]].*loc=0x14$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "22:\tu8 AnimationSelect // loc=0x14 / 86:\t\tu8 AnimationSelect // loc=0x14"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 assembly lines use oOWPlayerObject_AnimationSelect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOWPlayerObject_AnimationSelect' bn6f | grep
+    -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 lines of readable C name the field (AnimationSelect of struct OWPlayerObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AnimationSelect\b|\boOWPlayerObject_AnimationSelect\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/ow_player.c:211:    animation = LD8(player + oOWPlayerObject_AnimationSelect);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_ow_player and owPlayer_main read the byte and compare it with AnimationSelectUpdate to
+    decide whether to restart the sprite animation.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_player_anim_by_direction, load_facing_anim, and ow_setPlayerAnimByDirection store a table
+    entry byte into the field and set the action substate to 4, so the field holds the animation chosen
+    for the facing direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_player_action and ow_player_perFrameSubstateDispatcher_809D470 copy the facing direction
+    into the field, which ties the animation index to facing.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_process_action stores a pending animation value into the field, and owPlayer_spawnInit
+    resets it to 0.
+open_questions:
+- The mapping from each index value to a specific animation is not given in these uses.
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_AnimationSelect)

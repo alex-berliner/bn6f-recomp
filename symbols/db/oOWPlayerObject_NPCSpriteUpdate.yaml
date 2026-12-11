@@ -1,0 +1,21 @@
+name: oOWPlayerObject_NPCSpriteUpdate
+address: '0x3e'
+kind: struct-field
+status: hypothesis
+summary: Field NPCSpriteUpdate of struct OWPlayerObject (2 byte(s) at 0x3e); meaning not yet established.
+struct: OWPlayerObject
+offset: '0x3e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWPlayerObject_NPCSpriteUpdate is a 2-byte field at offset 0x3e of struct OWPlayerObject.
+  refs:
+  - bn6f/include/structs/OverworldPlayerObject.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+NPCSpriteUpdate[[:space:]].*loc=0x3e$' bn6f/include/structs/OverworldPlayerObject.inc
+  result: "107:\t\tu16 NPCSpriteUpdate // loc=0x3e"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWPlayerObject_NPCSpriteUpdate)

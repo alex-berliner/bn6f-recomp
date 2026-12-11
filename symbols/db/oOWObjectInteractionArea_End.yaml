@@ -1,0 +1,21 @@
+name: oOWObjectInteractionArea_End
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: Field End of struct OWObjectInteractionArea (0 byte(s) at 0x14); meaning not yet established.
+struct: OWObjectInteractionArea
+offset: '0x14'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oOWObjectInteractionArea_End is a 0-byte field at offset 0x14 of struct OWObjectInteractionArea.
+  refs:
+  - bn6f/include/structs/OWObjectInteractionArea.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+End[[:space:]].*loc=0x14$' bn6f/include/structs/OWObjectInteractionArea.inc
+  result: "34:\tu0 End // loc=0x14"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
+  uses of oOWObjectInteractionArea_End)
