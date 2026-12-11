@@ -4692,7 +4692,7 @@ Next shop_addItemStockEntry(void) {
 void increment_purchase_count(u32 shopIndex, u32 itemId) {
     u32 shop = A_dword_8046B98 + shopIndex * SHOP_RECORD_SIZE;
     s32 itemCount = (s32)LD32(shop + oShopRecord_ItemCount);
-    u32 shopData = LD32(A_eToolkit + oToolkit_ShopDataPtr);
+    u32 shopData = eToolkit.ShopDataPtr;
     u32 item = LD32(shop + oShopRecord_ItemsOffset) + shopData;
     s32 i = 0;
 
@@ -4749,10 +4749,11 @@ static bool entry_matches_and_consume(u32 entry, u32 want_tag, u32 want_key, u32
 /* Scans the entries of one record and consumes the first match. Returns 1 if
  * a match was found, else 0. The original checks the first entry before it
  * tests the count, so one entry is always examined. */
-u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit) {
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 record = A_dword_8046B98 + record_index * 0x10;
     s32 entry_count = (s32)LD32(record + 0xC);
-    u32 entry = LD32(toolkit + oToolkit_ShopDataPtr) + LD32(record + 8);
+    u32 entry = toolkit->ShopDataPtr + LD32(record + 8);
     s32 i = 0;
     do {
         if (entry_matches_and_consume(entry, want_tag, want_key, want_sub))
@@ -8356,11 +8357,12 @@ Next sub_804ADB0(void) {
 /* ── sub_804ADD0 ── */
 /* Reset bytes 0 and 2 of the toolkit's S2001c04 struct to 0xFF
  * (presumably the "empty / none" value). */
-static void reset_s2001c04_slots(u32 toolkit) {
-    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
+static void reset_s2001c04_slots(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
 
-    ST8(state + 0, 0xFF);
-    ST8(state + 2, 0xFF);
+    ST8((u32)(uintptr_t)state + 0, 0xFF);
+    ST8((u32)(uintptr_t)state + 2, 0xFF);
 }
 
 /* sub_804ADD0(r10 = toolkit) */
@@ -9792,15 +9794,16 @@ Next tickActionTimer_804C214(void) {
  * is reset to 2, the palette's colour index is advanced (if < 0x10), and the
  * ramp byte is decremented (if non-zero). */
 
-static void flash_tick_frames(u32 state_obj, u32 toolkit) {
+static void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* --- Priming path: step counter at state+0x11 is zero --- */
     u8 step = LD8(state_obj + 0x11);
     if ((s32)step <= 0) {
-        u8 counter = LD8(toolkit + 3);
+        u8 counter = LD8(toolkit_addr + 3);
         if ((s32)counter >= 0x10)
             return;                         /* fade complete – skip timer tick */
 
-        u32 palette = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+        u32 palette = toolkit->Unk2009740_Ptr;
         ST8(palette,     0x44);             /* blue   */
         ST8(palette + 1, 0x3B);             /* green  */
         ST8(palette + 2, 0x10);             /* ramp   */
@@ -9818,7 +9821,7 @@ static void flash_tick_frames(u32 state_obj, u32 toolkit) {
 
     /* --- Timer expired: advance fade parameters --- */
     ST8(state_obj + 0x18, 2);               /* re-arm timer */
-    u32 palette = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u32 palette = toolkit->Unk2009740_Ptr;
     u8 col_index = LD8(palette + 3);
     if ((s32)col_index >= 0x10)
         return;
@@ -10710,8 +10713,9 @@ Next toolkit_setUnk2009740StateBytes_804CC6E(void) {
 
 /* ── sub_804CC7E ── */
 /* Store 8 and 0x10 into bytes +2 and +3 of the toolkit's 2009740 object. */
-static void set_mode_bytes(u32 toolkit_base, u32 *out) {
-    u32 obj = LD32(toolkit_base + oToolkit_Unk2009740_Ptr);
+static void set_mode_bytes(u32 toolkit_base_addr, u32 *out) {
+    Toolkit *toolkit_base = G(Toolkit, toolkit_base_addr);
+    u32 obj = toolkit_base->Unk2009740_Ptr;
 
     ST8(obj + 2, 8);
     ST8(obj + 3, 0x10);
@@ -10767,9 +10771,10 @@ Next battle_dispatchBeastOutUpdateOrAnim_804CCBC(void) {
 /* Set the cycling animation state for the current battle effect:
  * look up a frame index from the low 4 bits of the global frame counter
  * and write it, plus the fixed sub-counter 0x10, into the state struct. */
-static void set_cycle_frame_index(u32 toolkit) {
-    u32 frame_counter = LD16(LD32(toolkit + oToolkit_CurFramePtr));
-    u32 state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+static void set_cycle_frame_index(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 frame_counter = LD16(toolkit->CurFramePtr);
+    u32 state = toolkit->Unk2009740_Ptr;
 
     u8 index = LD8(A_byte_804CCE0 + (frame_counter & 0xF));
     ST8(state + 2, index);
@@ -10818,14 +10823,15 @@ Next sub_804CD3C(void) {
 /* Count down the object's step timer (+0x15). Each time it runs out, restart it
  * and step the counters in the Unk2009740 block: +3 goes up toward 0x10, and
  * while it does, +2 goes down toward 0. */
-static void step_unk2009740_counters(u32 object, u32 toolkit) {
+static void step_unk2009740_counters(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u8 timer = LD8(object + 0x15) - 1;
     ST8(object + 0x15, timer);
     if (timer != 0)
         return;
     ST8(object + 0x15, STEP_PERIOD);
 
-    u32 counters = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u32 counters = toolkit->Unk2009740_Ptr;
 
     u8 rising = LD8(counters + 3);
     if (rising >= RISING_COUNTER_MAX)

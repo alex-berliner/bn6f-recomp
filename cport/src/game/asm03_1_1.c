@@ -466,10 +466,11 @@ Next battlerFinishAction_803A84E(void) {
 /* ── sub_803A85C ── */
 /* Reset a battle object: enable it, clear its pending state byte, and set its anim step to 4.
  * Returns 4, which is also the value the original leaves in r0 (nonzero, so nz is set from it). */
-static u32 reset_battle_object(u32 battle_object) {
-    ST8(battle_object + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
-    ST8(battle_object + oBattleObject_ContactPanelOffsetX, 0); /* pending state byte: cleared */
-    ST8(battle_object + oBattleObject_Type, 4);              /* anim step 4 */
+static u32 reset_battle_object(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    ST8(battle_object_addr + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
+    battle_object->ContactPanelOffsetX = 0; /* pending state byte: cleared */
+    battle_object->Type = 4;              /* anim step 4 */
     return 4;
 }
 
@@ -1529,7 +1530,8 @@ Next chatbox_copyScriptExpandEndMarkers(void) {
  * outputs: result (record address, sub index, or 0x3F), object pointer unchanged
  */
 
-static u32 sub_803BAE2_logic(u32 table_index, u32 obj) {
+static u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* Table of 2-byte {base_offset, sub_index} pairs in RAM. */
     u32 entry = (u32)A_dword_803BB28 + (table_index << 1);
     /* Address of the pair's second byte (the sub index). */
@@ -1537,8 +1539,8 @@ static u32 sub_803BAE2_logic(u32 table_index, u32 obj) {
 
     /* Advance the phase counter (byte oBattleObject_PanelY is the animation
      * phase in this object) and take its low 6 bits for the window check. */
-    u32 incremented = LD8(obj + oBattleObject_PanelY) + 1;
-    ST8(obj + oBattleObject_PanelY, incremented);
+    u32 incremented = (u32)obj->PanelY + 1;
+    obj->PanelY = incremented;
     u32 masked = incremented & 0x3F;
 
     if ((s32)masked >= 0x20)
@@ -1547,7 +1549,7 @@ static u32 sub_803BAE2_logic(u32 table_index, u32 obj) {
     /* Resolve the record: obj + base + (obj[sub_idx] << 1). */
     u32 base    = LD8(entry);
     u32 sub_idx = LD8(entry_sub_addr);
-    u32 rec     = obj + base + (LD8(obj + sub_idx) << 1);
+    u32 rec     = obj_addr + base + (LD8(obj_addr + sub_idx) << 1);
     /* Address of the record's second byte. */
     u32 rec_second = rec + 1;
 
@@ -2360,7 +2362,7 @@ typedef struct {
 /* Try to take `amount` items from the key item slot `index` of the toolkit.
  * The count is always written back, as the original does. */
 static TakeItemResult take_item(u32 index, u32 amount) {
-    u32 keyItems = LD32(A_eToolkit + oToolkit_KeyItemsPtr);
+    u32 keyItems = eToolkit.KeyItemsPtr;
     u32 count = LD8(keyItems + index);
     u32 result;
     u32 newCount;

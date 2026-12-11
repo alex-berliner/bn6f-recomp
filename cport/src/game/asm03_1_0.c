@@ -3705,9 +3705,9 @@ Next initGameProgressBuffer_803532c(void) {
  * save_offset selects the byte within gameProgressBuffer. */
 static void copy_game_progress_byte(u32 save_offset) {
     u32 src = A_gameProgressBuffer_20010f0 + save_offset;
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
 
-    ST8(gameState + oGameState_GameProgress, LD8(src));
+    gameState->GameProgress = LD8(src);
 }
 
 /* Load one byte of game-progress data from the save buffer into the live game state.

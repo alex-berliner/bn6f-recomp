@@ -958,7 +958,7 @@ typedef struct {
 static ScreenFadeBytes read_screen_fade_bytes(void) {
     ScreenFadeBytes bytes;
     bytes.r0 = LD8(A_eScreenFade + SCREEN_FADE_BYTE_R0_OFFSET);
-    bytes.r1 = LD8(A_eScreenFade + SCREEN_FADE_BYTE_R1_OFFSET);
+    bytes.r1 = eScreenFade.ActiveFlag;
     return bytes;
 }
 
@@ -2349,7 +2349,7 @@ Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
 /* Copy one byte of the table at byte_20004E0 into the toolkit buffer at offset
  * `index`, XORed with 0x6F. The toolkit is always A_eToolkit. */
 static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
-    u32 toolkit_buffer = LD32(A_eToolkit + oToolkit_Unk2004a8c_Ptr);
+    u32 toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
     u8 table_byte = LD8(A_byte_20004E0 + index);
     ST8(toolkit_buffer + index, (u8)(table_byte ^ 0x6F));
 }
@@ -2376,7 +2376,7 @@ typedef struct {
 static NavicustByteCheck navicust_check_byte(u32 index) {
     NavicustByteCheck check;
     u32 navicust_byte = (u32)LD8(A_byte_20004E0 + index) ^ 0x6F;
-    u32 toolkit_table = LD32(A_eToolkit + oToolkit_Unk2004a8c_Ptr);
+    u32 toolkit_table = eToolkit.Unk2004a8c_Ptr;
     u32 toolkit_byte = (u32)LD8(toolkit_table + index);
 
     if (navicust_byte == toolkit_byte) {
@@ -2405,7 +2405,7 @@ Next encryption_navicustMaybe_8006e50(void) {
  * PACK_XOR_KEY, and store it at buffer + index, where buffer is the pointer
  * stored in the toolkit at oToolkit_Unk2004c20_Ptr. */
 void encryption_apply_pack_byte(u32 index) {
-    u32 buffer = LD32(A_eToolkit + oToolkit_Unk2004c20_Ptr);
+    u32 buffer = eToolkit.Unk2004c20_Ptr;
     u8 table_byte = LD8(A_byte_20008A0 + index);
     ST8(buffer + index, table_byte ^ PACK_XOR_KEY);
 }
@@ -2432,7 +2432,7 @@ typedef struct {
 
 static PackByteCheck check_pack_byte(u32 index) {
     PackByteCheck result;
-    u32 pack_ptr = LD32(A_eToolkit + oToolkit_Unk2004c20_Ptr);
+    u32 pack_ptr = eToolkit.Unk2004c20_Ptr;
     u32 expected = LD8(A_byte_20008A0 + index) ^ 0x81;
     u32 stored = LD8(pack_ptr + index);
 
@@ -3541,22 +3541,23 @@ typedef struct {
     u16 value;       /* r3: last value written to the second region */
 } InitTablesResult;
 
-static InitTablesResult init_toolkit_display_tables(u32 toolkit) {
+static InitTablesResult init_toolkit_display_tables(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     InitTablesResult result;
     u16 offset;
     u16 value;
 
     /* Initialize BG control / render-info registers */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u32 table = A_word_800765C;
     while ((offset = LD16(table)) != 0xFF) {
         value = LD16(table + 2);
-        ST16(render_info + offset, value);
+        ST16((u32)(uintptr_t)render_info + offset, value);
         table += 4;
     }
 
     /* Initialize palette / BG character-data region */
-    result.base_ptr = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+    result.base_ptr = toolkit->Unk200f3a0_Ptr;
     table = A_word_8007672;
     while ((offset = LD16(table)) != 0xFF) {
         value = LD16(table + 2);
@@ -3666,7 +3667,7 @@ typedef struct {
 } RemoveActorScan;
 
 static RemoveActorScan remove_alive_actor(u32 actor_id) {
-    u32 slot = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_AlivePlayerActors;
+    u32 slot = eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
     u32 last_value = 0;
 
     for (u32 i = 0; i < 8; i++, slot += 4) {   /* 8 entries, 4 bytes each */

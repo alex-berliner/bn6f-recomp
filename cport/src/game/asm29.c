@@ -1951,8 +1951,9 @@ typedef struct {
     u32 second;
 } HotspotBoundary;
 
-static HotspotBoundary get_hotspot_boundary_for_map_group(u32 game_state) {
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static HotspotBoundary get_hotspot_boundary_for_map_group(u32 game_state_addr) {
+    GameState *game_state = G(GameState, game_state_addr);
+    u32 map_number = game_state->MapNumber;
     HotspotBoundary boundary;
     boundary.first = LD8(A_dword_80A573C + map_number);
     boundary.second = LD8(A_dword_80A5740 + map_number);
@@ -2678,8 +2679,9 @@ Next battleObject_restoreSavedPosAndFacePlayer_80A5A1C(void) {
 /* ── battle_copyActorIndexToBattleFlags_80A5A5C ── */
 /* Copy the actor's current action byte (oBattleObject_CurAction, the BButton value)
  * into the battle flags byte at 0x02000EC0. */
-static void copy_actor_index_to_battle_flags(u32 actor) {
-    u8 currentAction = LD8(actor + oBattleObject_CurAction);
+static void copy_actor_index_to_battle_flags(u32 actor_addr) {
+    BattleObject *actor = G(BattleObject, actor_addr);
+    u8 currentAction = actor->CurAction;
     ST8(A_byte_2000EC0, currentAction);
 }
 
@@ -4331,7 +4333,8 @@ struct AnimPtrResult {
     u32 flag_probe;  /* 0x7FFFFFFF if V should be set, else 0 */
 };
 
-static struct AnimPtrResult set_anim_ptr_from_id(u32 object, u32 slot_id) {
+static struct AnimPtrResult set_anim_ptr_from_id(u32 object_addr, u32 slot_id) {
+    BattleObject *object = G(BattleObject, object_addr);
     struct AnimPtrResult result;
     u32 anim_index;
     u32 anim_ptr;
@@ -4339,16 +4342,16 @@ static struct AnimPtrResult set_anim_ptr_from_id(u32 object, u32 slot_id) {
     u32 overflow;
 
     if (slot_id == 0x24) {
-        anim_index = LD8(object + oBattleObject_Param1);
+        anim_index = object->Param1;
         result.table = A_PtrTable_80A6050;
     } else {
-        anim_index = LD8(object + oBattleObject_Param2);
+        anim_index = object->Param2;
         result.table = A_off_80A619C;
     }
 
     /* Each table entry is a 32-bit pointer. */
     anim_ptr = LD32(result.table + anim_index * 4);
-    ST32(object + slot_id, anim_ptr);
+    ST32(object_addr + slot_id, anim_ptr);
 
     /* Signed overflow of slot_id - 0x24, as a compare would set V. */
     diff = slot_id - 0x24;

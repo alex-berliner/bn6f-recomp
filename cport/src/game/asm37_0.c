@@ -188,7 +188,7 @@ Next zeroFill_813B934(void) {
 /* Reads one byte of the battle item-flag table: the entry at flag_index + slot * 7,
  * where the table pointer lives in the toolkit struct. */
 static u8 read_item_flag_byte(u32 flag_index, u32 slot) {
-    u32 table = LD32(A_eToolkit + oToolkit_Unk200414c_Ptr);
+    u32 table = eToolkit.Unk200414c_Ptr;
     u32 entry_offset = flag_index + slot * 7;
     return (u8)LD8(table + entry_offset);
 }
@@ -240,9 +240,10 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
 /* Writes one request into the first free slot of the queue at toolkit->Unk2004190_Ptr.
  * Returns the slot index if queued. If the queue is full, returns the last halfword
  * read, which the original leaves in r0. */
-static u32 req_queueAddEntry_body(u32 toolkit, u32 attr01, u32 attr2,
+static u32 req_queueAddEntry_body(u32 toolkit_addr, u32 attr01, u32 attr2,
                                   u32 layer, u32 position, u32 extra) {
-    u32 entry = LD32(toolkit + oToolkit_Unk2004190_Ptr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 entry = toolkit->Unk2004190_Ptr;
     u32 slot;
     u32 head = 0;
 
@@ -3019,7 +3020,7 @@ typedef struct {
 static HPPlusResult apply_hp_plus_50(void) {
     HPPlusResult result;
 
-    result.statsAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
+    result.statsAddr = eToolkit.Unk2004334_Ptr;
     result.oldHPBonus = LD16(result.statsAddr);
     result.newHPBonus = result.oldHPBonus + HP_PLUS_50_AMOUNT;
     ST16(result.statsAddr, result.newHPBonus);
@@ -3049,7 +3050,7 @@ struct HPBonusResult {
 static struct HPBonusResult add_hp_plus_100(void) {
     struct HPBonusResult result;
 
-    result.bonusAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
+    result.bonusAddr = eToolkit.Unk2004334_Ptr;
     result.oldBonus = LD16(result.bonusAddr);
     ST16(result.bonusAddr, result.oldBonus + HP_PLUS_100_BONUS);
     return result;
@@ -3077,7 +3078,7 @@ typedef struct {
 static HPBonusUpdate apply_hp_plus_200(void) {
     HPBonusUpdate update;
 
-    update.bonusAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
+    update.bonusAddr = eToolkit.Unk2004334_Ptr;
     update.oldBonus = LD16(update.bonusAddr);
     ST16(update.bonusAddr, update.oldBonus + HP_PLUS_200_BONUS);
     return update;
@@ -3104,7 +3105,7 @@ typedef struct {
 static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update;
 
-    update.bonusAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
+    update.bonusAddr = eToolkit.Unk2004334_Ptr;
     update.oldBonus = LD16(update.bonusAddr);
     ST16(update.bonusAddr, update.oldBonus + NCP_HP_PLUS_300_BONUS);
     return update;
@@ -3126,7 +3127,7 @@ Next navicust_NCP_HPPlus300(void) {
  * The bonus lives in the halfword pointed to by the toolkit's Unk2004334 field (offset 0). */
 static void ncp_add_hp_plus_400(void)
 {
-    u32 bonusPtr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
+    u32 bonusPtr = eToolkit.Unk2004334_Ptr;
     u16 hpBonus  = LD16(bonusPtr);
 
     hpBonus += 0x190;               /* +400 HP */
@@ -3152,7 +3153,7 @@ typedef struct {
 static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result;
 
-    result.statsAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
+    result.statsAddr = eToolkit.Unk2004334_Ptr;
     result.oldBonus = LD16(result.statsAddr);
     result.newBonus = result.oldBonus + NCP_HPPLUS500_BONUS;
     ST16(result.statsAddr, result.newBonus);

@@ -1822,7 +1822,7 @@ Next GetBattleNaviStatsHword(void) {
  * (records are oNaviStats_Size bytes apart). Returns that record's address. */
 static u32 set_navi_stats_byte(u32 flag, u32 field, u8 value) {
     u32 record_index = (flag != 0);
-    u32 record = LD32(A_eToolkit + oToolkit_NaviStatsPtr) + record_index * oNaviStats_Size;
+    u32 record = eToolkit.NaviStatsPtr + record_index * (u32)sizeof(NaviStats);
     ST8(record + field, value);
     return record;
 }
@@ -1844,15 +1844,15 @@ typedef struct {
 static NaviStatsLookup navi_stats_lookup(u32 record_flag, u32 field_offset) {
     NaviStatsLookup out;
     u32 record_index;
-    u32 navi_stats_base;
+    NaviStats *navi_stats_base;
 
     if (record_flag != 0)
         record_index = 1;
     else
         record_index = 0;
 
-    navi_stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
-    out.record_addr = navi_stats_base + record_index * oNaviStats_Size;
+    navi_stats_base = G(NaviStats, eToolkit.NaviStatsPtr);
+    out.record_addr = (u32)(uintptr_t)navi_stats_base + record_index * (u32)sizeof(NaviStats);
     out.value = LD8(out.record_addr + field_offset);
     return out;
 }
@@ -1875,8 +1875,8 @@ u32 get_navi_stats_hword(u32 record, u32 field_offset) {
     if (record != 0)
         record = 1;                       /* any nonzero selector means the second record */
 
-    u32 base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
-    return LD16(base + record * oNaviStats_Size + field_offset);
+    NaviStats *base = G(NaviStats, eToolkit.NaviStatsPtr);
+    return LD16((u32)(uintptr_t)base + record * (u32)sizeof(NaviStats) + field_offset);
 }
 
 Next GetNaviStatsHword(void) {
@@ -1984,8 +1984,8 @@ static NaviStatsSlot store_cur_pet_navi_stats_byte(u32 navi_arg, u32 offset, u8 
     NaviStatsSlot slot;
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsByte(navi_arg);
 
-    slot.scaled = navi_index * oNaviStats_Size;
-    slot.base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
+    slot.scaled = navi_index * (u32)sizeof(NaviStats);
+    slot.base = eToolkit.NaviStatsPtr;
     slot.entry = slot.base + slot.scaled;
     ST8(slot.entry + offset, value);
     return slot;
@@ -2026,8 +2026,8 @@ static NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_of
     NaviStatsByteResult res;
 
     /* The index lookup runs first and may change memory, so the table pointer is read after it. */
-    res.entry_offset = call_GetNaviStatsIndexGivenCurPETNavi(pet_navi) * oNaviStats_Size;
-    res.table = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
+    res.entry_offset = call_GetNaviStatsIndexGivenCurPETNavi(pet_navi) * (u32)sizeof(NaviStats);
+    res.table = eToolkit.NaviStatsPtr;
     res.entry = res.table + res.entry_offset;
     res.value = LD8(res.entry + byte_offset);
     return res;
@@ -2064,8 +2064,8 @@ static NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offse
     NaviStatsEntryAddr loc;
 
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_SetCurPETNaviStatsHword(navi);
-    loc.byte_offset = navi_index * oNaviStats_Size;
-    loc.stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
+    loc.byte_offset = navi_index * (u32)sizeof(NaviStats);
+    loc.stats_base = eToolkit.NaviStatsPtr;
     loc.entry_addr = loc.stats_base + loc.byte_offset;
 
     ST16(loc.entry_addr + field_offset, (u16)value);
@@ -2102,9 +2102,9 @@ typedef struct {
 static NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat) {
     NaviStatHword result;
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(which_navi);
-    u32 stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
+    NaviStats *stats_base = G(NaviStats, eToolkit.NaviStatsPtr);
 
-    result.entry_addr = stats_base + navi_index * oNaviStats_Size;
+    result.entry_addr = (u32)(uintptr_t)stats_base + navi_index * (u32)sizeof(NaviStats);
     result.value = LD16(result.entry_addr + which_stat);
     return result;
 }

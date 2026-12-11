@@ -2499,9 +2499,10 @@ Next ai_attackHoldTimeoutUpdate(void) {
 /* AI index -> handler slot table at 0x080ECC94 */
 #define AI_SLOT_TABLE A_off_80ECC94
 
-static u32 ai_index_to_slot(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    u32 ai_index = LD8(ai_data + oAIData_AIIndex);
+static u32 ai_index_to_slot(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    u32 ai_index = ai_data->AIIndex;
     return LD8(AI_SLOT_TABLE + ai_index);
 }
 
@@ -4721,12 +4722,13 @@ Next dollThunderAttack_80EE0BC(void) {
 /* Reset the AI attack variables before a new attack: one charge cycle,
  * cleared scratch value, hit element 4.
  * Returns the last value written (4), which the original leaves in r0. */
-static u32 init_ai_attack_vars(u32 attack_vars) {
+static u32 init_ai_attack_vars(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     const u32 hit_element = 4;
 
-    ST16(attack_vars + oAIAttackVars_ChargeCycles, 1);
-    ST32(attack_vars + oAIAttackVars_ScratchVar, 0);
-    ST16(attack_vars + oAIAttackVars_HitElement, hit_element);
+    attack_vars->ChargeCycles = 1;
+    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, 0);
+    ST16(attack_vars_addr + oAIAttackVars_HitElement, hit_element);
     return hit_element;
 }
 
@@ -8257,9 +8259,10 @@ Next battle_getAttackDuration(void) {
 /* Look up the HP display sprite variant for a battle object.
  * The table has two rows of four: the second row is used when the
  * object's HP is below half of its max HP. */
-static u32 get_hp_sprite_variant(u32 variant, u32 object) {
-    u32 half_max_hp = LD16(object + oBattleObject_MaxHP) >> 1;
-    u32 hp = LD16(object + oBattleObject_HP);
+static u32 get_hp_sprite_variant(u32 variant, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 half_max_hp = object->MaxHP >> 1;
+    u32 hp = object->HP;
 
     if (half_max_hp > hp)
         variant += HP_SPRITE_LOW_HP_OFFSET;
@@ -9023,10 +9026,11 @@ Next ai_attackSetElement4AndWait60(void) {
 /* ── ai_attackNoop ── */
 /* Reset the attack variables for the "do nothing" attack.
  * Returns the value stored last (4), which callers see in r0 and the flags. */
-static u32 init_noop_attack_vars(u32 attackVars) {
-    ST8(attackVars + oAIAttackVars_TimerOrCycles, 0);
-    ST32(attackVars + oAIAttackVars_ScratchVar, 0);
-    ST16(attackVars + oAIAttackVars_HitElement, 4);
+static u32 init_noop_attack_vars(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->TimerOrCycles = 0;
+    ST32(attackVars_addr + oAIAttackVars_ScratchVar, 0);
+    ST16(attackVars_addr + oAIAttackVars_HitElement, 4);
     return 4;
 }
 
@@ -17507,11 +17511,12 @@ Next battleObject_throwArcingMoveUpdate_80FEEB8(void) {
 /* Reset an AI attack's per-step state: no sub-step, no panel param flags,
  * and the hit element back to its default (0xC). */
 
-static void reset_attack_step_state(u32 vars)
+static void reset_attack_step_state(u32 vars_addr)
 {
-    ST8(vars + oAIAttackVars_SubStepIndex, 0);
-    ST32(vars + oAIAttackVars_PanelParamFlags2, 0);
-    ST16(vars + oAIAttackVars_HitElement, 0xC);
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+    vars->SubStepIndex = 0;
+    vars->PanelParamFlags2 = 0;
+    ST16(vars_addr + oAIAttackVars_HitElement, 0xC);
 }
 
 /* battle_resetAIAttackStepState_80FEF50(r7 = AIAttackVars pointer) */
@@ -26197,12 +26202,14 @@ Next battle_setAnimFromAttackBoost(void) {
 /* Set the battle object's animation according to the attack's second boost value.
  * The table at dword_810BA54 maps that value to an animation number;
  * an entry of 0xFF means the current animation is kept. */
-static void set_anim_from_attack_boost(u32 attack_vars, u32 battle_object) {
-    u8 boost = LD8(attack_vars + oAIAttackVars_AttackBoost2);
+static void set_anim_from_attack_boost(u32 attack_vars_addr, u32 battle_object_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u8 boost = attack_vars->AttackBoost2;
     u8 anim = LD8(A_dword_810BA54 + boost);
 
     if (anim != NO_ANIM_CHANGE)
-        ST8(battle_object + oBattleObject_CurAnim, anim);
+        battle_object->CurAnim = anim;
 }
 
 /* battle_setAnimFromAiAttackVar(r5 = battle object, r7 = AI attack vars) */

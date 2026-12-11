@@ -763,8 +763,8 @@ Next beast_clearSpawnCoords(void) {
  * map group is not in the table. Reads the game state through the toolkit
  * pointer; the original's push/pop of the saved registers is unnecessary here. */
 static u32 find_enemy_index_for_map_group(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u16 map_group = LD16(game_state + oGameState_MapGroup);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
     u32 offset = 0;
 
     for (;;) {
@@ -2546,7 +2546,7 @@ static u32 cell_byte_offset(u32 row_stride, u32 row, u32 col) {
  * then copies a u16 header pair and three groups of columns from the
  * selected template into the destination at the appropriate row offsets. */
 void stamp_map_tile_template(u32 dest, u32 tile_type) {
-    u32 dest_row_width = LD8(A_eMapTilesState200be70);
+    u32 dest_row_width = eMapTilesState200be70.MapWidth;
     u32 template = LD32(A_off_8142D44 + tile_type * 4);
 
     /* Copy the two u16 header fields. They sit in row 0, columns 3 and 4
@@ -2620,7 +2620,7 @@ static inline u32 call_ow_getAreaMapTilesOffset(void) {
  * camera position. The position byte (0x2000B48) is centered at 0x80;
  * the tile-count byte (eMapTilesState200be70) determines the row stride. */
 static u32 calc_map_tile_offset(void) {
-    u8 tile_count = LD8(A_eMapTilesState200be70);
+    u8 tile_count = eMapTilesState200be70.MapWidth;
     u8 position   = LD8(A_byte_2000B48);
 
     /* Signed distance from center (128), kept as unsigned magnitude */
@@ -2901,11 +2901,12 @@ Next e_setFieldC(void) {
  * It only runs while the blocking byte of the owner structure is zero.
  * The owner is assumed to be a battle object: the offset name is a guess,
  * since this part does not show the owner's struct type. */
-static void decrement_countdown(u32 owner) {
+static void decrement_countdown(u32 owner_addr) {
+    BattleObject *owner = G(BattleObject, owner_addr);
     u32 countdownAddr = A_dword_200101C;
     s32 remaining;
 
-    if (LD8(owner + oBattleObject_CurAction) != 0)
+    if (owner->CurAction != 0)
         return;
 
     /* Signed test: zero and negative values are left untouched. */

@@ -3770,9 +3770,10 @@ typedef struct {
 /* Read the beast special damage parameters from the cutscene state.
  * The count is capped at 16; values compared as signed, so negative
  * counts pass through unchanged. */
-static BeastSpDmg load_beast_sp_dmg(u32 toolkit) {
-    u32 cutscene_state = LD32(toolkit + oToolkit_CutsceneStatePtr);
-    u32 block = cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
+static BeastSpDmg load_beast_sp_dmg(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    CutsceneState *cutscene_state = G(CutsceneState, toolkit->CutsceneStatePtr);
+    u32 block = (u32)(uintptr_t)cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
     BeastSpDmg result;
 
     result.values[0] = LD32(block);

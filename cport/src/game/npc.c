@@ -2659,9 +2659,9 @@ static Sub809F68C_Result clear_npc_busy_flags(void) {
     u32 end = cursor + 0xD80;
 
     do {
-        u32 flags = LD32(cursor + oOverworldNPCObject_BusyFlag);
-        ST32(cursor + oOverworldNPCObject_BusyFlag, flags & ~1u);
-        cursor += oOverworldNPCObject_Size;
+        u32 flags = G(OverworldNPCObject, cursor)->BusyFlag;
+        G(OverworldNPCObject, cursor)->BusyFlag = flags & ~1u;
+        cursor += (u32)sizeof(OverworldNPCObject);
     } while ((s32)cursor < (s32)end);
 
     Sub809F68C_Result result;

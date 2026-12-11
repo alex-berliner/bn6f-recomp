@@ -861,8 +861,9 @@ Next battle_getObjectAllianceTeam_800F49E(void) {
 
 /* ── battle_getAllianceList ── */
 /* Look up the battle object list pointer for the object's alliance (side). */
-static u32 get_alliance_list(u32 obj) {
-    u8 alliance = LD8(obj + oBattleObject_Alliance);
+static u32 get_alliance_list(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u8 alliance = obj->Alliance;
 
     return LD32(A_battleAllianceLists + alliance * 4);
 }
@@ -1043,7 +1044,7 @@ Next setFieldBattleObject_800F614(void) {
  * outputs and condition flags exactly as the original does. */
 static void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut)
 {
-    u32 slot = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
+    u32 slot = eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
     u32 count = 0;
     u32 entry = 0;
 
@@ -2089,11 +2090,12 @@ typedef struct {
 
 /* Look up a base value by index and scale it by the multiplier for the
  * battle object's Param1. Also hands back Param1, which callers read. */
-static MulTableResult mul_table_lookup(u32 index, u32 object) {
+static MulTableResult mul_table_lookup(u32 index, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     MulTableResult result;
     u32 base = LD8(A_byte_80212BB + index);
 
-    result.param1 = LD8(object + oBattleObject_Param1);
+    result.param1 = object->Param1;
     result.product = base * LD8(A_byte_800FD5C + result.param1);
     return result;
 }
@@ -2675,9 +2677,10 @@ typedef struct {
 } AIDataFlags;
 
 /* Follow a battle object's AI data pointer and read the flags word from it. */
-static AIDataFlags read_ai_data_flags(u32 battle_object) {
+static AIDataFlags read_ai_data_flags(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     AIDataFlags result;
-    result.ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    result.ai_data = battle_object->AIDataPtr;
     result.flags = LD32(result.ai_data + oAIData_AIFlags);
     return result;
 }
@@ -3305,9 +3308,10 @@ typedef struct {
     u32 ai_data;
 } AIDataFlagsResult;
 
-static AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, u32 battle_object) {
+static AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     AIDataFlagsResult result;
-    result.ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    result.ai_data = battle_object->AIDataPtr;
     result.flags = LD32(result.ai_data + oAIData_Flags) | flag_bits;
     ST32(result.ai_data + oAIData_Flags, result.flags);
     return result;
@@ -3329,9 +3333,10 @@ typedef struct {
     u32 ai_data;
 } ClearAIFlagResult;
 
-static ClearAIFlagResult clear_ai_data_flags(u32 clear_mask, u32 battle_object) {
+static ClearAIFlagResult clear_ai_data_flags(u32 clear_mask, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     ClearAIFlagResult result;
-    result.ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    result.ai_data = battle_object->AIDataPtr;
     result.flags = LD32(result.ai_data + oAIData_Flags) & ~clear_mask;
     ST32(result.ai_data + oAIData_Flags, result.flags);
     return result;
@@ -3354,9 +3359,10 @@ struct AIDataFlagsResult_GetAIDataUnk0x48Flag {
     u32 ai_data;
 };
 
-static struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(u32 battle_object) {
+static struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     struct AIDataFlagsResult_GetAIDataUnk0x48Flag result;
-    result.ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    result.ai_data = battle_object->AIDataPtr;
     result.flags = LD32(result.ai_data + oAIData_Flags);
     return result;
 }
@@ -5321,9 +5327,10 @@ static inline call_battle_callActorActionHandler_801102A_result call_battle_call
 /* battle_getObjectNameID_8011020: passes the object's NameID (halfword at
  * oBattleObject_NameID) and the object pointer to battle_callActorActionHandler_801102A.
  * The callee's results (r1-r12, c, v) are left in place for the caller. */
-static void battle_getObjectNameID(u32 battleObject) {
-    u16 nameId = LD16(battleObject + oBattleObject_NameID);
-    call_battle_callActorActionHandler_801102A(nameId, battleObject);
+static void battle_getObjectNameID(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    u16 nameId = battleObject->NameID;
+    call_battle_callActorActionHandler_801102A(nameId, battleObject_addr);
 }
 
 /* Thin adapter: r5 = battle object. Returns to the caller through lr. */
@@ -5479,15 +5486,16 @@ static inline call_sub_80C4204_result call_sub_80C4204(u32 r0) {
  * (battle_setActionPhase8) and clear the pointer, but only if one is actually linked.
  * The pointer lives at oBattleObject_RelatedObject2Ptr in the battle object
  * that the caller passes in r5. */
-static void clear_related_object(u32 battleObject)
+static void clear_related_object(u32 battleObject_addr)
 {
-    u32 related = LD32(battleObject + oBattleObject_RelatedObject2Ptr);
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    BattleObject *related = G(BattleObject, battleObject->RelatedObject2Ptr);
 
     if (related != 0) {
         /* battle_setActionPhase8 returns its result in r1; running it through the
          * wrapper leaves that value in R1 exactly as the original does. */
-        (void)call_sub_80C4204(related);
-        ST32(battleObject + oBattleObject_RelatedObject2Ptr, 0);
+        (void)call_sub_80C4204((u32)(uintptr_t)related);
+        battleObject->RelatedObject2Ptr = 0;
     }
 }
 

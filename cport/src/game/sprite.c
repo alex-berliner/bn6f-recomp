@@ -680,10 +680,11 @@ Next sprite_decompressTemp(void) {
  * attribute for that slot is set to 0x7FFF (hidden), and its 32-bit link field
  * is set to 0xFFFFFFFF (free). The struct is not confirmed by the part, so the
  * oBattleObject_* names are the closest bn6f fields at these offsets. */
-void sprite_clear_slot(u32 slot_base) {
-    u32 slot_index = LD8(slot_base);
-    ST16(slot_base + oBattleObject_Param1 + (slot_index << 1), 0x7FFF);
-    ST32(slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
+void sprite_clear_slot(u32 slot_base_addr) {
+    BattleObject *slot_base = G(BattleObject, slot_base_addr);
+    u32 slot_index = slot_base->Flags;
+    ST16(slot_base_addr + oBattleObject_Param1 + (slot_index << 1), 0x7FFF);
+    ST32(slot_base_addr + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
 }
 
 /* Adapter: the slot base is passed in as the function's input. The original
@@ -863,13 +864,14 @@ typedef struct {
     u32 flags;    /* sprite flags with the alpha bits cleared */
 } SpriteAlphaResult;
 
-static SpriteAlphaResult disable_sprite_alpha(u32 object) {
+static SpriteAlphaResult disable_sprite_alpha(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
     SpriteAlphaResult result;
-    u32 type_and_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    u32 type_and_offset = object->TypeAndSpriteOffset;
 
     /* Keep only the high nibble, scaled to bytes. */
     result.offset = type_and_offset & 0xF0;
-    result.sprite = object + result.offset;
+    result.sprite = object_addr + result.offset;
 
     /* Clear the alpha bits (0x0C) in the sprite flags and write them back. */
     result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags) & ~0x0Cu;
@@ -1269,11 +1271,12 @@ Next sprite_removeShadow(void) {
 /* Set bit 1 (0x02) in the CurFrame byte of an object's sprite.
  * The high nibble of the header's TypeAndSpriteOffset byte, in units of 16 bytes,
  * is the offset from the object to its sprite data. */
-static void set_sprite_cur_frame_bit1(u32 object) {
-    u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
-    u8 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
+static void set_sprite_cur_frame_bit1(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    ObjectSprite *sprite = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
+    u8 cur_frame = LD8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame);
 
-    ST8(sprite + oObjectSprite_CurFrame, cur_frame | 2);
+    ST8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame | 2);
 }
 
 /* sub_8002EAC(r5 = object) */

@@ -5856,26 +5856,27 @@ typedef struct {
     u32 masterTimerOffset; /* offset of the master slow timer in the collision data (0x80) */
 } SlowTickResult;
 
-static SlowTickResult battle_slowTickTimers_typed(u32 battleObject)
+static SlowTickResult battle_slowTickTimers_typed(u32 battleObject_addr)
 {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     SlowTickResult out;
-    u32 collData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    CollisionData *collData = G(CollisionData, battleObject->CollisionDataPtr);
 
     /* Collision data: 0x80 is the master slow timer, 0x82..0x8A the per-hit timers. */
     u32 masterTimerOffset = 0x80;
-    u32 masterTotal = LD16(collData + masterTimerOffset);
+    u32 masterTotal = LD16((u32)(uintptr_t)collData + masterTimerOffset);
     u32 oldMasterTotal = masterTotal;
 
     for (u32 timerOffset = 0x82; timerOffset != 0x8C; timerOffset += 2) {
-        u32 halfTicks = (LD16(collData + timerOffset) + 1) >> 1; /* halve, rounding up */
+        u32 halfTicks = (LD16((u32)(uintptr_t)collData + timerOffset) + 1) >> 1; /* halve, rounding up */
         masterTotal -= halfTicks;
-        ST16(collData + timerOffset, halfTicks);
+        ST16((u32)(uintptr_t)collData + timerOffset, halfTicks);
     }
 
-    ST16(collData + masterTimerOffset, masterTotal);
+    ST16((u32)(uintptr_t)collData + masterTimerOffset, masterTotal);
 
     out.unchanged = (masterTotal == oldMasterTotal);
-    out.collData = collData;
+    out.collData = (u32)(uintptr_t)collData;
     out.masterTimerOffset = masterTimerOffset;
     return out;
 }
@@ -6087,8 +6088,9 @@ static u32 load_record_word(u32 record, u32 word_index) {
 }
 
 /* Read the object's alliance record from a table of 8-byte (two-word) records. */
-static PanelParamArgs get_alliance_panel_params(u32 table, u32 object) {
-    u32 record = table + (LD8(object + oBattleObject_Alliance) << 3);
+static PanelParamArgs get_alliance_panel_params(u32 table, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 record = table + ((u32)object->Alliance << 3);
     PanelParamArgs args;
 
     args.first = load_record_word(record, 0);

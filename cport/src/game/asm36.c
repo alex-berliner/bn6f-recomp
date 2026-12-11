@@ -6837,22 +6837,23 @@ typedef struct {
     u32 bucket;
 } TierResult;
 
-static TierResult check_tier_limit(u32 current_object, u32 alliance_id, u32 caller_bucket) {
+static TierResult check_tier_limit(u32 current_object_addr, u32 alliance_id, u32 caller_bucket) {
+    BattleObject *current_object = G(BattleObject, current_object_addr);
     /* Per-bucket counts of matching objects, and the spawn limit of each bucket */
     u32 bucket_counts[5] = {0, 0, 0, 0, 0};
     const u32 tier_limits[5] = {5, 4, 3, 2, 1};
 
     u32 object_array = A_word_202A020;
     for (u32 byte_offset = 0; byte_offset < 0x3C0; byte_offset += 0x20) {
-        u32 object = object_array + byte_offset;
+        BattleObject *object = G(BattleObject, object_array + byte_offset);
 
         /* Alliance ID: bits 7..15 of the u16 field at oBattleObject_ContactPanelOffsetX */
-        u32 object_alliance = LD16(object + oBattleObject_ContactPanelOffsetX) >> 7;
+        u32 object_alliance = LD16((u32)(uintptr_t)object + oBattleObject_ContactPanelOffsetX) >> 7;
         if (object_alliance != alliance_id)
             continue;
 
         /* HP tier: upper 16 bits of the u32 field at oBattleObject_PreventAnim */
-        u32 object_hp_tier = LD32(object + oBattleObject_PreventAnim) >> 16;
+        u32 object_hp_tier = LD32((u32)(uintptr_t)object + oBattleObject_PreventAnim) >> 16;
 
         if (object_hp_tier <= 0x13)       bucket_counts[0]++;
         else if (object_hp_tier <= 0x1D)  bucket_counts[1]++;
@@ -6862,7 +6863,7 @@ static TierResult check_tier_limit(u32 current_object, u32 alliance_id, u32 call
     }
 
     /* Tier byte of the current object, at oBattleObject_CurState */
-    u32 current_hp_tier = LD8(current_object + oBattleObject_CurState);
+    u32 current_hp_tier = current_object->CurState;
     u32 current_bucket;
     if (current_hp_tier <= 0x13)       current_bucket = 0;
     else if (current_hp_tier <= 0x1D)  current_bucket = 1;
@@ -10789,13 +10790,14 @@ Next battleObject_runBeastSpFunction_8136DE0(void) {
 /* ── npc_tickTimerPhaseEnd4_8136EE4 ── */
 /* Advance the object's phase timer by one frame. When the new count reaches
  * 0x14 (20), set the object's state byte to 4 to end the phase. */
-static void tick_phase_timer(u32 object) {
+static void tick_phase_timer(u32 object_addr) {
+    AIState *object = G(AIState, object_addr);
     /* The comparison uses the full 32-bit count, so 0xFFFF + 1 still ends the
      * phase even though the stored halfword wraps to 0. */
-    u32 ticks = LD16(object + oAIState_Unk_0e) + 1; /* used here as the halfword phase timer */
-    ST16(object + oAIState_Unk_0e, ticks);
+    u32 ticks = LD16(object_addr + oAIState_Unk_0e) + 1; /* used here as the halfword phase timer */
+    ST16(object_addr + oAIState_Unk_0e, ticks);
     if ((s32)ticks >= 0x14)
-        ST8(object, 4); /* offset 0: state byte */
+        object->ScriptId = 4; /* offset 0: state byte */
 }
 
 Next npc_tickTimerPhaseEnd4_8136EE4(void) {

@@ -3029,7 +3029,7 @@ static struct ReqBBSRankResult reqBBS_read_rank(u32 r4, u32 r5, u32 r6, u32 r7)
 {
     struct ReqBBSRankResult res;
 
-    res.rank = LD8(A_eReqBBSGui + REQ_BBS_RANK_OFFSET);
+    res.rank = eReqBBSGui.TotalPointsIdx;
     res.offset = REQ_BBS_RANK_OFFSET;
     res.r4 = r4;
     res.r5 = r5;
@@ -3481,7 +3481,7 @@ typedef struct {
 static ReqBBSStateResult reqBBS_read_state(u32 r5) {
     ReqBBSStateResult out;
 
-    out.r0 = LD8(A_eReqBBSGui + 0x0F);   /* ldr r1, =0xf; ldrb r0, [r0, r1] */
+    out.r0 = eReqBBSGui.Unk_0F;   /* ldr r1, =0xf; ldrb r0, [r0, r1] */
     out.r5 = r5;                         /* preserved verbatim by the original */
     return out;
 }

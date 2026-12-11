@@ -1670,7 +1670,7 @@ typedef struct {
 static S2001c04Read read_s2001c04_field_18(void) {
     S2001c04Read result;
 
-    result.structPtr = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    result.structPtr = eToolkit.S2001c04_Ptr;
     result.value = LD32(result.structPtr + S2001C04_FIELD_18);
     return result;
 }
@@ -1996,7 +1996,7 @@ typedef struct {
 /* Reads the equipped navi from the game state, which the toolkit points to. */
 static CurPETNaviInfo read_cur_pet_navi(void) {
     CurPETNaviInfo info;
-    info.game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    info.game_state = eToolkit.GameStatePtr;
     info.navi = LD8(info.game_state + oGameState_CurPETNavi);
     return info;
 }
@@ -2501,8 +2501,8 @@ Next math_getThrowSpeeds(void) {
 /* Set bits in the battle state's alliance permission flags.
  * bits: flag bits to OR in. */
 static void or_alliance_permission_flags(u32 bits) {
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 flags_addr = battle_state + oBattleState_AlliancePermissionFlags;
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    u32 flags_addr = (u32)(uintptr_t)battle_state + oBattleState_AlliancePermissionFlags;
     u32 flags = LD32(flags_addr);
     ST32(flags_addr, flags | bits);
 }
@@ -3062,9 +3062,10 @@ Next renderInfo_8001788(void) {
 /* ── renderInfo_80017A0 ── */
 /* Clear the mosaic size in the render info block that the toolkit points to.
  * Leaves the rest of the render info untouched. */
-void clear_render_mosaic_size(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_MosaicSize, 0);
+void clear_render_mosaic_size(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    render_info->MosaicSize = 0;
 }
 
 /* renderInfo_80017A0(r10 = toolkit) -> () */
@@ -3299,7 +3300,7 @@ static TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
 
     result.screen_offset = screen << 11;
     result.offset = (column << 1) + (row << 6) + result.screen_offset;
-    result.map_base = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    result.map_base = eToolkit.iBGTileIdBlocks_Ptr;
     result.address = result.map_base + result.offset;
     ST16(result.address, tile_id);
     return result;
@@ -3335,7 +3336,7 @@ typedef struct {
 static BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
                                     u32 width, u32 rows) {
     BgCopyResult res;
-    u32 row_start = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 row_start = eToolkit.iBGTileIdBlocks_Ptr;
     row_start += layer << 11;
     row_start += tileX << 1;
     row_start += tileY << 6;
@@ -3449,7 +3450,7 @@ typedef struct {
  * and stops). */
 static BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count)
 {
-    u32 blocks = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
     u32 dst = blocks + (layer << 11) + (row << 6);
 
     u32 column = startColumn & 0x1F;

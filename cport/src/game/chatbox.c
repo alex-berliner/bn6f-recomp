@@ -5413,7 +5413,8 @@ typedef struct {
     u32 next_text_pos;  /* text cursor after the step */
 } ChatboxStepResult;
 
-static ChatboxStepResult chatbox_step_chatbox_80427E4(u32 chatbox, u32 text_pos) {
+static ChatboxStepResult chatbox_step_chatbox_80427E4(u32 chatbox_addr, u32 text_pos) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ChatboxStepResult result;
 
     /* Read the request index from the BBS GUI request block, then map it through the table.
@@ -5423,7 +5424,7 @@ static ChatboxStepResult chatbox_step_chatbox_80427E4(u32 chatbox, u32 text_pos)
     u8 mapped = LD8(A_byte_813F380 + req_index);
 
     /* Store the mapped value plus one into the chatbox text parameter. */
-    ST32(chatbox + oChatbox_TextParam1, (u32)mapped + 1);
+    chatbox->TextParam1 = (u32)mapped + 1;
 
     result.success = 1;
     result.store_offset = oChatbox_TextParam1;
@@ -5660,9 +5661,10 @@ Next chatbox_initFromScriptEntry_80428C0(void) {
 /* Copy one 4-byte cursor entry into the chatbox cursor fields.
  * Byte 2 goes to CursorIdx and byte 3 to CursorX.
  * Returns the address just past the entry. */
-static u32 copy_cursor_entry(u32 entry, u32 chatbox) {
-    ST8(chatbox + oChatbox_CursorIdx, LD8(entry + 2));
-    ST8(chatbox + oChatbox_CursorX, LD8(entry + 3));
+static u32 copy_cursor_entry(u32 entry, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    chatbox->CursorIdx = LD8(entry + 2);
+    chatbox->CursorX = LD8(entry + 3);
     return entry + 4;
 }
 
@@ -5685,14 +5687,16 @@ typedef struct {
     u32 cursor;
 } CopyStep;
 
-static CopyStep copy_record_bytes(u32 record, u32 target) {
+static CopyStep copy_record_bytes(u32 record_addr, u32 target_addr) {
+    Chatbox *record = G(Chatbox, record_addr);
+    CollisionData *target = G(CollisionData, target_addr);
     CopyStep step;
-    u32 first = LD8(record + oChatbox_CurrLine);          /* record byte 2 */
-    ST32(target + oCollisionData_PanelDamage2, first);
-    u32 second = LD8(record + oChatbox_SubState);         /* record byte 3 */
-    ST32(target + oCollisionData_PanelDamage4, second);
+    u32 first = record->CurrLine;          /* record byte 2 */
+    ST32(target_addr + oCollisionData_PanelDamage2, first);
+    u32 second = record->SubState;         /* record byte 3 */
+    ST32(target_addr + oCollisionData_PanelDamage4, second);
     step.result = 1;
-    step.cursor = record + 4;                             /* skip the 4 bytes just consumed */
+    step.cursor = record_addr + 4;                             /* skip the 4 bytes just consumed */
     return step;
 }
 
@@ -6551,7 +6555,8 @@ typedef struct {
 
 /* Queue one chatbox entry: clear the id's flag byte, claim the next table slot,
  * then copy the entry id and two words from the chatbox state into that slot. */
-static ChatboxQueueResult queue_chatbox_entry(u32 chatbox, u32 record) {
+static ChatboxQueueResult queue_chatbox_entry(u32 chatbox_addr, u32 record) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ChatboxQueueResult result;
     u32 flag_id;
     u32 entry_index;
@@ -6562,26 +6567,26 @@ static ChatboxQueueResult queue_chatbox_entry(u32 chatbox, u32 record) {
 
     /* Clear this id's flag byte. */
     flag_id = LD8(record + CHATBOX_RECORD_ENTRY_ID);
-    ST8(chatbox + flag_id + oChatbox_TextParam1, 0);
+    ST8(chatbox_addr + flag_id + oChatbox_TextParam1, 0);
 
     /* Claim the next slot in the entry table. */
-    entry_index = LD32(chatbox + CHATBOX_ENTRY_COUNT_OFF);
-    ST32(chatbox + CHATBOX_ENTRY_COUNT_OFF, entry_index + 1);
+    entry_index = LD32(chatbox_addr + CHATBOX_ENTRY_COUNT_OFF);
+    ST32(chatbox_addr + CHATBOX_ENTRY_COUNT_OFF, entry_index + 1);
     cursor = entry_index * CHATBOX_ENTRY_SIZE_sub_804312C + CHATBOX_ENTRY_TABLE_OFF;
 
     /* Write the entry id (re-read from the record, as the original does). */
     entry_id = LD8(record + CHATBOX_RECORD_ENTRY_ID);
-    ST8(chatbox + cursor, entry_id);
+    ST8(chatbox_addr + cursor, entry_id);
 
     /* Copy the tile buffer offset into the next word of the slot. */
     cursor += 4;  /* one word into the slot */
-    tile_offset = LD32(chatbox + oChatbox_TileBufferOffset);
-    ST32(chatbox + cursor, tile_offset);
+    tile_offset = chatbox->TileBufferOffset;
+    ST32(chatbox_addr + cursor, tile_offset);
 
     /* Copy the unknown word into the last word of the slot. */
     cursor += 4;  /* one word into the slot */
-    unk_7c = LD32(chatbox + oChatbox_Unk_7C);
-    ST32(chatbox + cursor, unk_7c);
+    unk_7c = chatbox->Unk_7C;
+    ST32(chatbox_addr + cursor, unk_7c);
 
     result.status = 1;
     result.cursor = cursor;
@@ -7308,9 +7313,9 @@ Next chatbox_8043A5C(void) {
  * slot_index selects a 4-byte entry; the buffer starts at oChatbox_TextParam1.
  * caller_state is the caller's value for the output register, returned unchanged. */
 static u32 chatbox_store_word(u32 slot_index, u32 value, u32 caller_state) {
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    Chatbox *chatbox = G(Chatbox, eToolkit.ChatboxPtr);
 
-    ST32(chatbox + oChatbox_TextParam1 + (slot_index << 2), value);
+    ST32((u32)(uintptr_t)chatbox + oChatbox_TextParam1 + (slot_index << 2), value);
     return caller_state;
 }
 

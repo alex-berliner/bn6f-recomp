@@ -2404,7 +2404,7 @@ typedef struct {
 
 /* The menu block that holds the state index: sSubmenu in state 8, else unk_2037780. */
 static u32 state_table_block(void) {
-    if (LD8(A_sSubmenu) == 8)
+    if (sSubmenu.idx_00 == 8)
         return A_sSubmenu;
     return A_unk_2037780;
 }

@@ -6343,16 +6343,15 @@ Next battle_setNaviStatusGfx_801E71C(void) {
  * index at +0x15 is used instead. The original also sets the display-index
  * byte at +0x1F to that value. Stores happen in the original's order. */
 static u8 set_navi_gfx_and_status(u8 gfx_idx, u8 status) {
-    u32 state = A_eStruct2035280;
-    u8 shown_gfx = LD8(state + 0x17);
+    u8 shown_gfx = eStruct2035280.NaviStatusGfxIdx;
 
     if (shown_gfx == 0xFF)
-        shown_gfx = LD8(state + 0x15);
+        shown_gfx = LD8(A_eStruct2035280 + 0x15);
 
-    ST8(state + 0x1F, shown_gfx);
-    ST8(state + 0x16, status);
-    ST8(state + 0x17, gfx_idx);
-    ST8(state + 0x13, 0xFF);
+    ST8(A_eStruct2035280 + 0x1F, shown_gfx);
+    ST8(A_eStruct2035280 + 0x16, status);
+    eStruct2035280.NaviStatusGfxIdx = gfx_idx;
+    ST8(A_eStruct2035280 + 0x13, 0xFF);
     return shown_gfx;
 }
 

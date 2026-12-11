@@ -415,10 +415,11 @@ Next sub_811CC3A(void) {
  * The state byte at oBattleObject_Param1 indexes the handler table; the handler
  * pointer is stored at the object's +0xC field (oBattleObject_DirectionAngle in bn6f).
  * Returns the handler pointer. */
-u32 object_set_state_handler(u32 object) {
-    u32 state_index = LD8(object + oBattleObject_Param1);
+u32 object_set_state_handler(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state_index = object->Param1;
     u32 handler_ptr = LD32(A_off_811C9C0 + (state_index << 2));
-    ST32(object + oBattleObject_DirectionAngle, handler_ptr);
+    ST32(object_addr + oBattleObject_DirectionAngle, handler_ptr);
     return handler_ptr;
 }
 
@@ -3708,9 +3709,10 @@ Next replaySpriteFrames_811F24C(void) {
 #define off_811F2B0 0x0811F2B0u
 
 /* Return the BGM id for the current map (0xFF = no BGM assigned). */
-static u32 current_map_bgm(u32 game_state_ptr) {
-    u32 map_group  = LD8(game_state_ptr + oGameState_MapGroup);
-    u32 map_number = LD8(game_state_ptr + oGameState_MapNumber);
+static u32 current_map_bgm(u32 game_state_ptr_addr) {
+    GameState *game_state_ptr = G(GameState, game_state_ptr_addr);
+    u32 map_group  = game_state_ptr->MapGroup;
+    u32 map_number = game_state_ptr->MapNumber;
 
     if (map_group >= 0x80) {
         map_group = map_group - 0x80 + 7;
@@ -4023,12 +4025,13 @@ static inline void call_next_exitToMap_811F728(void) {
  * pet menu's exit state. Returns the pet menu data address, which the
  * original leaves in r1. The callee's r2, r3, r5, c and v are left in place
  * by the wrapper call. */
-static u32 pet_menuExitToMap(u32 toolkit) {
+static u32 pet_menuExitToMap(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_next_exitToMap_811F728();
 
     /* Map transition: fade parameter 8 in the game state. */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_EnterMapFadeParam1, 8);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    gameState->EnterMapFadeParam1 = 8;
 
     /* Pet menu state: exit flag 0x14, two cleared bytes, and 3 at the last offset. */
     u32 petMenu = A_ePETMenuData;
@@ -4623,7 +4626,8 @@ static u32 queue_oam_keeping_row(u32 attr01, u32 attr2, u32 layer, u32 position,
  * original leaves in r1. If the sprite is queued, *leftover_r1 is not written, so r1 stays
  * as the queueing routine left it. */
 static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
-                                    u32 extra_attr, u32 toolkit, u32 *leftover_r1) {
+                                    u32 extra_attr, u32 toolkit_addr, u32 *leftover_r1) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 palette = packed >> 16;
     u32 layer = (packed & 0xFFFF) >> 8;
     u32 position = packed & 0xFF;
@@ -4636,7 +4640,7 @@ static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
     }
 
     if (row & ROW_BLINK_FLAG) {
-        u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
+        u32 frame = LD16(toolkit->CurFramePtr);
         if ((frame & 3) == 0) {
             *leftover_r1 = 3;
             return current_row;
@@ -4734,7 +4738,8 @@ typedef struct {
     u32 r4, r5, r6, r7; /* pass-through: the original pops these back */
 } KeyLookup;
 
-static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7, u32 toolkit) {
+static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     KeyLookup out;
     out.r4 = inR4;
     out.r5 = inR5;
@@ -4752,7 +4757,7 @@ static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32
         if (entry == key) {
             /* Matched: use the slot chosen by the S2001c04 byte. */
             u32 slotList = LD32(slotListTable + offset);
-            u32 slot = (u32)LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + 6) << 2;
+            u32 slot = (u32)LD8(toolkit->S2001c04_Ptr + 6) << 2;
             out.value = LD32(slotList + slot);
             out.lastKey = entry;
             out.slotList = slotList;

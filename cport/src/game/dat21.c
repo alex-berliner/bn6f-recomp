@@ -1181,8 +1181,8 @@ Next sub_8084180(void) {
 /* Return the table entry for this object. The table is byte_80841D8 when the
  * current map number is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
 static u8 lookup_object_table_byte(u32 object) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u8 map_number = LD8(game_state + oGameState_MapNumber);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u8 map_number = game_state->MapNumber;
     u32 table;
 
     if (map_number == 0)

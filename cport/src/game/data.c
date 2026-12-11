@@ -150,10 +150,11 @@ Next ow_tickAdvanceSoundEffect_8072B70(void) {
 /* ── sub_8072BA4 ── */
 /* Reset two fields of the S2001c04 work struct:
  * offset 0x3C = 0x10 and offset 0x38 = 0. */
-static void reset_s2001c04_fields(u32 toolkit) {
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST32(s2001c04 + 0x3C, 0x10);
-    ST32(s2001c04 + 0x38, 0);
+static void reset_s2001c04_fields(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
+    ST32((u32)(uintptr_t)s2001c04 + 0x3C, 0x10);
+    ST32((u32)(uintptr_t)s2001c04 + 0x38, 0);
 }
 
 /* sub_8072BA4(r10 = toolkit); r5/r7 are restored by the original's pop, so unchanged */

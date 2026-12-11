@@ -1539,9 +1539,11 @@ Next battle_aiTryChipAttack_0810F1B6(void) {
 /* ── ai_getVersionSlotIndex_810F1E6 ── */
 /* Index into the AI version list: 6 entries per "extra var" of the battle
  * object, offset by the AI data's version byte.  (r4 = AI data, r5 = object) */
-static u32 ai_version_slot(u32 aiData, u32 object) {
-    u32 extraVars = LD32(object + oBattleObject_ExtraVars);
-    u32 version = LD8(aiData + oAIData_Version_16);
+static u32 ai_version_slot(u32 aiData_addr, u32 object_addr) {
+    AIData *aiData = G(AIData, aiData_addr);
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 extraVars = LD32(object_addr + oBattleObject_ExtraVars);
+    u32 version = aiData->Version_16;
     return version + extraVars * 6;
 }
 

@@ -3324,7 +3324,7 @@ typedef struct {
 
 static OwBusyQuery owPlayer_queryBusy(void) {
     OwBusyQuery query;
-    query.game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    query.game_state = eToolkit.GameStatePtr;
     query.busy = LD8(query.game_state + oGameState_OWPlayerBusyOrCutscene);
     return query;
 }

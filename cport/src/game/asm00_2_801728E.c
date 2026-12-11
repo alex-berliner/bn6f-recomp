@@ -3278,10 +3278,11 @@ typedef struct {
 } PackedParamResult;
 
 /* Store (high << 8) + low as the packed parameter in the object's collision data. */
-static PackedParamResult set_collision_packed_param(u32 object, u32 low, u32 high) {
+static PackedParamResult set_collision_packed_param(u32 object_addr, u32 low, u32 high) {
+    BattleObject *object = G(BattleObject, object_addr);
     PackedParamResult result;
 
-    result.collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    result.collisionData = object->CollisionDataPtr;
     result.highBits = high << 8;
     result.packed = result.highBits + low;
     ST16(result.collisionData + COLLISION_PACKED_PARAM, result.packed);

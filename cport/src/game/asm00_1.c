@@ -625,17 +625,16 @@ Next UpdateBattleObjectLinkedList(void) {
  * list head. Each object's list node (prev/next links) sits just before the
  * object itself in memory. */
 static void push_battle_object_front(u32 battleObject) {
-    u32 node = battleObject - oBattleObject_LinkedList_Size;
-    u32 listHead = A_eBattleObjectsLinkedListStart;
-    u32 oldFirst = LD32(listHead + oBattleObjectsLinkedListStart_Next);
+    BattleObject *node = G(BattleObject, battleObject - oBattleObject_LinkedList_Size);
+    u32 oldFirst = eBattleObjectsLinkedListStart.Next;
 
     /* head -> node -> old first */
-    ST32(listHead + oBattleObjectsLinkedListStart_Next, node);
-    ST32(node + oBattleObject_LinkedList_Next, oldFirst);
+    eBattleObjectsLinkedListStart.Next = (u32)(uintptr_t)node;
+    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next, oldFirst);
 
     /* head <- node <- old first */
-    ST32(node + oBattleObject_LinkedList_Prev, listHead);
-    ST32(oldFirst + oBattleObject_LinkedList_Prev, node);
+    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Prev, A_eBattleObjectsLinkedListStart);
+    ST32(oldFirst + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)node);
 }
 
 /* battle_objectListPushFront(r5 = battle object) */
@@ -1142,14 +1141,15 @@ typedef struct {
     u32 slot_offset;
 } SlotInfo;
 
-static SlotInfo register_object_in_slot(u32 object) {
-    u8 type = LD8(object + oBattleObject_Type);
+static SlotInfo register_object_in_slot(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u8 type = object->Type;
     u32 pair_addr = A_object_PtrPairs_800374C + ((type & 0xF) << 3);
     u32 slot_base = LD32(pair_addr);
     u32 count_ptr = LD32(pair_addr + 4);
     u8 count = LD8(count_ptr);
     u32 slot_offset = (u32)count << 2;
-    ST32(slot_base + slot_offset, object);
+    ST32(slot_base + slot_offset, object_addr);
     ST8(count_ptr, count + 1);
     SlotInfo info;
     info.count_ptr = count_ptr;

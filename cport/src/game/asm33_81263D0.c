@@ -1044,8 +1044,9 @@ static void write_chip_slot_fields(u32 buf, u8 field3, u8 field7, u8 field2, u8 
     ST8(buf + 6, field6);
 }
 
-static u32 init_chip_sprite_slot_buffer(u32 target, u32 battle_object, u32 toolkit, u32 r2_in) {
-    u32 buf = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
+static u32 init_chip_sprite_slot_buffer(u32 target, u32 battle_object, u32 toolkit_addr, u32 r2_in) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 buf = toolkit->Unk200f3a0_Ptr;
 
     /* Fixed attribute bytes, written in every case. */
     ST8(buf + 8, 0x3F);

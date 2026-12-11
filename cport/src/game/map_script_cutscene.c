@@ -2269,9 +2269,10 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
 /* Returns TRUE if the toolkit's cutscene is still at the AskJackOut script
  * position (the original script position matches CutsceneScriptAskJackOut),
  * else FALSE. */
-u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit) {
-    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
-    u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
+u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    CutsceneState *cutsceneState = G(CutsceneState, toolkit->CutsceneStatePtr);
+    u32 originalScriptPos = cutsceneState->originalCutsceneScriptPos_40;
 
     if (originalScriptPos == A_CutsceneScriptAskJackOut_80988E4)
         return TRUE;

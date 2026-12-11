@@ -18,10 +18,11 @@ typedef struct { u8 status; u32 aux_out; } PrepResult;
 /* Second slot byte of the battle object; no named field exists at this offset. */
 #define BATTLE_OBJ_SLOT1_OFFSET 0x49
 
-static PrepResult get_prep_status(u32 battle_obj, u32 aux_in) {
+static PrepResult get_prep_status(u32 battle_obj_addr, u32 aux_in) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     PrepResult r;
 
-    u8 prep_state = LD8(battle_obj + oBattleObject_Param4);
+    u8 prep_state = battle_obj->Param4;
     if (prep_state != 0xA) {
         /* Early exit: only the prep state byte was examined; aux value untouched. */
         r.status = 0;
@@ -29,7 +30,7 @@ static PrepResult get_prep_status(u32 battle_obj, u32 aux_in) {
         return r;
     }
 
-    u8 prep_mode = LD8(battle_obj + oBattleObject_CurState);
+    u8 prep_mode = battle_obj->CurState;
     if (prep_mode == 0) {
         r.status = 8;
         r.aux_out = aux_in;
@@ -39,15 +40,15 @@ static PrepResult get_prep_status(u32 battle_obj, u32 aux_in) {
     if (prep_mode == 1) {
         /* Read the single slot byte. */
         r.aux_out = 0x48;
-        u8 slot0 = LD8(battle_obj + oBattleObject_ZVelocity);
+        u8 slot0 = LD8(battle_obj_addr + oBattleObject_ZVelocity);
         r.status = (slot0 != 0) ? 8 : 0xD;
         return r;
     }
 
     /* Mode 2 or higher: read both slot bytes. */
     r.aux_out = 0x49;
-    u8 slot0 = LD8(battle_obj + oBattleObject_ZVelocity);
-    u8 slot1 = LD8(battle_obj + BATTLE_OBJ_SLOT1_OFFSET);
+    u8 slot0 = LD8(battle_obj_addr + oBattleObject_ZVelocity);
+    u8 slot1 = LD8(battle_obj_addr + BATTLE_OBJ_SLOT1_OFFSET);
 
     if (slot0 == 0) {
         /* (0, 1) -> 0, otherwise (0, not 1) -> 0xD */
@@ -7552,11 +7553,12 @@ Next battle_ClearAllianceTargetSlotIfSelf_802CDD0(void) {
 /* Detach a battle object from its alliance slot. Alliance 0 uses the slot at +0x0C
  * of the table, other alliances use the table base. The slot is cleared only if it
  * still holds this object. */
-static void detach_from_alliance_slot(u32 battle_object) {
+static void detach_from_alliance_slot(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     u32 slot = A_dword_203CFB0;
-    if (LD8(battle_object + oBattleObject_Alliance) == 0)
+    if (battle_object->Alliance == 0)
         slot += 0xC;
-    if (LD32(slot + 4) != battle_object)
+    if (LD32(slot + 4) != battle_object_addr)
         return;
     ST32(slot + 4, 0);
     ST32(slot + 8, 0);
@@ -7612,11 +7614,12 @@ Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
 /* Returns 1 if the battle-order slot for this object's side names this object
  * and has a non-zero follow-up field, else 0. Alliance 0 uses the second slot
  * (+0xC). */
-static u32 battle_order_matches(u32 object) {
+static u32 battle_order_matches(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 slot = A_dword_203CFB0;
-    if (LD8(object + oBattleObject_Alliance) == 0)
+    if (object->Alliance == 0)
         slot += 0xC;
-    if (LD32(slot + 4) != object)
+    if (LD32(slot + 4) != object_addr)
         return 0;
     if (LD32(slot + 8) == 0)
         return 0;
@@ -7688,13 +7691,14 @@ Next getTable2036720EntryFields_802CE78(void) {
 
 /* Fill in the record belonging to the battle object's alliance (side) with
  * the four given values and a pointer back to the object. */
-static void set_alliance_record(u32 object, u16 value0, u32 value4, u16 value2, u32 valueC) {
-    u32 record = A_unk_2036720 + LD8(object + oBattleObject_Alliance) * ALLIANCE_RECORD_SIZE;
+static void set_alliance_record(u32 object_addr, u16 value0, u32 value4, u16 value2, u32 valueC) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 record = A_unk_2036720 + (u32)object->Alliance * ALLIANCE_RECORD_SIZE;
 
     ST16(record + 0x0, value0);
     ST32(record + 0x4, value4);
     ST16(record + 0x2, value2);
-    ST32(record + 0x8, object);
+    ST32(record + 0x8, object_addr);
     ST32(record + 0xC, valueC);
 }
 
@@ -8102,8 +8106,9 @@ Next GetBattlePanelColumnPatternFromBattleSettings(void) {
 
 /* Zero the 16-byte state block in a battle object's AI data.
  * Returns the block's address. */
-static u32 clear_ai_state_block(u32 object) {
-    u32 block = LD32(object + oBattleObject_AIDataPtr) + AI_STATE_BLOCK_OFFSET;
+static u32 clear_ai_state_block(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 block = object->AIDataPtr + AI_STATE_BLOCK_OFFSET;
     u32 word = block;
 
     ST32(word, 0);      /* word 0 of the block */

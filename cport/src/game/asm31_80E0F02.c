@@ -1441,9 +1441,10 @@ Next ai_getTargetObjectPos(void) {
 /* ── battle_flagAiTarget_80E1654 ── */
 /* Mark the AI's current target as ... (the target object at r5's AIData gets
  * flagged: word 1 at +0x64 and byte 1 at +0x10), returning the target pointer. */
-u32 flag_ai_target(u32 battleObject) {
-    u32 aiData   = LD32(battleObject + oBattleObject_AIDataPtr);
-    u32 target   = LD32(aiData + oAIData_TargetObjectPtr);
+u32 flag_ai_target(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    u32 target   = aiData->TargetObjectPtr;
 
     ST32(target + 0x64, 1);
     ST8(target + 0x10, 1);
@@ -7378,11 +7379,12 @@ typedef struct {
 
 /* Looks up drop entry `index` in the battle state that the toolkit points to.
  * Each entry is 4 bytes in the Drop array, and the word at +8 is read too. */
-static DropEntry get_battle_drop_entry(u32 toolkit, u32 index) {
+static DropEntry get_battle_drop_entry(u32 toolkit_addr, u32 index) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     DropEntry entry;
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
-    entry.entry_addr = battle_state + oBattleState_Drop + (index << 2);
+    entry.entry_addr = (u32)(uintptr_t)battle_state + oBattleState_Drop + (index << 2);
     entry.word0 = LD32(entry.entry_addr);
     entry.word8 = LD32(entry.entry_addr + 8);
     return entry;
@@ -7408,7 +7410,7 @@ Next getBattleDropEntry(void) {
  * Returns the id word last read from the second slot (0 if the second slot
  * matched and was cleared). */
 u32 clear_drop_entry_by_id(u32 dropId) {
-    u32 dropTable = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_Drop;
+    u32 dropTable = eToolkit.BattleStatePtr + oBattleState_Drop;
     u32 lastId = 0;
 
     for (u32 slot = 0; slot < 2; slot++) {
@@ -7754,13 +7756,14 @@ Next battle_introAnimPhaseHandler(void) {
 /* Destroy a battle object whose ExtraVars target pointer is null.
  * The target pointer is read from the ExtraVars+0xC slot, then the value it points to is checked.
  * If that value is 0, the object's state is set to CUR_STATE_DESTROY. */
-static void object_destroy_if_extra_var_target_null(u32 battle_object) {
+static void object_destroy_if_extra_var_target_null(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     /* Offset of the target pointer inside the ExtraVars block (no named field exists for it) */
     const u32 target_ptr_offset = 0xC;
-    u32 target_ptr = LD32(battle_object + oBattleObject_ExtraVars + target_ptr_offset);
+    u32 target_ptr = LD32(battle_object_addr + oBattleObject_ExtraVars + target_ptr_offset);
     u32 target_value = LD32(target_ptr);
     if (target_value == 0)
-        ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        battle_object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* object_destroyIfExtraVarTargetNull(r5 = battle object) -> nothing; returns via lr */
@@ -10479,9 +10482,10 @@ static inline call_battle_dispatchPhaseUpdate_result call_battle_dispatchPhaseUp
 
 /* Switch the battle object to its update state, then run the phase update right away.
  * The word write sets CurState and also resets CurAction, CurPhase and PhaseInitialized. */
-static void set_state_update_phase(u32 object) {
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
-    call_battle_dispatchPhaseUpdate(object);   /* leaves its own r5 and r8-r12 behind */
+static void set_state_update_phase(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    call_battle_dispatchPhaseUpdate(object_addr);   /* leaves its own r5 and r8-r12 behind */
 }
 
 /* battle_setStateUpdatePhase(r5 = battle object) */
@@ -11389,10 +11393,12 @@ Next battle_objectCheckGuardAction_80EAF1A(void) {
 /* ── getSlashBeastWaveAttackLockonTypeMaybe_80EAF26 ── */
 /* If the object's current action is "slash beast wave attack" (0x41), return the
  * lock-on type from a per-AI-difficulty lookup table; otherwise return 0. */
-u32 get_lockon_type(u32 objectPtr, u32 aiVarsPtr) {
-    if (LD8(objectPtr + oBattleObject_CurAction) != 0x41)
+u32 get_lockon_type(u32 objectPtr_addr, u32 aiVarsPtr_addr) {
+    BattleObject *objectPtr = G(BattleObject, objectPtr_addr);
+    AIAttackVars *aiVarsPtr = G(AIAttackVars, aiVarsPtr_addr);
+    if (objectPtr->CurAction != 0x41)
         return 0;
-    return LD8(A_byte_80EB028 + LD8(aiVarsPtr + oAIAttackVars_AiDifficultyTier));
+    return LD8(A_byte_80EB028 + (u32)aiVarsPtr->AiDifficultyTier);
 }
 
 /* getSlashBeastWaveAttackLockonTypeMaybe_80EAF26(r5 = battle object, r7 = AI attack vars, lr) -> r0 */

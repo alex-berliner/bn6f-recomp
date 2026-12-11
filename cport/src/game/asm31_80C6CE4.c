@@ -43954,8 +43954,9 @@ static u32 bios_divide_object_getPanelXStepDirAndQuot(u32 numerator, u32 denomin
 /* For an object moving from its current panel column to target_panel_x at `speed`:
  * the step is `speed` signed to point toward the target, and the quotient is
  * the distance (40 pixels per panel, 16.16 fixed point) divided by the speed. */
-static struct PanelXStep get_panel_x_step_dir_and_quot(u32 obj, u32 target_panel_x, u32 speed) {
-    s32 panels_past_target = (s32)(LD8(obj + oBattleObject_PanelX) - target_panel_x);
+static struct PanelXStep get_panel_x_step_dir_and_quot(u32 obj_addr, u32 target_panel_x, u32 speed) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    s32 panels_past_target = (s32)((u32)obj->PanelX - target_panel_x);
     struct PanelXStep result;
     u32 panel_distance;
 
@@ -51877,12 +51878,13 @@ Next battle_spawnLinkedObjectA0(void) {
  * left behind are those of comparing the object with 0 (carry set, overflow clear).
  * Both callers (ai_attackCleanSubObjects, ai_attackFreeAuxObjects) go on using their
  * own state after the call. */
-static void release_object(u32 object) {
-    if (object == 0)
+static void release_object(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    if (object_addr == 0)
         return;
 
-    ST32(LD32(object + oBattleObject_ExtraVars), 0);   /* clear the owner's slot for this object */
-    ST8(object + oBattleObject_CurAction, 0xC);        /* destroy it on its next update */
+    ST32(LD32(object_addr + oBattleObject_ExtraVars), 0);   /* clear the owner's slot for this object */
+    object->CurAction = 0xC;        /* destroy it on its next update */
 }
 
 /* battle_releaseObject_80D9532: first argument = object; no result. The flags
@@ -53620,13 +53622,14 @@ Next ai_attackCleanSubObjects(void) {
 /* If an action change is pending on the object, consume it: switch to the new
  * action and restart its phase. Returns the pending word that was read.
  * *status is set to 0 when a change is applied and is otherwise left as it was. */
-static u32 apply_pending_action_change(u32 object, u32 *status) {
-    u32 pending = LD32(object + oBattleObject_PendingActionChange);
+static u32 apply_pending_action_change(u32 object_addr, u32 *status) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 pending = LD32(object_addr + oBattleObject_PendingActionChange);
 
     if (pending != 0) {
-        ST32(object + oBattleObject_PendingActionChange, 0);
-        ST8(object + oBattleObject_CurAction, PENDING_CHANGE_ACTION);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        ST32(object_addr + oBattleObject_PendingActionChange, 0);
+        object->CurAction = PENDING_CHANGE_ACTION;
+        object->CurPhaseAndPhaseInitialized = 0;
         *status = 0;
     }
     return pending;
@@ -62320,10 +62323,11 @@ static u32 bios_div_battle_calcConstDivSpeedTimer(u32 num, u32 den) { /* registe
     return R0;
 }
 
-static SpeedSignCompare calc_const_div_speed_timer(u32 object) {
-    u32 distance_index = LD8(object + SPEED_DISTANCE_INDEX_OFFSET);
+static SpeedSignCompare calc_const_div_speed_timer(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 distance_index = LD8(object_addr + SPEED_DISTANCE_INDEX_OFFSET);
     u32 distance = LD32(A_byte_80DE7C0 + distance_index * 4);
-    u32 speed = LD32(object + oBattleObject_YVelocity);
+    u32 speed = object->YVelocity;
     SpeedSignCompare sign_check = { speed, 0 };
 
     if ((s32)speed < 0) {
@@ -62333,7 +62337,7 @@ static SpeedSignCompare calc_const_div_speed_timer(u32 object) {
         speed = 0 - speed;
     }
 
-    ST8(object + SPEED_TIMER_OFFSET, bios_div_battle_calcConstDivSpeedTimer(distance, speed));
+    ST8(object_addr + SPEED_TIMER_OFFSET, bios_div_battle_calcConstDivSpeedTimer(distance, speed));
     return sign_check;
 }
 
