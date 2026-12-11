@@ -369,6 +369,20 @@ Rules:
      Keep the LD/ST there and the number with a short comment (`/* no struct: y coordinate */`); the check rejects the
      part and it stays as it is. Do not invent a type to get around it.
    - Keep each access's width and order: a u8 member read where the original did LD8, the stores in the same order.
+3b. No magic numbers (the check rejects them): an integer literal other than 0, 1 and -1 needs a name, except a shift
+   count, a whole-width mask (0xFF, 0xFFFF, 0xFFFFFFFF) and the value inside a named constant's own definition.
+   - Use the existing names first: bn6f_constants.h (CUR_ACTION_*, ... named from the game's uses), bn6f_equates.h
+     (every bn6f assembler constant) and the struct constants in bn6f_structs.h (OBJECT_FLAG_ACTIVE, ...); all are
+     already included. Pick a name only when it is the same field or argument it was made for.
+   - A count, size, frame duration or bit whose meaning the code itself makes clear may get a local `enum` or
+     `#define` at the top of the part with a name that says it (`FLINCH_TIMER_FRAMES = 15`), never a name that only
+     repeats the value (`VALUE_15`).
+   - An ID (an action, animation, sprite, sound, text script, chip, map) with no existing name: keep the literal with a
+     short comment (`/* action: flinch end */`); do not invent an ID name. The part then stays at level 2.
+3c. No casts that change nothing (the check compiles the part with and without each cast): no cast of a value to
+   its own type, no widen-then-narrow round trip (`(u16)((u32)x - 1)` on a u16 x is `x - 1`), no `(s32)x <= 0` on an
+   unsigned narrow x (it is `x == 0`), no `(u32)(uintptr_t)` on a u32. Write the natural C when the behaviour is the
+   same: `t = f - 1; f = t; if (t == 0)` with no other use of t is `if (--f == 0)`. Keep a cast that changes the value.
 4. The generated wrappers at the top: a `call_X_result` struct names its fields r0, r1, ...; reading `.r0` is a
    register name. Rename the fields in the typedef to meaningful names (the typedef only: its wrapper builds the
    struct in order, so the function body stays as it is, and so does its `/* register form: ... */` note) and use
