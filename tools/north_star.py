@@ -122,13 +122,46 @@ CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/S
             "hidden offset in LD/ST", "toolkit parameter (r10 is the global A_eToolkit)",
             "LD/ST memory macro (read and write struct fields, typed globals and arrays)",
             "address arithmetic with an o<Struct>_<Field> offset (use the struct member)",
-            "hardware register by address (use the REG_* definitions)")
+            "hardware register by address (use the REG_* definitions)",
+            "magic number (name the constant: an enum, a #define or a static const)")
 # The struct rule (2026-12-11): memory is read and written as C struct fields, typed globals and arrays
 # (cport/include/bn6f_structs.h, tools/abi/gen_structs.py). An o<Struct>_<Field> constant is an offset into a
 # struct: `A_eX + oX_Y`, `base + oX_Y` and `LD32(p + oX_Y)` all stand for `x.Y` / `p->Y`.
 OFFSET_NAME = re.compile(r"\bo[A-Z][A-Za-z0-9]*_\w+\b")
 IO_ADDRESS = re.compile(r"\b0[xX]04[0-9A-Fa-f]{6}[uU]?\b")
 _IO_NAMES: re.Pattern | None = None
+# The magic-number rule (2026-12-11, user): a literal other than 0, 1 and -1 stands for something (an action id,
+# an animation id, a frame count, a mask, a stride) and has a name. magic_numbers() lists the ones that do not.
+NUMBER = re.compile(r"(?<![\w.])(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*(?![\w.])")
+NAMING_SPAN = re.compile(r"\benum\b[^{;]*\{[^}]*\}"                    # enum { A = 4, B = 8 }
+                         r"|(?m:^[ \t]*#[ \t]*define\b(?:[^\n]*\\\n)*[^\n]*)"   # #define X 4
+                         r"|(?m:^[ \t]*(?:static[ \t]+)?const\b[^;]*;)")      # static const u32 X = 4;
+WIDTH_MASK = re.compile(r"(?:&\s*$|^\s*&)")
+SHIFT_COUNT = re.compile(r"(?:<<|>>)=?\s*$")
+
+
+def magic_numbers(text: str) -> list[tuple[int, str]]:
+    """(offset, literal) of every magic number in C TEXT (comments and strings already blanked): an integer
+    literal other than 0 and 1 (a -1 is the literal 1 with a minus) that is not
+      - the right operand of a shift (`x << 8`, `y >> 4`),
+      - inside a naming statement: an enum body, a #define, a `static const` / `const` declaration,
+      - a whole-width truncation mask next to `&`: 0xFF, 0xFFFF or 0xFFFFFFFF (`value & 0xFF`).
+    Every other literal (array sizes and indices, loop bounds, strides, field masks, ids, counts) is magic:
+    the user wants names (the inventory is tools/constants.py)."""
+    blank = list(text)
+    for m in NAMING_SPAN.finditer(text):
+        blank[m.start():m.end()] = " " * (m.end() - m.start())
+    code = "".join(blank)
+    out = []
+    for m in NUMBER.finditer(code):
+        value = int(m[1], 0)
+        if value in (0, 1) or SHIFT_COUNT.search(code[max(0, m.start() - 4):m.start()]):
+            continue
+        if value in (0xFF, 0xFFFF, 0xFFFFFFFF) and (WIDTH_MASK.search(code[max(0, m.start() - 3):m.start()])
+                                                   or WIDTH_MASK.match(code[m.end():m.end() + 3])):
+            continue
+        out.append((m.start(), m[0]))
+    return out
 
 
 def io_names() -> re.Pattern:
@@ -327,6 +360,8 @@ def failures(fn) -> list[str]:
         out.append(CRITERIA[8])
     if IO_ADDRESS.search(fn.text) or io_names().search(fn.text):
         out.append(CRITERIA[9])
+    if magic_numbers(fn.text):
+        out.append(CRITERIA[10])
     return out
 
 
@@ -351,7 +386,8 @@ def snippets(fn) -> list[str]:
             (CRITERIA[7], [at(m.start()) for m in MEMORY_ACCESS.finditer(fn.text)]),
             (CRITERIA[8], sorted({at(m.start()) for m in OFFSET_NAME.finditer(fn.text)})),
             (CRITERIA[9], sorted({at(m.start()) for m in IO_ADDRESS.finditer(fn.text)}
-                                 | {at(m.start()) for m in io_names().finditer(fn.text)}))):
+                                 | {at(m.start()) for m in io_names().finditer(fn.text)})),
+            (CRITERIA[10], [at(o) for o, _ in magic_numbers(fn.text)])):
         out += [f"{criterion}: `{shown(n)}` (line {n})" for n in dict.fromkeys(hit)][:4]
     for criterion in failures(fn):
         if criterion in (CRITERIA[0], CRITERIA[1]):
@@ -416,6 +452,9 @@ def idiomatic(name: str) -> bool:
          and written as struct fields, typed globals and arrays from cport/include/bn6f_structs.h
          (`eToolkit.X`, `G(RenderInfo, eToolkit.RenderInfoPtr)->Y`), registers as `REG_DISPCNT`. Memory with no
          struct yet (a table at A_byte_2011860) cannot be level 1 until symbol work gives it one.
+      11. (2026-12-11) no magic number: an integer literal other than 0, 1 and -1 is named (enum, #define, static
+         const; magic_numbers() has the exceptions: right operand of a shift, a naming statement, a whole-width
+         `& 0xFF` mask).
     A function with a `register form: why` comment is an excepted one and is not judged (lint.py's rule).
     The Next adapter is not judged: it may still move guest registers and use LD/ST.
     The strict part: the call_ wrappers are not judged by 1 to 5, but a part that calls through one is not

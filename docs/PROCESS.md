@@ -1085,7 +1085,15 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     the part has a typed function, and no typed function in it uses guest registers or flags, GUEST_CALL, goto, a
     bare numeric offset in an LD/ST address, a hidden offset (below), a value named like a register (r0..r12,
     entry_rN, lr, sp, pc), or (2026-12-11, Struct access rule) any LD/ST macro, `o<Struct>_<Field>` offset or hardware address;
-    the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Strict part
+    the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Magic numbers
+    (2026-12-11, user): an integer literal other than 0, 1 and -1 fails (`north_star.magic_numbers()`, criterion 11):
+    `obj->CurAction = 4; obj->Timer = 15;` needs `ACTION_FLINCH` and a named frame count. Exceptions, kept few on
+    purpose: the right operand of a shift, a naming statement (enum body, #define, `static const`/`const`
+    declaration) and a whole-width truncation mask (`v & 0xFF`, 0xFFFF, 0xFFFFFFFF). Array sizes, indices, loop
+    bounds, strides, field masks and the 0x80000000/0x7FFFFFFF flag sentinels are not excepted (evidence: 935 literals
+    in 718 rewritten parts, 5 of them array sizes/indices, 22 strides, 57 masks; sampled 60). It moved idiomatic
+    from 330 to 221 parts (recorded row 41.44% to 41.31%; repro `python3 tools/north_star.py --dry`). The path to
+    meet it is `tools/constants.py` (Constants pipeline, section 4). Strict part
     (2026-12-10): the part may not call through a generated wrapper either (`untyped_callees()`; `reasons()` adds
     "calls an untyped callee: X, Y"), so every callee is a direct typed call (Unwrap). The strict rule moved the
     recorded row from 35.3% (idiomatic 1,356) to 34.2% (idiomatic 438; 10:48).
