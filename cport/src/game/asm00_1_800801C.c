@@ -709,18 +709,19 @@ static inline call_object_syncField24ToMinOrReset_result call_object_syncField24
 /* Run object_syncField24ToMinOrReset over both sides' alive actors:
  * first the player's side, passing the current turn index, then the
  * opponent's side, passing the number of opponents still alive. */
-static void for_each_alive_actor(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+static void for_each_alive_actor(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     call_object_syncField24ToMinOrReset(
-        LD32(battle_state + oBattleState_AlivePlayerActors),
-        LD32(battle_state + oBattleState_AlivePlayerActors + 4),
-        LD8(battle_state + oBattleState_AliveActorTurnIndex));
+        LD32((u32)(uintptr_t)battle_state + oBattleState_AlivePlayerActors),
+        LD32((u32)(uintptr_t)battle_state + oBattleState_AlivePlayerActors + 4),
+        battle_state->AliveActorTurnIndex);
 
     call_object_syncField24ToMinOrReset(
-        LD32(battle_state + oBattleState_AliveOpponentActors),
-        LD32(battle_state + oBattleState_AliveOpponentActors + 4),
-        LD8(battle_state + oBattleState_OpponentAliveCount));
+        LD32((u32)(uintptr_t)battle_state + oBattleState_AliveOpponentActors),
+        LD32((u32)(uintptr_t)battle_state + oBattleState_AliveOpponentActors + 4),
+        battle_state->OpponentAliveCount);
 }
 
 /* battle_forEachAliveActor(r10 = toolkit) */
@@ -1058,7 +1059,8 @@ static inline call_eStruct200A008_setUnk02_result call_eStruct200A008_setUnk02(u
  * it reaches zero it raises the battle-end flag on the object (state byte 4
  * slot), tells the game state that the battle end substate has begun, and
  * clears the toolkit's unk02 flag. */
-static void battle_battleEndDelayStep_impl(u32 battleObj, u32 toolkit) {
+static void battle_battleEndDelayStep_impl(u32 battleObj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* First entry: initialize the countdown (30 frames) and enter state 4. */
     if (LD8(battleObj + 3) == 0) {
         ST16(battleObj + 8, 30);
@@ -1075,8 +1077,8 @@ static void battle_battleEndDelayStep_impl(u32 battleObj, u32 toolkit) {
     ST8(battleObj + 4, 1);
 
     /* Tell the game state the battle end sequence has started. */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_BattleEndSubState, 1);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    gameState->BattleEndSubState = 1;
 
     /* Clear the toolkit unk02 flag. */
     call_eStruct200A008_setUnk02(0);
@@ -4187,12 +4189,13 @@ static inline call_chatbox_mask_eFlags2009F38_result_battle_forceStateCIfFlag80C
 }
 
 /* Move the battle to state 0xC (restarting its phase) unless chatbox flag 0x80 is set. */
-static void force_state_c_if_flag80_clear(u32 battle_state) {
+static void force_state_c_if_flag80_clear(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     if (call_chatbox_mask_eFlags2009F38_battle_forceStateCIfFlag80Clear(0x80).r0 != 0)
         return;
 
-    ST8(battle_state + oBattleState_Index_01, 0xC);
-    ST16(battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+    battle_state->Index_01 = 0xC;
+    battle_state->StatePhaseAndInitFlag = 0;
 }
 
 /* battle_forceStateCIfFlag80Clear(r5 = battle state) */
@@ -5239,7 +5242,7 @@ void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
 
     /* Scan all 30 folder entries, split into non-giga and giga temporary arrays */
     for (u32 i = 0; i < FOLDER_SIZE; i++) {
-        u16 raw = (u16)LD16(folder_ptr + i * 2);
+        u16 raw = LD16(folder_ptr + i * 2);
         u32 chip_id = raw & CHIP_ID_MASK;
         u32 chip_data = call_getChip8021DA8(chip_id).r0;
         u32 elem_type = LD8(chip_data + CHIP_ELEM_TYPE_OFF);
@@ -5289,7 +5292,7 @@ void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
                 insert_pos = NORMAL_INS_OFF + remainder;
             }
 
-            u16 giga_chip = (u16)LD16(GIGA_BASE + idx * 2);
+            u16 giga_chip = LD16(GIGA_BASE + idx * 2);
             non_giga_count = call_sub_800A672(NON_GIGA_BASE, non_giga_count,
                                                giga_chip, insert_pos);
         }
@@ -5308,15 +5311,15 @@ void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
         u32 byte_off = pair_index * 2;
 
         /* Swap first slot of the pair with slot 28 */
-        u16 tmp = (u16)LD16(NON_GIGA_BASE + SLOT_LAST_1_OFFSET);
-        u16 sel = (u16)LD16(NON_GIGA_BASE + byte_off);
+        u16 tmp = LD16(NON_GIGA_BASE + SLOT_LAST_1_OFFSET);
+        u16 sel = LD16(NON_GIGA_BASE + byte_off);
         ST16(NON_GIGA_BASE + SLOT_LAST_1_OFFSET, sel);
         ST16(NON_GIGA_BASE + byte_off, tmp);
 
         /* Swap second slot of the pair with slot 29 */
         byte_off += 2;
-        u16 tmp2 = (u16)LD16(NON_GIGA_BASE + SLOT_LAST_2_OFFSET);
-        u16 sel2 = (u16)LD16(NON_GIGA_BASE + byte_off);
+        u16 tmp2 = LD16(NON_GIGA_BASE + SLOT_LAST_2_OFFSET);
+        u16 sel2 = LD16(NON_GIGA_BASE + byte_off);
         ST16(NON_GIGA_BASE + SLOT_LAST_2_OFFSET, sel2);
         ST16(NON_GIGA_BASE + byte_off, tmp2);
     }
@@ -6380,7 +6383,7 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
     /* Base score from the battle timer: find its bracket among this kind's thresholds */
     if (mask & SCORE_FACTOR_BUSTING_TIME) {
         u32 counter = call_battle_getStateUnk40_800A704();
-        s32 bcd = (s32)call_memory_bcd_8000D84(counter).r0;
+        s32 bcd = call_memory_bcd_8000D84(counter).r0;
         u32 thresholds = A_off_800ADDC + kind * 12;
         u32 bracket = 0;
         while (bcd > (s32)LD32(thresholds + bracket * 4)) {
@@ -6393,12 +6396,12 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
     }
 
     if (mask & SCORE_FACTOR_ROW3) {
-        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 3).r0;
+        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 3).r0;
         score += (value < 4) ? 1 - value : -3;
     }
 
     if (mask & SCORE_FACTOR_ROW4) {
-        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 4).r0;
+        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 4).r0;
         if (value <= 2)
             score += 1;
     }
@@ -6422,17 +6425,17 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
                 bonus = 0;
             else if (hp < (s32)((max_hp >> 2) + (max_hp >> 1)))
                 bonus = 1;
-            else if (hp < (s32)max_hp)
+            else if (hp < max_hp)
                 bonus = 2;
             else
                 bonus = 3;
-            last_r2 = (u32)hp;
+            last_r2 = hp;
             score += bonus;
         }
     }
 
     if (mask & SCORE_FACTOR_ROW5) {
-        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 5).r0;
+        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 5).r0;
         s32 penalty = 0;
         if (value == 1) {
             penalty = 1;
@@ -6458,7 +6461,7 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
                 bool behind = gap < 0;
                 if (behind)
                     gap = -gap;
-                s32 steps = (s32)bios_div((u32)gap, 100);
+                s32 steps = bios_div(gap, 100);
                 if (steps > 1) {
                     steps &= ~1;
                     if (steps > 4)
@@ -6470,7 +6473,7 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
     }
 
     if (mask & SCORE_FACTOR_ROW8) {
-        s32 value = (s32)call_table_GetByte16Row_203EAE0_800AB3A(alliance, 8).r0;
+        s32 value = call_table_GetByte16Row_203EAE0_800AB3A(alliance, 8).r0;
         if (value != 0) {
             if (value > 3)
                 value = 3;
@@ -6497,9 +6500,9 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
         res.flags_lhs = 0;
         res.flags_rhs = carry ? 0 : 1;
     } else {
-        res.flags_lhs = (u32)score;
+        res.flags_lhs = score;
         res.flags_rhs = SCORE_MAX;
-        res.score = (score > SCORE_MAX) ? SCORE_MAX : (u32)score;
+        res.score = (score > SCORE_MAX) ? SCORE_MAX : score;
     }
     return res;
 }

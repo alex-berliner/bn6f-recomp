@@ -239,7 +239,7 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
     u32 src = LD32(ctx + CTX_SRC_BASE) + entry_index * BLIT_ENTRY_BYTES;
 
     /* Width of this entry, from the table chosen by the mode byte */
-    u32 table_sel = (u32)LD8(ctx + CTX_TABLE_SEL) << 2;
+    u32 table_sel = LD8(ctx + CTX_TABLE_SEL) << 2;
     u32 advance_table = LD32(A_off_8046284 + table_sel);
     u32 advance = LD8(advance_table + entry_index);
 
@@ -276,9 +276,9 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
         last_dst = dst;
 
         /* Write the following words only if the entry reaches into them */
-        if ((s32)span > 0x20) {
+        if (span > 0x20) {
             ST32(dst_next_word, new_w1);
-            if ((s32)(span - 0x20) > 0x20)
+            if ((span - 0x20) > 0x20)
                 ST32(dst_word_after, spill);
         }
 
@@ -289,9 +289,9 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
 
     /* remaining_bits is span - 0x20, or span - 0x40 when the second word test ran */
     BlitTileResult result;
-    result.remaining_bits = ((s32)span > 0x20) ? span - 0x40 : span - 0x20;
+    result.remaining_bits = (span > 0x20) ? span - 0x40 : span - 0x20;
     result.last_dst = last_dst;
-    result.rows_left = (u32)rows_left;
+    result.rows_left = rows_left;
     result.span = span;
     return result;
 }
@@ -550,7 +550,7 @@ static u32 count_hex_digits(u32 value) { /* register form: calls through a guest
 /* Draw the BCD digits from the most significant (at bit `shift`) down to the ones digit. */
 static void draw_bcd_digits(u32 bcd, s32 shift) {
     do {
-        u32 amount = (u32)shift & 0xFF;     /* ARM register shift: 32 or more gives 0 */
+        u32 amount = shift & 0xFF;     /* ARM register shift: 32 or more gives 0 */
         u32 digit = amount < 32 ? (bcd >> amount) & 0xF : 0;
 
         call_sprite_blitTileEntryToBitBuffer(PRINT_NUM_TILE_ZERO + digit);
@@ -570,7 +570,7 @@ static u32 print_number_cmd(u32 cmd, u32 *bcd_out) {
     u32 var_offset = LD8(cmd + 1) * 4 + PRINT_NUM_VARS_OFFSET;
     u32 bcd = convert_to_bcd(LD32(A_byte_200A220 + var_offset));
     u32 num_digits = count_hex_digits(bcd);
-    s32 top_shift = (s32)((num_digits - 1) * 4);
+    s32 top_shift = (num_digits - 1) * 4;
     s32 width = LD8(cmd + 2);
     bool align_right = width >= PRINT_NUM_ALIGN_RIGHT;
     u32 pad_tile = PRINT_NUM_TILE_BLANK;
@@ -578,7 +578,7 @@ static u32 print_number_cmd(u32 cmd, u32 *bcd_out) {
 
     if (align_right)
         width -= PRINT_NUM_ALIGN_RIGHT;
-    pad_count = (s32)((u32)width - num_digits);
+    pad_count = width - num_digits;
     if (pad_count >= PRINT_NUM_ZERO_PAD) {
         pad_count -= PRINT_NUM_ZERO_PAD;
         pad_tile = PRINT_NUM_TILE_ZERO;
@@ -1019,7 +1019,7 @@ static HitboxScanResult scan_hitboxes(u32 obj) {
 
     /* Resolve the hitbox entry pointer for this object's type */
     u32 typeData  = LD32(obj + 0x20);
-    u32 typeOff   = (u32)LD8(typeData) << 2;
+    u32 typeOff   = LD8(typeData) << 2;
     u32 tableBase = LD32(LD32(obj + 0x1C) + 0xC);
     u32 entryBase = LD32(obj + 0x18) + tableBase;
     u32 cur       = LD32(entryBase + typeOff) + entryBase;
@@ -1053,7 +1053,7 @@ static HitboxScanResult scan_hitboxes(u32 obj) {
 
     if (flags & 4) {
         /* Alternate mode: bits 1 and 3 together reflect the full mask */
-        outR6 = (u32)y;
+        outR6 = y;
         flags &= ~0xA;
         if (activeMask) flags |= 0xA;
     } else {
@@ -1069,7 +1069,7 @@ static HitboxScanResult scan_hitboxes(u32 obj) {
     ST8(obj + 3, flags);
     ST32(obj + 0x28, activeMask);
 
-    HitboxScanResult result = { flags, outR6, mirrorX, mirrorY, (u32)y };
+    HitboxScanResult result = { flags, outR6, mirrorX, mirrorY, y };
     return result;
 }
 
@@ -1470,8 +1470,8 @@ Next battle_testEntityStateFlag(void) {
  * Returns the updated control byte (written to R3). */
 static u32 update_hitbox_panel_overlap(u32 obj) {
     /* Signed panel-center origin */
-    s32 origin_x = (s32)LDS16(obj + 0x0C);
-    s32 origin_y = (s32)LDS16(obj + 0x0E);
+    s32 origin_x = LDS16(obj + 0x0C);
+    s32 origin_y = LDS16(obj + 0x0E);
 
     /* Mirror flags in byte +0x13: bit4 = X flip, bit5 = Y flip */
     u8 mirror_flags = LD8(obj + 0x13);
@@ -1486,7 +1486,7 @@ static u32 update_hitbox_panel_overlap(u32 obj) {
     u8 frame = LD8(LD32(obj + 0x20));
     u32 offset_table = LD32(obj + 0x18)
                      + LD32(LD32(obj + 0x1C) + 0x0C);
-    u32 entry = LD32(offset_table + ((u32)frame << 2)) + offset_table;
+    u32 entry = LD32(offset_table + (frame << 2)) + offset_table;
 
     u32 hit_mask = 0;
     u32 bit      = 0x80000000u;
@@ -1497,9 +1497,9 @@ static u32 update_hitbox_panel_overlap(u32 obj) {
 
         /* X: signed delta from entry+1, optionally negated, then + origin_x.
          * In-range: [-0x40, 0x131) i.e. [-64, 273). */
-        s32 px = (s32)LDS8(entry + 1) + origin_x;
+        s32 px = LDS8(entry + 1) + origin_x;
         if (flip_x)
-            px = -(s32)LDS8(entry + 1) + origin_x;
+            px = -LDS8(entry + 1) + origin_x;
 
         bool x_ok = (px >= -0x40 && px < 0x131);
 
@@ -1507,9 +1507,9 @@ static u32 update_hitbox_panel_overlap(u32 obj) {
          * In-range: [-0x20, 0xC1) i.e. [-32, 193). */
         bool y_ok = false;
         if (x_ok) {
-            s32 py = (s32)LDS8(entry + 2) + origin_y;
+            s32 py = LDS8(entry + 2) + origin_y;
             if (flip_y)
-                py = -(s32)LDS8(entry + 2) + origin_y;
+                py = -LDS8(entry + 2) + origin_y;
             y_ok = (py >= -0x20 && py < 0xC1);
         }
 
@@ -1531,23 +1531,23 @@ static u32 update_hitbox_panel_overlap(u32 obj) {
         /* Normal path: two independent bits.
          *   bit 3 (0x08) ← any hit except the top bit (mask & ~0x80000000 != 0)
          *   bit 1 (0x02) ← any hit at all (mask != 0) */
-        ctrl &= (u8)~0x08;
+        ctrl &= ~0x08;
         if ((hit_mask & 0x7FFFFFFFu) != 0)
             ctrl |= 0x08;
 
-        ctrl &= (u8)~0x02;
+        ctrl &= ~0x02;
         if (hit_mask != 0)
             ctrl |= 0x02;
     } else {
         /* Alternate path: a single combined bit set (0x0A).
          *   bits 1+3 (0x0A) ← any hit (mask != 0) */
-        ctrl &= (u8)~0x0A;
+        ctrl &= ~0x0A;
         if (hit_mask != 0)
             ctrl |= 0x0A;
     }
 
     ST8(obj + 3, ctrl);
-    return (u32)ctrl;
+    return ctrl;
 }
 
 /* battleObject_updateHitboxPanelOverlap_804692C(r5 = obj pointer) -> r3 */
@@ -2276,7 +2276,7 @@ static u32 handle_item_selection(u32 ctx) {
         return 0;
     }
 
-    s32 remaining = (s32)(counter - adjusted_cost);
+    s32 remaining = counter - adjusted_cost;
     if (remaining < 0) {
         run_chatbox_script_sub_8046ED2(LD32(ctx + 0x24), 8);
         play_sound(SOUND_CANT_JACK_IN);
@@ -2297,14 +2297,14 @@ static u32 handle_item_selection(u32 ctx) {
         /* Chip */
         if (type_val == 2) {
             /* Special chip: store to 0x2C, set state 0x28, run script 6 */
-            ST32(ctx + 0x2C, (u32)remaining);
-            store_obfuscated_token((u32)remaining);
+            ST32(ctx + 0x2C, remaining);
+            store_obfuscated_token(remaining);
             ST8(ctx, 0x28);
             run_chatbox_script_sub_8046ED2(LD32(ctx + 0x24), 6);
             return 0;
         }
         u32 chip_code = LD16(item_ptr + 2);
-        if (availability_fails(chip_code, LD8(item_ptr + 4), item_ptr, (u32)remaining)) {
+        if (availability_fails(chip_code, LD8(item_ptr + 4), item_ptr, remaining)) {
             run_chatbox_script_sub_8046ED2(LD32(ctx + 0x24), 1);
             ST8(ctx, 8);
             return 0;
@@ -2319,7 +2319,7 @@ static u32 handle_item_selection(u32 ctx) {
     } else if (kind == 1) {
         /* Item */
         u32 item_id = LD16(item_ptr + 2);
-        if (availability_fails(item_id, 0xFF, item_ptr, (u32)remaining)) {
+        if (availability_fails(item_id, 0xFF, item_ptr, remaining)) {
             run_chatbox_script_sub_8046ED2(LD32(ctx + 0x24), 1);
             ST8(ctx, 8);
             return 0;
@@ -2334,7 +2334,7 @@ static u32 handle_item_selection(u32 ctx) {
     } else {
         /* Navi Cust Program */
         u32 prog_code = LD16(item_ptr + 2);
-        if (availability_fails(prog_code, LD8(item_ptr + 4), item_ptr, (u32)remaining)) {
+        if (availability_fails(prog_code, LD8(item_ptr + 4), item_ptr, remaining)) {
             run_chatbox_script_sub_8046ED2(LD32(ctx + 0x24), 1);
             ST8(ctx, 8);
             return 0;
@@ -2349,8 +2349,8 @@ static u32 handle_item_selection(u32 ctx) {
     }
 
     /* Success: update counter, record purchase, refresh menu list */
-    ST32(ctx + 0x28, (u32)remaining);
-    store_obfuscated_token((u32)remaining);
+    ST32(ctx + 0x28, remaining);
+    store_obfuscated_token(remaining);
 
     item_ptr = LD32(ctx + 0x20);
     type_val = LD32(LD32(ctx + 0x1C));
@@ -3742,7 +3742,7 @@ static NavState toggle_panel(NavState s) {
     call_sub_80478B8_result tail;
 
     s = play_menu_sound(s);
-    open = (u8)(LD8(s.menu + oBattleMenu_PanelOpen) ^ 0xFF);
+    open = LD8(s.menu + oBattleMenu_PanelOpen) ^ 0xFF;
     ST8(s.menu + oBattleMenu_PanelOpen, open);
     if (open == 0) {
         chat = call_chatbox_runScript_battleMenu_navigate_8047950(LD32(s.menu + oBattleMenu_ScriptArchive), 1);
@@ -3767,11 +3767,11 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
     if (held & MENU_KEY_UP) {
         /* Move the cursor up; at the top, scroll the window up instead. */
         cursor = LD16(menu + oBattleMenu_Cursor);
-        if (cursor > 0) {
+        if (cursor != 0) {
             ST16(menu + oBattleMenu_Cursor, cursor - 1);
         } else {
             scroll = LD16(menu + oBattleMenu_Scroll);
-            if (scroll > 0)
+            if (scroll != 0)
                 ST16(menu + oBattleMenu_Scroll, scroll - 1);
         }
         return;
@@ -7803,7 +7803,7 @@ static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipI
 
 /* Number of fighter name rows to show on the chip select screen, capped at 7. */
 static s32 chip_select_name_row_count(void) {
-    s32 count = (s32)LD32(A_dword_200ACB0);
+    s32 count = LD32(A_dword_200ACB0);
     if (count > CHIP_SELECT_MAX_NAME_ROWS)
         count = CHIP_SELECT_MAX_NAME_ROWS;
     return count;
@@ -7816,11 +7816,11 @@ static void draw_chip_select_name_and_icon_rows(u32 state) {
     /* Draw the name graphics, one row per fighter. */
     call_battle_drawChipSelectFighterNames_81200EC(
         LD16(state + 0x24), A_word_202A020, A_unk_2034458, 0xB,
-        (u32)chip_select_name_row_count());
+        chip_select_name_row_count());
 
     /* Name rows: 8 tiles wide, 2 tiles high per fighter, at (20, 4). */
     call_CopyBackgroundTiles_battle_drawChipSelectNameAndIconRows(20, 4, 2, A_unk_2034458,
-                             8, (u32)chip_select_name_row_count() << 1);
+                             8, chip_select_name_row_count() << 1);
 
     /* Load the chip icons. */
     call_battle_loadChipIconSlots_8120458(
@@ -9395,13 +9395,14 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
  * leaves in r2. */
 #define RENDER_INFO_FLAG_0400 0x400u
 
-static u32 clear_render_info_flag(u32 toolkit) {
+static u32 clear_render_info_flag(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* movflag EVENT_4FE: flag 0x4FE, passed as r0 = 4, r1 = 0xFE */
     call_ClearEventFlagFromImmediate(4, 0xFE);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u16 flags = LD16(render_info);
-    ST16(render_info, flags & ~RENDER_INFO_FLAG_0400);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    u16 flags = render_info->LCDControl;
+    render_info->LCDControl = flags & ~RENDER_INFO_FLAG_0400;
     return RENDER_INFO_FLAG_0400;
 }
 
@@ -9799,9 +9800,9 @@ static void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* --- Priming path: step counter at state+0x11 is zero --- */
     u8 step = LD8(state_obj + 0x11);
-    if ((s32)step <= 0) {
+    if (step == 0) {
         u8 counter = LD8(toolkit_addr + 3);
-        if ((s32)counter >= 0x10)
+        if (counter >= 0x10)
             return;                         /* fade complete – skip timer tick */
 
         u32 palette = toolkit->Unk2009740_Ptr;
@@ -9824,7 +9825,7 @@ static void flash_tick_frames(u32 state_obj, u32 toolkit_addr) {
     ST8(state_obj + 0x18, 2);               /* re-arm timer */
     u32 palette = toolkit->Unk2009740_Ptr;
     u8 col_index = LD8(palette + 3);
-    if ((s32)col_index >= 0x10)
+    if (col_index >= 0x10)
         return;
     col_index = col_index + 1;
     ST8(palette + 3, col_index);
@@ -10575,12 +10576,13 @@ static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
 /* clear_renderBlendEffect: r10 = toolkit. Clears bit 0x800 in the render info
  * control halfword, writes 0x3F0B to its +0xA halfword, then runs zeroFill.
  * zeroFill's results (r2, r3) are left in place for the caller. */
-static void clear_blend_effect(u32 toolkit) {
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u16 control = LD16(renderInfo);
+static void clear_blend_effect(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    u16 control = renderInfo->LCDControl;
     control = (u16)(control & ~0x800u);
-    ST16(renderInfo, control);
-    ST16(renderInfo + 0xA, 0x3F0B);
+    renderInfo->LCDControl = control;
+    renderInfo->DisplayControlBits = 0x3F0B;
     call_zeroFill_e2009740();
 }
 

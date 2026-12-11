@@ -487,13 +487,13 @@ static void chatbox_cur_action_init(u32 npc_ptr, u32 toolkit_ptr, u32 r3) {
         u32 gs = LD32(toolkit_ptr + oToolkit_GameStatePtr);
         u32 pl = LD32(gs + oGameState_OverworldPlayerObjectPtr);
 
-        s32 dy = (s32)LD32(pl + oOWPlayerObject_Y) - (s32)LD32(npc_ptr + oOverworldNPCObject_Y);
-        s32 dx = (s32)LD32(pl + oOWPlayerObject_X) - (s32)LD32(npc_ptr + oOverworldNPCObject_X);
+        s32 dy = LD32(pl + oOWPlayerObject_Y) - LD32(npc_ptr + oOverworldNPCObject_Y);
+        s32 dx = LD32(pl + oOWPlayerObject_X) - LD32(npc_ptr + oOverworldNPCObject_X);
 
-        u32 angle = (u32)call_calc_angle(dy, dx);
+        u32 angle = call_calc_angle(dy, dx);
 
         /* map angle to 8-direction sprite animation index (1,3,5,7) */
-        u8 dir = (u8)((((angle + 0x20) & 0xC0) >> 6) * 2 + 1);
+        u8 dir = (((angle + 0x20) & 0xC0) >> 6) * 2 + 1;
         call_sprite_set_animation(dir);
 
         /* this callee clobbers r0 and r3; r3 feeds the later HP-memory check */
@@ -521,7 +521,7 @@ static void chatbox_cur_action_init(u32 npc_ptr, u32 toolkit_ptr, u32 r3) {
             call_mystery_setup(cb_data, chatbox_ptr, &mys_r0, &mys_r1, &mys_r2, &mys_r3);
             ST32(chatbox_ptr + 0x54, mys_r0);
             ST32(chatbox_ptr + 0x58, mys_r1);
-            ST8(npc_ptr + oOverworldNPCObject_TextScriptIndex, (u8)mys_r2);
+            ST8(npc_ptr + oOverworldNPCObject_TextScriptIndex, mys_r2);
             cur_r0 = mys_r0;
             r3 = mys_r3;
         }
@@ -631,11 +631,12 @@ static u32 run_npc_command(u32 npc, u32 script) {
 
 /* Run an NPC's primary animation script until it sets TerminateScript or the
  * script's command handlers stop it. Each command handler advances the cursor. */
-static void run_npc_primary_script(u32 npc) {
-    while (LD8(npc + oOverworldNPCObject_TerminateScript_19) == 0) {
-        u32 script = LD32(npc + oOverworldNPCObject_AnimationScriptPtr);
-        u32 next_script = run_npc_command(npc, script);
-        ST32(npc + oOverworldNPCObject_AnimationScriptPtr, next_script);
+static void run_npc_primary_script(u32 npc_addr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    while (npc->TerminateScript_19 == 0) {
+        u32 script = npc->AnimationScriptPtr;
+        u32 next_script = run_npc_command(npc_addr, script);
+        npc->AnimationScriptPtr = next_script;
     }
 }
 
@@ -1345,11 +1346,12 @@ static void call_sprite_removeShadow(void) {
 
 /* Set the NPC's shadow flag bits (set 0x80, clear 0x100), drop its shadow sprite,
  * then return the advanced cursor (r6). */
-static u32 remove_npc_shadow(u32 obj_addr, u32 cursor) {
-    u32 flags = LD32(obj_addr + oOverworldNPCObject_UnkFlags_60);
+static u32 remove_npc_shadow(u32 obj_addr_addr, u32 cursor) {
+    OverworldNPCObject *obj_addr = G(OverworldNPCObject, obj_addr_addr);
+    u32 flags = obj_addr->UnkFlags_60;
     flags |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
     flags &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100;
-    ST32(obj_addr + oOverworldNPCObject_UnkFlags_60, flags);
+    obj_addr->UnkFlags_60 = flags;
 
     call_sprite_removeShadow();
     return cursor + 1;
@@ -1376,17 +1378,18 @@ static inline call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi ca
  * look up which Navi is in the PET, translate it to an NPC sprite id,
  * store the sprite and its category (0x18 = NPC sprite set), clear the
  * shadow flag so a fresh shadow gets attached, and bump the command counter. */
-static u32 set_npc_sprite_to_cur_pet_navi(u32 npc, u32 counter) {
+static u32 set_npc_sprite_to_cur_pet_navi(u32 npc_addr, u32 counter) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u32 navi = call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi().r0;   /* r3 result unused; r10 read by the callee */
 
     u32 sprite = LD8(A_PETNaviToNPCSpriteTable + navi);
-    ST16(npc + oOverworldNPCObject_NPCSprite, sprite);
-    ST32(npc + oOverworldNPCObject_NPCSpriteCategory, 0x18);
+    npc->NPCSprite = sprite;
+    npc->NPCSpriteCategory = 0x18;
 
     /* detach any existing shadow from the NPC */
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+    u32 flags = npc->UnkFlags_60;
     flags &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags);
+    npc->UnkFlags_60 = flags;
 
     return counter + 1;
 }
@@ -1594,15 +1597,16 @@ struct WaitAnimResult {
  * Reads the frame count from the command stream, stores it in the NPC's
  * wait-anim-field slot, sets the action, clears a movement sub-flag,
  * and disables script 0x19 on the NPC. */
-static struct WaitAnimResult wait_anim_frame(u32 npc_obj, u32 cmd_ptr) {
+static struct WaitAnimResult wait_anim_frame(u32 npc_obj_addr, u32 cmd_ptr) {
+    OverworldNPCObject *npc_obj = G(OverworldNPCObject, npc_obj_addr);
     struct WaitAnimResult res;
     u32 frame = LD8(cmd_ptr + 1);
 
-    ST32(npc_obj + oOverworldNPCObject_Unk_80, frame);
-    ST8(npc_obj + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_WAIT_ANIM_FRAME);
-    ST16(npc_obj + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+    ST32(npc_obj_addr + oOverworldNPCObject_Unk_80, frame);
+    npc_obj->CurAction = MOVEMENT_FLAG_WAIT_ANIM_FRAME;
+    npc_obj->MovementFlag_0a_Unk_0b = 0;
 
-    res.r0 = npc_disable_script(npc_obj);
+    res.r0 = npc_disable_script(npc_obj_addr);
     res.cmd_ptr = cmd_ptr + 2;
     return res;
 }
@@ -2514,9 +2518,9 @@ static void refresh_npc_interaction_area(u32 npc_ptr_addr, u32 r2_in, u32 *r2_ou
         s32 center_y = (s8)npc_ptr->CenterOffsetY;
         s32 center_z = (s8)npc_ptr->CenterOffsetZ;
 
-        u32 x = npc_ptr->NextX + ((u32)center_x << 16);
-        u32 y = npc_ptr->NextY + ((u32)center_y << 16);
-        u32 z = npc_ptr->NextZ + ((u32)center_z << 16);
+        u32 x = npc_ptr->NextX + (center_x << 16);
+        u32 y = npc_ptr->NextY + (center_y << 16);
+        u32 z = npc_ptr->NextZ + (center_z << 16);
 
         r2 = call_createOWObjectInteractionArea_80037ac(
                  x, y, z,
@@ -2657,8 +2661,8 @@ static Sub809F68C_Result clear_npc_busy_flags(void) {
     do {
         u32 flags = G(OverworldNPCObject, cursor)->BusyFlag;
         G(OverworldNPCObject, cursor)->BusyFlag = flags & ~1u;
-        cursor += (u32)sizeof(OverworldNPCObject);
-    } while ((s32)cursor < (s32)end);
+        cursor += sizeof(OverworldNPCObject);
+    } while (cursor < end);
 
     Sub809F68C_Result result;
     result.r1 = 1;
@@ -2794,19 +2798,19 @@ static u32 check_npc_collision(u32 toolkit) {
     u32 player_obj = LD32(LD32(toolkit + oToolkit_GameStatePtr)
                                 + oGameState_OverworldPlayerObjectPtr);
 
-    s32  remaining = (s32)LD8(A_byte_2000210);
+    s32  remaining = LD8(A_byte_2000210);
     u32  list_ptr  = A_byte_2000210 + 0x10;
     u32  hit_npc   = 0;
     bool found     = false;
 
-    while (remaining > 0) {
+    while (remaining != 0) {
         remaining -= 1;
         u32 npc = LD32(list_ptr);
 
         /* NPC must be on the same Z-plane as the player. */
         if (LD32(npc + 0x2C) == LD32(player_obj + 0x24)) {
-            s32 dx   = (s32)LD32(npc + 0x24) - (s32)LD32(player_obj + 0x1C);
-            s32 dy   = (s32)LD32(npc + 0x28) - (s32)LD32(player_obj + 0x20);
+            s32 dx   = LD32(npc + 0x24) - LD32(player_obj + 0x1C);
+            s32 dy   = LD32(npc + 0x28) - LD32(player_obj + 0x20);
             s32 diff = dx - dy;
             s32 sum  = dx + dy;
 

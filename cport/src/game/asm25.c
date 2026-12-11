@@ -153,8 +153,8 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
      * two gate event flags and set up the bus approach. */
     if ((s32)state <= 0) {
         ST8(bus + BUS_RIDE_DONE, 0xFF);
-        call_ClearEventFlagFromImmediate(0xB, 0xE4);    /* EVENT_BE4 */
-        call_ClearEventFlagFromImmediate(0xB, 0xE5);    /* EVENT_BE5 */
+        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BUS_RIDE, 0xE4);    /* EVENT_BE4 */
+        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BUS_RIDE, 0xE5);    /* EVENT_BE5 */
         call_sub_808FA7C_result begin = call_sub_808FA7C(state, bus, r6, r7);
         state = begin.r4;
         bus   = begin.r5;
@@ -980,15 +980,16 @@ static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
 /* Load the four halfwords for the current map and hand them to req_setFourParams.
  * r2/r3 afterwards are whatever req_setFourParams leaves there (they are this
  * function's outputs, produced by the callee itself). */
-static void request_map_params(u32 toolkit)
+static void request_map_params(u32 toolkit_addr)
 {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
 
     u32 index;
-    if (LD8(gameState + oGameState_MapGroup) == UNDERGROUND_MAP_GROUP)
+    if (gameState->MapGroup == UNDERGROUND_MAP_GROUP)
         index = UNDERGROUND_MAP_INDEX;
     else
-        index = LD8(gameState + oGameState_MapNumber);
+        index = gameState->MapNumber;
 
     u32 entry = MAP_PARAM_TABLE + index * MAP_PARAM_STRIDE;
     call_req_setFourParams(LD16(entry)     << 16,
@@ -1968,16 +1969,17 @@ typedef struct {
 
 /* Test the event flag selected for the map the player is currently on.
  * Returns the r4/r5 the original leaves unchanged plus the flag test result. */
-static MapFlagResult check_current_map_event_flag(u32 toolkit, u32 r4, u32 r5) {
+static MapFlagResult check_current_map_event_flag(u32 toolkit_addr, u32 r4, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     MapFlagResult out;
     out.r4 = r4;
     out.r5 = r5;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 group = game_state->MapGroup;
     u32 entry = (group == SPECIAL_MAP_GROUP)
         ? SPECIAL_MAP_ENTRY
-        : LD8(game_state + oGameState_MapNumber);
+        : game_state->MapNumber;
 
     u16 flag_id = LD16(MAP_FLAG_TABLE + entry * 2);
     out.flag_set = !call_TestEventFlag_sub_80902DC(flag_id).z; /* Z clear when the flag is set */
@@ -2014,14 +2016,15 @@ typedef struct {
 } PlayerCoordsCheck;
 
 /* Compare the overworld player's coordinates with the pair stored in the player object. */
-static PlayerCoordsCheck check_player_coords_differ(u32 toolkit) {
+static PlayerCoordsCheck check_player_coords_differ(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_ReadOWPlayerObjectCoords_result_sub_8090308 coords = call_ReadOWPlayerObjectCoords_sub_8090308();
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     PlayerCoordsCheck check;
 
-    check.storedX = LD32(player + OW_PLAYER_STORED_X);
-    check.storedY = LD32(player + OW_PLAYER_STORED_Y);
+    check.storedX = player->NextX;
+    check.storedY = player->NextY;
     check.differs = coords.r0 != check.storedX || coords.r1 != check.storedY;
     return check;
 }

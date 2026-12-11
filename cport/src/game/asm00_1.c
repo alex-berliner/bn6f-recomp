@@ -226,11 +226,11 @@ static SpawnResult spawn_battle_object(u32 obj_type, u32 ctx_stack) {
     u32 init3 = LD32(ctx_stack + 12);
     u32 init4 = LD32(ctx_stack + 16);
 
-    ST8(cursor + oBattleObject_Index,  init0);
+    G(BattleObject, cursor)->Index = init0;
     ST32(cursor + oBattleObject_X,     init1);
     ST32(cursor + oBattleObject_Y,     init2);
     ST32(cursor + oBattleObject_Z,     init3);
-    ST32(cursor + oBattleObject_Params, init4);
+    G(BattleObject, cursor)->Params = init4;
 
     res.r0 = init0;
     res.r1 = init1;
@@ -629,12 +629,12 @@ static void push_battle_object_front(u32 battleObject) {
     u32 oldFirst = eBattleObjectsLinkedListStart.Next;
 
     /* head -> node -> old first */
-    eBattleObjectsLinkedListStart.Next = (u32)(uintptr_t)node;
-    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next, oldFirst);
+    eBattleObjectsLinkedListStart.Next = (uintptr_t)node;
+    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, oldFirst);
 
     /* head <- node <- old first */
-    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Prev, A_eBattleObjectsLinkedListStart);
-    ST32(oldFirst + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)node);
+    ST32(node + oBattleObject_LinkedList_Prev, A_eBattleObjectsLinkedListStart);
+    ST32(oldFirst + oBattleObject_LinkedList_Prev, node);
 }
 
 /* battle_objectListPushFront(r5 = battle object) */
@@ -656,25 +656,26 @@ static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r
 /* Clears a battle object's active flag and its bit in the per-type active
  * bitfield, then unlinks it from its object list. Returns the old next
  * pointer, which the original leaves in r2 for the callee. */
-static u32 unlink_battle_object(u32 obj) {
+static u32 unlink_battle_object(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     u32 typeIndex;
     u32 bitfieldPtr;
     u32 listIndex;
     u32 bitMask;
-    u32 node;
-    u32 prev;
-    u32 next;
+    BattleObject *node;
+    BattleObject *prev;
+    BattleObject *next;
 
     /* Mark the object as inactive. */
-    ST8(obj + oBattleObject_Flags, 0);
+    obj->Flags = 0;
 
     /* Find this object type's active bitfield word. */
-    typeIndex = LD8(obj + oBattleObject_Type) & 0xF;
+    typeIndex = obj->Type & 0xF;
     bitfieldPtr = LD32(A_ActiveObjectBitfieldPointers + (typeIndex << 2));
 
     /* Build this object's bit (MSB-first) and clear it. A register shift
      * of 32 or more yields zero on the GBA. */
-    listIndex = LD8(obj + oBattleObject_ListIndex);
+    listIndex = obj->ListIndex;
     if (listIndex < 32)
         bitMask = 0x80000000u >> listIndex;
     else
@@ -682,13 +683,13 @@ static u32 unlink_battle_object(u32 obj) {
     ST32(bitfieldPtr, LD32(bitfieldPtr) & ~bitMask);
 
     /* Unlink the object's list node from its neighbours. */
-    node = obj - oBattleObject_LinkedList_Size;
-    prev = LD32(node + oBattleObject_LinkedList_Prev);
-    next = LD32(node + oBattleObject_LinkedList_Next);
-    ST32(prev + oBattleObject_LinkedList_Next, next);
-    ST32(next + oBattleObject_LinkedList_Prev, prev);
+    node = G(BattleObject, obj_addr - oBattleObject_LinkedList_Size);
+    prev = G(BattleObject, LD32((u32)(uintptr_t)node + oBattleObject_LinkedList_Prev));
+    next = G(BattleObject, LD32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next));
+    ST32((u32)(uintptr_t)prev + oBattleObject_LinkedList_Next, (u32)(uintptr_t)next);
+    ST32((u32)(uintptr_t)next + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)prev);
 
-    return next;
+    return (u32)(uintptr_t)next;
 }
 
 /* object_freeMemory: r5 = battle object. The original sets r2 to the old
@@ -1083,19 +1084,19 @@ static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 to
     u32 screen_x = (u32)((s32)(dx + dy) >> 16) + SCREEN_X_OFFSET;
 
     /* Half-difference of Y and X offsets: a depth-like intermediate */
-    u32 half_diff = (u32)((s32)(dy - dx) >> 1);
+    u32 half_diff = (s32)(dy - dx) >> 1;
 
     /* Depth Z: camera Z biased + 0x800000, plus the half-difference */
     u32 cam_z = camera->nextZ_44;
-    u32 depth_raw = (u32)((s32)(cam_z + DEPTH_BIAS + half_diff) >> 16);
+    u32 depth_raw = (s32)(cam_z + DEPTH_BIAS + half_diff) >> 16;
 
     /* Screen Y: half_diff minus object Z plus camera Z, shifted down */
     u32 obj_z = LD32(obj_ptr + 8);
     u32 screen_y = (u32)((s32)(half_diff - obj_z + cam_z) >> 16) + SCREEN_Y_OFFSET;
 
     /* Clip test against viewport bounds (signed comparisons) */
-    bool inside = (s32)screen_x >= (s32)VIEWPORT_X_MIN && (s32)screen_x < (s32)VIEWPORT_X_MAX &&
-                  (s32)screen_y >= (s32)VIEWPORT_Y_MIN && (s32)screen_y < (s32)VIEWPORT_Y_MAX;
+    bool inside = (s32)screen_x >= VIEWPORT_X_MIN && (s32)screen_x < VIEWPORT_X_MAX &&
+                  (s32)screen_y >= VIEWPORT_Y_MIN && (s32)screen_y < VIEWPORT_Y_MAX;
 
     ProjectionResult res;
     res.screen_x   = screen_x;
@@ -2456,7 +2457,7 @@ static u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
 
     while (active & slotBit) {            /* skip objects that are spawned */
         slotBit >>= 1;
-        npc += oOverworldNPCObject_Size;
+        npc += (u32)sizeof(OverworldNPCObject);
         if ((s32)npc >= (s32)tableEnd)    /* walked past the table: it is full */
             return 0;
     }
@@ -2467,11 +2468,11 @@ static u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
      * then fill in the header and the placement fields */
     zero_fill_by_word_SpawnOverworldNPCObject(npc + oOverworldNPCObject_MovementSpeed_MovementTimer_Undetected_06_Unk_07, 0x9C);
     ST8(npc, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_STOP_SPRITE_UPDATE);
-    ST8(npc + oOverworldNPCObject_Index, index);
+    G(OverworldNPCObject, npc)->Index = index;
     ST32(npc + oOverworldNPCObject_X, x);
     ST32(npc + oOverworldNPCObject_Y, y);
     ST32(npc + oOverworldNPCObject_Z, z);
-    ST32(npc + oOverworldNPCObject_MovementSpeed_MovementTimer_Undetected_06_Unk_07, movement);
+    G(OverworldNPCObject, npc)->MovementSpeed_MovementTimer_Undetected_06_Unk_07 = movement;
     return npc;
 }
 
@@ -2690,7 +2691,7 @@ static u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
 
     for (s32 slot = 0x37; slot >= 0; slot--) {
         u32 slot_mask   = 0x80000000u >> (slot & 0x1F);
-        u32 word_offset = (u32)(slot >> 5) * 4;
+        u32 word_offset = (slot >> 5) * 4;
         u32 used_slots  = LD32(bitfield + word_offset);
 
         if ((used_slots & slot_mask) == 0) {
@@ -2699,16 +2700,16 @@ static u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
 
             /* Slot 55 is the anchor; each lower slot is 0x78 bytes earlier */
             BattleObject *object = G(BattleObject, A_eOverworldMapObject55
-                         - (u32)(0x37 - slot) * 0x78);
+                         - (0x37 - slot) * 0x78);
 
             object->Flags = 9;
-            object->Index = (u8)object_index;
-            ST32((u32)(uintptr_t)object + oBattleObject_Param1, param);
+            object->Index = object_index;
+            ST32((uintptr_t)object + oBattleObject_Param1, param);
             object->CurStateActionPhaseAndPhaseInitialized = 0;
-            ST32((u32)(uintptr_t)object + oBattleObject_DirectionAngle, pos_x); /* map x position */
-            ST32((u32)(uintptr_t)object + oBattleObject_CurAnim, pos_y);        /* map y position */
-            ST32((u32)(uintptr_t)object + oBattleObject_FuturePanelX, pos_z);   /* map z position */
-            return (u32)(uintptr_t)object;
+            ST32((uintptr_t)object + oBattleObject_DirectionAngle, pos_x); /* map x position */
+            ST32((uintptr_t)object + oBattleObject_CurAnim, pos_y);        /* map y position */
+            ST32((uintptr_t)object + oBattleObject_FuturePanelX, pos_z);   /* map z position */
+            return (uintptr_t)object;
         }
     }
 

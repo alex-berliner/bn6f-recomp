@@ -230,8 +230,8 @@ Next firstBattleTutorial_step_8029A56(void) {
  * Other modes: 0 if the state is greater than 2 (signed), else 22. */
 static u32 get_battle_object_status_code(u32 obj_ptr_addr) {
     BattleObject *obj_ptr = G(BattleObject, obj_ptr_addr);
-    u8 mode = (u8)obj_ptr->Param4;     /* mode byte */
-    u8 state = (u8)obj_ptr->CurState;  /* sub-state byte */
+    u8 mode = obj_ptr->Param4;     /* mode byte */
+    u8 state = obj_ptr->CurState;  /* sub-state byte */
 
     if (mode == 0 || mode == 2)
         return (state == 1) ? 9 : 0xE;
@@ -240,7 +240,7 @@ static u32 get_battle_object_status_code(u32 obj_ptr_addr) {
         return 0x10;
 
     /* Other modes: check whether the state is greater than 2 (signed) */
-    return ((s32)state > 2) ? 0 : 0x16;
+    return (state > 2) ? 0 : 0x16;
 }
 
 /* battle_getObjectStatusCode_8029AAA(battle object ptr) -> status code */
@@ -1237,10 +1237,11 @@ static inline call_GetBattleNaviStatsSignedByte_result call_GetBattleNaviStatsSi
 
 /* Navi stat (plus its table bonus) for one slot, clamped to 0..9.
  * toolkit is the battle toolkit pointer (r10 on entry). */
-static u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit) {
+static u32 navi_stat_with_bonus_saturated(u32 stat_slot, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 bonus = LD32(A_byte_802A148 + (stat_slot << 2));
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 navi_id = LD8(battle_state + 0xD);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u8 navi_id = battle_state->PlayerSide;
 
     /* Stat selector 0x32 is passed as the second argument. */
     u32 base = call_GetBattleNaviStatsSignedByte((u32)navi_id, 0x32).r0;
@@ -1349,7 +1350,7 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
     navi_read = call_GetBattleNaviStatsByte(player_side, 0x29);
     *second_out = navi_read.offset_left;
     navi_stat = navi_read.value;
-    if ((s32)navi_stat >= 1 && (s32)navi_stat <= 0xB)
+    if (navi_stat >= 1 && navi_stat <= 0xB)
         return NO_ELEMENT;
 
     /* The switch state byte must be set (not 0xFF). */
@@ -1366,7 +1367,7 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
      * No switch if the element equals the object's halfword in the Y16 slot (member picked by
      * offset, assuming this is a battle object). */
     switch_state = chip_override.switch_state;
-    if (element == (u16)G(BattleObject, chip_override.object)->Y16)
+    if (element == G(BattleObject, chip_override.object)->Y16)
         return NO_ELEMENT;
 
     /* Bit (element & 0xFF) of the state block's 16-bit element mask; shifts of 32+ give 0. */
@@ -1381,7 +1382,7 @@ static u32 compute_puppeteer_switch_element(u32 query, u32 *second_out) {
         return element;
 
     /* With bit 8, the element is chosen only while the state byte is below 2. */
-    if ((s32)*G(u8, switch_state + (A_byte_20349A5 - A_dword_20349A0)) < 2)
+    if (*G(u8, switch_state + (A_byte_20349A5 - A_dword_20349A0)) < 2)
         return element;
 
     return NO_ELEMENT;
@@ -1421,16 +1422,17 @@ static u32 run_state_handler(u32 handler, u32 jump_offset) {
     return R5;
 }
 
-static void custMenu_dispatchState(u32 state) {
-    u32 jump_offset = LD8(state + oS20364C0_JumpOffset12);
+static void custMenu_dispatchState(u32 state_addr) {
+    S20364C0 *state = G(S20364C0, state_addr);
+    u32 jump_offset = state->JumpOffset12;
     u32 handler = LD32(A_off_802A2D8 + jump_offset);
 
-    state = run_state_handler(handler, jump_offset);
+    state = G(S20364C0, run_state_handler(handler, jump_offset));
 
     /* Advance the tick counter, wrapping at 64. */
     {
-        u32 tick = (LD8(state + oS20364C0_TickCounter) + 1) & 0x3F;
-        ST8(state + oS20364C0_TickCounter, tick);
+        u32 tick = ((u32)state->TickCounter + 1) & 0x3F;
+        state->TickCounter = tick;
     }
 }
 
@@ -1588,19 +1590,19 @@ static void beast_update_out_counter(u32 toolkit, u32 dest) {
 
     u8 counter;
     s32 overflow;
-    if ((s32)total > 8) {
-        overflow = (s32)(total - 8);
+    if (total > 8) {
+        overflow = total - 8;
         counter  = 8;
     } else {
         overflow = 0;
-        counter  = (u8)total;
+        counter  = total;
     }
 
     /* Non-beast form and beast-over mode active: force counter to 0xA,
      * reset overflow to the raw global byte. */
     if (!is_beast_form && guest_is_beast_over_enabled()) {
         counter  = 0xA;
-        overflow = (s32)LD8(ADDR_BEAST_OVERFLOW_BYTE);
+        overflow = LD8(ADDR_BEAST_OVERFLOW_BYTE);
     }
 
     /* Mood-based drain: if Navi's agitation (stat 0x63) is nonzero and
@@ -1608,11 +1610,11 @@ static void beast_update_out_counter(u32 toolkit, u32 dest) {
     u8 mood = guest_get_battle_navi_stats_byte(alliance, 0x63);
     if (mood != 0) {
         u8 damage = LD8(battle_state + oBattleState_BattlePhase);
-        if ((s32)damage >= (s32)mood) {
-            s32 reduction = (s32)damage - (s32)mood + 1;
+        if (damage >= mood) {
+            s32 reduction = damage - mood + 1;
             overflow -= reduction;
             if (overflow < 0) {
-                s32 adjusted = (s32)counter + overflow;
+                s32 adjusted = counter + overflow;
                 counter = (adjusted < 2) ? 2 : (u8)adjusted;
             }
         }
@@ -1893,13 +1895,13 @@ static inline call_getLocOfActiveChips_8027E1C_result call_getLocOfActiveChips_8
  * The first slot is always visited, even if that limit is 0. */
 static void clear_active_chip_state2(u32 owner) {
     call_battle_countFolderChips_8027D58_result folder = call_battle_countFolderChips_8027D58();
-    s32 chipCount = (s32)folder.r0;
+    s32 chipCount = folder.r0;
     s32 slotLimit = LD8(owner + 6);
     s32 numSlots = chipCount < slotLimit ? chipCount : slotLimit;
-    s32 slot = (s32)folder.r4;   /* r4 as the count routine leaves it (entered as 0) */
+    s32 slot = folder.r4;   /* r4 as the count routine leaves it (entered as 0) */
 
     do {
-        u32 chip = call_getLocOfActiveChips_8027E1C((u32)slot).r0;
+        u32 chip = call_getLocOfActiveChips_8027E1C(slot).r0;
         if (LD8(chip + 7) == 2)
             ST8(chip + 7, 0);
         slot++;
@@ -6063,7 +6065,7 @@ static void tail_branch_to_802C4B2(void) { /* register form: calls through a gue
 static u32 chip_select_wait_button_then_branch(u32 obj, u32 r7_in) {
     if (LD8(obj + 3) == 0) {
         /* Idle phase: wait for a key in mask 0x9 in either of the two key words. */
-        u32 keys = (u32)LD16(A_dword_2036824) | (u32)LD16(A_dword_203682C);
+        u32 keys = LD16(A_dword_2036824) | LD16(A_dword_203682C);
 
         if (keys & 9) {
             ST8(obj + 0xB, 0x14);   /* start the countdown */
@@ -6075,7 +6077,7 @@ static u32 chip_select_wait_button_then_branch(u32 obj, u32 r7_in) {
 
     /* Countdown phase: decrement the byte counter. */
     {
-        u32 remaining = (u32)LD8(obj + 0xB) - 1u;
+        u32 remaining = LD8(obj + 0xB) - 1u;
         ST8(obj + 0xB, remaining);
         if (remaining != 0)
             return r7_in;          /* still counting down; r7 is untouched */
@@ -7562,7 +7564,7 @@ Next battle_ClearAllianceTargetSlotIfSelf_802CDD0(void) {
 /* Detach a battle object from its alliance slot. Alliance 0 uses the slot at +0x0C
  * of the table, other alliances use the table base. The slot is cleared only if it
  * still holds this object. */
-static void detach_from_alliance_slot(u32 battle_object_addr) {
+void detach_from_alliance_slot(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     u32 slot = A_dword_203CFB0;
     if (battle_object->Alliance == 0)
@@ -8169,9 +8171,10 @@ static void call_custom_step(u32 handler, u32 step, u32 state, u32 work) {
 
 /* Run one tick of the player AI's custom state: set it up on first use,
  * then run the handler for the current step. */
-void tick_player_custom_state(u32 object) {
-    u32 state = LD32(object + oBattleObject_AIDataPtr) + AI_CUSTOM_STATE_OFFSET;
-    u32 work = LD32(object + oBattleObject_AIDataPtr) + AI_CUSTOM_WORK_OFFSET;
+void tick_player_custom_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 state = object->AIDataPtr + AI_CUSTOM_STATE_OFFSET;
+    u32 work = object->AIDataPtr + AI_CUSTOM_WORK_OFFSET;
 
     if (LD8(state + oCustomState_Initialized) == 0) {
         ST8(state + oCustomState_Initialized, 1);
@@ -8642,7 +8645,7 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
  * below 200 is tier 0, then one tier per further 100, capped at 9.
  * *rollQuotient receives the quotient of the random roll, which the original leaves in r3. */
 static u32 pick_random_entry_by_stat_tier(u32 battleObject, u32 *rollQuotient) {
-    s32 stat = (s32)call_GetBattleNaviStatsHword_AllianceFromBattleObject(TIER_STAT_ID, battleObject).r0;
+    s32 stat = call_GetBattleNaviStatsHword_AllianceFromBattleObject(TIER_STAT_ID, battleObject).r0;
     s32 hundreds = stat / STAT_PER_TIER;
 
     s32 tier = 0;
@@ -8652,15 +8655,15 @@ static u32 pick_random_entry_by_stat_tier(u32 battleObject, u32 *rollQuotient) {
             tier = TOP_TIER;
     }
 
-    u32 row = A_byte_802D5E4 + (u32)tier * (ENTRIES_PER_TIER * 2);
+    u32 row = A_byte_802D5E4 + tier * (ENTRIES_PER_TIER * 2);
 
-    s32 roll = (s32)call_GetPositiveSignedRNG().r0;
+    s32 roll = call_GetPositiveSignedRNG().r0;
     s32 choices = (tier == TOP_TIER) ? ENTRIES_TOP_TIER : ENTRIES_PER_TIER;
     s32 quotient = roll / choices;
     s32 index = roll % choices;
 
-    *rollQuotient = (u32)(quotient < 0 ? -quotient : quotient);
-    return LD16(row + (u32)index * 2);
+    *rollQuotient = quotient < 0 ? -quotient : quotient;
+    return LD16(row + index * 2);
 }
 
 /* battle_pickRandomEntryByStatTier(r5 = battle object) -> r0 = entry, r3 = roll quotient */

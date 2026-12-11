@@ -155,10 +155,11 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
 
 /* Spawn the map objects of the current ACDC Town map.
  * The callee's register and flag results are what the caller sees. */
-void spawn_acdc_town_map_objects(u32 toolkit, u32 r5)
+void spawn_acdc_town_map_objects(u32 toolkit_addr, u32 r5)
 {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(ACDC_TOWN_SPAWN_LISTS + map_number * 4);
 
     call_SpawnObjectsFromList(spawn_list, r5);
@@ -321,9 +322,10 @@ static inline call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap
 /* Spawn the overworld map objects of the current Central Town area map
  * (town, Lan's house, Lan's room, bathroom, AsterLand), using the per-map
  * spawn list table. */
-static void spawn_central_town_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void spawn_central_town_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_804E738 + map_number * 4);
 
     call_SpawnObjectsFromList_CentralTown_SpawnMapObjectsForMap(spawn_list, r5);
@@ -485,9 +487,10 @@ static inline call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMa
  * (GameState.MapNumber) indexes the table of per-map spawn lists at
  * off_8052808, and the chosen list goes to SpawnObjectsFromList.
  * Its registers and flags are left as SpawnObjectsFromList leaves them. */
-void spawn_cyber_academy_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_cyber_academy_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_8052808 + map_number * 4);
 
     call_SpawnObjectsFromList_CyberAcademy_SpawnMapObjectsForMap(spawn_list, r5);
@@ -648,9 +651,10 @@ static inline call_SpawnObjectsFromList_result_SeasideTown_SpawnMapObjectsForMap
 /* Spawn the map objects of the current Seaside Town map.
  * The map number indexes a table of spawn-data lists. All result registers and
  * flags are the ones SpawnObjectsFromList leaves behind. */
-void spawn_seaside_town_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_seaside_town_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_80596E0 + map_number * 4);
 
     call_SpawnObjectsFromList_SeasideTown_SpawnMapObjectsForMap(spawn_list, r5);
@@ -818,9 +822,10 @@ static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap c
 /* Spawn the map objects of the current Green Town map.
  * SpawnObjectsFromList leaves r0-r12 and the flags as this function's
  * results; nothing is done after it, so they pass through untouched. */
-void green_town_spawn_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_number = LD8(game_state + oGameState_MapNumber);
+void green_town_spawn_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(GREEN_TOWN_SPAWN_LIST_TABLE + map_number * 4);
     call_SpawnObjectsFromList_GreenTown_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -975,9 +980,10 @@ static inline call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap cal
 /* Spawn the map objects of the current Sky Town map.
  * pt_8060464 holds one spawn-data list pointer per map number.
  * object_ctx is the caller's r5, handed straight on to the spawner. */
-void spawn_sky_town_map_objects(u32 toolkit, u32 object_ctx) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_sky_town_map_objects(u32 toolkit_addr, u32 object_ctx) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_8060464 + map_number * 4);
 
     call_SpawnObjectsFromList_SkyTown_SpawnMapObjectsForMap(spawn_list, object_ctx);
@@ -1143,9 +1149,10 @@ static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap ca
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
  * for the game state's map number and hand it to SpawnObjectsFromList.
  * Registers the callee leaves behind (r1-r3, r5, r8-r12) are left as it set them. */
-void expo_site_spawn_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_number = LD8(game_state + oGameState_MapNumber);
+void expo_site_spawn_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(EXPO_SITE_SPAWN_LIST_TABLE + map_number * 4);
 
     call_SpawnObjectsFromList_ExpoSite_SpawnMapObjectsForMap(spawn_list, r5);
@@ -1393,11 +1400,12 @@ static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState,
 }
 
 /* Run the robot-control handler for the current map (all known entries are nullsubs). */
-static void robot_control_run_map_handler(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 tableOffset = (u32)LD8(gameState + oGameState_MapNumber) << 2;
+static void robot_control_run_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 tableOffset = (u32)gameState->MapNumber << 2;
     u32 handler = LD32(ROBOT_CONTROL_MAP_HANDLERS + tableOffset);
-    call_map_handler_RobotControlComp_UnkFunction_806651c(gameState, tableOffset, handler);
+    call_map_handler_RobotControlComp_UnkFunction_806651c((u32)(uintptr_t)gameState, tableOffset, handler);
 }
 
 /* RobotControlComp_UnkFunction_806651c(r10 = toolkit) */
@@ -1440,9 +1448,10 @@ static inline call_SpawnObjectsFromList_result_RobotControlComp_SpawnMapObjectsF
 }
 
 /* Spawn the map objects listed for the current map number. */
-static void spawn_map_objects_for_map(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void spawn_map_objects_for_map(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_8066558 + map_number * 4);  /* per-map MapObjectSpawnData list */
 
     /* The results (registers and flags) are SpawnObjectsFromList's own. */
@@ -1681,9 +1690,10 @@ static void call_map_handler(u32 handler) { /* register form: calls through a gu
 
 /* Run the Aquarium Comp handler for the current map.
  * The map number indexes a table of code pointers (all three entries are empty stubs). */
-static void aquarium_comp_run_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void aquarium_comp_run_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_8067D34 + map_number * 4);
 
     call_map_handler(handler);
@@ -1742,9 +1752,10 @@ static inline call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMa
 
 /* Spawn the map objects of the current Aquarium Comp map, picked by map number
  * from the table of spawn lists. */
-void spawn_aquarium_comp_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_aquarium_comp_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_8067D60 + map_number * 4);
 
     call_SpawnObjectsFromList_AquariumComp_SpawnMapObjectsForMap(spawn_list, r5);
@@ -1990,12 +2001,13 @@ static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 handler, u32 
 }
 
 /* Run the JudgeTree comp routine that belongs to the current map number. */
-static void run_judge_tree_comp_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 table_offset = (u32)LD8(game_state + oGameState_MapNumber) * 4;
+static void run_judge_tree_comp_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 table_offset = (u32)game_state->MapNumber * 4;
     u32 handler = LD32(A_off_80691EC + table_offset);
 
-    call_map_handler_JudgeTreeComp_UnkFunction_80691d4(handler, game_state, table_offset);
+    call_map_handler_JudgeTreeComp_UnkFunction_80691d4(handler, (u32)(uintptr_t)game_state, table_offset);
 }
 
 /* JudgeTreeComp_UnkFunction_80691d4(r10 = toolkit); r1-r3 and r8-r11 are left as the handler sets them */
@@ -2051,9 +2063,10 @@ static inline call_SpawnObjectsFromList_result_JudgeTreeComp_SpawnMapObjectsForM
 /* Spawn the map objects listed for the current map number
  * (off_8069218 holds one spawn-list pointer per map). r5 is handed through
  * to the spawner unchanged. */
-void spawn_judge_tree_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_judge_tree_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_8069218 + map_number * 4);
 
     call_SpawnObjectsFromList_JudgeTreeComp_SpawnMapObjectsForMap(spawn_list, r5);
@@ -2313,12 +2326,13 @@ static void call_map_handler_MrWeatherComp_UnkFunction_806a1b4(u32 handler, u32 
 }
 
 /* Run the Mr. Weather's comp routine that belongs to the current map. */
-static void run_mr_weather_comp_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 table_offset = (u32)LD8(game_state + oGameState_MapNumber) * 4;
+static void run_mr_weather_comp_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 table_offset = (u32)game_state->MapNumber * 4;
     u32 handler = LD32(A_off_806A1CC + table_offset);
 
-    call_map_handler_MrWeatherComp_UnkFunction_806a1b4(handler, game_state, table_offset);
+    call_map_handler_MrWeatherComp_UnkFunction_806a1b4(handler, (u32)(uintptr_t)game_state, table_offset);
 }
 
 Next MrWeatherComp_UnkFunction_806a1b4(void) {
@@ -2372,9 +2386,10 @@ static inline call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForM
 /* Spawn the map objects of the current map, using the per-map spawn list table
  * (indexed by map number). Registers and flags are left as SpawnObjectsFromList
  * leaves them. */
-void spawn_weather_comp_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_weather_comp_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_806A1F8 + map_number * 4);
 
     call_SpawnObjectsFromList_MrWeatherComp_SpawnMapObjectsForMap(spawn_list, r5);
@@ -2619,9 +2634,10 @@ static void call_pavilion_comp_map_handler(u32 handler) { /* register form: call
 
 /* Run the Pavilion Comp handler for the current map number (one table entry per map).
  * Whatever the handler leaves in r1-r3 and r8-r11 is passed on to the caller. */
-static void run_pavilion_comp_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_pavilion_comp_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_806ACD8 + map_number * 4);
 
     call_pavilion_comp_map_handler(handler);
@@ -2707,9 +2723,10 @@ static inline call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMa
 
 /* Spawn the map objects of the current Pavilion comp map: the map number picks
  * one of the object spawn lists in the table. */
-void spawn_pavilion_comp_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_pavilion_comp_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_806AD18 + map_number * 4);
 
     /* r5 is only handed through to the spawner; its other results stay in the registers */
@@ -3217,9 +3234,10 @@ static inline call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap c
  * spawn list in pt_806C5B4 (indexed by map number) and hand it to
  * SpawnObjectsFromList. Some maps have a NULL entry; it is passed on as is.
  * All output registers and flags are whatever SpawnObjectsFromList leaves. */
-void spawn_home_page_map_objects(u32 toolkit, u32 object_context) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_home_page_map_objects(u32 toolkit_addr, u32 object_context) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_806C5B4 + map_number * 4);
 
     call_SpawnObjectsFromList_HomePages_SpawnMapObjectsForMap(spawn_list, object_context);
@@ -3638,9 +3656,10 @@ static inline call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap call
  * Looks up the spawn list for GameState.MapNumber and hands it to
  * SpawnObjectsFromList. All registers and flags after the call are
  * whatever SpawnObjectsFromList leaves behind. */
-void comps1_spawn_map_objects_for_map(u32 toolkit, u32 object) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u8  mapNumber = LD8(gameState + oGameState_MapNumber);
+void comps1_spawn_map_objects_for_map(u32 toolkit_addr, u32 object) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u8  mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(COMPS1_SPAWN_LIST_TABLE + (u32)mapNumber * 4);
 
     call_SpawnObjectsFromList_Comps1_SpawnMapObjectsForMap(spawnList, object);
@@ -4054,9 +4073,10 @@ static inline call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap call
 
 /* Spawn the map objects listed for the current map number.
  * The table is indexed by map number only, not by map group. */
-void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_806FFF4 + map_number * 4);
 
     /* The callee's registers and flags are this function's results. */
@@ -4307,9 +4327,10 @@ static void run_map_routine(u32 routine) { /* register form: calls through a gue
 
 /* Run the Central Area hook for the current map, chosen by map number from a
  * three-entry table. All three entries are empty routines in this version. */
-static void run_central_area_map_hook(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_central_area_map_hook(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
 
     run_map_routine(LD32(A_off_8071CDC + map_number * 4));
 }
@@ -4366,9 +4387,10 @@ static inline call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap
 
 /* Spawn the map objects belonging to the current Central Area map.
  * off_8071D08 holds one MapObjectSpawnData list pointer per map number. */
-void spawn_central_area_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_central_area_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_8071D08 + map_number * 4);
 
     call_SpawnObjectsFromList_CentralArea_SpawnMapObjectsForMap(spawn_list, r5);
@@ -4601,9 +4623,10 @@ static void call_seaside_map_handler(u32 handler_address) {
 
 /* Run the Seaside Area handler for the current map number.
  * All three handlers (nullsub_74..76) do nothing; outputs are left by the callee. */
-static void run_seaside_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_seaside_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_80755DC + map_number * 4);
     call_seaside_map_handler(handler);
 }
@@ -4664,9 +4687,10 @@ static inline call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap
 /* Spawn the map objects for the current Seaside map. The pointer table is read with
  * the raw map number, as the original does (no bounds check). All register and flag
  * outputs are those SpawnObjectsFromList leaves behind. */
-void seaside_area_spawn_map_objects(u32 toolkit, u32 r5) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 mapNumber = LD8(gameState + oGameState_MapNumber);
+void seaside_area_spawn_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u8 mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(SEASIDE_AREA_MAP_SPAWN_LISTS + (u32)mapNumber * 4);
     call_SpawnObjectsFromList_SeasideArea_SpawnMapObjectsForMap(spawnList, r5);
 }
@@ -4919,9 +4943,10 @@ static void call_green_area_map_handler(u32 handler) { /* register form: calls t
 
 /* Run the per-map handler for the current Green Area map:
  * the table at off_8077E78 holds one handler per map number. */
-static void run_green_area_map_handler(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+static void run_green_area_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapNumber = gameState->MapNumber;
     u32 handler = LD32(A_off_8077E78 + mapNumber * 4);
     call_green_area_map_handler(handler);
 }
@@ -4968,9 +4993,10 @@ static inline call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap c
 
 /* Spawn the map objects of the current Green Area map, using the spawn list
  * that pt_8077E9C holds for this map number. r5 is handed on to the spawner. */
-void spawn_green_area_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_green_area_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_8077E9C + map_number * 4);
 
     call_SpawnObjectsFromList_GreenArea_SpawnMapObjectsForMap(spawn_list, r5);
@@ -5203,9 +5229,10 @@ static void call_underground_map_handler(u32 handler) { /* register form: calls 
 
 /* Run the Underground handler for the current map.
  * Both table entries are currently empty stubs. */
-static void run_underground_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_underground_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_8079480 + map_number * 4);
 
     call_underground_map_handler(handler);
@@ -5258,9 +5285,10 @@ static inline call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap
 /* Spawn the overworld map objects listed for the current map of the Underground area.
  * The per-map pointer table holds one spawn list for each map number.
  * `r5_context` is not used here; it is handed on to the spawner as it arrived. */
-void spawn_underground_map_objects(u32 toolkit, u32 r5_context) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_underground_map_objects(u32 toolkit_addr, u32 r5_context) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_80794A4 + map_number * 4);
 
     call_SpawnObjectsFromList_Underground_SpawnMapObjectsForMap(spawn_list, r5_context);
@@ -5504,9 +5532,10 @@ static void call_map_routine(u32 address) {
 
 /* Run the Sky ACDC Area routine for the current map, chosen from a table indexed by map number.
  * All three entries are empty stubs. */
-static void run_sky_acdc_area_map_routine(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_sky_acdc_area_map_routine(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
 
     call_map_routine(LD32(A_off_807AAC4 + map_number * 4));
 }
@@ -5566,9 +5595,10 @@ static inline call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap
 
 /* Spawn the map objects of the current Sky/ACDC area map.
  * Picks this map's spawn list from the table and hands it to SpawnObjectsFromList. */
-void sky_acdc_spawn_map_objects(u32 toolkit, u32 r5) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+void sky_acdc_spawn_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(SKY_ACDC_SPAWN_LISTS + mapNumber * 4);
     call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(spawnList, r5);
 }
@@ -5816,9 +5846,10 @@ static void call_undernet_map_handler(u32 handler) {
 /* Run the Undernet handler for the current map: look up the map number in the
  * game state and call the handler from the table (all are nullsubs in BN6F).
  * Registers r1-r3 and r8-r11 are left as the handler leaves them. */
-static void run_undernet_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_undernet_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 handler    = LD32(A_off_807CFE4 + map_number * 4);
     call_undernet_map_handler(handler);
 }
@@ -5880,9 +5911,10 @@ static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap ca
  * for the map number in the game state and hand it to SpawnObjectsFromList.
  * The callee's registers and flags are the function's results, left in place
  * by the wrapper's call. */
-void undernet_spawn_map_objects(u32 toolkit, u32 r5) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 mapNumber = LD8(gameState + oGameState_MapNumber);
+void undernet_spawn_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u8 mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(UNDERNET_SPAWN_LIST_TABLE + mapNumber * 4);
 
     call_SpawnObjectsFromList_Undernet_SpawnMapObjectsForMap(spawnList, r5);
@@ -6121,9 +6153,10 @@ static void call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(u32 handl
 
 /* Run the per-map handler for the current map of the Graveyard / Immortal Area group.
  * The table is indexed by map number; all three of its entries are empty stubs. */
-static void run_graveyard_immortal_area_map_handler(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void run_graveyard_immortal_area_map_handler(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
 
     call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(LD32(A_off_807EE80 + map_number * 4));
 }
@@ -6158,9 +6191,10 @@ static inline call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObj
 
 /* Spawn the map objects for the current Graveyard / Immortal Area map.
  * pt_807EEAC holds one MapObjectSpawnData list per map number. */
-void spawn_graveyard_map_objects(u32 toolkit, u32 r5) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void spawn_graveyard_map_objects(u32 toolkit_addr, u32 r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_pt_807EEAC + map_number * 4);
 
     call_SpawnObjectsFromList_GraveyardImmortalArea_SpawnMapObjectsForMap(spawn_list, r5);

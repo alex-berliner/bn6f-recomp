@@ -119,7 +119,7 @@ static void init_sio_and_clear_link_state(void) {
     ST16(ime, ime_val);
 
     /* SIGMD = 0: general-purpose / multi-player data mode */
-    ST16(A_SIOModeSelect_GeneralPurposeData, 0);
+    REG_RCNT = 0;
 
     /* SIOCTL: write SCER (0x2000), then start transfer by OR-ing SCST|SCCK|SCDT (0x4003) */
     u32 sioctl = A_SIOControlRegister;
@@ -134,7 +134,7 @@ static void init_sio_and_clear_link_state(void) {
     ST16(ime, ime_val);
 
     /* Clear SIO data registers */
-    ST16(A_SIOData_Normal_8bitandUARTMode_, 0);
+    REG_SIOMLT_SEND = 0;
     ST32(A_SIOData0_Parent__Multi_PlayerMode_, 0);
     ST32(A_SIOData0_Parent__Multi_PlayerMode_ + 4, 0);
 
@@ -1293,7 +1293,7 @@ static void sio32_id_init(void) {
         u32 save_ptr = LD32(A_pSTWIWork);
         u32 shift = LD8(save_ptr + 0xA);
         u32 mask = (shift < 32 ? 8u << shift : 0u) | 0x80u;
-        REG_IE = REG_IE & (u16)~mask;
+        REG_IE = REG_IE & ~mask;
     }
 
     /* Re-enable IRQs at the master enable. */
@@ -1306,7 +1306,7 @@ static void sio32_id_init(void) {
      * write 0x1000 (parent-to-child transfer enable), then OR in 0x4080 (multiplayer
      * mode flag), mirroring the original's read-modify-write sequence. */
     {
-        u32 rcnt = (u32)A_InterruptEnableRegister - 0xD8;
+        u32 rcnt = A_InterruptEnableRegister - 0xD8;
         ST16(rcnt, 0x1000);
         ST16(rcnt, LD16(rcnt) | 0x4080);
     }
@@ -1314,9 +1314,9 @@ static void sio32_id_init(void) {
     /* Zero the 12-byte link ID buffer at byte_2010CD0. The original clears it with
      * SWI_CpuSet using a stack-zero source (count = 3 u32 words); the resulting
      * memory state is identical to writing the zeros directly. */
-    ST32((u32)A_byte_2010CD0 + 0, 0);
-    ST32((u32)A_byte_2010CD0 + 4, 0);
-    ST32((u32)A_byte_2010CD0 + 8, 0);
+    ST32(A_byte_2010CD0 + 0, 0);
+    ST32(A_byte_2010CD0 + 4, 0);
+    ST32(A_byte_2010CD0 + 8, 0);
 
     /* Acknowledge the SIO interrupt. */
     REG_IF = 0x80;
@@ -2634,10 +2634,10 @@ Next sound_stopAllChannelsInBank_814E4DC(void) {
  * The product is taken modulo 2^32 and shifted right arithmetically by 14.
  * Weights and channels are non-negative here, so this matches the original exactly. */
 static u8 scale_color_channel(u32 channel, u32 weight) {
-    u32 scaled = (u32)((s32)(channel * weight) >> 14);
+    u32 scaled = (s32)(channel * weight) >> 14;
     if (scaled > 0xFF)
         scaled = 0xFF;
-    return (u8)scaled;
+    return scaled;
 }
 
 /* Cross-fade two colour channels of a sprite toward a source colour.
@@ -2648,11 +2648,11 @@ void crossfade_color_channels(u32 sprite, u32 palette) {
     s32 bias = LDS8(sprite + 0x14);
 
     /* First channel: weight rises with the bias, centred on 0x80. */
-    u32 weightUp = (u32)(0x80 + bias) * intensity;
+    u32 weightUp = (0x80 + bias) * intensity;
     ST8(sprite + 2, scale_color_channel(LD8(palette + 0x10), weightUp));
 
     /* Second channel: weight falls with the bias, centred on 0x7F. */
-    u32 weightDown = (u32)(0x7F - bias) * intensity;
+    u32 weightDown = (0x7F - bias) * intensity;
     ST8(sprite + 3, scale_color_channel(LD8(palette + 0x11), weightDown));
 }
 
@@ -4162,10 +4162,10 @@ typedef struct {
 
 /* Pan from the pan fields, clamped to -128..127. */
 static s32 note_pan(u32 track, u8 mode) {
-    s32 pan = (s32)LDS8(track + TRACK_PAN_BASE) * 2
-            + (s32)LDS8(track + TRACK_PAN_TRIM);
+    s32 pan = LDS8(track + TRACK_PAN_BASE) * 2
+            + LDS8(track + TRACK_PAN_TRIM);
     if (mode == 2)
-        pan += (s32)LDS8(track + TRACK_EXTRA);
+        pan += LDS8(track + TRACK_EXTRA);
     if (pan < -0x80)
         return -0x80;
     if (pan > 0x7F)
@@ -4175,20 +4175,20 @@ static s32 note_pan(u32 track, u8 mode) {
 
 /* Left and right volumes: the volume split by the pan position. */
 static void store_stereo_volume(u32 track, s32 pan, u32 volume) {
-    ST8(track + TRACK_LEFT_VOL_OUT,  ((u32)(pan + 0x80) * volume) >> 8);
-    ST8(track + TRACK_RIGHT_VOL_OUT, ((u32)(0x7F - pan) * volume) >> 8);
+    ST8(track + TRACK_LEFT_VOL_OUT,  ((pan + 0x80) * volume) >> 8);
+    ST8(track + TRACK_RIGHT_VOL_OUT, ((0x7F - pan) * volume) >> 8);
 }
 
 /* Pitch from the base, the modulation term, the octave terms and the fine term. */
 static s32 note_pitch(u32 track, u8 mode) {
-    s32 modulation = (s32)LD8(track + TRACK_PITCH_MOD_VALUE)
-                   * (s32)LDS8(track + TRACK_PITCH_MOD_DEPTH);
-    s32 pitch = ((s32)LDS8(track + TRACK_PITCH_BASE) + modulation) * 4;
+    s32 modulation = LD8(track + TRACK_PITCH_MOD_VALUE)
+                   * LDS8(track + TRACK_PITCH_MOD_DEPTH);
+    s32 pitch = (LDS8(track + TRACK_PITCH_BASE) + modulation) * 4;
     pitch += (s32)LDS8(track + TRACK_PITCH_OCT_HI) * 0x100;
     pitch += (s32)LDS8(track + TRACK_PITCH_OCT_LO) * 0x100;
     pitch += LD8(track + TRACK_PITCH_FINE);
     if (mode == 0)
-        pitch += (s32)LDS8(track + TRACK_EXTRA) * 0x10;
+        pitch += LDS8(track + TRACK_EXTRA) * 0x10;
     return pitch;
 }
 
@@ -4198,9 +4198,9 @@ static NoteUpdate apply_pitch_and_volume(u32 track) {
     u8 mode = LD8(track + TRACK_MODE);
 
     if (flags & TRACK_FLAG_VOLUME) {
-        u32 volume = ((u32)LD8(track + TRACK_VOLUME_A) * LD8(track + TRACK_VOLUME_B)) >> 5;
+        u32 volume = (LD8(track + TRACK_VOLUME_A) * LD8(track + TRACK_VOLUME_B)) >> 5;
         if (mode == 1)
-            volume = ((u32)((s32)LDS8(track + TRACK_EXTRA) + 0x80) * volume) >> 7;
+            volume = ((LDS8(track + TRACK_EXTRA) + 0x80) * volume) >> 7;
         store_stereo_volume(track, note_pan(track, mode), volume);
     }
 
@@ -4208,7 +4208,7 @@ static NoteUpdate apply_pitch_and_volume(u32 track) {
         s32 pitch = note_pitch(track, mode);
         ST8(track + TRACK_PITCH_OUT_HI, pitch >> 8);
         ST8(track + TRACK_PITCH_OUT_LO, pitch);
-        out.pitch_or_flags = (u32)pitch;
+        out.pitch_or_flags = pitch;
         out.carry = ((u32)pitch >> 7) & 1;  /* asr #8 leaves bit 7 in C */
     } else {
         out.pitch_or_flags = flags;
@@ -4298,20 +4298,20 @@ static struct LookupResult do_lookup(u32 mode, u32 index, u32 frac, u32 r3_in)
     /* Decode packed entry at idx → s32 value_a */
     u32 pk_a = LD8(TABLE_PACKED + idx);
     s32 va   = LDS16(TABLE_S16 + ((pk_a & 0xF) << 1));
-    va = (s32)va >> (s32)(pk_a >> 4);
+    va = va >> (pk_a >> 4);
 
     /* Decode packed entry at idx+1 → s32 value_b */
     u32 pk_b = LD8(TABLE_PACKED + idx + 1);
     s32 vb   = LDS16(TABLE_S16 + ((pk_b & 0xF) << 1));
-    vb = (s32)vb >> (s32)(pk_b >> 4);
+    vb = vb >> (pk_b >> 4);
 
     /* Linear interpolation: va + ((scale * (vb - va)) >> 8) + 0x800 */
     s32 delta   = vb - va;
-    s32 product = (s32)scale * delta;
+    s32 product = scale * delta;
     s32 interp  = va + (product >> 8);
 
-    res.r0    = (u32)(interp + 0x800);
-    res.add_a = (u32)interp;
+    res.r0    = interp + 0x800;
+    res.add_a = interp;
     res.add_b = 0x800;              /* flags from ADDS(interp, 0x800) */
     return res;
 }
@@ -4414,18 +4414,18 @@ static void sub_814F4A0_impl(u32 channel) {
             mute = 0xF0;
             ST8(channel + 0x1B, mute);
             /* loc_814F4DA: recompute, store, possibly clamp */
-            avg = ((u32)LD8(channel + 2) + (u32)LD8(channel + 3)) >> 4;
-            ST8(channel + 0xA, (u8)avg);
+            avg = (LD8(channel + 2) + LD8(channel + 3)) >> 4;
+            ST8(channel + 0xA, avg);
             if (avg > 0xF) {
                 avg = 0xF;
-                ST8(channel + 0xA, (u8)avg);
+                ST8(channel + 0xA, avg);
             }
         } else {
             /* loc_814F4CC (0xFF): store mute, store unclamped avg, no clamp */
             mute = 0xFF;
             ST8(channel + 0x1B, mute);
-            avg = ((u32)a + (u32)b) >> 4;
-            ST8(channel + 0xA, (u8)avg);
+            avg = (a + b) >> 4;
+            ST8(channel + 0xA, avg);
         }
     } else {
         /* av >= bv branch: compare (a>>1) against b */
@@ -4433,18 +4433,18 @@ static void sub_814F4A0_impl(u32 channel) {
             mute = 0x0F;
             ST8(channel + 0x1B, mute);
             /* loc_814F4DA: recompute, store, possibly clamp */
-            avg = ((u32)LD8(channel + 2) + (u32)LD8(channel + 3)) >> 4;
-            ST8(channel + 0xA, (u8)avg);
+            avg = (LD8(channel + 2) + LD8(channel + 3)) >> 4;
+            ST8(channel + 0xA, avg);
             if (avg > 0xF) {
                 avg = 0xF;
-                ST8(channel + 0xA, (u8)avg);
+                ST8(channel + 0xA, avg);
             }
         } else {
             /* loc_814F4CC (0xFF) */
             mute = 0xFF;
             ST8(channel + 0x1B, mute);
-            avg = ((u32)a + (u32)b) >> 4;
-            ST8(channel + 0xA, (u8)avg);
+            avg = (a + b) >> 4;
+            ST8(channel + 0xA, avg);
         }
     }
 
@@ -4453,11 +4453,11 @@ static void sub_814F4A0_impl(u32 channel) {
     u32 ab = LD8(channel + 0xA);
     u32 vol = LD8(channel + 6);
     u32 scaled = ((vol * ab) + 0xF) >> 4;
-    ST8(channel + 0x19, (u8)scaled);
+    ST8(channel + 0x19, scaled);
 
     u32 cur_mute = LD8(channel + 0x1B);
     u32 mask = LD8(channel + 0x1C);
-    ST8(channel + 0x1B, (u8)(mask & cur_mute));
+    ST8(channel + 0x1B, mask & cur_mute);
 }
 
 /* Thin adapter. r2/r3/r4 are listed as outputs (preserved); the typed function
@@ -4878,7 +4878,7 @@ typedef struct {
 
 static SmashFactorOut object_setSmashFactor_typed(u32 object, u32 value) {
     SmashFactorOut out;
-    u16 amount = (u16)value;
+    u16 amount = value;
 
     u32 kind = LD32(object + OBJ_KIND);
     out.object_ptr = object;
@@ -4895,9 +4895,9 @@ static SmashFactorOut object_setSmashFactor_typed(u32 object, u32 value) {
     u16 rate = LD16(object + OBJ_SMASH_RATE);
     out.leftover_value = rate;   /* the rate is the last value loaded on this path */
 
-    u32 product = (u32)amount * rate;
+    u32 product = amount * rate;
     s32 scaled = (s32)product >> 8;   /* arithmetic shift, as in the original */
-    ST16(object + OBJ_SMASH_RESULT, (u32)scaled);
+    ST16(object + OBJ_SMASH_RESULT, scaled);
 
     return out;
 }

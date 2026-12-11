@@ -257,8 +257,8 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_battle_matchTrackedSprit
 static u32 match_tracked_sprite_and_shrink(u32 object) {
     /* Position the sprite at the tracked object's signed x/y. */
     u32 tracked = call_battleObject_getUnk_0cPtr_811CC68_battle_matchTrackedSpriteAndShrink_811CBD0(object);
-    u32 pos_x = (u32)LDS16(tracked + 2);
-    u32 pos_y = (u32)LDS16(tracked + 4);
+    u32 pos_x = LDS16(tracked + 2);
+    u32 pos_y = LDS16(tracked + 4);
     call_sprite_setCoordinates_battle_matchTrackedSpriteAndShrink_811CBD0(pos_x, pos_y, object);
 
     /* Copy the tracked object's halfwords at +6 and +8 into this object's +0x14 and +0x1A. */
@@ -269,7 +269,7 @@ static u32 match_tracked_sprite_and_shrink(u32 object) {
     ST16(object + 0x1A, field8);
 
     /* Scale by the high byte of the copied value. */
-    u32 scale = (u32)field8 >> 8;
+    u32 scale = field8 >> 8;
     call_sprite_setScaleParameters(0, scale, scale, object);
 
     /* Advance the counter by 10 for this object. */
@@ -1041,12 +1041,12 @@ static inline call_sprite_update_result_sub_811E090 call_sprite_update_sub_811E0
  * The sprite_update wrapper leaves r2, r3 and r5 as the original does. */
 static void update_sprite_flag_and_place(u32 sprite, u32 owner) {
     const u8 facing_bit = 0x02;
-    u8 flags = (u8)LD8(sprite);
+    u8 flags = LD8(sprite);
 
     if (LD8(owner + 0x0E) == 0)
-        flags = (u8)(flags | facing_bit);
+        flags = flags | facing_bit;
     else
-        flags = (u8)(flags & (u8)~facing_bit);
+        flags = flags & ~facing_bit;
 
     ST8(sprite, flags);
     call_sprite_setCoordinates_sub_811E090(0xBC, 0x0A, sprite);
@@ -1313,55 +1313,71 @@ Next battleObject_beastSpInit_811E18C(void) {
 }
 
 /* ── battleObject_setCoordsAndUpdateSprite_811E1D4 ── */
+/* Constants of the battle object sprite update. */
+enum {
+    OBJECT_FLAG_NO_SUBORDINATE = 0x02,  /* set when the AI data's subordinate slot is zero */
+    SPRITE_HOME_X = 0xCC,
+    SPRITE_HOME_Y = 0x1E,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result;
+typedef struct { u32 unit; } call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result;
 /* register form: generated wrapper: battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202 has no typed C interface yet */
-static inline call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(u32 r5) {
-    R5 = r5;
+static inline call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(u32 unit) {
+    R5 = unit;
     GUEST_CALL(battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202);
     return (call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202_result){ R5 };
 }
 
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
+static inline void call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 x, u32 y, u32 unit) {
+    R0 = x;
+    R1 = y;
+    R5 = unit;
     GUEST_CALL(sprite_setCoordinates);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4;
+typedef struct { u32 out0, out1, out2, out3, out4, out5; bool zero, negative, carry, overflow; } call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4 call_sprite_update_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4 call_sprite_update_battleObject_setCoordsAndUpdateSprite_811E1D4(u32 unit) {
+    R5 = unit;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_battleObject_setCoordsAndUpdateSprite_811E1D4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* battleObject_setCoordsAndUpdateSprite_811E1D4: 0811E1D4-0811E1FA THUMB, bn6f asm32.s:34030
  *
- * Sets or clears the 0x02 flag in the object's first byte, based on the
- * config byte at +0xE, then places the sprite at (0xCC, 0x1E) and updates it.
- * Flag 0x02 is set when config+0xE is zero and cleared otherwise. */
-static void battle_object_update_sprite(u32 battle_object, u32 config) {
-    u8 flags = LD8(battle_object);
+ * Sets or clears the no-subordinate flag in the object's header, based on the
+ * AI data's subordinate slot, then places the sprite at the home position and updates it.
+ * The flag is set when the subordinate slot is zero and cleared otherwise.
+ * Returns the unit value the sprite calls used; the flags helper can change it. */
+static u32 update_battle_object_sprite_unit(u32 battle_object, u32 config) {
+    ObjectHeader *object = G(ObjectHeader, battle_object);
+    AIData *ai = G(AIData, config);
 
-    if (LD8(config + 0xE) == 0)
-        flags |= 0x02;
+    if (ai->AISubordinateSlot == 0)
+        object->Flags |= OBJECT_FLAG_NO_SUBORDINATE;
     else
-        flags &= (u8)~0x02u;
-    ST8(battle_object, flags);
+        object->Flags &= (u8)~OBJECT_FLAG_NO_SUBORDINATE;
 
-    /* The flags helper may change r5, so the sprite calls use the value it returns. */
-    u32 unit = call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(battle_object).r5;
+    /* The flags helper returns the unit value, and the sprite calls use it. */
+    u32 unit = call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(battle_object).unit;
 
-    call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(0xCC, 0x1E, unit);
+    call_sprite_setCoordinates_battleObject_setCoordsAndUpdateSprite_811E1D4(SPRITE_HOME_X, SPRITE_HOME_Y, unit);
     call_sprite_update_battleObject_setCoordsAndUpdateSprite_811E1D4(unit);
+    return unit;
 }
 
-/* Entry point: r5 = battle object, r6 = config block. */
+/* Kept for other files: updates the sprite and discards the unit value. */
+void battle_object_update_sprite(u32 battle_object, u32 config) {
+    update_battle_object_sprite_unit(battle_object, config);
+}
+
+/* Entry point: the battle object and the config block are the inputs.
+ * The unit value is written to the output register the contract lists (R5),
+ * as the flags helper leaves it in the original. */
 Next battleObject_setCoordsAndUpdateSprite_811E1D4(void) {
-    battle_object_update_sprite(R5, R6);
+    R5 = update_battle_object_sprite_unit(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1403,13 +1419,13 @@ static u32 clear_sprite_flags_from_ai_version(u32 saved_r5) {
     call_battle_getAIDataVersionFields_81418E4_result info =
         call_battle_getAIDataVersionFields_81418E4();
     u32 flags = 0x1FFFFFF8;
-    s32 version_a = (s32)info.r0;
-    s32 version_b = (s32)info.r1;
+    s32 version_a = info.r0;
+    s32 version_b = info.r1;
 
-    flags &= ~lsr_by_reg(1u << 28, (u32)(version_a / 10));
-    flags &= ~lsr_by_reg(1u << 25, (u32)(version_a % 10));
-    flags &= ~lsr_by_reg(1u << 15, (u32)(version_b / 10));
-    flags &= ~lsr_by_reg(1u << 12, (u32)(version_b % 10));
+    flags &= ~lsr_by_reg(1u << 28, version_a / 10);
+    flags &= ~lsr_by_reg(1u << 25, version_a % 10);
+    flags &= ~lsr_by_reg(1u << 15, version_b / 10);
+    flags &= ~lsr_by_reg(1u << 12, version_b % 10);
 
     call_sprite_setUnk0x2c_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(flags, info.r5);
     return saved_r5;
@@ -1548,7 +1564,7 @@ static u32 init_beastSp(u32 object_addr, u32 loader_arg, u32 owner) {
     u32 sprite_object = object_addr;   /* loading the animation data hands the object back */
     u8 anim;
 
-    G(BattleObject, object_addr)->Flags = 0x23;
+    G(BattleObject, object_addr)->Flags = BATTLE_OBJECT_FLAG_SPRITE_INIT;
     call_loc_8002774(0x33, loader_arg);
 
     anim = G(BattleObject, object_addr)->Param1;
@@ -1561,7 +1577,7 @@ static u32 init_beastSp(u32 object_addr, u32 loader_arg, u32 owner) {
     call_sprite_setSubRecordFieldA_8003060_battleObject_beastSp_init_811E26C(0, sprite_object);
     call_sprite_setPriority_8002E14_battleObject_beastSp_init_811E26C(0, sprite_object);
     call_sprite_setPalette_battleObject_beastSp_init_811E26C(0, sprite_object);
-    G(BattleObject, sprite_object)->CurState = 4;
+    G(BattleObject, sprite_object)->CurState = CUR_STATE_UPDATE;
     return call_battleObject_beastSp_update_811E2B4(sprite_object, owner).object;
 }
 
@@ -1845,7 +1861,7 @@ static inline call_battleObject_setCoordsFromCutsceneScript_811E3CC_result call_
  * load the sprite, its animation and palette, then place it from the cutscene
  * script. Returns the object address as the placement step leaves it. */
 static u32 init_cutscene_sprite(u32 sprite_param, u32 object, u32 owner) {
-    G(BattleObject, object)->Flags = 0x23;
+    G(BattleObject, object)->Flags = BATTLE_OBJECT_FLAG_SPRITE_INIT;
 
     /* Load GUI sprite 0x36; the object and owner it hands back are used from here on. */
     call_initGuiSprite_8002770_result_battleObject_initCutsceneSprite_811E384 gui = call_initGuiSprite_8002770_battleObject_initCutsceneSprite_811E384(0x36, sprite_param, object);
@@ -1864,7 +1880,7 @@ static u32 init_cutscene_sprite(u32 sprite_param, u32 object, u32 owner) {
     call_sprite_setPriority_8002E14_battleObject_initCutsceneSprite_811E384(0, object);
     call_sprite_setPalette_battleObject_initCutsceneSprite_811E384(0, object);
 
-    G(BattleObject, object)->CurState = 4;
+    G(BattleObject, object)->CurState = CUR_STATE_UPDATE;
 
     /* Set the sprite's coordinates from the active cutscene script. */
     call_battleObject_setCoordsFromCutsceneScript_811E3CC_result placed = call_battleObject_setCoordsFromCutsceneScript_811E3CC(object, owner);
@@ -3845,23 +3861,23 @@ static u32 navi_select_scroll_background(u32 keepR4, u32 work, u32 keepR6, u32 k
     if (timer == 0) {
         ST8(work + BG_SCROLL_TIMER, 2);
         u32 nextRow = LD8(work + BG_ROW_COUNTER) + 1;
-        if ((s32)nextRow < 8)
+        if (nextRow < 8)
             ST8(work + BG_ROW_COUNTER, nextRow);
     }
 
-    s32 row = (s32)LD8(work + BG_ROW_COUNTER);
+    s32 row = LD8(work + BG_ROW_COUNTER);
     while (row >= 0) {
         s32 baseJ = LDS16(work + BG_BASE_J);
-        u32 tableIndex = (u32)row;
+        u32 tableIndex = row;
         if (row == 3 && extraRowTable != 0)
             tableIndex = 8;
-        copy_background_tiles_block((u32)(baseJ + 4), 3 + 2 * (u32)row, 0,
+        copy_background_tiles_block(baseJ + 4, 3 + 2 * (u32)row, 0,
                                     LD32(TILE_ID_TABLE + 4 * tableIndex),
                                     keepR4, work, keepR6, keepR7);
         row--;
     }
 
-    return (u32)(row + 1);
+    return row + 1;
 }
 
 /* CopyBackgroundTiles_onNaviSelect_811F54C(r4, r5 = work struct, r6, r7 preserved) */
@@ -3962,16 +3978,17 @@ static inline call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0 call_Ze
 /* Clear the submenu buffer, store the menu state (shifted left 2) in its first byte,
  * and copy the map group into the game state's last-map-group field.
  * The original saves and restores r4 and r5 with push/pop, so they are not written here. */
-void prepare_menu_on_return(u32 toolkit) {
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
-    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0(submenu, 0x80);
+void prepare_menu_on_return(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
+    call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((u32)(uintptr_t)submenu, 0x80);
 
     u32 menu_data = A_ePETMenuData;
     u8 menu_state = LD8(menu_data + 4);
-    ST8(submenu, (u8)(menu_state << 2));
+    submenu->idx_00 = (u8)(menu_state << 2);
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, LD16((u32)(uintptr_t)game_state + oGameState_MapGroup));
 }
 
 /* pet_prepareMenuOnReturn_811F6C0(r10 = toolkit). r2 is left by ZeroFillByWord,
@@ -3997,15 +4014,16 @@ static inline call_ZeroFillByWord_result_sub_811F6E0 call_ZeroFillByWord_sub_811
  * toolkit: the battle toolkit pointer (r10).
  * The original saves r4/r5 on entry and restores them before returning, so they are
  * left unchanged; the adapter therefore does not write R4 or R5. */
-void init_pet_menu(u32 toolkit) {
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
-    call_ZeroFillByWord_sub_811F6E0(submenu, 0x80);
+void init_pet_menu(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
+    call_ZeroFillByWord_sub_811F6E0((u32)(uintptr_t)submenu, 0x80);
 
-    ST8(submenu, 0x10);
-    ST8(submenu + 0xD, 1);
+    submenu->idx_00 = 0x10;
+    ST8((u32)(uintptr_t)submenu + 0xD, 1);
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, LD16((u32)(uintptr_t)game_state + oGameState_MapGroup));
 }
 
 /* petMenu_openSubmenuAndSaveMapGroup_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
@@ -4313,9 +4331,9 @@ static MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode,
     /* options: visible row count, plus bits 6 and 7 which disable inputs */
     bool pagingDisabled = (options >> 7) != 0;
     bool steppingDisabled = ((options << 1) >> 7) != 0;
-    s32 lastRow = (s32)((options & ~0xC0u) - 1);
+    s32 lastRow = (options & ~0xC0u) - 1;
     s32 pageSize = lastRow + 1;
-    u32 wrap = mode & ~(u32)MENU_MUTE_CURSOR_SOUND;
+    u32 wrap = mode & ~MENU_MUTE_CURSOR_SOUND;
 
     s32 entryCount = LD16(menu + MENU_ENTRY_COUNT);
     s32 oldCursor = LD16(menu + MENU_CURSOR_ROW);
@@ -4385,15 +4403,15 @@ static MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode,
     u32 moved = 0;
     if (cursor != oldCursor || scroll != oldScroll) {
         if (!(mode & MENU_MUTE_CURSOR_SOUND))
-            call_PlaySoundEffect_menu_adjustCursorOrValue_811F7F8(SOUND_MENU_CUR_MOVE, (u32)cursor);
+            call_PlaySoundEffect_menu_adjustCursorOrValue_811F7F8(SOUND_MENU_CUR_MOVE, cursor);
         moved = 0xFF;
     }
 
-    ST16(menu + MENU_CURSOR_ROW, (u32)cursor);
-    ST16(menu + MENU_SCROLL_TOP, (u32)scroll);
+    ST16(menu + MENU_CURSOR_ROW, cursor);
+    ST16(menu + MENU_SCROLL_TOP, scroll);
 
     MenuCursorResult result = {
-        moved, paged, (u32)cursor, (u32)scroll, (u32)lastRow, wrap
+        moved, paged, cursor, scroll, lastRow, wrap
     };
     return result;
 }
@@ -4912,27 +4930,27 @@ static u32 build_chip_search_table(u32 dest, u32 mode) {
            and chips with flag bit 0x20 at offset 9. */
         if (mode != 0) {
             if (idx == 0x137) continue;
-            if ((u8)LD8(chip + 7) == 2) continue;
-            if ((u8)LD8(chip + 9) & 0x20) continue;
+            if (LD8(chip + 7) == 2) continue;
+            if (LD8(chip + 9) & 0x20) continue;
         }
 
         /* Always skip chips flagged unusable (bit 0x20 at offset 0x16). */
-        if ((u8)LD8(chip + 0x16) & 0x20) continue;
+        if (LD8(chip + 0x16) & 0x20) continue;
 
         for (u32 off = 0; off <= 3; off++) {
-            u32 search_item = (u8)LD8(chip + off);
+            u32 search_item = LD8(chip + off);
             if (search_item == 0xFF) continue;
 
             u32 table_index;
             u32 qty_ptr = get_qty_offset(idx, search_item, off, &table_index);
 
-            u32 quantity = (u8)LD8(qty_ptr);
+            u32 quantity = LD8(qty_ptr);
             if (quantity == 0) continue;
 
             u32 table_val = load_u16_from_table(table_index);
 
             /* first_key uses the chip index; key uses the chip's 16-bit field at +0x1C. */
-            u32 first_key = ((u32)idx << 7) | search_item;
+            u32 first_key = (idx << 7) | search_item;
             u32 key = (LD16(chip + 0x1C) << 7) | search_item;
 
             /* Write the 0x20-byte lookup entry: (payload << 16) | composite_key per dword. */
@@ -4940,10 +4958,10 @@ static u32 build_chip_search_table(u32 dest, u32 mode) {
             ST32(cur + 0x00, (LD16(chip + 0x1C) << 16) | key);
             ST32(cur + 0x08, (search_item << 16) | key);
             ST32(cur + 0x04, (LD16(chip + 0x18) << 16) | key);
-            ST32(cur + 0x10, (map_chip_element((u8)LD8(chip + 6)) << 16) | key);
-            ST32(cur + 0x18, ((u32)LD8(chip + 8) << 16) | key);
+            ST32(cur + 0x10, (map_chip_element(LD8(chip + 6)) << 16) | key);
+            ST32(cur + 0x18, (LD8(chip + 8) << 16) | key);
             ST32(cur + 0x14, (quantity << 16) | key);
-            ST32(cur + 0x0C, (map_chip_index((u32)idx, key) << 16) | key);
+            ST32(cur + 0x0C, (map_chip_index(idx, key) << 16) | key);
 
             cur += 0x20;
         }
@@ -5303,11 +5321,11 @@ static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_ou
             if (byte == TEXT_WIDE_LEAD) {
                 /* The original reads the next byte without advancing the cursor,
                  * so this reads the same byte again. Kept as is. */
-                code = byte | ((u32)LD8(text) << 8);
+                code = byte | (LD8(text) << 8);
             }
             u32 index = base + (code << 1);
-            ST16(id_out, (u16)index);
-            ST16(next_out, (u16)(index + 1));
+            ST16(id_out, index);
+            ST16(next_out, index + 1);
             id_out += 2;
             next_out += 2;
             written++;
@@ -5324,7 +5342,7 @@ static struct EncodeResult encode_string_table(u32 text, u32 id_out, u32 next_ou
     }
 
     struct EncodeResult result;
-    result.count = (u32)written;
+    result.count = written;
     result.id_end = id_out;
     result.next_end = next_out;
     return result;
@@ -5435,14 +5453,14 @@ static void fill_text_rows_and_notify(u32 chatbox_index, u32 base, u32 tile,
                                       s32 start, s32 count) {
     u32 fill_value = (tile << 12) | 0x200;      /* packed tilemap word */
     u32 first_ptr = base;
-    u32 second_ptr = base + ((u32)count << 1);  /* second run follows the first */
+    u32 second_ptr = base + (count << 1);  /* second run follows the first */
     s32 remaining = start;
 
     /* Write the word to both runs. The original is a do-while on the signed
      * counter: it always runs once, then continues while the old count is > 1. */
     do {
-        ST16(first_ptr, (u16)fill_value);
-        ST16(second_ptr, (u16)fill_value);
+        ST16(first_ptr, fill_value);
+        ST16(second_ptr, fill_value);
         first_ptr += 2;
         second_ptr += 2;
     } while (remaining-- > 1);
@@ -5451,7 +5469,7 @@ static void fill_text_rows_and_notify(u32 chatbox_index, u32 base, u32 tile,
         call_chatbox_getTextScriptPointerByIndex_804A24C_result text =
             call_chatbox_getTextScriptPointerByIndex_804A24C(chatbox_index);
         call_sub_81202B4(text.r0, first_ptr, second_ptr, fill_value,
-                         (u32)count - (u32)start);
+                         count - start);
     }
 }
 

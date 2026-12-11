@@ -714,14 +714,15 @@ static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffin
  * index taken from SpriteFlags3, and returns the callee's r3.
  * The original pops r0-r2 back before the call, so the call receives the
  * entry values of r0-r2. */
-static u32 set_scale_parameters(u32 arg0, u32 arg1, u32 arg2, u32 object) {
-    u32 sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
-    u32 sprite = object + sprite_offset;
+static u32 set_scale_parameters(u32 arg0, u32 arg1, u32 arg2, u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u32 sprite_offset = object->TypeAndSpriteOffset & 0xF0;
+    ObjectSprite *sprite = G(ObjectSprite, object_addr + sprite_offset);
 
-    if ((LD8(sprite + oObjectSprite_SpriteFlags) & 3) == 0)
+    if ((sprite->SpriteFlags & 3) == 0)
         return sprite_offset;
 
-    u32 affine_index = (LD8(sprite + oObjectSprite_SpriteFlags3) & 0x3E) >> 1;
+    u32 affine_index = (sprite->SpriteFlags3 & 0x3E) >> 1;
     return call_sprite_setAffineTransform_802FE7A(arg0, arg1, arg2, affine_index).r3;
 }
 
@@ -1001,12 +1002,13 @@ static AddOperands add_operands_for_nzc(bool z, bool n, bool c) {
  * Works on the sprite part of the object, which sits at a 16-byte-aligned
  * offset given by the high nibble of the object header's TypeAndSpriteOffset.
  * The object pointer itself is not changed (the original pops it back). */
-static UnscalableResult sprite_makeUnscalable_body(u32 object, u32 r2_in) {
+static UnscalableResult sprite_makeUnscalable_body(u32 object_addr, u32 r2_in) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
     UnscalableResult out;
-    u32 type_and_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    u32 type_and_offset = object->TypeAndSpriteOffset;
     u32 sprite_offset = type_and_offset & 0xF0u;
-    u32 sprite = object + sprite_offset;
-    u32 sprite_flags = LD8(sprite + oObjectSprite_SpriteFlags);
+    ObjectSprite *sprite = G(ObjectSprite, object_addr + sprite_offset);
+    u32 sprite_flags = sprite->SpriteFlags;
 
     if ((sprite_flags & SPRITE_SCALE_MODE_MASK) == 0) {
         /* Not scaled: the original exits after TST, so Z=1 and N=0.
@@ -1024,10 +1026,10 @@ static UnscalableResult sprite_makeUnscalable_body(u32 object, u32 r2_in) {
     }
 
     /* Clear the scale mode, then clear the matching bit in the flag word. */
-    ST8(sprite + oObjectSprite_SpriteFlags, sprite_flags & ~SPRITE_SCALE_MODE_MASK);
-    u32 flags3 = LD8(sprite + oObjectSprite_SpriteFlags3);
+    sprite->SpriteFlags = sprite_flags & ~SPRITE_SCALE_MODE_MASK;
+    u32 flags3 = sprite->SpriteFlags3;
     u32 bit_index = (flags3 & SPRITE_SCALE_INDEX_MASK) >> 1;
-    ST8(sprite + oObjectSprite_SpriteFlags3, flags3 & ~SPRITE_SCALE_INDEX_MASK);
+    sprite->SpriteFlags3 = flags3 & ~SPRITE_SCALE_INDEX_MASK;
 
     /* The callee's results and flags are the final ones on this path.
      * V is not set by the callee, so it is taken as 0 here. */

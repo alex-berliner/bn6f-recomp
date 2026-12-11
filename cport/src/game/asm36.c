@@ -1178,7 +1178,7 @@ static void decompose_tile_block(u32 tile_block_header) {
 
     /* Block 0: sequential tile IDs from VRAM base 0x30B250 */
     u32 base = 0x30B250;
-    for (u32 i = counts[0]; i > 0; i--) {
+    for (u32 i = counts[0]; i != 0; i--) {
         ST16(buf + left,  base); left  += 2; base++;
         ST16(buf + right, base); right += 2; base++;
     }
@@ -1191,7 +1191,7 @@ static void decompose_tile_block(u32 tile_block_header) {
 
     /* Block 1: sequential tile IDs from VRAM base 0x30B260 */
     base = 0x30B260;
-    for (u32 i = counts[1]; i > 0; i--) {
+    for (u32 i = counts[1]; i != 0; i--) {
         ST16(buf + left,  base); left  += 2; base++;
         ST16(buf + right, base); right += 2; base++;
     }
@@ -1204,7 +1204,7 @@ static void decompose_tile_block(u32 tile_block_header) {
 
     /* Block 2: sequential tile IDs from VRAM base 0x30B270 (no trailer) */
     base = 0x30B270;
-    for (u32 i = counts[2]; i > 0; i--) {
+    for (u32 i = counts[2]; i != 0; i--) {
         ST16(buf + left,  base); left  += 2; base++;
         ST16(buf + right, base); right += 2; base++;
     }
@@ -2575,8 +2575,8 @@ static u32 submenuFolderEditTick(u32 obj) {
 
     if (LD8(obj + 0xD) == 4) {
         /* closing: slide down by 2 */
-        s32 slide = (s16)LDS16(obj + 0x18) - 2;
-        ST16(obj + 0x18, (u16)slide);
+        s32 slide = LDS16(obj + 0x18) - 2;
+        ST16(obj + 0x18, slide);
         if (slide < 0) {
             /* slid past the bottom: tell the lookup table, then reset */
             call_entity_setLookupEntryStateFromFlag_8117D10_battleObject_submenuFolderEditTick_81338D4(0, 3);
@@ -2585,8 +2585,8 @@ static u32 submenuFolderEditTick(u32 obj) {
         }
     } else {
         /* opening: slide up by 2, clamped at 0x1E */
-        s32 slide = (s16)LDS16(obj + 0x18) + 2;
-        ST16(obj + 0x18, (u16)slide);
+        s32 slide = LDS16(obj + 0x18) + 2;
+        ST16(obj + 0x18, slide);
         if (slide > 0x1E) {
             ST16(obj + 0x18, 0x1E);
             ST8(obj + 3, 4);
@@ -3373,9 +3373,10 @@ static void play_buzzer(u32 sound_id, u32 held_buttons, u32 view_bit, u32 dir_ma
  *   mode_offset: byte offset into the mode table (r0)
  *   mode_base:   pointer to the mode table (r5)
  *   toolkit:     pointer to the toolkit (r10) */
-static s32 check_folder_edit(u32 mode_offset, u32 mode_base, u32 toolkit) {
-    u32 joypad_ptr = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad_ptr + oJoypad_LowSensitivityHeld);
+static s32 check_folder_edit(u32 mode_offset, u32 mode_base, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad_ptr = G(Joypad, toolkit->JoypadPtr);
+    u32 held = joypad_ptr->LowSensitivityHeld;
     u32 view = LD8(mode_base + mode_offset) >> 2; /* bit 2: 0=folder, 1=pack */
 
     s32 result = 2; /* no direction pressed */
@@ -3459,8 +3460,8 @@ static RestoredRegs reload_background_tiles(u32 layout, u32 entry_r4, u32 entry_
     call_CopyBackgroundTiles_sub_8133E88(0, 0, 1, A_unk_201CA20, 0x1E, 0x14);
 
     /* Layer 2: 60x17 block at (0, 2), shifted by the layout's signed offset (negated). */
-    s16 offset = (s16)LDS16(layout + 0x18);
-    u32 negated_offset = 0u - (u32)(s32)offset;
+    s16 offset = LDS16(layout + 0x18);
+    u32 negated_offset = 0u - offset;
     call_CopyBackgroundTiles_sub_8133E88(negated_offset, 2, 1, A_unk_2020A20, 0x3C, 0x11);
 
     call_sub_8134138(layout);
@@ -3743,7 +3744,7 @@ void update_battle_sprite_pos(u32 obj_ptr) {
     u8 sub_id = LD8(obj_ptr + 0xE);
     u16 base = LD16(A_dword_813418C + (u32)sub_id * 2);
     s32 x_raw = LDS16(obj_ptr + 0x18);
-    u32 adj = base - ((u32)x_raw << 3);
+    u32 adj = base - (x_raw << 3);
 
     call_sprite_setPositionForIdRange3_8119854(adj, 0x58, 0);
 
@@ -3753,15 +3754,15 @@ void update_battle_sprite_pos(u32 obj_ptr) {
     u8 cur_type = LD8(obj_ptr + 0xE);
     u16 cur_x   = LD16(obj_ptr + 0x18);
     u16 tgt_x   = LD16(obj_ptr + 0x1A);
-    s32 diff    = (s32)cur_x - (s32)tgt_x;
+    s32 diff    = cur_x - tgt_x;
     u8 flag;
 
     if (cur_type == 0) {
         /* Moving left: flip to 1 only when x > target and x >= 11 */
-        flag = (diff > 0 && (s32)cur_x >= 0xB) ? 1 : 0;
+        flag = (diff > 0 && cur_x >= 0xB) ? 1 : 0;
     } else {
         /* Moving right: flip to 0 only when x < target and x <= 19 */
-        flag = (diff < 0 && (s32)cur_x <= 0x13) ? 0 : 1;
+        flag = (diff < 0 && cur_x <= 0x13) ? 0 : 1;
     }
 
     ST8(obj_ptr + 0xE, flag);
@@ -3898,7 +3899,7 @@ static inline call_call_sub_3005EBA_result_battleObject_submenuRenderFolderAndCh
 static void draw_panel_strip(u32 submenu, s32 homeColumn, u32 tileIds, u32 width) {
     s32 slide = LDS16(submenu + SUBMENU_SLIDE);
 
-    call_CopyBackgroundTiles_battleObject_submenuRenderFolderAndChips_81341A0((u32)(homeColumn - slide), PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0, PANEL_BLOCK,
+    call_CopyBackgroundTiles_battleObject_submenuRenderFolderAndChips_81341A0(homeColumn - slide, PANEL_TOP_battleObject_submenuRenderFolderAndChips_81341A0, PANEL_BLOCK,
                              tileIds, width, PANEL_HEIGHT_battleObject_submenuRenderFolderAndChips_81341A0);
 }
 
@@ -3913,7 +3914,7 @@ static void clear_left_of_panel(s32 homeColumn, s32 slide, s32 width, u32 top, u
             return;
         column = 0;
     }
-    call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0((u32)column, top, PANEL_BLOCK, 0, (u32)width, height);
+    call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0(column, top, PANEL_BLOCK, 0, width, height);
 }
 
 /* Build the chip folder submenu's tiles, draw each strip at its sliding position,
@@ -3952,8 +3953,8 @@ static void render_folder_and_chips(u32 submenu) {
         s32 column = 0x1C - slide;
 
         if (column >= 0)
-            call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0((u32)column, 2, PANEL_BLOCK, 0,
-                                  (u32)(slide - prevSlide), 0x10);
+            call_call_sub_3005EBA_battleObject_submenuRenderFolderAndChips_81341A0(column, 2, PANEL_BLOCK, 0,
+                                  slide - prevSlide, 0x10);
     } else {
         /* moved right: blank the columns uncovered on the left, in two parts */
         s32 distance = prevSlide - slide;
@@ -4079,14 +4080,14 @@ enum {
 
 /* Copy one column group of the chip list to the background, shifted left by the scroll. */
 static void copy_list_column(u32 object, u32 base_x, u32 tile_ids, u32 width) {
-    u32 x = base_x - (u32)LDS16(object + FOLDER_SCROLL_X);
+    u32 x = base_x - LDS16(object + FOLDER_SCROLL_X);
 
     call_CopyBackgroundTiles_battleObject_drawFolderEditScreenGfx_8134310(x, PANEL_TOP, PANEL_TILE_BLOCK, tile_ids, width, PANEL_HEIGHT);
 }
 
 /* Fill a vertical strip of the list area with tile 0. */
 static void clear_list_strip(s32 x, s32 width) {
-    call_call_sub_3005EBA((u32)x, PANEL_TOP, PANEL_TILE_BLOCK, 0, (u32)width, PANEL_HEIGHT);
+    call_call_sub_3005EBA(x, PANEL_TOP, PANEL_TILE_BLOCK, 0, width, PANEL_HEIGHT);
 }
 
 /* Clear the columns that the list has scrolled away from. */
@@ -4247,12 +4248,12 @@ static void draw_submenu_box(u32 battle_object) {
 
     /* Top tile block, placed by the column stored at +0x18 */
     column = LDS16(battle_object + 0x18);
-    call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(0xB - (u32)column, 2, 2, A_unk_20347D8, 0xF, 2);
+    call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(0xB - column, 2, 2, A_unk_20347D8, 0xF, 2);
 
     /* Bottom text block and its tiles */
     call_chatbox_initFolderNameDisplayBuffer_81202FC(0xA, A_unk_2034814, 0xB, 0xC, 0x14);
     column = LDS16(battle_object + 0x18);
-    call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(0x1F - (u32)column, 2, 2, A_unk_2034814, 0x14, 2);
+    call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(0x1F - column, 2, 2, A_unk_2034814, 0x14, 2);
 
     /* Status value: 0x1E while the submenu is open, otherwise the PET navi's stat byte */
     if (call_submenu_isOpen_81355D8_menu_drawSubmenuBox_8134490().z) {
@@ -4264,7 +4265,7 @@ static void draw_submenu_box(u32 battle_object) {
     /* Indicator icon; its horizontal offset comes from the column (re-read after the calls above) */
     column = LDS16(battle_object + 0x18);
     call_battleObject_drawIndicatorOrStatusIcon_812053C(
-        status_value, 0x8160, 0xC20016 - ((u32)column << 19));
+        status_value, 0x8160, 0xC20016 - (column << 19));
 }
 
 /* menu_drawSubmenuBox_8134490: r5 = battle object pointer.
@@ -4336,10 +4337,10 @@ static void call_811FA98(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
 static void lookup_object_entry(u32 index, u32 table_ptr,
                                 u32 sub_id, u32 attr_a_off, u32 attr_b_off) {
     /* Read the per-entry stride (signed 16-bit) and scale by 8-byte entry size. */
-    u32 stride_shifted = (u32)(s32)LDS16(table_ptr + ENTRY_STRIDE_FLD) << 3;
+    u32 stride_shifted = LDS16(table_ptr + ENTRY_STRIDE_FLD) << 3;
 
     /* id = ((index - stride*8) << 16) | sub_id */
-    u32 obj_id = (((u32)index - stride_shifted) << 16) | sub_id;
+    u32 obj_id = ((index - stride_shifted) << 16) | sub_id;
 
     /* Two unsigned attribute words at caller-chosen offsets within the entry. */
     u32 attr_a = LD16(table_ptr + attr_a_off);
@@ -4596,9 +4597,9 @@ static PanelGridResult queue_oam_panel_grid(u32 obj, u32 in_r1, u32 in_r2, u32 i
     u32 state = LD32(obj + 0x40);
     u32 base_y = LD32(A_byte_813470C + state * 4);
     s32 offset = LDS16(obj + 0x18);
-    u32 attr01 = (base_y - ((u32)offset << 3)) << 16;
+    u32 attr01 = (base_y - (offset << 3)) << 16;
 
-    u32 travelled = (u32)LD16(obj + 0x3E) + (u32)LD16(obj + 0x3C);
+    u32 travelled = LD16(obj + 0x3E) + LD16(obj + 0x3C);
     u32 reference = (state == PANEL_GRID_STATE_ALT_REF) ? LD16(obj + 0x2E) : LD16(obj + 0x24);
     u32 row = travelled - reference;
 
@@ -5811,7 +5812,7 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
             u32 entry = chip_data + (u32)slot_a * CHIP_ENTRY_SIZE;
 
             if (LD16(entry + 0x14) == 0) {
-                r2_result = call_PlaySoundEffect_folder_moveChipEntry(SOUND_CANT_JACK_IN, (u32)slot_a).r2;
+                r2_result = call_PlaySoundEffect_folder_moveChipEntry(SOUND_CANT_JACK_IN, slot_a).r2;
                 goto epilogue;
             }
 
@@ -5820,7 +5821,7 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
 
             if (s.r0 == 0) {
                 /* Destination slot is free: copy entry into the pending buffer. */
-                u32 dest = A_unk_202A3E0 + (u32)LD16(r5 + 0x28) * CHIP_ENTRY_SIZE;
+                u32 dest = A_unk_202A3E0 + LD16(r5 + 0x28) * CHIP_ENTRY_SIZE;
                 ST16(entry + 0x16, 1);
                 call_CopyByEightWords_folder_moveChipEntry(entry, dest, CHIP_ENTRY_SIZE);
                 ST16(r5 + 0x28, LD16(r5 + 0x28) + 1);
@@ -5855,7 +5856,7 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
             }
 
             /* Find the first empty slot in the active folder. */
-            u32 byte_limit = (u32)LD16(r5 + 0x1E) * CHIP_ENTRY_SIZE;
+            u32 byte_limit = LD16(r5 + 0x1E) * CHIP_ENTRY_SIZE;
             u32 search_off = 0;
             bool found = false;
 
@@ -5901,9 +5902,9 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
 
                 u32 r0 = entry + CHIP_ENTRY_SIZE;
                 u32 r1 = entry;
-                u32 r2 = (u32)LD16(r5 + 0x2A);
-                u32 r3 = (u32)LD16(r5 + 0x2E) + r2;
-                r2 = (u32)LD16(r5 + 0x28);
+                u32 r2 = LD16(r5 + 0x2A);
+                u32 r3 = LD16(r5 + 0x2E) + r2;
+                r2 = LD16(r5 + 0x28);
                 r2 -= 1;
                 ST16(r5 + 0x28, r2);
                 r2 = r2 - r3;
@@ -5939,8 +5940,8 @@ static u32 folder_moveChipEntry_impl(u32 r5_in) {
 
     } else {
         /* ---- different slots: swap two entries within the same folder ---- */
-        u32 addr_a = chip_data + (u32)slot_a * CHIP_ENTRY_SIZE;
-        u32 addr_b = chip_data + (u32)slot_b * CHIP_ENTRY_SIZE;
+        u32 addr_a = chip_data + slot_a * CHIP_ENTRY_SIZE;
+        u32 addr_b = chip_data + slot_b * CHIP_ENTRY_SIZE;
 
         if (chip_data == A_word_202A020) {
             /* Active folder: fix up cursor indices before swapping. */
@@ -6874,10 +6875,10 @@ static TierResult check_tier_limit(u32 current_object_addr, u32 alliance_id, u32
     /* Tier byte of the current object, at oBattleObject_CurState */
     u32 current_hp_tier = current_object->CurState;
     u32 current_bucket;
-    if (current_hp_tier <= 0x13)       current_bucket = 0;
-    else if (current_hp_tier <= 0x1D)  current_bucket = 1;
-    else if (current_hp_tier <= 0x27)  current_bucket = 2;
-    else if (current_hp_tier <= 0x31)  current_bucket = 3;
+    if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET0_MAX)       current_bucket = 0;
+    else if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET1_MAX)  current_bucket = 1;
+    else if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET2_MAX)  current_bucket = 2;
+    else if (current_hp_tier <= BATTLE_OBJECT_CUR_STATE_HP_TIER_BUCKET3_MAX)  current_bucket = 3;
     else                               current_bucket = 4;
 
     /* Check whether adding the current object would exceed its bucket's limit */
@@ -7802,29 +7803,29 @@ static void submenu_updateScroll_impl(u32 r5, u32 r6, u32 r7) {
     r5 = nd2.r5;
 
     call_sub_8135DF8_result df = call_sub_8135DF8(LD16(r5 + 0x1a));
-    s32 scrollVal = (s32)df.r0;
+    s32 scrollVal = df.r0;
 
     if (scrollVal <= 3) {
         /* Entire content fits: offset = scrollVal, top = 0. */
-        ST16(r5 + 0x20, (u16)scrollVal);
+        ST16(r5 + 0x20, scrollVal);
         ST16(r5 + 0x24, 0);
         return;
     }
 
     /* Content taller than viewport: compute overflow. */
-    s32 viewportH = (s32)(u16)LD16(r5 + 0x1e);
-    s32 curOffset = (s32)(u16)LD16(r5 + 0x20);
+    s32 viewportH = LD16(r5 + 0x1e);
+    s32 curOffset = LD16(r5 + 0x20);
     s32 remaining = viewportH - scrollVal + curOffset;
 
     if (remaining < 4) {
         /* Underflow: store deficit at +0x24, shrink +0x20. */
         s32 top = viewportH - 4;
-        ST16(r5 + 0x24, (u16)top);
-        ST16(r5 + 0x20, (u16)(scrollVal - top));
+        ST16(r5 + 0x24, top);
+        ST16(r5 + 0x20, scrollVal - top);
         return;
     }
 
-    ST16(r5 + 0x24, (u16)(scrollVal - curOffset));
+    ST16(r5 + 0x24, scrollVal - curOffset);
 }
 
 /* submenu_updateScroll(r5, r6, r7, r10) → r5 (restored via pop)
@@ -8166,15 +8167,15 @@ static inline call_battleObject_getByIndex_813B780_result_battle_collectKeyItemC
 #define KEY_ID_BIAS          0x90   /* table ids and battle-object indices are key id - 0x90 */
 
 static u32 collect_key_item_counts(u32 out) {
-    for (u32 key_id = KEY_ITEM_FIRST_ID; (s32)key_id <= KEY_ITEM_LAST_ID; key_id++) {
+    for (u32 key_id = KEY_ITEM_FIRST_ID; key_id <= KEY_ITEM_LAST_ID; key_id++) {
         u32 count = call_CheckKeyItem_battle_collectKeyItemCounts(key_id).r0;
         if (count == 0)
             continue;
 
         /* Each table slot that already holds this key item is not counted. */
-        for (u32 slot = 0; (s32)slot < KEY_ENTRY_TABLE_LEN; slot++) {
+        for (u32 slot = 0; slot < KEY_ENTRY_TABLE_LEN; slot++) {
             u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_collectKeyItemCounts(slot).r0;
-            if ((u32)LD16(entry) + KEY_ID_BIAS == key_id)
+            if (LD16(entry) + KEY_ID_BIAS == key_id)
                 count--;
         }
         if (count == 0)
@@ -8234,13 +8235,13 @@ static u32 collect_key_item_surplus(u32 out_ptr) {
 
         /* CheckKeyItem: r0 = number of surplus copies (0 = skip this ID) */
         call_CheckKeyItem_result ck = call_CheckKeyItem(key_id);
-        s32 surplus = (s32)ck.r0;
+        s32 surplus = ck.r0;
         if (surplus == 0)
             continue;
 
         /* Scan toolkit entries; each whose +0x90 field equals key_id uses one copy */
         for (s32 e = 0; e < 0x19; e++) {
-            u32 ep = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_collectKeyItemSurplus((u32)e).r0;
+            u32 ep = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_collectKeyItemSurplus(e).r0;
             if ((LD16(ep) + 0x90) == key_id)
                 surplus--;
         }
@@ -8254,8 +8255,8 @@ static u32 collect_key_item_surplus(u32 out_ptr) {
             continue;
 
         /* Record (key_id, surplus) into the output list */
-        ST16(out_ptr, (u16)key_id);
-        ST16(out_ptr + 2, (u16)surplus);
+        ST16(out_ptr, key_id);
+        ST16(out_ptr + 2, surplus);
         out_ptr += 4;
     }
     return out_ptr;
@@ -8561,10 +8562,10 @@ static inline call_PlaySoundEffect_result_navicust_handlePlacementCursorInput ca
 /* Scroll a menu cursor position by dir inside [lo, hi). A move out of range wraps back to
  * the first position, stored 2 bytes after pos_off. Returns the stored position. */
 static s32 scroll_menu_cursor(u32 cursor, u32 pos_off, s32 dir, s32 lo, s32 hi) {
-    s32 pos = (s32)LD16(cursor + pos_off) + dir;
+    s32 pos = LD16(cursor + pos_off) + dir;
     if (pos < lo || pos >= hi)
-        pos = (s32)LD16(cursor + pos_off + 2);
-    ST16(cursor + pos_off, (u16)pos);
+        pos = LD16(cursor + pos_off + 2);
+    ST16(cursor + pos_off, pos);
     return pos;
 }
 
@@ -8587,13 +8588,13 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit) {
     }
 
     /* Each cursor kind has a pair of list limits in byte_8136210. */
-    table = A_byte_8136210 + ((u32)LD8(cursor + 0xF) << 1);
+    table = A_byte_8136210 + (LD8(cursor + 0xF) << 1);
     has_key = !call_battleObject_hasKeyItem(cursor).z;
 
     /* With the key item, L/R (0x200/0x100) steps through the four cursor slots. */
     if (has_key && (held & 0x300)) {
         s32 dir = (held & 0x200) ? -1 : 1;
-        u32 slot = (call_navicust_getPlacementCursorStep() + (u32)dir) & 3;
+        u32 slot = (call_navicust_getPlacementCursorStep() + dir) & 3;
         u32 sound_r2;
 
         call_storeWorkByte_813B920(slot);
@@ -8615,9 +8616,9 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit) {
             if (limits.r0 == limits.r1)
                 return;
             dir = (pressed & 0x40) ? -1 : 1;
-            pos = scroll_menu_cursor(cursor, 0x2C, dir, (s32)limits.r0, (s32)limits.r1);
-            if (pos != (s32)LD16(cursor + 0x2E))
-                call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, (u32)pos);
+            pos = scroll_menu_cursor(cursor, 0x2C, dir, limits.r0, limits.r1);
+            if (pos != LD16(cursor + 0x2E))
+                call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, pos);
             return;
         }
 
@@ -8629,9 +8630,9 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit) {
             if (limits.r0 == limits.r1)
                 return;
             dir = (pressed & 0x20) ? -1 : 1;
-            pos = scroll_menu_cursor(cursor, 0x28, dir, (s32)limits.r0, (s32)limits.r1);
-            if (pos != (s32)LD16(cursor + 0x2A))
-                call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, (u32)pos);
+            pos = scroll_menu_cursor(cursor, 0x28, dir, limits.r0, limits.r1);
+            if (pos != LD16(cursor + 0x2A))
+                call_PlaySoundEffect_navicust_handlePlacementCursorInput(SOUND_MENU_CUR_MOVE, pos);
             return;
         }
     }
@@ -8957,11 +8958,11 @@ static inline call_CheckKeyItem_result_battleObject_hasKeyItem call_CheckKeyItem
  * minus 0x90 selects a battle object. Byte +3 of that object plus 0x4F is the key item
  * ID to test. Returns CheckKeyItem's result (nonzero when the key item is held). */
 static u32 has_key_item_for_object(u32 battleObj) {
-    u32 codeIndex = (u32)LD16(battleObj + 0x3A) + (u32)LD16(battleObj + 0x38);
+    u32 codeIndex = LD16(battleObj + 0x3A) + LD16(battleObj + 0x38);
     u32 codeEntry = call_beastsp_getCodeEntry(codeIndex);
-    u32 objectId = (u32)LD16(codeEntry) - 0x90;
+    u32 objectId = LD16(codeEntry) - 0x90;
     u32 targetObject = call_battleObject_getByIndex_813B780(objectId).r0;
-    u32 keyItemId = (u32)LD8(targetObject + 3) + 0x4F;
+    u32 keyItemId = LD8(targetObject + 3) + 0x4F;
     return call_CheckKeyItem_battleObject_hasKeyItem(keyItemId).r0;
 }
 
@@ -9132,10 +9133,10 @@ static PartPlacementResult check_part_placement(u32 piece) {
     PartPlacementResult result;
 
     /* Code key = piece->field_0x3A + piece->field_0x38 */
-    u32 code_key = (u32)LD16(piece + 0x3A) + (u32)LD16(piece + 0x38);
+    u32 code_key = LD16(piece + 0x3A) + LD16(piece + 0x38);
     u32 entry = call_beastsp_getCodeEntry_navicust_checkPartPlacement(code_key);
 
-    u32 entry_flags = (u32)LD16(entry + 2);
+    u32 entry_flags = LD16(entry + 2);
     if (entry_flags == 0) {
         /* No validation needed: return the entry pointer, flags from entry_flags (Z set). */
         result.r0 = entry;
@@ -9144,12 +9145,12 @@ static PartPlacementResult check_part_placement(u32 piece) {
     }
 
     /* Shape value is the entry's first halfword minus 0x90. */
-    u32 shape = (u32)LD16(entry) - 0x90;
+    u32 shape = LD16(entry) - 0x90;
     u32 validation = call_navicust_validatePartPlacement(
         shape,
         LD32(piece + 0x44),
-        (u32)LD16(piece + 0x28),
-        (u32)LD16(piece + 0x2C)).r0;
+        LD16(piece + 0x28),
+        LD16(piece + 0x2C)).r0;
 
     result.r0 = shape;
     result.flag_value = validation;
@@ -9568,8 +9569,8 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201D280_result_object
 static void finish_state30(u32 obj, u32 entryR2) {
     /* Type-4 objects copy a derived value from a code entry. */
     if (LD8(obj + 2) == 4) {
-        u32 codeEntry = call_beastsp_getCodeEntry_object_setState30IfAnyUnk2004190EntryActive((u32)LD16(obj + 0x24) + (u32)LD16(obj + 0x20));
-        ST16(obj + 0x1A, (u32)(LD16(codeEntry) - 0x90));
+        u32 codeEntry = call_beastsp_getCodeEntry_object_setState30IfAnyUnk2004190EntryActive(LD16(obj + 0x24) + LD16(obj + 0x20));
+        ST16(obj + 0x1A, LD16(codeEntry) - 0x90);
     }
 
     /* Remember the old state, then switch to state 0x30. */
@@ -9635,16 +9636,16 @@ static FeedResult feed_board_code_input(u32 pressed, u32 battle_obj, u32 context
     if ((pressed & FEED_INPUT_MASK) == 0)
         return out;
 
-    u32 table_index = (u32)LD16(battle_obj + 0x24) + (u32)LD16(battle_obj + 0x20);
+    u32 table_index = LD16(battle_obj + 0x24) + LD16(battle_obj + 0x20);
     u32 entry_addr = call_beastsp_getCodeEntry_beastsp_feedBoardCodeInput(table_index);
-    u32 code_value = (u32)LD16(entry_addr) - 0x90;
+    u32 code_value = LD16(entry_addr) - 0x90;
     u32 current_state = LD8(battle_obj + 0x17);
 
     call_beastsp_checkSecretCode_result res =
         call_beastsp_checkSecretCode(code_value, current_state);
 
     /* Store the new state into the object the check returned. */
-    ST8(res.r5 + 0x17, (u8)res.r0);
+    ST8(res.r5 + 0x17, res.r0);
 
     out.r5 = res.r5;
     out.r10 = res.r10;
@@ -9820,7 +9821,7 @@ static u32 battle_beastOutAdvanceCell(u32 obj) {
         return obj;
 
     /* Cell number after the advance, minus one step, as a 32-bit value. */
-    u32 slot = ((u32)LD8(obj + BEASTOUT_CELL_X) - BEASTOUT_CELL_X_STEP) >> 2;
+    u32 slot = (LD8(obj + BEASTOUT_CELL_X) - BEASTOUT_CELL_X_STEP) >> 2;
     call_battle_checkItemFlagFor_813B9B4_result itemFlag =
         call_battle_checkItemFlagFor_813B9B4(slot, 3);
 
@@ -9838,7 +9839,7 @@ static u32 battle_beastOutAdvanceCell(u32 obj) {
 
     /* Load the threshold for this row and compare it with the cell column. */
     u32 threshold = LD8(A_byte_81369B5 + LD8(obj + BEASTOUT_ROW));
-    if ((s32)LD8(obj + BEASTOUT_CELL_X) >= (s32)threshold)
+    if (LD8(obj + BEASTOUT_CELL_X) >= threshold)
         obj = call_copy_loadBackgroundChunk(1, obj).r5;
 
     return obj;
@@ -9849,7 +9850,7 @@ static u32 battle_beastOutAdvanceCell(u32 obj) {
 static u32 battle_beastOutStepTick(u32 obj) {
     u32 timer = LD8(obj + BEASTOUT_STEP_TIMER) + 1;
     ST8(obj + BEASTOUT_STEP_TIMER, timer);
-    if ((s32)timer >= BEASTOUT_STEP_PERIOD)
+    if (timer >= BEASTOUT_STEP_PERIOD)
         obj = battle_beastOutAdvanceCell(obj);
 
     ST8(obj + BEASTOUT_CHANGED, 0);

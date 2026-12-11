@@ -154,26 +154,26 @@ static void render_chip_gfx_and_text(u32 panel) {
 
     /* Copy the chip's custom palette into work-RAM then DMA it to VRAM. */
     u32 pal_entry = LD32(A_off_8119170 + (u32)vis_set * 4);
-    u32 pal_dst = A_byte_3001550 + ((u32)LD8(pal_entry) << 5);
+    u32 pal_dst = A_byte_3001550 + (LD8(pal_entry) << 5);
     copy_palette_data(LD32(chip_data + oChipData_CustomPalPtr), pal_dst, PAL_SET_BYTES);
 
     u8 attr_idx = LD8(panel + oChipPanel_AttrIndex);
-    u32 attr_pal_src = A_chipPanelGfxTable_86E2E98 + (u32)attr_idx * ATTR_PAL_BYTES;
+    u32 attr_pal_src = A_chipPanelGfxTable_86E2E98 + attr_idx * ATTR_PAL_BYTES;
     queue_tile_dma(attr_pal_src, vram_dest + TILESET_BYTE_SIZE, ATTR_PAL_BYTES);
 
     /* Copy and DMA the secondary palette set (from off_8119304). */
     u32 pal2_entry = LD32(A_off_8119304 + (u32)vis_set * 4);
-    u32 pal2_dst = A_byte_3001550 + ((u32)LD8(pal2_entry) << 5);
+    u32 pal2_dst = A_byte_3001550 + (LD8(pal2_entry) << 5);
     copy_palette_data(A_byte_86E587C, pal2_dst, PAL_SET_BYTES);
 
     /* Copy and DMA the attribute-indexed palette (0x80 bytes). */
     u8 attr_byte = LD8(chip_data + oChipData_AttrByte);
-    u32 attr_pfx_src = A_dword_86E3B9C + (u32)attr_byte * CUSTOM_PAL_BYTES;
+    u32 attr_pfx_src = A_dword_86E3B9C + attr_byte * CUSTOM_PAL_BYTES;
     queue_tile_dma(attr_pfx_src, vram_dest + 0x840, CUSTOM_PAL_BYTES);
 
     /* Copy and DMA the third palette set (from off_8119330). */
     u32 pal3_entry = LD32(A_off_8119330 + (u32)vis_set * 4);
-    u32 pal3_dst = A_byte_3001550 + ((u32)LD8(pal3_entry) << 5);
+    u32 pal3_dst = A_byte_3001550 + (LD8(pal3_entry) << 5);
     copy_palette_data(A_dword_86E43DC, pal3_dst, PAL_SET_BYTES);
 
     /* Fill the special-effects region based on chip graphics flags. */
@@ -186,7 +186,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     } else if (gfx_flags & 0x02) {
         /* Bit 1: power-dependent fill. */
         u32 fill_val;
-        if ((s32)attack_power <= (s32)CHIP_FX_HIGH_POWER_THRESH) {
+        if (attack_power <= CHIP_FX_HIGH_POWER_THRESH) {
             fill_val = attack_power;
         } else {
             /* High power: consult submenu context for the fill value. */
@@ -207,14 +207,14 @@ static void render_chip_gfx_and_text(u32 panel) {
 
     /* Render the chip description text into the tileset VRAM. */
     u32 text_script = A_TextScriptChipDesc1;
-    if ((s32)chip_id <= 0xFF)
+    if (chip_id <= 0xFF)
         text_script = A_TextScriptChipDescriptions0;
 
     u32 desc_data = LD32(A_dword_811919C + (u32)vis_set * 4);
     u32 text_entry = LD32(A_off_8119128 + (u32)vis_set * 4);
     u32 text_bg = (LD32(text_entry + 8) << 5) + TILE_VRAM_BASE;
 
-    render_chip_description(text_script, (u32)chip_id & 0xFF, desc_data,
+    render_chip_description(text_script, chip_id & 0xFF, desc_data,
                             text_bg, TEXT_LINE_LEN, TEXT_MODE, A_textFontGlyphTiles_86A5D60);
 }
 
@@ -2978,9 +2978,9 @@ static u32 position_table_for(u32 sprite) {
 
 void sprite_setPositionByFlags(u32 sprite) {
     u32 table = position_table_for(sprite);
-    u32 pairOffset = (u32)LD8(sprite + 6) << 2;
-    u32 x = (u32)(s32)LDS16(table + pairOffset);
-    u32 y = (u32)(s32)LDS16(table + pairOffset + 2);
+    u32 pairOffset = LD8(sprite + 6) << 2;
+    u32 x = LDS16(table + pairOffset);
+    u32 y = LDS16(table + pairOffset + 2);
     call_sprite_setCoordinates_sprite_setPositionByFlags_811A5BC(x, y, sprite);
 }
 
@@ -3629,13 +3629,13 @@ static void call_set_coordinates(u32 x, u32 y) {
  *   offset 0xC – current animation index
  * Returns the coordinate-table base for this type (left in R2 for the caller). */
 static u32 sprite_update_animation(u32 sprite_ptr) {
-    u8 type = (u8)LD8(sprite_ptr + 4);
+    u8 type = LD8(sprite_ptr + 4);
     u32 data_ptr = LD32(A_off_811B2E4 + type * 4);
 
     /* Types other than the default may need their animation swapped */
     if (type != 0) {
-        u8 target = (u8)LD8(data_ptr + 0xC);
-        if ((u8)LD8(sprite_ptr + 0xC) != target) {
+        u8 target = LD8(data_ptr + 0xC);
+        if (LD8(sprite_ptr + 0xC) != target) {
             ST8(sprite_ptr + 0xC, target);
             /* Mode 2 = normal switch; mode 1 = reset (used when target index is 0) */
             call_set_animation(target == 0 ? 1 : 2);
@@ -3646,7 +3646,7 @@ static u32 sprite_update_animation(u32 sprite_ptr) {
 
     /* Pick the x-coordinate from the type's table, indexed by the data struct's animation */
     u32 coord_table = LD32(A_off_811B2F0 + type * 4);
-    u32 x = LD32(coord_table + (u8)LD8(data_ptr + 0xC) * 4);
+    u32 x = LD32(coord_table + LD8(data_ptr + 0xC) * 4);
     call_set_coordinates(x, 0x20);
 
     return coord_table;
@@ -4332,11 +4332,11 @@ static u32 init_pet_navi_sprite(u32 slot_index, u32 sprite_record, u32 r3_in) {
 
     /* Coordinates come from a packed (x, y) s16 table indexed by kind. Re-read kind. */
     u8 kind3 = LD8(sprite_record + 0xC);
-    u32 xy_base = A_byte_811BF0C + ((u32)kind3 << 2);
-    s16 x = (s16)LDS16(xy_base);
-    s16 y = (s16)LDS16(xy_base + 2);
+    u32 xy_base = A_byte_811BF0C + (kind3 << 2);
+    s16 x = LDS16(xy_base);
+    s16 y = LDS16(xy_base + 2);
     /* ldrsh sign-extends, so cast through s32 to u32. */
-    return call_sprite_setCoordinates((u32)(s32)x, (u32)(s32)y, sprite_record).r3;
+    return call_sprite_setCoordinates(x, y, sprite_record).r3;
 }
 
 Next petSprite_setVisualForSelectedNavi_811BE1C(void) {
@@ -4642,7 +4642,7 @@ static inline call_reqBBS_updateFrame_811C18C_result call_reqBBS_updateFrame_811
 static u32 init_beast_out_overworld_gui(u32 gui_arg, u32 battle_object) {
     u32 object = battle_object;
 
-    G(BattleObject, object)->Flags = 0x23;
+    G(BattleObject, object)->Flags = BATTLE_OBJECT_FLAG_SPRITE_INIT;
     object = call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(0x3E, gui_arg, object).object;
     call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(0, object);
     object = call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C(object).object;
@@ -4652,7 +4652,7 @@ static u32 init_beast_out_overworld_gui(u32 gui_arg, u32 battle_object) {
     call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(3, object);
     call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(0x390, object);
     call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(0, object);
-    G(BattleObject, object)->CurState = 4;
+    G(BattleObject, object)->CurState = CUR_STATE_UPDATE;
     call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(0xD8, 7, object);
     return call_reqBBS_updateFrame_811C18C(object).object;
 }

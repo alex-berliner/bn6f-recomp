@@ -97,8 +97,8 @@ static u32 update_effect(u32 object) {
         ST32(work + oEffectWork_CrowDelay, EFFECT_CROW_DELAY);
     }
 
-    s32 spawn_timer = (s32)LD32(work + oEffectWork_SpawnTimer);
-    ST32(work + oEffectWork_SpawnTimer, (u32)spawn_timer - 1);
+    s32 spawn_timer = LD32(work + oEffectWork_SpawnTimer);
+    ST32(work + oEffectWork_SpawnTimer, spawn_timer - 1);
     if (spawn_timer <= 1) {
         ST32(work + oEffectWork_SpawnTimer, 1);
         spawn_effect_object(work);
@@ -106,9 +106,9 @@ static u32 update_effect(u32 object) {
 
     ST32(work + oEffectWork_TimeLeft, LD32(work + oEffectWork_TimeLeft) - 1);
 
-    s32 crow_delay = (s32)LD32(work + oEffectWork_CrowDelay);
+    s32 crow_delay = LD32(work + oEffectWork_CrowDelay);
     if (crow_delay >= 1)
-        ST32(work + oEffectWork_CrowDelay, (u32)crow_delay - 1);
+        ST32(work + oEffectWork_CrowDelay, crow_delay - 1);
     else
         call_t3_tickCrows();
 
@@ -187,13 +187,13 @@ static u32 award_overflow_hp_stat_once(u32 r2) {
     if (call_TestEventFlagFromImmediate_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO).z) {
         call_PlaySoundEffect_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_SOUND, r2);
 
-        s32 naviHP = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
-        s32 threshold = (s32)(LD16(A_unk_2000B40 + 6) * 100);
+        s32 naviHP = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
+        s32 threshold = LD16(A_unk_2000B40 + 6) * 100;
         s32 bonus = 1;
         if (naviHP > threshold)
-            bonus = (s32)((u32)naviHP - (u32)threshold);
+            bonus = naviHP - threshold;
 
-        call_pet_clampNaviStatToCap_80010EC(0, (u32)bonus);
+        call_pet_clampNaviStatToCap_80010EC(0, bonus);
         call_SetEventFlagFromImmediate_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO);
     }
     return 0;
@@ -648,8 +648,8 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
     /* ---- First activation: snapshot player position ---- */
     if (LD8(dataPtr + ENC_ACTIVE_OFFSET) == 0) {
         call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
-        u32 playerX = (u32)((s32)coords.r0 >> 16);
-        u32 playerY = (u32)((s32)coords.r1 >> 16);
+        u32 playerX = coords.r0 >> 16;
+        u32 playerY = coords.r1 >> 16;
         ST16(dataPtr + ENC_SAVED_X, playerX);
         ST16(dataPtr + ENC_SAVED_Y, playerY);
         ST8(dataPtr + ENC_STEPS_OFFSET, ENC_STEP_RESET);
@@ -761,12 +761,12 @@ static inline call_SpawnOverworldMapObject_result_sub_808CBA0 call_SpawnOverworl
  * Each one is spawned as SpawnOverworldMapObject(0x10, 0, 0, 0, index) for
  * index = 0 .. count-1. */
 static void spawn_overworld_map_objects(void) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
 
     u32 count;
-    if (LD8(gameState + oGameState_MapGroup) == 0x85) {
+    if (gameState->MapGroup == 0x85) {
         count = 12;
-    } else if (LD8(gameState + oGameState_MapNumber) != 0) {
+    } else if (gameState->MapNumber != 0) {
         count = 9;
     } else {
         count = 7;
@@ -1021,13 +1021,13 @@ static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup call_Rea
 void store_player_pos(u32 playerObj) {
     call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup coords = call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup();
 
-    s16 x = (s16)((s32)coords.r0 >> 16);
-    s16 y = (s16)((s32)coords.r1 >> 16);
+    s16 x = coords.r0 >> 16;
+    s16 y = coords.r1 >> 16;
 
-    ST16(playerObj + 0x16, (u16)x);
-    ST16(playerObj + 0x18, (u16)y);
-    ST16(playerObj + 0x1A, (u16)x);
-    ST16(playerObj + 0x1C, (u16)y);
+    ST16(playerObj + 0x16, x);
+    ST16(playerObj + 0x18, y);
+    ST16(playerObj + 0x1A, x);
+    ST16(playerObj + 0x1C, y);
 }
 
 /* ow_storePlayerPosDup(r5 = player object, r10 = coords source) -> no outputs */
@@ -1058,7 +1058,7 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_808CCAC call_ReadOWPlayer
  * at +0x1A (x) and +0x1C (y).  Directions 0–7 map to the eight cardinal/
  * diagonal facing values; anything ≥ 7 falls into the default (−y) case. */
 static void set_facing_adjusted_coords(u32 obj) {
-    s32 facing = (s32)call_GetOWPlayerFacingDirection();
+    s32 facing = call_GetOWPlayerFacingDirection();
 
     call_ReadOWPlayerObjectCoords_result_sub_808CCAC coords = call_ReadOWPlayerObjectCoords_sub_808CCAC();
     s32 x = (s32)coords.r0 >> 16;
@@ -1075,8 +1075,8 @@ static void set_facing_adjusted_coords(u32 obj) {
     default: y -= FACING_TILE_OFFSET; break;
     }
 
-    ST16(obj + 0x1A, (u16)(s16)x);
-    ST16(obj + 0x1C, (u16)(s16)y);
+    ST16(obj + 0x1A, x);
+    ST16(obj + 0x1C, y);
 }
 
 /* field_calcFacingTargetTile_808CCAC(r5 = object pointer, r10 = player context) -> r5 (preserved) */
@@ -1108,7 +1108,7 @@ static u32 poll_touch_trigger(void) {
     u32 workBase = LD32(A_dword_808CA44);   /* pointer to the work area (0x2000B40) */
     u32 triggerId = call_reqBBS_81409E4().r0;
 
-    if ((s32)triggerId >= (s32)0xC0 && (s32)triggerId <= (s32)0xCC) {
+    if (triggerId >= 0xC0 && triggerId <= 0xCC) {
         ST8(workBase + 5, triggerId);       /* byte_2000B45: last touch id */
         return 1;
     }
@@ -1365,11 +1365,11 @@ static u32 clear_beast_sp_event_flags(void) {
         u32 offset = i << 3;  /* 8 bytes per entry */
 
         u16 gate = LD16(entry_base + offset);
-        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable((u32)gate).z) {
+        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(gate).z) {
             /* Flag is set – clear the range it guards */
             u16 start = LD16(entry_base + offset + 2);
             u16 end   = LD16(entry_base + offset + 4);
-            call_ClearEventFlagRange_init_clearBeastSpEventFlagTable((u32)start, (u32)end);
+            call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(start, end);
         }
     }
 
@@ -1745,11 +1745,11 @@ static PanelOffsetResult battleObject_computePanelOffsetFromCoords_impl(
     call_ai_getAIModeForChipForMapGroup_808D060_result offset =
         call_ai_getAIModeForChipForMapGroup_808D060();
 
-    u32 sumX = offset.r0 + (u32)((s32)coordX >> 16);
-    u32 sumY = offset.r1 + (u32)((s32)coordY >> 16);
+    u32 sumX = offset.r0 + ((s32)coordX >> 16);
+    u32 sumY = offset.r1 + ((s32)coordY >> 16);
 
-    u32 panelX = (u32)((s32)sumX >> 5) + 0x80;
-    u32 panelY = (u32)((s32)sumY >> 5) + 0x80;
+    u32 panelX = ((s32)sumX >> 5) + 0x80;
+    u32 panelY = ((s32)sumY >> 5) + 0x80;
 
     ST8(obj + 8, panelX);
     ST8(obj + 9, panelY);

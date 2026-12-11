@@ -1517,9 +1517,9 @@ static void warp_player_to_indexed_position(void) {
     u32 index = LD8(A_unk_2011A90 + PLAYER_WARP_INDEX_OFFSET);
     u32 entry = A_byte_8086BA0 + index * PLAYER_WARP_ENTRY_SIZE;
 
-    u32 x = (u32)LD16(entry + 0) << 16;
-    u32 y = (u32)LD16(entry + 2) << 16;
-    u32 z = (u32)LD16(entry + 4) << 16;
+    u32 x = LD16(entry + 0) << 16;
+    u32 y = LD16(entry + 2) << 16;
+    u32 z = LD16(entry + 4) << 16;
 
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, z);
 }

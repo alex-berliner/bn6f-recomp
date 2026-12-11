@@ -446,11 +446,12 @@ static inline call_sound_8000808_result_musicGameState_8000784 call_sound_800080
  * clear the background-music indicator to 0xFF (no track). The driver call
  * leaves the carry and overflow flags set; the caller's NZ update does not touch them.
  * Returns the toolkit pointer, which the original leaves in r1. */
-static u32 music_game_state_tick(u32 r0_in, u32 r2_in, u32 toolkit) {
-    call_sound_8000808_musicGameState_8000784(r0_in, toolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_BGMusicIndicator, 0xFF);
-    return toolkit;
+static u32 music_game_state_tick(u32 r0_in, u32 r2_in, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    call_sound_8000808_musicGameState_8000784(r0_in, toolkit_addr, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    game_state->BGMusicIndicator = 0xFF;
+    return toolkit_addr;
 }
 
 /* musicGameState_8000784(r0, r2) -> r0 = 0xFF, r1 = r10 (restored), NZ from 0xFF */
@@ -1633,17 +1634,17 @@ typedef struct {
 /* Split a play-time tick count into hours, minutes, seconds and leftover frames.
  * Signed division and remainder match the BIOS Div (SWI 6) the original uses. */
 static PlayTimeHMSF break_play_time(u32 play_ticks) {
-    s32 remaining = (s32)play_ticks;
+    s32 remaining = play_ticks;
     PlayTimeHMSF t;
 
-    t.hours = (u32)(remaining / PLAY_TICKS_PER_HOUR);
+    t.hours = remaining / PLAY_TICKS_PER_HOUR;
     remaining %= PLAY_TICKS_PER_HOUR;
 
-    t.minutes = (u32)(remaining / PLAY_TICKS_PER_MINUTE);
+    t.minutes = remaining / PLAY_TICKS_PER_MINUTE;
     remaining %= PLAY_TICKS_PER_MINUTE;
 
-    t.seconds = (u32)(remaining / PLAY_TICKS_PER_SECOND);
-    t.frames = (u32)(remaining % PLAY_TICKS_PER_SECOND);
+    t.seconds = remaining / PLAY_TICKS_PER_SECOND;
+    t.frames = remaining % PLAY_TICKS_PER_SECOND;
     return t;
 }
 
@@ -1739,7 +1740,7 @@ static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit)
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
     u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
-    s32 extra_draws = (s32)(rng >> 30) + (s32)(frame & 3);
+    s32 extra_draws = (rng >> 30) + (frame & 3);
 
     do {
         rng = draw_rng();
@@ -1756,7 +1757,7 @@ static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit)
     } while (--i >= 0);
 
     /* Target point in [1, total]; BIOS Div leaves the remainder in r1. */
-    s32 target = bios_div_remainder(rng, (u32)total) + 1;
+    s32 target = bios_div_remainder(rng, total) + 1;
 
     /* First index whose running weight reaches the target; if the walk
      * passes the end of the table, fall back to index 0. The last byte
@@ -1766,7 +1767,7 @@ static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit)
     s32 picked = 0;
     for (;;) {
         res.last_weight = LD8(table + picked);
-        run += (s32)res.last_weight;
+        run += res.last_weight;
         if (run >= target)
             break;
         picked++;
@@ -1775,7 +1776,7 @@ static weighted_pick pick_weighted_index(u32 table, s32 count, u32 toolkit)
             break;
         }
     }
-    res.index = (u32)picked;
+    res.index = picked;
     return res;
 }
 
@@ -2194,11 +2195,11 @@ typedef struct {
 static AngleResult calc_angle(u32 first, u32 second) {
     s32 first_hi = (s32)first >> 16;
     s32 second_hi = (s32)second >> 16;
-    u32 raw = bios_arctan2((u32)second_hi, (u32)first_hi);
+    u32 raw = bios_arctan2(second_hi, first_hi);
 
     AngleResult result;
     result.angle = raw >> 8;
-    result.first_hi = (u32)first_hi;
+    result.first_hi = first_hi;
     return result;
 }
 
@@ -2256,10 +2257,10 @@ static PolarVector polar_vector(u32 angleIndex, u32 scale) {
     s32 sinValue = LDS16(A_byte_80066E0 + offset); /* sine table */
 
     PolarVector v;
-    v.cosProduct = (u32)cosValue * scale;
-    v.negSinProduct = (0u - (u32)sinValue) * scale;
-    v.cosOut = (u32)((s32)v.cosProduct >> 8);
-    v.negSinOut = (u32)((s32)v.negSinProduct >> 8);
+    v.cosProduct = cosValue * scale;
+    v.negSinProduct = (0u - sinValue) * scale;
+    v.cosOut = (s32)v.cosProduct >> 8;
+    v.negSinOut = (s32)v.negSinProduct >> 8;
     return v;
 }
 
@@ -2470,17 +2471,17 @@ static ThrowSpeeds get_throw_speeds(u32 start_ptr, u32 target_x, u32 target_y,
     u32 angle = call_calcAngle_800117C_math_getThrowSpeeds(dy, dx).r0;
     s32 dx_whole = (s32)dx >> 8;
     s32 dy_whole = (s32)dy >> 8;
-    u32 distance = bios_sqrt((u32)dy_whole * (u32)dy_whole
-                             + (u32)dx_whole * (u32)dx_whole) << 8;
+    u32 distance = bios_sqrt(dy_whole * (u32)dy_whole
+                             + dx_whole * (u32)dx_whole) << 8;
 
     /* Cover that distance evenly over the flight */
-    u32 ground_speed = (u32)bios_div_math_getThrowSpeeds((s32)distance, (s32)duration);
+    u32 ground_speed = bios_div_math_getThrowSpeeds(distance, duration);
     call_math_getPolarVector_result ground = call_math_getPolarVector(angle, ground_speed);
 
     /* Vertical launch speed: (height change - gravity * t^2 / 2) / t */
     s32 gravity_drop = (s32)(duration * duration * gravity) >> 1;
     u32 height_change = target_z - start_z;
-    u32 rise_speed = (u32)bios_div_math_getThrowSpeeds((s32)(height_change - (u32)gravity_drop), (s32)duration);
+    u32 rise_speed = bios_div_math_getThrowSpeeds(height_change - gravity_drop, duration);
 
     ThrowSpeeds speeds = { ground.r0, ground.r1, rise_speed };
     return speeds;
@@ -2564,9 +2565,9 @@ static u32 bios_Sqrt(u32 value, u32 r1_value, u32 r2_value) {
 static u32 hypot_fixed12(s32 x, s32 y) {
     s32 x_int = x >> 12;
     s32 y_int = y >> 12;
-    u32 x_sq = (u32)x_int * (u32)x_int;
-    u32 y_sq = (u32)y_int * (u32)y_int;
-    u32 root = bios_Sqrt(x_sq + y_sq, y_sq, (u32)y_int);
+    u32 x_sq = x_int * x_int;
+    u32 y_sq = y_int * y_int;
+    u32 root = bios_Sqrt(x_sq + y_sq, y_sq, y_int);
     return root << 12;
 }
 
@@ -3492,8 +3493,8 @@ Next bg_writeTileIdRow_80018E0(void) {
  * pass writes only one group. The row loop repeats while the pre-decrement
  * row count is < 1 (signed), so a zero or negative count keeps writing. */
 static void fill_oam_tile_stripes(u32 dest, u32 tile, u32 palette, u32 pairs, u32 rows) {
-    u16 value = (u16)(tile | (palette << 12));
-    s32 stride = (s32)(pairs << 2);   /* byte offset from top row to bottom row */
+    u16 value = tile | (palette << 12);
+    s32 stride = pairs << 2;   /* byte offset from top row to bottom row */
     u32 covered = 0;                  /* bytes written so far; not reset between row passes */
     bool more_rows;
 
@@ -3502,14 +3503,14 @@ static void fill_oam_tile_stripes(u32 dest, u32 tile, u32 palette, u32 pairs, u3
             /* Plain OAM memory, no struct: each pair is two halfwords, 2 bytes apart. */
             u32 top_left = dest;
             u32 top_right = dest + 2;
-            u32 bottom_left = dest + (u32)stride;
+            u32 bottom_left = dest + stride;
             u32 bottom_right = bottom_left + 2;
 
             ST16(top_left, value);
-            ST16(top_right, (u16)(value + 1));
-            ST16(bottom_left, (u16)(value + 2));
-            ST16(bottom_right, (u16)(value + 3));
-            value = (u16)(value + 4);
+            ST16(top_right, value + 1);
+            ST16(bottom_left, value + 2);
+            ST16(bottom_right, value + 3);
+            value = value + 4;
             dest += 4;
             covered += 4;
         } while ((s32)covered < stride);
@@ -3552,9 +3553,9 @@ static BGScrollRegs set_bg_scroll_callbacks(u32 callback0, u32 callback1,
     if (callback0 == 0)
         return out;
 
-    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback0, callback0);
-    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback1, callback1);
-    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_HBlankCallback, hblank_callback);
+    eBGScrollCallbacks.Callback0 = callback0;
+    eBGScrollCallbacks.Callback1 = callback1;
+    eBGScrollCallbacks.HBlankCallback = hblank_callback;
 
     /* Interrupt 4 is HBlank. */
     hblank = call_SetInterruptCallback(4, hblank_callback);
@@ -3590,9 +3591,9 @@ u32 install_dummy_bg_scroll_callbacks(void) {
     u32 empty_scroll_handler = A_nullsub_39 + 1;
     u32 empty_hblank_handler = A_nullsub_38 + 1;
 
-    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback0, empty_scroll_handler);
-    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_Callback1, empty_scroll_handler);
-    ST32(A_eBGScrollCallbacks + oBGScrollCallbacks_HBlankCallback, empty_hblank_handler);
+    eBGScrollCallbacks.Callback0 = empty_scroll_handler;
+    eBGScrollCallbacks.Callback1 = empty_scroll_handler;
+    eBGScrollCallbacks.HBlankCallback = empty_hblank_handler;
 
     /* Interrupt slot 4 is HBlank. */
     call_SetInterruptCallback_SetDummyBGScrollCallbacks(4, empty_hblank_handler);
@@ -3926,7 +3927,7 @@ static void call_gfx_anim_handler(u32 handler, u32 next, u32 command_byte,
  * command handler. Returns the entry registers, which the original restores. */
 static GfxAnimSavedRegs load_gfx_anim(u32 script, GfxAnimSavedRegs entry) {
     u8 index = LD8(script + oGFXAnimData_Index);
-    GFXAnimState *state = G(GFXAnimState, A_eGFXAnimStates + (u32)index * (u32)sizeof(GFXAnimState));
+    GFXAnimState *state = G(GFXAnimState, A_eGFXAnimStates + index * sizeof(GFXAnimState));
 
     state->Index = index;
 
@@ -3953,7 +3954,7 @@ static GfxAnimSavedRegs load_gfx_anim(u32 script, GfxAnimSavedRegs entry) {
     /* The handler table is indexed by the stored command byte, unscaled. */
     u8 command_byte = state->Command;
     u32 handler = LD32(A_off_8001C24 + command_byte);
-    call_gfx_anim_handler(handler, next, command_byte, param1, command, (u32)(uintptr_t)state);
+    call_gfx_anim_handler(handler, next, command_byte, param1, command, (uintptr_t)state);
 
     return entry;
 }
@@ -4048,9 +4049,7 @@ static void run_gfx_anim_handler(u32 handler, u32 entry, u32 command, u32 state,
  * advance its script to the next entry and run the command's frame handler. */
 static void step_gfx_anim(u32 state_addr, u32 index) {
     GFXAnimState *state = G(GFXAnimState, state_addr);
-    u16 timer = (u16)((u32)state->Timer - 1);
-    state->Timer = timer;
-    if ((s32)timer > 0)
+    if (--state->Timer != 0)
         return;
 
     u32 command = state->Command;
@@ -4069,7 +4068,7 @@ static void step_gfx_anim(u32 state_addr, u32 index) {
     }
 
     state->CommandPos = entry;
-    state->Timer = (u16)LD32(entry + 4);
+    state->Timer = LD32(entry + 4);
 
     command = state->Command;
     u32 handler = LD32(A_off_8001C24 + command);
@@ -4079,7 +4078,7 @@ static void step_gfx_anim(u32 state_addr, u32 index) {
 /* Advance every active GFX animation (palette/tile animations, sounds, flags). */
 static void process_gfx_anims(void) {
     u32 state = A_eGFXAnimStates;
-    for (u32 i = 0; i < NUM_GFX_ANIMS; i++, state += (u32)sizeof(GFXAnimState)) {
+    for (u32 i = 0; i < NUM_GFX_ANIMS; i++, state += sizeof(GFXAnimState)) {
         if (G(GFXAnimState, state)->IsActive != 0)
             step_gfx_anim(state, i);
     }
@@ -4246,7 +4245,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_800
 
 /* Frame buffer slot for this state, from the table indexed by Param3. */
 static u32 frame_buffer_slot(u32 state) {
-    u32 slot_index = (u32)LD8(state + oGFXAnimState_Param3);
+    u32 slot_index = LD8(state + oGFXAnimState_Param3);
     return LD32(A_off_8001AB8 + (slot_index << 2));
 }
 
@@ -4284,7 +4283,7 @@ static void build_gfx_anim_frame(u32 anim_data, u32 state) {
                            src_offset, src_base + src_offset, dest, list);
         dest += 0x40;
         list_offset += 2;
-    } while ((s32)list_offset < (s32)((u32)LD8(state + oGFXAnimState_Param2) << 1));
+    } while ((s32)list_offset < (s32)(LD8(state + oGFXAnimState_Param2) << 1));
 
     /* Queue the built frame: source is the buffer slot (read again, as the original does),
      * dest is Param1, size is Param2 * 64. The wrapper leaves the N/Z/C/V flags of the
@@ -4292,7 +4291,7 @@ static void build_gfx_anim_frame(u32 anim_data, u32 state) {
     call_QueueEightWordAlignedGFXTransfer_buildGFXAnimFrame_8001CFC(
         frame_buffer_slot(state),
         LD32(state + oGFXAnimState_Param1),
-        (u32)LD8(state + oGFXAnimState_Param2) << 6);
+        LD8(state + oGFXAnimState_Param2) << 6);
 }
 
 /* Thin adapter. The original restores r4, r7 and lr on return (pop {r4,r7,pc}),
@@ -4361,13 +4360,14 @@ static inline call_sub_8002378_result call_sub_8002378(u32 r0, u32 r1, u32 r2, u
  * passed to palette_fillSoftwareSlot_8002378 together with fields of the anim state.
  * palette_fillSoftwareSlot_8002378 leaves r4 holding the Param1 value, so the caller's r4 is passed in and
  * returned unchanged for the adapter to restore. */
-static u32 gfxAnimState_gotoNext(u32 animDataNext, u32 animState, u32 savedR4) {
+static u32 gfxAnimState_gotoNext(u32 animDataNext, u32 animState_addr, u32 savedR4) {
+    GFXAnimState *animState = G(GFXAnimState, animState_addr);
     /* ParamNext sits at offset 0 of GFXAnimDataNext; the top bit is masked off */
     u32 nextParam = LD32(animDataNext) & 0x7FFFFFFFu;
-    u32 param0 = LD8(animState + oGFXAnimState_Param0);
-    u32 param2 = LD8(animState + oGFXAnimState_Param2);
-    u32 index = LD8(animState + oGFXAnimState_Index);
-    u32 param1 = LD32(animState + oGFXAnimState_Param1);
+    u32 param0 = LD8(animState_addr + oGFXAnimState_Param0);
+    u32 param2 = animState->Param2;
+    u32 index = animState->Index;
+    u32 param1 = animState->Param1;
 
     call_sub_8002378(param0, nextParam, param2, index, param1);
     return savedR4;

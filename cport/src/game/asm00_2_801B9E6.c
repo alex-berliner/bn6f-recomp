@@ -1561,8 +1561,8 @@ static u32 step_toward_target(u32 value, u32 target, u32 object) {
     ST8(object + oBattleObject_CurState, 2);   /* state = 2 */
     ST8(object + oBattleObject_CurAction, 10); /* counter = 10 */
 
-    s32 diff = (s32)((u32)target - value);
-    u32 result = value + (u32)((diff >> 3) + 2);
+    s32 diff = target - value;
+    u32 result = value + ((diff >> 3) + 2);
 
     if ((s32)result > (s32)target)
         result = target;
@@ -1705,12 +1705,12 @@ static void queue_two_tiles(u32 src, u32 dst) {
  * dst advances by 0x20. */
 static void decompress_portrait_tiles(u32 r4, u32 r5, u32 r7) {
     u8 effect = LD8(r4 + 8);
-    u32 src_table = LD32(A_off_801C34C + ((u32)effect << 2));
+    u32 src_table = LD32(A_off_801C34C + (effect << 2));
     u32 dst = r5;
     for (s32 i = 3; i >= 0; i--) {
-        u8 tile_index = LD8(r7 + (u32)i);
+        u8 tile_index = LD8(r7 + i);
         if (tile_index != 0xB) {
-            u32 base_src = LD32(src_table + ((u32)tile_index << 2));
+            u32 base_src = LD32(src_table + (tile_index << 2));
             queue_two_tiles(base_src, dst);
         }
         dst += 0x20;
@@ -3099,9 +3099,9 @@ static u32 tick_pwr_atk_presses(u32 obj) {
 
     /* Currently pressing: count down this press */
     u8 pressTimer = LD8(obj + 0x0F);
-    ST8(obj + 0x0F, (u8)(pressTimer - 1));
-    if ((u8)(pressTimer - 1) == 0) {
-        ST8(obj + 0x1D, (u8)(pressesLeft - 1));
+    ST8(obj + 0x0F, pressTimer - 1);
+    if ((pressTimer - 1) == 0) {
+        ST8(obj + 0x1D, pressesLeft - 1);
         ST8(obj + 0x0F, PWRATK_PRESS_FRAMES);
     }
     if (pressTimer & 2)
@@ -3429,9 +3429,9 @@ static inline call_sub_802FE28_result_sub_801CF3C call_sub_802FE28_sub_801CF3C(u
 /* Compose fill source address: base | (hi_byte << 16) | lo_byte | (control << 25) */
 static u32 build_fill_src(u32 r7, u32 base, u32 hi_off, u32 lo_off) {
     return base
-         | ((u32)LD8(r7 + hi_off) << 16)
-         |  (u32)LD8(r7 + lo_off)
-         | ((u32)LD8(r7 + 6) << 25);
+         | (LD8(r7 + hi_off) << 16)
+         |  LD8(r7 + lo_off)
+         | (LD8(r7 + 6) << 25);
 }
 
 /* Run the five tile fills and optionally the BG-map fill.
@@ -3561,7 +3561,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     HpReadoutResult res;
     BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
-    BattleObject *opponent = G(BattleObject, LD32((u32)(uintptr_t)battleState + oBattleState_AliveOpponentActors));
+    BattleObject *opponent = G(BattleObject, LD32((uintptr_t)battleState + oBattleState_AliveOpponentActors));
 
     res.r1 = r1;
     res.r2 = r2;
@@ -3584,14 +3584,14 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
         u32 step, next;
         bool overshot;
 
-        if ((s32)hp < (s32)shown) {
+        if (hp < shown) {
             ST8(readout + HP_READOUT_COLOR, HP_COLOR_FALLING);
-            step = (u32)((s32)(shown - hp) >> 3) + 4;
+            step = ((s32)(shown - hp) >> 3) + 4;
             next = shown - step;
             overshot = (s32)next < (s32)hp;
         } else {
             ST8(readout + HP_READOUT_COLOR, HP_COLOR_RISING);
-            step = (u32)((s32)(hp - shown) >> 3) + 4;
+            step = ((s32)(hp - shown) >> 3) + 4;
             next = shown + step;
             overshot = (s32)next > (s32)hp;
         }
@@ -3626,7 +3626,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
     }
 
     u32 lowHp = opponent->MaxHP >> 2;
-    u32 color = (s32)hp <= (s32)lowHp ? HP_COLOR_FALLING : HP_COLOR_NORMAL;
+    u32 color = hp <= lowHp ? HP_COLOR_FALLING : HP_COLOR_NORMAL;
     ST8(readout + HP_READOUT_COLOR, color);
 
     res.r0 = color;
@@ -4054,13 +4054,13 @@ static ArmRegisterResult register_custom_arm(u32 battleObject, u32 entryR4) {
     for (index = 0; index < ARM_SLOT_COUNT; index++) {
         slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
         if (LD8(slot + ARM_SLOT_ACTIVE) == 0) {
-            ST8(slot + ARM_SLOT_INVERT, (u8)invert);
+            ST8(slot + ARM_SLOT_INVERT, invert);
             arm = call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(
                 LD16(battleObject + oBattleObject_NameID), 3,
                 LD8(battleObject + oBattleObject_Alliance),
                 LD8(battleObject + oBattleObject_DirectionFlip));
-            ST8(slot + ARM_SLOT_POS, (u8)arm.r0);
-            ST8(slot + ARM_SLOT_OFFSET, (u8)(0u - arm.r1 - 8u));
+            ST8(slot + ARM_SLOT_POS, arm.r0);
+            ST8(slot + ARM_SLOT_OFFSET, 0u - arm.r1 - 8u);
             ST32(slot + ARM_SLOT_OBJECT, battleObject);
             ST8(slot + ARM_SLOT_ACTIVE, 1);
             result.r3 = arm.r3;
@@ -4110,7 +4110,8 @@ typedef struct {
     u32 cmp_rhs;
 } ArmRefreshResult;
 
-static ArmRefreshResult refresh_tracked_arm_pos(u32 object, u32 r1_in) {
+static ArmRefreshResult refresh_tracked_arm_pos(u32 object_addr, u32 r1_in) {
+    BattleObject *object = G(BattleObject, object_addr);
     ArmRefreshResult res;
     u32 entry = A_dword_20352E0;
     u32 slot;
@@ -4120,7 +4121,7 @@ static ArmRefreshResult refresh_tracked_arm_pos(u32 object, u32 r1_in) {
     /* Find the slot that tracks this object. Only slots in use are compared. */
     for (slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
         flag = LD8(entry);
-        if (flag != 0 && LD32(entry + 4) == object) {
+        if (flag != 0 && LD32(entry + 4) == object_addr) {
             found = true;
             break;
         }
@@ -4142,10 +4143,10 @@ static ArmRefreshResult refresh_tracked_arm_pos(u32 object, u32 r1_in) {
     {
         call_getBattleArmPositionMaybe_8018810_result pos =
             call_getBattleArmPositionMaybe_8018810(
-                LD16(object + oBattleObject_NameID),
+                object->NameID,
                 3,
-                LD8(object + oBattleObject_Alliance),
-                LD8(object + oBattleObject_DirectionFlip));
+                object->Alliance,
+                object->DirectionFlip);
 
         /* Store the arm X byte and the negated, offset Y byte into the slot. */
         u32 negated = 0u - pos.r1;
@@ -4394,8 +4395,9 @@ typedef struct {
  * storing the two caller bytes beside it.  The first free slot wins; if the
  * object already owns a slot, or all four slots are taken, nothing is
  * written.  A successful claim pokes request bit 4 so the UI rebuilds. */
-static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object)
+static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object_addr)
 {
+    BattleObject *object = G(BattleObject, object_addr);
     AddStatusResult out;
     u32 slot = STATUS_LIST;
     u32 slots_left = STATUS_SLOTS;   /* the countdown the original keeps in r3 */
@@ -4404,7 +4406,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object)
 
     while (LD8(slot + oStatus_Kind) != STATUS_KIND_FREE) {
         owner = LD32(slot + oStatus_Object);
-        if (owner == object) {       /* the object already has a slot */
+        if (owner == object_addr) {       /* the object already has a slot */
             duplicate = true;
             break;
         }
@@ -4423,7 +4425,7 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object)
         return out;
     }
 
-    u16 name_id = LD16(object + oBattleObject_NameID);
+    u16 name_id = object->NameID;
     u8 kind = STATUS_KIND_NORMAL;
     if (name_id == 0xEB || (name_id >= 0x49 && name_id <= 0x4E))
         kind = STATUS_KIND_SPECIAL;  /* a few special name IDs use the other kind */
@@ -4432,9 +4434,9 @@ static AddStatusResult status_list_add(u32 param0, u32 param1, u32 object)
     ST8(slot + oStatus_Kind, kind);
     ST8(slot + oStatus_Param0, param0);
     ST8(slot + oStatus_Param1, param1);
-    ST16(slot + oStatus_HP, LD16(object + oBattleObject_HP));
+    ST16(slot + oStatus_HP, object->HP);
     ST32(slot + oStatus_Unk10, 0x0B0B0B0B);
-    ST32(slot + oStatus_Object, object);
+    ST32(slot + oStatus_Object, object_addr);
     ST8(slot + oStatus_Unk08, 0);
     ST8(slot + oStatus_Unk09, 0);
 

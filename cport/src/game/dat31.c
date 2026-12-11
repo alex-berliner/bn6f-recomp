@@ -259,9 +259,9 @@ typedef struct {
 static VersionExtraVars init_extra_vars_from_version(u32 object) {
     VersionExtraVars result;
     u32 battleObject = call_sub_810DCCE(object).r5;
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+    AIData *aiData = G(AIData, G(BattleObject, battleObject)->AIDataPtr);
 
-    result.version = LD8(aiData + oAIData_Version_16);
+    result.version = aiData->Version_16;
     result.table = A_battleAiVersionExtraVarTable_810D964;
 
     ST32(battleObject + oBattleObject_ExtraVars, LD8(result.table + result.version));

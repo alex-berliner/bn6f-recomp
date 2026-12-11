@@ -469,18 +469,18 @@ static inline call_PlaySoundEffect_result_sub_80A4ACC call_PlaySoundEffect_sub_8
 /* Counts a timer down. Returns true once it has run out (value <= 1, signed);
  * otherwise stores the decremented value and returns false. */
 static bool countdown_done(u32 timer_addr) {
-    s32 remaining = (s32)LD32(timer_addr);
+    s32 remaining = LD32(timer_addr);
     if (remaining <= 1)
         return true;
-    ST32(timer_addr, (u32)(remaining - 1));
+    ST32(timer_addr, remaining - 1);
     return false;
 }
 
 /* Table value plus a random offset in -7..8 (one nibble of the random word),
  * moved into the high half-word. */
 static u32 jitter_axis(s32 table_value, u32 random, u32 nibble_shift) {
-    s32 offset = (s32)((random >> nibble_shift) & 0xF) - 7;
-    return (u32)(table_value + offset) << 16;
+    s32 offset = ((random >> nibble_shift) & 0xF) - 7;
+    return (table_value + offset) << 16;
 }
 
 /* Spawn position = random jitter around a table entry, plus the coordinates
@@ -495,10 +495,10 @@ static void pick_spawn_position(u32 obj, u32 *x, u32 *y, u32 *z) {
 
     /* Remainder of a random number divided by 8 picks a row of signed base offsets. */
     s32 slot = (s32)call_GetPositiveSignedRNG_sub_80A4ACC().r0 % 8;
-    u32 offsets = A_byte_80A4BA4 + (u32)(slot * 6);
-    s32 base_x = (s32)LDS16(offsets);
-    s32 base_y = (s32)LDS16(offsets + 2);
-    s32 base_z = (s32)LDS16(offsets + 4);
+    u32 offsets = A_byte_80A4BA4 + (slot * 6);
+    s32 base_x = LDS16(offsets);
+    s32 base_y = LDS16(offsets + 2);
+    s32 base_z = LDS16(offsets + 4);
 
     /* Second random number supplies the three jitter nibbles. */
     u32 jitter = call_GetPositiveSignedRNG_sub_80A4ACC().r0;
@@ -2839,9 +2839,9 @@ static BeastOutInitRegs beastOutInit(u32 savedR4, u32 beastOut, u32 arg6) {
         return regs;      /* no map entry for this beast-out: nothing else to set up */
 
     /* Copy the three 16-bit header words into the upper halves of the object's words. */
-    ST32(obj + 0x0C, (u32)LD16(mapEntry) << 16);
-    ST32(obj + 0x10, (u32)LD16(mapEntry + 2) << 16);
-    ST32(obj + 0x14, (u32)LD16(mapEntry + 4) << 16);
+    ST32(obj + 0x0C, LD16(mapEntry) << 16);
+    ST32(obj + 0x10, LD16(mapEntry + 2) << 16);
+    ST32(obj + 0x14, LD16(mapEntry + 4) << 16);
 
     {
         call_sprite_load_result_battle_beastOutInit_80A5AF8 loaded = call_sprite_load_battle_beastOutInit_80A5AF8(0x80, 0x18, 0x3C, obj);
@@ -3033,8 +3033,8 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
         ai = stage.r6;
     } else if (mode != 0 && LD32(beast + 0x24) == 1) {
         /* Sequence was cancelled or ended: clear the message flags first. */
-        call_ClearEventFlagFromImmediate(0x17, 0x07);   /* EVENT_PET_DISABLED */
-        call_ClearEventFlagFromImmediate(0x17, 0x28);   /* EVENT_L_MESSAGE_ACTIVE */
+        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BEAST_OUT_ACTIVE);   /* EVENT_PET_DISABLED */
+        call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BEAST_OUT_END);   /* EVENT_L_MESSAGE_ACTIVE */
         if (mode == 1) {
             ST8(beast, 1);
             ST8(beast + 7, 0);
@@ -3102,8 +3102,8 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
                 beast = call_sprite_syncAnimation(beast).r5;
                 ST32(beast + 0x24, 0);
                 ST8(beast + 9, 0);
-                call_ClearEventFlagFromImmediate(0x17, 0x07);   /* EVENT_PET_DISABLED */
-                call_ClearEventFlagFromImmediate(0x17, 0x28);   /* EVENT_L_MESSAGE_ACTIVE */
+                call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BEAST_OUT_ACTIVE);   /* EVENT_PET_DISABLED */
+                call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BEAST_OUT_END);   /* EVENT_L_MESSAGE_ACTIVE */
             }
         }
     }
@@ -3836,9 +3836,9 @@ static void start_hop(u32 obj, u32 list, u32 timerOffset) {
     s32 frames, step, remainder;
 
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
-    ST32(obj + 0x18, (u32)LDS16(entry + 2) << 16);   /* target x */
-    ST32(obj + 0x1C, (u32)LDS16(entry + 4) << 16);   /* target y */
-    ST32(obj + 0x20, (u32)LDS16(entry + 6) << 14);   /* z acceleration */
+    ST32(obj + 0x18, LDS16(entry + 2) << 16);   /* target x */
+    ST32(obj + 0x1C, LDS16(entry + 4) << 16);   /* target y */
+    ST32(obj + 0x20, LDS16(entry + 6) << 14);   /* z acceleration */
 
     /* countdown step per frame; the start value is trimmed by the division remainder */
     frames = LD16(entry + 8);
@@ -3852,12 +3852,12 @@ static void start_hop(u32 obj, u32 list, u32 timerOffset) {
     /* x velocity */
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
     frames = LD16(entry + 8);
-    ST32(obj + 0x2C, bios_div_sub_80A6BD8((s32)(LD32(obj + 0x18) - LD32(obj + 0xC)), frames));
+    ST32(obj + 0x2C, bios_div_sub_80A6BD8(LD32(obj + 0x18) - LD32(obj + 0xC), frames));
 
     /* y velocity */
     entry = call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(obj, list);
     frames = LD16(entry + 8);
-    ST32(obj + 0x30, bios_div_sub_80A6BD8((s32)(LD32(obj + 0x1C) - LD32(obj + 0x10)), frames));
+    ST32(obj + 0x30, bios_div_sub_80A6BD8(LD32(obj + 0x1C) - LD32(obj + 0x10), frames));
 }
 
 /* Advance the object's hop by one frame, starting it first if needed.
@@ -3871,7 +3871,7 @@ static bool update_hop(u32 obj, u32 list, u32 stateOffset, u32 timerOffset) {
     }
 
     timer = LD16(obj + timerOffset);
-    step = (s32)LD32(obj + 0x38);
+    step = LD32(obj + 0x38);
 
     if (timer > step) {
         /* still in the air (the original also does an unused sine table lookup here) */
@@ -4636,8 +4636,8 @@ enum {
 /* Moves one coordinate toward its target by step. Returns true if it moved.
  * Does nothing if already at the target or if the remaining distance is smaller than step. */
 static bool step_coordinate_toward_target(u32 obj, u32 pos_off, u32 target_off, s32 step) {
-    s32 pos = (s32)LD32(obj + pos_off);
-    s32 target = (s32)LD32(obj + target_off);
+    s32 pos = LD32(obj + pos_off);
+    s32 target = LD32(obj + target_off);
 
     if (pos == target)
         return false;
@@ -4652,7 +4652,7 @@ static bool step_coordinate_toward_target(u32 obj, u32 pos_off, u32 target_off, 
         pos -= step;
     }
 
-    ST32(obj + pos_off, (u32)pos);
+    ST32(obj + pos_off, pos);
     return true;
 }
 
@@ -4660,13 +4660,13 @@ static void battleObject_stepBeastOut(u32 obj) {
     call_battle_setObjectChargeParamsFromTable_80A6FDC(obj);
     obj = call_battleObject_updateBeastOutSprite_80A704C(obj).r5;
 
-    s32 step = (s32)call_battleObject_pickBeastSpFace_80A708C(obj);
+    s32 step = call_battleObject_pickBeastSpFace_80A708C(obj);
 
     bool moved_x = step_coordinate_toward_target(obj, BEAST_X_POS, BEAST_X_TARGET, step);
     bool moved_y = step_coordinate_toward_target(obj, BEAST_Y_POS, BEAST_Y_TARGET, step);
 
     if (!moved_x && !moved_y)
-        ST8(obj + BEAST_IDLE_COUNT, (u8)(LD8(obj + BEAST_IDLE_COUNT) + 1));
+        ST8(obj + BEAST_IDLE_COUNT, LD8(obj + BEAST_IDLE_COUNT) + 1);
 }
 
 /* battleObject_stepBeastOut_80A6F78(r5 = object) -> no results; r5/r6 are preserved. */
@@ -4697,9 +4697,9 @@ static u16 read_charge_param(u32 entry, enum charge_param which) {
 static void set_charge_params_from_table(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     for (;;) {
-        u32 kindTable = LD32(A_off_80A7010 + ((u32)obj->Param2 << 2));
-        u32 list = LD32(kindTable + ((u32)obj->Param1 << 2));
-        u32 entry = list + ((u32)obj->Param3 << 2);
+        u32 kindTable = LD32(A_off_80A7010 + (obj->Param2 << 2));
+        u32 list = LD32(kindTable + (obj->Param1 << 2));
+        u32 entry = list + (obj->Param3 << 2);
 
         u16 paramA = read_charge_param(entry, CHARGE_PARAM_A);
         if (paramA == CHARGE_LIST_END) {
@@ -4709,8 +4709,8 @@ static void set_charge_params_from_table(u32 obj_addr) {
 
         u16 paramB = read_charge_param(entry, CHARGE_PARAM_B);
         /* The words at the HP and NameID offsets receive param a and b << 16. */
-        ST32(obj_addr + oBattleObject_HP, (u32)paramA << 16);
-        ST32(obj_addr + oBattleObject_NameID, (u32)paramB << 16);
+        ST32(obj_addr + oBattleObject_HP, paramA << 16);
+        ST32(obj_addr + oBattleObject_NameID, paramB << 16);
         return;
     }
 }
@@ -5752,13 +5752,13 @@ void store_ai_template_stats(u32 src_addr, u32 tmpl_addr) {
     AIData *tmpl = G(AIData, tmpl_addr);
     u32 table = A_byte_2000EC0;
     u32 slot = src->NaviBonusIndex;
-    u32 index = (u32)tmpl->SelfDestructTurnCounter + slot;
+    u32 index = tmpl->SelfDestructTurnCounter + slot;
 
-    ST8(table + AI_TPL_SLOT_BYTE_1A + slot, (u8)LD32(src_addr + oAIData_TimeStopMirrorHeld));
-    ST8(table + AI_TPL_SLOT_BYTE_1D + slot, (u8)src->APwrAtk);
-    ST8(table + AI_TPL_SLOT_BYTE_20 + slot, (u8)src->BButton);
-    ST8(table + AI_TPL_SLOT_BYTE_23 + slot, (u8)LD32(src_addr + oAIData_JoypadFrozen));
-    ST8(table + AI_TPL_INDEX_BYTE_26 + index, (u8)LD32(src_addr + oAIData_JoypadPressed));
+    ST8(table + AI_TPL_SLOT_BYTE_1A + slot, LD32(src_addr + oAIData_TimeStopMirrorHeld));
+    ST8(table + AI_TPL_SLOT_BYTE_1D + slot, src->APwrAtk);
+    ST8(table + AI_TPL_SLOT_BYTE_20 + slot, src->BButton);
+    ST8(table + AI_TPL_SLOT_BYTE_23 + slot, LD32(src_addr + oAIData_JoypadFrozen));
+    ST8(table + AI_TPL_INDEX_BYTE_26 + index, LD32(src_addr + oAIData_JoypadPressed));
 
     /* Word-sized entries are indexed by 4 bytes per index. */
     index <<= 2;
@@ -6566,8 +6566,8 @@ static u32 start_facing_step(u32 sprite, u32 object, u32 step) {
     u32 dir = LD8(object + 2);
     u32 entry = A_byte_80A7A38 + dir * 2;
     u32 scale = LD8(step + 3);
-    u32 step_dx = (u32)LDS8(entry) << 16;
-    u32 step_dy = (u32)LDS8(entry + 1) << 16;
+    u32 step_dx = LDS8(entry) << 16;
+    u32 step_dy = LDS8(entry + 1) << 16;
     ST32(object + 0x1C, step_dx * scale + LD32(sprite + 0xC));
     ST32(object + 0x20, step_dy * scale + LD32(sprite + 0x10));
 
@@ -6577,7 +6577,7 @@ static u32 start_facing_step(u32 sprite, u32 object, u32 step) {
     u32 rem;
     u32 quotient = bios_div_rem(DIV_FIXED_POINT, flip, &rem);
     ST32(object + 0x24, quotient);
-    ST16(object + 6, (u16)(DIV_FIXED_POINT - rem));
+    ST16(object + 6, DIV_FIXED_POINT - rem);
 
     /* Remember where the step starts */
     ST32(object + 0x14, LD32(sprite + 0xC));
@@ -6642,7 +6642,7 @@ static camera_pan_t step_camera_pan(u32 entity_ptr, u32 target_ptr) {
     }
 
     /* Remaining = timer (u16) - expired threshold (u32), signed compare. */
-    s32 remaining = (s32)((u32)LD16(tgt + 6) - LD32(tgt + 0x24));
+    s32 remaining = LD16(tgt + 6) - LD32(tgt + 0x24);
 
     if (remaining <= 0) {
         /* Easing finished: snap to final target position and notify. */
@@ -6654,14 +6654,14 @@ static camera_pan_t step_camera_pan(u32 entity_ptr, u32 target_ptr) {
     }
 
     /* Still easing: update timer, compute sinusoidal ease factor. */
-    ST16(tgt + 6, (u16)remaining);
+    ST16(tgt + 6, remaining);
 
     /* sinTable index: (64 - remaining/256) * 2 (entries are 16-bit) */
-    s32 ease = (s32)LDS16(A_math_sinTable + (0x40u - ((u32)remaining >> 8)) * 2u);
+    s32 ease = LDS16(A_math_sinTable + (0x40u - ((u32)remaining >> 8)) * 2u);
 
     /* Step = (target - start) >> 8 * ease, then add start back. */
-    u32 step_x = (u32)(((s32)(LD32(tgt + 0x1C) - LD32(tgt + 0x14)) >> 8) * ease);
-    u32 step_y = (u32)(((s32)(LD32(tgt + 0x20) - LD32(tgt + 0x18)) >> 8) * ease);
+    u32 step_x = ((s32)(LD32(tgt + 0x1C) - LD32(tgt + 0x14)) >> 8) * ease;
+    u32 step_y = ((s32)(LD32(tgt + 0x20) - LD32(tgt + 0x18)) >> 8) * ease;
 
     ST32(ent + 0xC, step_x + LD32(tgt + 0x14));
     ST32(ent + 0x10, step_y + LD32(tgt + 0x18));
@@ -6979,10 +6979,10 @@ static u32 byte_after(u32 addr) {
 /* Read a little-endian signed 16-bit value at addr, sign-extended to 32 bits.
  * addr holds the low byte and the byte after it holds the high byte. */
 static u32 read_signed_halfword(u32 addr) {
-    u16 low_byte = (u16)LD8(addr);
-    u16 high_byte = (u16)LD8(byte_after(addr));
-    u16 halfword = (u16)(low_byte | (high_byte << 8));
-    return (u32)(s32)(s16)halfword;
+    u16 low_byte = LD8(addr);
+    u16 high_byte = LD8(byte_after(addr));
+    u16 halfword = low_byte | (high_byte << 8);
+    return (s16)halfword;
 }
 
 /* getSignedHalfword(address) -> sign-extended halfword in the result register;
@@ -8817,12 +8817,12 @@ static void compute_point_from_player_angle(u32 obj) {
     u32 fade_level = call_getRandomFadeLevel();
     u32 table_index = fade_level << 1;   /* halfword table index */
 
-    s32 cos_value = (s32)LDS16(A_math_cosTable + table_index);
-    s32 sin_value = (s32)LDS16(A_math_sinTable + table_index);
+    s32 cos_value = LDS16(A_math_cosTable + table_index);
+    s32 sin_value = LDS16(A_math_sinTable + table_index);
 
     /* Scale the unit cos/sin by the radius (low 32 bits, as mul does). */
-    u32 offset_x = (u32)cos_value * OW_POINT_RADIUS;
-    u32 offset_y = (u32)sin_value * OW_POINT_RADIUS;
+    u32 offset_x = cos_value * OW_POINT_RADIUS;
+    u32 offset_y = sin_value * OW_POINT_RADIUS;
 
     /* Player's current overworld position. */
     call_ReadOWPlayerObjectCoords_result_ow_computePointFromPlayerAngle player = call_ReadOWPlayerObjectCoords_ow_computePointFromPlayerAngle();
@@ -8966,13 +8966,13 @@ Next sprite_setAnimFromArgs(void) {
  * (r0 itself is a clobber; only the flags are observed by callers). */
 static u32 sub_80A856C_decrement(u32 obj) {
     u32 counter_addr = obj + 0x14;
-    s32 counter = (s32)LD32(counter_addr);
+    s32 counter = LD32(counter_addr);
 
     counter -= 4 << 16;
-    ST32(counter_addr, (u32)counter);
+    ST32(counter_addr, counter);
 
     if (counter > 0)
-        return (u32)counter;
+        return counter;
     return 0;
 }
 
@@ -9129,10 +9129,10 @@ Next npc_playerProximityEventTrigger(void) {
  * 16 fractional bits, and store the integer parts as halfwords at
  * [dst+0x16] (x) and [dst+0x18] (y). */
 void sync_screen_pos_to_camera(u32 src, u32 dst) {
-    s32 x = (s32)LD32(src + 0xC) >> 16;
-    s32 y = (s32)LD32(src + 0x10) >> 16;
-    ST16(dst + 0x16, (u16)x);
-    ST16(dst + 0x18, (u16)y);
+    s32 x = LD32(src + 0xC) >> 16;
+    s32 y = LD32(src + 0x10) >> 16;
+    ST16(dst + 0x16, x);
+    ST16(dst + 0x18, y);
 }
 
 /* npc_syncScreenPosToCamera(r5 = source object, r6 = destination) -> nothing */
@@ -12329,8 +12329,8 @@ u32 tornado_save_state(u32 map_obj, u32 save_buf) {
     ST8(save_buf + 0x3D + slot, LD8(map_obj + 0x28));
 
     /* Two 32-bit fields stored as their upper halfword (16-bit sign-extended shift) */
-    ST16(save_buf + 0x40 + slot * 2, (u32)((s32)LD32(map_obj + 0xC) >> 16));
-    ST16(save_buf + 0x46 + slot * 2, (u32)((s32)LD32(map_obj + 0x10) >> 16));
+    ST16(save_buf + 0x40 + slot * 2, LD32(map_obj + 0xC) >> 16);
+    ST16(save_buf + 0x46 + slot * 2, LD32(map_obj + 0x10) >> 16);
 
     return slot * 2;
 }
@@ -14254,18 +14254,18 @@ Next eventFlagNpcUpdate_80A9C26(void) {
 static s32 npc_is_player_near(u32 npc_ptr)
 {
     /* Ownership check: player[0x24] must equal npc[0x14] + table entry at +8 */
-    s32 player_owner = (s32)eOWPlayerObject.Z;
-    s32 npc_owner_adj = (s32)(LD32(npc_ptr + 0x14) + (s32)LD32(A_dword_80A9D00 + 8));
+    s32 player_owner = eOWPlayerObject.Z;
+    s32 npc_owner_adj = LD32(npc_ptr + 0x14) + LD32(A_dword_80A9D00 + 8);
     if (player_owner != npc_owner_adj)
         return 0;
 
     /* Player subpixel position */
-    s32 player_x = (s32)eOWPlayerObject.X;
-    s32 player_y = (s32)eOWPlayerObject.Y;
+    s32 player_x = eOWPlayerObject.X;
+    s32 player_y = eOWPlayerObject.Y;
 
     /* NPC coords adjusted by the subpixel grid offsets stored in the data table */
-    s32 npc_x = (s32)LD32(npc_ptr + 0xC) + (s32)LD32(A_dword_80A9D00);
-    s32 npc_y = (s32)LD32(npc_ptr + 0x10) + (s32)LD32(A_dword_80A9D00 + 4);
+    s32 npc_x = LD32(npc_ptr + 0xC) + LD32(A_dword_80A9D00);
+    s32 npc_y = LD32(npc_ptr + 0x10) + LD32(A_dword_80A9D00 + 4);
 
     /* Absolute difference in each axis */
     s32 dx = player_x - npc_x;
@@ -14275,7 +14275,7 @@ static s32 npc_is_player_near(u32 npc_ptr)
     if (dy < 0) dy = -dy;
 
     /* Both must be within the threshold (table entry at +0xC = 0x100000) */
-    s32 limit = (s32)LD32(A_dword_80A9D00 + 0xC);
+    s32 limit = LD32(A_dword_80A9D00 + 0xC);
     if (dx > limit || dy > limit)
         return 0;
 
@@ -14789,9 +14789,9 @@ static void decel_rise_update(u32 obj) {
     ST32(obj + oRise_VelZ, LD32(obj + oRise_VelZ) - LD32(obj + oRise_Decel));
 
     /* Increment timer (u16 storage, u32 comparison) */
-    u32 timer = (u32)(LD16(obj + oRise_Timer) + 1);
-    ST16(obj + oRise_Timer, (u16)timer);
-    if ((s32)timer <= RISE_TIMER_MAX)
+    u32 timer = LD16(obj + oRise_Timer) + 1;
+    ST16(obj + oRise_Timer, timer);
+    if (timer <= RISE_TIMER_MAX)
         return;
 
     /* Timer expired – begin landing sequence */
@@ -15490,13 +15490,13 @@ enum {
  * Returns what the original leaves in r4: the signed step that was applied,
  * or 1 if the object was already at the target. */
 static u32 step_approach_target(u32 object) {
-    s32 target = (s32)call_sub_80AA134_object_stepApproachTarget(LD8(object + OBJECT_APPROACH_STATE));
-    s32 position = (s32)LD32(object + OBJECT_APPROACH_POSITION);
+    s32 target = call_sub_80AA134_object_stepApproachTarget(LD8(object + OBJECT_APPROACH_STATE));
+    s32 position = LD32(object + OBJECT_APPROACH_POSITION);
     u32 step = 1;
 
     if (target != position) {
-        step = target > position ? (u32)APPROACH_STEP : (u32)-APPROACH_STEP;
-        ST32(object + OBJECT_APPROACH_POSITION, (u32)position + step);
+        step = target > position ? APPROACH_STEP : -APPROACH_STEP;
+        ST32(object + OBJECT_APPROACH_POSITION, position + step);
     }
 
     if (LD8(object + OBJECT_APPROACH_STATE) == 0) {
@@ -17191,7 +17191,7 @@ static ChipAttrResult pick_chip_attr(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32
 
     /* Mode C: random attribute selection via column scan */
     if (call_select_navi(a0, a1, 1) == 0) {
-        res.value = (u32)-1;
+        res.value = -1;
         return res;
     }
 
@@ -17209,28 +17209,28 @@ static ChipAttrResult pick_chip_attr(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32
 
     /* Backward scan: from offset down by 4 to the last col >= 0.
      * asm: scan, then "sub r2, #4; bge loop", so a col of 0..3 is still scanned. */
-    for (s32 col = (s32)saved_offset; col >= 0; col -= 4) {
-        found_count = scan_attr_pair(base, (u32)col, pool);
-        if (found_count > 0)
+    for (s32 col = saved_offset; col >= 0; col -= 4) {
+        found_count = scan_attr_pair(base, col, pool);
+        if (found_count != 0)
             break;
     }
 
     if (found_count == 0) {
         /* Backward scan exhausted: if saved_offset >= 0x12, give up */
         if ((s32)saved_offset >= 0x12) {
-            res.value = (u32)-1;
+            res.value = -1;
             return res;
         }
 
         /* Forward scan: from saved_offset up by 4 while < 0x14 */
         for (u32 col = saved_offset; (s32)col < 0x14; col += 4) {
             found_count = scan_attr_pair(base, col, pool);
-            if (found_count > 0)
+            if (found_count != 0)
                 break;
         }
 
         if (found_count == 0) {
-            res.value = (u32)-1;
+            res.value = -1;
             return res;
         }
     }

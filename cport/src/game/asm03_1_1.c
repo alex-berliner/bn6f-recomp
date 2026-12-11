@@ -1478,11 +1478,11 @@ static u32 expand_script_end_markers(u32 base, u32 srcOffset, u32 destOffset,
 
     /* Find the terminator at even byte offsets. */
     pos = 0;
-    while (LD8(dst + (u32)pos) != SCRIPT_TERMINATOR)
+    while (LD8(dst + pos) != SCRIPT_TERMINATOR)
         pos += 2;
 
     /* Limit is twice the count byte stored at base + countOffset. */
-    limit = (s32)(LD8(base + countOffset) << 1);
+    limit = LD8(base + countOffset) << 1;
 
     /* Walk back from the terminator, expanding markers while above the limit. */
     while (pos > limit) {
@@ -1490,10 +1490,10 @@ static u32 expand_script_end_markers(u32 base, u32 srcOffset, u32 destOffset,
         pos -= 2;
         if (prev < 2)
             break;
-        if (LD8(dst + (u32)pos) != SCRIPT_END_MARK)
+        if (LD8(dst + pos) != SCRIPT_END_MARK)
             break;
-        expand_end_marker(dst + (u32)pos);
-        lastExpanded = dst + (u32)pos;
+        expand_end_marker(dst + pos);
+        lastExpanded = dst + pos;
     }
 
     /* Keep walking back to the start of the text, expanding remaining markers. */
@@ -1502,10 +1502,10 @@ static u32 expand_script_end_markers(u32 base, u32 srcOffset, u32 destOffset,
         pos -= 2;
         if (prev < 2)
             return lastExpanded;
-        if (LD8(dst + (u32)pos) != SCRIPT_END_MARK)
+        if (LD8(dst + pos) != SCRIPT_END_MARK)
             continue;
-        expand_end_marker(dst + (u32)pos);
-        lastExpanded = dst + (u32)pos;
+        expand_end_marker(dst + pos);
+        lastExpanded = dst + pos;
     }
 }
 
@@ -1703,7 +1703,7 @@ typedef struct {
  * style (r0): non-zero enables the +5 frame offset once the base frame reaches 0x3C.
  * state (r5): pointer to per-element overlay block (+0x08 frame, +0x0A column index). */
 static BC7C_Result draw_overlay_tiles(u32 style, u32 state) {
-    u32 frame = (u32)LD8(state + 8);
+    u32 frame = LD8(state + 8);
 
     /* Extended variant only applies when the style flag is set and
      * the frame counter has reached 0x3C (signed cmp: frame is u8 so same as unsigned). */
@@ -1711,21 +1711,21 @@ static BC7C_Result draw_overlay_tiles(u32 style, u32 state) {
         frame += 5;
 
     /* Look up the 4-byte tile descriptor for this frame in the overlay palette table. */
-    u32 desc = (u32)A_byte_803BD18 + frame * 4u;
+    u32 desc = A_byte_803BD18 + frame * 4u;
 
     /* Build tile attribute: 0x9000 | byte[1] | (byte[0] << 16). */
-    u32 attr = (u32)LD8(desc + 1) | ((u32)LD8(desc) << 16);
+    u32 attr = LD8(desc + 1) | (LD8(desc) << 16);
     u32 tile_left = 0x9000u | attr;
 
     /* Column x-offset from the per-row table, indexed by counter at +0x0A. */
-    u32 row = (u32)LD8(state + 0xA);
-    u32 col = LD16((u32)A_byte_803BCE4 + row * 2u);
+    u32 row = LD8(state + 0xA);
+    u32 col = LD16(A_byte_803BCE4 + row * 2u);
 
     /* Draw the left half-tile. */
     call_sub_802FE28_sub_803BC7C(tile_left, col, 0, 0);
 
     /* Draw the right half-tile: byte[2] adds at bits 16-23, column + 2. */
-    u32 tile_right = tile_left + ((u32)LD8(desc + 2) << 16);
+    u32 tile_right = tile_left + (LD8(desc + 2) << 16);
     call_sub_802FE28_sub_803BC7C(tile_right, col + 2u, 0, 0);
 
     /* Advance the row counter; wrap to 0 at 0x18. */
@@ -1733,7 +1733,7 @@ static BC7C_Result draw_overlay_tiles(u32 style, u32 state) {
     u32 final;
     u32 cmp_b;
 
-    if ((s32)next < (s32)0x18) {
+    if (next < 0x18) {
         /* blt taken: flags stay from CMP(next, 0x18) → N=1, Z=0, C=0, V=0 */
         final = next;
         cmp_b = 0x18u;
@@ -1979,14 +1979,14 @@ static void copy_and_blank_trailing(u32 base, u32 src_offset, u32 dest_offset, u
         scan += 2;
 
     /* Walk back from the marker while the position is still non-negative */
-    s32 pos = (s32)scan;
+    s32 pos = scan;
     while (pos >= 0) {
-        u8 byte = LD8(text + (u32)pos);
+        u8 byte = LD8(text + pos);
         if (byte == TEXT_END_MARKER) {
             /* Marker: keep it and look further back */
         } else if (byte == 0 || byte == TEXT_BLANK) {
-            ST8(text + (u32)pos, TEXT_BLANK);
-            ST8(text + (u32)pos + 1, TEXT_BLANK);
+            ST8(text + pos, TEXT_BLANK);
+            ST8(text + pos + 1, TEXT_BLANK);
         } else {
             break;
         }
@@ -2088,14 +2088,14 @@ static void call_sub_802D150(void) {
  * bytes, then invoke sub_802D150 via the register-form helper. */
 void init_state_block(void) {
     void *block = (void *)A_word_2006770;
-    void *region_a = (u8 *)block + 0x08;
-    void *region_b = (u8 *)block + 0x28;
+    void *region_a = block + 0x08;
+    void *region_b = block + 0x28;
 
     zero_fill_by_word(block, 0x48);
     halfword_fill(region_a, 0x20, 0xE5E5);
-    ST8((u32)region_a + 0x10, 0xE6);
+    ST8(region_a + 0x10, 0xE6);
     halfword_fill(region_b, 0x20, 0xE5E5);
-    ST8((u32)region_b + 0x16, 0xE6);
+    ST8(region_b + 0x16, 0xE6);
 
     call_sub_802D150();
 }
@@ -2285,11 +2285,11 @@ static u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 toolkit) {
 
     /* Determine maximum stack size for this item slot */
     u32 max_count = 0xFF;
-    if ((s32)item_id >= (s32)0x80 && (s32)item_id <= (s32)0x85) {
+    if (item_id >= 0x80 && item_id <= 0x85) {
         max_count = LD8(key_ptr + 0x75);
     } else if (item_id == 0x71) {
         max_count = 2;
-    } else if ((s32)item_id >= (s32)0x90) {
+    } else if ((s32)item_id >= 0x90) {
         max_count = 9;
     }
 
@@ -3008,12 +3008,13 @@ typedef struct {
 } BugfragsCheck;
 
 /* Return the protected-bugfrags value from the game state, or 0 if encryption is active. */
-static BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1, u32 toolkit) {
+static BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (encryption_bugfrags_succeeded(arg0, arg1))
         return (BugfragsCheck){ 0, arg1 };
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    return (BugfragsCheck){ LD32(game_state + oGameState_ProtectedBugfrags), game_state };
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    return (BugfragsCheck){ game_state->ProtectedBugfrags, (u32)(uintptr_t)game_state };
 }
 
 /* gameState_getProtectedBugfrags_803D0F4(r0, r1, r10 = toolkit) -> r0 (bugfrags or 0), r1 (game state ptr) */
@@ -4548,10 +4549,10 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
  * 0x40 bytes, byte_200BC70 and word_200A010 for 0x200 bytes each).
  * The last ZeroFillByWord call leaves r2, r3, C and V behind, as the original does. */
 void clear_scratch_buffers(void) {
-    call_ZeroFillByWord(A_byte_200AC20, 0x20);
-    call_ZeroFillByWord(A_unk_2009AC0, 0x40);
-    call_ZeroFillByWord(A_byte_200BC70, 0x200);
-    call_ZeroFillByWord(A_word_200A010, 0x200);
+    call_ZeroFillByWord(A_byte_200AC20, ZERO_FILL_SMALL_BUFFER);
+    call_ZeroFillByWord(A_unk_2009AC0, ZERO_FILL_MEDIUM_SCRATCH_BUFFER);
+    call_ZeroFillByWord(A_byte_200BC70, ZERO_FILL_LARGE_SCRATCH_BUFFER);
+    call_ZeroFillByWord(A_word_200A010, ZERO_FILL_LARGE_SCRATCH_BUFFER);
 }
 
 /* battle_clearScratchBuffers_803EFCC: no arguments; returns with the flags and
@@ -5491,14 +5492,14 @@ static Sub803FC14Out apply_vram_offset(u32 toolkit_ptr_addr, u32 r1_in) {
     RenderInfo *render_info_ptr = G(RenderInfo, toolkit_ptr->RenderInfoPtr);
     u32 decomp = A_eDecompBuffer2013A00;
     u32 end = 0x140;
-    u32 offset = (u32)render_info_ptr->BGScrollXOffset - 4;
+    u32 offset = render_info_ptr->BGScrollXOffset - 4;
     u32 r1_val = r1_in;
     u32 inner = 4;
     u32 pos = 0;
     u32 cell = 0;
 
     /* Save the new vertical offset back into the toolkit. */
-    render_info_ptr->BGScrollXOffset = (u16)offset;
+    render_info_ptr->BGScrollXOffset = offset;
     out.r2 = 0x140;
     out.r3 = decomp;
 
@@ -5506,9 +5507,9 @@ static Sub803FC14Out apply_vram_offset(u32 toolkit_ptr_addr, u32 r1_in) {
         /* Inner loop: store `offset` into `inner` consecutive halfwords,
          * then either loop back (bgt) or fall through to the outer step. */
         do {
-            ST16(decomp + pos, (u16)offset);
+            ST16(decomp + pos, offset);
             pos += 2;
-            if ((s32)pos >= (s32)end) {
+            if (pos >= end) {
                 /* Buffer full: exit via bge on `cmp pos, 0x140`. */
                 out.r0 = offset;
                 out.r1 = r1_val;
@@ -5517,7 +5518,7 @@ static Sub803FC14Out apply_vram_offset(u32 toolkit_ptr_addr, u32 r1_in) {
                 return out;
             }
             inner--;
-        } while ((s32)inner > 0);
+        } while (inner != 0);
 
         /* Outer step: load the next halfword, subtract this row's delta
          * from byte_803FC50, then prepare to write it into the next 8

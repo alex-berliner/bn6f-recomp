@@ -376,18 +376,18 @@ static s32 ow_cutsceneLoadEntry_logic(u32 context) {
             LD8(tableEntry + 6) + LD8(tableEntry + 5));
 
         /* Player position: signed shorts at +8, +10, +12 converted to 16.16 fixed */
-        u32 px = (u32)((s16)LDS16(tableEntry + 8))  << 16;
-        u32 py = (u32)((s16)LDS16(tableEntry + 10)) << 16;
-        u32 pz = (u32)((s16)LDS16(tableEntry + 12)) << 16;
+        u32 px = (LDS16(tableEntry + 8))  << 16;
+        u32 py = (LDS16(tableEntry + 10)) << 16;
+        u32 pz = (LDS16(tableEntry + 12)) << 16;
         call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_cutsceneLoadEntry(px, py, pz);
 
         /* Reset a camera auxiliary field */
         call_camera_writeUnk03_14_80301b2_ow_cutsceneLoadEntry(0, py);
 
         /* Camera position: signed shorts at +14, +16, +18 in 16.16 fixed */
-        u32 cx = (u32)((s16)LDS16(tableEntry + 14)) << 16;
-        u32 cy = (u32)((s16)LDS16(tableEntry + 16)) << 16;
-        u32 cz = (u32)((s16)LDS16(tableEntry + 18)) << 16;
+        u32 cx = (LDS16(tableEntry + 14)) << 16;
+        u32 cy = (LDS16(tableEntry + 16)) << 16;
+        u32 cz = (LDS16(tableEntry + 18)) << 16;
         call_SetCameraXYZ_ow_cutsceneLoadEntry(cx, cy, cz);
 
         /* Unlock the player's facing direction */
@@ -562,7 +562,7 @@ static void call_camera_writeUnk03_preserve(u32 r0, u32 r1) {
 /* Apply one script entry; returns 0 (always).  If the entry's coord flag is set, also calls
  * SetOWPlayerFacingDirection / owPlayer coords / camera write / SetCameraXYZ / ClearEventFlag. */
 static u32 apply_spawn_script(u32 state) {
-    u8 index = (u8)LD8(state + 4);
+    u8 index = LD8(state + 4);
     u32 entry = A_byte_809929C + 0x14u * index;
 
     u32 dest = LD32(entry);
@@ -576,16 +576,16 @@ static u32 apply_spawn_script(u32 state) {
 
     call_SetOWPlayerFacingDirection_ow_applySpawnEntry(LD8(entry + 5));
 
-    s32 px = (s32)LDS16(entry + 0x8) << 16;
-    s32 py = (s32)LDS16(entry + 0xA) << 16;
-    s32 pz = (s32)LDS16(entry + 0xC) << 16;
+    s32 px = LDS16(entry + 0x8) << 16;
+    s32 py = LDS16(entry + 0xA) << 16;
+    s32 pz = LDS16(entry + 0xC) << 16;
     call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_applySpawnEntry(px, py, pz);
 
     call_camera_writeUnk03_preserve(0, py);
 
-    s32 cx = (s32)LDS16(entry + 0xE) << 16;
-    s32 cy = (s32)LDS16(entry + 0x10) << 16;
-    s32 cz = (s32)LDS16(entry + 0x12) << 16;
+    s32 cx = LDS16(entry + 0xE) << 16;
+    s32 cy = LDS16(entry + 0x10) << 16;
+    s32 cz = LDS16(entry + 0x12) << 16;
     call_SetCameraXYZ_ow_applySpawnEntry(cx, cy, cz);
 
     call_ClearEventFlagFromImmediate_ow_applySpawnEntry(0x17u, 0x15u);
@@ -613,10 +613,11 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
 /* Follow the overworld player for the camera: passes the player object's
  * field at +0x1C to the camera-write helper alongside mode 1.
  * r10 (toolkit pointer) is read as an argument; the callee sets r2. */
-static void followOverworldPlayerCamera(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 playerObj = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, playerObj + 0x1C);
+static void followOverworldPlayerCamera(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *playerObj = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, (u32)(uintptr_t)playerObj + 0x1C);
 }
 
 /* camera_followOverworldPlayer(r10 = toolkit) -> r0=0, nz, r2 from callee */
@@ -2622,7 +2623,7 @@ static u32 clear_beast_out_state(u32 effect_arg) {
     /* EVENT_F5: flag halves r0 = 0x00, r1 = 0xF5 */
     call_ClearEventFlagFromImmediate(0x00, 0xF5);
     /* EVENT_1725: flag halves r0 = 0x17, r1 = 0x25 */
-    call_ClearEventFlagFromImmediate(0x17, 0x25);
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_STATE_RESET);
 
     call_doPETEffect_8033fc0(1, effect_arg);
     call_scenario_initEffectState_8003962();
@@ -2813,9 +2814,9 @@ static CallerValues load_spawn_and_center_camera(u32 object, u32 toolkit, Caller
     call_camera_writeUnk03_14_80301b2(0, copybot.r1);
 
     /* center the camera on the midpoint of the player and the spawned object */
-    s32 sum_x = (s32)(LD32(entry + SPAWN_ENTRY_PLAYER_X) + LD32(entry + SPAWN_ENTRY_OBJECT_X));
-    s32 sum_y = (s32)(LD32(entry + SPAWN_ENTRY_PLAYER_Y) + LD32(entry + SPAWN_ENTRY_OBJECT_Y));
-    call_SetCameraXYZ((u32)(sum_x >> 1), (u32)(sum_y >> 1), 0);
+    s32 sum_x = LD32(entry + SPAWN_ENTRY_PLAYER_X) + LD32(entry + SPAWN_ENTRY_OBJECT_X);
+    s32 sum_y = LD32(entry + SPAWN_ENTRY_PLAYER_Y) + LD32(entry + SPAWN_ENTRY_OBJECT_Y);
+    call_SetCameraXYZ(sum_x >> 1, sum_y >> 1, 0);
 
     return caller;
 }
@@ -2928,17 +2929,18 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
 
 /* Fill in a request based on the coordinate trigger the player is standing on.
  * Returns the player's integer height (the original leaves it in r1). */
-static s32 setup_coord_trigger_request(u32 toolkit, u32 request) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    u32 trigger_id = call_checkCoordinateTrigger_8031a7a(player + PLAYER_COORDS).r0;
+static s32 setup_coord_trigger_request(u32 toolkit_addr, u32 request) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    u32 trigger_id = call_checkCoordinateTrigger_8031a7a((u32)(uintptr_t)player + PLAYER_COORDS).r0;
 
     ST8(request + REQUEST_BYTE_4, LD8(A_dword_809B050 + (trigger_id - FIRST_TRIGGER_ID)));
     ST8(request + REQUEST_BYTE_5, 0x1A);
 
     /* the variant and its parameter depend on how high the player is */
-    player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    s32 height = (s32)LD32(player + PLAYER_Z) >> 16;
+    player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    s32 height = (s32)player->Z >> 16;
     bool is_high = height >= HIGH_GROUND_Z;
 
     ST8(request + REQUEST_VARIANT, is_high ? 2 : 3);
@@ -3124,8 +3126,8 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r4, u32 r5, u32 r6, u32 r7,
 
     /* Count the signed lifetime down; the decrement is done in 32 bits but
      * only the low half is stored back. */
-    s32 life = (s32)LDS16(r5 + 0x1A) - 1;
-    ST16(r5 + 0x1A, (u16)life);
+    s32 life = LDS16(r5 + 0x1A) - 1;
+    ST16(r5 + 0x1A, life);
 
     bool armed;
     if (LD8(r5 + 6) == 2) {
@@ -3138,7 +3140,7 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r4, u32 r5, u32 r6, u32 r7,
 
     /* Period gate: bump the tick counter at +0x18, act on every 8th tick. */
     u32 tick = LD16(r5 + 0x18) + 1;
-    ST16(r5 + 0x18, (u16)tick);
+    ST16(r5 + 0x18, tick);
     if (tick & 7)
         return regs;
 
@@ -3147,7 +3149,7 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r4, u32 r5, u32 r6, u32 r7,
      * +7 selects the object kind (folded into the high half of r4's constant). */
     u32 map_state  = LD32(toolkit + 0x3C);
     u32 spawn_data = LD32(map_state + 0x18);
-    u32 kind       = 0x48000001u | ((u32)LD8(r5 + 7) << 16);
+    u32 kind       = 0x48000001u | (LD8(r5 + 7) << 16);
 
     call_SpawnOverworldMapObject(0xB,
                                  LD32(spawn_data + 0x1C),
@@ -3733,8 +3735,8 @@ static StepResult add_phase_table_step(u32 table, u32 step_index, u32 obj) {
     u32 entry = table + phase_offset + (step_index << 1);
 
     /* Signed deltas, scaled into the 32-bit position's fixed-point range (<< 14). */
-    u32 dx = (u32)(s32)LDS8(entry) << 14;
-    u32 dy = (u32)(s32)LDS8(entry + 1) << 14;
+    u32 dx = LDS8(entry) << 14;
+    u32 dy = LDS8(entry + 1) << 14;
 
     u32 x = LD32(obj) + dx;
     ST32(obj, x);
@@ -3773,7 +3775,7 @@ typedef struct {
 static BeastSpDmg load_beast_sp_dmg(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     CutsceneState *cutscene_state = G(CutsceneState, toolkit->CutsceneStatePtr);
-    u32 block = (u32)(uintptr_t)cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
+    u32 block = (uintptr_t)cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
     BeastSpDmg result;
 
     result.values[0] = LD32(block);
@@ -3781,10 +3783,10 @@ static BeastSpDmg load_beast_sp_dmg(u32 toolkit_addr) {
     result.values[2] = LD32(block + 8);
     result.values[3] = LD32(block + 0xC);
 
-    s32 count = (s32)LD32(block + 0x14);
+    s32 count = LD32(block + 0x14);
     if (count > BEAST_SP_DMG_COUNT_MAX)
         count = BEAST_SP_DMG_COUNT_MAX;
-    result.count = (u32)count;
+    result.count = count;
     return result;
 }
 

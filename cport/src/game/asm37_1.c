@@ -425,14 +425,14 @@ void tickBeastOutActionCooldown(u32 battleObject_addr) {
 
     /* Count down the action timer. Only act once it has run out. */
     u8 actionTimer = battleObject->PhaseInitialized;
-    battleObject->PhaseInitialized = (u8)(actionTimer - 1);
+    battleObject->PhaseInitialized = actionTimer - 1;
     if (actionTimer > 1)
         return;
 
     /* Decrement the secondary counter, stopping at zero. */
     u8 secondaryCounter = battleObject->CurAnimCopy;
     if (secondaryCounter != 0)
-        battleObject->CurAnimCopy = (u8)(secondaryCounter - 1);
+        battleObject->CurAnimCopy = secondaryCounter - 1;
 
     /* Advance the main cooldown. Past 0x50 it clears the secondary counter and waits. */
     u32 nextCooldown = (u32)battleObject->CurAnim + 1;
@@ -440,7 +440,7 @@ void tickBeastOutActionCooldown(u32 battleObject_addr) {
         battleObject->CurAnimCopy = 0;
         return;
     }
-    battleObject->CurAnim = (u8)nextCooldown;
+    battleObject->CurAnim = nextCooldown;
     battleObject->PhaseInitialized = 2;
 }
 
@@ -1867,12 +1867,12 @@ static u32 cursor_map_tile_index(u32 cursorX, u32 cursorY) {
     call_GetSoulWeaponCursorCameraOffsetForMap_result_ow_getCursorMapTileIndex camera = call_GetSoulWeaponCursorCameraOffsetForMap_ow_getCursorMapTileIndex();
 
     /* Integer part of each cursor coordinate, added to the camera offset. */
-    u32 pixelX = camera.r0 + (u32)((s32)cursorX >> 16);
-    u32 pixelY = camera.r1 + (u32)((s32)cursorY >> 16);
+    u32 pixelX = camera.r0 + ((s32)cursorX >> 16);
+    u32 pixelY = camera.r1 + ((s32)cursorY >> 16);
 
     /* Convert pixels to tile coordinates, biased by 0x80. */
-    u32 tileX = (u32)((s32)pixelX >> 5) + 0x80;
-    u32 tileY = (u32)((s32)pixelY >> 5) + 0x80;
+    u32 tileX = ((s32)pixelX >> 5) + 0x80;
+    u32 tileY = ((s32)pixelY >> 5) + 0x80;
 
     /* Row-major index with 0x100 tiles per row. */
     return tileX + tileY * 0x100u;
@@ -2202,14 +2202,11 @@ Next get_isAdjacentPos(void) {
 }
 
 /* ── battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5; } call_battleObject_scenarioEffectStateAddr_81421D8_result;
+/* Generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * The three typed callees are called directly, so their wrappers are gone. */
 u32 scenario_effect_state_addr(void);
-/* register form: generated wrapper: battleObject_scenarioEffectStateAddr_81421D8 runs its typed function scenario_effect_state_addr directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battleObject_scenarioEffectStateAddr_81421D8_result call_battleObject_scenarioEffectStateAddr_81421D8(void) {
-    R0 = scenario_effect_state_addr();
-    return (call_battleObject_scenarioEffectStateAddr_81421D8_result){ R0, R4, R5 };
-}
+u32 get_player_coords_and_process(void);
+u32 read_scenario_effect_state_byte(void);
 
 typedef struct { bool c, v; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -2220,87 +2217,69 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord_battleObject_scenar
     return (call_ZeroFillByWord_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r5, r6, r7; } call_sub_8142990_result;
-u32 get_player_coords_and_process(void);
-/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 runs its typed function get_player_coords_and_process directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_8142990_result call_sub_8142990(void) {
-    R0 = get_player_coords_and_process();
-    return (call_sub_8142990_result){ R0, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r4, r5, r6; } call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA;
-u32 read_scenario_effect_state_byte(void);
-/* register form: generated wrapper: battle_getScenarioEffectStateField_81421D0 runs its typed function read_scenario_effect_state_byte directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
-    R0 = read_scenario_effect_state_byte();
-    return (call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA){ R0, R4, R5, R6 };
-}
-
 /* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
     GUEST_CALL(GetOWPlayerFacingDirection);
     return R0;
 }
 
+enum {
+    OFFSET_MATRIX_ZERO_FILL_SIZE = 0x10,  /* 4 entries of one word each */
+    OFFSET_MATRIX_ENTRY_SIZE     = 4,     /* one packed (x,y) entry in the output buffer */
+    OFFSET_RECORD_SIZE           = 8,     /* one (dx,dy,...) record in a facing table */
+    OFFSET_RECORD_END_MARKER     = 0x7F   /* dx value that terminates the record stream */
+};
+
 /* Initialize a 4-entry (16-byte) player-offset matrix for a scenario-effect
  * camera. Each table is indexed by a scenario-effect state field (0..3) and
  * offset by the player's even facing (0,2,4,6). Records are 8 bytes; only the
  * first two s8 bytes (dx,dy) are read, and a dx of 0x7F terminates the stream.
  *
- * For every (dx,dy) pair the function combines it with a per-component base
- * word (low byte → x, high byte → y), producing a 16-bit packed offset written
- * into the zero-filled destination buffer.
+ * For every (dx,dy) pair the function combines it with the player's tile
+ * position (low byte -> x, next byte -> y), producing a 16-bit packed offset
+ * written into the zero-filled destination buffer.
  *
- * Returns the dy byte of the terminating sentinel (always 0x7F in practice)
- * which the original leaves in r3 on exit. */
+ * Returns the dy byte of the terminating record, which the original leaves
+ * in the output register on exit. */
 static u32 init_player_offset_matrix(void) {
-    /* Obtain the 16-byte destination buffer (scenario-effect state slot) */
-    call_battleObject_scenarioEffectStateAddr_81421D8_result state =
-        call_battleObject_scenarioEffectStateAddr_81421D8();
-    u32 dest = state.r0;
+    /* Destination buffer (scenario-effect state slot) */
+    u32 offset_buffer = scenario_effect_state_addr();
 
     /* Zero-initialize the buffer */
-    call_ZeroFillByWord_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(dest, 0x10);
+    call_ZeroFillByWord_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(offset_buffer, OFFSET_MATRIX_ZERO_FILL_SIZE);
 
-    /* Base word: low byte seeds x, upper bytes seed y */
-    call_sub_8142990_result base = call_sub_8142990();
-    u32 mode_word = base.r0;
+    /* Player's tile position: low byte x, next byte y */
+    u32 player_tile_pos = get_player_coords_and_process();
 
-    /* Select one of the four facing-direction offset tables */
-    call_battle_getScenarioEffectStateField_81421D0_result_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA sel =
-        call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA();
-    u32 table_index = sel.r0;
+    /* Select one of the four offset tables */
+    u32 table_index = read_scenario_effect_state_byte();
 
-    /* Table-of-pointers at off_8142A1C: word at [index*4] is the record base */
-    u32 table_base = LD32(A_off_8142A1C + (table_index << 2));
+    /* Table of pointers at off_8142A1C, one record list per effect */
+    u32 table_base = G(u32, A_off_8142A1C)[table_index];
 
-    /* Facing: mask to even (0,2,4,6) to pick a 2-byte-aligned sub-record */
+    /* Facing masked to even (0,2,4,6) picks the sub-record */
     u32 facing = call_GetOWPlayerFacingDirection();
-    u32 p = table_base + ((facing >> 1) << 1);
+    u32 record_addr = table_base + ((facing >> 1) << 1);
 
-    /* Walk 8-byte records; read (dx,dy) s8 pair; stop when dx == 0x7F */
+    /* Walk records until the end marker */
     for (;;) {
-        s32 dx = LDS8(p);
-        s32 dy = LDS8(p + 1);
-        if (dx == 0x7F)
+        s8 *record = G(s8, record_addr);
+        s32 dx = record[0];
+        s32 dy = record[1];
+        if (dx == OFFSET_RECORD_END_MARKER)
             return (u32)dy;
 
-        u32 low  = (mode_word & 0xFF) + (u32)dx;
-        u32 high = ((mode_word >> 8) + (u32)dy) << 8;
-        ST32(dest, low | high);
+        u32 packed_x = (player_tile_pos & 0xFF) + (u32)dx;
+        u32 packed_y = ((player_tile_pos >> 8) + (u32)dy) << 8;
+        G(u32, offset_buffer)[0] = packed_x | packed_y;
 
-        dest += 4;
-        p += 8;
+        offset_buffer += OFFSET_MATRIX_ENTRY_SIZE;
+        record_addr += OFFSET_RECORD_SIZE;
     }
 }
 
 /* battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA:
- *   inputs:  r10 lr  (r10 passes through to callees)
- *   outputs: r3  (dy byte of terminating sentinel)
- *            r5 is listed as output+preserved; the original's pop restores it,
- *            so we do not write R5.
- *   preserved: r4 r5 r6 r7 (restored by the original's push/pop; wrapper calls
- *            modify them internally but the framework accounts for that). */
+ *   outputs: r3 (dy byte of the terminating record) */
 Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
     R3 = init_player_offset_matrix();
     RETURN_TO_CALLER();

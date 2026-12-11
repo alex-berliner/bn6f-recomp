@@ -163,7 +163,7 @@ static u32 scaled_sample(u32 table, u32 offset, u32 scale, bool negate) {
     s32 sample = LDS16(table + offset);
     if (negate)
         sample = -sample;
-    return (u32)sample * scale;
+    return sample * scale;
 }
 
 typedef struct {
@@ -184,25 +184,25 @@ static AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) 
     AffineSetup out;
 
     ST8(entry_b + 8, 0);
-    ST8(entry_a + 8, (u8)tag);
+    ST8(entry_a + 8, tag);
 
     /* First pair: rotation values scaled by scale_x. */
     call_battle_aiDivMod_802FF10_result dx = call_battle_aiDivMod_802FF10(scale_x);
-    ST8(entry_a + 9, (u8)dx.r3);
-    ST16(entry_b + 0, (u16)(scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4));
-    ST16(entry_a + 0, (u16)(scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4));
-    ST16(entry_b + 2, (u16)(scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4));
-    ST16(entry_a + 2, (u16)(scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4));
+    ST8(entry_a + 9, dx.r3);
+    ST16(entry_b + 0, scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4);
+    ST16(entry_a + 0, scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4);
+    ST16(entry_b + 2, scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4);
+    ST16(entry_a + 2, scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4);
 
     /* Second pair: scale_y, with the negated sine. */
     call_battle_aiDivMod_802FF10_result dy = call_battle_aiDivMod_802FF10(scale_y);
-    ST8(entry_a + 10, (u8)dy.r3);
-    ST16(entry_b + 6, (u16)(scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4));
-    ST16(entry_a + 6, (u16)(scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4));
-    ST16(entry_b + 4, (u16)(scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4));
+    ST8(entry_a + 10, dy.r3);
+    ST16(entry_b + 6, scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4);
+    ST16(entry_a + 6, scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4);
+    ST16(entry_b + 4, scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4);
 
     last = scaled_sample(A_math_sinTable, table_index, scale_y, true);
-    ST16(entry_a + 4, (u16)(last >> 4));
+    ST16(entry_a + 4, last >> 4);
 
     out.entry = entry_a;
     out.table_index = table_index;
@@ -576,14 +576,14 @@ Next camera_LoadPositionFromSource_8030126(void) {
  * camera: the camera struct. The battle toolkit is A_eToolkit. */
 static void camera_apply_delta_to_render_info_scroll(u32 camera_addr) {
     Camera *camera = G(Camera, camera_addr);
-    u32 delta_x = (u32)camera->ScrollX - (u32)camera->SavedScrollX;
-    u32 delta_y = (u32)camera->CameraYInt - (u32)camera->SavedCameraYInt;
+    u32 delta_x = camera->ScrollX - camera->SavedScrollX;
+    u32 delta_y = camera->CameraYInt - camera->SavedCameraYInt;
 
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
 
     /* Add the camera movement to the current background scroll (16-bit wrap). */
-    u16 scroll_x = (u16)((u32)render_info->BGScrollXOffset + delta_x);
-    u16 scroll_y = (u16)((u32)render_info->BGScrollY + delta_y);
+    u16 scroll_x = render_info->BGScrollXOffset + delta_x;
+    u16 scroll_y = render_info->BGScrollY + delta_y;
 
     /* Write the new scroll to the primary and alternate background registers. */
     render_info->BGScrollXOffset = scroll_x;
@@ -742,9 +742,9 @@ Next camera_initShakeEffect_80302a8(void) {
  * Returns the camera pointer, which the original leaves in r2. */
 u32 camera_set_shake(u32 shake_index, u32 shake_frames) {
     Camera *camera = G(Camera, eToolkit.CameraPtr);
-    camera->ShakeIndex = (u16)shake_index;
-    camera->ShakeFrames = (u16)shake_frames;
-    return (u32)(uintptr_t)camera;
+    camera->ShakeIndex = shake_index;
+    camera->ShakeFrames = shake_frames;
+    return (uintptr_t)camera;
 }
 
 /* cameraSetShake(shake index, shake frames) -> camera pointer */
@@ -1835,22 +1835,22 @@ static void draw_tile(u32 r0, u32 r1, u32 r2, u32 r3,
  * Returns the step_x value that ends up in R3 for the caller. */
 static u32 ow_line_draw(u32 obj, u32 ctx) {
     /* First draw at the "next" position. */
-    s32 next_x = (s16)LDS16(obj + oOWObjectCoords_NextX);
-    s32 next_y = (s16)LDS16(obj + oOWObjectCoords_NextY);
-    draw_tile(obj, 0, 0, 0, (u32)next_x, ctx, 0, (u32)next_y);
+    s32 next_x = LDS16(obj + oOWObjectCoords_NextX);
+    s32 next_y = LDS16(obj + oOWObjectCoords_NextY);
+    draw_tile(obj, 0, 0, 0, next_x, ctx, 0, next_y);
 
     /* Deltas from current (offset 2/6) to target (offset 0xE/0x12). */
-    s32 dx = (s16)LDS16(obj + OW_CUR_X) - (s16)LDS16(obj + OW_TGT_X);
-    s32 dy = (s16)LDS16(obj + OW_CUR_Y) - (s16)LDS16(obj + OW_TGT_Y);
+    s32 dx = LDS16(obj + OW_CUR_X) - LDS16(obj + OW_TGT_X);
+    s32 dy = LDS16(obj + OW_CUR_Y) - LDS16(obj + OW_TGT_Y);
 
     s32 adx = dx < 0 ? -dx : dx;
     s32 ady = dy < 0 ? -dy : dy;
 
     if (adx > ady) {
         /* X-dominant: step along x, conditionally adjust y. */
-        s32 x = (s16)LDS16(obj + OW_TGT_X);
-        s32 end_x = (s16)LDS16(obj + OW_CUR_X);
-        s32 y = (s16)LDS16(obj + OW_TGT_Y);
+        s32 x = LDS16(obj + OW_TGT_X);
+        s32 end_x = LDS16(obj + OW_CUR_X);
+        s32 y = LDS16(obj + OW_TGT_Y);
         s32 sx = (dx < 0) ? -1 : 1;
         s32 sy = (dy < 0) ? -1 : 1;
         s32 err = -adx - 1;   /* mvn r1 after making adx positive */
@@ -1860,20 +1860,20 @@ static u32 ow_line_draw(u32 obj, u32 ctx) {
             if (x == end_x) break;
             err += 2 * ady;
             if (err >= adx) { y += sy; err -= 2 * adx; }
-            draw_tile((u32)sy, (u32)adx, (u32)ady, (u32)sx,
-                      (u32)x, (u32)err, (u32)end_x, (u32)y);
+            draw_tile(sy, adx, ady, sx,
+                      x, err, end_x, y);
         }
 
         /* Final draw at cur position. */
-        draw_tile(obj, (u32)adx, (u32)ady, (u32)sx,
-                  (u32)end_x, ctx, (u32)end_x, (u32)(s16)LDS16(obj + OW_CUR_Y));
-        return (u32)sx;
+        draw_tile(obj, adx, ady, sx,
+                  end_x, ctx, end_x, LDS16(obj + OW_CUR_Y));
+        return sx;
 
     } else if (adx < ady) {
         /* Y-dominant: step along y, conditionally adjust x. */
-        s32 x = (s16)LDS16(obj + OW_TGT_X);
-        s32 y = (s16)LDS16(obj + OW_TGT_Y);
-        s32 end_y = (s16)LDS16(obj + OW_CUR_Y);
+        s32 x = LDS16(obj + OW_TGT_X);
+        s32 y = LDS16(obj + OW_TGT_Y);
+        s32 end_y = LDS16(obj + OW_CUR_Y);
         s32 sx = (dx < 0) ? -1 : 1;
         s32 sy = (dy < 0) ? -1 : 1;
         s32 err = -ady - 1;   /* mvn r2 after making ady positive */
@@ -1883,20 +1883,20 @@ static u32 ow_line_draw(u32 obj, u32 ctx) {
             if (y == end_y) break;
             err += 2 * adx;
             if (err >= ady) { x += sx; err -= 2 * ady; }
-            draw_tile((u32)sy, (u32)adx, (u32)ady, (u32)sx,
-                      (u32)x, (u32)err, (u32)end_y, (u32)y);
+            draw_tile(sy, adx, ady, sx,
+                      x, err, end_y, y);
         }
 
-        draw_tile(obj, (u32)adx, (u32)ady, (u32)sx,
-                  (u32)(s16)LDS16(obj + OW_CUR_X), ctx,
-                  (u32)end_y, (u32)(s16)LDS16(obj + OW_CUR_Y));
-        return (u32)sx;
+        draw_tile(obj, adx, ady, sx,
+                  LDS16(obj + OW_CUR_X), ctx,
+                  end_y, LDS16(obj + OW_CUR_Y));
+        return sx;
 
     } else if (dx != 0) {
         /* |dx| == |dy|, diagonal: step both axes every iteration. */
-        s32 x = (s16)LDS16(obj + OW_TGT_X);
-        s32 y = (s16)LDS16(obj + OW_TGT_Y);
-        s32 end_y = (s16)LDS16(obj + OW_CUR_Y);
+        s32 x = LDS16(obj + OW_TGT_X);
+        s32 y = LDS16(obj + OW_TGT_Y);
+        s32 end_y = LDS16(obj + OW_CUR_Y);
         s32 sx = (dx < 0) ? -1 : 1;
         s32 sy = (dy < 0) ? -1 : 1;
 
@@ -1904,22 +1904,22 @@ static u32 ow_line_draw(u32 obj, u32 ctx) {
             y += sy;
             if (y == end_y) break;
             x += sx;
-            draw_tile((u32)sy, (u32)adx, (u32)ady, (u32)sx,
-                      (u32)x, ctx, (u32)end_y, (u32)y);
+            draw_tile(sy, adx, ady, sx,
+                      x, ctx, end_y, y);
         }
 
-        draw_tile(obj, (u32)adx, (u32)ady, (u32)sx,
-                  (u32)(s16)LDS16(obj + OW_CUR_X), ctx,
-                  (u32)end_y, (u32)(s16)LDS16(obj + OW_CUR_Y));
-        return (u32)sx;
+        draw_tile(obj, adx, ady, sx,
+                  LDS16(obj + OW_CUR_X), ctx,
+                  end_y, LDS16(obj + OW_CUR_Y));
+        return sx;
 
     } else {
         /* Degenerate: dx == 0 and dy == 0, no line to draw. */
-        s32 tgt_y = (s16)LDS16(obj + OW_TGT_Y);
-        draw_tile(obj, 0, 0, (u32)tgt_y,
-                  (u32)(s16)LDS16(obj + OW_CUR_X), ctx, 0,
-                  (u32)(s16)LDS16(obj + OW_CUR_Y));
-        return (u32)tgt_y;
+        s32 tgt_y = LDS16(obj + OW_TGT_Y);
+        draw_tile(obj, 0, 0, tgt_y,
+                  LDS16(obj + OW_CUR_X), ctx, 0,
+                  LDS16(obj + OW_CUR_Y));
+        return tgt_y;
     }
 }
 
@@ -1955,8 +1955,8 @@ static void trail_add_tile(s32 x, s32 y) {
      * from pixels (8 px per tile) and biased (x by half the pitch, y by half
      * the row bias); the pitch's low bit is dropped for the row stride. */
     u32 pitch = LD8(trail + oTrail_Pitch);
-    u32 column = (u32)(x >> 3) + (pitch >> 1);
-    u32 row = (u32)(y >> 3) + (LD8(trail + oTrail_RowBias) >> 1);
+    u32 column = (x >> 3) + (pitch >> 1);
+    u32 row = (y >> 3) + (LD8(trail + oTrail_RowBias) >> 1);
     u32 tile = row * (pitch & ~1u) + column;
 
     u32 count = LD8(trail + oTrail_Count);
@@ -1970,8 +1970,8 @@ static void trail_add_tile(s32 x, s32 y) {
     /* Fill the next free entry, indexed by the count from before the increment. */
     u32 entry = trail + oTrail_Entries + TRAIL_ENTRY_SIZE * count;
     ST16(entry + oTrailEntry_Tile, tile);
-    ST32(entry + oTrailEntry_X, (u32)x & ~7u);
-    ST32(entry + oTrailEntry_Y, (u32)y & ~7u);
+    ST32(entry + oTrailEntry_X, x & ~7u);
+    ST32(entry + oTrailEntry_Y, y & ~7u);
 }
 
 /* owObject_trailAddTile_8030DA2(r4 = pixel x, r7 = pixel y) -> r0, r4, r5, r7 unchanged.
@@ -2028,7 +2028,7 @@ static DivideResult axis_divide(u32 matrix, u32 cross, u32 side, u32 dividend, u
  * positive on the other, zero on the line. */
 static s32 line_side(u32 cross, u32 dy, u32 neg_dx, u32 px, u32 py)
 {
-    return (s32)(cross + px * dy + py * neg_dx);
+    return cross + px * dy + py * neg_dx;
 }
 
 /* Miss: answer (0,0); r4 keeps the last py*neg_dx product, r6/r7 the segment
@@ -2064,14 +2064,14 @@ static SegmentHit segment_line_hit(u32 matrix, u32 x1, u32 y1, u32 x2, u32 y2,
     /* Unless mode 1 makes the test one-sided, reference point 1 must not be
      * on that side too.  The sign value sitting in r5 at the solve calls is
      * the one from whichever test actually ran. */
-    u32 live_side = (u32)side0;
+    u32 live_side = side0;
     if (mode != 1) {
         u32 ref1_x = LD32(matrix + 0xC);
         u32 ref1_y = LD32(matrix + 0x10);
         s32 side1 = line_side(cross, dy, neg_dx, ref1_x, ref1_y);
         if (side1 < 0)
             return miss(ref1_y * neg_dx, dy, neg_dx, mode, r9_in);
-        live_side = (u32)side1;
+        live_side = side1;
     }
 
     /* Hit: solve one axis at a time, dividing out the other axis's delta.
@@ -2458,10 +2458,10 @@ static void scroll_accumulate_step(u32 srcBlock, u32 r5Value) {
     s32 dx, dy;
 
     /* Offset between the source block and the scroll reference, per axis. */
-    dx = (s32)(LD32(srcBlock) - LD32(srcBlock + 0xC));
-    ST32(A_dword_200F3F8, (u32)dx);
-    dy = (s32)(LD32(srcBlock + 4) - LD32(srcBlock + 0x10));
-    ST32(A_dword_200F3FC, (u32)dy);
+    dx = LD32(srcBlock) - LD32(srcBlock + 0xC);
+    ST32(A_dword_200F3F8, dx);
+    dy = LD32(srcBlock + 4) - LD32(srcBlock + 0x10);
+    ST32(A_dword_200F3FC, dy);
 
     /* Keep the offset only when both axes are negative and equal; otherwise clear it. */
     if (!(dx < 0 && dy < 0 && dx == dy)) {
@@ -3266,7 +3266,7 @@ static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r
      * (x = -1, y = -1, width 0x20, height 0, layer 0) and apply it. */
     u32 anchor = call_sub_8031136(r0, r5);
     call_sub_8030E14_result delta0 =
-        call_sub_8030E14(anchor, (u32)-1, (u32)-1, 0x20, 0, 0);
+        call_sub_8030E14(anchor, -1, -1, 0x20, 0, 0);
     call_camera_moveByDelta_80310B0_result move0 =
         call_camera_moveByDelta_80310B0(delta0.r0, 0);
 
@@ -3287,7 +3287,7 @@ static EdgeScrollResult camera_edge_scroll(u32 r0, u32 r1, u32 r2, u32 r5, u32 r
      * (x = 0x20, y = 0, width -1, height -1, layer 0) and apply it. */
     anchor = call_sub_8031136(r0, r5);
     call_sub_8030F04_result delta1 =
-        call_sub_8030F04(anchor, 0x20, 0, (u32)-1, (u32)-1, 0);
+        call_sub_8030F04(anchor, 0x20, 0, -1, -1, 0);
     call_camera_moveByDelta_80310B0_result move1 =
         call_camera_moveByDelta_80310B0(0, delta1.r1);
 

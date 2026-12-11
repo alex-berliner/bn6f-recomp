@@ -2669,7 +2669,7 @@ static u32 tick_subchip_oam_and_anim(u32 obj) {
     /* Queue this object's OAM entry: attr0 = 0x40000 | (anim row * 0x10 + 0x30). */
     call_battleObject_queueOamFromTableRow_811FAF4_result_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC queued =
         call_battleObject_queueOamFromTableRow_811FAF4_submenu_subchip_tickOamAndAdvanceAnimTable_81244EC(
-            0x40000 | ((u32)LD16(obj + 0x14) * 0x10 + 0x30),
+            0x40000 | (LD16(obj + 0x14) * 0x10 + 0x30),
             0x10002,
             LD8(obj + 0xD),
             A_byte_8123F34,
@@ -2677,16 +2677,16 @@ static u32 tick_subchip_oam_and_anim(u32 obj) {
     obj = queued.r5;
 
     /* Count down the frame timer. Keep the decremented value even when it is zero. */
-    u32 frames_left = (u32)LD8(obj + 0x12) - 1;
-    ST8(obj + 0x12, (u8)frames_left);
+    u32 frames_left = LD8(obj + 0x12) - 1;
+    ST8(obj + 0x12, frames_left);
     if (frames_left != 0)
         return obj;
 
     /* Timer expired: advance the animation table, starting from the queue result. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result advanced =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8(queued.r0, A_dword_8123F3C);
-    ST8(obj + 0xD, (u8)advanced.r0);
-    ST8(obj + 0x12, (u8)advanced.r1);
+    ST8(obj + 0xD, advanced.r0);
+    ST8(obj + 0x12, advanced.r1);
     return obj;
 }
 
@@ -2936,7 +2936,8 @@ static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextP
  * If the current page (+0x18) differs from the page target (+0x1A), the chatbox
  * enters the "next page" state and runs script 7; otherwise it enters the
  * "last page" state and runs script 6. */
-static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u32 toolkit) {
+static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ST8(chatbox + 0x10, page_mode);
 
     u16 current_page = LD16(chatbox + 0x18);
@@ -2952,15 +2953,15 @@ static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u3
     ST8(chatbox + 2, CHATBOX_STATE_WAIT_NEXT_PAGE);
     ST8(chatbox + 3, 0);
 
-    u32 chatbox_data = LD32(toolkit + oToolkit_ChatboxPtr);
+    Chatbox *chatbox_data = G(Chatbox, toolkit->ChatboxPtr);
     u8 mode = LD8(chatbox + 0x10);
 
     /* Fixed mode stores a constant; otherwise remember the page target. */
     u16 page_value = (mode == CHATBOX_PAGE_MODE_FIXED) ? CHATBOX_FIXED_PAGE_VALUE : page_target;
     ST16(chatbox + 0x16, page_value);
-    ST32(chatbox_data + 0x4C, mode);
+    chatbox_data->TextParam1 = mode;
 
-    call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_NEXT_PAGE, chatbox_data, chatbox);
+    call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_NEXT_PAGE, (u32)(uintptr_t)chatbox_data, chatbox);
 }
 
 /* chatbox_textShowNextPage(r0 = page mode, r4, r5 = chatbox, r10 = toolkit)
@@ -5646,18 +5647,18 @@ static ChipTableResult build_chip_availability_table(void) {
         if (LD8(data + 7) != 0)
             continue;
 
-        u32 group = (u32)LD8(data + 0x15) - 1;
+        u32 group = LD8(data + 0x15) - 1;
         u32 entry = CHIP_TABLE_ADDR + (group << 2);
         count++;
 
-        if (event_flag_set_sub_81258F8(CHIP_FLAG_OWNED + (u32)chip)) {
-            ST16(entry, (u32)chip);
+        if (event_flag_set_sub_81258F8(CHIP_FLAG_OWNED + chip)) {
+            ST16(entry, chip);
             ST8(entry + 2, 0);
-        } else if (event_flag_set_sub_81258F8(CHIP_FLAG_ACQUIRED + (u32)chip)) {
-            ST16(entry, (u32)chip);
+        } else if (event_flag_set_sub_81258F8(CHIP_FLAG_ACQUIRED + chip)) {
+            ST16(entry, chip);
             ST8(entry + 2, 1);
-        } else if (event_flag_set_sub_81258F8(CHIP_FLAG_CAN_ACQUIRE + (u32)chip)) {
-            ST16(entry, (u32)chip);
+        } else if (event_flag_set_sub_81258F8(CHIP_FLAG_CAN_ACQUIRE + chip)) {
+            ST16(entry, chip);
             ST8(entry + 2,
                 event_flag_set_from_immediate(
                     CHIP_FLAG_ALREADY_GOT >> 8,
@@ -5731,7 +5732,7 @@ static s32 scan_chips_into_buffer(void) {
         u32 data = chip_data_ptr(id);
 
         /* Slot offset in the buffer is determined by chip usage-type (field 0x15). */
-        u32 slot_off   = ((u32)LD8(data + 0x15) - 1) << 2;
+        u32 slot_off   = (LD8(data + 0x15) - 1) << 2;
         u32 write_addr = buf_base + slot_off;
 
         /* Chip must have "available" attribute (bit 0x40 in field 9). */
@@ -5743,31 +5744,31 @@ static s32 scan_chips_into_buffer(void) {
             continue;
 
         /* Chip kind (field 7) must equal 1 (normal chip). */
-        if ((u32)LD8(data + 7) != 1)
+        if (LD8(data + 7) != 1)
             continue;
 
         /* Three-tier event-flag gate, checked in priority order. */
-        if (event_flag_set_sub_8125994((u32)(0x1E20 + id))) {
+        if (event_flag_set_sub_8125994(0x1E20 + id)) {
             /* Category 0: early availability flag unlocked. */
             count++;
-            ST16(write_addr, (u16)id);
+            ST16(write_addr, id);
             ST8(write_addr + 2, 0);
-        } else if (event_flag_set_sub_8125994((u32)(0x2220 + id))) {
+        } else if (event_flag_set_sub_8125994(0x2220 + id)) {
             /* Category 1: mid-game flag unlocked. */
             count++;
-            ST16(write_addr, (u16)id);
+            ST16(write_addr, id);
             ST8(write_addr + 2, 1);
-        } else if (event_flag_set_sub_8125994((u32)(0x2020 + id))) {
+        } else if (event_flag_set_sub_8125994(0x2020 + id)) {
             /* Category 1 or 2 depending on special flag 0x1711. */
             count++;
-            ST16(write_addr, (u16)id);
+            ST16(write_addr, id);
             ST8(write_addr + 2, flag_1711_set() ? 2 : 1);
         }
     }
 
     /* Compact: for each zero slot, pull subsequent non-zero entries forward. */
     for (s32 i = 0; i < MAX_CHIPS; i++) {
-        u32 pos = buf_base + (u32)(i * 4);
+        u32 pos = buf_base + (i * 4);
         if (LD32(pos) != 0)
             continue;
 

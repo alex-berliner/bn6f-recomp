@@ -534,14 +534,15 @@ typedef struct {
 /* Count the chips with the given ID and code across the folders, counting a slot
  * only when pack_hasChipOfCode reports Z set. Also returns the base address of the
  * last folder scanned, which the original leaves in r3. */
-static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, u32 toolkit) {
-    u32 folderCount = LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + 5);
+static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 folderCount = LD8(toolkit->S2001c04_Ptr + 5);
     u32 folderIdx = 0;
     u32 count = 0;
     u32 folderBase;
 
     do {
-        u32 chipsBase = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+        u32 chipsBase = toolkit->S_Chip_2002178_Ptr;
         u32 folderNum = LD8(A_unk_20018EC + folderIdx) >> 4;
         u32 offset;
 

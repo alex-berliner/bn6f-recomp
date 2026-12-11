@@ -482,7 +482,7 @@ static void open_req_bbs_menu(ReqBBSGui *gui) {
         if (!call_TestEventFlag(new_flag).z) {
             u32 seen_flag = slot + G(u32, A_reqBBS_textualPointers)[5];
             call_SetEventFlag_OpenReqBBSMenu813F474(seen_flag);
-            call_ClearEventFlagFromImmediate(0x17, 0x3A);
+            call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BBS_MENU_REQUEST);
             eReqBBSGui.Unk_0F = 0;
         }
     }
@@ -895,7 +895,7 @@ static inline void call_reqBBS_81402CC(u32 r5) {
 
 /* Byte offset of the current request inside reqBBS_eRequestEntriesIDs. */
 static u32 request_entry_index(u32 req) {
-    return (u32)LD16(req + 0x20) + (u32)LD16(req + 0x24);
+    return LD16(req + 0x20) + LD16(req + 0x24);
 }
 
 /* Per-frame BBS request step.
@@ -908,9 +908,9 @@ static void reqbbs_step(u32 req, u32 toolkit) {
     /* Advance the counter by 8 while it is below 0x40, mirror it into
      * unk+4 (high nibble), and set the display mode byte to 0x1B. */
     if (counter < 0x40) {
-        u8 advanced = (u8)(counter + 8);
+        u8 advanced = counter + 8;
         ST8(unk + 6, advanced);
-        ST8(unk + 4, (u8)(advanced >> 4));
+        ST8(unk + 4, advanced >> 4);
         ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
     }
 
@@ -985,18 +985,18 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F6F8 call_reqBBS_813F8F0_reqB
  */
 static void reqBBS_813F6F8_impl(u32 r5, u32 r10) {
     u32 ptr9740 = LD32(r10 + oToolkit_Unk2009740_Ptr);
-    u32 obj9740_6 = (u32)LD8(ptr9740 + 6) - 8;
-    ST8(ptr9740 + 6, (u8)obj9740_6);
-    ST8(ptr9740 + 4, (u8)(obj9740_6 >> 4));
+    u32 obj9740_6 = LD8(ptr9740 + 6) - 8;
+    ST8(ptr9740 + 6, obj9740_6);
+    ST8(ptr9740 + 4, obj9740_6 >> 4);
 
     u32 ptrF3A0 = LD32(r10 + oToolkit_Unk200f3a0_Ptr);
     ST8(ptrF3A0 + 9, 0x1B);
 
-    ST8(ptrF3A0 + 7, (u8)((u32)LD8(ptrF3A0 + 7) + 8));
-    ST8(ptrF3A0 + 6, (u8)((u32)LD8(ptrF3A0 + 6) - 8));
+    ST8(ptrF3A0 + 7, LD8(ptrF3A0 + 7) + 8);
+    ST8(ptrF3A0 + 6, LD8(ptrF3A0 + 6) - 8);
 
     s32 count = (s32)LD8(r5 + 8) - 1;
-    ST8(r5 + 8, (u8)count);
+    ST8(r5 + 8, count);
     if (count > 0) {
         call_reqBBS_813F8F0_reqBBS_813F6F8(r5);
         return;
@@ -1189,18 +1189,18 @@ static void tick_reqBBS(u32 toolkit, u32 entry) {
 
     /* Animation counters: the +4 byte follows the unwrapped sum, as the original does. */
     anim = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    sum = (u32)LD8(anim + 6) + 8;
-    ST8(anim + 6, (u8)sum);
-    ST8(anim + 4, (u8)(sum >> 4));
+    sum = LD8(anim + 6) + 8;
+    ST8(anim + 6, sum);
+    ST8(anim + 4, sum >> 4);
 
     /* Scroll bytes of the other toolkit block. */
     scroll = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(scroll + 7, (u8)(LD8(scroll + 7) - 8));
-    ST8(scroll + 6, (u8)(LD8(scroll + 6) + 8));
+    ST8(scroll + 7, LD8(scroll + 7) - 8);
+    ST8(scroll + 6, LD8(scroll + 6) + 8);
 
     /* Entry timer: the branch is taken only while the decremented value is positive. */
     timer = (s32)LD8(entry + 8) - 1;
-    ST8(entry + 8, (u8)timer);
+    ST8(entry + 8, timer);
 
     list_entry = entry;
     if (timer <= 0) {
@@ -2645,14 +2645,15 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_renderSelectedEntry_Heade
 
 /* Draws the header text for the currently selected request entry.
  * The entry ID is indexed by page position plus cursor position. */
-static void render_selected_entry_header(u32 gui) {
-    u16 page_pos = LD16(gui + oReqBBSGui_PagePos);
-    u16 cursor_pos = LD16(gui + oReqBBSGui_CursorPos);
+static void render_selected_entry_header(u32 gui_addr) {
+    ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
+    u16 page_pos = gui->PagePos;
+    u16 cursor_pos = gui->CursorPos;
     u32 entry_index = (u32)page_pos + cursor_pos;
     u8 entry_id = LD8(A_reqBBS_eRequestEntriesIDs + entry_index);
 
     /* GUI field 0x28 points to the textual pointer table; its first entry is the text source. */
-    u32 text_table = LD32(gui + 0x28);
+    u32 text_table = gui->TwoTextRelatedPointers;
     u32 text_ptr = LD32(text_table);
 
     /* Render into the text graphics buffer with the original's fixed arguments. */
@@ -3543,16 +3544,16 @@ static s32 bios_divide_remainder(s32 numerator, s32 divisor) {
 
 /* Random byte modulo the divisor, with the sign rules of the BIOS Divide. */
 static DivideResult random_byte_divide(u32 divisor_raw) {
-    s32 divisor = (s32)divisor_raw;
-    s32 numerator = (s32)(call_GetRNG().r0 & 0xFF);
+    s32 divisor = divisor_raw;
+    s32 numerator = call_GetRNG().r0 & 0xFF;
     s32 quotient = bios_divide_quotient(numerator, divisor);
     s32 remainder = bios_divide_remainder(numerator, divisor);
     DivideResult result;
 
     if (quotient < 0)
         quotient = -quotient;
-    result.remainder = (u32)remainder;
-    result.abs_quotient = (u32)quotient;
+    result.remainder = remainder;
+    result.abs_quotient = quotient;
     return result;
 }
 
@@ -3662,7 +3663,8 @@ typedef struct {
 } BbsClearResult;
 
 /* Clear the request's event flag and fold its state onto the "resolved" slot. */
-static BbsClearResult bbs_clear_request_flag(u32 toolkit) {
+static BbsClearResult bbs_clear_request_flag(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BbsClearResult out;
 
     /* movflag EVENT_1700: ClearEventFlagFromImmediate takes the flag number
@@ -3671,9 +3673,9 @@ static BbsClearResult bbs_clear_request_flag(u32 toolkit) {
         call_ClearEventFlagFromImmediate_reqBBS_clearFlag_8140A0C(EVENT_1700 >> 8, EVENT_1700 & 0xFF);
 
     /* Copy the request state halfword 0x14 -> 0x12 in the 2001c04 work area. */
-    u32 work = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 state = LD16(work + 0x14);
-    ST16(work + 0x12, state);
+    S2001c04 *work = G(S2001c04, toolkit->S2001c04_Ptr);
+    u32 state = work->EncounterRollValue;
+    work->EncounterStepAccumulator = state;
 
     out.r1 = cleared.r1;
     out.r3 = 0x12;

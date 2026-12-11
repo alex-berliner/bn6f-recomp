@@ -58,14 +58,14 @@ static FindPanelResult find_targetable_panel(u32 x_offset, u32 y_offset, u32 tab
     bool r1_is_scratch = false, r2_is_scratch = false;
 
     for (u32 p = table; ; p += 2) {
-        s32 dx = (s32)LDS8(p);
+        s32 dx = LDS8(p);
         if (dx == END_OF_LIST)
             break;
 
-        u32 col = (u32)dx * facing + x_offset;
+        u32 col = dx * facing + x_offset;
         r2_is_scratch = true;
         scratch_r2 = x_offset;
-        if ((s32)col < 0 || (s32)col > GRID_X_MAX)
+        if (col < 0 || col > GRID_X_MAX)
             continue;
 
         r1_is_scratch = true;
@@ -75,13 +75,13 @@ static FindPanelResult find_targetable_panel(u32 x_offset, u32 y_offset, u32 tab
         if ((s32)(col * facing) > (s32)(range * facing))
             continue;
 
-        s32 dy = (s32)LDS8(p + 1);
+        s32 dy = LDS8(p + 1);
         r2_is_scratch = true;
         scratch_r2 = y_offset;
-        u32 row = (u32)dy + y_offset;
+        u32 row = dy + y_offset;
         r1_is_scratch = true;
         scratch_r1 = row;
-        if ((s32)row < 0 || (s32)row > GRID_Y_MAX)
+        if (row < 0 || row > GRID_Y_MAX)
             continue;
 
         if (call_object_checkEnemyOrAllyPanel_800E680(col, row, unit).r0 != 0) {
@@ -132,7 +132,7 @@ Next battle_findTargetablePanelInOffsets_8026450(void) {
 /* Look up the handler address for check `mode` at panel (x, y).
  * A panel outside the 6x3 playfield uses check 0 (the "own panel" lookup). */
 static u32 lockon_handler_for(u32 panel_x, u32 panel_y, u32 mode) {
-    if ((s32)panel_x < 1 || (s32)panel_x > 6 || (s32)panel_y < 1 || (s32)panel_y > 3)
+    if (panel_x < 1 || panel_x > 6 || (s32)panel_y < 1 || panel_y > 3)
         mode = 0;
     return LD32(LOCKON_JUMP_TABLE + mode * 4);
 }
@@ -223,17 +223,17 @@ static struct facing_offsets_result scan_facing_offsets(u32 target, u32 objPtr, 
         }
 
         u32 front = call_object_getFrontDirection_battle_checkFacingOffsets(objPtr).r0;
-        s32 off = (s32)LDS8(table);
+        s32 off = LDS8(table);
         if (off == 0x7f) {
             /* table terminator reached */
             out.r0 = 0;
-            out.r1 = (u32)off;   /* r1 = 0x7f from the ldrsb */
+            out.r1 = off;   /* r1 = 0x7f from the ldrsb */
             out.r2 = res.r2;
             out.r3 = res.r3;
             return out;
         }
         table += 1;
-        candidate = front * (u32)off + base;
+        candidate = front * off + base;
     }
 }
 
@@ -376,16 +376,17 @@ typedef struct { u32 r0; u32 r1; } PanelProbe;
  * Y offset from `row` and is probed at X = probeX with byte_802673C.
  * Stop at the first nonzero probe result, or at the table's 0x7F terminator.
  */
-static PanelProbe probe_panel_chain(u32 object, u32 probeX, u32 row) {
-    u32 table = (LD8(object + oBattleObject_PanelY) == row)
+static PanelProbe probe_panel_chain(u32 object_addr, u32 probeX, u32 row) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 table = (object->PanelY == row)
                     ? A_byte_802673A : A_byte_802673C;
-    u32 x = LD8(object + oBattleObject_PanelX);
+    u32 x = object->PanelX;
     u32 y = row;
     u32 entry = A_byte_8026730;
 
     for (;;) {
         call_sub_8026450_result hit =
-            call_sub_8026450(x, y, table, object, probeX, row);
+            call_sub_8026450(x, y, table, object_addr, probeX, row);
         if (hit.r0 != 0)
             return (PanelProbe){ hit.r0, hit.r1 };
 
@@ -2407,7 +2408,8 @@ static u32 spawn_batch_entry(u8 a, u8 b, u32 arg2) {
  * 0x44 frames remain, or on the B button at any point in that window.
  * Returns the value to leave in r3: the joypad pointer when it was read, otherwise
  * the last spawn call's leftover r3. */
-static u32 run_batch_and_wait(u32 script_pos, u32 owner, u32 toolkit) {
+static u32 run_batch_and_wait(u32 script_pos, u32 owner, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 pos = script_pos + 1;  /* skip the byte in front of the first entry */
     u32 leftover_r3;
 
@@ -2426,10 +2428,10 @@ static u32 run_batch_and_wait(u32 script_pos, u32 owner, u32 toolkit) {
     u32 r3 = leftover_r3;
     bool step_done = frames_left == 0;
     if (!step_done && (s32)frames_left <= 0x44) {
-        u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-        r3 = joypad;  /* the original keeps the joypad pointer in r3 from here on */
-        step_done = (LD16(joypad + 2) & 1) != 0   /* A held    */
-                 || (LD16(joypad + 4) & 2) != 0;  /* B pressed */
+        Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
+        r3 = (u32)(uintptr_t)joypad;  /* the original keeps the joypad pointer in r3 from here on */
+        step_done = (joypad->Pressed & 1) != 0   /* A held    */
+                 || (joypad->LowSensitivityHeld & 2) != 0;  /* B pressed */
     }
 
     if (step_done) {
@@ -7319,7 +7321,7 @@ static u32 update_chip_slot_selections(u32 state, u32 r2_scratch) {
 
         /* Decode the chip's code and ID from its data pointer */
         u32 data_ptr = LD32(slot + 8);
-        u32 chip_val = get_chip_id((u16)LD16(data_ptr));
+        u32 chip_val = get_chip_id(LD16(data_ptr));
         u32 code = chip_val >> 9;
         u32 id = chip_val & 0x1FF;
         u32 flag = 0;  /* assume selectable; set to 1 if a check rejects it */
@@ -7348,10 +7350,10 @@ static u32 update_chip_slot_selections(u32 state, u32 r2_scratch) {
 
         /* Normal code path: check against active chip */
         {
-            s32 active_chip = (s32)LDS16(state + ACTIVE_CHIP_OFF);
-            r2_scratch = (u32)active_chip;
+            s32 active_chip = LDS16(state + ACTIVE_CHIP_OFF);
+            r2_scratch = active_chip;
 
-            if (active_chip != -1 && id == (u32)active_chip) {
+            if (active_chip != -1 && id == active_chip) {
                 ST8(slot + SELECTED_FLAG_OFF, flag);  /* selectable */
                 slot += SLOT_SIZE;
                 continue;
@@ -8630,7 +8632,7 @@ static void shuffle_battle_folder(u32 count, u32 hand, u32 toolkit) {
         count = copy_active_slots(&folder, list, active, true);
         list += count * 2;
     }
-    s32 remaining = (s32)LD8(hand + 5) - (s32)LD8(hand + 6);
+    s32 remaining = LD8(hand + 5) - LD8(hand + 6);
     count += copy_remaining_slots(&folder, list, remaining, tag_slot, true);
 
     if (count == 0)
@@ -8644,7 +8646,7 @@ static void shuffle_battle_folder(u32 count, u32 hand, u32 toolkit) {
         folder = A_eBattleFolder;
         list += copy_active_slots(&folder, list, active, false) * 2;
     }
-    remaining = (s32)LD8(hand + 5) - (s32)LD8(hand + 6);
+    remaining = LD8(hand + 5) - LD8(hand + 6);
     copy_remaining_slots(&folder, list, remaining, tag_slot, false);
 }
 

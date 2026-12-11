@@ -1301,9 +1301,10 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 
 /* Blank the 5x1 tile strip of the panel at (panel_x, panel_y) on the battle background.
  * The tile column is looked up per player side, so the field is mirrored for side 1. */
-static void erase_panel_row(u32 panel_x, u32 panel_y, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+static void erase_panel_row(u32 panel_x, u32 panel_y, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 player_side = battle_state->PlayerSide;
 
     u32 tile_x = LD8(A_byte_800C182 + player_side * PANEL_COLUMNS_PER_SIDE + panel_x);
     u32 tile_y = panel_y * PANEL_ROW_TILE_HEIGHT + PANEL_FIELD_TOP_TILE;
@@ -1564,7 +1565,7 @@ static void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in) {
         if ((u32)(col - 1) <= 5) {
             val = (col_mask >> (col - 1)) & 1;
         }
-        ST8(entry_base + col * 8, (u8)val);
+        ST8(entry_base + col * 8, val);
     }
 
     /* Zero the entire 8 × 5 panel-data grid (0x500 bytes) */
@@ -1585,11 +1586,11 @@ static void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in) {
                 u32 word = LD32(record + (row - 1) * 4);
                 hp = (word >> ((col - 1) * 4)) & 0xF;
             }
-            ST8(dp + 2, (u8)hp);
-            ST8(dp + 6, (u8)hp);
+            ST8(dp + 2, hp);
+            ST8(dp + 6, hp);
 
             /* Offsets 0x03 / 0x04 / 0x07 – column entry's active byte */
-            u8 flag = (u8)LD8(get_panel_entry(col));
+            u8 flag = LD8(get_panel_entry(col));
             ST8(dp + 3, flag);
             ST8(dp + 4, flag);
             ST8(dp + 7, flag);
@@ -1598,11 +1599,11 @@ static void build_battle_panels(u32 arg0, u32 col_mask, u32 r2_in, u32 r3_in) {
             ST8(dp + 0xC, LD8(A_byte_800C5B8 + idx));
 
             /* Offsets 0x0A / 0x0B – grid coordinates */
-            ST8(dp + 0xA, (u8)col);
-            ST8(dp + 0xB, (u8)row);
+            ST8(dp + 0xA, col);
+            ST8(dp + 0xB, row);
 
             /* Offset 0x0E – computed tile attribute from battle_panelGridFinalizeOrPickDimension_800C488 */
-            ST16(dp + 0xE, (u16)compute_panel_attr(LD8(A_byte_800C5B8 + idx)));
+            ST16(dp + 0xE, compute_panel_attr(LD8(A_byte_800C5B8 + idx)));
 
             /* Offset 0x12 – constant word 0x708 */
             ST16(dp + 0x12, 0x708);
@@ -1654,16 +1655,16 @@ static void encode_panel_runs(void) {
         s32 *edge = (step == 1) ? &left : &right;
         s32 start = *edge;
         call_countMatchingRun_800C84A_result run =
-            call_countMatchingRun_800C84A((u32)start, (u32)step);
+            call_countMatchingRun_800C84A(start, step);
         u32 length = run.r0;
 
         ST8(entry + PANEL_RUN_LENGTH, length);
         ST8(entry + PANEL_RUN_VALUE, run.r1);
-        ST8(entry + PANEL_RUN_FAR_END, (length - 1) * (u32)step + (u32)start);
-        ST8(entry + PANEL_RUN_BACK_STEP, (u32)-step);
+        ST8(entry + PANEL_RUN_FAR_END, (length - 1) * step + start);
+        ST8(entry + PANEL_RUN_BACK_STEP, -step);
 
         /* move this edge past the run, then switch sides */
-        *edge = (s32)((u32)*edge + length * (u32)step);
+        *edge = *edge + length * step;
         step = -step;
         entry += PANEL_RUN_SIZE;
     }
@@ -1741,15 +1742,15 @@ static PanelScanResult scan_panel_slots(u32 object, u32 keptR4, u32 keptR7) {
         if (panel == 0)
             continue;
 
-        u8 alliance = LD8(panel + oPanelData_Alliance);
-        u8 status = LD8(panel + oPanelData_StatusOrVariant);
+        u8 alliance = G(PanelData, panel)->Alliance;
+        u8 status = G(PanelData, panel)->StatusOrVariant;
         if (alliance == status)
             continue;
 
         mismatchCount++;
         mismatchSlots |= 1u << slot;
 
-        u32 flags = LD32(panel + oPanelData_Flags);
+        u32 flags = G(PanelData, panel)->Flags;
         if (flags & PANEL_BLOCKING_FLAGS)
             continue;
 
@@ -2686,9 +2687,9 @@ static inline call_object_getPanelDataOffset_result_object_setPanelTypeBlink cal
 static u32 set_panel_type_blink(u32 panelX, u32 panelY, u8 blinkParam, u8 secondaryPanelType) {
     u32 panelData = call_object_getPanelDataOffset_object_setPanelTypeBlink(panelX, panelY).r0;
 
-    ST8(panelData + oPanelData_TypeBlinkFlag, 1);
-    ST8(panelData + oPanelData_BlinkParamA, blinkParam);
-    ST8(panelData + oPanelData_BlinkPanelTypeSecondary, secondaryPanelType);
+    G(PanelData, panelData)->TypeBlinkFlag = 1;
+    G(PanelData, panelData)->BlinkParamA = blinkParam;
+    G(PanelData, panelData)->BlinkPanelTypeSecondary = secondaryPanelType;
     return panelData;
 }
 
@@ -2969,7 +2970,8 @@ static inline call_object_getPanelParameters_result call_object_getPanelParamete
  * parameters have all of the required flags and none of the forbidden ones.
  * Each entry is a byte 0xYX, written to panel_list from the bottom-right panel
  * backwards. Returns the number of entries. */
-static u32 get_other_panels_filtered(u32 required, u32 forbidden, u32 object, u32 panel_list) {
+static u32 get_other_panels_filtered(u32 required, u32 forbidden, u32 object_addr, u32 panel_list) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 count = 0;
 
     for (u32 y = PANEL_ROWS_object_getPanelsExceptCurrentFiltered; y != 0; y--) {
@@ -2978,7 +2980,7 @@ static u32 get_other_panels_filtered(u32 required, u32 forbidden, u32 object, u3
 
             if ((params & forbidden) != 0 || (params & required) != required)
                 continue;
-            if (x == LD8(object + oBattleObject_PanelX) && y == LD8(object + oBattleObject_PanelY))
+            if (x == object->PanelX && y == object->PanelY)
                 continue;
 
             ST8(panel_list + count, (y << 4) | x);
@@ -3224,12 +3226,12 @@ static PanelColumnScan scan_panel_column(u32 object, u32 out, u32 param2, u32 pa
     PanelColumnScan scan = {0, 0};
     for (s32 row = 1; row <= 3; row++) {
         call_object_checkPanelParameters_result_object_getPanelsInColumnFiltered check =
-            call_object_checkPanelParameters_object_getPanelsInColumnFiltered(object, (u32)row, param2, param3);
+            call_object_checkPanelParameters_object_getPanelsInColumnFiltered(object, row, param2, param3);
         scan.last_r1 = check.r1;
         if (check.r0 != 0) {
-            ST8(out + scan.count, object | ((u32)row << 4));
+            ST8(out + scan.count, object | (row << 4));
             scan.count++;
-            scan.last_r1 = (u32)row << 4;
+            scan.last_r1 = row << 4;
         }
     }
     return scan;
@@ -3688,10 +3690,11 @@ static inline call_object_getPanelInFlipDirection_result call_object_getPanelInF
 /* Find the edge panel in the object's current row, with the side chosen by its
  * alliance and facing flip. The results and N/Z flags are exactly what
  * object_getPanelInFlipDirection leaves behind. */
-static void get_edge_panel_matching_row(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
-    u32 direction_flip = LD8(object + oBattleObject_DirectionFlip);
-    u32 panel_y = LD8(object + oBattleObject_PanelY);
+static void get_edge_panel_matching_row(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 alliance = object->Alliance;
+    u32 direction_flip = object->DirectionFlip;
+    u32 panel_y = object->PanelY;
 
     call_object_getPanelInFlipDirection(alliance, direction_flip, panel_y);
 }
@@ -4381,12 +4384,12 @@ Next object_subtractHP(void) {
 static void object_add_hp(u32 object_addr, s32 amount) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 hp = object->HP;
-    s32 new_hp = (s32)(hp + (u32)amount);
-    s32 max_hp = (s32)object->MaxHP;
+    s32 new_hp = hp + amount;
+    s32 max_hp = object->MaxHP;
 
     if (new_hp > max_hp)
         new_hp = max_hp;
-    object->HP = (u16)new_hp;
+    object->HP = new_hp;
 }
 
 /* object_addHP(r0 = amount, r5 = battle object). No results or flags. */
@@ -4762,16 +4765,17 @@ typedef struct {
     u32 statsBase; /* collision data base, the ADDS operand that sets V */
 } FinalDamageResult;
 
-static FinalDamageResult calc_final_damage(u32 battleObject) {
+static FinalDamageResult calc_final_damage(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     FinalDamageResult res;
     u32 panel = call_object_getPanelDataOffset_object_calculateFinalDamage2(
-        LD8(battleObject + oBattleObject_PanelX),
-        LD8(battleObject + oBattleObject_PanelY)).r0;
+        battleObject->PanelX,
+        battleObject->PanelY).r0;
 
     /* Panel type 5 gives a bonus of 1, otherwise 0. */
-    u32 bonus = (LD8(panel + oPanelData_Type) == 5) ? 1 : 0;
+    u32 bonus = (G(PanelData, panel)->Type == 5) ? 1 : 0;
 
-    u32 hitValue = LD32(battleObject + oBattleObject_CollisionDataPtr) + 0x82;
+    u32 hitValue = battleObject->CollisionDataPtr + 0x82;
     u32 total = 0;
     u32 value = 0;
 
@@ -4785,7 +4789,7 @@ static FinalDamageResult calc_final_damage(u32 battleObject) {
     }
 
     res.lastValue = value;
-    res.statsBase = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    res.statsBase = battleObject->CollisionDataPtr;
     res.statsAddr = res.statsBase + 0x80;
     ST16(res.statsAddr, total);
     return res;
@@ -4925,11 +4929,11 @@ static DirDeltaResult get_dir_delta(u32 entry_index, u32 object) {
     u32 dir = call_object_getEnemyDirection(object).r0;
 
     u32 entry = DIR_DELTA_TABLE + (entry_index << DIR_DELTA_ENTRY_SHIFT);
-    s32 delta_x = (s32)LDS8(entry + 0);
-    s32 delta_y = (s32)LDS8(entry + 1);
+    s32 delta_x = LDS8(entry + 0);
+    s32 delta_y = LDS8(entry + 1);
 
-    out.scaled_dx = dir * (u32)delta_x;
-    out.dy = (u32)delta_y;
+    out.scaled_dx = dir * delta_x;
+    out.dy = delta_y;
     out.flags = LD8(entry + 2);
     return out;
 }
@@ -4970,9 +4974,10 @@ typedef struct {
 } PanelSlide;
 
 /* How the panel under the battle object pushes it; all zero if it is not a slide panel. */
-static void get_panel_slide_delta(u32 object, PanelSlide *slide) {
-    u32 panelX = LD8(object + oBattleObject_PanelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
+static void get_panel_slide_delta(u32 object_addr, PanelSlide *slide) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 panelX = object->PanelX;
+    u32 panelY = object->PanelY;
     u32 panel = call_object_getPanelDataOffset_battle_getPanelSlideDelta(panelX, panelY).r0;
 
     slide->deltaX = 0;
@@ -4982,7 +4987,7 @@ static void get_panel_slide_delta(u32 object, PanelSlide *slide) {
     if (panel == 0)
         return;
 
-    u32 type = LD8(panel + oPanelData_Type);
+    u32 type = G(PanelData, panel)->Type;
     if (type < FIRST_SLIDE_PANEL_TYPE || type > LAST_SLIDE_PANEL_TYPE)
         return;
 
@@ -5024,11 +5029,12 @@ typedef struct {
 } HitModifierResult;
 
 /* battle_getHitModifierOffsets_800E548: compute knockback from enemy direction and hit modifier. */
-static HitModifierResult compute_hit_offsets(u32 object_ptr, u32 r4_in, u32 r6_in) {
-    u32 direction = get_enemy_direction(object_ptr, r4_in, r6_in);
+static HitModifierResult compute_hit_offsets(u32 object_ptr_addr, u32 r4_in, u32 r6_in) {
+    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
+    u32 direction = get_enemy_direction(object_ptr_addr, r4_in, r6_in);
 
-    u32 collision_ptr = LD32(object_ptr + oBattleObject_CollisionDataPtr);
-    u8 modifier = LD8(collision_ptr + oCollisionData_HitModifierFinal);
+    CollisionData *collision_ptr = G(CollisionData, object_ptr->CollisionDataPtr);
+    u8 modifier = collision_ptr->HitModifierFinal;
 
     /* Bit 7 marks a "final" hit variant; index shifts by 5. */
     u32 index_base = 0;
@@ -5058,7 +5064,7 @@ static HitModifierResult compute_hit_offsets(u32 object_ptr, u32 r4_in, u32 r6_i
     res.result        = (u32)((s32)direction * (s32)multiplier);
     res.offset_x      = (u32)(s32)offset_x;
     res.offset_y      = (u32)offset_y;
-    res.collision_ptr = collision_ptr;
+    res.collision_ptr = (u32)(uintptr_t)collision_ptr;
     return res;
 }
 
@@ -5650,12 +5656,12 @@ Next object_tickStatusEffectTimers_800E730(void) {
 typedef struct { u32 code; u32 dy; u32 flag_src; } E994Result;
 
 static E994Result classify_direction(u32 ax, u32 ay, u32 bx, u32 by, u32 flip_codes) {
-    s32 dx = (s32)(ax - bx);
-    s32 dy = (s32)(ay - by);
+    s32 dx = ax - bx;
+    s32 dy = ay - by;
     u32 dy_u = ay - by;
 
     if (dx >= 2)
-        return (E994Result){5, dy_u, (u32)dx};
+        return (E994Result){5, dy_u, dx};
     if (dy >= 2)
         return (E994Result){5, dy_u, dy_u};
 
@@ -5715,15 +5721,16 @@ typedef struct {
     u32 flag_rhs;
 } CounterResult;
 
-static CounterResult set_counter_time(u32 value, u32 battle_obj, u32 entry_r3) {
+static CounterResult set_counter_time(u32 value, u32 battle_obj_addr, u32 entry_r3) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     CounterResult out;
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
-    u32 ai_type = LD8(ai_data);
-    u32 coll;
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
+    u32 ai_type = ai_data->ActorType;
+    CollisionData *coll;
 
     /* Default path: flags from CMP(ai_type, 2) */
     out.r1 = ai_type;
-    out.r2 = ai_data;
+    out.r2 = (u32)(uintptr_t)ai_data;
     out.flag_lhs = ai_type;
     out.flag_rhs = 2;
     out.r3 = entry_r3;
@@ -5740,9 +5747,9 @@ static CounterResult set_counter_time(u32 value, u32 battle_obj, u32 entry_r3) {
             return out;          /* skip the store; r3 stays as the callee left it */
     }
 
-    coll = LD32(battle_obj + oBattleObject_CollisionDataPtr);
-    ST8(coll + 0xD, value);
-    out.r3 = coll;
+    coll = G(CollisionData, battle_obj->CollisionDataPtr);
+    coll->CounterTimer = value;
+    out.r3 = (u32)(uintptr_t)coll;
     return out;
 }
 
@@ -5817,23 +5824,24 @@ static inline void call_object_clearFlag2_battle_clearCollisionQueue(u32 r0, u32
 /* Disable the object's collision and empty its queue, removing each queued
  * amount from the running total.
  * Returns the offset of the total, which the original leaves in r3. */
-u32 clear_collision_queue(u32 object) {
-    u32 collision;
+u32 clear_collision_queue(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision;
     u32 total;
     u32 offset;
 
-    call_object_clearFlag2_battle_clearCollisionQueue(COLLISION_FLAGS_TO_CLEAR, object);
+    call_object_clearFlag2_battle_clearCollisionQueue(COLLISION_FLAGS_TO_CLEAR, object_addr);
 
-    collision = LD32(object + oBattleObject_CollisionDataPtr);
-    ST8(collision + COLLISION_ENABLED_OFFSET, 0);
+    collision = G(CollisionData, object->CollisionDataPtr);
+    collision->Enabled = 0;
 
-    total = LD16(collision + COLLISION_TOTAL_OFFSET);
+    total = collision->FinalDamage;
     for (offset = COLLISION_QUEUE_START_OFFSET; offset != COLLISION_QUEUE_END_OFFSET; offset += 2) {
-        total -= LD16(collision + offset);
-        ST16(collision + offset, 0);
+        total -= LD16((u32)(uintptr_t)collision + offset);
+        ST16((u32)(uintptr_t)collision + offset, 0);
     }
-    ST32(collision + COLLISION_QUEUE_END_OFFSET, 0);
-    ST16(collision + COLLISION_TOTAL_OFFSET, total);
+    ST32((u32)(uintptr_t)collision + COLLISION_QUEUE_END_OFFSET, 0);
+    collision->FinalDamage = total;
 
     return COLLISION_TOTAL_OFFSET;
 }
@@ -5865,19 +5873,19 @@ static SlowTickResult battle_slowTickTimers_typed(u32 battleObject_addr)
 
     /* Collision data: 0x80 is the master slow timer, 0x82..0x8A the per-hit timers. */
     u32 masterTimerOffset = 0x80;
-    u32 masterTotal = LD16((u32)(uintptr_t)collData + masterTimerOffset);
+    u32 masterTotal = LD16((uintptr_t)collData + masterTimerOffset);
     u32 oldMasterTotal = masterTotal;
 
     for (u32 timerOffset = 0x82; timerOffset != 0x8C; timerOffset += 2) {
-        u32 halfTicks = (LD16((u32)(uintptr_t)collData + timerOffset) + 1) >> 1; /* halve, rounding up */
+        u32 halfTicks = (LD16((uintptr_t)collData + timerOffset) + 1) >> 1; /* halve, rounding up */
         masterTotal -= halfTicks;
-        ST16((u32)(uintptr_t)collData + timerOffset, halfTicks);
+        ST16((uintptr_t)collData + timerOffset, halfTicks);
     }
 
-    ST16((u32)(uintptr_t)collData + masterTimerOffset, masterTotal);
+    ST16((uintptr_t)collData + masterTimerOffset, masterTotal);
 
     out.unchanged = (masterTotal == oldMasterTotal);
-    out.collData = (u32)(uintptr_t)collData;
+    out.collData = (uintptr_t)collData;
     out.masterTimerOffset = masterTimerOffset;
     return out;
 }

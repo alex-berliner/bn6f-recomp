@@ -1041,11 +1041,11 @@ static FacingAnimResult load_facing_anim(u32 r3, u32 player_addr, u32 toolkit_ad
     out.r3_out = r3;
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    out.r6_out = (u32)(uintptr_t)game_state;
+    out.r6_out = (uintptr_t)game_state;
 
     /* The extra group byte only applies to internet map groups. */
     u32 group_byte = 0;
-    if ((s32)game_state->MapGroup >= (s32)INTERNET_MAP_GROUP_START)
+    if (game_state->MapGroup >= INTERNET_MAP_GROUP_START)
         group_byte = eStruct2000aa0.OWPlayerNaviInternetFlag;
     out.r1_out = group_byte;
 
@@ -1789,14 +1789,15 @@ static void call_create_ow_interaction_area(s32 world_x, s32 world_y, s32 world_
 /* Offset the player's world position by the interaction-area's local offsets,
  * clear the caller's output handle, then create the area. */
 static void setup_ow_player_interaction_area(u32 area_ptr, u32 output_ptr,
-                                             u32 player_obj_ptr) {
+                                             u32 player_obj_ptr_addr) {
+    OWPlayerObject *player_obj_ptr = G(OWPlayerObject, player_obj_ptr_addr);
     ST32(output_ptr, 0);
 
-    s32 world_x = (s32)LD32(player_obj_ptr + oOWPlayerObject_X)
+    s32 world_x = (s32)player_obj_ptr->X
                 + (s32)LD32(area_ptr + oOWPlayerInteractionArea_XOffset);
-    s32 world_y = (s32)LD32(player_obj_ptr + oOWPlayerObject_Y)
+    s32 world_y = (s32)player_obj_ptr->Y
                 + (s32)LD32(area_ptr + oOWPlayerInteractionArea_YOffset);
-    s32 world_z = (s32)LD32(player_obj_ptr + oOWPlayerObject_Z)
+    s32 world_z = (s32)player_obj_ptr->Z
                 + (s32)LD32(area_ptr + oOWPlayerInteractionArea_ZOffset);
 
     u32 radius   = LD32(area_ptr + oOWPlayerInteractionArea_Radius_ZReachAmount);
@@ -2232,30 +2233,32 @@ static inline u32 call_owPlayer_isMoving_809DFA0(u32 r5) {
 
 /* Set this facing's bit (from byte_809DFFC) in the landing mask. On completion,
  * start the landing timer and clear the mask. */
-static void accumulate_landing_facing(u32 player) {
-    u8 facingBits = LD8(player + OW_LANDING_FACING_BITS);
-    u8 facing = LD8(player + oOWPlayerObject_FacingDirection);
+static void accumulate_landing_facing(u32 player_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    u8 facingBits = LD8(player_addr + OW_LANDING_FACING_BITS);
+    u8 facing = player->FacingDirection;
     facingBits = facingBits | LD8(A_byte_809DFFC + facing);
-    ST8(player + OW_LANDING_FACING_BITS, facingBits);
+    ST8(player_addr + OW_LANDING_FACING_BITS, facingBits);
 
     if (facingBits != LANDING_FACING_COMPLETE)
         return;
 
-    ST16(player + oOWPlayerObject_Unk_18, LANDING_TIMER_VALUE);
-    ST8(player + OW_LANDING_FACING_BITS, 0);
+    player->Unk_18 = LANDING_TIMER_VALUE;
+    ST8(player_addr + OW_LANDING_FACING_BITS, 0);
 }
 
 /* While jumping/landing (jumptable index 4 or 8) and the player is not moving,
  * accumulate facing bits. Otherwise clear the mask (halfword write, as the
  * original's strh does). The push/pop of LR is not reproduced here. */
-static void owPlayer_checkJumpLandingAccumulateFacing(u32 player) {
-    u8 jumptableIndex = LD8(player + oOWPlayerObject_JumptableIndex_09);
+static void owPlayer_checkJumpLandingAccumulateFacing(u32 player_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    u8 jumptableIndex = player->JumptableIndex_09;
     bool isLandingState = (jumptableIndex == 4 || jumptableIndex == 8);
 
-    if (isLandingState && call_owPlayer_isMoving_809DFA0(player) == 0) {
-        accumulate_landing_facing(player);
+    if (isLandingState && call_owPlayer_isMoving_809DFA0(player_addr) == 0) {
+        accumulate_landing_facing(player_addr);
     } else {
-        ST16(player + OW_LANDING_FACING_BITS, 0);
+        ST16(player_addr + OW_LANDING_FACING_BITS, 0);
     }
 }
 
@@ -3216,28 +3219,28 @@ static void clamp_player_position(u32 toolbox_ptr_addr) {
 
     s32 hi_primary = LD32(A_eStruct2000aa0 + 0xC);
     if (hi_primary > primary) {
-        player->X = (u32)hi_primary;
+        player->X = hi_primary;
         player->Y = player->NextY;
         return;
     }
 
     s32 lo_primary = LD32(A_eStruct2000aa0 + 0x14);
     if (lo_primary < primary) {
-        player->X = (u32)lo_primary;
+        player->X = lo_primary;
         player->Y = player->NextY;
         return;
     }
 
     s32 hi_secondary = LD32(A_eStruct2000aa0 + 0x10);
     if (hi_secondary > secondary) {
-        player->Y = (u32)hi_secondary;
+        player->Y = hi_secondary;
         player->X = player->NextX;
         return;
     }
 
     s32 lo_secondary = LD32(A_eStruct2000aa0 + 0x18);
     if (lo_secondary < secondary) {
-        player->Y = (u32)lo_secondary;
+        player->Y = lo_secondary;
         player->X = player->NextX;
     }
 }
@@ -3259,10 +3262,11 @@ static inline call_sprite_getFrameParameters_result call_sprite_getFrameParamete
 
 /* Overworld player's sprite frame parameters:
  * Toolkit -> GameState -> player object, then the sprite's frame parameters for that object. */
-static call_sprite_getFrameParameters_result get_ow_player_frame_params(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    return call_sprite_getFrameParameters(playerObject);
+static call_sprite_getFrameParameters_result get_ow_player_frame_params(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    return call_sprite_getFrameParameters((u32)(uintptr_t)playerObject);
 }
 
 /* getOWPlayerSpriteFrameParameters_809E434(r10 = toolkit) -> r0..r3; r5 is preserved.
@@ -3440,10 +3444,11 @@ static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
 /* Clear the alpha (transparency) effect on the overworld player sprite.
  * Reads the player object through the toolkit's game-state pointer, then disables its alpha.
  * The callee leaves r1 and r3 set; the adapter does not touch them. */
-static void disable_ow_player_alpha(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    call_sprite_disableAlpha(player);
+static void disable_ow_player_alpha(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    call_sprite_disableAlpha((u32)(uintptr_t)player);
 }
 
 /* DisableOWPlayerAlpha(r10 = toolkit) -> nothing.

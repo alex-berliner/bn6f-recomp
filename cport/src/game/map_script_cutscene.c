@@ -73,12 +73,12 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progres
  * Returns the new script cursor. */
 static u32 progress_range_cursor(u32 cursor, u32 toolkit) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    s32 progress = (s32)LD8(game_state + oGameState_GameProgress);
+    s32 progress = LD8(game_state + oGameState_GameProgress);
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range min_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(1, cursor);
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range max_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(2, min_read.r7);
-    s32 min_progress = (s32)min_read.r4;
-    s32 max_progress = (s32)max_read.r4;
+    s32 min_progress = min_read.r4;
+    s32 max_progress = max_read.r4;
 
     if (progress < min_progress || progress > max_progress)
         return max_read.r7 + 7;
@@ -1115,20 +1115,21 @@ typedef struct {
     u32 cursor;      /* r7: script cursor after the command */
 } EnterMapFadeResult;
 
-static EnterMapFadeResult set_enter_map_fade(u32 cursor, u32 toolkit) {
+static EnterMapFadeResult set_enter_map_fade(u32 cursor, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     EnterMapFadeResult result;
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     /* First parameter: script byte 1 */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(1, cursor);
-    ST8(game_state + oGameState_EnterMapFadeParam1, first.r4);
+    game_state->EnterMapFadeParam1 = first.r4;
 
     /* Second parameter: script byte 2, read from the cursor the first read left behind */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade second = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(2, first.r7);
-    ST8(game_state + oGameState_EnterMapFadeParam2, second.r4);
+    game_state->EnterMapFadeParam2 = second.r4;
 
     /* The command consumes three bytes in total (the command byte plus two parameters) */
-    result.game_state = game_state;
+    result.game_state = (u32)(uintptr_t)game_state;
     result.last_byte = second.r4;
     result.cursor = second.r7 + 3;
     return result;
@@ -2110,11 +2111,11 @@ static u32 start_cutscene(u32 toolkit_addr, u32 script, u32 param) {
     CutsceneState *state = G(CutsceneState, toolkit->CutsceneStatePtr);
 
     /* Wipe the whole cutscene state, then lay in the new script. */
-    zero_fill_by_word((u32)(uintptr_t)state, (u32)sizeof(CutsceneState));
+    zero_fill_by_word((uintptr_t)state, sizeof(CutsceneState));
 
     state->CutsceneScriptPos = script;
     state->originalCutsceneScriptPos_40 = script;
-    ST32((u32)(uintptr_t)state + oCutsceneState_CutsceneParam32, param);
+    ST32((uintptr_t)state + oCutsceneState_CutsceneParam32, param);
 
     /* The three secondary script slots start out parked on the dummy script. */
     state->CutsceneScriptPos2 = A_DummyCutsceneScript;
@@ -2337,14 +2338,15 @@ typedef struct { u32 r1; u32 nz_val; } CutsceneSkipResult;
 /* Determine whether the player can skip the current cutscene.
  * Fade not running → r1 left by IsScreenFadeActive, Z=1 (nothing to skip).
  * Fade running     → r1 = SELECT, NZ from (pressed & SELECT). */
-static CutsceneSkipResult cutscene_skip_test(u32 toolkit) {
+static CutsceneSkipResult cutscene_skip_test(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 r1_fade;
     if (check_screen_fade(&r1_fade)) {
         CutsceneSkipResult skip_off = { r1_fade, 0 };
         return skip_off;
     }
-    u32 joypad  = LD32(toolkit + oToolkit_JoypadPtr);
-    u16 pressed = LD16(joypad  + oJoypad_Pressed);
+    Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
+    u16 pressed = joypad->Pressed;
     CutsceneSkipResult skip_on = { JOYPAD_SELECT, (u32)(pressed & JOYPAD_SELECT) };
     return skip_on;
 }
@@ -2466,7 +2468,8 @@ static inline call_ReadCutsceneCameraScriptSignedHalfword_result call_ReadCutsce
  * (each shifted into 20.12 fixed point) and stores them in the camera struct.
  * Returns the script pointer advanced past the three operands plus the 7-byte
  * command, which becomes the new r1. */
-static u32 set_camera_pos_from_script(u32 script_ptr, u32 toolkit) {
+static u32 set_camera_pos_from_script(u32 script_ptr, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Each read takes the script position of the operand and returns the
      * value in r0 and the advanced script position in r1. */
     call_ReadCutsceneCameraScriptSignedHalfword_result x_read =
@@ -2482,10 +2485,10 @@ static u32 set_camera_pos_from_script(u32 script_ptr, u32 toolkit) {
     u32 z_pos = z_read.r0 << 12;
 
     /* Look up the camera only after the reads, as the original does. */
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    ST32(camera + oCamera_X, x_pos);
-    ST32(camera + oCamera_Y, y_pos);
-    ST32(camera + oCamera_Z, z_pos);
+    Camera *camera = G(Camera, toolkit->CameraPtr);
+    camera->X = x_pos;
+    camera->Y = y_pos;
+    camera->Z = z_pos;
 
     return z_read.r1 + 7;
 }
@@ -2533,7 +2536,7 @@ typedef struct {
 static u32 scroll_axis(u32 camera, u32 field_offset, u32 script_offset, u32 script_ptr) {
     s16 delta = read_script_signed_halfword(script_offset, script_ptr);
     u32 prev = LD32(camera + field_offset);
-    ST32(camera + field_offset, (u32)((s32)delta << 8) + prev);
+    ST32(camera + field_offset, (delta << 8) + prev);
     return prev;
 }
 
@@ -2560,7 +2563,7 @@ static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, u32 info_ptr,
     /* u16 timer stored zero-extended; the original does a 32-bit sub so the
      * subsequent signed CMP #0 sees the full 32-bit result. */
     u32 timer = LD16(info_ptr + oCutsceneCameraInfo_Timer) - 1;
-    ST16(info_ptr + oCutsceneCameraInfo_Timer, (u16)timer);
+    ST16(info_ptr + oCutsceneCameraInfo_Timer, timer);
     bool done = ((s32)timer <= 0);
 
     if (done) {
@@ -2636,21 +2639,22 @@ static u32 read_cutscene_camera_script_halfword(u32 channel) {
  * duration is read from the camera script into the timer; every run then
  * ticks the timer down. Once it underflows the command slot is reset and the
  * script cursor (r1) advances past the 3-byte instruction (opcode + halfword). */
-static CutsceneCameraWaitResult cutscene_camera_wait(u32 script_pos, u32 camera)
+static CutsceneCameraWaitResult cutscene_camera_wait(u32 script_pos, u32 camera_addr)
 {
+    CutsceneCameraInfo *camera = G(CutsceneCameraInfo, camera_addr);
     CutsceneCameraWaitResult out;
 
-    if (LD8(camera + oCutsceneCameraInfo_CommandInitialized) == 0) {
+    if (LD8(camera_addr + oCutsceneCameraInfo_CommandInitialized) == 0) {
         u32 wait_time;
-        ST8(camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
+        ST8(camera_addr + oCutsceneCameraInfo_CommandInitialized, TRUE);
         wait_time = read_cutscene_camera_script_halfword(1);
-        ST16(camera + oCutsceneCameraInfo_Timer, wait_time);
+        camera->Timer = wait_time;
     }
 
     /* Tick the countdown; 0 in the timer means "fire this frame". */
     {
-        u32 remaining = LD16(camera + oCutsceneCameraInfo_Timer) - 1;
-        ST16(camera + oCutsceneCameraInfo_Timer, remaining);
+        u32 remaining = (u32)camera->Timer - 1;
+        camera->Timer = remaining;
 
         if ((s32)remaining >= 0) {
             /* Still waiting: the cursor stays put. The original leaves the
@@ -2666,7 +2670,7 @@ static CutsceneCameraWaitResult cutscene_camera_wait(u32 script_pos, u32 camera)
              * wait instruction. `adds r1,#3` on a script pointer never
              * carries or overflows, so its flags equal CMP(0, -new cursor)
              * (same N/Z from the new cursor, C=0, V=0). */
-            ST8(camera + oCutsceneCameraInfo_CommandInitialized, 0);
+            ST8(camera_addr + oCutsceneCameraInfo_CommandInitialized, 0);
             out.r0 = 1;
             out.r1 = script_pos + 3;
             out.r2 = 0;
@@ -2711,28 +2715,29 @@ typedef struct {
  * three axes, then check whether the camera now sits exactly on the player.
  * While it does not, the command stays active; once it has arrived, clear the
  * command's wait fields and bump the caller's counter. */
-static AutoScrollResult run_auto_scroll_to_player(u32 counter, u32 cmd_state, u32 toolkit)
+static AutoScrollResult run_auto_scroll_to_player(u32 counter, u32 cmd_state, u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     static const u32 camera_offset[3] = { oCamera_X, oCamera_Y, oCamera_Z };
     static const u32 player_offset[3] = { oOWPlayerObject_X, oOWPlayerObject_Y, oOWPlayerObject_Z };
 
     AutoScrollResult out;
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u32 player = LD32(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr);
+    Camera *camera = G(Camera, toolkit->CameraPtr);
+    OWPlayerObject *player = G(OWPlayerObject, G(GameState, toolkit->GameStatePtr)->OverworldPlayerObjectPtr);
     u32 cam_coord[3], player_coord[3];
     int axis;
 
     for (axis = 0; axis < 3; axis++) {
-        u32 coord = LD32(camera + camera_offset[axis]);
-        u32 target = LD32(player + player_offset[axis]);
+        u32 coord = LD32((u32)(uintptr_t)camera + camera_offset[axis]);
+        u32 target = LD32((u32)(uintptr_t)player + player_offset[axis]);
         coord += auto_scroll_delta_for_coord(target - coord);
-        ST32(camera + camera_offset[axis], coord);
+        ST32((u32)(uintptr_t)camera + camera_offset[axis], coord);
         cam_coord[axis] = coord;
         player_coord[axis] = target;
     }
 
-    out.camera = camera;
-    out.player = player;
+    out.camera = (u32)(uintptr_t)camera;
+    out.player = (u32)(uintptr_t)player;
     out.camera_z = cam_coord[2];
 
     for (axis = 0; axis < 3; axis++) {
@@ -3092,10 +3097,10 @@ Next ReadCutsceneCameraScriptSignedHalfword(void) {
 u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base) {
     u32 addr = base + offset;
 
-    return (u32)LD8(addr + 0)
-         | ((u32)LD8(addr + 1) <<  8)
-         | ((u32)LD8(addr + 2) << 16)
-         | ((u32)LD8(addr + 3) << 24);
+    return LD8(addr + 0)
+         | (LD8(addr + 1) <<  8)
+         | (LD8(addr + 2) << 16)
+         | (LD8(addr + 3) << 24);
 }
 
 /* ReadCutsceneCameraScriptWord(r0 = offset, r1 = base) -> r0 = word */

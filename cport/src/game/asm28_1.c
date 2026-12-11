@@ -471,8 +471,8 @@ static s32 count_reward_entries(u32 list) {
  * otherwise the last entry (count - 1). */
 static u32 clamp_to_list(s32 limit, s32 count) {
     if (limit < count)
-        return (u32)limit;
-    return (u32)(count - 1);
+        return limit;
+    return count - 1;
 }
 
 /* Returns the two reward indices (list 1 in .r0, list 2 in .r1) for a Mystery Data.
@@ -506,11 +506,11 @@ static MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list
 
     count = count_reward_entries(list1);
     data = call_sub_809FADE(flag);
-    out.r0 = clamp_to_list((s32)(LD8(data) + 1), count);
+    out.r0 = clamp_to_list(LD8(data) + 1, count);
 
     count = count_reward_entries(list2);
     data = call_sub_809FADE(flag);
-    out.r1 = clamp_to_list((s32)(LD8(data + 1) + 1), count);
+    out.r1 = clamp_to_list(LD8(data + 1) + 1, count);
     return out;
 }
 
@@ -751,8 +751,8 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, u32 toolkit_ptr) {
     u32 map_number = LD8(game_state + oGameState_MapNumber);
 
     u32 table;
-    if (map_group >= 0x80) {
-        map_group -= 0x80;
+    if (map_group >= MAP_GROUP_REAL_WORLD_START) {
+        map_group -= MAP_GROUP_REAL_WORLD_START;
         table = A_InternetMysteryDataMapGroupEntries;
     } else {
         table = A_RealWorldMysteryDataMapGroupEntries;

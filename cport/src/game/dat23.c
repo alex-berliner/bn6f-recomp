@@ -306,9 +306,9 @@ static u32 spin_player_around_center(u32 spin, u32 center) {
 
     /* The position uses the angle from before this frame's step */
     s32 sine = LDS16(A_math_sinTable + angle * 2);
-    u32 x_offset = (u32)(LD16(spin + SPIN_RADIUS) >> 3) * (u32)sine;
+    u32 x_offset = (LD16(spin + SPIN_RADIUS) >> 3) * sine;
     s32 cosine = LDS16(A_math_cosTable + angle * 2);
-    u32 y_offset = (u32)(LD16(spin + SPIN_RADIUS) >> 3) * (u32)cosine;
+    u32 y_offset = (LD16(spin + SPIN_RADIUS) >> 3) * cosine;
 
     u32 x = (x_offset << 8) + LD32(center + CENTER_X);
     u32 y = (y_offset << 8) + LD32(center + CENTER_Y);

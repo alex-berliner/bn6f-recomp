@@ -1464,7 +1464,8 @@ static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepCo
  * It also flags the three render layers and writes the blend coefficient
  * word built from object +6.
  * Returns the last shifted nibble value, which the original leaves in r2. */
-static u32 step_color_cycle(u32 object, u32 toolkit) {
+static u32 step_color_cycle(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
     u32 step = LD8(object + 0xD);
     u32 intensity = LD16(A_byte_80065BC + step * 2);
@@ -1482,16 +1483,16 @@ static u32 step_color_cycle(u32 object, u32 toolkit) {
         ST8(object + 0xD, next_step);
 
     /* Flag the three render layer controls */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 6, LD16(render_info + 6) | RENDER_LAYER_FLAG);
-    ST16(render_info + 8, LD16(render_info + 8) | RENDER_LAYER_FLAG);
-    ST16(render_info + 0xA, LD16(render_info + 0xA) | RENDER_LAYER_FLAG);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    ST16((u32)(uintptr_t)render_info + 6, LD16((u32)(uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
+    ST16((u32)(uintptr_t)render_info + 8, LD16((u32)(uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
+    render_info->DisplayControlBits = render_info->DisplayControlBits | RENDER_LAYER_FLAG;
 
     /* Replicate the object's nibble into a blend coefficient word */
     u32 nibble = LD16(object + 6) >> 4;
     u32 high = nibble << 12;
     u32 coefficients = nibble | (nibble << 8) | high;
-    ST16(render_info + 2, coefficients);
+    render_info->MosaicSize = coefficients;
 
     return high;
 }
@@ -3632,7 +3633,7 @@ static u32 register_alive_actor(u32 actor_addr) {
     BattleObject *actor = G(BattleObject, actor_addr);
     u32 alliance = actor->Alliance;
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
-    u32 slot = (u32)(uintptr_t)battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
+    u32 slot = (uintptr_t)battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
 
     for (u32 i = 0; i < 4; i++, slot += 4) {
         if (LD32(slot) != 0)
@@ -3643,8 +3644,8 @@ static u32 register_alive_actor(u32 actor_addr) {
         AIData *ai_data = G(AIData, actor->AIDataPtr);
         if (ai_data->DisableCounterDecrement != 1) {
             /* alliance's alive-actor count byte, offset 4 from the alliance's slots */
-            u32 counter = (u32)(uintptr_t)battle_state + alliance + 4;
-            ST8(counter, (u8)(LD8(counter) + 1));
+            u32 counter = (uintptr_t)battle_state + alliance + 4;
+            ST8(counter, LD8(counter) + 1);
         }
         return 1;
     }
@@ -3706,16 +3707,16 @@ static u32 add_alliance_entry(u32 obj_addr) {
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
 
     /* Per-alliance entry count byte; bump it and keep the old value as the slot index. */
-    u32 count_addr = (u32)(uintptr_t)battle_state + oBattleState_AllianceEntryCount + alliance_flip;
+    u32 count_addr = (uintptr_t)battle_state + oBattleState_AllianceEntryCount + alliance_flip;
     u32 slot = LD8(count_addr);
     ST8(count_addr, slot + 1);
 
     /* Entry table: 8 bytes per alliance, starting at offset 0x4C, 2 bytes per slot.
      * 0x4C is the offset of the entry table in the battle state; no named field has it. */
-    u32 entry_addr = (u32)(uintptr_t)battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2;
+    u32 entry_addr = (uintptr_t)battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2;
     ST16(entry_addr, name_id);
 
-    return (u32)(uintptr_t)battle_state;
+    return (uintptr_t)battle_state;
 }
 
 /* Thin adapter: passes the object on, and returns the battle state pointer

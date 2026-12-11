@@ -451,9 +451,9 @@ static overlap_result check_piece_overlap(u32 dispatch_arg, u32 col_in, u32 row_
     /* grid A = ai_dispatch result; grid B = toolkit table shifted to (col-3, row-3) */
     u32 ptr_a = ai.r0;
     u32 base_b = LD32(ai.r10 + oToolkit_Unk200414c_Ptr);
-    s32 col_off = (s32)col_in - 3;
-    s32 row_off = (s32)row_in - 3;
-    u32 ptr_b = base_b + (u32)(7 * row_off + col_off);
+    s32 col_off = col_in - 3;
+    s32 row_off = row_in - 3;
+    u32 ptr_b = base_b + (7 * row_off + col_off);
 
     s32 cur_row = row_off;       /* tracks r2: absolute row in grid B */
     s32 cur_col = col_off;       /* tracks r1: absolute col in grid A */
@@ -469,7 +469,7 @@ static overlap_result check_piece_overlap(u32 dispatch_arg, u32 col_in, u32 row_
                     if (LD8(ptr_a + idx) != 0) {
                         if (LD8(ptr_b + idx) != 0) {
                             /* overlap hit: r0=1, r1=gridB byte, r2=current row */
-                            overlap_result hit = { 1u, (u32)LD8(ptr_b + idx), (u32)cur_row };
+                            overlap_result hit = { 1u, LD8(ptr_b + idx), cur_row };
                             return hit;
                         }
                     }
@@ -486,7 +486,7 @@ static overlap_result check_piece_overlap(u32 dispatch_arg, u32 col_in, u32 row_
 
         if (row_iter >= 7) {
             /* no overlap in the entire 7x7 scan */
-            overlap_result none = { 0u, (u32)cur_col, (u32)cur_row };
+            overlap_result none = { 0u, cur_col, cur_row };
             return none;
         }
     }
@@ -1844,7 +1844,7 @@ static bool kind_listed_after(u32 kind, u32 slot) {
  * table, and skips the handler if that kind is already listed in a later slot. */
 static void apply_first_pass(u32 base) {
     for (s32 slot = 6; slot >= 0; slot--) {
-        u32 kind = LD8(base + (u32)slot);
+        u32 kind = LD8(base + slot);
         if (kind == 0)
             continue;
         u32 program_id = program_id_for_kind(kind);
@@ -1853,11 +1853,11 @@ static void apply_first_pass(u32 base) {
         u32 object = call_battleObject_getByIndex_813B780(program_id).r0;
         u32 object_kind = LD8(object);
         if (object_kind != 0) {
-            ST8(ACTIVE_KIND_TABLE + (u32)slot, object_kind);
-            if (kind_listed_after(object_kind, (u32)slot))
+            ST8(ACTIVE_KIND_TABLE + slot, object_kind);
+            if (kind_listed_after(object_kind, slot))
                 continue;
         }
-        run_program(program_id, (u32)slot, base);
+        run_program(program_id, slot, base);
     }
 }
 

@@ -159,7 +159,7 @@ static void run_chip_row(u32 r0_in, u32 r1_in, u32 r2_in, u32 r3_in, u32 r4_in,
     u32 r7 = 0;
     u32 r2 = r2_in;
 
-    for (; (s32)r7 < 7; r7 = r7 + 1) {
+    for (; r7 < 7; r7 = r7 + 1) {
         u16 slot_id = LD16(r5);
         if (slot_id == 0) {
             /* Chip slot empty: zero out the 8-byte output pair. */
@@ -171,8 +171,8 @@ static void run_chip_row(u32 r0_in, u32 r1_in, u32 r2_in, u32 r3_in, u32 r4_in,
             ST32(r2 + 4, 0);
         } else {
             /* Slot has a chip: pull its data block (field 0x20) and copy 0x80 bytes into r6. */
-            const void *chip = get_chip_raw((s32)slot_id);
-            u32 chip_data_src = LD32((u32)chip + 0x20);
+            const void *chip = get_chip_raw(slot_id);
+            u32 chip_data_src = LD32(chip + 0x20);
             copy_words((const u32 *)chip_data_src, (u32 *)r6, 0x80u);
         }
 
@@ -926,8 +926,8 @@ static BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in) {
                 OAM_THRESHOLD,
                 OAM_PALETTE,
                 OAM_SHAPE);
-        u32 wanted = (u32)queued.n | ((u32)queued.z << 1) |
-                     ((u32)queued.c << 2) | ((u32)queued.v << 3);
+        u32 wanted = queued.n | (queued.z << 1) |
+                     (queued.c << 2) | (queued.v << 3);
 
         out.r0 = queued.r0;
         out.r1 = queued.r1;
@@ -1560,7 +1560,7 @@ static void run_menu_state_handler(u32 handler, u32 state_offset) { /* register 
  * and uses the warning attribute when HP is at or below a quarter of the maximum. */
 static void draw_navi_hp(u32 menu) {
     bool show_hp = call_sub_8123360().r0 != 0;
-    u32 digits_arg = (u32)(LDS8(menu + oPetMenu_Cursor) + 1);
+    u32 digits_arg = LDS8(menu + oPetMenu_Cursor) + 1;
     u32 cur_hp = 0;
     u32 max_hp = 0;
     u32 tile_attr = HP_TILE_ATTR_NORMAL;
@@ -1568,7 +1568,7 @@ static void draw_navi_hp(u32 menu) {
     if (show_hp) {
         cur_hp = LD16(menu + oPetMenu_CurHP);
         max_hp = LD16(menu + oPetMenu_MaxHP);
-        if ((s32)(max_hp >> 2) >= (s32)cur_hp)
+        if ((max_hp >> 2) >= cur_hp)
             tile_attr = HP_TILE_ATTR_LOW;
     }
     call_scoreboard_buildScoreBcdTilemap_8120900(A_unk_201D720, cur_hp, max_hp,
@@ -1590,7 +1590,7 @@ static void update_pet_navi_display(u32 menu) {
     x = call_sub_81278D8(menu);
     call_sprite_setPositionByStructIndex_811BDFC(x, LD32(menu + oPetMenu_SpriteY), 5);
 
-    u32 cursor_x = (u32)LDS8(menu + oPetMenu_Cursor) * 8 + LD32(menu + oPetMenu_CursorBaseX);
+    u32 cursor_x = LDS8(menu + oPetMenu_Cursor) * 8 + LD32(menu + oPetMenu_CursorBaseX);
     call_sprite_setCoordsIfExists_811B46C(cursor_x, LD32(menu + oPetMenu_SpriteY), 1);
 
     /* choose which sprites are visible */
@@ -2064,20 +2064,20 @@ static PreservedRegs copy_list_row_tiles(u32 r4_in, u32 row_ptr, u32 r6_in, u32 
     call_CopyBackgroundTiles_sub_8127060(0, 0, 1, A_eTextScript201BA20, 0x1E, 0x14);
 
     /* Icon strip #1: column + 0x0F, 2x2 tiles. */
-    s8 col = (s8)LDS8(row_ptr + 0xD);
-    call_CopyBackgroundTiles_sub_8127060((u32)(col + 0x0F), 2, 2, A_unk_201CF20, 0x0E, 0x0A);
+    s8 col = LDS8(row_ptr + 0xD);
+    call_CopyBackgroundTiles_sub_8127060(col + 0x0F, 2, 2, A_unk_201CF20, 0x0E, 0x0A);
 
     /* Icon strip #2: column + 0x22, 2x2 tiles. */
-    col = (s8)LDS8(row_ptr + 0xD);
-    call_CopyBackgroundTiles_sub_8127060((u32)(col + 0x22), 2, 2, A_unk_201D120, 0x0E, 0x0A);
+    col = LDS8(row_ptr + 0xD);
+    call_CopyBackgroundTiles_sub_8127060(col + 0x22, 2, 2, A_unk_201D120, 0x0E, 0x0A);
 
     /* Icon strip #3: column + 0x30, 2x2 tiles (one column narrower). */
-    col = (s8)LDS8(row_ptr + 0xD);
-    call_CopyBackgroundTiles_sub_8127060((u32)(col + 0x30), 2, 2, A_unk_201D320, 0x0D, 0x0A);
+    col = LDS8(row_ptr + 0xD);
+    call_CopyBackgroundTiles_sub_8127060(col + 0x30, 2, 2, A_unk_201D320, 0x0D, 0x0A);
 
     /* Icon strip #4: column + 1, 4x2 tiles (wider). */
-    col = (s8)LDS8(row_ptr + 0xD);
-    call_CopyBackgroundTiles_sub_8127060((u32)(col + 1), 4, 2, A_unk_201D520, 0x0C, 8);
+    col = LDS8(row_ptr + 0xD);
+    call_CopyBackgroundTiles_sub_8127060(col + 1, 4, 2, A_unk_201D520, 0x0C, 8);
 
     return (PreservedRegs){ r4_in, row_ptr, r6_in, r7_in, r10_in };
 }
@@ -2783,9 +2783,9 @@ static void render_chip_slot(u32 slot_index, u32 palette_offset,
  * field is updated before each slot's render call. r4..r9 preserved. */
 static void render_chip_slots(u32 r5, u32 r10) {
     u32 toolkit_obj = LD32(r10 + oToolkit_Unk200a220_Ptr);
-    render_chip_slot(8,  0x000, (u32)LD8(r5 + 0x14), toolkit_obj);
-    render_chip_slot(9,  0x400, (u32)LD8(r5 + 0x15), toolkit_obj);
-    render_chip_slot(0xA, 0x800, (u32)LD8(r5 + 0x16), toolkit_obj);
+    render_chip_slot(8,  0x000, LD8(r5 + 0x14), toolkit_obj);
+    render_chip_slot(9,  0x400, LD8(r5 + 0x15), toolkit_obj);
+    render_chip_slot(0xA, 0x800, LD8(r5 + 0x16), toolkit_obj);
 }
 
 Next battle_renderChipSlots_81275C8(void) {
@@ -2875,13 +2875,13 @@ static void process_pet_navi_table(u32 toolkit) {
     u32 i = 0;
     for (; i < TOOLKIT_SCAN_COUNT; i++) {
         u32 entry = toolkit_entry_ptr(i);
-        u16 val = (u16)LD16(entry);
+        u16 val = LD16(entry);
         if (val == 0)
             continue;
         if (get_cur_pet_navi_sub_8127638() != 0)
             continue;
-        ST8(A_byte_201D74C + i, (u8)(val >> 2));
-        ST16(toolkit + NAVI_COUNT_OFFSET, (u16)(LD16(toolkit + NAVI_COUNT_OFFSET) + 1));
+        ST8(A_byte_201D74C + i, val >> 2);
+        ST16(toolkit + NAVI_COUNT_OFFSET, LD16(toolkit + NAVI_COUNT_OFFSET) + 1);
     }
 
     /* Second pass (event flag 163): read from a secondary table of 8-byte entries */
@@ -2891,19 +2891,19 @@ static void process_pet_navi_table(u32 toolkit) {
 
         for (;;) {
             u32 field0 = LD32(tbl);
-            if (field0 == (u32)-1)
+            if (field0 == -1)
                 break;
 
-            u8 id = (u8)((field0 >> 2) + 0x40);
+            u8 id = (field0 >> 2) + 0x40;
             ST8(A_byte_201D74C + i, id);
             ST8(A_unk_2024394 + j, id);
             j += 2;
 
             u32 field1 = LD32(tbl + 4);
-            ST16(A_unk_2024394 + j, (u16)field1);
+            ST16(A_unk_2024394 + j, field1);
             j += 2;
 
-            ST16(toolkit + NAVI_COUNT_OFFSET, (u16)(LD16(toolkit + NAVI_COUNT_OFFSET) + 1));
+            ST16(toolkit + NAVI_COUNT_OFFSET, LD16(toolkit + NAVI_COUNT_OFFSET) + 1);
             i += 1;
             tbl += 8;
         }
@@ -4638,13 +4638,13 @@ static void build_battle_objects(u32 object_ptr) {
         u32 inv = (~counter) & 0xFFFF;
 
         /* Assemble and store the 32-byte object entry */
-        ST32(out + 0x00, ((u32)flag_byte << 16) | inv);
+        ST32(out + 0x00, (flag_byte << 16) | inv);
         ST8(out + 0x04, LD8(tbl + 1));
-        ST32(out + 0x08, ((u32)LD8(tbl + 2) << 16) | inv);
-        ST32(out + 0x0C, ((u32)LD8(tbl + 3) << 16) | inv);
-        ST8(out + 0x10, (u8)(id * 2));
-        ST8(out + 0x14, (u8)(id * 2 + 1));
-        ST32(out + 0x18, ((u32)id << 16) | id);
+        ST32(out + 0x08, (LD8(tbl + 2) << 16) | inv);
+        ST32(out + 0x0C, (LD8(tbl + 3) << 16) | inv);
+        ST8(out + 0x10, id * 2);
+        ST8(out + 0x14, id * 2 + 1);
+        ST32(out + 0x18, (id << 16) | id);
         ST32(out + 0x1C, (counter << 16) | counter);
 
         counter--;
@@ -5688,8 +5688,8 @@ static void check_text_script_end(u32 actor) {
         return;
 
     /* Index into eTextScript201BF00 from the actor's position counters. */
-    u32 row = (u32)LD16(actor + 0x24) + (u32)LD16(actor + 0x20);
-    u32 index = ((row << 1) + (u32)LD8(actor + 0xD)) << 1;
+    u32 row = LD16(actor + 0x24) + LD16(actor + 0x20);
+    u32 index = ((row << 1) + LD8(actor + 0xD)) << 1;
     u8 script_op = LD8(A_eTextScript201BF00 + index);
     if (script_op != TEXT_SCRIPT_END_OP)
         return;
@@ -5874,9 +5874,9 @@ static void init_battle_scene_sub_8129248(u32 toolkit_r10, u32 state_r5, u32 *ou
     ST8(state_r5 + 2, 0);
     ST8(A_eStruct200BC30 + 0xC, 0x3C);
 
-    sub_8120CC8_call(0, (u32)A_dword_8129180, &lo, &hi);
-    ST8(state_r5 + 0x17, (u8)lo);
-    ST8(state_r5 + 0x18, (u8)hi);
+    sub_8120CC8_call(0, A_dword_8129180, &lo, &hi);
+    ST8(state_r5 + 0x17, lo);
+    ST8(state_r5 + 0x18, hi);
     ST8(state_r5 + 0x1B, 0);
 
     /* The original ends with `mov r0, #0` (which also sets NZ for r0==0); r1 is the
@@ -9645,7 +9645,7 @@ static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base, u32
     u32 r3         = r3_in;
 
     /* Bump the per-entity 8-bit counter at base+0x1C once before the loop. */
-    ST8(entity_base + 0x1C, (u8)(LD8(entity_base + 0x1C) + 1));
+    ST8(entity_base + 0x1C, LD8(entity_base + 0x1C) + 1);
 
     u32 i = 1;  /* loop index: slot i−1 is checked, threshold at byte_812B394[i] */
     do {
@@ -9670,7 +9670,7 @@ static Result_812B318 process_dealloc_slots(u32 slot_count, u32 entity_base, u32
 
         /* Early-exit when the level threshold reaches the counter.
          * Both values are u8 (0–255), so signed bge == unsigned >= here. */
-        if ((s32)LD8(A_byte_812B394 + i) >= (s32)LD8(entity_base + 0x1C))
+        if (LD8(A_byte_812B394 + i) >= LD8(entity_base + 0x1C))
             break;
 
         i++;

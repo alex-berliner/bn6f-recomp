@@ -304,9 +304,9 @@ static void dispatch_pet_menu_scene(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 mapGroup = LD8(gameState + oGameState_MapGroup);
 
-    if ((s32)mapGroup >= (s32)INTERNET_MAP_GROUP_START) {
+    if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* Internet: the state byte indexes the internet table directly. */
-        u32 slot = (u32)LD8(self + oS2011E30_Idx_04) * 8;
+        u32 slot = LD8(self + oS2011E30_Idx_04) * 8;
         run_internet_handler(slot, self);
         return;
     }
@@ -843,8 +843,8 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
             call_GetMaxAndCurHPForCurPETNavi_80010D4(navi.r0);
         obj = hp.r5;   /* the original keeps using the r5 this call returns */
 
-        s32 target = (s32)hp.r0;
-        s32 shown = (s32)LD16(obj + OBJ_DISPLAY_HP);
+        s32 target = hp.r0;
+        s32 shown = LD16(obj + OBJ_DISPLAY_HP);
         s32 newShown = shown;
         if (target < shown) {
             easeDir = HP_DIR_FALLING;
@@ -857,7 +857,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
             if (newShown > target)
                 newShown = target;
         }
-        ST16(obj + OBJ_DISPLAY_HP, (u16)newShown);
+        ST16(obj + OBJ_DISPLAY_HP, newShown);
         r6Out = easeDir;
 
         /* Pick which HP-graphics row to upload. */
@@ -897,7 +897,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
     out.r4 = printedNonZero;
     out.r5 = entryObj;               /* the original pops its entry r5 back on exit */
     out.r6 = r6Out;
-    out.r7 = (u32)-4;                /* the digit loop ends with its counter at -4 */
+    out.r7 = -4;                /* the digit loop ends with its counter at -4 */
     out.r8 = printedNonZero;
     return out;
 }
@@ -2662,7 +2662,7 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
         LD32(player + 0x24) + map_offset);
 
     /* The tile index is trigger.value - 0x40 and must be in 0..0x17. */
-    if ((s32)trigger.value < 0x40 || (s32)trigger.value >= 0x58)
+    if (trigger.value < 0x40 || trigger.value >= 0x58)
         return refuse_jack_in(trigger.r2);
 
     u32 index = trigger.value - 0x40;
@@ -2681,7 +2681,7 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
     /* Start the jack-in cutscene with (index << 8) | tile_value. */
     call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 jacked = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(
         A_CutsceneScriptJackIn_8098824,
-        (u32)tile_value | (index << 8));
+        tile_value | (index << 8));
     return (jack_in_result){ 0, jacked.r2 };
 }
 
@@ -3133,12 +3133,13 @@ static struct internet_hook_regs call_internet_group_hook(u32 hook, u32 map_inde
 }
 
 /* toolkit: the Toolkit pointer (r10). Returns r1/r2 as the original leaves them. */
-static struct internet_hook_regs dispatch_internet_group_hook(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 saved_map_id = LD32(game_state + oGameState_SavedRealWorldMapId);
+static struct internet_hook_regs dispatch_internet_group_hook(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 saved_map_id = game_state->SavedRealWorldMapId;
     u32 map_number = saved_map_id >> 8;
     u32 map_index = saved_map_id & 0xFF;
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 map_group = game_state->MapGroup;
     struct internet_hook_regs no_hook = { map_number, 0xFF };
     u32 table_offset;
     u32 hook;
@@ -3152,7 +3153,7 @@ static struct internet_hook_regs dispatch_internet_group_hook(u32 toolkit) {
     if (hook == 0)
         return no_hook;
 
-    return call_internet_group_hook(hook, map_index, map_number, game_state, table_offset);
+    return call_internet_group_hook(hook, map_index, map_number, (u32)(uintptr_t)game_state, table_offset);
 }
 
 /* map_dispatchInternetGroupHook: r10 = toolkit pointer; r1, r2 are written back. */
@@ -3306,7 +3307,7 @@ void npc_trigger_cutscenes(u32 toolkit) {
     call_TestEventFlagFromImmediate_result_npc_80350BC ev170a = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0A);
     if (!ev170a.z) {
         if (LD32(s2001c04 + 0x24) == 0) {
-            call_ClearEventFlagFromImmediate(0x17, 0x0A);
+            call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x0A);
             call_StartCutscene_npc_80350BC(A_byte_8099DC0, 1);
             return;
         }
@@ -3318,7 +3319,7 @@ void npc_trigger_cutscenes(u32 toolkit) {
         return;
     if (LD32(s2001c04 + 0x28) != 0)
         return;
-    call_ClearEventFlagFromImmediate(0x17, 0x0B);
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x0B);
     call_StartCutscene_npc_80350BC(A_byte_8099DC0, 0);
 }
 
@@ -3396,9 +3397,10 @@ static void call_spawn_handler(u32 handler, u32 table_offset, u32 game_state) {
 /* Spawn the map objects for the current map group. Map groups at or above
  * INTERNET_MAP_GROUP_START use the internet jump table, which is indexed from
  * the group's first entry. All other groups use the real-world table. */
-static void spawn_map_objects_for_map(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+static void spawn_map_objects_for_map(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_group = game_state->MapGroup;
     u32 table;
     u32 group_index;
 
@@ -3414,7 +3416,7 @@ static void spawn_map_objects_for_map(u32 toolkit) {
     u32 table_offset = group_index << 2;
     u32 handler = LD32(table + table_offset);
 
-    call_spawn_handler(handler, table_offset, game_state);
+    call_spawn_handler(handler, table_offset, (u32)(uintptr_t)game_state);
 }
 
 /* mapObject_spawnMapObjectsForMap: 0803516C-08035194 THUMB
@@ -3448,16 +3450,17 @@ static u32 call_internet_bg_anim_loader(u32 table_offset, u32 loader, u32 game_s
 /* Load the background animation for the current map group. Only the Internet map groups
  * have one here; other map groups do nothing.
  * Returns the value left in r3: the game state pointer, or whatever the loader left there. */
-static u32 load_bg_anim_for_map_group(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+static u32 load_bg_anim_for_map_group(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_group = game_state->MapGroup;
 
     if ((s32)map_group < (s32)INTERNET_MAP_GROUP_START)
-        return game_state;
+        return (u32)(uintptr_t)game_state;
 
     u32 table_offset = (map_group - INTERNET_MAP_GROUP_START) * 4;
     u32 loader = LD32(A_InternetLoadBGAnimJumptable + table_offset);
-    return call_internet_bg_anim_loader(table_offset, loader, game_state);
+    return call_internet_bg_anim_loader(table_offset, loader, (u32)(uintptr_t)game_state);
 }
 
 /* LoadBGAnimForMapGroup(r10 = toolkit) */
@@ -4002,15 +4005,16 @@ static inline void call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
  * Walks a packed u16 table of special map IDs terminated by 0xFFFF.
  * If the current map ID is found in the table, the flag is set to 1;
  * otherwise it is cleared to 0. */
-static void update_navi_stats_real_world(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_group_byte = LD8(game_state + oGameState_MapGroup);
-    u32 map_id = LD16(game_state + oGameState_MapGroup);
+static void update_navi_stats_real_world(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u8 map_group_byte = game_state->MapGroup;
+    u32 map_id = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
 
     /* High-byte of MapGroup >= 0x80 means we are in a real-world map;
      * use the saved real-world map ID instead of the live halfword. */
     if (map_group_byte >= 0x80)
-        map_id = LD32(game_state + oGameState_SavedRealWorldMapId);
+        map_id = game_state->SavedRealWorldMapId;
 
     /* Scan the u16 table (entry size 2 bytes, sentinel 0xFFFF). */
     u32 entry = A_word_803562C;
