@@ -440,9 +440,10 @@ static inline call_battle_runControllerStep_801483C_result call_battle_runContro
     return (call_battle_runControllerStep_801483C_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: timer_resetAndStart_801482C has no typed C interface yet */
+void timer_reset_and_start(void);
+/* generated wrapper: timer_resetAndStart_801482C calls its typed function timer_reset_and_start directly (C values, no guest registers) */
 static inline void call_timer_resetAndStart_801482C(void) {
-    GUEST_CALL(timer_resetAndStart_801482C);
+    timer_reset_and_start();
 }
 
 typedef struct { u32 r0, r1, r2, r4, r5, r6; } call_battle_findPlayer_result;
@@ -2376,9 +2377,10 @@ static inline void call_PauseBattle_battle_startBattleIntro(void) {
     GUEST_CALL(PauseBattle);
 }
 
-/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 has no typed C interface yet */
+void apply_navi_stat_table_entry(void);
+/* generated wrapper: battle_applyNaviStatTableEntry_8014178 calls its typed function apply_navi_stat_table_entry directly (C values, no guest registers) */
 static inline void call_battle_applyNaviStatTableEntry_8014178_battle_startBattleIntro(void) {
-    GUEST_CALL(battle_applyNaviStatTableEntry_8014178);
+    apply_navi_stat_table_entry();
 }
 
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlayMusic_result_battle_startBattleIntro;
@@ -2724,16 +2726,16 @@ Next battle_state4WaitLinkReady(void) {
 #define NEXT_BATTLE_PHASE  8
 
 typedef struct {
-    u32 r0;              /* last value handled; N and Z follow it */
+    u32 lastValue;       /* last value handled; N and Z follow it */
     u32 flagAddLhs;      /* an addition of these two yields the final C and V */
     u32 flagAddRhs;
 } PhaseWaitResult;
 
 /* Build the result, encoding the wanted carry/overflow as addition operands. */
-static PhaseWaitResult phase_wait_result(u32 r0, bool carry, bool overflow) {
+static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
     PhaseWaitResult result;
 
-    result.r0 = r0;
+    result.lastValue = value;
     if (carry && overflow) {
         result.flagAddLhs = 0x80000000;
         result.flagAddRhs = 0x80000000;
@@ -2778,9 +2780,9 @@ static PhaseWaitResult wait_then_set_phase8(u32 battleState, bool carry, bool ov
 /* battle_phaseWait10framesThenSetPhase8(r5 = battle state) -> r0, nz, c, v */
 Next battle_phaseWait10framesThenSetPhase8(void) {
     PhaseWaitResult result = wait_then_set_phase8(R5, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.lastValue;
     SET_FLAGS_ADD(result.flagAddLhs, result.flagAddRhs);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.lastValue);
     RETURN_TO_CALLER();
 }
 
@@ -2982,9 +2984,10 @@ static inline void call_PauseBattle(void) {
     GUEST_CALL(PauseBattle);
 }
 
-/* register form: generated wrapper: battle_applyNaviStatTableEntry_8014178 has no typed C interface yet */
+void apply_navi_stat_table_entry(void);
+/* generated wrapper: battle_applyNaviStatTableEntry_8014178 calls its typed function apply_navi_stat_table_entry directly (C values, no guest registers) */
 static inline void call_battle_applyNaviStatTableEntry_8014178(void) {
-    GUEST_CALL(battle_applyNaviStatTableEntry_8014178);
+    apply_navi_stat_table_entry();
 }
 
 typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlayMusic_result;

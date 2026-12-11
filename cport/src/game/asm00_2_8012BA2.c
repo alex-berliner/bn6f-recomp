@@ -4529,7 +4529,7 @@ Next sub_80147E4(void) {
 
 /* ── timer_resetAndStart_801482C ── */
 /* Zero the timer counter at dword_20367F0 and set the byte at +4 to 1 (start the timer). */
-static void timer_reset_and_start(void) {
+void timer_reset_and_start(void) {
     ST32(A_dword_20367F0, 0);
     ST8(A_byte_20367F4, 1);
 }
@@ -6879,11 +6879,10 @@ static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_naviAttackIntroStep){ R6, R7 };
 }
 
-/* register form: generated wrapper: battle_setObjectTextId_8015B22 has no typed C interface yet */
-static inline void call_battle_setObjectTextId_8015B22_battle_naviAttackIntroStep(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_setObjectTextId_8015B22);
+void set_object_text_id(u32 battleObject, u32 textId);
+/* generated wrapper: battle_setObjectTextId_8015B22 calls its typed function set_object_text_id directly (C values, no guest registers) */
+static inline void call_battle_setObjectTextId_8015B22_battle_naviAttackIntroStep(u32 textId, u32 battleObject) {
+    set_object_text_id(battleObject, textId);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatchMode_8011268_result_battle_naviAttackIntroStep;
@@ -6935,12 +6934,10 @@ static inline call_battle_beginTurnOpenProcess_80144C0_result_battle_naviAttackI
     return (call_battle_beginTurnOpenProcess_80144C0_result_battle_naviAttackIntroStep){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2; } call_battleObject_markUsedAction_80143A6_result_battle_naviAttackIntroStep;
-/* register form: generated wrapper: battleObject_markUsedAction_80143A6 has no typed C interface yet */
-static inline call_battleObject_markUsedAction_80143A6_result_battle_naviAttackIntroStep call_battleObject_markUsedAction_80143A6_battle_naviAttackIntroStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_markUsedAction_80143A6);
-    return (call_battleObject_markUsedAction_80143A6_result_battle_naviAttackIntroStep){ R2 };
+void battleObject_markUsedAction(u32 battleObject);
+/* generated wrapper: battleObject_markUsedAction_80143A6 calls its typed function battleObject_markUsedAction directly (C values, no guest registers) */
+static inline void call_battleObject_markUsedAction_80143A6_battle_naviAttackIntroStep(u32 battleObject) {
+    battleObject_markUsedAction(battleObject);
 }
 
 typedef struct { u32 r4, r5, r6; bool c, v; } call_battle_setPlayerNaviStatsField0E_8015BEC_result_battle_naviAttackIntroStep;

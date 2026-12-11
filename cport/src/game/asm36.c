@@ -459,9 +459,10 @@ static inline call_zeroFillVRAM_result_OpenSaveMenu8132BA8 call_zeroFillVRAM_Ope
     return (call_zeroFillVRAM_result_OpenSaveMenu8132BA8){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960_OpenSaveMenu8132BA8(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
 /* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
@@ -4009,17 +4010,10 @@ static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolde
     return (call_battle_loadFolderChipGfx_8120390_result){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_buildChipFolderOamPack_81203E4_result;
-/* register form: generated wrapper: battle_buildChipFolderOamPack_81203E4 has no typed C interface yet */
-static inline call_battle_buildChipFolderOamPack_81203E4_result call_battle_buildChipFolderOamPack_81203E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(battle_buildChipFolderOamPack_81203E4);
-    return (call_battle_buildChipFolderOamPack_81203E4_result){ R7 };
+void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
+/* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
+static inline void call_battle_buildChipFolderOamPack_81203E4(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
+    build_chip_slot_list(entry_index, entry_base, out_list, slot_base, count);
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
@@ -4046,16 +4040,10 @@ static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChi
     return (call_battle_fillChipPackEntries_81204C4_result){ R7 };
 }
 
-typedef struct { u32 r7; } call_sub_8120618_result;
-/* register form: generated wrapper: battle_decodePanelTiles_8120618 has no typed C interface yet */
-static inline call_sub_8120618_result call_sub_8120618(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(battle_decodePanelTiles_8120618);
-    return (call_sub_8120618_result){ R7 };
+void decode_panels(u32 first, u32 table_base, u32 dst, u32 src_base, u32 count);
+/* generated wrapper: battle_decodePanelTiles_8120618 calls its typed function decode_panels directly (C values, no guest registers) */
+static inline void call_sub_8120618(u32 first, u32 table_base, u32 dst, u32 src_base, u32 count) {
+    decode_panels(first, table_base, dst, src_base, count);
 }
 
 typedef struct { bool c, v; } call_call_sub_3005EBA_result;
@@ -12597,12 +12585,10 @@ static inline call_sChip_loadRecordIntoSlot_8021AB4_result call_sChip_loadRecord
     return (call_sChip_loadRecordIntoSlot_8021AB4_result){ R2, R4, R6, R7 };
 }
 
-typedef struct { u32 r2, r6; } call_sub_804A1D0_result;
-/* register form: generated wrapper: folder_fillNameWindow_804A1D0 has no typed C interface yet */
-static inline call_sub_804A1D0_result call_sub_804A1D0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(folder_fillNameWindow_804A1D0);
-    return (call_sub_804A1D0_result){ R2, R6 };
+void fill_folder_name_window(u32 folderName);
+/* generated wrapper: folder_fillNameWindow_804A1D0 calls its typed function fill_folder_name_window directly (C values, no guest registers) */
+static inline void call_sub_804A1D0(u32 folderName) {
+    fill_folder_name_window(folderName);
 }
 
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;

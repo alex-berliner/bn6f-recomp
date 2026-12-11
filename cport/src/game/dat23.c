@@ -92,11 +92,10 @@ static inline call_ow_applyBeastOutForm_result call_ow_applyBeastOutForm(void) {
     return (call_ow_applyBeastOutForm_result){ R5 };
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_reqBBS_setFlag_e17b0f7_8140A00_result;
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
-static inline call_reqBBS_setFlag_e17b0f7_8140A00_result call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
-    return (call_reqBBS_setFlag_e17b0f7_8140A00_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
+    set_event_flag_e17_b0_f7();
 }
 
 typedef struct { u32 r0, r4, r5; } call_battle_getEnemyIndexFromMapGroup_8142080_result;

@@ -213,6 +213,43 @@ Next object_actionStateUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectApplyThrowPhysics ── */
+/* Downward acceleration applied to a thrown object's Z velocity each frame (-0x3000). */
+#define THROW_GRAVITY 0xFFFFD000u
+
+/* CurAction value the object switches to once it falls below the ground. */
+#define THROW_LANDED_ACTION 4
+
+/* Advance a thrown object one frame: move along X, apply gravity to the Z
+ * velocity, move along Z, and switch to the landed action once below ground. */
+static void apply_throw_physics(u32 object) {
+    u32 x = LD32(object + oBattleObject_X) + LD32(object + oBattleObject_XVelocity);
+    ST32(object + oBattleObject_X, x);
+
+    u32 z_velocity = LD32(object + oBattleObject_ZVelocity) + THROW_GRAVITY;
+    ST32(object + oBattleObject_ZVelocity, z_velocity);
+
+    u32 old_z = LD32(object + oBattleObject_Z);
+    u32 new_z = old_z + z_velocity;
+    ST32(object + oBattleObject_Z, new_z);
+
+    /* The original's `bge` also sees the overflow flag of the Z addition, so
+     * this tests the sign of the exact (unwrapped) sum, not just of new_z. */
+    bool negative = (new_z >> 31) != 0;
+    bool overflowed = ((~(old_z ^ z_velocity) & (old_z ^ new_z)) >> 31) != 0;
+    if (negative != overflowed) {
+        ST8(object + oBattleObject_CurAction, THROW_LANDED_ACTION);
+        /* restart the new action from its first phase, uninitialized */
+        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+}
+
+/* battle_objectApplyThrowPhysics(r5 = battle object) */
+Next battle_objectApplyThrowPhysics(void) {
+    apply_throw_physics(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnVelocityParticle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnVelocityParticle;
@@ -2621,6 +2658,265 @@ Next battle_destroySelfIfBattleOver(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_objectResetTimersToUpdateState ── */
+/* Reset a battle object's timers and put it into the update state:
+ * Timer = 1, Timer2 = Param2. The word store also clears the action,
+ * phase and phase-initialized bytes. */
+static void reset_timers_to_update_state(u32 object) {
+    ST16(object + oBattleObject_Timer, 1);
+    ST16(object + oBattleObject_Timer2, LD8(object + oBattleObject_Param2));
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* battle_objectResetTimersToUpdateState(r5 = battle object) */
+Next battle_objectResetTimersToUpdateState(void) {
+    reset_timers_to_update_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initSweepObstacle ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battle_initSweepObstacle(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r0, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R3, R7 };
+}
+
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battle_initSweepObstacle;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_battle_initSweepObstacle call_object_setPanelsFromCoordinates_battle_initSweepObstacle(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_battle_initSweepObstacle){ R5, R6 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initSweepObstacle;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_initSweepObstacle call_sprite_load_battle_initSweepObstacle(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_initSweepObstacle){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_battle_initSweepObstacle;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_initSweepObstacle call_sprite_loadAnimationData_battle_initSweepObstacle(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_initSweepObstacle){ R1, R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battle_initSweepObstacle(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_initSweepObstacle(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_battle_initSweepObstacle(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setFlip_result;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Param1 values 0-1 are the sweepers that get a random Y offset; 2 and up get a random X offset. */
+#define FIRST_X_OFFSET_VARIANT 2
+
+/* BIOS Div (svc 6): returns the remainder of num / den. */
+static u32 bios_div_remainder(u32 num, u32 den) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = num;
+    R1 = den;
+    swi_call(6);
+    return R1;
+}
+
+/* Set up a sweeping obstacle: pick its start position, velocity, lifetime and sprite
+ * from its variant (Param1), then move it to the update state. */
+static void init_sweep_obstacle(u32 obj) {
+    /* Starting panel for this variant (X, Y byte pairs). */
+    u32 start_panel = A_byte_80E233C + LD8(obj + oBattleObject_Param1) * 2;
+    u32 panel_x = LD8(start_panel);
+    u32 panel_y = LD8(start_panel + 1);
+    ST8(obj + oBattleObject_PanelX, panel_x);
+    ST8(obj + oBattleObject_PanelY, panel_y);
+    call_object_setCoordinatesFromPanels_battle_initSweepObstacle(obj);
+    ST16(obj + oBattleObject_Z16, 0x28);
+
+    /* Randomly shift the start position along one axis. */
+    u32 random = call_GetPositiveSignedRNG().r0;
+    if (LD8(obj + oBattleObject_Param1) < FIRST_X_OFFSET_VARIANT) {
+        u32 offset = bios_div_remainder(random, 0x48);
+        ST16(obj + oBattleObject_Y16, LD16(obj + oBattleObject_Y16) + offset);
+    } else {
+        u32 offset = bios_div_remainder(random, 0xF0);
+        ST16(obj + oBattleObject_X16, LD16(obj + oBattleObject_X16) + offset);
+    }
+    call_object_setPanelsFromCoordinates_battle_initSweepObstacle(obj);
+
+    /* Random speed, applied along the variant's direction (signed X, Y byte pairs). */
+    u32 speed = (4 << 16) + (call_GetPositiveSignedRNG().r0 & 0x3FFFF);
+    u32 direction = A_byte_80E2348 + LD8(obj + oBattleObject_Param1) * 2;
+    s32 direction_x = LDS8(direction);
+    s32 direction_y = LDS8(direction + 1);
+    ST32(obj + oBattleObject_XVelocity, (u32)direction_x * speed);
+    ST32(obj + oBattleObject_YVelocity, (u32)direction_y * speed);
+
+    u32 lifetime = LD8(obj + oBattleObject_Param1) < FIRST_X_OFFSET_VARIANT ? 0x46 : 0x1E;
+    ST16(obj + oBattleObject_Timer, lifetime);
+
+    /* Load the sprite, without a shadow. */
+    call_sprite_load_battle_initSweepObstacle(0x80, 8, 0xC, obj);
+    call_sprite_loadAnimationData_battle_initSweepObstacle(obj);
+    call_sprite_noShadow_battle_initSweepObstacle(obj);
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+
+    u32 anim = LD8(obj + oBattleObject_Param1) < FIRST_X_OFFSET_VARIANT ? 0xF : 0x10;
+    ST8(obj + oBattleObject_CurAnim, anim);
+    ST8(obj + oBattleObject_CurAnimCopy, anim);
+    call_sprite_setAnimation_battle_initSweepObstacle(anim, obj);
+    call_sprite_loadAnimationData_battle_initSweepObstacle(obj);
+    call_sprite_setPalette_battle_initSweepObstacle(0, obj);
+    call_sprite_setFlip(LD8(A_dword_80E2354 + LD8(obj + oBattleObject_Param1)), obj);
+
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* battle_initSweepObstacle(r5 = battle object) */
+Next battle_initSweepObstacle(void) {
+    init_sweep_obstacle(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_collectShuffledMatchingPanels ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_battle_collectShuffledMatchingPanels;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_collectShuffledMatchingPanels call_object_checkPanelParameters_battle_collectShuffledMatchingPanels(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_collectShuffledMatchingPanels){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_ShuffleByteList_PrimaryRNG_result_battle_collectShuffledMatchingPanels;
+/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
+static inline call_ShuffleByteList_PrimaryRNG_result_battle_collectShuffledMatchingPanels call_ShuffleByteList_PrimaryRNG_battle_collectShuffledMatchingPanels(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ShuffleByteList_PrimaryRNG);
+    return (call_ShuffleByteList_PrimaryRNG_result_battle_collectShuffledMatchingPanels){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_LIST_OFFSET 0x68   /* byte list of matching panels inside the battle object */
+#define PANEL_COLUMNS 6
+#define PANEL_ROWS 3
+
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+    u32 flag_a, flag_b;          /* operands of an addition that yields the final N/Z/C/V */
+} CollectPanelsResult;
+
+/* Express a set of N/Z/C/V flags as the operands of a 32-bit addition that produces them. */
+static void flags_as_addition(bool n, bool z, bool c, bool v, u32 *a, u32 *b) {
+    if (v && c) {
+        *a = 0x80000000u;
+        *b = z ? 0x80000000u : 0x80000001u;
+    } else if (v) {
+        *a = 0x7FFFFFFFu;
+        *b = 1;
+    } else if (c) {
+        *a = n ? 0xFFFFFFFFu : (z ? 1 : 2);
+        *b = 0xFFFFFFFFu;
+    } else {
+        *a = n ? 0x80000000u : (z ? 0 : 1);
+        *b = 0;
+    }
+}
+
+/* List every panel of the 6x3 field that passes the object's panel filter (each entry is
+ * row << 4 | column), store the number found, then shuffle the list into a random order. */
+static CollectPanelsResult collect_shuffled_matching_panels(u32 object, u32 entry_r4) {
+    u32 extra_vars = LD32(object + oBattleObject_ExtraVars);
+    u32 required_flags = LD32(extra_vars + 4);
+    u32 forbidden_flags = LD32(extra_vars + 8);
+    u32 panel_list = object + PANEL_LIST_OFFSET;
+    u32 count = 0;
+    CollectPanelsResult result;
+
+    for (u32 row = PANEL_ROWS; row != 0; row--) {
+        for (u32 column = PANEL_COLUMNS; column != 0; column--) {
+            if (call_object_checkPanelParameters_battle_collectShuffledMatchingPanels(column, row, required_flags, forbidden_flags).r0 != 0) {
+                ST8(panel_list + count, (row << 4) | column);
+                count++;
+            }
+        }
+    }
+    ST32(object + (oBattleObject_ExtraVars + 4), count);
+    result.r4 = entry_r4;
+
+    if (count == 0) {
+        /* nothing to shuffle: flags are those of "count + 0" */
+        result.r0 = 0;
+        result.r1 = 0;
+        result.r2 = required_flags;
+        result.r3 = forbidden_flags;
+        result.flag_a = 0;
+        result.flag_b = 0;
+    } else {
+        /* registers and flags are whatever the shuffle leaves behind */
+        call_ShuffleByteList_PrimaryRNG_result_battle_collectShuffledMatchingPanels shuffled =
+            call_ShuffleByteList_PrimaryRNG_battle_collectShuffledMatchingPanels(panel_list, count, count);
+        result.r0 = shuffled.r0;
+        result.r1 = shuffled.r1;
+        result.r2 = shuffled.r2;
+        result.r3 = shuffled.r3;
+        flags_as_addition(shuffled.n, shuffled.z, shuffled.c, shuffled.v,
+                          &result.flag_a, &result.flag_b);
+    }
+    return result;
+}
+
+/* battle_collectShuffledMatchingPanels(r5 = battle object) */
+Next battle_collectShuffledMatchingPanels(void) {
+    CollectPanelsResult result = collect_shuffled_matching_panels(R5, R4);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    R4 = result.r4;
+    SET_FLAGS_ADD(result.flag_a, result.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnChipAttackObjectKind20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnChipAttackObjectKind20;
@@ -2753,8 +3049,8 @@ enum {
 };
 
 typedef struct {
-    u32 r0;          /* value left in r0 */
-    u32 timerBefore; /* timer value before this frame's decrement (for the C/V flags) */
+    u32 remainingFrames; /* frames left after this one (0 once the wait has ended) */
+    u32 timerBefore;     /* timer value before this frame's decrement (for the C/V flags) */
 } WaitResult_battle_objectPhaseWait60Frames;
 
 /* Battle object phase: wait 60 frames, then switch to the next action
@@ -2779,16 +3075,16 @@ static WaitResult_battle_objectPhaseWait60Frames wait_60_frames(u32 object) {
         remaining = 0;
     }
 
-    result.r0 = remaining;
+    result.remainingFrames = remaining;
     return result;
 }
 
 /* battle_objectPhaseWait60Frames(r5 = battle object) -> r0, flags */
 Next battle_objectPhaseWait60Frames(void) {
     WaitResult_battle_objectPhaseWait60Frames result = wait_60_frames(R5);
-    R0 = result.r0;
+    R0 = result.remainingFrames;
     SET_FLAGS_CMP(result.timerBefore, 1); /* C and V from the timer decrement */
-    SET_FLAGS_NZ(result.r0);              /* N and Z always match r0 */
+    SET_FLAGS_NZ(result.remainingFrames); /* N and Z always match r0 */
     RETURN_TO_CALLER();
 }
 
@@ -4533,7 +4829,7 @@ enum {
 };
 
 typedef struct {
-    u32 r0;       /* value left in r0: the new timer, or 0 once the wait is over */
+    u32 newTimer; /* timer after this frame's tick, or 0 once the wait is over */
     u32 oldTimer; /* timer before this frame's tick; determines the C and V flags */
 } Wait90Result;
 
@@ -4548,13 +4844,13 @@ static Wait90Result object_phase_wait90(u32 object) {
     }
 
     result.oldTimer = LD16(object + oBattleObject_Timer);
-    result.r0 = result.oldTimer - 1;
-    ST16(object + oBattleObject_Timer, result.r0);
+    result.newTimer = result.oldTimer - 1;
+    ST16(object + oBattleObject_Timer, result.newTimer);
 
-    if ((s32)result.r0 < 0) {
+    if ((s32)result.newTimer < 0) {
         ST8(object + oBattleObject_CurAction, WAIT90_NEXT_ACTION);
         ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        result.r0 = 0;
+        result.newTimer = 0;
     }
     return result;
 }
@@ -4562,7 +4858,7 @@ static Wait90Result object_phase_wait90(u32 object) {
 /* battle_objectPhaseWait90(r5 = battle object) -> r0, flags */
 Next battle_objectPhaseWait90(void) {
     Wait90Result result = object_phase_wait90(R5);
-    R0 = result.r0;
+    R0 = result.newTimer;
     SET_FLAGS_CMP(result.oldTimer, 1); /* C and V come from the timer decrement */
     SET_FLAGS_NZ(R0);                  /* N and Z match r0 on both paths */
     RETURN_TO_CALLER();

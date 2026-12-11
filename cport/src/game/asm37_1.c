@@ -233,10 +233,10 @@ static inline void call_battle_beastSpEvolveStep_8141A10(u32 r4, u32 r5, u32 r6,
     GUEST_CALL(battle_beastSpEvolveStep_8141A10);
 }
 
-/* register form: generated wrapper: battleObject_tickBeastOutActionCooldown_8141A70 has no typed C interface yet */
-static inline void call_battleObject_tickBeastOutActionCooldown_8141A70(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_tickBeastOutActionCooldown_8141A70);
+void tickBeastOutActionCooldown(u32 obj);
+/* generated wrapper: battleObject_tickBeastOutActionCooldown_8141A70 calls its typed function tickBeastOutActionCooldown directly (C values, no guest registers) */
+static inline void call_battleObject_tickBeastOutActionCooldown_8141A70(u32 obj) {
+    tickBeastOutActionCooldown(obj);
 }
 
 /* Per-frame beast-out battle AI tick.
@@ -412,7 +412,7 @@ Next battle_beastSpEvolveStep_8141A10(void) {
 /* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
 /* Beast-out action cooldown tick for one battle object (obj = r5).
  * Field offsets come from the bn6f disassembly; their game names are not known yet. */
-static void tickBeastOutActionCooldown(u32 obj) {
+void tickBeastOutActionCooldown(u32 obj) {
     /* Nothing to do while the object's busy flag (+0xD) is set. */
     if (LD8(obj + 0xD) != 0)
         return;
@@ -1062,11 +1062,10 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battleObject_
     return (call_battleObject_initAIChipQueueSlot_80468C6_result_battleObject_perFrameUpdate_8142248){ R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_callAIDispatch_8046818_result_battleObject_perFrameUpdate_8142248;
-/* register form: generated wrapper: battle_callAIDispatch_8046818 has no typed C interface yet */
-static inline call_battle_callAIDispatch_8046818_result_battleObject_perFrameUpdate_8142248 call_battle_callAIDispatch_8046818_battleObject_perFrameUpdate_8142248(void) {
-    GUEST_CALL(battle_callAIDispatch_8046818);
-    return (call_battle_callAIDispatch_8046818_result_battleObject_perFrameUpdate_8142248){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_ai_dispatch(void);
+/* generated wrapper: battle_callAIDispatch_8046818 calls its typed function run_ai_dispatch directly (C values, no guest registers) */
+static inline void call_battle_callAIDispatch_8046818_battleObject_perFrameUpdate_8142248(void) {
+    run_ai_dispatch();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248;
@@ -1076,9 +1075,10 @@ static inline call_battleObject_updateSpriteGfxForAll_8046854_result_battleObjec
     return (call_battleObject_updateSpriteGfxForAll_8046854_result_battleObject_perFrameUpdate_8142248){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battleObject_emptyStub_8142C90 has no typed C interface yet */
+void battleObject_emptyStub(void);
+/* generated wrapper: battleObject_emptyStub_8142C90 calls its typed function battleObject_emptyStub directly (C values, no guest registers) */
 static inline void call_battleObject_emptyStub_8142C90(void) {
-    GUEST_CALL(battleObject_emptyStub_8142C90);
+    battleObject_emptyStub();
 }
 
 /* Scenario effect state: the byte at +0x3 asks for a one-time AI chip queue reset. */
@@ -2450,7 +2450,7 @@ Next battle_countAliveActorsOnTeam_8142C20(void) {
  * The saved registers are restored unchanged, so the port does not reproduce
  * the push/pop. Stack slots below SP keep the pushed values in the original;
  * no caller reads them. */
-static void battleObject_emptyStub(void) {
+void battleObject_emptyStub(void) {
 }
 
 /* inputs: lr. outputs: none. preserved: r4 r5 r6 r7 */

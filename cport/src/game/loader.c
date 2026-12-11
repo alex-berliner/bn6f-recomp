@@ -220,11 +220,10 @@ static inline call_camera_init_802FF4C_result_CentralTown_EnterMapGroup call_cam
     return (call_camera_init_802FF4C_result_CentralTown_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_CentralTown_EnterMapGroup;
-/* register form: generated wrapper: decompAndCopyMapTiles_8030472 has no typed C interface yet */
-static inline call_decompAndCopyMapTiles_8030472_result_CentralTown_EnterMapGroup call_decompAndCopyMapTiles_8030472_CentralTown_EnterMapGroup(void) {
-    GUEST_CALL(decompAndCopyMapTiles_8030472);
-    return (call_decompAndCopyMapTiles_8030472_result_CentralTown_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
+void decomp_and_copy_map_tiles(void);
+/* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
+static inline void call_decompAndCopyMapTiles_8030472_CentralTown_EnterMapGroup(void) {
+    decomp_and_copy_map_tiles();
 }
 
 typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_CentralTown_EnterMapGroup;

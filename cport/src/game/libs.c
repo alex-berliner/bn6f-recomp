@@ -4844,17 +4844,17 @@ Next CgbSound(void) {
 /* ── object_setSmashFactor ── */
 /* object_setSmashFactor: applies a "smash factor" to a battle object.
  *
- * r0 = object pointer, r1 = 16-bit input value.
+ * object = object pointer, value = 16-bit input value.
  * Only objects whose kind word at +0x34 is the magic "Smsh" (0x68736D53)
  * are affected: the value is stored at +0x1E and the product of that value
  * with the rate at +0x1C, shifted right by 8, is stored at +0x20.
  *
- * Register leftovers the callers rely on (outputs r1/r2/r3):
- *   r2 = object pointer,
- *   r3 = kind word read from +0x34,
- *   r1 = the masked 16-bit input on the "not smash" path, but the rate
- *        read from +0x1C on the smash path (it is the last thing loaded
- *        into r1 there). r0 and the flags are clobbered.
+ * Values the caller reads afterwards:
+ *   object_ptr    = the object pointer,
+ *   kind_word     = the kind word read from +0x34,
+ *   leftover_value = the masked 16-bit input on the "not smash" path, or the
+ *                   rate read from +0x1C on the smash path (the last value
+ *                   loaded there). The other outputs are clobbered.
  */
 
 /* Battle object field offsets used here. */
@@ -4867,9 +4867,9 @@ Next CgbSound(void) {
 #define SMASH_MAGIC 0x68736D53u
 
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
+    u32 leftover_value;
+    u32 object_ptr;
+    u32 kind_word;
 } SmashFactorOut;
 
 static SmashFactorOut object_setSmashFactor_typed(u32 object, u32 value) {
@@ -4877,19 +4877,19 @@ static SmashFactorOut object_setSmashFactor_typed(u32 object, u32 value) {
     u16 amount = (u16)value;
 
     u32 kind = LD32(object + OBJ_KIND);
-    out.r2 = object;
-    out.r3 = kind;
+    out.object_ptr = object;
+    out.kind_word = kind;
 
     if (kind != SMASH_MAGIC) {
-        /* Not a smash object: nothing is written, r1 keeps the masked value. */
-        out.r1 = amount;
+        /* Not a smash object: nothing is written, the masked value is left for the caller. */
+        out.leftover_value = amount;
         return out;
     }
 
     ST16(object + OBJ_SMASH_VALUE, amount);
 
     u16 rate = LD16(object + OBJ_SMASH_RATE);
-    out.r1 = rate;               /* r1 ends up holding the rate on this path */
+    out.leftover_value = rate;   /* the rate is the last value loaded on this path */
 
     u32 product = (u32)amount * rate;
     s32 scaled = (s32)product >> 8;   /* arithmetic shift, as in the original */
@@ -4900,9 +4900,9 @@ static SmashFactorOut object_setSmashFactor_typed(u32 object, u32 value) {
 
 Next object_setSmashFactor(void) {
     SmashFactorOut out = object_setSmashFactor_typed(R0, R1);
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    R1 = out.leftover_value;
+    R2 = out.object_ptr;
+    R3 = out.kind_word;
     RETURN_TO_CALLER();
 }
 

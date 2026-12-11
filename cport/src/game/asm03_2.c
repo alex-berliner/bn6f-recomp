@@ -1043,7 +1043,7 @@ static void call_ai_handler(u32 handler, u32 slot, u32 index) {
 }
 
 /* Run the AI handler of every active slot in the 5-entry AI table. */
-static void run_ai_dispatch(void) {
+void run_ai_dispatch(void) {
     SavedRegs_battle_callAIDispatch_8046818 saved;
     u32 slot = A_byte_2011860;
     u32 index;
@@ -6375,7 +6375,7 @@ static inline call_textScript_copyFolderNameToWide_804A1FC_result call_textScrip
  * The original's r5 is the table base (unk_2001850) at the copy call and is used
  * after it, so the marker address is taken from the constant base rather than
  * from the copy routine's r5 output. */
-static void fill_folder_name_window(u32 folderName) {
+void fill_folder_name_window(u32 folderName) {
     u32 windowBase = A_unk_2001850 + 0x40;
 
     call_HalfwordFill(windowBase, 0x20, 0xE5E5);

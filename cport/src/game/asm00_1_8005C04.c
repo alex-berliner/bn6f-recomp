@@ -4449,14 +4449,16 @@ static inline call_panel_800BFC4_result call_panel_800BFC4(u32 r6) {
     return (call_panel_800BFC4_result){ R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+void sprite_set_render_flush_state(void);
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
 static inline void call_sprite_setRenderFlushState_80027B4(void) {
-    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+    sprite_set_render_flush_state();
 }
 
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+void sprite_resetPaletteCount(void);
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
 static inline void call_sprite_resetPaletteCount_800286C(void) {
-    GUEST_CALL(sprite_resetPaletteCount_800286C);
+    sprite_resetPaletteCount();
 }
 
 /* battle_runFrame_8007B9C: 08007B9C-08007BD0 THUMB, bn6f asm00_1.s:10531

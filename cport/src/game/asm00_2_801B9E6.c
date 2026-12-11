@@ -4456,7 +4456,7 @@ static inline call_dispatch_801DA48_result_custGauge_Init_801DED0 call_dispatch_
 
 /* Reload the customization gauge: clear its state, upload its tiles to VRAM,
  * then request the gauge update and dispatch it. */
-static void custGauge_Init(void) {
+void custGauge_Init(void) {
     call_ClearCustGauge_custGauge_Init_801DED0();
 
     /* Copy the gauge tiles (0x380 bytes) into VRAM at 0x0600C440. */
@@ -4577,7 +4577,7 @@ static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
 
 /* ClearCustGauge: zero the 16-bit custom-gauge field at eStruct2035280+0x20,
  * then clear battle flags 0x12. */
-static void clear_cust_gauge(void) {
+void clear_cust_gauge(void) {
     ST16(A_eStruct2035280 + 0x20, 0);
     call_battle_clearFlags(0x12);
 }

@@ -10,11 +10,10 @@
 
 /* ── battleObject_runFloatingAnim_811CAEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getUnk_0cPtr_811CC68 has no typed C interface yet */
-static inline u32 call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_getUnk_0cPtr_811CC68);
-    return R0;
+u32 battleObject_getUnk0cPtr(u32 battleObject);
+/* generated wrapper: battleObject_getUnk_0cPtr_811CC68 calls its typed function battleObject_getUnk0cPtr directly (C values, no guest registers) */
+static inline u32 call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(u32 battleObject) {
+    return battleObject_getUnk0cPtr(battleObject);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_setScaleParameters_result_battleObject_runFloatingAnim_811CAEC;
@@ -46,11 +45,10 @@ static inline call_sprite_setCoordinates_result_battleObject_runFloatingAnim_811
     return (call_sprite_setCoordinates_result_battleObject_runFloatingAnim_811CAEC){ R3 };
 }
 
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 has no typed C interface yet */
-static inline void call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloatingAnim_811CAEC(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(counter_addU32_r5Plus0C_811CC60);
+void add_to_counter_at_0C(u32 amount, u32 object);
+/* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
+static inline void call_counter_addU32_r5Plus0C_811CC60_battleObject_runFloatingAnim_811CAEC(u32 amount, u32 object) {
+    add_to_counter_at_0C(amount, object);
 }
 
 /* battleObject_runFloatingAnim_811CAEC: one frame of a floating battle-object animation.
@@ -452,7 +450,7 @@ Next counter_addU32_r5Plus0C_811CC60(void) {
  * Returns the loaded value unchanged, so the caller gets it in r0. */
 #define BATTLE_OBJECT_UNK_0C_PTR 0xC   /* field offset: no oBattleObject_* name exists yet */
 
-static u32 battleObject_getUnk0cPtr(u32 battleObject) {
+u32 battleObject_getUnk0cPtr(u32 battleObject) {
     return LD32(battleObject + BATTLE_OBJECT_UNK_0C_PTR);
 }
 
@@ -5358,7 +5356,7 @@ static inline u32 call_sub_811FF54(u32 r0) {
 #define CHIP_ID_OFFSET      6       /* id byte within the chip data record */
 #define SLOT_ADDR_SPACING   0x20002 /* constant added to the second word */
 
-static void build_chip_slot_list(u32 entry_index, u32 entry_base,
+void build_chip_slot_list(u32 entry_index, u32 entry_base,
                                  u32 out_list, u32 slot_base, u32 count)
 {
     call_ZeroFillByWord(out_list, SLOT_LIST_SIZE);
@@ -5753,7 +5751,7 @@ static void convert_panel(u32 panel_addr, u32 src_base, u32 dst) {
 /* Decode `count` 0x20-byte panels starting at index `first` in the table at `table_base`.
  * Output is two u32 words per panel at `dst` (stride 8).  The loop is do-while: it
  * executes at least once even when count is zero or negative (as signed). */
-static void decode_panels(u32 first, u32 table_base, u32 dst,
+void decode_panels(u32 first, u32 table_base, u32 dst,
                           u32 src_base, u32 count) {
     u32 panel = first * 0x20 + table_base;
     u32 i = 0;

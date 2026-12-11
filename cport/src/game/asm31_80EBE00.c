@@ -8247,7 +8247,7 @@ Next ai_attackWaitTimerStep(void) {
 #define WOOD_STEP_EXPIRED_VALUE 4
 
 typedef struct {
-    u32 r0;       /* value left in r0; N and Z follow it */
+    u32 value;    /* result value; N and Z follow it */
     u32 cmp_lhs;  /* operands of a compare that yields the final C and V */
     u32 cmp_rhs;
 } WoodStepResult_battle_aiWoodAttackStep;
@@ -8263,7 +8263,7 @@ static WoodStepResult_battle_aiWoodAttackStep wood_attack_step(u32 object, u32 a
         ST8(attack_vars + oAIAttackVars_AttackElement, WOOD_STEP_STARTED);
         ST8(object + oBattleObject_CurAnim, WOOD_STEP_ANIM);
         ST16(attack_vars + oAIAttackVars_StepTimer, WOOD_STEP_FRAMES);
-        result.r0 = WOOD_STEP_FRAMES;
+        result.value = WOOD_STEP_FRAMES;
 
         /* pick compare operands that reproduce the incoming C and V */
         if (overflow) {
@@ -8283,11 +8283,11 @@ static WoodStepResult_battle_aiWoodAttackStep wood_attack_step(u32 object, u32 a
     /* C and V come from the countdown's subtraction */
     result.cmp_lhs = timer;
     result.cmp_rhs = 1;
-    result.r0 = remaining;
+    result.value = remaining;
 
     if ((s32)remaining <= 0) {
         ST16(attack_vars + oAIAttackVars_HitElement, WOOD_STEP_EXPIRED_VALUE);
-        result.r0 = WOOD_STEP_EXPIRED_VALUE;
+        result.value = WOOD_STEP_EXPIRED_VALUE;
     }
     return result;
 }
@@ -8295,9 +8295,9 @@ static WoodStepResult_battle_aiWoodAttackStep wood_attack_step(u32 object, u32 a
 /* battle_aiWoodAttackStep(r5 = battle object, r7 = AI attack vars) -> r0, flags */
 Next battle_aiWoodAttackStep(void) {
     WoodStepResult_battle_aiWoodAttackStep result = wood_attack_step(R5, R7, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.r0;
+    R0 = result.value;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
-    SET_FLAGS_NZ(result.r0);
+    SET_FLAGS_NZ(result.value);
     RETURN_TO_CALLER();
 }
 

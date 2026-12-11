@@ -4013,16 +4013,16 @@ static inline call_sub_801DEEE_result call_sub_801DEEE(void) {
     return (call_sub_801DEEE_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_custGauge_Init_801DED0_result;
-/* register form: generated wrapper: custGauge_Init_801DED0 has no typed C interface yet */
-static inline call_custGauge_Init_801DED0_result call_custGauge_Init_801DED0(void) {
-    GUEST_CALL(custGauge_Init_801DED0);
-    return (call_custGauge_Init_801DED0_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+void custGauge_Init(void);
+/* generated wrapper: custGauge_Init_801DED0 calls its typed function custGauge_Init directly (C values, no guest registers) */
+static inline void call_custGauge_Init_801DED0(void) {
+    custGauge_Init();
 }
 
-/* register form: generated wrapper: ClearCustGauge has no typed C interface yet */
+void clear_cust_gauge(void);
+/* generated wrapper: ClearCustGauge calls its typed function clear_cust_gauge directly (C values, no guest registers) */
 static inline void call_ClearCustGauge(void) {
-    GUEST_CALL(ClearCustGauge);
+    clear_cust_gauge();
 }
 
 /* Request-bit constants used with dispatch_801DA48 / SetRequestBits pairs. */

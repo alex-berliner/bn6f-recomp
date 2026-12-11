@@ -3178,12 +3178,10 @@ static inline call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result call_owPl
     return (call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r4; } call_sub_80A5E44_result;
-/* register form: generated wrapper: owPlayer_faceTowardTargetObject_80A5E44 has no typed C interface yet */
-static inline call_sub_80A5E44_result call_sub_80A5E44(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owPlayer_faceTowardTargetObject_80A5E44);
-    return (call_sub_80A5E44_result){ R4 };
+void face_owplayer_toward_object(u32 target_obj);
+/* generated wrapper: owPlayer_faceTowardTargetObject_80A5E44 calls its typed function face_owplayer_toward_object directly (C values, no guest registers) */
+static inline void call_sub_80A5E44(u32 target_obj) {
+    face_owplayer_toward_object(target_obj);
 }
 
 typedef struct { u32 r4, r5; } call_reqBBS_RunTextScriptWhoAmI_result;
@@ -3383,7 +3381,7 @@ static inline void call_SetOWPlayerFacingDirection(u32 r0) {
  * if the target is not exactly on the player (octant 0 means no offset), sets
  * the player's animation and facing for that octant. The original restores r4
  * from the stack on every path, so r4 is left unchanged. */
-static void face_owplayer_toward_object(u32 target_obj) {
+void face_owplayer_toward_object(u32 target_obj) {
     call_ReadOWPlayerObjectCoords_result_sub_80A5E44 player = call_ReadOWPlayerObjectCoords_sub_80A5E44();
 
     u32 target_x = LD32(target_obj + 0xC);

@@ -627,9 +627,10 @@ static inline void call_owPlayer_setJumptableIndex09AndOthers_809e004_owPlayer_r
     GUEST_CALL(owPlayer_setJumptableIndex09AndOthers_809e004);
 }
 
-/* register form: generated wrapper: endSlipRunState_809DE30 has no typed C interface yet */
+void end_sliprun_state(void);
+/* generated wrapper: endSlipRunState_809DE30 calls its typed function end_sliprun_state directly (C values, no guest registers) */
 static inline void call_endSlipRunState_809DE30(void) {
-    GUEST_CALL(endSlipRunState_809DE30);
+    end_sliprun_state();
 }
 
 typedef struct { u32 r0, r2, r5, r8, r9, r10, r11, r12; } call_ow_gatePendingTileInteraction_809DED4_result_owPlayer_runSlipRunOrEngine_0809D61A;
@@ -1698,7 +1699,7 @@ static void flag_clear(u16 page, u16 byte) {
  * If the player is mid slip-run, mark the exit event, then clear both the
  * slip-run state and the transition flag.  Output registers/flags are left
  * by the callee on whichever path is taken. */
-static void end_sliprun_state(void) {
+void end_sliprun_state(void) {
     if (!flag_test(FLAG_PAGE_sub_809DE30, EVENT_1716_BYTE))
         return;                   /* gate not set – early exit (locret) */
 

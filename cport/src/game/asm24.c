@@ -19,10 +19,10 @@ static inline call_ZeroFillByWord_result_init_beastSpScenario call_ZeroFillByWor
     return (call_ZeroFillByWord_result_init_beastSpScenario){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: ow_storePlayerPosDup has no typed C interface yet */
-static inline void call_ow_storePlayerPosDup(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_storePlayerPosDup);
+void store_player_pos(u32 playerObj);
+/* generated wrapper: ow_storePlayerPosDup calls its typed function store_player_pos directly (C values, no guest registers) */
+static inline void call_ow_storePlayerPosDup(u32 playerObj) {
+    store_player_pos(playerObj);
 }
 
 typedef struct { u32 r1; bool c, v; } call_ClearEventFlagFromImmediate_result_init_beastSpScenario;
@@ -77,11 +77,10 @@ static inline call_ai_testMapGroupEventFlag_result call_ai_testMapGroupEventFlag
     return (call_ai_testMapGroupEventFlag_result){ R0, R7 };
 }
 
-typedef struct { u32 r7; } call_init_applyBeastSpScenarioEventFlags_result;
-/* register form: generated wrapper: init_applyBeastSpScenarioEventFlags has no typed C interface yet */
-static inline call_init_applyBeastSpScenarioEventFlags_result call_init_applyBeastSpScenarioEventFlags(void) {
-    GUEST_CALL(init_applyBeastSpScenarioEventFlags);
-    return (call_init_applyBeastSpScenarioEventFlags_result){ R7 };
+void apply_beast_sp_scenario_event_flags(void);
+/* generated wrapper: init_applyBeastSpScenarioEventFlags calls its typed function apply_beast_sp_scenario_event_flags directly (C values, no guest registers) */
+static inline void call_init_applyBeastSpScenarioEventFlags(void) {
+    apply_beast_sp_scenario_event_flags();
 }
 
 typedef struct { u32 r2, r7; } call_init_clearBeastSpEventFlagTable_result;
@@ -831,7 +830,7 @@ static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup call_Rea
 /* Copy the player's overworld position (fixed point, >>16 to get the integer
  * part) into both position pairs of the object at r5: fields 0x16/0x18 and
  * the duplicates at 0x1A/0x1C. */
-static void store_player_pos(u32 playerObj) {
+void store_player_pos(u32 playerObj) {
     call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup coords = call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup();
 
     s16 x = (s16)((s32)coords.r0 >> 16);
@@ -1225,7 +1224,7 @@ static inline call_ClearEventFlagRange_result_init_applyBeastSpScenarioEventFlag
 
 /* Each entry is 8 bytes: [u16 setFlag | u16 clearStart | u16 clearEnd | u16 padding] */
 
-static void apply_beast_sp_scenario_event_flags(void) {
+void apply_beast_sp_scenario_event_flags(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_init_applyBeastSpScenarioEventFlags();
 
     /* Select the flag-entry table for this AI mode. */
