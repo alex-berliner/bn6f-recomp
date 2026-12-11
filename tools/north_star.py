@@ -123,7 +123,9 @@ CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/S
             "LD/ST memory macro (read and write struct fields, typed globals and arrays)",
             "address arithmetic with an o<Struct>_<Field> offset (use the struct member)",
             "hardware register by address (use the REG_* definitions)",
-            "magic number (name the constant: an enum, a #define or a static const)")
+            "magic number (name the constant: an enum, a #define or a static const)",
+            "guest address cast G(T, x) (a struct pointer is a real C pointer: the field, parameter or local has the type T *)")
+GUEST_CAST = re.compile(r"\bG\s*\(")
 # The struct rule (2026-12-11): memory is read and written as C struct fields, typed globals and arrays
 # (cport/include/bn6f_structs.h, tools/abi/gen_structs.py). An o<Struct>_<Field> constant is an offset into a
 # struct: `A_eX + oX_Y`, `base + oX_Y` and `LD32(p + oX_Y)` all stand for `x.Y` / `p->Y`.
@@ -362,6 +364,8 @@ def failures(fn) -> list[str]:
         out.append(CRITERIA[9])
     if magic_numbers(fn.text):
         out.append(CRITERIA[10])
+    if GUEST_CAST.search(fn.text):
+        out.append(CRITERIA[11])
     return out
 
 
@@ -387,7 +391,8 @@ def snippets(fn) -> list[str]:
             (CRITERIA[8], sorted({at(m.start()) for m in OFFSET_NAME.finditer(fn.text)})),
             (CRITERIA[9], sorted({at(m.start()) for m in IO_ADDRESS.finditer(fn.text)}
                                  | {at(m.start()) for m in io_names().finditer(fn.text)})),
-            (CRITERIA[10], [at(o) for o, _ in magic_numbers(fn.text)])):
+            (CRITERIA[10], [at(o) for o, _ in magic_numbers(fn.text)]),
+            (CRITERIA[11], [at(m.start()) for m in GUEST_CAST.finditer(fn.text)])):
         out += [f"{criterion}: `{shown(n)}` (line {n})" for n in dict.fromkeys(hit)][:4]
     for criterion in failures(fn):
         if criterion in (CRITERIA[0], CRITERIA[1]):
@@ -459,6 +464,9 @@ def idiomatic(name: str) -> bool:
       11. (2026-12-11) no magic number: an integer literal other than 0, 1 and -1 is named (enum, #define, static
          const; magic_numbers() has the exceptions: right operand of a shift, a naming statement, a whole-width
          `& 0xFF` mask).
+      13. (2026-12-11, user; 12 is the redundant-cast check below) no `G(T, x)` cast of an address in a typed function: a pointer to a struct is a
+         real C pointer (`T *` fields in bn6f_structs.h, `T *` parameters and locals; the host builds are -m32 so
+         that they are 4 bytes). The Next adapter may cast a guest register with G; typed code does not.
     A function with a `register form: why` comment is an excepted one and is not judged (lint.py's rule).
     The Next adapter is not judged: it may still move guest registers and use LD/ST.
     The strict part: the call_ wrappers are not judged by 1 to 5, but a part that calls through one is not

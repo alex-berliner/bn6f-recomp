@@ -1203,6 +1203,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     the part has a typed function, and no typed function in it uses guest registers or flags, GUEST_CALL, goto, a
     bare numeric offset in an LD/ST address, a hidden offset (below), a value named like a register (r0..r12,
     entry_rN, lr, sp, pc), or (2026-12-11, Struct access rule) any LD/ST macro, `o<Struct>_<Field>` offset or hardware address,
+    or (2026-12-11, user) a `G(T, x)` cast (criterion 13, below);
     the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Magic numbers
     (2026-12-11, user): an integer literal other than 0, 1 and -1 fails (`north_star.magic_numbers()`, criterion 11):
     `obj->CurAction = 4; obj->Timer = 15;` needs `ACTION_FLINCH` and a named frame count. Exceptions, kept few on
@@ -1247,6 +1248,12 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   when an excepted `register form: why` helper uses them (a BIOS `swi_call`, a stack read), or when R10 appears
   anywhere. 52 parts left level 1 (481 to 429; recorded row 37.28% to 37.21%). Repro:
   `python3 -c "import sys;sys.path.insert(0,'tools');import north_star as n;print(n.reasons('calcAngle_800117C'))"`.
+  Guest address cast (2026-12-11, user; `north_star.GUEST_CAST`, criterion 13): a typed function has no `G(T, x)`: a
+  pointer to a struct is a real C pointer (a `T *` field in the header, a `T *` parameter or local; the host builds are
+  -m32 so that it is 4 bytes), and the Next adapter alone casts a guest register. A snippet says `guest address cast
+  G(T, x)` with the line. Effect: see "Typed pointer fields" and the struct pass, struct_sig and the typed-field header
+  for what removes the cast (field pointers that are still a u32 cannot lose it yet). Repro: `python3 tools/north_star.py
+  --dry`; `python3 -c "import sys;sys.path.insert(0,'tools');import north_star as n;print(n.reasons('NAME'))"`.
   The earlier measure (binary: named with an entry, typed) is printed as "before levels". First rows: 33.0%
   with levels before `idiomatic()` existed (2026-12-10 10:01; symbols 40.9%, C 25.1%), 35.1% with it (10:14;
   symbols 41.7%, C 28.4%: 1,340 of 4,642 typed functions idiomatic).
