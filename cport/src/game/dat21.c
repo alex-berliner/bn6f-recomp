@@ -1116,22 +1116,19 @@ Next sub_8084180(void) {
 }
 
 /* ── sub_80841B0 ── */
-/* Byte read through toolkit +0x3C at offset 5: picks one of three tables. */
-#define TOOLKIT_STATE_PTR   0x3C
-#define STATE_TABLE_SELECT  5
-/* Byte of the object (r5) used to index the chosen table. */
+/* Byte of the overworld object used to index the chosen table (no known struct field name). */
 #define OBJECT_TABLE_INDEX  4
 
 /* Return the table entry for this object. The table is byte_80841D8 when the
- * state byte is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
-static u8 lookup_object_table_byte(u32 object, u32 toolkit) {
-    u32 state = LD32(toolkit + TOOLKIT_STATE_PTR);
-    u8 select = LD8(state + STATE_TABLE_SELECT);
+ * current map number is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
+static u8 lookup_object_table_byte(u32 object) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u8 map_number = LD8(game_state + oGameState_MapNumber);
     u32 table;
 
-    if (select == 0)
+    if (map_number == 0)
         table = A_byte_80841D8;
-    else if (select == 1)
+    else if (map_number == 1)
         table = A_byte_80841DE;
     else
         table = A_byte_80841E7;
@@ -1139,9 +1136,9 @@ static u8 lookup_object_table_byte(u32 object, u32 toolkit) {
     return LD8(table + LD8(object + OBJECT_TABLE_INDEX));
 }
 
-/* sub_80841B0(r5 = object, r10 = toolkit) -> r0 = table byte */
+/* sub_80841B0(r5 = object) -> r0 = table byte */
 Next sub_80841B0(void) {
-    R0 = lookup_object_table_byte(R5, R10);
+    R0 = lookup_object_table_byte(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1742,10 +1739,9 @@ Next areaState_resetAndSetStoryFlags_8086E70(void) {
 /* ── battle_beastSpUpdateStep_8086EA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 ai_get_cur_action_panel_y(u32 toolkit);
-/* register form: generated wrapper: battle_aiGetCurActionPanelY_8087140 runs its typed function ai_get_cur_action_panel_y directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_aiGetCurActionPanelY_8087140 calls its typed function ai_get_cur_action_panel_y directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetCurActionPanelY_8087140(void) {
-    R0 = ai_get_cur_action_panel_y(R10);
-    return R0;
+    return ai_get_cur_action_panel_y(A_eToolkit);
 }
 
 typedef struct { u32 r2, r5; } call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result;

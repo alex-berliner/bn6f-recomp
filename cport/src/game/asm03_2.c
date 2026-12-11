@@ -425,74 +425,79 @@ Next sub_804634C(void) {
 
 /* ── bitmapRevealStep_8046356 ── */
 /* bitmapRevealStep_8046356 - advance the animated bitmap reveal whose state lives at
- * byte_200A220.
+ * A_byte_200A220.
  *
- * State block layout (offsets from the base A_byte_200A220):
- *   +0x00 byte   row stride in bytes
- *   +0x01 byte   step counter, bumped once per call
- *   +0x1C dword  packed bit position: stride * 112 * counter
- *   +0x20 dword  base address of the bitmap row words
- *   +0x38 dword  pixel mask for the column being drawn
+ * State block fields (absolute addresses within the block):
+ *   A_byte_200A220   byte   row stride in bytes
+ *   A_byte_200A221   byte   step counter, bumped once per call
+ *   A_dword_200A23C  dword  packed bit position: stride * 112 * counter
+ *   A_dword_200A240  dword  base address of the bitmap row words
+ *   A_dword_200A258  dword  pixel mask for the column being drawn
  *
  * The packed position splits into a word index (>> 5, scaled to bytes by
  * << 2) and a bit offset within the word (& 0x1F).  The mask with its low
  * `bit` bits cut off is OR-ed into 12 row words spaced `stride` bytes
- * apart, starting at the indexed word.  Exactly as in the original, the
- * stores are skipped entirely when the bit offset is zero (TST r6,r6 /
- * BLE in the loop).  Afterwards the counter is bumped and the packed
+ * apart, starting at the indexed word.  Stores are skipped entirely when
+ * the bit offset is zero.  Afterwards the counter is bumped and the packed
  * position is rewritten as stride * 14 * 8 * counter.
  *
- * The original pushes the caller's r0 and pops it just before
- * `add r0, #1`, so r0 comes back as caller_r0 + 1; C/V are left by that
- * ADD and N/Z are then forced clear by the final `mov r3, #1`. */
+ * The incoming value is handed back plus one.  The carry and overflow
+ * flags come from that add; the negative and zero flags are forced clear
+ * by the final constant one. */
 
-struct sub_8046356_out {
-    u32 r0, r1, r2, r3, r4, r6, r7;
+struct bitmap_reveal_result {
+    u32 incoming_plus_one;   /* incoming value + 1, handed back to the caller */
+    u32 packed_position;     /* new packed bit position */
+    u32 state_base;          /* address of the reveal state block */
+    u32 one;                 /* constant 1 (sets N and Z clear) */
+    u32 step_counter;        /* counter after this step */
+    u32 bit_offset;          /* bit offset within the first word */
+    u32 column_factor;       /* constant 14 */
 };
 
-static struct sub_8046356_out sub_8046356_step(u32 caller_r0)
+static struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
 {
-    u32 state = A_byte_200A220;
+    u32 state = A_byte_200A220;     /* reveal state block */
 
-    u32 packed  = LD32(state + (A_dword_200A23C - 0x200A220));
-    u32 rows    = LD32(state + (A_dword_200A240 - 0x200A220));
-    u32 mask    = LD32(state + (A_dword_200A258 - 0x200A220));
-    u32 stride  = LD8(state);
+    u32 packed = LD32(A_dword_200A23C);     /* packed bit position */
+    u32 rows   = LD32(A_dword_200A240);     /* base of the bitmap row words */
+    u32 mask   = LD32(A_dword_200A258);     /* pixel mask for this column */
+    u32 stride = LD8(state);                /* row stride in bytes */
 
     u32 bit     = packed & 0x1F;
     u32 row     = rows + ((packed >> 5) << 2);
-    u32 pattern = (mask >> bit) << bit;   /* mask, low `bit` bits cleared */
+    u32 pattern = (mask >> bit) << bit;     /* mask, low `bit` bits cleared */
 
     for (s32 i = 0; i < 12; i++) {
         u32 word = LD32(row) | pattern;
         if (bit != 0)
-            ST32(row, word);              /* original skips stores at bit == 0 */
+            ST32(row, word);                /* stores are skipped at bit offset 0 */
         row += stride;
     }
 
-    u32 counter = LD8(state + (A_byte_200A221 - 0x200A220)) + 1;
-    ST8(state + (A_byte_200A221 - 0x200A220), counter);
+    u32 step_counter = LD8(A_byte_200A221) + 1;     /* step counter, bumped per call */
+    ST8(A_byte_200A221, step_counter);
 
-    u32 new_packed = ((stride * 14) << 3) * counter;
-    ST32(state + (A_dword_200A23C - 0x200A220), new_packed);
+    u32 new_packed = ((stride * 14) << 3) * step_counter;
+    ST32(A_dword_200A23C, new_packed);
 
-    struct sub_8046356_out o;
-    o.r0 = caller_r0 + 1;      /* popped caller r0, then add r0, #1 */
-    o.r1 = new_packed;
-    o.r2 = state;
-    o.r3 = 1;
-    o.r4 = counter;
-    o.r6 = bit;
-    o.r7 = 14;                 /* mov r7, #0xe is the last thing in r7 */
-    return o;
+    struct bitmap_reveal_result result;
+    result.incoming_plus_one = incoming_value + 1;
+    result.packed_position   = new_packed;
+    result.state_base        = state;
+    result.one               = 1;
+    result.step_counter      = step_counter;
+    result.bit_offset        = bit;
+    result.column_factor     = 14;
+    return result;
 }
 
 Next bitmapRevealStep_8046356(void) {
-    struct sub_8046356_out o = sub_8046356_step(R0);
-    R0 = o.r0, R1 = o.r1, R2 = o.r2, R3 = o.r3,
-    R4 = o.r4, R6 = o.r6, R7 = o.r7;
-    SET_FLAGS_ADD(o.r0 - 1, 1);   /* C/V from the final add r0, #1 */
-    SET_FLAGS_NZ(o.r3);           /* N/Z from the final mov r3, #1 */
+    struct bitmap_reveal_result result = bitmap_reveal_step(R0);
+    R0 = result.incoming_plus_one, R1 = result.packed_position, R2 = result.state_base,
+    R3 = result.one, R4 = result.step_counter, R6 = result.bit_offset, R7 = result.column_factor;
+    SET_FLAGS_ADD(result.incoming_plus_one - 1, 1);   /* C/V from the final add */
+    SET_FLAGS_NZ(result.one);                         /* N/Z from the final constant one */
     RETURN_TO_CALLER();
 }
 
@@ -1641,15 +1646,10 @@ Next ShopControl(void) {
 
 /* ── shop_initScreen_8046D4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_packShopChipLists_8048DF8_result;
 void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit);
-/* register form: generated wrapper: packShopChipLists_8048DF8 runs its typed function pack_shop_chip_lists directly (the adapter's statements, no GUEST_CALL) */
-static inline call_packShopChipLists_8048DF8_result call_packShopChipLists_8048DF8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    pack_shop_chip_lists(R0, R1, R2, R10);
-    return (call_packShopChipLists_8048DF8_result){ R5 };
+/* generated wrapper: packShopChipLists_8048DF8 calls its typed function pack_shop_chip_lists directly (C values, no guest registers) */
+static inline void call_packShopChipLists_8048DF8(u32 shop_index, u32 dest1, u32 dest2) {
+    pack_shop_chip_lists(shop_index, dest1, dest2, A_eToolkit);
 }
 
 typedef struct { u32 r5; } call_copyData_804747C_result;
@@ -1741,15 +1741,15 @@ static inline void call_SetRenderInfoLCDControl_shop_initScreen_8046D4C(u32 r0) 
 }
 
 void clear_render_info(u32 toolkit);
-/* register form: generated wrapper: renderInfo_8001788 runs its typed function clear_render_info directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788_shop_initScreen_8046D4C(void) {
-    clear_render_info(R10);
+    clear_render_info(A_eToolkit);
 }
 
 void clear_render_mosaic_size(u32 toolkit);
-/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_shop_initScreen_8046D4C(void) {
-    clear_render_mosaic_size(R10);
+    clear_render_mosaic_size(A_eToolkit);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
@@ -2466,15 +2466,10 @@ static inline call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirm
     return (call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase){ R1 };
 }
 
-typedef struct { u32 r5; } call_shop_consumeMatchingEntry_8048DAE_result;
-/* register form: generated wrapper: shop_consumeMatchingEntry_8048DAE has no typed C interface yet */
-static inline call_shop_consumeMatchingEntry_8048DAE_result call_shop_consumeMatchingEntry_8048DAE(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(shop_consumeMatchingEntry_8048DAE);
-    return (call_shop_consumeMatchingEntry_8048DAE_result){ R5 };
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit);
+/* generated wrapper: shop_consumeMatchingEntry_8048DAE calls its typed function find_matching_entry directly (C values, no guest registers) */
+static inline void call_shop_consumeMatchingEntry_8048DAE(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
+    find_matching_entry(record_index, want_tag, want_key, want_sub, A_eToolkit);
 }
 
 typedef struct { u32 r0, r5; } call_shop_buildFilteredList_8047B88_result;
@@ -4734,7 +4729,7 @@ static bool entry_matches_and_consume(u32 entry, u32 want_tag, u32 want_key, u32
 /* Scans the entries of one record and consumes the first match. Returns 1 if
  * a match was found, else 0. The original checks the first entry before it
  * tests the count, so one entry is always examined. */
-static u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit) {
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit) {
     u32 record = A_dword_8046B98 + record_index * 0x10;
     s32 entry_count = (s32)LD32(record + 0xC);
     u32 entry = LD32(toolkit + oToolkit_ShopDataPtr) + LD32(record + 8);
@@ -5084,9 +5079,9 @@ static inline void call_renderInfo_8001788_sub_804900C(void) {
 }
 
 void clear_render_mosaic_size(u32 toolkit);
-/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_sub_804900C(void) {
-    clear_render_mosaic_size(R10);
+    clear_render_mosaic_size(A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C;
@@ -5209,15 +5204,15 @@ static inline void call_SetRenderInfoLCDControl_sub_8049770(u32 r0) {
 }
 
 void clear_render_info(u32 toolkit);
-/* register form: generated wrapper: renderInfo_8001788 runs its typed function clear_render_info directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788(void) {
-    clear_render_info(R10);
+    clear_render_info(A_eToolkit);
 }
 
 void clear_render_mosaic_size(u32 toolkit);
-/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(R10);
+    clear_render_mosaic_size(A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;

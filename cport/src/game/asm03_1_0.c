@@ -1609,11 +1609,10 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_ZeroFillGFX30025c0_result;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
-static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result){ R1, R2, R3 };
+void zero_fill_bg_tile_id_blocks(u32 toolkit);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 typedef struct { u32 r5; } call_decompJackInAnimationGfx_8034314_result;
@@ -2043,9 +2042,10 @@ static inline call_npc_spawnOverworldNPCObjectsForMap_result call_npc_spawnOverw
     return (call_npc_spawnOverworldNPCObjectsForMap_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: map_rearmEvent28ByMapGroup_803537C has no typed C interface yet */
+void apply_autoinc_event_28(u32 tool);
+/* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_sub_803537C(void) {
-    GUEST_CALL(map_rearmEvent28ByMapGroup_803537C);
+    apply_autoinc_event_28(A_eToolkit);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80353DA_result;

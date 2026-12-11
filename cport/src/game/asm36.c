@@ -7406,13 +7406,10 @@ static inline call_sub_813660C_result_navicust_handleBoardInput call_sub_813660C
     return (call_sub_813660C_result_navicust_handleBoardInput){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r5, r6, r7; } call_navicust_drawBoardTilemap_result_navicust_handleBoardInput;
 u32 draw_board_tilemap(u32 arg, u32 toolkit);
-/* register form: generated wrapper: navicust_drawBoardTilemap runs its typed function draw_board_tilemap directly (the adapter's statements, no GUEST_CALL) */
-static inline call_navicust_drawBoardTilemap_result_navicust_handleBoardInput call_navicust_drawBoardTilemap_navicust_handleBoardInput(u32 r0) {
-    R0 = r0;
-    R2 = draw_board_tilemap(R0, R10);
-    return (call_navicust_drawBoardTilemap_result_navicust_handleBoardInput){ R2, R5, R6, R7 };
+/* generated wrapper: navicust_drawBoardTilemap calls its typed function draw_board_tilemap directly (C values, no guest registers) */
+static inline void call_navicust_drawBoardTilemap_navicust_handleBoardInput(u32 arg) {
+    draw_board_tilemap(arg, A_eToolkit);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
@@ -7882,11 +7879,10 @@ static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
     GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_next_exitToMap_811F728_result;
-/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
-static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
-    GUEST_CALL(next_exitToMap_811F728);
-    return (call_next_exitToMap_811F728_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+void exit_to_map(u32 toolkit);
+/* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
+static inline void call_next_exitToMap_811F728(void) {
+    exit_to_map(A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_PlayMapMusic_result;

@@ -2902,11 +2902,10 @@ static inline call_encryption_bugfrags_8006fd0_result call_encryption_bugfrags_8
     return (call_encryption_bugfrags_8006fd0_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_encryption_bugfrags_8006fac_result;
-/* register form: generated wrapper: encryption_bugfrags_8006fac has no typed C interface yet */
-static inline call_encryption_bugfrags_8006fac_result call_encryption_bugfrags_8006fac(void) {
-    GUEST_CALL(encryption_bugfrags_8006fac);
-    return (call_encryption_bugfrags_8006fac_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+void encryption_bugfrags(void);
+/* generated wrapper: encryption_bugfrags_8006fac calls its typed function encryption_bugfrags directly (C values, no guest registers) */
+static inline void call_encryption_bugfrags_8006fac(void) {
+    encryption_bugfrags();
 }
 
 /* If the protected bugfrag counter passes its check, copy the value it returns

@@ -4908,12 +4908,10 @@ static inline call_encryption_decryptPackTable30_800a7ea_result call_encryption_
     return (call_encryption_decryptPackTable30_800a7ea_result){ R4 };
 }
 
-/* register form: generated wrapper: shuffleFolder_800A570 has no typed C interface yet */
-static inline void call_shuffleFolder_800A570(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(shuffleFolder_800A570);
+void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit);
+/* generated wrapper: shuffleFolder_800A570 calls its typed function shuffle_folder directly (C values, no guest registers) */
+static inline void call_shuffleFolder_800A570(u32 folder_ptr, u32 reg_flag, u32 tag_flag) {
+    shuffle_folder(folder_ptr, reg_flag, tag_flag, A_eToolkit);
 }
 
 /* Battle folder fill. Card ids are 2 bytes each; the folder holds 30 cards (0x3C bytes).
@@ -5228,7 +5226,7 @@ static void shuffle_hword_list(u32 list_ptr, u32 count) {
     call_ShuffleHwordList_SecondaryRNG(count);
 }
 
-static void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
+void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
     u32 non_giga_count = 0;
     u32 giga_count = 0;
 
@@ -6573,32 +6571,32 @@ Next battle_bumpTimerAndReloadSubcount_800AE44(void) {
 /* ── battle_findStateEntryByTagBytes_800AE54 ── */
 /* Battle-state entry lookup.
  *
- * The table at dword_800AE8C has one 2-byte record per index: a byte offset
- * into the battle-state pointer list, then a count of slots to scan. Each
- * slot holds a pointer to an entry (or 0). Returns the first entry whose
- * tag bytes match (tag_a, tag_b); otherwise found is 0 and the cursor is
- * past the last slot. Also returns the remaining count and cursor position,
- * which the original leaves in r2 and r3. */
-#define ENTRY_TAG_A_OFFSET 0x12
-#define ENTRY_TAG_B_OFFSET 0x13
-
+ * The table at A_dword_800AE8C has one 2-byte record per index: a byte offset
+ * into the battle-state object pointer list (low byte), then a count of slots
+ * to scan (high byte). Each slot holds a pointer to a battle object (or 0).
+ * Returns the first object whose panel X and Y bytes match (panel_x, panel_y);
+ * otherwise found is 0 and the cursor is past the last slot. Also returns the
+ * remaining count and the cursor position.
+ */
 typedef struct {
-    u32 found;      /* r0: matching entry address, or 0 */
-    u32 remaining;  /* r2: slots left to scan */
-    u32 cursor;     /* r3: address of the slot being examined */
+    u32 found;      /* matching battle object address, or 0 */
+    u32 remaining;  /* slots left to scan */
+    u32 cursor;     /* address of the slot being examined */
 } BattleEntryScan;
 
-static BattleEntryScan find_battle_entry(u32 tag_a, u32 tag_b, u32 table_index, u32 toolkit) {
+static BattleEntryScan find_battle_entry(u32 panel_x, u32 panel_y, u32 table_index) {
     BattleEntryScan scan;
     u32 record = A_dword_800AE8C + table_index * 2;
-    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + LD8(record);
-    u32 remaining = LD8(record + 1);
+    /* Both record bytes in one halfword read (little-endian: offset, then count). */
+    u32 record_bits = LD16(record);
+    u32 slot = LD32(A_eToolkit + oToolkit_BattleStatePtr) + (record_bits & 0xFF);
+    u32 remaining = record_bits >> 8;
 
     do {
         u32 entry = LD32(slot);
         if (entry != 0 &&
-            LD8(entry + ENTRY_TAG_A_OFFSET) == tag_a &&
-            LD8(entry + ENTRY_TAG_B_OFFSET) == tag_b) {
+            LD8(entry + oBattleObject_PanelX) == panel_x &&
+            LD8(entry + oBattleObject_PanelY) == panel_y) {
             scan.found = entry;
             scan.remaining = remaining;
             scan.cursor = slot;
@@ -6614,9 +6612,10 @@ static BattleEntryScan find_battle_entry(u32 tag_a, u32 tag_b, u32 table_index, 
     return scan;
 }
 
-/* battle_findStateEntryByTagBytes_800AE54(r0 = tag_a, r1 = tag_b, r2 = table index, r10 = toolkit) -> r0, r2, r3 */
+/* battle_findStateEntryByTagBytes_800AE54: first argument = panel x, second = panel y,
+ * third = table index; results: found object, remaining count, cursor. */
 Next battle_findStateEntryByTagBytes_800AE54(void) {
-    BattleEntryScan scan = find_battle_entry(R0, R1, R2, R10);
+    BattleEntryScan scan = find_battle_entry(R0, R1, R2);
     R0 = scan.found;
     R2 = scan.remaining;
     R3 = scan.cursor;

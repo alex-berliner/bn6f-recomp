@@ -3532,6 +3532,224 @@ Next sub_801CF9E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801D71A ── */
+/* Fields of the HP readout object (r5). */
+enum {
+    HP_READOUT_SHOWN = 0x50,  /* u16: HP value currently displayed */
+    HP_READOUT_COLOR = 0x52,  /* u8:  colour of the number */
+    HP_READOUT_HOLD  = 0x54   /* u8:  frames left before the colour settles */
+};
+
+enum {
+    HP_COLOR_NORMAL  = 0,
+    HP_COLOR_RISING  = 1,
+    HP_COLOR_FALLING = 2,     /* also used for low HP */
+    HP_HOLD_FRAMES   = 15
+};
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 flagValue;             /* value that determines the N and Z flags */
+    u32 compareLeft;           /* comparison that determines the C and V flags */
+    u32 compareRight;
+} HpReadoutResult;
+
+/* Roll the displayed HP of the first living opponent toward its real HP, and
+ * pick the colour of the number. r1-r3 are returned unchanged where unused. */
+static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit,
+                                                  u32 r1, u32 r2, u32 r3) {
+    HpReadoutResult res;
+    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 opponent = LD32(battleState + oBattleState_AliveOpponentActors);
+
+    res.r1 = r1;
+    res.r2 = r2;
+    res.r3 = r3;
+
+    if (opponent == 0) {
+        res.r0 = oBattleState_AliveOpponentActors;
+        res.flagValue = 0;
+        res.compareLeft = 0;      /* C and V clear */
+        res.compareRight = 1;
+        return res;
+    }
+
+    u32 hp = LD16(opponent + oBattleObject_HP);
+    u32 shown = LD16(readout + HP_READOUT_SHOWN);
+    res.r1 = hp;
+    res.r3 = shown;
+
+    if (hp != shown) {
+        u32 step, next;
+        bool overshot;
+
+        if ((s32)hp < (s32)shown) {
+            ST8(readout + HP_READOUT_COLOR, HP_COLOR_FALLING);
+            step = (u32)((s32)(shown - hp) >> 3) + 4;
+            next = shown - step;
+            overshot = (s32)next < (s32)hp;
+        } else {
+            ST8(readout + HP_READOUT_COLOR, HP_COLOR_RISING);
+            step = (u32)((s32)(hp - shown) >> 3) + 4;
+            next = shown + step;
+            overshot = (s32)next > (s32)hp;
+        }
+
+        /* C and V come from the overshoot check, and are clear after clamping. */
+        res.compareLeft = next;
+        res.compareRight = hp;
+        if (overshot) {
+            next = hp;
+            res.compareLeft = 0;
+            res.compareRight = 1;
+        }
+
+        ST16(readout + HP_READOUT_SHOWN, next);
+        ST8(readout + HP_READOUT_HOLD, HP_HOLD_FRAMES);
+        res.r0 = HP_HOLD_FRAMES;
+        res.r2 = step;
+        res.r3 = next;
+        res.flagValue = HP_READOUT_HOLD;
+        return res;
+    }
+
+    u32 hold = LD8(readout + HP_READOUT_HOLD);
+    if (hold != 0) {
+        /* Only count down; the colour settles on a later frame. */
+        ST8(readout + HP_READOUT_HOLD, hold - 1);
+        res.r0 = hold - 1;
+        res.flagValue = HP_READOUT_HOLD;
+        res.compareLeft = hold;
+        res.compareRight = 1;
+        return res;
+    }
+
+    u32 lowHp = LD16(opponent + oBattleObject_MaxHP) >> 2;
+    u32 color = (s32)hp <= (s32)lowHp ? HP_COLOR_FALLING : HP_COLOR_NORMAL;
+    ST8(readout + HP_READOUT_COLOR, color);
+
+    res.r0 = color;
+    res.r2 = lowHp;
+    res.flagValue = HP_READOUT_COLOR;
+    res.compareLeft = hp;
+    res.compareRight = lowHp;
+    return res;
+}
+
+/* sub_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
+Next sub_801D71A(void) {
+    HpReadoutResult res = update_opponent_hp_readout(R5, R10, R1, R2, R3);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.compareLeft, res.compareRight);
+    SET_FLAGS_NZ(res.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801D792 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r7; } call_memory_bcdConvert_result_sub_801D792;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result_sub_801D792 call_memory_bcdConvert_sub_801D792(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result_sub_801D792){ R0, R3, R4, R7 };
+}
+
+typedef struct { u32 r0; } call_countHexDigits_8000C5C_result_sub_801D792;
+/* register form: generated wrapper: countHexDigits_8000C5C has no typed C interface yet */
+static inline call_countHexDigits_8000C5C_result_sub_801D792 call_countHexDigits_8000C5C_sub_801D792(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countHexDigits_8000C5C);
+    return (call_countHexDigits_8000C5C_result_sub_801D792){ R0 };
+}
+
+typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_sub_801D792;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_801D792 call_CopyBackgroundTiles_sub_801D792(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_801D792){ R6, R7 };
+}
+
+typedef struct { u32 r3, r5; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_sub_801D792;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801D792 call_QueueEightWordAlignedGFXTransfer_sub_801D792(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_sub_801D792){ R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    COUNTER_VALUE_OFFSET = 0x50,    /* u16: number to display */
+    COUNTER_GFX_OFFSET = 0x52,      /* u8: which 0x20-byte graphic to load */
+
+    COUNTER_DIGITS = 4,
+    COUNTER_DIGIT_TILE = 0xC1A0,    /* top tile of digit 0; each digit is a top/bottom pair */
+    COUNTER_BLANK_DIGITS = 0xAAAA,  /* digit 0xA in every position */
+    COUNTER_TILE_X = 0x19,
+    COUNTER_TILE_Y = 0,
+    COUNTER_TILE_BLOCK = 3
+};
+
+/* Draw the structure's number as 8x16 digits on the background and queue its graphic. */
+/* register form: the digit tilemap is built in a guest stack buffer whose address is
+ * passed to CopyBackgroundTiles */
+static void draw_counter(u32 counter) {
+    u32 digits, shift, tiles, bottom_row, gfx_src;
+    s32 column;
+
+    SP -= 0x20;                     /* saved-register area + 0x10-byte tile buffer */
+    tiles = SP;
+    bottom_row = tiles + COUNTER_DIGITS * 2;
+
+    /* BCD digits of the value, with every unused leading position set to blank */
+    digits = call_memory_bcdConvert_sub_801D792(LD16(counter + COUNTER_VALUE_OFFSET)).r0;
+    shift = (call_countHexDigits_8000C5C_sub_801D792(digits).r0 << 2) & 0xFF;
+    if (shift < 32)
+        digits |= (u32)COUNTER_BLANK_DIGITS << shift;
+
+    /* fill the 4x2 tilemap from the rightmost digit leftwards */
+    for (column = COUNTER_DIGITS - 1; column >= 0; column--) {
+        u32 tile = COUNTER_DIGIT_TILE + (digits & 0xF) * 2;
+        ST16(tiles + column * 2, tile);
+        ST16(bottom_row + column * 2, tile + 1);
+        digits >>= 4;
+    }
+
+    SP -= 4;
+    ST32(SP, counter);
+    call_CopyBackgroundTiles_sub_801D792(COUNTER_TILE_X, COUNTER_TILE_Y, COUNTER_TILE_BLOCK,
+                             tiles, COUNTER_DIGITS, 2);
+    R5 = LD32(SP);                  /* the transfer routine runs with r5 = the structure again */
+    SP += 4;
+
+    gfx_src = (LD8(counter + COUNTER_GFX_OFFSET) << 5) + LD32(A_off_801D800);
+    call_QueueEightWordAlignedGFXTransfer_sub_801D792(gfx_src, LD32(A_off_801D804), LD32(A_dword_801D808));
+
+    SP += 0x20;
+}
+
+/* sub_801D792(r5 = structure holding the counter) */
+Next sub_801D792(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    draw_counter(r5);
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_shouldUseSimpleAnimMode_801D814 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */
@@ -4233,6 +4451,61 @@ Next battle_statusListClaimSlot_801DC7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801DCCC ── */
+/* Table of 4 records at byte_203EB50, 0x14 bytes each. */
+#define OWNED_SLOT_COUNT   4
+#define OWNED_SLOT_SIZE    0x14
+#define oOwnedSlot_Flags   0x00
+#define oOwnedSlot_Value4  0x04
+#define oOwnedSlot_Value5  0x05
+#define oOwnedSlot_Owner   0x0C
+#define OWNED_SLOT_ACTIVE  1
+
+typedef struct {
+    u32 notFound;   /* 0 if the owner's slot was updated, 1 if it has none */
+    u32 activeMask; /* the flag bit tested, left behind in r1 */
+    u32 slot;       /* matching slot, or the end of the table */
+    u32 slotsLeft;  /* slots from the match to the end, 0 if none matched */
+} SetSlotResult;
+
+/* Set the two value bytes of the active slot belonging to `owner`. */
+static SetSlotResult set_owned_slot_values(u32 value4, u32 value5, u32 owner) {
+    SetSlotResult result;
+    u32 slot = A_byte_203EB50;
+    u32 slotsLeft;
+
+    result.activeMask = OWNED_SLOT_ACTIVE;
+    for (slotsLeft = OWNED_SLOT_COUNT; slotsLeft != 0; slotsLeft--) {
+        if ((LD8(slot + oOwnedSlot_Flags) & OWNED_SLOT_ACTIVE)
+                && LD32(slot + oOwnedSlot_Owner) == owner) {
+            ST8(slot + oOwnedSlot_Value4, value4);
+            ST8(slot + oOwnedSlot_Value5, value5);
+            result.notFound = 0;
+            result.slot = slot;
+            result.slotsLeft = slotsLeft;
+            return result;
+        }
+        slot += OWNED_SLOT_SIZE;
+    }
+
+    result.notFound = 1;
+    result.slot = slot;
+    result.slotsLeft = 0;
+    return result;
+}
+
+/* sub_801DCCC(r0 = value4, r1 = value5, r5 = owner)
+ *   -> r0 = not found, r1 = 1, r2 = slot, r3 = slots left; flags as r0 - 0 */
+Next sub_801DCCC(void) {
+    SetSlotResult result = set_owned_slot_values(R0, R1, R5);
+    R0 = result.notFound;
+    R1 = result.activeMask;
+    R2 = result.slot;
+    R3 = result.slotsLeft;
+    SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_statusListReleaseSlot_801DD34 ── */
 /* The status-list slot struct has no bn6f definition, so none of the named
  * fields at this offset belongs to it. This is the id word of a slot. */
@@ -4357,6 +4630,63 @@ Next setupBattleBackground_801DDF6(void) {
     setup_battle_background();
     R4 = saved_r4;
     R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801DE64 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801DE64;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_801DE64 call_call_sub_3005EBA_sub_801DE64(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_801DE64){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64 call_flags_clearBits_20352C4_801BEC2_sub_801DE64(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Flag bit cleared once the setup call has been made. */
+#define SUB_801DE64_CLEARED_FLAG (1u << 0x11)
+
+typedef struct {
+    u32 r4, r5;      /* caller's r4/r5, handed back unchanged */
+    u32 nz_value;    /* a value with the N/Z flags left by the flag clear */
+    bool v;          /* V flag left by the setup call */
+} Sub801DE64Result;
+
+/* Run the 0x3005EBA routine with a fixed set of parameters, then clear flag bit 17. */
+static Sub801DE64Result setup_and_clear_flag(u32 saved_r4, u32 saved_r5) {
+    Sub801DE64Result result;
+
+    call_call_sub_3005EBA_result_sub_801DE64 setup = call_call_sub_3005EBA_sub_801DE64(6, 0, 3, 0, 0x12, 2);
+    call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64 cleared =
+        call_flags_clearBits_20352C4_801BEC2_sub_801DE64(SUB_801DE64_CLEARED_FLAG);
+
+    result.r4 = saved_r4;
+    result.r5 = saved_r5;
+    result.nz_value = ((u32)cleared.n << 31) | (u32)!cleared.z;
+    result.v = setup.v;
+    return result;
+}
+
+Next sub_801DE64(void) {
+    Sub801DE64Result result = setup_and_clear_flag(R4, R5);
+    R4 = result.r4;
+    R5 = result.r5;
+    /* C = 0 (from the original's lsl) and V as the setup call left it, then N/Z. */
+    SET_FLAGS_ADD((u32)result.v * 0x7FFFFFFFu, (u32)result.v);
+    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -4853,6 +5183,68 @@ Next background_applyFixedTilePatch_801E03E(void) {
     SavedTilePatchRegs regs = apply_fixed_tile_patch(R4, R5);
     R4 = regs.r4;
     R5 = regs.r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E060 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E060;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_801E060 call_call_sub_3005EBA_sub_801E060(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_801E060){ R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E060;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 call_flags_clearBits_20352C4_801BEC2_sub_801E060(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E060){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define SUB_801E060_CLEAR_BITS (1u << 23)
+
+typedef struct {
+    u32 r4, r5;       /* caller's r4/r5, handed back unchanged */
+    u32 cvAddend;     /* x + x gives C clear and V as left by the first call */
+    u32 nzValue;      /* value with the N/Z left by the flag clear */
+} Sub801E060Result;
+
+/* Run call_sub_3005EBA with its fixed parameters, then clear flag bit 23. */
+static Sub801E060Result sub_801E060_run(u32 savedR4, u32 savedR5) {
+    Sub801E060Result result;
+
+    call_call_sub_3005EBA_result_sub_801E060 first = call_call_sub_3005EBA_sub_801E060(0x18, 0, 3, 0, 6, 2);
+    call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 cleared =
+        call_flags_clearBits_20352C4_801BEC2_sub_801E060(SUB_801E060_CLEAR_BITS);
+
+    result.r4 = savedR4;
+    result.r5 = savedR5;
+    result.cvAddend = first.v ? 0x40000000u : 0u;
+
+    if (cleared.z)
+        result.nzValue = 0;
+    else if (cleared.n)
+        result.nzValue = 0x80000000u;
+    else
+        result.nzValue = 1;
+
+    return result;
+}
+
+Next sub_801E060(void) {
+    Sub801E060Result result = sub_801E060_run(R4, R5);
+    R4 = result.r4;
+    R5 = result.r5;
+    SET_FLAGS_ADD(result.cvAddend, result.cvAddend);  /* C and V */
+    SET_FLAGS_NZ(result.nzValue);                     /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -6069,6 +6461,25 @@ Next comm_checkCrossNetBattleReady_801E754(void) {
     CrossNetCheck result = check_cross_net_battle_ready(OVERFLOW_FLAG());
     R0 = result.status;
     SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801E780 ── */
+/* If the state byte of the block at byte_2036840 is 2 or 4, set the byte just
+ * before it (+7) to 0x2D. Returns the state byte that was read. */
+static u8 set_byte_2036847_for_state(u32 block) {
+    u8 state = LD8(block + (A_byte_2036848 - A_byte_2036840));
+
+    if (state == 4 || state == 2)
+        ST8(block + (A_byte_2036847 - A_byte_2036840), 0x2D);
+
+    return state;
+}
+
+/* sub_801E780() -> r1 = state byte, r2 = address of the block */
+Next sub_801E780(void) {
+    R1 = set_byte_2036847_for_state(A_byte_2036840);
+    R2 = A_byte_2036840;
     RETURN_TO_CALLER();
 }
 

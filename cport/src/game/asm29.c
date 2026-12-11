@@ -1319,42 +1319,46 @@ Next sprite_runUpdateTrampoline_80A5494(void) {
 }
 
 /* ── lookupMapEntryPair_80A54A4 ── */
-/* Two results of lookupMapEntryPair_80A54A4: the entries from both tables (r0, r1). */
+/* Two results of lookupMapEntryPair_80A54A4: the entries from both tables. */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 first_entry;
+    u32 second_entry;
 } MapEntryPair;
 
 /* Map group that always uses table slot 2 instead of the map number. */
 #define MAP_GROUP_FIXED_SLOT 0x85
 
 /* Looks up one entry in each of the two per-map pointer tables for the current
- * game state, then offsets both by the object's byte at +4 (scaled by 4).
- * toolkit: the Toolkit pointer, obj: the object whose byte at +4 selects the entry. */
-static MapEntryPair lookup_map_entry_pair(u32 toolkit, u32 obj) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 slot;
-    u32 offset;
+ * game state, then offsets both by the object's selector byte (scaled by 4).
+ * object: the battle object whose selector byte picks the entry. */
+static MapEntryPair lookup_map_entry_pair(u32 object) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 table_slot;
+    u32 table_offset;
+    u32 entry_index_offset;
     MapEntryPair pair;
 
+    /* Map group 0x85 always uses slot 2; otherwise slot is the map number. */
     if (LD8(game_state + oGameState_MapGroup) == MAP_GROUP_FIXED_SLOT)
-        slot = 2;
+        table_slot = 2;
     else
-        slot = LD8(game_state + oGameState_MapNumber);
+        table_slot = LD8(game_state + oGameState_MapNumber);
 
-    offset = (slot << 2);
-    u32 entry_index_offset = LD8(obj + 4) * 4;
+    table_offset = table_slot << 2;
 
-    pair.r0 = LD32(A_off_80A54D8 + offset) + entry_index_offset;
-    pair.r1 = LD32(A_off_80A54E4 + offset) + entry_index_offset;
+    /* Selector byte of the object (its Param1 field), scaled by 4. */
+    entry_index_offset = LD8(object + oBattleObject_Param1) * 4;
+
+    pair.first_entry = LD32(A_off_80A54D8 + table_offset) + entry_index_offset;
+    pair.second_entry = LD32(A_off_80A54E4 + table_offset) + entry_index_offset;
     return pair;
 }
 
-/* lookupMapEntryPair_80A54A4: r5 = object, r10 = Toolkit -> r0, r1 */
+/* lookupMapEntryPair_80A54A4: the object -> two table entries */
 Next lookupMapEntryPair_80A54A4(void) {
-    MapEntryPair pair = lookup_map_entry_pair(R10, R5);
-    R0 = pair.r0;
-    R1 = pair.r1;
+    MapEntryPair pair = lookup_map_entry_pair(R5);
+    R0 = pair.first_entry;
+    R1 = pair.second_entry;
     RETURN_TO_CALLER();
 }
 
@@ -3308,37 +3312,37 @@ Next sprite_updateAnimFacingPlayer(void) {
 
 /* ── battle_beastOutGetMapEntry ── */
 /* battle_beastOutGetMapEntry: 080A5D0C-080A5D48 THUMB, bn6f asm29.s:2073
- * Returns the map entry pointer in r0 and the table index (row * 4) in r2.
- * r0 = table[row] + byte at object+4 * 8. Row = map number on map group 0x81, else 3. */
+ * Looks up the Beast Out data entry for an object on the current map.
+ * Entry = table[row] + the object's first parameter * 8. Row = map number on map group 0x81, else 3. */
 typedef struct {
-    u32 entry;  /* r0 */
-    u32 index;  /* r2 */
+    u32 entry;        /* address of the 8-byte map entry */
+    u32 table_offset; /* byte offset of the row in the pointer table (row * 4) */
 } BeastOutMapEntry;
 
-static BeastOutMapEntry beast_out_get_map_entry(u32 toolkit, u32 object) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 index;
+static BeastOutMapEntry beast_out_get_map_entry(u32 object) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 row;
 
     /* Only map group 0x81 selects a row by map number; any other group uses row 3. */
     if (LD8(game_state + oGameState_MapGroup) == 0x81)
-        index = LD8(game_state + oGameState_MapNumber);
+        row = LD8(game_state + oGameState_MapNumber);
     else
-        index = 3;
-    index <<= 2;  /* table of 32-bit pointers */
+        row = 3;
+    u32 table_offset = row << 2;  /* table of 32-bit pointers */
 
-    /* Byte at +4 of the object picks a record of 8 bytes. */
-    u32 record_offset = (u32)LD8(object + 4) * 8;
+    /* The object's first parameter byte picks a record of 8 bytes. */
+    u32 record_offset = (u32)LD8(object + oBattleObject_Param1) * 8;
 
     BeastOutMapEntry result;
-    result.entry = LD32(A_off_80A5D38 + index) + record_offset;
-    result.index = index;
+    result.entry = LD32(A_off_80A5D38 + table_offset) + record_offset;
+    result.table_offset = table_offset;
     return result;
 }
 
 Next battle_beastOutGetMapEntry(void) {
-    BeastOutMapEntry e = beast_out_get_map_entry(R10, R5);
+    BeastOutMapEntry e = beast_out_get_map_entry(R5);
     R0 = e.entry;
-    R2 = e.index;
+    R2 = e.table_offset;
     RETURN_TO_CALLER();
 }
 
@@ -4167,11 +4171,10 @@ static inline void call_sprite_setPalette_battleObject_initBeastSpEnemy_80A6EBC(
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: battleObject_resolveMapTableEntry_80A70C0 has no typed C interface yet */
-static inline u32 call_sub_80A70C0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_resolveMapTableEntry_80A70C0);
-    return R0;
+u32 lookup_map_table_value(u32 obj);
+/* generated wrapper: battleObject_resolveMapTableEntry_80A70C0 calls its typed function lookup_map_table_value directly (C values, no guest registers) */
+static inline u32 call_sub_80A70C0(u32 obj) {
+    return lookup_map_table_value(obj);
 }
 
 typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_battleObject_initBeastSpEnemy_80A6EBC;
@@ -4498,11 +4501,11 @@ Next battleObject_pickBeastSpFace_80A708C(void) {
 }
 
 /* ── battleObject_resolveMapTableEntry_80A70C0 ── */
-/* Picks the map index (MapNumber on map group 0x81, else 3), stores it in the
- * object's byte at +5, and returns the table entry for that index plus the
- * object's byte at +4 scaled by 4. */
-static u32 lookup_map_table_value(u32 obj, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+/* Picks the map slot for the current map (MapNumber on map group 0x81, else 3),
+ * stores it on the object, and returns the table entry for that slot plus the
+ * object's Param1 byte scaled by 4. */
+u32 lookup_map_table_value(u32 obj) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u8 map_group = LD8(game_state + oGameState_MapGroup);
 
     u8 map_index;
@@ -4511,16 +4514,16 @@ static u32 lookup_map_table_value(u32 obj, u32 toolkit) {
     else
         map_index = 3;
 
-    ST8(obj + 5, map_index);
+    ST8(obj + oBattleObject_Param2, map_index);
 
     u32 table_entry = LD32(A_off_80A70EC + (u32)map_index * 4);
-    u32 scaled_field = (u32)LD8(obj + 4) * 4;
-    return table_entry + scaled_field;
+    u32 row_offset = (u32)LD8(obj + oBattleObject_Param1) * 4;
+    return table_entry + row_offset;
 }
 
-/* battleObject_resolveMapTableEntry_80A70C0(r5 = object, r10 = toolkit) -> r0 */
+/* battleObject_resolveMapTableEntry_80A70C0(object) -> r0 */
 Next battleObject_resolveMapTableEntry_80A70C0(void) {
-    R0 = lookup_map_table_value(R5, R10);
+    R0 = lookup_map_table_value(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5297,12 +5300,10 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
 }
 
 /* ── sub_80A75A4 ── */
-/* Map-group 0x81 indexes the table by MapNumber; every other group uses slot 3.
- * Returns the table entry for that slot plus 8 * entity[+4].
- * The original reads the table address from a literal pool word whose value is
- * the constant A_off_80A75CC, so the constant is used directly. */
-static u32 lookup_map_table_entry(u32 toolkit, u32 entity) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+/* Map group 0x81 picks the table slot by map number; every other group uses slot 3.
+ * Returns that slot's table entry, advanced by 8 bytes per row of the object. */
+static u32 lookup_map_table_entry(u32 entity) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 slot;
 
     if (LD8(game_state + oGameState_MapGroup) == 0x81)
@@ -5312,14 +5313,14 @@ static u32 lookup_map_table_entry(u32 toolkit, u32 entity) {
 
     u32 table = A_off_80A75CC;
     u32 base = LD32(table + slot * 4);
-    u32 row_offset = LD8(entity + 4) * 8;
+    u32 row_offset = LD8(entity + oBattleObject_Param1) * 8;   /* the object's row byte */
 
     return base + row_offset;
 }
 
-/* sub_80A75A4(r5 = entity, r10 = toolkit) -> r0 */
+/* sub_80A75A4(r5 = entity) -> r0 */
 Next sub_80A75A4(void) {
-    R0 = lookup_map_table_entry(R10, R5);
+    R0 = lookup_map_table_entry(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7645,11 +7646,10 @@ static inline call_ow_swapMapEventFlags_result call_ow_swapMapEventFlags(u32 r5)
     return (call_ow_swapMapEventFlags_result){ R5 };
 }
 
-/* register form: generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC has no typed C interface yet */
-static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_setupBeastSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_checkSetPriorityByEventFlag_80A82DC);
-    return R0;
+u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object);
+/* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
+static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_setupBeastSprite(u32 battle_object) {
+    return check_set_priority_by_event_flag(A_eToolkit, battle_object);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -7680,11 +7680,10 @@ static inline void call_sprite_setPriority_8002E14_battleObject_setupBeastSprite
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-/* register form: generated wrapper: getMapAreaDataTableEntry_80A82A4 has no typed C interface yet */
-static inline u32 call_sub_80A82A4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(getMapAreaDataTableEntry_80A82A4);
-    return R0;
+u32 map_area_data_entry(u32 battle_object);
+/* generated wrapper: getMapAreaDataTableEntry_80A82A4 calls its typed function map_area_data_entry directly (C values, no guest registers) */
+static inline u32 call_sub_80A82A4(u32 battle_object) {
+    return map_area_data_entry(battle_object);
 }
 
 typedef struct { u32 r2; } call_battleObject_updateSpriteAndMaybeReloadAnim_80A827C_result;
@@ -7778,11 +7777,10 @@ Next battleObject_setupBeastSprite(void)
 
 /* ── battleObject_updateSpriteAndMaybeReloadAnim_80A827C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC has no typed C interface yet */
-static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_checkSetPriorityByEventFlag_80A82DC);
-    return R0;
+u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object);
+/* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
+static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(u32 battle_object) {
+    return check_set_priority_by_event_flag(A_eToolkit, battle_object);
 }
 
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -7863,12 +7861,13 @@ Next battleObject_updateSpriteAndMaybeReloadAnim_80A827C(void) {
 }
 
 /* ── getMapAreaDataTableEntry_80A82A4 ── */
-/* Compute a data address for the current map area.
+/* Pointer to the 8-byte data record for the current map area.
  * The area index is map group 0x85's special entry 3, or the map number for
  * every other group. It selects one of four base addresses from the table at
- * off_80A82CC; the result is that base plus 8 times the byte at [r5,#4]. */
-static u32 sub_80A82A4_typed(u32 obj_ptr, u32 toolkit_ptr) {
-    u32 game_state = LD32(toolkit_ptr + oToolkit_GameStatePtr);
+ * off_80A82CC; the result is that base plus 8 times the byte at
+ * oBattleObject_Param1 of the battle object. */
+u32 map_area_data_entry(u32 battle_object) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
 
     u32 area_index;
     if (LD8(game_state + oGameState_MapGroup) == 0x85)
@@ -7876,13 +7875,14 @@ static u32 sub_80A82A4_typed(u32 obj_ptr, u32 toolkit_ptr) {
     else
         area_index = LD8(game_state + oGameState_MapNumber);
 
-    u32 base = LD32(A_off_80A82CC + area_index * 4);
-    return base + LD8(obj_ptr + 4) * 8;
+    u32 table_base = LD32(A_off_80A82CC + area_index * 4);
+    u32 record_index = LD8(battle_object + oBattleObject_Param1);
+    return table_base + record_index * 8;
 }
 
-/* getMapAreaDataTableEntry_80A82A4(r5 = object pointer, r10 = toolkit pointer) -> r0 */
+/* getMapAreaDataTableEntry_80A82A4(r5 = battle object pointer) -> r0 */
 Next getMapAreaDataTableEntry_80A82A4(void) {
-    R0 = sub_80A82A4_typed(R5, R10);
+    R0 = map_area_data_entry(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7913,7 +7913,7 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_checkSetPriori
  *
  * Map group 0x85 always uses table row 3; other groups use the map number as the row.
  */
-static u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object) {
+u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
 
     u32 row_index;
@@ -11899,11 +11899,10 @@ static inline void call_sprite_setPriority_8002E14_owMapObject_mrWeatherInit_80A
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-/* register form: generated wrapper: map_getPerMapTableRowPtr_80A9570 has no typed C interface yet */
-static inline u32 call_map_getPerMapTableRowPtr_80A9570(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(map_getPerMapTableRowPtr_80A9570);
-    return R0;
+u32 map_table_address(u32 objPtr);
+/* generated wrapper: map_getPerMapTableRowPtr_80A9570 calls its typed function map_table_address directly (C values, no guest registers) */
+static inline u32 call_map_getPerMapTableRowPtr_80A9570(u32 objPtr) {
+    return map_table_address(objPtr);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
@@ -12241,21 +12240,22 @@ Next owMapObject_freeThunk(void) {
 
 /* ── map_getPerMapTableRowPtr_80A9570 ── */
 /* map_getPerMapTableRowPtr_80A9570: returns the address of an 8-byte-per-row table for the current
- * map, offset by the row index stored at [r5,#4].
+ * map, offset by the row index stored in the object's Param1 byte.
  *   index = (mapGroup == 0x85) ? 3 : mapNumber  ->  pick one of four tables
  *   result = table_base + 8 * row_index
  */
-static u32 map_table_address(u32 objPtr, u32 toolkitPtr) {
-    u32 gameState = LD32(toolkitPtr + oToolkit_GameStatePtr);
-    u32 index = (LD8(gameState + oGameState_MapGroup) == 0x85)
-                  ? 3
-                  : LD8(gameState + oGameState_MapNumber);
-    u32 tableBase = LD32(A_off_80A9598 + index * 4);
-    return tableBase + LD8(objPtr + 4) * 8;
+u32 map_table_address(u32 objPtr) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 tableIndex = (LD8(gameState + oGameState_MapGroup) == 0x85)
+                       ? 3
+                       : LD8(gameState + oGameState_MapNumber);
+    u32 tableBase = LD32(A_off_80A9598 + tableIndex * 4);
+    u32 rowIndex = LD8(objPtr + oBattleObject_Param1);
+    return tableBase + rowIndex * 8;
 }
 
 Next map_getPerMapTableRowPtr_80A9570(void) {
-    R0 = map_table_address(R5, R10);
+    R0 = map_table_address(R5);
     RETURN_TO_CALLER();
 }
 

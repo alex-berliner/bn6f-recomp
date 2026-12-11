@@ -104,7 +104,7 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
  * script descriptor (0x7E, 0x83, 0x7F, 0x81) into the chatbox's next-script slot.
  * The copy destination is read from the toolkit's chatbox pointer after the
  * script runs, since the script may change it. */
-static void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit) {
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit) {
     call_chatbox_runScript(archive, scriptIdx);
     u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
     u32 nextScriptDesc = chatbox + oChatbox_NextScriptDesc;
@@ -908,32 +908,30 @@ Next chatbox_selectCompTextByMap_8040794(void) {
 }
 
 /* ── chatbox_selectCompTextByMap_80407C8 ── */
-/* Selects the compressed chat text for the current map.
+/* Selects the NPC chat text archive for the current map.
  *
- * The text tables are three nested arrays: one pointer table per world
- * (real world / internet, picked by whether the map group is >= 0x80,
- * with 0x80 subtracted to index into the internet table), then one entry
- * per map group, then one entry per map number, giving an array of five
- * script pointers indexed by story progress. This lookup always uses
- * progress stage 4.
+ * The text tables are three nested pointer arrays: one per world (real world or
+ * internet, picked by whether the map group is >= INTERNET_MAP_GROUP_START, which is
+ * subtracted to index the internet table), then one per map group, then one per map
+ * number. Each map entry is an array of five archive pointers. This lookup always
+ * takes index 4, the archive the NPC text opcode (0x4C) uses.
  *
- * The original leaves r3 pointing at the table slot it loaded the text
- * pointer from and r2 = 16 (the stage-4 stride it just added); callers
- * branch on the flags from that address computation, so both are returned. */
+ * Callers branch on the flags from the slot address computation, so the slot address
+ * is returned alongside the text pointer. */
 typedef struct {
     u32 text;        /* *const LZ77Compressed<TextScriptArchive> for this map */
     u32 slotAddress; /* guest address of the table slot holding the pointer */
 } CompTextSelection;
 
-static CompTextSelection select_comp_text_by_map_chatbox_selectCompTextByMap_80407C8(u32 toolkit)
+static CompTextSelection select_comp_text_by_map_chatbox_selectCompTextByMap_80407C8(void)
 {
     CompTextSelection result;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 group     = LD8(gameState + oGameState_MapGroup);
     u32 mapNumber = LD8(gameState + oGameState_MapNumber);
 
-    /* Pick the world table; internet groups are numbered from 0x80. */
+    /* Pick the world table; internet groups are numbered from INTERNET_MAP_GROUP_START. */
     u32 worldIndex = 0;
     if (group >= INTERNET_MAP_GROUP_START) {
         worldIndex = 1;
@@ -944,16 +942,18 @@ static CompTextSelection select_comp_text_by_map_chatbox_selectCompTextByMap_804
     u32 groupTable = LD32(worldTable + group * 4);
     u32 mapEntry   = LD32(groupTable + mapNumber * 4);
 
-    u32 slotAddress = mapEntry + 4 * 4; /* stage 4 = last story progress */
+    /* Archive index 4 within the map entry: 4 pointers of 4 bytes each = 16. */
+    u32 slotAddress = mapEntry + 16;
     result.text        = LD32(slotAddress);
     result.slotAddress = slotAddress;
     return result;
 }
 
 /* chatbox_selectCompTextByMap_80407C8
- * (r10 = toolkit) -> r0 = text script, r2 = 16, r3 = slot address, flags nz/c/v */
+ * (toolkit = A_eToolkit) -> text script in r0; the slot address and the flags
+ * come from the address computation. */
 Next chatbox_selectCompTextByMap_80407C8(void) {
-    CompTextSelection sel = select_comp_text_by_map_chatbox_selectCompTextByMap_80407C8(R10);
+    CompTextSelection sel = select_comp_text_by_map_chatbox_selectCompTextByMap_80407C8();
     R0 = sel.text;
     R2 = 16;
     R3 = sel.slotAddress;

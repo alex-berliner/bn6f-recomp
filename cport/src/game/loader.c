@@ -4684,19 +4684,16 @@ static inline call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterM
     return (call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup){ R5 };
 }
 
-typedef struct { u32 r8, r9, r10, r11, r12; } call_GreenArea_SpawnMapObjectsForMap_result;
 void spawn_green_area_map_objects(u32 toolkit, u32 r5);
-/* register form: generated wrapper: GreenArea_SpawnMapObjectsForMap runs its typed function spawn_green_area_map_objects directly (the adapter's statements, no GUEST_CALL) */
-static inline call_GreenArea_SpawnMapObjectsForMap_result call_GreenArea_SpawnMapObjectsForMap(u32 r5) {
-    R5 = r5;
-    spawn_green_area_map_objects(R10, R5);
-    return (call_GreenArea_SpawnMapObjectsForMap_result){ R8, R9, R10, R11, R12 };
+/* generated wrapper: GreenArea_SpawnMapObjectsForMap calls its typed function spawn_green_area_map_objects directly (C values, no guest registers) */
+static inline void call_GreenArea_SpawnMapObjectsForMap(u32 r5) {
+    spawn_green_area_map_objects(A_eToolkit, r5);
 }
 
 void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit);
-/* register form: generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 runs its typed function try_start_cutscene_on_map_enter_after_jack_in directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: cutscene_TryStartOnMapEnterAfterJackIn_8034FB8 calls its typed function try_start_cutscene_on_map_enter_after_jack_in directly (C values, no guest registers) */
 static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea_EnterMapGroup(void) {
-    try_start_cutscene_on_map_enter_after_jack_in(R10);
+    try_start_cutscene_on_map_enter_after_jack_in(A_eToolkit);
 }
 
 /* Set up a Green Area map on entry: remember its warp data, load its graphics,

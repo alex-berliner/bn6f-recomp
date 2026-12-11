@@ -53842,10 +53842,9 @@ Next battle_objectDestructOnHitPhase_80DA886(void) {
 /* ── battle_objectForceAction4OnStateBit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_alliance_permission_flags(u32 toolkit);
-/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A(void) {
-    R0 = read_alliance_permission_flags(R10);
-    return R0;
+    return read_alliance_permission_flags(A_eToolkit);
 }
 
 /* battle_objectForceAction4OnStateBit (080DA8EC): if bit 1 of the state word

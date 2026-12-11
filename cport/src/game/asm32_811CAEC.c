@@ -4012,11 +4012,10 @@ Next petMenu_openSubmenuAndSaveMapGroup_811F6E0(void) {
 
 /* ── pet_menuExitToMap_811F708 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5; bool c, v; } call_next_exitToMap_811F728_result;
-/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
-static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
-    GUEST_CALL(next_exitToMap_811F728);
-    return (call_next_exitToMap_811F728_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+void exit_to_map(u32 toolkit);
+/* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
+static inline void call_next_exitToMap_811F728(void) {
+    exit_to_map(A_eToolkit);
 }
 
 /* pet_menuExitToMap_811F708: 0811F708-0811F726 THUMB.

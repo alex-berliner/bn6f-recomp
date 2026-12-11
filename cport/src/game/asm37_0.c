@@ -1793,11 +1793,10 @@ static inline call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result call_petn
     return (call_petnavi_setStat42ToStat3EPlusCounter_803CED4_result){ R2 };
 }
 
-typedef struct { u32 r2; } call_battle_clearIncompatibleChipSlot_813CEA0_result;
-/* register form: generated wrapper: battle_clearIncompatibleChipSlot_813CEA0 has no typed C interface yet */
-static inline call_battle_clearIncompatibleChipSlot_813CEA0_result call_battle_clearIncompatibleChipSlot_813CEA0(void) {
-    GUEST_CALL(battle_clearIncompatibleChipSlot_813CEA0);
-    return (call_battle_clearIncompatibleChipSlot_813CEA0_result){ R2 };
+void check_chip_vs_navi_stat(u32 toolkit);
+/* generated wrapper: battle_clearIncompatibleChipSlot_813CEA0 calls its typed function check_chip_vs_navi_stat directly (C values, no guest registers) */
+static inline void call_battle_clearIncompatibleChipSlot_813CEA0(void) {
+    check_chip_vs_navi_stat(A_eToolkit);
 }
 
 /* applyNavicustPrograms_813C684: 0813C684-0813C808 THUMB, bn6f asm37_0.s:2203
@@ -3565,7 +3564,7 @@ static u32 decode_chip_from_bitfield(u32 bitfield) {
  * exceeds the Navi's own stat byte 9, the slot is marked as consumed (0xFF).
  * `toolkit` is the Toolkit struct pointer (R10 at entry).
  */
-static void check_chip_vs_navi_stat(u32 toolkit) {
+void check_chip_vs_navi_stat(u32 toolkit) {
     /* stat 9: the Navi's threshold */
     u32 navi_stat = get_pet_navi_stat_sub_813CEA0(0, 9);
 

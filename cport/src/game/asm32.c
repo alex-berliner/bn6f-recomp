@@ -1351,33 +1351,38 @@ Next aiAttack_pickRandomStepOffset_810EF40(void) {
 }
 
 /* ── battle_calcPredecessorSlotBonus_810F040 ── */
-/* battle_calcPredecessorSlotBonus_810F040: snapshots the object's HP, counts allied slot objects of a
- * certain kind range whose list index is below ours, and writes a bonus
- * (0x14 per match) into the object. Caller gives object in r5, toolkit in r10. */
+/* battle_calcPredecessorSlotBonus_810F040: snapshots the battle object's HP, counts allied slot objects
+ * of a certain kind range whose list index is below ours, and writes a bonus
+ * (0x14 per match) into the object. */
+
+/* No named battle-object field exists at these offsets, so they keep their numeric values. */
+#define BATTLE_OBJECT_HP_SNAPSHOT_OFFSET (oBattleObject_ExtraVars + 8)  /* extra variable slot 2 */
+#define BATTLE_OBJECT_PREDECESSOR_BONUS  0x6C                           /* predecessor bonus field */
+
 typedef struct { u32 bonus; u32 count; u32 list_index; } TargetCount;
 
-static TargetCount count_battle_targets(u32 object_ptr, u32 toolkit_ptr) {
+static TargetCount count_battle_targets(u32 object_ptr) {
     /* Save HP into the object's extra variable slot 2. */
-    ST32(object_ptr + (oBattleObject_ExtraVars + 8),
+    ST32(object_ptr + BATTLE_OBJECT_HP_SNAPSHOT_OFFSET,
          LD16(object_ptr + oBattleObject_HP));
 
     /* Resolve the per-alliance pointer array within the battle state. */
     u32 alliance     = LD8(object_ptr + oBattleObject_Alliance);
     u32 slot_offset  = LD32(A_off_810F088 + (alliance << 2));
-    u32 battle_state = LD32(toolkit_ptr + oToolkit_BattleStatePtr);
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
     u32 array_base   = slot_offset + battle_state;
 
-    u32 list_index = LD8(object_ptr + oObjectHeader_ListIndex);
+    u32 list_index = LD8(object_ptr + oBattleObject_ListIndex);
     u32 count      = 0;
 
     /* Walk 4 slot entries: count those with kind in [0x4F,0x54]
-     * and entry_index strictly less than our list_index. */
+     * and list index strictly less than our list_index. */
     for (u32 i = 0; i < 4; i++) {
         u32 entry = LD32(array_base);
         if (entry) {
-            u32 kind = LD16(entry + 0x28);
+            u32 kind = LD16(entry + oBattleObject_NameID);
             if (kind >= 0x4F && kind <= 0x54) {
-                u32 entry_index = LD8(entry + 3);
+                u32 entry_index = LD8(entry + oBattleObject_ListIndex);
                 if ((s32)list_index > (s32)entry_index)
                     count++;
             }
@@ -1385,22 +1390,22 @@ static TargetCount count_battle_targets(u32 object_ptr, u32 toolkit_ptr) {
         array_base += 4;
     }
 
+    /* Store the bonus in the object's predecessor bonus field. */
     u32 bonus = 0x14 * count;
-    ST16(object_ptr + 0x6C, bonus);
+    ST16(object_ptr + BATTLE_OBJECT_PREDECESSOR_BONUS, bonus);
 
-    TargetResult:
     TargetCount result = { bonus, count, list_index };
     return result;
 }
 
 /* battle_calcPredecessorSlotBonus_810F040(r5 = battle object, r10 = toolkit) -> r0..r3, nzcv */
 Next battle_calcPredecessorSlotBonus_810F040(void) {
-    TargetCount res = count_battle_targets(R5, R10);
+    TargetCount res = count_battle_targets(R5);
     R0 = res.bonus;
-    R1 = 0x6C;
+    R1 = BATTLE_OBJECT_PREDECESSOR_BONUS;
     R2 = res.list_index;
     R3 = res.count;
-    SET_FLAGS_CMP(0x6C, 0);
+    SET_FLAGS_CMP(BATTLE_OBJECT_PREDECESSOR_BONUS, 0);
     RETURN_TO_CALLER();
 }
 
@@ -10651,10 +10656,9 @@ Next battle_animEvent(void) {
 /* ── battle_objectClearFlagAndRestartAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_alliance_permission_flags(u32 toolkit);
-/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_objectClearFlagAndRestartAction(void) {
-    R0 = read_alliance_permission_flags(R10);
-    return R0;
+    return read_alliance_permission_flags(A_eToolkit);
 }
 
 enum {
@@ -10719,10 +10723,9 @@ Next battle_destroyActor(void) {
 /* ── ai_clearFlagAndSetCurAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_alliance_permission_flags(u32 toolkit);
-/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A(void) {
-    R0 = read_alliance_permission_flags(R10);
-    return R0;
+    return read_alliance_permission_flags(A_eToolkit);
 }
 
 /* Battle AI helper: clear the object's "busy" flag bit (0x02) in its header,

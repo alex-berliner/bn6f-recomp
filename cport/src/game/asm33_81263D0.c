@@ -5624,13 +5624,10 @@ static inline call_CheckKeyItem_result call_CheckKeyItem(u32 r0) {
     return (call_CheckKeyItem_result){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r5; } call_chatbox_runScript_803FD78_result;
-/* register form: generated wrapper: chatbox_runScript_803FD78 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD78_result call_chatbox_runScript_803FD78(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript_803FD78);
-    return (call_chatbox_runScript_803FD78_result){ R1, R2, R3, R5 };
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit);
+/* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
+    chatbox_run_and_queue_next(archive, scriptIdx, A_eToolkit);
 }
 
 /* Script that asks CheckKeyItem first and stores the answer in the chatbox. */

@@ -948,63 +948,69 @@ Next sub_800F4B2(void) {
 /* ── setFieldBattleObject_800F614 ── */
 /* Place a battle-object pointer into a slot in the battle state.
  *
- * type == 0  → main slot: a 2-entry FIFO queue (evicts oldest, zeroes its HP).
- * type != 0  → sub slot:  a single pointer (replaces in place, zeroes old HP).
+ * type == 0  -> main slot: a 2-entry FIFO queue (evicts oldest, zeroes its HP).
+ * type != 0  -> sub slot:  a single pointer (replaces in place, zeroes old HP).
  *
  * alliance  selects the per-alliance row (stride 0xC).
  * type      selects the slot within that row (stride 8).
  */
 struct BattleSlotResult {
-    u32 address;   /* slot base pointer (r1 on exit) */
-    u32 reg2;      /* r2 on exit */
-    u32 reg3;      /* r3 on exit */
-    u32 pre_add;   /* r1 before the final address ADDS (for C/V flags) */
+    u32 address;          /* slot base pointer */
+    u32 displaced_object; /* object pushed out of the slot, or 0 */
+    u32 spare_value;      /* main slot: old second entry; sub slot: slot offset */
+    u32 pre_add;          /* value before the final address add (for C/V flags) */
 };
 
+/* Address of entry 'entry_index' in a list of 4-byte object pointers.
+ * Entry 0 is the list base; entry 1 follows it. */
+static u32 list_entry_address(u32 list_base, u32 entry_index) {
+    return list_base + entry_index * 4;
+}
+
 static struct BattleSlotResult place_battle_object(
-    u32 new_object, u32 alliance, u32 type, u32 toolkit)
+    u32 new_object, u32 alliance, u32 type)
 {
     struct BattleSlotResult out;
 
-    /* r3 = 0xC * alliance  (per-alliance row stride) */
-    u32 offset = 0xC * alliance;
+    /* Per-alliance row offset */
+    u32 row_offset = 0xC * alliance;
 
-    /* r1 = toolkit → battle-state pointer */
-    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+    /* Battle-state pointer of the running toolkit */
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
 
     /* Advance to the correct alliance row, then the correct 8-byte slot */
-    state += offset;
-    state += type << 3;
+    battle_state += row_offset;
+    battle_state += type << 3;
 
-    /* Record pre-add value so the adapter can derive C/V from the ADDS */
-    out.pre_add = state;
+    /* Record the pre-add value so the adapter can derive C/V from the ADDS */
+    out.pre_add = battle_state;
 
-    /* r1 = &BattleObjectList[alliance][type] */
-    u32 slot = state + oBattleState_BattleObjectList;
+    /* Address of BattleObjectList[alliance][type] */
+    u32 slot = battle_state + oBattleState_BattleObjectList;
     out.address = slot;
 
     if (type == 0) {
-        /* Main slot: two-entry queue (entry0 at [slot], entry1 at [slot+4]) */
-        u32 existing0 = LD32(slot);
-        u32 existing1 = LD32(slot + 4);
+        /* Main slot: two-entry queue (entry 0 at the slot, entry 1 right after it) */
+        u32 first_entry = LD32(list_entry_address(slot, 0));
+        u32 second_entry = LD32(list_entry_address(slot, 1));
 
-        if (existing0 == 0) {
-            /* First slot empty: place directly */
-            ST32(slot, new_object);
-            out.reg2 = 0;
-            out.reg3 = existing1;
-        } else if (existing1 == 0) {
-            /* Second slot empty: append */
-            ST32(slot + 4, new_object);
-            out.reg2 = existing0;
-            out.reg3 = 0;
+        if (first_entry == 0) {
+            /* First entry free: place directly */
+            ST32(list_entry_address(slot, 0), new_object);
+            out.displaced_object = 0;
+            out.spare_value = second_entry;
+        } else if (second_entry == 0) {
+            /* Second entry free: append */
+            ST32(list_entry_address(slot, 1), new_object);
+            out.displaced_object = first_entry;
+            out.spare_value = 0;
         } else {
-            /* Both occupied: shift queue, evict oldest (kill its HP) */
-            ST32(slot, existing1);
-            ST32(slot + 4, new_object);
-            ST16(existing0 + oBattleObject_HP, 0);
-            out.reg2 = existing0;
-            out.reg3 = 0;
+            /* Both occupied: shift queue, evict the oldest (kill its HP) */
+            ST32(list_entry_address(slot, 0), second_entry);
+            ST32(list_entry_address(slot, 1), new_object);
+            ST16(first_entry + oBattleObject_HP, 0);
+            out.displaced_object = first_entry;
+            out.spare_value = 0;
         }
     } else {
         /* Sub slot: single pointer, replace in place */
@@ -1014,27 +1020,26 @@ static struct BattleSlotResult place_battle_object(
         if (existing != 0) {
             /* Zero the evicted object's HP */
             ST16(existing + oBattleObject_HP, 0);
-            out.reg2 = existing;
-            out.reg3 = 0;
+            out.displaced_object = existing;
+            out.spare_value = 0;
         } else {
-            /* No eviction; r3 retains the slot offset (type << 3) */
-            out.reg2 = 0;
-            out.reg3 = type << 3;
+            /* Nothing evicted; report the slot offset (type << 3) */
+            out.displaced_object = 0;
+            out.spare_value = type << 3;
         }
     }
 
     return out;
 }
 
-/* setFieldBattleObject_800F614(r0 = object ptr, r1 = alliance, r2 = type,
- *                              r10 = toolkit) → r1 addr, r2, r3, flags */
+/* setFieldBattleObject_800F614(object ptr, alliance, type) -> address, displaced, spare, flags */
 Next setFieldBattleObject_800F614(void) {
-    struct BattleSlotResult out = place_battle_object(R0, R1, R2, R10);
+    struct BattleSlotResult out = place_battle_object(R0, R1, R2);
     R1 = out.address;
-    R2 = out.reg2;
-    R3 = out.reg3;
+    R2 = out.displaced_object;
+    R3 = out.spare_value;
     /* C and V originate from the ADDS of oBattleState_BattleObjectList;
-     * N and Z are always from the final TST/MOVS of 0 (Z=1, N=0). */
+     * N and Z always come from the final test of 0 (Z=1, N=0). */
     SET_FLAGS_ADD(out.pre_add, oBattleState_BattleObjectList);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();

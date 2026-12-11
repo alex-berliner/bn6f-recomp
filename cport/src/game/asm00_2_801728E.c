@@ -6648,6 +6648,280 @@ Next battle_801B1C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801B4D4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_sub_801B4D4;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_sub_801B4D4 call_sprite_forceWhitePalette_sub_801B4D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_sub_801B4D4){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_801B4D4;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_801B4D4 call_PlaySoundEffect_sub_801B4D4(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_801B4D4){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r4; bool c, v; } call_object_subtractHP_result_sub_801B4D4;
+/* register form: generated wrapper: object_subtractHP has no typed C interface yet */
+static inline call_object_subtractHP_result_sub_801B4D4 call_object_subtractHP_sub_801B4D4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_subtractHP);
+    return (call_object_subtractHP_result_sub_801B4D4){ R1, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2_sub_801B4D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_object_setFlag2_result_sub_801B4D4;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_sub_801B4D4 call_object_setFlag2_sub_801B4D4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_sub_801B4D4){ R2 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_sub_801B4D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_sub_801B4D4;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_sub_801B4D4 call_object_clearFlag2_sub_801B4D4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_sub_801B4D4){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_801B4D4;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_sub_801B4D4 call_object_setFlag1_sub_801B4D4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_sub_801B4D4){ R1, R2 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_battle_runAnimHandler_result_sub_801B4D4;
+/* register form: generated wrapper: battle_runAnimHandler has no typed C interface yet */
+static inline call_battle_runAnimHandler_result_sub_801B4D4 call_battle_runAnimHandler_sub_801B4D4(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_runAnimHandler);
+    return (call_battle_runAnimHandler_result_sub_801B4D4){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_object_stepAnim_result_sub_801B4D4;
+/* register form: generated wrapper: object_stepAnim has no typed C interface yet */
+static inline call_object_stepAnim_result_sub_801B4D4 call_object_stepAnim_sub_801B4D4(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(object_stepAnim);
+    return (call_object_stepAnim_result_sub_801B4D4){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_sub_801B4D4;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_sub_801B4D4 call_battle_isTimeStop_sub_801B4D4(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_sub_801B4D4){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5; } call_battle_shakeRenderCoords_result_sub_801B4D4;
+/* register form: generated wrapper: battle_shakeRenderCoords has no typed C interface yet */
+static inline call_battle_shakeRenderCoords_result_sub_801B4D4 call_battle_shakeRenderCoords_sub_801B4D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_shakeRenderCoords);
+    return (call_battle_shakeRenderCoords_result_sub_801B4D4){ R4, R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_zeroColorShader_result_sub_801B4D4;
+/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
+static inline call_sprite_zeroColorShader_result_sub_801B4D4 call_sprite_zeroColorShader_sub_801B4D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_zeroColorShader);
+    return (call_sprite_zeroColorShader_result_sub_801B4D4){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6; bool v; } call_hideSummonsWhenBlind_80181F6_result_sub_801B4D4;
+/* register form: generated wrapper: hideSummonsWhenBlind_80181F6 has no typed C interface yet */
+static inline call_hideSummonsWhenBlind_80181F6_result_sub_801B4D4 call_hideSummonsWhenBlind_80181F6_sub_801B4D4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(hideSummonsWhenBlind_80181F6);
+    return (call_hideSummonsWhenBlind_80181F6_result_sub_801B4D4){ R2, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+#define COLLISION_PENDING_DAMAGE   0x80        /* halfword in the collision data */
+#define COLLISION_HIT_MASK         0x0C800002  /* collision results that raise flag2 bit 0 */
+
+#define FLAG2_DELETION_PENDING     0x1
+#define FLAG2_REACTION             0x100
+#define FLAG2_NO_DELETION          0x8000
+#define FLAG2_ANIM_HANDLER_MASK    0xC00
+#define FLAG2_STEP_ANIM_MASK       0x3000
+
+#define FLAG_SKIP_REACTIONS        0x100
+#define FLAG_FORCE_ACTION_5_sub_801B4D4        0x100000
+#define FLAG_STEP_ANIM_MASK        0x30000000
+
+/* register form: the state handler is reached through a jump table and expects
+ * the collision data in r6 and the AI data in r7. */
+static void call_state_handler(u32 handler, u32 table, u32 collision, u32 aiData) {
+    R0 = handler;
+    R1 = table;
+    R6 = collision;
+    R7 = aiData;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a battle object: apply pending damage, mark it for deletion,
+ * handle reactions, then either only animate it or run the handler of its current
+ * action from stateTable.
+ * r2, r3, r4, r8, r9, r11 and r12 are carried along for the animation routines. */
+static void update_object_state(u32 stateTable, u32 object, u32 r2, u32 r3, u32 r4,
+                                u32 r8, u32 r9, u32 r11, u32 r12) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    u32 damage = LD16(collision + COLLISION_PENDING_DAMAGE);
+    bool checkDeletion = true;
+    bool markForDeletion = false;
+
+    if (damage != 0) {
+        /* flash white, play the hit sound and take the damage */
+        call_sprite_forceWhitePalette_result_sub_801B4D4 flash = call_sprite_forceWhitePalette_sub_801B4D4(object);
+        call_PlaySoundEffect_result_sub_801B4D4 sound = call_PlaySoundEffect_sub_801B4D4(SOUND_UNK_85, flash.r2);
+        r2 = sound.r2;
+        r3 = sound.r3;
+        r4 = sound.r4;
+
+        call_object_subtractHP_result_sub_801B4D4 hp = call_object_subtractHP_sub_801B4D4(damage, object);
+        r4 = hp.r4;
+        if (hp.r1 == 0) {
+            markForDeletion = true;
+            checkDeletion = false;
+        }
+    }
+
+    if (checkDeletion) {
+        if (LD32(collision + oCollisionData_FlagsFromCollision) & COLLISION_HIT_MASK)
+            markForDeletion = true;
+        else if (call_object_getFlag2_sub_801B4D4(object) & FLAG2_NO_DELETION)
+            markForDeletion = true;
+        else if (LD16(object + oBattleObject_HP) == 0)
+            markForDeletion = true;
+    }
+
+    if (markForDeletion)
+        r2 = call_object_setFlag2_sub_801B4D4(FLAG2_DELETION_PENDING, object).r2;
+
+    if (!(call_object_getFlag_sub_801B4D4(object) & FLAG_SKIP_REACTIONS)) {
+        if (call_object_getFlag2_sub_801B4D4(object) & FLAG2_DELETION_PENDING) {
+            /* switch to action 2 and become invulnerable */
+            call_object_clearFlag2_sub_801B4D4(FLAG2_DELETION_PENDING, object);
+            call_object_setFlag1_sub_801B4D4(1 << OBJECT_FLAGS_INVULNERABLE, object);
+            ST8(object + oBattleObject_CurAction, 2);
+            ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        } else {
+            /* some flags only let the animation play this frame */
+            bool runAnimHandler = false;
+            bool stepAnim = false;
+
+            if (call_object_getFlag2_sub_801B4D4(object) & FLAG2_ANIM_HANDLER_MASK) {
+                ST8(object + oBattleObject_PreventAnim, 0);
+                runAnimHandler = true;
+            } else if (call_object_getFlag_sub_801B4D4(object) & A_LCDControl) { /* address used as a bit mask */
+                runAnimHandler = true;
+            }
+            if (runAnimHandler) {
+                call_battle_runAnimHandler_sub_801B4D4(r2, r3, r4, object, collision, aiData, r8, r9, r11, r12);
+                return;
+            }
+
+            if (call_object_getFlag2_sub_801B4D4(object) & FLAG2_STEP_ANIM_MASK) {
+                ST8(object + oBattleObject_PreventAnim, 0);
+                stepAnim = true;
+            } else if (call_object_getFlag_sub_801B4D4(object) & FLAG_STEP_ANIM_MASK) {
+                stepAnim = true;
+            }
+            if (stepAnim) {
+                call_object_stepAnim_sub_801B4D4(r2, r3, r4, object, collision, aiData, r8, r9, r11, r12);
+                return;
+            }
+
+            if (!call_battle_isTimeStop_sub_801B4D4().z) {
+                /* time is stopped: objects past action 0 only shake */
+                if (LD8(object + oBattleObject_CurAction) != 0) {
+                    call_battle_shakeRenderCoords_sub_801B4D4(object);
+                    return;
+                }
+            } else {
+                ST8(object + oBattleObject_PreventAnim, 0);
+                if (call_object_getFlag2_sub_801B4D4(object) & FLAG2_REACTION) {
+                    /* switch to action 5, remembering the interrupted state */
+                    call_object_clearFlag2_sub_801B4D4(FLAG2_REACTION, object);
+                    if (LD32(object + oBattleObject_PendingStateAction) == 0) {
+                        ST32(object + oBattleObject_PendingStateAction,
+                             LD32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
+                    }
+                    ST8(object + oBattleObject_CurAction, 5);
+                    ST8(object + oBattleObject_CurPhase, 0);
+                    ST8(object + oBattleObject_MoveSubState, 0);
+                } else if (call_object_getFlag_sub_801B4D4(object) & FLAG_FORCE_ACTION_5_sub_801B4D4) {
+                    ST8(object + oBattleObject_CurAction, 5);
+                } else {
+                    ST8(object + oBattleObject_MoveSubState, 0);
+                }
+            }
+        }
+    }
+
+    /* run the handler for the current action */
+    call_sprite_zeroColorShader_sub_801B4D4(object);
+    object = call_hideSummonsWhenBlind_80181F6_sub_801B4D4(object).r5;
+    u32 action = LD8(object + oBattleObject_CurAction);
+    call_state_handler(LD32(stateTable + action * 4), stateTable, collision, aiData);
+}
+
+/* sub_801B4D4(r0 = action handler table, r5 = battle object) */
+Next sub_801B4D4(void) {
+    u32 savedR6 = R6, savedR7 = R7;
+    update_object_state(R0, R5, R2, R3, R4, R8, R9, R11, R12);
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_updateAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_object_updateAction;

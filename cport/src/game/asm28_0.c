@@ -2529,10 +2529,9 @@ Next owPlayer_applyStepAnimTable(void) {
 /* ── ow_storeFacingDir4to7 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_ow_player_facing_direction(u32 toolkit);
-/* register form: generated wrapper: GetOWPlayerFacingDirection runs its typed function get_ow_player_facing_direction directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
 static inline u32 call_GetOWPlayerFacingDirection(void) {
-    R0 = get_ow_player_facing_direction(R10);
-    return R0;
+    return get_ow_player_facing_direction(A_eToolkit);
 }
 
 /* ow_storeFacingDir4to7: 0809B7EC-0809B800 THUMB, bn6f asm28_0.s:3472

@@ -2656,7 +2656,7 @@ Next encryption_zenny_8006f78(void) {
  * Refreshes the obfuscated copy (~value) unless bit 1 of the anti-tamper flags is set.
  * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
  * stored at the toolkit's output pointer field. */
-static void encryption_bugfrags(void) {
+void encryption_bugfrags(void) {
     u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 protected_bugfrags = LD32(game_state + oGameState_ProtectedBugfrags);
     u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
@@ -3619,9 +3619,9 @@ Next battle_spawnEnemyObject_800768C(void) {
 /* Register an alive actor in the first free AliveBattleActors slot of its alliance.
  * Returns 1 if the actor was registered, 0 if all four slots are taken.
  * On success, the alliance's counter is incremented unless the AI disables it. */
-static u32 register_alive_actor(u32 actor, u32 toolkit) {
+static u32 register_alive_actor(u32 actor) {
     u32 alliance = LD8(actor + oBattleObject_Alliance);
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
     u32 slot = battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
 
     for (u32 i = 0; i < 4; i++, slot += 4) {
@@ -3632,6 +3632,7 @@ static u32 register_alive_actor(u32 actor, u32 toolkit) {
 
         u32 ai_data = LD32(actor + oBattleObject_AIDataPtr);
         if (LD8(ai_data + oAIData_DisableCounterDecrement) != 1) {
+            /* alliance's alive-actor count byte, offset 4 from the alliance's slots */
             u32 counter = battle_state + alliance + 4;
             ST8(counter, (u8)(LD8(counter) + 1));
         }
@@ -3640,9 +3641,9 @@ static u32 register_alive_actor(u32 actor, u32 toolkit) {
     return 0;
 }
 
-/* modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(r5 = battle object, r10 = toolkit) -> r0 */
+/* modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(r5 = battle object) -> r0 */
 Next modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(void) {
-    R0 = register_alive_actor(R5, R10);
+    R0 = register_alive_actor(R5);
     RETURN_TO_CALLER();
 }
 

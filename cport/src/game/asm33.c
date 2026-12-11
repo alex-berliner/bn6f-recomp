@@ -2974,19 +2974,10 @@ Next chatbox_textShowNextPage(void) {
 }
 
 /* ── npc_runBeastOutDialog ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6; bool z, n, c, v; } call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog;
-void chatbox_run_text_script(u32 script_idx, u32 r4, u32 r5);
-/* register form: generated wrapper: chatbox_runScript201C100_812474C runs its typed function chatbox_run_text_script directly (the adapter's statements, no GUEST_CALL) */
-static inline call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog call_chatbox_runScript201C100_812474C_npc_runBeastOutDialog(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    chatbox_run_text_script(R0, R4, R5);
-    return (call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog){ R0, R1, R2, R3, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Runs one chatbox text script (script index in the first argument) in the chatbox. */
+void chatbox_run_text_script(u32 script_idx, u32 chatbox, u32 object);
 
-/* Object fields written by the beast-out dialog (object passed in r5). */
+/* Object fields written by the beast-out dialog (object passed in as obj). */
 #define BEAST_OUT_OBJ_DIALOG_ARG   0x10  /* byte: dialog argument, copied to the chatbox */
 #define BEAST_OUT_OBJ_STATE        0x02  /* byte: dialog state */
 #define BEAST_OUT_OBJ_SUBSTATE     0x03  /* byte: dialog sub-state (set on the first path only) */
@@ -3004,11 +2995,11 @@ static inline call_chatbox_runScript201C100_812474C_result_npc_runBeastOutDialog
 #define BEAST_OUT_SUBSTATE_FIRST   0x08
 #define BEAST_OUT_STATE_CONTINUE   0x08
 
-/* Starts the beast-out dialog for the object at `obj`, storing `arg` as its dialog argument.
- * `toolkit` is the toolkit base pointer (r10). Callee registers are left as the callee set them. */
-static void run_beast_out_dialog(u32 arg, u32 obj, u32 toolkit) {
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+/* Starts the beast-out dialog for `obj`, storing `arg` as its dialog argument.
+ * Returns the object, as the chatbox script call leaves it. */
+static u32 run_beast_out_dialog(u32 arg, u32 obj) {
+    u32 s2001c04 = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
     u32 script;
 
     ST8(obj + BEAST_OUT_OBJ_DIALOG_ARG, (u8)arg);
@@ -3025,17 +3016,17 @@ static void run_beast_out_dialog(u32 arg, u32 obj, u32 toolkit) {
     }
 
     ST32(chatbox + BEAST_OUT_CHATBOX_ARG, (u8)arg);
-    call_chatbox_runScript201C100_812474C_npc_runBeastOutDialog(script, chatbox, obj);
+    chatbox_run_text_script(script, chatbox, obj);
+    return obj;
 }
 
-/* npc_runBeastOutDialog(r0 = arg, r5 = object, r10 = toolkit)
- * -> r2, r5 as left by the chatbox script call. */
+/* npc_runBeastOutDialog(R0 = arg, R5 = object) -> R5 as the chatbox script call leaves it. */
 Next npc_runBeastOutDialog(void) {
-    /* The original pops its saved r4 and lr on return, so restore them around the call. */
+    /* The original preserves the caller's R4 and pops LR on return, so restore both. */
     u32 saved_r4 = R4;
     u32 saved_lr = LR;
 
-    run_beast_out_dialog(R0, R5, R10);
+    R5 = run_beast_out_dialog(R0, R5);
 
     R4 = saved_r4;
     LR = saved_lr;
