@@ -33,6 +33,7 @@ The output is generated, not committed. Nothing includes it yet.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -327,6 +328,55 @@ def pointee(field_name: str) -> str:
     return field_name[:-3] if field_name.endswith("Ptr") else ""
 
 
+# A pointer field becomes a real C pointer only where no code in cport/src uses it as a number: `p->F + 0xA0`
+# would then scale by sizeof(*F), and `u32 x = p->F` / `p->F = x` stop compiling. A use is safe when it names
+# the pointer for what it is: `G(T, path.F)` (still a valid cast of a pointer), `path.F->member`, a cast to an
+# integer type, `!path.F`, `path.F == 0`. Every other use keeps the field a u32 (its comment names the pointee)
+# until a pass has rewritten those uses (tools/struct_pass.py). A name shared by several structs is typed only if
+# every use of the name is safe.
+SAFE_USE_BEFORE = re.compile(r"(?:\bG\(\s*\w+\s*,\s*|\(\s*(?:u32|uintptr_t|s32|int|unsigned)\s*\)\s*|!\s*|\bif\s*\(\s*|&&\s*|\|\|\s*)$")
+SAFE_USE_AFTER = re.compile(r"\s*(?:->|\)|==\s*(?:0|NULL)\b|!=\s*(?:0|NULL)\b|&&|\|\||;)")
+
+
+def pointer_uses(names: set[str]) -> dict[str, list[tuple[bool, str]]]:
+    """Field name -> for each use in the hand-written C (cport/src/{game,gba,runtime}, cport/include except the
+    generated headers): (whether it is a safe one (see above), `file:line code`)."""
+    uses: dict[str, list[tuple[bool, str]]] = {n: [] for n in names}
+    files = []
+    for d in ("src/game", "src/gba", "src/runtime"):
+        files += glob.glob(os.path.join(ROOT, "cport", d, "*.c"))
+    files += [f for f in glob.glob(os.path.join(ROOT, "cport", "include", "*.h"))
+              if os.path.basename(f) not in ("bn6f_structs.h", "bn6f_syms.h", "bn6f_equates.h", "lifted.h")]
+    member = re.compile(r"(?:\.|->)\s*(\w+)\b")
+    for f in files:
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: " " * len(m.group(0)), open(f, errors="replace").read(), flags=re.S)
+        for m in member.finditer(text):
+            if m[1] not in uses:
+                continue
+            start = m.start()
+            while start > 0 and re.match(r"[\w.\]\[>\-]", text[start - 1]):
+                start -= 1
+            end = m.end()
+            if text[end:end + 1] == "[":                 # an element of an array of pointers
+                depth = 0
+                while end < len(text):
+                    depth += text[end] == "["
+                    depth -= text[end] == "]"
+                    end += 1
+                    if depth == 0:
+                        break
+            safe = bool(SAFE_USE_BEFORE.search(text[max(0, start - 40):start]) and SAFE_USE_AFTER.match(text[end:end + 12]))
+            line = text.count("\n", 0, m.start()) + 1
+            uses[m[1]].append((safe, f"{os.path.relpath(f, ROOT)}:{line} {text[start:end + 12].splitlines()[0].strip()}"))
+    return uses
+
+
+def typable_pointer_fields(types: list["CType"]) -> set[str]:
+    """The pointer fields (by name) that may be typed: a known pointee and only safe uses."""
+    names = {f.name for ct in types for f in ct.exp.fields if f.ctype == "ptr"}
+    return {n for n, u in pointer_uses(names).items() if all(ok for ok, _ in u)}
+
+
 # GBA I/O registers (GBATEK, libgba/tonc names): name, offset from 0x04000000, bits.
 IO_REGS = [
     ("DISPCNT", 0x000, 16), ("DISPSTAT", 0x004, 16), ("VCOUNT", 0x006, 16),
@@ -575,10 +625,10 @@ HEADER = """\
  *
  * Idiomatic code reads and writes memory through these types (eToolkit.Field, G(Joypad, eToolkit.JoypadPtr)->Field), not
  * the LD and ST macros with a base plus an oStruct_Field offset.
- *  - A `ptr` field is a u32 (the host difftest and the farm test build are 64-bit, so a C pointer
- *    would change the layout); its comment says what it points to. Follow it with
- *    G(T, ptr_field): `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset`. G casts a u32 or
- *    a 32-bit pointer, so the same line builds on the GBA and on the host.
+ *  - A `ptr` field whose pointee is a struct here is a C pointer (`RenderInfo *RenderInfoPtr`):
+ *    `eToolkit.RenderInfoPtr->BGScrollXOffset`, no cast. It is 4 bytes because every host build is -m32
+ *    (tools/convert/farm.py, cport/host/Makefile; asserted below). A pointer whose pointee is unknown, or
+ *    that the assembler put off its alignment, stays a u32 and its comment says `-> void`.
  *  - RAM globals (eToolkit, ...): `extern` on the GBA, placed by cport/bn6f_globals.ld (gba.ld
  *    INCLUDEs it; it allocates nothing); a `*G(T, addr)` macro on the host, whose memory is mapped
  *    at the GBA addresses.
@@ -588,6 +638,9 @@ HEADER = """\
 #pragma once
 #include <stdint.h>
 #include "cpu.h"
+
+/* The pointer fields below are 4 bytes on the GBA; the host test builds (difftest, farm.test) are -m32 for that. */
+_Static_assert(sizeof(void *) == 4, "guest pointers are 4 bytes: build the host with -m32");
 
 /* Not <stddef.h>: it would redefine NULL, which bn6f_equates.h defines as the constant 0. */
 #ifndef offsetof
@@ -606,6 +659,7 @@ HEADER = """\
 def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict[str, int],
            instances: list[tuple[str, str, int]], used_aligned: set[str]) -> str:
     names = {ct.name for ct in types}
+    safe = typable_pointer_fields(types)
 
     def resolve(line: str) -> str:
         m = re.search(r"@PTR\((\w*)\)@", line)
@@ -614,6 +668,12 @@ def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict
         to = m.group(1) if m.group(1) in names else "void"
         pad = " " * len(m.group(0))      # the marker was part of the padded text: keep the comments in a column
         line = re.sub(r"(;)( *)(/\*)", lambda x: x.group(1) + x.group(2) + pad + x.group(3), line.replace(m.group(0), ""), count=1)
+        typed = re.match(r"(\s*)u32 (\S.*?;)(\s*)(/\*.*)$", line)
+        if to != "void" and typed and re.match(r"\w+", typed[2])[0] in safe:
+            # a known pointee is a real C pointer (4 bytes: the host build is -m32, asserted below); an unknown one,
+            # and a pointer the assembler put off its alignment (u32_aN), stay u32
+            code = f"{typed[1]}{to} *{typed[2]}"
+            line = code + " " * max(1, len(typed[1]) + 4 + len(typed[2]) + len(typed[3]) - len(code)) + typed[4]
         return re.sub(r"\s*\*/\s*$", f" -> {to} */", line)
 
     out = [HEADER]
@@ -855,9 +915,11 @@ def generate(bn6f: str) -> tuple[str, dict]:
     if bad:
         raise SystemExit("bn6f_syms.h disagrees with the .inc files (regenerate it with the lifter):\n  " + "\n  ".join(bad[:20]))
     report["fields_asserted"] = sum(len(ct.asserts) for ct in ordered)
-    report["ptr_typed"] = 0
     report["linker"] = linker_fragment(instances)
-    return render(ordered, aliases, keep, instances, used_aligned), report
+    text = render(ordered, aliases, keep, instances, used_aligned)
+    report["ptr_typed"] = len(re.findall(r"^\s+\w+ \*\w+(?:\[\d+\])?;.*-> \w+ \*/$", text, re.M))
+    report["ptr_u32"] = len(re.findall(r"^\s+u32(?:_a\d)? \w+(?:\[\d+\])?;.*-> \w+ \*/$", text, re.M))
+    return text, report
 
 
 def main() -> None:
@@ -867,7 +929,19 @@ def main() -> None:
     ap.add_argument("--ld", default=os.path.join(ROOT, "cport", "bn6f_globals.ld"),
                     help="linker script fragment placing the globals ('' to skip)")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
+    ap.add_argument("--ptr-uses", action="store_true",
+                    help="list each pointer field with its safe and unsafe uses in cport/src (what keeps it a u32)")
     args = ap.parse_args()
+    if args.ptr_uses:
+        names = set(re.findall(r"@PTR\(\w*\)@\s*(\w+)", open(args.out).read())) | set(
+            re.findall(r"^\s+(?:\w+ \*|u32(?:_a\d)? )(\w+)(?:\[\d+\])?;\s*/\* 0x\w+ -> \w+ \*/", open(args.out).read(), re.M))
+        rows = sorted(((sum(not ok for ok, _ in u), n, u) for n, u in pointer_uses(names).items()), key=lambda r: (r[0], r[1]))
+        for bad, n, u in rows:
+            print(f"{n}: {len(u) - bad} safe uses, {bad} unsafe" + ("" if bad else "  (typed)"))
+            for ok, where in u:
+                if not ok:
+                    print(f"    {where}")
+        return
     text, report = generate(args.bn6f)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as fh:
@@ -884,7 +958,7 @@ def main() -> None:
     else:
         print(f"{report['out']}: {len(report['structs'])} structs, {len(report['instances'])} instances, "
               f"{report['constants']} constants; skipped {len(report['skipped'])} structs, "
-              f"{len(report['skipped_instances'])} instances")
+              f"{len(report['skipped_instances'])} instances; pointer fields: {report['ptr_typed']} typed, {report['ptr_u32']} u32")
         for s in report["skipped"]:
             print(f"  skipped {s['struct']} ({s['file']}): {s['why']}")
 

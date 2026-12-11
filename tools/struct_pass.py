@@ -78,6 +78,7 @@ class Leaf:
     count: int           # 0: not an array
     pointee: str | None  # a pointer field (a u32): the struct it points to, `void` when unknown
     alias: bool          # a second name of the same bytes
+    typed: bool = False  # a real C pointer field (`RenderInfo *RenderInfoPtr`, 4 bytes); else a pointer is a u32
 
     @property
     def width(self) -> int:
@@ -135,13 +136,15 @@ class Model:
 
     def _parse(self, st: Struct, body: str) -> None:
         for line in body.splitlines():
-            m = re.match(r"\s+(\w+) (\w+)(?:\[(\w+)\])?;\s*/\* 0x([0-9A-Fa-f]+)(: alias)?(?: -> (\w+))? \*/", line)
-            if not m or m[2].startswith("pad_"):
+            m = re.match(r"\s+(\w+) (\*)?(\w+)(?:\[(\w+)\])?;\s*/\* 0x([0-9A-Fa-f]+)(: alias)?(?: -> (\w+))? \*/", line)
+            if not m or m[3].startswith("pad_"):
                 continue
-            ctype, name, count, off, alias, pointee = m[1], m[2], m[3], int(m[4], 16), bool(m[5]), m[6]
+            ctype, name, count, off, alias, pointee = m[1], m[3], m[4], int(m[5], 16), bool(m[6]), m[7]
+            if m[2]:                     # `RenderInfo *RenderInfoPtr`: a typed pointer field (4 bytes), a u32 for the offsets
+                ctype = "u32"
             base = re.sub(r"_a\d$", "", ctype)
             if base in SCALAR:
-                leaf = Leaf(name, off, base, int(count, 0) if count else 0, pointee, alias)
+                leaf = Leaf(name, off, base, int(count, 0) if count else 0, pointee, alias, bool(m[2]))
                 st.members[name] = leaf
                 st.leaves.append(leaf)
             else:

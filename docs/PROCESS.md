@@ -694,9 +694,8 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
 - **Struct access rule** (2026-12-11, user): idiomatic C reads and writes memory as C struct fields, typed globals and
   arrays, never with LD*/ST* and never as a base plus an `o<Struct>_<Field>` offset. `A_eToolkit + oToolkit_RenderInfoPtr`
   read with LD32 is `eToolkit.RenderInfoPtr`; `ST16(render_info + oRenderInfo_BGScrollXOffset, v)` is
-  `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset = v` (a pointer field is a u32 because the host difftest and
-  the farm test are 64-bit; its comment in the header names the pointee, and `G` casts a u32 or a 32-bit pointer so the
-  line builds on both). Hardware registers are `REG_DISPCNT` and the other GBATEK names, not addresses. Memory with no
+  `eToolkit.RenderInfoPtr->BGScrollXOffset = v` (2026-12-11, user: a pointer field is a real C pointer where its
+  pointee is a struct, `RenderInfo *RenderInfoPtr`; see "Typed pointer fields" below for what keeps one a u32). Hardware registers are `REG_DISPCNT` and the other GBATEK names, not addresses. Memory with no
   struct yet (a table at `A_byte_2011860`) cannot be level 1 until symbol work gives it one. `north_star.failures()`
   has three more criteria for it (memory macro, offset constant, hardware by address); the Next adapter and the
   generated wrappers are not judged. The count 725 idiomatic parts fell to 100 (`rewritten()` 1,710 to 391) on the
@@ -714,6 +713,27 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   that file until its copy is deleted; a register the file defines itself is skipped; `LCDControl` and `MosaicSize`
   (bn6f_equates.h constants that are also field names) are `#undef`ed. Check: `make -C cport` (full build, `./build.sh`
   to relift), then compare `arm-none-eabi-objcopy -O binary -j .text` of the elf before and after.
+  **Typed pointer fields** (2026-12-11, user: `G(T, x)` is not idiomatic outside the Next adapter; the host builds are
+  -m32, see "Host builds are 32-bit"): `gen_structs.py` writes a `ptr` field as `T *Name` when its pointee is a struct
+  in the header (`PTR_OVERRIDES` and the `...Ptr` naming rule), 4 bytes on both targets (`_Static_assert(sizeof(void *)
+  == 4)`; every offset assert is unchanged), and as a `u32` with `-> void` or `-> T` in its comment when it is not. A
+  field is typed only if no code in `cport/src` and `cport/include` uses it as a number: `p->F + 0xA0` would scale
+  by `sizeof(*F)` (a silent change of behaviour), `u32 x = p->F` and `p->F = x` stop compiling. A use is safe when it
+  is `G(T, path.F)`, `path.F->member`, a cast to an integer type, `!path.F` or a comparison with 0, and a name shared by
+  several structs is typed only if every use of the name is safe (`python3 tools/abi/gen_structs.py --ptr-uses` lists
+  each field with its unsafe uses: the places a rewrite has to change before the field can be typed). Regenerate the
+  header (`python3 tools/abi/gen_structs.py`) after batches: a field flips to `T *` by itself when its last unsafe use
+  is gone, and the struct pass then drops the cast at every `G(T, ...Field)` (next entry). Counts, 2026-12-11: 79
+  pointer fields, 8 typed (Joypad, Camera, CutsceneState, Chatbox, SubMenu, S200A220, BattleState, BattleObject), 71 u32:
+  16 have a known pointee and keep unsafe uses (GameStatePtr 4, RenderInfoPtr 1, BattleStatePtr 7,
+  OverworldPlayerObjectPtr 3, NaviStatsPtr 5, CollisionDataPtr 30, AIDataPtr 27, RelatedObject1Ptr 169 ...), 55 have no
+  struct to point to. GBA proof (a
+  full `make -C cport` of a scratch copy before and after, `objcopy -O binary -j .text`): 69 of 5,279,124 bytes differ, in 4
+  functions of unchanged size. `object_lobbedObjectUpdate`, `sub_80DAABC` and `NPCCommand_jump_if_cutscene_var_equals`
+  get another register allocation or instruction order (same instructions once registers are ignored);
+  `chatbox_storeWord_8045EDC` folds an `adds` into the store offset (`str r,[r,#0x4c]`, plus a nop). LTO inlines code
+  whose operand is a pointer now, and the compiler schedules it differently. A header whose pointer fields are all
+  `u32` (the same file otherwise) gives a byte-identical `.text`. The route suite on the spare is the proof for these 4.
 - **Struct pass** (2026-12-11; `tools/struct_pass.py`, `batch --structs N`; no model): rewrites the typed functions of
   a part from `LDn(A_eX + oX_F)`, `STn(p + oX_F, v)` and `LD16(A_<io label>)` to `eX.F`, `p->F = v;`, `REG_DISPCNT`,
   and a pointer field chain to `G(GameState, eToolkit.GameStatePtr)->MapGroup`. It reads the header

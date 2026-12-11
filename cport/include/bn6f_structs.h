@@ -5,10 +5,10 @@
  *
  * Idiomatic code reads and writes memory through these types (eToolkit.Field, G(Joypad, eToolkit.JoypadPtr)->Field), not
  * the LD and ST macros with a base plus an oStruct_Field offset.
- *  - A `ptr` field is a u32 (the host difftest and the farm test build are 64-bit, so a C pointer
- *    would change the layout); its comment says what it points to. Follow it with
- *    G(T, ptr_field): `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset`. G casts a u32 or
- *    a 32-bit pointer, so the same line builds on the GBA and on the host.
+ *  - A `ptr` field whose pointee is a struct here is a C pointer (`RenderInfo *RenderInfoPtr`):
+ *    `eToolkit.RenderInfoPtr->BGScrollXOffset`, no cast. It is 4 bytes because every host build is -m32
+ *    (tools/convert/farm.py, cport/host/Makefile; asserted below). A pointer whose pointee is unknown, or
+ *    that the assembler put off its alignment, stays a u32 and its comment says `-> void`.
  *  - RAM globals (eToolkit, ...): `extern` on the GBA, placed by cport/bn6f_globals.ld (gba.ld
  *    INCLUDEs it; it allocates nothing); a `*G(T, addr)` macro on the host, whose memory is mapped
  *    at the GBA addresses.
@@ -18,6 +18,9 @@
 #pragma once
 #include <stdint.h>
 #include "cpu.h"
+
+/* The pointer fields below are 4 bytes on the GBA; the host test builds (difftest, farm.test) are -m32 for that. */
+_Static_assert(sizeof(void *) == 4, "guest pointers are 4 bytes: build the host with -m32");
 
 /* Not <stddef.h>: it would redefine NULL, which bn6f_equates.h defines as the constant 0. */
 #ifndef offsetof
@@ -2347,7 +2350,7 @@ struct GameState {
     u8 EnterMapFadeParam1;                   /* 0x16 */
     u8 EnterMapFadeParam2;                   /* 0x17 */
     u32 OverworldPlayerObjectPtr;                      /* 0x18 -> OWPlayerObject */
-    u32 CurBattleDataPtr;                    /* 0x1C -> BattleState */
+    BattleState *CurBattleDataPtr;           /* 0x1C -> BattleState */
     u32 Ptr_20;                              /* 0x20 -> void */
     u32 PlayerX;                             /* 0x24 */
     u32 PlayerY;                             /* 0x28 */
@@ -3215,7 +3218,7 @@ struct PanelData {
     u16 PanelStatusFlags;                    /* 0x12 */
     u32 Flags;                               /* 0x14 */
     u32 PanelParameters;                     /* 0x18 */
-    u32 ReserverObjectPtr;                    /* 0x1C -> BattleObject */
+    BattleObject *ReserverObjectPtr;          /* 0x1C -> BattleObject */
 };
 _Static_assert(offsetof(PanelData, Visible) == 0x0, "PanelData.Visible");
 _Static_assert(offsetof(PanelData, HighlightState) == 0x1, "PanelData.HighlightState");
@@ -3864,20 +3867,20 @@ _Static_assert(sizeof(SubMenu) == 0x50, "sizeof SubMenu");
 /* oToolkit: toolkit_struct (bn6f/include/structs/Toolkit.inc) */
 struct Toolkit {
     u32 MainJumptableIndexPtr;                          /* 0x00 -> void */
-    u32 JoypadPtr;                           /* 0x04 -> Joypad */
+    Joypad *JoypadPtr;                       /* 0x04 -> Joypad */
     u32 RenderInfoPtr;                       /* 0x08 -> RenderInfo */
-    u32 CameraPtr;                           /* 0x0C -> Camera */
-    u32 CutsceneStatePtr;                     /* 0x10 -> CutsceneState */
+    Camera *CameraPtr;                       /* 0x0C -> Camera */
+    CutsceneState *CutsceneStatePtr;          /* 0x10 -> CutsceneState */
     u32 Warp2011bb0_Ptr;                     /* 0x14 -> Warp2011bb0 */
     u32 BattleStatePtr;                      /* 0x18 -> BattleState */
     u32 Unk200f3a0_Ptr;                      /* 0x1C -> S200F3A0 */
     u32 Unk2009740_Ptr;                      /* 0x20 -> S2009740 */
     u32 CurFramePtr;                         /* 0x24 -> void */
     u32 iBGTileIdBlocks_Ptr;                        /* 0x28 -> void */
-    u32 ChatboxPtr;                          /* 0x2C -> Chatbox */
+    Chatbox *ChatboxPtr;                     /* 0x2C -> Chatbox */
     u32 CollisionDataPtr;                     /* 0x30 -> CollisionData */
-    u32 SubmenuPtr;                          /* 0x34 -> SubMenu */
-    u32 Unk200a220_Ptr;                      /* 0x38 -> S200A220 */
+    SubMenu *SubmenuPtr;                     /* 0x34 -> SubMenu */
+    S200A220 *Unk200a220_Ptr;                /* 0x38 -> S200A220 */
     u32 GameStatePtr;                        /* 0x3C -> GameState */
     u32 S2001c04_Ptr;                        /* 0x40 -> S2001c04 */
     u32 EventFlagsPtr;                       /* 0x44 -> void */

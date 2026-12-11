@@ -1,0 +1,50 @@
+"""Tests of the typed pointer fields of tools/abi/gen_structs.py: python3 -m pytest tools/test_gen_structs_ptrs.py -q"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "abi"))
+import gen_structs as gs  # noqa: E402
+
+HEADER = (ROOT / "cport" / "include" / "bn6f_structs.h").read_text()
+
+
+def test_header_asserts_four_byte_pointers():
+    assert '_Static_assert(sizeof(void *) == 4' in HEADER
+
+
+def test_typed_pointer_fields_name_their_pointee():
+    typed = re.findall(r"^    (\w+) \*(\w+)(?:\[\d+\])?;\s*/\* 0x[0-9A-F]+ -> (\w+) \*/$", HEADER, re.M)
+    assert typed
+    assert all(t == pointee for t, _, pointee in typed)
+
+
+def test_unknown_pointees_stay_u32():
+    assert not re.search(r"^    void \*", HEADER, re.M)
+    assert re.search(r"^    u32 \w+;\s*/\* 0x[0-9A-F]+ -> void \*/$", HEADER, re.M)
+
+
+def test_use_classes():
+    before, after = gs.SAFE_USE_BEFORE, gs.SAFE_USE_AFTER
+    assert before.search("x = G(Joypad, ") and after.match(")->Held")
+    assert before.search("y = (u32)") and after.match(";")
+    assert before.search("if (") and after.match(" == 0)")
+    assert not before.search("u32 a = ")                       # `u32 a = eToolkit.F;` makes an integer of a pointer
+    assert not before.search("x = ")
+    assert not after.match(" + 0xA0")                          # pointer arithmetic would scale by sizeof(*F)
+
+
+def test_a_field_with_an_unsafe_use_is_not_typed(monkeypatch):
+    class F:
+        def __init__(self, name):
+            self.name, self.ctype = name, "ptr"
+
+    class E:
+        fields = [F("GoodPtr"), F("BadPtr")]
+
+    class T:
+        exp = E()
+
+    monkeypatch.setattr(gs, "pointer_uses", lambda names: {"GoodPtr": [(True, "a.c:1 x")], "BadPtr": [(True, "a.c:2 x"), (False, "a.c:3 y")]})
+    assert gs.typable_pointer_fields([T()]) == {"GoodPtr"}
