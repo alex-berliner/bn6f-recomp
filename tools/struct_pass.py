@@ -687,12 +687,17 @@ class FunctionRewriter:
             if op == "ST":
                 self.statement(lo, hi)
                 lv = Lv(reg, Leaf(reg, 0, f"u{width}", 0, None, False), "register") if reg else self.resolve(*args[0], width)
+                if lv.leaf.typed:
+                    raise Fail(f"store of a number into the typed pointer field {lv.leaf.path}")
                 value = self.rewrite(*args[1]).strip()
                 self.rep.converted[lv.kind] += 1
                 return f"{lv.text} = {value};"
             lv = Lv(reg, Leaf(reg, 0, f"u{width}", 0, None, False), "register") if reg else self.resolve(*args[0], width)
             self.rep.converted[lv.kind] += 1
-            return self.value_text(lv.text, lv.leaf, op, width, lo, hi)
+            text = self.value_text(lv.text, lv.leaf, op, width, lo, hi)
+            # a typed pointer field read as a number (LD32 returned a u32): the number, not the pointer, so that
+            # `+ n` does not scale and an integer parameter still takes it
+            return f"(u32)(uintptr_t){text}" if lv.leaf.typed else text
         except Fail as f:
             self.rep.converted, self.rep.left = saved[0], saved[1]
             self.rep.left.append((self.line(lo), str(f), " ".join(self.src[lo:hi].split())[:110]))
@@ -969,6 +974,47 @@ def use_infer(game: Path = GAME) -> int:
     return len(INFER)
 
 
+G_OPEN = re.compile(r"\bG\(\s*(\w+)\s*,")
+FIELD_PATH = re.compile(r"[A-Za-z_]\w*(?:(?:\.|->)[A-Za-z_]\w*|\[[^\[\]]*\])*")
+LAST_FIELD = re.compile(r"(\w+)(?:\[[^\[\]]*\])?$")
+
+
+def pointer_pointees() -> dict[str, set[str]]:
+    """Field name -> the structs its typed pointer fields point to (over every struct that has a field of that name)."""
+    m = model()
+    out: dict[str, set[str]] = {}
+    for st in m.structs.values():
+        for lf in st.leaves:
+            if lf.typed and lf.pointee:
+                out.setdefault(lf.path.rsplit(".", 1)[-1], set()).add(m.canon(lf.pointee))
+    return out
+
+
+def drop_pointer_casts(text: str, lo: int, hi: int, rep: Report) -> tuple[str, int]:
+    """The code of TEXT[lo:hi] with `G(T, x)` replaced by `x` where x is a field path (`eToolkit.GameStatePtr`,
+    `obj->RelatedObject1Ptr`) whose last field is a typed pointer to T in every struct that has a field of that name:
+    the field already is a `T *` (2026-12-11, user: a struct pointer is a real C pointer, `G` is for the adapters)."""
+    pointees = pointer_pointees()
+    m = model()
+    out, at, dropped = [], lo, 0
+    b = blank(text)
+    for g in G_OPEN.finditer(b, lo, hi):
+        if g.start() < at:
+            continue
+        end = match_paren(b, g.start() + 1)
+        arg = re.sub(r"^\(u32\)\(uintptr_t\)", "", text[g.end():end].strip())    # the number form of the same field
+        last = LAST_FIELD.search(arg)
+        if (FIELD_PATH.fullmatch(arg) and last and pointees.get(last[1]) == {m.canon(g[1])}):
+            out.append(text[at:g.start()])
+            out.append(arg)
+            at = end + 1
+            dropped += 1
+    out.append(text[at:hi])
+    if dropped:
+        rep.converted["pointer cast"] += dropped
+    return "".join(out), dropped
+
+
 def rewrite_part(text: str) -> tuple[str, Report]:
     """The part TEXT with its typed functions rewritten, and what was converted and what was left."""
     import lint
@@ -990,6 +1036,12 @@ def rewrite_part(text: str) -> tuple[str, Report]:
         rep.typed_vars += sub.typed_vars
         if edit is not None:
             new = new[:edit[0]] + edit[2] + new[edit[1]:]
+    # the field pointers that are real C pointers now: no G(T, ...) around them (the adapter keeps its casts)
+    for fn in sorted([f for f in lint.scan_file("part.c", new) if f.kind == "typed" and not f.name.startswith("call_")
+                      and not f.exception], key=lambda f: -f.body[0]):
+        body, n = drop_pointer_casts(new, fn.body[0], fn.body[1], rep)
+        if n:
+            new = new[:fn.body[0]] + body + new[fn.body[1]:]
     rep.left = sorted(rep.left)
     return new, rep
 
@@ -1022,7 +1074,7 @@ def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
     for f, p in game_parts(game):
         if only is not None and p.owner not in only:
             continue
-        if not ACCESS.search(p.text):
+        if not (ACCESS.search(p.text) or G_OPEN.search(p.text)):
             continue
         try:
             new, rep = rewrite_part(p.text)

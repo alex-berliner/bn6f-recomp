@@ -93,7 +93,8 @@ def test_parameter_keeps_its_signature():
     assert "return joy_addr;" in out
 
 
-def test_reassigned_parameter_uses_the_pointer():
+def test_reassigned_parameter_uses_the_pointer(monkeypatch):
+    monkeypatch.setattr(sp.model().struct("Toolkit").members["JoypadPtr"], "typed", False)   # a u32 field: the cast stays
     out = body("""static u32 f(u32 joy) {
     joy = LD32(A_eToolkit + oToolkit_JoypadPtr);
     return LD16(joy + oJoypad_Held);
@@ -296,3 +297,53 @@ static u32 f(u32 joy) {
     return a + LD16(joy + HELD_OFFSET);
 }""")
     assert "joy->Held" in out and "joy->Pressed" in out
+
+
+def test_typed_pointer_field_loses_its_cast(monkeypatch):
+    """A field that is `T *` in the header (2026-12-11, user): G(T, path.Field) is the path itself; a u32 field, a
+    pointee that differs, and anything that is not a plain field path keep their cast."""
+    monkeypatch.setattr(sp, "pointer_pointees", lambda: {"JoypadPtr": {"Joypad"}, "RenderInfoPtr": {"RenderInfo"}})
+    out = body("""static u32 f(Toolkit *toolkit) {
+    Joypad *a = G(Joypad, eToolkit.JoypadPtr);
+    Joypad *b = G(Joypad, toolkit->JoypadPtr);
+    RenderInfo *c = G(GameState, eToolkit.RenderInfoPtr);
+    Joypad *d = G(Joypad, LD32(x));
+    Joypad *e = G(Joypad, eToolkit.Other);
+    return G(Joypad, eToolkit.JoypadPtr)->Held;
+}""")
+    assert "Joypad *a = eToolkit.JoypadPtr;" in out
+    assert "Joypad *b = toolkit->JoypadPtr;" in out
+    assert "G(GameState, eToolkit.RenderInfoPtr)" in out          # the field points to another struct: left
+    assert "G(Joypad, LD32(x))" in out and "G(Joypad, eToolkit.Other)" in out
+    assert "return eToolkit.JoypadPtr->Held;" in out
+
+
+def test_adapter_keeps_its_cast(monkeypatch):
+    monkeypatch.setattr(sp, "pointer_pointees", lambda: {"JoypadPtr": {"Joypad"}})
+    out = body("""static u32 f(void) { return G(Joypad, eToolkit.JoypadPtr)->Held; }
+Next f_entry(void) {
+    R0 = G(Joypad, eToolkit.JoypadPtr)->Held;
+    RETURN_TO_CALLER();
+}""")
+    assert "return eToolkit.JoypadPtr->Held;" in out
+    assert "R0 = G(Joypad, eToolkit.JoypadPtr)->Held;" in out
+
+
+def test_model_reads_typed_pointer_fields():
+    m = sp.model()
+    typed = [lf for st in m.structs.values() for lf in st.leaves if lf.typed]
+    assert typed and all(lf.ctype == "u32" and lf.pointee for lf in typed)
+
+
+def test_typed_pointer_field_as_a_number(monkeypatch):
+    """LD32 of a field that is a `T *` now: read as a number it stays a number (no scaling by the pointee's size),
+    and a store of a number into it is left as it is (a pointer field is assigned a pointer)."""
+    leaf = sp.model().struct("Toolkit").members["RenderInfoPtr"]
+    monkeypatch.setattr(leaf, "typed", True)
+    out = body("""static u32 f(u32 x) {
+    u32 end = LD32(A_eToolkit + oToolkit_RenderInfoPtr) + 4;
+    ST32(A_eToolkit + oToolkit_RenderInfoPtr, x);
+    return end;
+}""")
+    assert "u32 end = (u32)(uintptr_t)eToolkit.RenderInfoPtr + 4;" in out
+    assert "ST32(A_eToolkit + oToolkit_RenderInfoPtr, x);" in out

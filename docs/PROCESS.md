@@ -749,6 +749,14 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   has the type int: the pass adds `(u32)`, `(u8)` and so on only where a comparison or a shift could differ.
   Why not retype parameters: an exported typed function is called from other parts and generated wrappers, so a
   changed signature changes every one of them; the local form changes one part and that part's test proves it.
+  **Pointer casts** (2026-12-11, user): in a typed function the pass also drops `G(T, x)` where x is a field path
+  (`eToolkit.GameStatePtr`, `obj->RelatedObject1Ptr`) whose last field is a typed pointer to T in the header (see
+  "Typed pointer fields"): `Camera *camera = G(Camera, toolkit->CameraPtr);` becomes `Camera *camera = toolkit->CameraPtr;`
+  and `G(Joypad, eToolkit.JoypadPtr)->Held` becomes `eToolkit.JoypadPtr->Held`. A field that is still a u32, a pointee that
+  differs from T, a value that is not a plain field path (`G(T, LD32(x))`) and the Next adapter keep their casts; the
+  count is "pointer cast" in `stats`. A part whose only change is a dropped cast is a candidate like any other (`batch
+  --structs N`, results in `_structs/NAME`, farm.test per part, results reused as for the other no-model steps). A
+  `G(T, p_addr)` on a parameter is struct_sig's job. The loop must be restarted to pick the change up.
   A rewritten part is installed only after `farm.test` passes on its text (the test every typed conversion passes:
   captured calls, random inputs, the register, leftover and preserves checks) and the layout check accepts it
   (`tools/struct_pass.py check NAME...` runs the test; `show NAME` is the diff; `stats [--list FILE]` counts what
@@ -861,9 +869,8 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   files is clean; the symbol table has 24,956 symbols before and 24,955 after: 27 of the 30 functions are inlined and
   identical, three symbols differ only by LTO inlining choices (`.text` +40 bytes of 13,689,940). The route suite on the
   spare is the proof for the group as a whole. Tests: `python3 -m pytest tools/test_struct_sig.py -q`; the step is
-  idempotent. `G(` is still needed in non-adapter code for pointer fields (a `u32` in the header, the host is 64-bit)
-  and for callers that hold a `u32`: banning it in idiomatic() would drop 219 of the 337 idiomatic parts now, 84 after
-  this step on the whole game.
+  idempotent. `G(` is still needed in non-adapter code for the pointer fields that are
+  still a `u32` in the header (see "Typed pointer fields") and for callers that hold a `u32`.
 - **Call-graph order** (2026-12-10; `--order unlock`, the default for `--new` and `--idiomatic`): a part is level 1
   only when it makes no GUEST_CALL, so converting a callee frees its callers. `north_star.unlock_counts()` gives, per
   callee, the typed parts that lose their last wrapper if it gets a typed interface, then the 1/k share of the parts
@@ -1195,7 +1202,7 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
     function); 1 idiomatic, decided by `idiomatic()` = `rewritten()` and no GUEST_CALL in the part. `rewritten()`:
     the part has a typed function, and no typed function in it uses guest registers or flags, GUEST_CALL, goto, a
     bare numeric offset in an LD/ST address, a hidden offset (below), a value named like a register (r0..r12,
-    entry_rN, lr, sp, pc), or (2026-12-11, Struct access rule) any LD/ST macro, `o<Struct>_<Field>` offset or hardware address;
+    entry_rN, lr, sp, pc), or (2026-12-11, Struct access rule) any LD/ST macro, `o<Struct>_<Field>` offset or hardware address,
     the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Magic numbers
     (2026-12-11, user): an integer literal other than 0, 1 and -1 fails (`north_star.magic_numbers()`, criterion 11):
     `obj->CurAction = 4; obj->Timer = 15;` needs `ACTION_FLINCH` and a named frame count. Exceptions, kept few on
