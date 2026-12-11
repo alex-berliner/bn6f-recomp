@@ -1,0 +1,25 @@
+name: sub_810D69A
+address: '0x0810D69A'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_810D69A sits at 0x0810D69A in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_810D69A::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: thumb_func_end sub_810D61E /  / thumb_local_start / sub_810D69A::
+    / push {lr} / bl object_getFlag // () -> int'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 reference lines name it, from aiPanelChooseCallbackPtr_810D6E8, aiPanelChooseCallbackPtr_810D6F0,
+    byte_810D724.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D69A' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810D69A does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

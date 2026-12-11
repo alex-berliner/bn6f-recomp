@@ -1,0 +1,25 @@
+name: loc_812F99C
+address: '0x0812F99C'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812F920 (starts at bn6f/data/dat35.s:1228); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812F99C sits at 0x0812F99C in bn6f/data/dat35.s, inside the routine sub_812F920 (starts
+    at bn6f/data/dat35.s:1228). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812F99C::?' bn6f/data/dat35.s
+  result: 'definition and lines around it: ldr r2, dword_812FA08 // =0xfedb / cmp r1, r2 / beq loc_812F9DE
+    / loc_812F99C:: / bl sub_803DD60 / tst r0, r0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from loc_812F96A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812F99C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat35.s'
+open_questions:
+- What sub_812F920 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

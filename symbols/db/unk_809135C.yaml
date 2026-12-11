@@ -1,0 +1,24 @@
+name: unk_809135C
+address: '0x0809135C'
+kind: data
+status: hypothesis
+summary: Unidentified 6-byte data block (2 x .byte, 1 x .word) read by cutscenescript_809130D
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_809135C sits at 0x0809135C in bn6f/data/dat25.s, 6 bytes up to end_cutscenescript_8091362;
+    2 x .byte, 1 x .word. Neighbours: cutscenescript_8091353 before, end_cutscenescript_8091362 after.'
+  refs:
+  - bn6f/data/dat25.s
+  reproduce: grep -n -A8 -E '^unk_809135C::?' bn6f/data/dat25.s
+  result: 'definition and first lines: unk_809135C: / .word 0x05000001 / .byte 0x00 / .byte 0x00 / end_cutscenescript_8091362:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutscenescript_809130D.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_809135C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat25.s'
+open_questions:
+- What cutscenescript_809130D do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

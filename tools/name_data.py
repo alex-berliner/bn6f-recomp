@@ -1028,7 +1028,7 @@ def write_unnamed_entry(label, addr, where, refs, summ, addrs_sorted, byaddr, mo
     out = sh(grep).splitlines()
     files = sorted({l.split(":", 1)[0] for l in out})
     result = f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
-    dgrep = f"grep -n -A8 -E '^{label}::' {dfile}"
+    dgrep = f"grep -n -A8 -E '^{label}::?' {dfile}"
     dout = sh(dgrep).splitlines()
     dres = "definition and first lines: " + " / ".join(re.sub(r"^\d+[:-]", "", x).strip()[:60] for x in dout[:5])
     note = content_note(*where)
@@ -1650,6 +1650,220 @@ def cmd_functions(a) -> None:
           f"dropped {dict((k, v) for k, v in counts.items() if k not in ('probable', 'hypothesis'))}; {time.monotonic() - t0:.0f}s wall")
 
 
+# ── rest: placeholder labels of bn6f/data that fill never reached (local labels, code labels, skipped ones) ──
+
+DATA_PH = re.compile(r"^(byte|hword|word|dword|off|unk|stru|jt|a|asc|loc|sub)_[0-9A-Fa-f]{5,}$")   # north_star.DATA_PLACEHOLDER
+
+
+def all_data_labels() -> dict[str, tuple[Path, int]]:
+    """Every label (global `::` or local `:`) defined in bn6f/data -> (file, 0-based line of its first definition)."""
+    out = {}
+    for p in sorted((BN6F / "data").rglob("*.s")):
+        for i, line in enumerate(p.read_text(errors="replace").splitlines()):
+            m = LABEL_DEF.match(line)
+            if m and m[1] not in out:
+                out[m[1]] = (p, i)
+    return out
+
+
+def enclosing_routine(where) -> tuple[str, int]:
+    """(name, 1-based line) of the nearest thumb_func_start or thumb_local_start routine label above a code label."""
+    lines = read_lines(where[0], {})
+    for k in range(where[1] - 1, max(-1, where[1] - 4000), -1):
+        m = FUNC_START.match(lines[k])
+        if m:
+            return m[1], k + 1
+        if LOCAL_START.match(lines[k]):
+            for j in range(k + 1, min(len(lines), k + 4)):
+                d = LABEL_DEF.match(lines[j])
+                if d:
+                    return d[1], j + 1
+    return "", 0
+
+
+def write_code_label_entry(label, addr, where, refs, run_id) -> None:
+    """A mechanical hypothesis entry for a sub_/loc_ label inside a data file (code the disassembler put there)."""
+    dfile = rel(where[0])
+    routine, rline = enclosing_routine(where)
+    funcs = list(dict.fromkeys(fn for _, _, fn in refs if fn and fn != label))
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{label}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({l.split(":", 1)[0] for l in out})
+    result = f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
+    dgrep = f"grep -n -B3 -A6 -E '^{label}::?' {dfile}"
+    dres = "definition and lines around it: " + " / ".join(re.sub(r"^\d+[:-]", "", x).strip()[:50] for x in sh(dgrep).splitlines()[:6])
+    sub = label.startswith("sub_")
+    where_txt = (f"inside the routine {routine} (starts at {dfile}:{rline})" if routine and routine != label else "at the start of a routine")
+    facts = f"{label} sits at 0x{addr:08X} in {dfile}, {where_txt}. It is " + ("a routine entry" if sub else "a branch or entry label of that routine") + "."
+    ev = [{"method": "assembly-reading", "date": TODAY, "detail": facts, "refs": [dfile], "reproduce": dgrep, "result": dres},
+          {"method": "caller-analysis", "date": TODAY,
+           "detail": (f"{len(refs)} reference lines name it, from " + ", ".join(funcs[:6]) + (", ..." if len(funcs) > 6 else "") + "."
+                      if refs else "No other line of bn6f names it."), "reproduce": grep, "result": result}]
+    entry = {"name": label, "address": f"0x{addr:08X}", "kind": "function" if sub else "data", "status": "hypothesis",
+             "summary": f"Code label {where_txt}; no meaning recorded yet.", "evidence": ev,
+             "open_questions": [f"What {routine or label} does; its entry would settle this label."],
+             "sources": [f"tools/name_data.py fill-rest {run_id} (mechanical facts only; no model, no name proposed)"]}
+    (DB / f"{label}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+
+
+def cmd_fill_rest(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    labels = all_data_labels()
+    elf = elf_symbols()
+    names, addrs, summ = db_index()
+    cand = [l for l in labels if DATA_PH.match(l) and l not in names and l in elf and elf[l] not in addrs and (elf[l] | 1) not in addrs]
+    print(f"{len(cand)} placeholder labels with no entry (not covered by another entry's address)")
+    cand = cand[:a.limit]
+    if a.dry:
+        return
+    refs = index_references(set(cand))
+    asorted, byaddr = nm_sorted()
+    counts = collections.Counter()
+    for l in cand:
+        try:
+            if l.startswith(("sub_", "loc_")):
+                write_code_label_entry(l, elf[l], labels[l], refs.get(l, []), run_id)
+                counts["code label"] += 1
+            else:
+                write_unnamed_entry(l, elf[l], labels[l], refs.get(l, []), summ, asorted, byaddr, None, run_id)
+                counts["data label"] += 1
+        except Exception as e:  # noqa: BLE001
+            counts["failed"] += 1
+            print(f"failed {l}: {str(e)[:100]}")
+    print(f"fill-rest {run_id}: {dict(counts)}")
+
+
+# ── document-data: named labels of bn6f/data with no entry (names from the original disassembly) ──────────────
+
+DSYSTEM = """You check the name of a data label of a disassembly of Mega Man Battle Network 6 Falzar (GBA). The name already
+exists in the project (it is not yours to change). You get the label's definition (its directives or macros), its size, the
+neighbouring labels and every place that uses it: the using function with its known meaning and the assembly around the use.
+Decide whether the name fits what the data is and how it is used. Answer "yes" only when the definition or the uses show
+that the data is what the name says (for example the body is made of cutscene-script macros and the name says cutscene
+script, or a using function indexes it as the name says). Answer "partly" when the name is about right but too specific or
+too general, and say what it is. Answer "no" when the context contradicts the name or shows nothing about it.
+Never claim more than the context shows.
+
+Reply with one JSON array and nothing else, one object per label:
+{"label": "ccs_8091CFE", "fits": "yes" | "partly" | "no", "meaning": "what the data is, one plain line",
+ "cited_functions": ["using functions from the context that show it, may be empty"],
+ "evidence": [{"kind": "caller-analysis" | "data-inspection", "detail": "what in the definition or in a use shows it, one or two sentences"}],
+ "open_question": "what is still unknown, or empty"}
+No em-dashes or en-dashes. Plain, short sentences. Escape double quotes inside strings."""
+
+
+def write_named_entry(l, addr, where, p, funcs, run_id, status) -> None:
+    dfile = rel(where[0])
+    grep = f"grep -rnwE --include='*.s' --include='*.inc' '{l}' bn6f | grep -v '// symdb:'"
+    out = sh(grep).splitlines()
+    files = sorted({x.split(":", 1)[0] for x in out})
+    result = (f"{len(out)} lines in {len(files)} files: " + ", ".join(files[:4]) + (f", and {len(files) - 4} more" if len(files) > 4 else "")
+              + ("; referenced from " + ", ".join(sorted(funcs)[:5]) if funcs else "; line 1 is the definition"))
+    dgrep = f"grep -n -A8 -E '^{l}::?' {dfile}"
+    dres = "definition and first lines: " + " / ".join(re.sub(r"^\d+[:-]", "", x).strip()[:60] for x in sh(dgrep).splitlines()[:5])
+    ev = []
+    for e in p.get("evidence") or []:
+        if isinstance(e, dict) and clean(e.get("detail")):
+            kind = e.get("kind") if e.get("kind") in ("caller-analysis", "data-inspection") else "data-inspection"
+            ev.append({"method": kind, "date": TODAY, "detail": clean(e["detail"]), "refs": [dfile]})
+    ci = next((e for e in ev if e["method"] == "caller-analysis"), None)
+    di = next((e for e in ev if e["method"] == "data-inspection"), None)
+    if ci is None:
+        ci = {"method": "caller-analysis", "date": TODAY, "detail": f"Uses of {l}: " + (", ".join(sorted(funcs)[:5]) if funcs else "only its definition and pointer tables name it") + ".", "refs": [dfile]}
+        ev.append(ci)
+    ci["reproduce"], ci["result"] = grep, result
+    if di is None:
+        di = {"method": "data-inspection", "date": TODAY, "detail": "Definition read: " + content_note(*where) + ".", "refs": [dfile]}
+        ev.append(di)
+    di["reproduce"], di["result"] = dgrep, dres
+    entry = {"name": l, "address": f"0x{addr:08X}", "kind": "data", "status": status, "summary": clean(p["meaning"]), "evidence": ev}
+    oq = [clean(p["open_question"])] if clean(p.get("open_question")) else []
+    if status == "hypothesis":
+        oq.insert(0, f"Whether the name fits: the check said {p.get('fits')}.")
+    if oq:
+        entry["open_questions"] = oq
+    entry["sources"] = [f"tools/name_data.py document-data {run_id} (claude {p.get('_model', 'haiku')}; nothing run, so at most probable)"]
+    (DB / f"{l}.yaml").write_text(yaml.safe_dump(entry, sort_keys=False, width=100, allow_unicode=True))
+
+
+def cmd_document_data(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    labels = all_data_labels()
+    elf = elf_symbols()
+    names, addrs, summ = db_index()
+    done = load_set(OUT / "document-data-tried.tsv")
+    cand = [l for l in labels if not DATA_PH.match(l) and l not in names and l in elf and l not in done]
+    if a.names:
+        cand = [l for l in a.names if l in labels]
+    print(f"{len(cand)} named data labels with no entry")
+    refs = index_references(set(cand))
+    cand.sort(key=lambda l: (-len(refs.get(l, [])), elf[l]))
+    chosen = cand[a.skip:a.skip + a.limit]
+    if a.dry:
+        return
+    ccom, cache = c_function_comments(), {}
+    counts, lock, results = collections.Counter(), threading.Lock(), []
+
+    def work(batch):
+        ctx = {l: make_context(l, labels[l], refs, summ, ccom, cache) for l in batch}
+        prompt = "Check the names of these labels. Context follows.\n\n" + "\n\n".join(ctx[l][0] for l in batch)
+        props = None
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, DSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception:  # noqa: BLE001
+                pass
+        for l in batch:
+            with lock:
+                p = (props or {}).get(l)
+                if p is None or not clean(p.get("meaning")):
+                    counts["no usable reply"] += 1   # not recorded as tried: a later run asks again
+                    continue
+                with open(OUT / "document-data-tried.tsv", "a") as f:
+                    f.write(f"{l}\t{run_id}\n")
+                p["_model"] = a.model
+                funcs = ctx[l][1]
+                cited = [c for c in (p.get("cited_functions") or []) if isinstance(c, str)]
+                reason = None
+                ev = [e for e in (p.get("evidence") or []) if isinstance(e, dict) and clean(e.get("detail"))]
+                if p.get("fits") != "yes":
+                    reason = f"model says {p.get('fits')}"
+                elif any(c not in funcs for c in cited):
+                    reason = "cited functions are not referencers"
+                elif not ev:
+                    reason = "no evidence"
+                elif not (words_of(l) & words_of(clean(p["meaning"])) or l.split("_")[0].lower() in clean(p["meaning"]).lower()):
+                    reason = "meaning shares no word with the name"
+                status = "probable" if reason is None else "hypothesis"
+                if reason and p.get("fits") == "no":
+                    p = {**p, "meaning": f"Named {l}; the check found no support for the name. {clean(p['meaning'])}"}
+                try:
+                    write_named_entry(l, elf[l], labels[l], p, funcs, run_id, status)
+                except Exception as ex:  # noqa: BLE001
+                    counts["entry failed"] += 1
+                    results.append((l, "failed", str(ex)[:100]))
+                    continue
+                counts[status] += 1
+                if reason:
+                    counts["hypothesis: " + reason.split(":")[0]] += 1
+                    results.append((l, "hypothesis", reason))
+                else:
+                    print(f"probable {l}: {clean(p['meaning'])[:100]}", flush=True)
+
+    batches = [chosen[i:i + a.per_call] for i in range(0, len(chosen), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    with open(OUT / "document-data-kept.tsv", "a") as f:
+        for l, k, r in results:
+            f.write(f"{l}\t{k}\t{r}\n")
+    print(f"document-data {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1696,6 +1910,17 @@ def main() -> None:
     pr.add_argument("--model", default="haiku")
     pr.add_argument("--dry", action="store_true")
     pr.add_argument("--retry", action="store_true")
+    fr = sub.add_parser("fill-rest")
+    fr.add_argument("--limit", type=int, default=10**6)
+    fr.add_argument("--dry", action="store_true")
+    dd = sub.add_parser("document-data")
+    dd.add_argument("names", nargs="*")
+    dd.add_argument("--limit", type=int, default=10**6)
+    dd.add_argument("--skip", type=int, default=0)
+    dd.add_argument("--per-call", type=int, default=4)
+    dd.add_argument("-j", type=int, default=6)
+    dd.add_argument("--model", default="haiku")
+    dd.add_argument("--dry", action="store_true")
     fd = sub.add_parser("fields")
     fd.add_argument("--limit", type=int, default=10**6)
     fd.add_argument("--per-call", type=int, default=4)
@@ -1705,7 +1930,7 @@ def main() -> None:
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "fields": cmd_fields}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields}[a.cmd](a)
 
 
 if __name__ == "__main__":

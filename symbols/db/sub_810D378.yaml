@@ -1,0 +1,24 @@
+name: sub_810D378
+address: '0x0810D378'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_810D378 sits at 0x0810D378 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_810D378::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: thumb_func_end object_updateAttackStepTimer /  / thumb_local_start
+    / sub_810D378:: / push {lr} / ldrb r0, [r7,#oAIAttackVars_AiDifficultyTier]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_810D26C, aiDifficultySfxIdTable_810D3DE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D378' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810D378 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

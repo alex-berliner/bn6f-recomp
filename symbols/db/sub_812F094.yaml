@@ -1,0 +1,24 @@
+name: sub_812F094
+address: '0x0812F094'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812F094 sits at 0x0812F094 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812F094::?' bn6f/data/dat35.s
+  result: 'definition and lines around it: thumb_func_end sub_812F014 /  / thumb_func_start sub_812F094
+    / sub_812F094:: / push {lr} / ldr r0, off_812F0BC // =off_812F0C0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from HandleCommMenu81291E8, off_812F0C0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F094' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat35.s'
+open_questions:
+- What sub_812F094 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

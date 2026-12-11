@@ -1,0 +1,25 @@
+name: loc_810CB3E
+address: '0x0810CB3E'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_810CB2A (starts at bn6f/data/dat31.s:905); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810CB3E sits at 0x0810CB3E in bn6f/data/dat31.s, inside the routine sub_810CB2A (starts
+    at bn6f/data/dat31.s:905). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810CB3E::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: strb r0, [r5,#oBattleObject_CurAnim] / mov r0, #0 / strh r0,
+    [r7,#oAIAttackVars_StepTimer] / loc_810CB3E:: / ldrh r0, [r7,#oAIAttackVars_StepTimer] / add r0, #1'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from sub_810CB2A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810CB3E' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810CB2A does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

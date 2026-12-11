@@ -1,0 +1,25 @@
+name: loc_810CF74
+address: '0x0810CF74'
+kind: data
+status: hypothesis
+summary: Code label inside the routine battle_ai_setupAttackOnTargetPanel_810CF4A (starts at bn6f/data/dat31.s:1466);
+  no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810CF74 sits at 0x0810CF74 in bn6f/data/dat31.s, inside the routine battle_ai_setupAttackOnTargetPanel_810CF4A
+    (starts at bn6f/data/dat31.s:1466). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810CF74::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: cmp r0, r1 / bgt loc_810CF8E / b loc_810CF7E / loc_810CF74::
+    / bl battle_getStateUnk40_800A704 / ldr r1, off_810D004 // =0x12c'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from battle_ai_setupAttackOnTargetPanel_810CF4A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810CF74' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What battle_ai_setupAttackOnTargetPanel_810CF4A does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

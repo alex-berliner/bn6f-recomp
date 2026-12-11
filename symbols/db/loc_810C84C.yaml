@@ -1,0 +1,25 @@
+name: loc_810C84C
+address: '0x0810C84C'
+kind: data
+status: hypothesis
+summary: Code label inside the routine battle_useSelectedChip (starts at bn6f/data/dat31.s:579); no meaning
+  recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810C84C sits at 0x0810C84C in bn6f/data/dat31.s, inside the routine battle_useSelectedChip
+    (starts at bn6f/data/dat31.s:579). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810C84C::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: bl object_setAttack0 / bl battleObject_decrementChipHeldAndClearChip_800F
+    / mov r6, #1 / loc_810C84C:: / mov r0, r6 / pop {r4,r6,pc}'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from battle_useSelectedChip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810C84C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What battle_useSelectedChip does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

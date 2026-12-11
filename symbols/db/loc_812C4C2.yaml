@@ -1,0 +1,26 @@
+name: loc_812C4C2
+address: '0x0812C4C2'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812C3BC (starts at bn6f/data/dat33.s:152); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812C4C2 sits at 0x0812C4C2 in bn6f/data/dat33.s, inside the routine sub_812C3BC (starts
+    at bn6f/data/dat33.s:152). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812C4C2::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: bl IsScreenFadeActive // () -> zf / beq loc_812C4C2 / bl submenu_processConfirmCancelInput
+    / loc_812C4C2:: / b loc_812C4CA / loc_812C4C4::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 11 reference lines name it, from loc_812C3EC, loc_812C3FC, loc_812C418, loc_812C478, loc_812C48E,
+    loc_812C4B2, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812C4C2' bn6f | grep -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/data/dat33.s'
+open_questions:
+- What sub_812C3BC does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

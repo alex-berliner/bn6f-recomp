@@ -1,0 +1,25 @@
+name: loc_80842CE
+address: '0x080842CE'
+kind: data
+status: hypothesis
+summary: Code label inside the routine battle_drainPetNaviHp_808429C (starts at bn6f/data/dat21.s:4669);
+  no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_80842CE sits at 0x080842CE in bn6f/data/dat21.s, inside the routine battle_drainPetNaviHp_808429C
+    (starts at bn6f/data/dat21.s:4669). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -B3 -A6 -E '^loc_80842CE::?' bn6f/data/dat21.s
+  result: 'definition and lines around it: loc_80842CA: / mov r2, #0x64 / sub r1, r0, r2 / loc_80842CE:
+    / mov r0, #0 / bl pet_clampNaviStatToCap_80010EC'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 reference lines name it, from battle_drainPetNaviHp_808429C, loc_80842BC, loc_80842C2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_80842CE' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- What battle_drainPetNaviHp_808429C does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

@@ -1,0 +1,24 @@
+name: sub_810CC0A
+address: '0x0810CC0A'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_810CC0A sits at 0x0810CC0A in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_810CC0A::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: thumb_func_end sub_810CB78 /  / thumb_local_start / sub_810CC0A::
+    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_810C9CC, locret_810CC52.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CC0A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810CC0A does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

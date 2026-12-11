@@ -1,0 +1,25 @@
+name: unk_8097A18
+address: '0x08097A18'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (1 x .word) read by cutscenescript_80979A2
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_8097A18 sits at 0x08097A18 in bn6f/data/dat27.s, 16 bytes up to end_cutscenescript_8097A28;
+    1 x .word. Neighbours: cutscenescript_8097A09 before, end_cutscenescript_8097A28 after.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^unk_8097A18::?' bn6f/data/dat27.s
+  result: 'definition and first lines: unk_8097A18: / .word 0x04000506, 0x00000000, 0x00000000, 0x00000000
+    /  / end_cutscenescript_8097A28: / ccs_set_camera_pos hword1=0x0F00 hword3=0xE9A0 hword5=0x0000'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutscenescript_80979A2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8097A18' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s'
+open_questions:
+- What cutscenescript_80979A2 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

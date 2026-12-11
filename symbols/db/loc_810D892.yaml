@@ -1,0 +1,25 @@
+name: loc_810D892
+address: '0x0810D892'
+kind: data
+status: hypothesis
+summary: Code label inside the routine ai_attackVars_stepChargeAndShoot_810D808 (starts at bn6f/data/dat31.s:2470);
+  no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810D892 sits at 0x0810D892 in bn6f/data/dat31.s, inside the routine ai_attackVars_stepChargeAndShoot_810D808
+    (starts at bn6f/data/dat31.s:2470). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810D892::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: str r0, [r1] / mov r0, #4 / strh r0, [r7,#oAIAttackVars_HitElement]
+    / loc_810D892:: / ldrh r0, [r7,#oAIAttackVars_ChargeCycles] / mov r1, #4'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from loc_810D836.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810D892' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What ai_attackVars_stepChargeAndShoot_810D808 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

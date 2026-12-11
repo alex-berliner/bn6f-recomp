@@ -1,0 +1,24 @@
+name: sub_810D476
+address: '0x0810D476'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_810D476 sits at 0x0810D476 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_810D476::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: thumb_func_end sub_810D466 /  / thumb_local_start / sub_810D476::
+    / push {r4,r6,r7,lr} / lsl r7, r0, #8'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 reference lines name it, from sub_810D414, loc_810D43C, sub_810D444, dword_810D494.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D476' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810D476 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: sub_8093258
+address: '0x08093258'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_8093258 sits at 0x08093258 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8093258::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: thumb_func_end sub_809323A /  / thumb_local_start / sub_8093258::
+    / push {r4-r7,lr} / bl ReadOWPlayerObjectCoords'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 reference lines name it, from sub_8092F1E, sub_8093012, sub_80930A4, sub_809316C, sub_80931CA,
+    cutscenescript_809331E, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093258' bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat26.s'
+open_questions:
+- What sub_8093258 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

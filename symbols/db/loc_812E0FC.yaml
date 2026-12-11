@@ -1,0 +1,25 @@
+name: loc_812E0FC
+address: '0x0812E0FC'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812E08C (starts at bn6f/data/dat34.s:769); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812E0FC sits at 0x0812E0FC in bn6f/data/dat34.s, inside the routine sub_812E08C (starts
+    at bn6f/data/dat34.s:769). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812E0FC::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: mov r0, #SOUND_EXIT_SUBMENU / loc_812E0F8:: / bl PlaySoundEffect
+    / loc_812E0FC:: / bl link_dispatchModeHandler_803EAE4 / cmp r0, #4'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 reference lines name it, from sub_812E08C, loc_812E0AC, loc_812E0DA.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812E0FC' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What sub_812E08C does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

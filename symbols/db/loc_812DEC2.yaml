@@ -1,0 +1,25 @@
+name: loc_812DEC2
+address: '0x0812DEC2'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812DDE8 (starts at bn6f/data/dat34.s:423); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812DEC2 sits at 0x0812DEC2 in bn6f/data/dat34.s, inside the routine sub_812DDE8 (starts
+    at bn6f/data/dat34.s:423). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812DEC2::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: loc_812DEBC:: / bl sub_812ED58 / b loc_812DEF6 / loc_812DEC2::
+    / mov r0, #JOYPAD_B / bl IsButtonPressed'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 reference lines name it, from loc_812DE28, loc_812DE44, loc_812DE70, loc_812DEAA, loc_812DEB2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812DEC2' bn6f | grep -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What sub_812DDE8 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

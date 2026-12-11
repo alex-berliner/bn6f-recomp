@@ -1,0 +1,25 @@
+name: loc_812DFCA
+address: '0x0812DFCA'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812DFAC (starts at bn6f/data/dat34.s:662); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812DFCA sits at 0x0812DFCA in bn6f/data/dat34.s, inside the routine sub_812DFAC (starts
+    at bn6f/data/dat34.s:662). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812DFCA::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: cmp r4, r0 / beq loc_812DFCA / strb r0, [r5,#0x14] / loc_812DFCA::
+    / bl link_dispatchModeHandler_803EAE4 / cmp r0, #4'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from sub_812DFAC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812DFCA' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What sub_812DFAC does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

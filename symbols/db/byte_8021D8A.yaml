@@ -1,0 +1,24 @@
+name: byte_8021D8A
+address: '0x08021D8A'
+kind: data
+status: hypothesis
+summary: Unidentified 10-byte data block (1 x .string, 1 x .balign) read by sub_8021D36
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'byte_8021D8A sits at 0x08021D8A in bn6f/data/textscript/TextScriptJap8021D88.s, 10 bytes up
+    to off_8021D94; 1 x .string, 1 x .balign. Neighbours: text_8021D88 before, off_8021D94 after.'
+  refs:
+  - bn6f/data/textscript/TextScriptJap8021D88.s
+  reproduce: grep -n -A8 -E '^byte_8021D8A::?' bn6f/data/textscript/TextScriptJap8021D88.s
+  result: 'definition and first lines: byte_8021D8A: / .string "ザザザザ@" / .balign 4, 0 /  / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 reference lines name it, from sub_8021D36.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8021D8A' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm02.s, bn6f/data/textscript/TextScriptJap8021D88.s'
+open_questions:
+- What sub_8021D36 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

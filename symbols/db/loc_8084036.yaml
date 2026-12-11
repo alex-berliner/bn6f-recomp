@@ -1,0 +1,25 @@
+name: loc_8084036
+address: '0x08084036'
+kind: data
+status: hypothesis
+summary: Code label inside the routine load_gfx_anim_8083FFC (starts at bn6f/data/dat21.s:4250); no meaning
+  recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_8084036 sits at 0x08084036 in bn6f/data/dat21.s, inside the routine load_gfx_anim_8083FFC
+    (starts at bn6f/data/dat21.s:4250). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -B3 -A6 -E '^loc_8084036::?' bn6f/data/dat21.s
+  result: 'definition and lines around it: beq loc_8084036 / sub r6, #1 / strb r6, [r5, #7] / loc_8084036:
+    / pop {r4-r7, pc} / thumb_func_end load_gfx_anim_8083FFC'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from loc_808400C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_8084036' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- What load_gfx_anim_8083FFC does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: sub_80931FA
+address: '0x080931FA'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_80931FA sits at 0x080931FA in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80931FA::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: thumb_func_end chatbox_runScriptByGlobalIndex /  / thumb_local_start
+    / sub_80931FA:: / strh r0, [r5,#0x18] / mov pc, lr'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 14 reference lines name it, from loc_8092F8C, loc_8092FA2, sub_8092FD2, sub_8093026, loc_8093100,
+    loc_809313A, ....
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80931FA' bn6f | grep -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/data/dat26.s'
+open_questions:
+- What sub_80931FA does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

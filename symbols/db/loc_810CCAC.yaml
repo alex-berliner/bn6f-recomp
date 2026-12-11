@@ -1,0 +1,25 @@
+name: loc_810CCAC
+address: '0x0810CCAC'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_810CC54 (starts at bn6f/data/dat31.s:1075); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810CCAC sits at 0x0810CCAC in bn6f/data/dat31.s, inside the routine sub_810CC54 (starts
+    at bn6f/data/dat31.s:1075). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810CCAC::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: add r3, r3, r4 / mov r4, #0x14 / bl spawn_t1_0x0_EffectObject
+    / loc_810CCAC:: / ldrb r0, [r5,#oBattleObject_PanelX] / ldrb r1, [r5,#oBattleObject_PanelY]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from loc_810CC82.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810CCAC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810CC54 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

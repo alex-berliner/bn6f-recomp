@@ -1,0 +1,24 @@
+name: sub_812E08C
+address: '0x0812E08C'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E08C sits at 0x0812E08C in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E08C::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812DFAC /  / thumb_local_start / sub_812E08C::
+    / push {r4-r7,lr} / mov r0, #0x16'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812DB10, dword_812E260.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E08C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What sub_812E08C does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: loc_80818C2
+address: '0x080818C2'
+kind: data
+status: hypothesis
+summary: Code label inside the routine chatbox_pollButtonsRunObjectScript_8081898 (starts at bn6f/data/dat21.s:392);
+  no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_80818C2 sits at 0x080818C2 in bn6f/data/dat21.s, inside the routine chatbox_pollButtonsRunObjectScript_8081898
+    (starts at bn6f/data/dat21.s:392). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -B3 -A6 -E '^loc_80818C2::?' bn6f/data/dat21.s
+  result: 'definition and lines around it: ldr r0, [r5, #0x30] / mov r1, #7 / bl chatbox_runScript / loc_80818C2:
+    / tst r4, r4 / pop {r4-r7, pc}'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 reference lines name it, from chatbox_pollButtonsRunObjectScript_8081898, loc_80818B4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_80818C2' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- What chatbox_pollButtonsRunObjectScript_8081898 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)

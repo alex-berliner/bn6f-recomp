@@ -1,0 +1,24 @@
+name: sub_812CEA4
+address: '0x0812CEA4'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812CEA4 sits at 0x0812CEA4 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812CEA4::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: thumb_func_end sub_812CE50 /  / thumb_local_start / sub_812CEA4::
+    / push {lr} / bl IsScreenFadeActive // () -> zf'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 reference lines name it, from off_812CD9C, off_812CE40, off_812CEE8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CEA4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat33.s'
+open_questions:
+- What sub_812CEA4 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: loc_810CDE4
+address: '0x0810CDE4'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_810CDC0 (starts at bn6f/data/dat31.s:1257); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810CDE4 sits at 0x0810CDE4 in bn6f/data/dat31.s, inside the routine sub_810CDC0 (starts
+    at bn6f/data/dat31.s:1257). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810CDE4::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: and r0, r1 / loc_810CDE2:: / strb r0, [r6,#oAIState_StepCounter]
+    / loc_810CDE4:: / bl battle_ResetObjectActionState_80165B8 / pop {pc}'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from sub_810CDC0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810CDE4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810CDC0 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

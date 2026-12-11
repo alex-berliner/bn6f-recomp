@@ -1,0 +1,25 @@
+name: unk_808F0FC
+address: '0x0808F0FC'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (1 x .word) read by cutscenescript_808F032
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_808F0FC sits at 0x0808F0FC in bn6f/data/dat24.s, 16 bytes up to ccs_808F10C; 1 x .word.
+    Neighbours: cutscenescript_808F0EC before, ccs_808F10C after.'
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^unk_808F0FC::?' bn6f/data/dat24.s
+  result: 'definition and first lines: unk_808F0FC: / .word 0x04000106, 0x00000000, 0x00000000, 0x00000000
+    /  / ccs_808F10C: / ccs_set_camera_pos hword1=0xF5C0 hword3=0x0180 hword5=0x0000'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutscenescript_808F032.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_808F0FC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s'
+open_questions:
+- What cutscenescript_808F032 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

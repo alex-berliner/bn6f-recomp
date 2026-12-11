@@ -1,0 +1,24 @@
+name: sub_80968B0
+address: '0x080968B0'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_80968B0 sits at 0x080968B0 in bn6f/data/dat27.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80968B0::?' bn6f/data/dat27.s
+  result: 'definition and lines around it: cs_jump destination1=cutsceneShakeOnlyLoopScript_8 /  / thumb_local_start
+    / sub_80968B0: / push {lr} / mov r0, #0x1d'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 reference lines name it, from cutscenescript_8096847, sub_80963C4, load_table_entry_1d.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80968B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+open_questions:
+- What sub_80968B0 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

@@ -1,0 +1,25 @@
+name: loc_812E92C
+address: '0x0812E92C'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812E910 (starts at bn6f/data/dat34.s:1910); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812E92C sits at 0x0812E92C in bn6f/data/dat34.s, inside the routine sub_812E910 (starts
+    at bn6f/data/dat34.s:1910). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812E92C::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: loc_812E928:: / strh r6, [r5,#0x2a] / strh r7, [r5,#0x2c] /
+    loc_812E92C:: / bl camera_copyLinkStateToEnd / ldr r1, dword_812E9A4 // =0xfedb'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from sub_812E910.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812E92C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What sub_812E910 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

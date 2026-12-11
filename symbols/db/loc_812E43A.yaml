@@ -1,0 +1,25 @@
+name: loc_812E43A
+address: '0x0812E43A'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_812E370 (starts at bn6f/data/dat34.s:1156); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_812E43A sits at 0x0812E43A in bn6f/data/dat34.s, inside the routine sub_812E370 (starts
+    at bn6f/data/dat34.s:1156). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^loc_812E43A::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: b loc_812E43A / loc_812E436:: / bl sub_812ED58 / loc_812E43A::
+    / b locret_812E43C / locret_812E43C::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 reference lines name it, from loc_812E398, loc_812E3BA, loc_812E3F6, loc_812E41E.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_812E43A' bn6f | grep -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/data/dat34.s'
+open_questions:
+- What sub_812E370 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

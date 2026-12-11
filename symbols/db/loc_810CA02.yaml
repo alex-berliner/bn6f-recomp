@@ -1,0 +1,25 @@
+name: loc_810CA02
+address: '0x0810CA02'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_810C9F4 (starts at bn6f/data/dat31.s:735); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_810CA02 sits at 0x0810CA02 in bn6f/data/dat31.s, inside the routine sub_810C9F4 (starts
+    at bn6f/data/dat31.s:735). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^loc_810CA02::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: bne loc_810CA02 / bl object_exitAttackState / b locret_810CA4A
+    / loc_810CA02:: / mov r0, #OBJECT_FLAGS_CANNOT_SLIDE / bl object_setFlag1 // (int a1) -> void'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from sub_810C9F4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_810CA02' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat31.s'
+open_questions:
+- What sub_810C9F4 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

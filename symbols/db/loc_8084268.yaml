@@ -1,0 +1,25 @@
+name: loc_8084268
+address: '0x08084268'
+kind: data
+status: hypothesis
+summary: Code label inside the routine ow_computeAdjacentPointForObject_8084258 (starts at bn6f/data/dat21.s:4624);
+  no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_8084268 sits at 0x08084268 in bn6f/data/dat21.s, inside the routine ow_computeAdjacentPointForObject_8084258
+    (starts at bn6f/data/dat21.s:4624). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -B3 -A6 -E '^loc_8084268::?' bn6f/data/dat21.s
+  result: 'definition and lines around it: beq loc_8084268 / cmp r4, #2 / bne loc_8084276 / loc_8084268:
+    / ldr r0, objAdjacentPixelOffsetsRef_808428C // =obj / ldrsh r0, [r0, r6]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from ow_computeAdjacentPointForObject_8084258.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_8084268' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- What ow_computeAdjacentPointForObject_8084258 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

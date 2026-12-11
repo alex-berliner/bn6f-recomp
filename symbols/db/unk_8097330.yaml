@@ -1,0 +1,28 @@
+name: unk_8097330
+address: '0x08097330'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (1 x .word) read by cutscenescript_80972D6
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_8097330 sits at 0x08097330 in bn6f/data/dat27.s, 16 bytes up to byte_8097340; 1 x .word.
+    Neighbours: cutsceneSkipHandlerScript_8097313 (Proposed name: cutsceneSkipHandlerScript_8097313. Script
+    that runs whe) before, byte_8097340 (Proposed name: cutsceneCameraSetPosScript_8097340. Camera script
+    that ) after.'
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -n -A8 -E '^unk_8097330::?' bn6f/data/dat27.s
+  result: 'definition and first lines: unk_8097330: / .word 0x04000000, 0x00000000, 0x00000000, 0x00000000
+    /  / // symdb: Proposed name: cutsceneCameraSetPosScript_8097340. / // symdb: hypothesis; evidence
+    and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutscenescript_80972D6.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8097330' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s'
+open_questions:
+- What cutscenescript_80972D6 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

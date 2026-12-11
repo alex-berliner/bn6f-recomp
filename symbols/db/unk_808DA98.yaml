@@ -1,0 +1,28 @@
+name: unk_808DA98
+address: '0x0808DA98'
+kind: data
+status: hypothesis
+summary: Unidentified 80-byte data block (8 x macro gfx_anim_data, 1 x macro gfx_anim_manual_pal_transform,
+  1 x macro gfx_anim_end) read by cutscenescript_808DB30
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_808DA98 sits at 0x0808DA98 in bn6f/data/dat24.s, 80 bytes up to unk_808DAE8; 8 x macro
+    gfx_anim_data, 1 x macro gfx_anim_manual_pal_transform, 1 x macro gfx_anim_end. Neighbours: unk_808DA48
+    before, unk_808DAE8 after.'
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -n -A8 -E '^unk_808DA98::?' bn6f/data/dat24.s
+  result: 'definition and first lines: unk_808DA98: / gfx_anim_manual_pal_transform transform_type=0x00000004
+    ptr5 / gfx_anim_data data=0x80001CE7 delay=0x00000004 / gfx_anim_data data=0x800018C6 delay=0x00000004
+    / gfx_anim_data data=0x800014A5 delay=0x00000004'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutscenescript_808DB30.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_808DA98' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat24.s'
+open_questions:
+- What cutscenescript_808DB30 do with it (element size and count, what each field means); reading their
+  loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

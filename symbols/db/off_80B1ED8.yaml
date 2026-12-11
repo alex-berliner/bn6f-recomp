@@ -1,0 +1,27 @@
+name: off_80B1ED8
+address: '0x080B1ED8'
+kind: data
+status: hypothesis
+summary: Unidentified 64-byte data block (16 x .word) read by eStruct2038160_getBattleTerminate01
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'off_80B1ED8 sits at 0x080B1ED8 in bn6f/data/dat30.s, 64 bytes up to byte_80B1F18; 16 x .word;
+    names byte_80B1F18, byte_80B1FDC, byte_80B20A0. Neighbours: byte_80B1EC0 (Proposed name: battleSettingsEntry_80B1EC0.
+    Battle settings record tha) before, byte_80B1F18 (Proposed name: battleSettingsDefaultListD_80B1F18.
+    Battle settings rec) after.'
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^off_80B1ED8::?' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B1ED8: // [*const FFStop32<[BattleSettings]>; 16] / .word
+    byte_80B1F18 / .word byte_80B1FDC / .word byte_80B20A0 / .word byte_80B1F18'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 reference lines name it, from eStruct2038160_getBattleTerminate01.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B1ED8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s'
+open_questions:
+- What eStruct2038160_getBattleTerminate01 do with it (element size and count, what each field means);
+  reading their loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

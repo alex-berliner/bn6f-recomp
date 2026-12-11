@@ -1,0 +1,25 @@
+name: sub_8093212
+address: '0x08093212'
+kind: function
+status: hypothesis
+summary: Code label at the start of a routine; no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_8093212 sits at 0x08093212 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8093212::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: thumb_func_end e_countdownExpired /  / thumb_local_start /
+    sub_8093212:: / push {r4-r7,lr} / mov r0, #0xa'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 11 reference lines name it, from sub_8092F64, call_e_resetStateFields, call_sub_8093212, reset_and_enter_state_0c,
+    sub_8093074, init_ai_chip_queue_slots.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093212' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+open_questions:
+- What sub_8093212 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

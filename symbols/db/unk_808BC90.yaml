@@ -1,0 +1,28 @@
+name: unk_808BC90
+address: '0x0808BC90'
+kind: data
+status: hypothesis
+summary: Unidentified 16-byte data block (1 x .word) read by byte_808BC54
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_808BC90 sits at 0x0808BC90 in bn6f/data/dat23.s, 16 bytes up to cutsceneCameraPosScript_808BCA0;
+    1 x .word. Neighbours: cutsceneCameraShakeLoop_808BC84 (Proposed name: cutsceneCameraShakeLoop_808BC84.
+    Looping cutscene scrip) before, cutsceneCameraPosScript_808BCA0 (Proposed name: cutsceneCameraPosScript_808BCA0.
+    Short camera script th) after.'
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A8 -E '^unk_808BC90::?' bn6f/data/dat23.s
+  result: 'definition and first lines: unk_808BC90: / .word 0x04000204, 0x00000000, 0x00000000, 0x00000000
+    / // symdb: Proposed name: cutsceneCameraPosScript_808BCA0. Sh / // symdb: probable; evidence and
+    how to reproduce it: recomp / cutsceneCameraPosScript_808BCA0::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from byte_808BC54.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_808BC90' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s'
+open_questions:
+- What byte_808BC54 do with it (element size and count, what each field means); reading their loops would
+  settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

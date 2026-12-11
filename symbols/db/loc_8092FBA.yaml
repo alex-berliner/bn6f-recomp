@@ -1,0 +1,25 @@
+name: loc_8092FBA
+address: '0x08092FBA'
+kind: data
+status: hypothesis
+summary: Code label inside the routine sub_8092F76 (starts at bn6f/data/dat26.s:1001); no meaning recorded
+  yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_8092FBA sits at 0x08092FBA in bn6f/data/dat26.s, inside the routine sub_8092F76 (starts
+    at bn6f/data/dat26.s:1001). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^loc_8092FBA::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: b loc_8092FBA / loc_8092FB6:: / bl e_bounceValue / loc_8092FBA::
+    / mov r0, #1 / pop {r4-r7,pc}'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from loc_8092F8C, loc_8092FA2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_8092FBA' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+open_questions:
+- What sub_8092F76 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)

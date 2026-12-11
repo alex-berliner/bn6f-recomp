@@ -1,0 +1,25 @@
+name: unk_80856B0
+address: '0x080856B0'
+kind: data
+status: hypothesis
+summary: Unidentified 6-byte data block (2 x .byte, 1 x .word) read by cutsceneSkipFinishScript_8085676
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_80856B0 sits at 0x080856B0 in bn6f/data/dat21.s, 6 bytes up to end_cutscenescript_80856B6;
+    2 x .byte, 1 x .word. Neighbours: seasideTownCutsceneSkipScript_80856A8 (Proposed name: seasideTownCutsceneSkipScript_80856A8.
+    Skip script for ) before, end_cutscenescript_80856B6 after.'
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -A8 -E '^unk_80856B0::?' bn6f/data/dat21.s
+  result: 'definition and first lines: unk_80856B0: / .word 0x03000003 / .byte 0x00 / .byte 0x00 / end_cutscenescript_80856B6:'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from cutsceneSkipFinishScript_8085676.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_80856B0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- What cutsceneSkipFinishScript_8085676 do with it (element size and count, what each field means); reading
+  their loops would settle it.
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

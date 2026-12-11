@@ -1,0 +1,25 @@
+name: loc_8083E6C
+address: '0x08083E6C'
+kind: data
+status: hypothesis
+summary: Code label inside the routine cutscene_runIntroStateMachine_8083DF0 (starts at bn6f/data/dat21.s:3999);
+  no meaning recorded yet.
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: loc_8083E6C sits at 0x08083E6C in bn6f/data/dat21.s, inside the routine cutscene_runIntroStateMachine_8083DF0
+    (starts at bn6f/data/dat21.s:3999). It is a branch or entry label of that routine.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -n -B3 -A6 -E '^loc_8083E6C::?' bn6f/data/dat21.s
+  result: 'definition and lines around it: strb r4, [r5, #0] / mov r0, #0 / strb r0, [r5, #2] / loc_8083E6C:
+    / cmp r4, #2 / bgt loc_8083E98'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from loc_8083E40.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'loc_8083E6C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+open_questions:
+- What cutscene_runIntroStateMachine_8083DF0 does; its entry would settle this label.
+sources:
+- tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
