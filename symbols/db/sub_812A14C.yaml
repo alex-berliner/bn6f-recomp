@@ -2,23 +2,28 @@ name: sub_812A14C
 address: '0x0812A14C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: eSave_dispatchStateHandler_812A14C. Calls one of two state handlers, chosen by
-  the halfword state value at +0x24 of the current object.'
+summary: 'Proposed name: eSave_dispatchStateHandler_812A14C. Calls one of two state handlers, chosen by the halfword
+  state value at +0x24 of the current object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the halfword at [r5+0x24], uses it as an offset into a two-entry jump table,
-    and branches to the chosen handler, sub_812A168 or sub_812A1C4.
+  detail: The function reads the halfword at [r5+0x24], uses it as an offset into a two-entry jump table, and branches
+    to the chosen handler, sub_812A168 or sub_812A1C4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8129FE0 dispatches to mode handlers with a pre-multiplied index, which is the same pattern.
-    This function appears to be a sibling dispatcher for the E-Save path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A14C|eSave_dispatchStateHandler_812A14C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8129FE0 dispatches to mode handlers with a pre-multiplied index, which is the same pattern. This function
+    appears to be a sibling dispatcher for the E-Save path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A14C|eSave_dispatchStateHandler_812A14C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- The meaning of the two target handlers is unknown, and the state index at +0x24 is written in sub_812A0E8,
-  not read elsewhere in the context.
+- The meaning of the two target handlers is unknown, and the state index at +0x24 is written in sub_812A0E8, not
+  read elsewhere in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,18 +2,17 @@ name: sub_809D8CC
 address: '0x0809D8CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_player_resetStateWhenChatboxIdle_809D8CC. Resets the overworld player''s state
-  counters when the chatbox event flag is not set, and starts a state of 4 when the first counter is zero.'
+summary: 'Proposed name: ow_player_resetStateWhenChatboxIdle_809D8CC. Resets the overworld player''s state counters
+  when the chatbox event flag is not set, and starts a state of 4 when the first counter is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the byte at [r5+0xa] is zero, it writes 4 to [r5+0x10], [r5+0x14] and [r5+0xa]. It then tests
-    flag 0x80 through chatbox_mask_eFlags2009F38 and, when the flag is clear, zeroes [r5+9], [r5+0xa]
-    and [r5+0xb].
+  detail: If the byte at [r5+0xa] is zero, it writes 4 to [r5+0x10], [r5+0x14] and [r5+0xa]. It then tests flag
+    0x80 through chatbox_mask_eFlags2009F38 and, when the flag is clear, zeroes [r5+9], [r5+0xa] and [r5+0xb].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No callers are listed, so the game-level role is inferred only from the flag check and the state
-    bytes it clears.
+  detail: No callers are listed, so the game-level role is inferred only from the flag check and the state bytes
+    it clears.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809D8CC|ow_player_resetStateWhenChatboxIdle_809D8CC'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

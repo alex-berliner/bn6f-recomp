@@ -2,27 +2,32 @@ name: sub_803F1C0
 address: '0x0803F1C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_compareLinkStateSlotBits_803F1C0. Compares two link state buffers entry by
-  entry and builds a bit mask that records which entries moved up, moved down, or differ.'
+summary: 'Proposed name: rfu_compareLinkStateSlotBits_803F1C0. Compares two link state buffers entry by entry and
+  builds a bit mask that records which entries moved up, moved down, or differ.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function walks two buffers at offsets 1 and 13, compares each byte with the same byte in
-    the other buffer, and also tests the byte plus one and the byte minus one with a 0xFF mask.
+  detail: The function walks two buffers at offsets 1 and 13, compares each byte with the same byte in the other
+    buffer, and also tests the byte plus one and the byte minus one with a 0xFF mask.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'It ORs bit values into the result based on the comparison: 4 shifted by the index for one case,
-    1 shifted by the index for another, and 0x10 when the bytes at offsets 1 and 13 differ.'
+  detail: 'It ORs bit values into the result based on the comparison: 4 shifted by the index for one case, 1 shifted
+    by the index for another, and 0x10 when the bytes at offsets 1 and 13 differ.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_803F17C and sub_803F26C call this function and use its return value as a mask, so it
-    is a shared comparison helper for the link state code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F1C0|rfu_compareLinkStateSlotBits_803F1C0'
-    bn6f | grep -v '// symdb:'
+  detail: Both sub_803F17C and sub_803F26C call this function and use its return value as a mask, so it is a shared
+    comparison helper for the link state code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F1C0|rfu_compareLinkStateSlotBits_803F1C0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of the individual bits and of the +1 and -1 comparisons is not shown, so the exact semantics
-  of the mask are unknown.
+- The meaning of the individual bits and of the +1 and -1 comparisons is not shown, so the exact semantics of the
+  mask are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

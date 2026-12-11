@@ -2,13 +2,12 @@ name: CompText87BCA44
 address: '0x087BCA44'
 kind: data
 status: hypothesis
-summary: A compressed text-script blob (LZ-compressed .incbin) that is decompressed by a cutscene command
-  in sub_808D11C.
+summary: A compressed text-script blob (LZ-compressed .incbin) that is decompressed by a cutscene command in sub_808D11C.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed .s.lz file, so the label names a compressed
-    text archive, not a readable text table.
+  detail: The definition is a single .incbin of a compressed .s.lz file, so the label names a compressed text archive,
+    not a readable text table.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87BCA44::?' bn6f/data/dat38_87.s
@@ -16,8 +15,8 @@ evidence:
     / CompText87BCC88:: / .incbin "data/textscript/compressed/CompText87BCC88.s.lz" / CompText87BD064::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_808D11C runs cs_decomp_text_archive with ptr1=CompText87BCA44 + COMPRESSED_PTR_FLAG, so
-    the data is decompressed as a text archive at runtime.
+  detail: sub_808D11C runs cs_decomp_text_archive with ptr1=CompText87BCA44 + COMPRESSED_PTR_FLAG, so the data is
+    decompressed as a text archive at runtime.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BCA44' bn6f | grep -v '// symdb:'
@@ -25,7 +24,11 @@ evidence:
     referenced from CompText87BCA44, sub_808D11C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the decompressed content is only dialogue text or also other script data is not shown by the
-  context.
+- Whether the decompressed content is only dialogue text or also other script data is not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

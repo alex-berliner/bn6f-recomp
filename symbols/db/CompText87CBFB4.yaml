@@ -6,8 +6,8 @@ summary: A compressed text archive, stored as an LZ-compressed .lz file and deco
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CBFB4.s.lz, so the
-    body is compressed text data with no code or script macros.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CBFB4.s.lz, so the body is
+    compressed text data with no code or script macros.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CBFB4::?' bn6f/data/dat38_87.s
@@ -23,7 +23,12 @@ evidence:
   result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CBFB4.s;
     referenced from CompText87CBFB4, groundmanMinigameEndCutscene_8092A98'
 open_questions:
-- The reported size of about 0 bytes does not reflect the real .lz length, so the exact size is unknown
-  from this context.
+- The reported size of about 0 bytes does not reflect the real .lz length, so the exact size is unknown from this
+  context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

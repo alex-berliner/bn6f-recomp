@@ -2,13 +2,13 @@ name: cutscenescript_808EA33
 address: '0x0808EA32'
 kind: data
 status: probable
-summary: A cutscene script that disables skip, fades, frees map objects, places and animates the player,
-  calls a native function, sets and clears event flags, and re-enables wall collision.
+summary: A cutscene script that disables skip, fades, frees map objects, places and animates the player, calls a
+  native function, sets and clears event flags, and re-enables wall collision.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a run of cs_ cutscene commands such as cs_set_screen_fade, cs_free_all_ow_map_objects,
-    cs_set_event_flag, and cs_enable_ow_player_wall_collision, which matches the name.
+  detail: The body is a run of cs_ cutscene commands such as cs_set_screen_fade, cs_free_all_ow_map_objects, cs_set_event_flag,
+    and cs_enable_ow_player_wall_collision, which matches the name.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808EA33::?' bn6f/data/dat24.s
@@ -19,10 +19,14 @@ evidence:
   detail: cutscenescript_808EA6F jumps to it with cs_jump, so it is run as a cutscene script.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808EA33' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808EA33' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808EA6F'
 open_questions:
 - The 3 hidden lines are not shown, and the purpose of the warp and the event flags is unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

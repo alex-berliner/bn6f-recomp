@@ -6,9 +6,9 @@ summary: An LZ-compressed text script blob, included from a .s.lz file, used by 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText877767C.s.lz, so the
-    data is a compressed text script file as the name says. The reported size of 0 bytes is not reliable
-    here because the bytes come from the included file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText877767C.s.lz, so the data is
+    a compressed text script file as the name says. The reported size of 0 bytes is not reliable here because the
+    bytes come from the included file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText877767C::?' bn6f/data/dat38_87.s
@@ -16,16 +16,20 @@ evidence:
     / CompText8778400:: / .incbin "data/textscript/compressed/CompText8778400.s.lz" / CompText87786EC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C refers to this label as a .word entry in a pointer table (off_8044850) next
-    to other CompText labels. The table is a list of text script pointers that the chatbox handler selects
-    from.
+  detail: chatbox_8043A5C refers to this label as a .word entry in a pointer table (off_8044850) next to other CompText
+    labels. The table is a list of text script pointers that the chatbox handler selects from.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877767C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText877767C.s;
     referenced from CompText877767C, chatbox_8043A5C'
 open_questions:
-- The decompressed contents were not shown, so the exact text is unverified. The name only says compressed
-  text and does not describe the content.
+- The decompressed contents were not shown, so the exact text is unverified. The name only says compressed text
+  and does not describe the content.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

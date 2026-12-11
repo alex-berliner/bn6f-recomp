@@ -2,27 +2,31 @@ name: sub_80FAFB4
 address: '0x080FAFB4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_initEnemyPanelChooseAttack_80FAFB4. Sets up an enemy AI attack that
-  picks panels with a callback, targets the opposing player, and loads default boost and cycle values.'
+summary: 'Proposed name: aiAttack_initEnemyPanelChooseAttack_80FAFB4. Sets up an enemy AI attack that picks panels
+  with a callback, targets the opposing player, and loads default boost and cycle values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_enemyAiThink calls this routine for the per-turn AI decision, so it is one of the attack
-    setup paths for enemy turns.
+  detail: battle_enemyAiThink calls this routine for the per-turn AI decision, so it is one of the attack setup
+    paths for enemy turns.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAFB4|aiAttack_initEnemyPanelChooseAttack_80FAFB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores a difficulty tier, sets the init flag, loads attack duration and the boost and cycle
-    defaults, and writes a panel-choose callback (sub_80FB76A+1) into the AI attack vars.
+  detail: It stores a difficulty tier, sets the init flag, loads attack duration and the boost and cycle defaults,
+    and writes a panel-choose callback (sub_80FB76A+1) into the AI attack vars.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It finds the opposing player with battle_findPlayer using the inverted alliance, stores that
-    pointer as the target, and then calls object_setAttack0 with attack id 0xA.
+  detail: It finds the opposing player with battle_findPlayer using the inverted alliance, stores that pointer as
+    the target, and then calls object_setAttack0 with attack id 0xA.
 open_questions:
-- The exact meaning of attack id 0xA and of the argument 0 passed to sub_80FB062 is not clear from this
-  context.
+- The exact meaning of attack id 0xA and of the argument 0 passed to sub_80FB062 is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

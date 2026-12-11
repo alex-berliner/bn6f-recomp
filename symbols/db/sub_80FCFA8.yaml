@@ -2,28 +2,32 @@ name: sub_80FCFA8
 address: '0x080FCFA8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnChargeAfterimage_80FCFA8. Spawns an illusion copy of the attacking
-  object during a charge attack, using its facing and current animation as parameters.'
+summary: 'Proposed name: aiAttack_spawnChargeAfterimage_80FCFA8. Spawns an illusion copy of the attacking object
+  during a charge attack, using its facing and current animation as parameters.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller ai_chargeAttackStep is described as an AI attack state that slides the attacking
-    object toward a reserved target panel. Spawning a trailing copy fits that charge motion.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCFA8|aiAttack_spawnChargeAfterimage_80FCFA8'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller ai_chargeAttackStep is described as an AI attack state that slides the attacking object toward
+    a reserved target panel. Spawning a trailing copy fits that charge motion.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCFA8|aiAttack_spawnChargeAfterimage_80FCFA8' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_getFlip and reads oBattleObject_CurAnim, packs them into a parameter word together
-    with fixed values, and passes the result to spawnIllusionObject_80E33FA, which creates a linked copy
-    of the parent object.
+  detail: Calls object_getFlip and reads oBattleObject_CurAnim, packs them into a parameter word together with fixed
+    values, and passes the result to spawnIllusionObject_80E33FA, which creates a linked copy of the parent object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies a block of object fields into r1 to r3 before the spawn call, so the copy takes the object's
-    current position and motion.
+  detail: Copies a block of object fields into r1 to r3 before the spawn call, so the copy takes the object's current
+    position and motion.
 open_questions:
-- The exact meaning of the fixed constants 0x8318 and 0x101001E is not known, and the copy may be a trail
-  effect or a hitbox object.
+- The exact meaning of the fixed constants 0x8318 and 0x101001E is not known, and the copy may be a trail effect
+  or a hitbox object.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

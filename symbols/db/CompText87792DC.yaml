@@ -6,8 +6,8 @@ summary: A compressed (LZ) text script blob, selected by a chatbox script pointe
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of CompText87792DC.s.lz, so the data is a compressed text script,
-    which matches the name.
+  detail: The definition is an .incbin of CompText87792DC.s.lz, so the data is a compressed text script, which matches
+    the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87792DC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText8779B1C:: / .incbin "data/textscript/compressed/CompText8779B1C.s.lz" / CompText8779F28::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C has a .word entry for CompText87792DC in its pointer table, so the chatbox script
-    opcode uses it as a text script entry.
+  detail: chatbox_8043A5C has a .word entry for CompText87792DC in its pointer table, so the chatbox script opcode
+    uses it as a text script entry.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87792DC' bn6f | grep -v '// symdb:'
@@ -24,3 +24,8 @@ evidence:
     referenced from CompText87792DC, chatbox_8043A5C'
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80F0700
 address: '0x080F0700'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_endRelatedAnimIfLinked_80F0700. Ends the animation of the linked
-  related object if one is set, and does nothing otherwise.'
+summary: 'Proposed name: battleObject_endRelatedAnimIfLinked_80F0700. Ends the animation of the linked related object
+  if one is set, and does nothing otherwise.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,18 +11,20 @@ evidence:
     A null pointer branches to the exit path.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee's description says a NULL object pointer is a no-op, which matches the null check
-    here.
+  detail: The callee's description says a NULL object pointer is a no-op, which matches the null check here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0700|battleObject_endRelatedAnimIfLinked_80F0700'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is nullsub_103, a stub, so the context does not show when this runs in
-    practice.
+  detail: The only listed caller is nullsub_103, a stub, so the context does not show when this runs in practice.
 open_questions:
-- What the linked object is and when this cleanup is triggered are not shown, since the only caller is
-  a null stub.
+- What the linked object is and when this cleanup is triggered are not shown, since the only caller is a null stub.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

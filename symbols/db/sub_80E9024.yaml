@@ -2,26 +2,31 @@ name: sub_80E9024
 address: '0x080E9024'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80E9024. Runs the current phase handler
-  of a battle object by indexing a phase table with CurPhase, covering waits and advances to later phases.'
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80E9024. Runs the current phase handler of a battle
+  object by indexing a phase table with CurPhase, covering waits and advances to later phases.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads CurPhase from the object, indexes a four-entry pointer table and calls the chosen handler,
-    the same pattern as the action dispatcher.
+  detail: It loads CurPhase from the object, indexes a four-entry pointer table and calls the chosen handler, the
+    same pattern as the action dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_80E9000 is the action dispatcher that reaches it as the third action, so this
-    is the phase level beneath that action.
+  detail: Its caller sub_80E9000 is the action dispatcher that reaches it as the third action, so this is the phase
+    level beneath that action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9024|battleObject_dispatchCurPhaseHandler_80E9024'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are named as waits of 30 frames and advances to phases 4 and 0xC, which describe
-    phase sequencing rather than drawing.
+  detail: The callees are named as waits of 30 frames and advances to phases 4 and 0xC, which describe phase sequencing
+    rather than drawing.
 open_questions:
 - What sub_80E9074 does, since it has no name yet.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

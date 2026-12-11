@@ -6,25 +6,28 @@ summary: An uncompressed text script, included from TextScript873D9FC.s, holding
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .include of data/textscript/TextScript873D9FC.s, a text script source file.
-    The text_ prefix matches.
+  detail: The definition is an .include of data/textscript/TextScript873D9FC.s, a text script source file. The text_
+    prefix matches.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^text_873D9FC::?' bn6f/data/dat38_87.s
-  result: 'definition and first lines: text_873D9FC: / .include "data/textscript/TextScript873D9FC.s"
-    / CompText873DE4C:: / .incbin "data/textscript/compressed/CompText873DE4C.s.lz" / text_873EA50:'
+  result: 'definition and first lines: text_873D9FC: / .include "data/textscript/TextScript873D9FC.s" / CompText873DE4C::
+    / .incbin "data/textscript/compressed/CompText873DE4C.s.lz" / text_873EA50:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The reference is a comment in routine_8047594.c that describes the name being taken from the
-    fixed name script text_873D9FC. This shows the label is used as a name script, which the text_ name
-    covers.
+  detail: The reference is a comment in routine_8047594.c that describes the name being taken from the fixed name
+    script text_873D9FC. This shows the label is used as a name script, which the text_ name covers.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_873D9FC' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The reference is only a comment, not code that loads the pointer, so the actual use is not confirmed
-  by a call.
+- The reference is only a comment, not code that loads the pointer, so the actual use is not confirmed by a call.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

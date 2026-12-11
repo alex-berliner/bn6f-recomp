@@ -2,30 +2,34 @@ name: sub_80CFAC0
 address: '0x080CFAC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dropOntoPanelTick_80CFAC0. Per-frame step that drops a battle object
-  from a height onto its panel, then either lands it with a shake and sound or sends it into a hole if
-  the panel is not solid.'
+summary: 'Proposed name: battleObject_dropOntoPanelTick_80CFAC0. Per-frame step that drops a battle object from
+  a height onto its panel, then either lands it with a shake and sound or sends it into a hole if the panel is not
+  solid.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_attackPanelCheckStep delegates to this function when Param3 is 2, which fits a timed
-    attack step that places an object on a panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFAC0|battleObject_dropOntoPanelTick_80CFAC0'
-    bn6f | grep -v '// symdb:'
+  detail: object_attackPanelCheckStep delegates to this function when Param3 is 2, which fits a timed attack step
+    that places an object on a panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFAC0|battleObject_dropOntoPanelTick_80CFAC0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first phase it copies an animation from ExtraVars, sets Z to 0xA0 in the high half, and
-    zeroes Z velocity. Each frame it adds a constant of -0x4000 to Z velocity, which is a gravity-like
-    fall.
+  detail: On the first phase it copies an animation from ExtraVars, sets Z to 0xA0 in the high half, and zeroes
+    Z velocity. Each frame it adds a constant of -0x4000 to Z velocity, which is a gravity-like fall.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On landing, a non-solid panel sets CurAction to 2 (falling). A solid panel triggers a camera
-    shake of 0x14 frames, sets the collision region, plays sound 0xC0, and sets CurAction to 8. It finishes
-    by highlighting the panel.
+  detail: On landing, a non-solid panel sets CurAction to 2 (falling). A solid panel triggers a camera shake of
+    0x14 frames, sets the collision region, plays sound 0xC0, and sets CurAction to 8. It finishes by highlighting
+    the panel.
 open_questions:
-- The exact meaning of CurAction values 2 and 8 is not stated in the context, and the exact attack this
-  drop belongs to is unknown.
+- The exact meaning of CurAction values 2 and 8 is not stated in the context, and the exact attack this drop belongs
+  to is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

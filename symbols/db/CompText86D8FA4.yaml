@@ -2,14 +2,13 @@ name: CompText86D8FA4
 address: '0x086D8FA4'
 kind: data
 status: hypothesis
-summary: Named CompText86D8FA4; the check found no support for the name. A compressed binary asset block
-  (tiles, palettes or layout) used for a per-navi background scene, not a text archive.
+summary: Named CompText86D8FA4; the check found no support for the name. A compressed binary asset block (tiles,
+  palettes or layout) used for a per-navi background scene, not a text archive.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviBackground references CompText86D8FA4 through an offset table (off_8137B2C) next
-    to dword_86D9068 and loads decompressed tiles and palettes into VRAM, so the data is graphics, not
-    text.
+  detail: battle_loadNaviBackground references CompText86D8FA4 through an offset table (off_8137B2C) next to dword_86D9068
+    and loads decompressed tiles and palettes into VRAM, so the data is graphics, not text.
   refs:
   - bn6f/data/dat38_76.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D8FA4' bn6f | grep -v '// symdb:'
@@ -17,17 +16,22 @@ evidence:
     referenced from CompText86D8FA4, battle_loadNaviBackground'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an incbin of a compressed file with no text script macros shown. The
-    symdb comment proposes a different name, naviBackgroundAssets_86D9068, which matches the use.
+  detail: The definition is only an incbin of a compressed file with no text script macros shown. The symdb comment
+    proposes a different name, naviBackgroundAssets_86D9068, which matches the use.
   refs:
   - bn6f/data/dat38_76.s
   reproduce: grep -n -A8 -E '^CompText86D8FA4::?' bn6f/data/dat38_76.s
   result: 'definition and first lines: CompText86D8FA4:: / .incbin "data/textscript/compressed/CompText86D8FA4.s.lz"
-    /  / // symdb: Proposed name: naviBackgroundAssets_86D9068. Per-n / // symdb: hypothesis; evidence
-    and how to reproduce it: reco'
+    /  / // symdb: Proposed name: naviBackgroundAssets_86D9068. Per-n / // symdb: hypothesis; evidence and how to
+    reproduce it: reco'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The label name Comp Text does not match its use as graphics. The body is not shown, so the exact content
-  (tiles, palettes or layout) is not confirmed.
+- The label name Comp Text does not match its use as graphics. The body is not shown, so the exact content (tiles,
+  palettes or layout) is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

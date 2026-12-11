@@ -2,29 +2,32 @@ name: cutscenescript_808195E
 address: '0x0808195E'
 kind: data
 status: probable
-summary: A short cutscene script that sets a player animation select and ends the cutscene, run as a spawned
-  process.
+summary: A short cutscene script that sets a player animation select and ends the cutscene, run as a spawned process.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_write_ow_player_fixed_anim_select_8037dac followed by cs_cutscene_end, which
-    are cutscene script macros.
+  detail: The body is cs_write_ow_player_fixed_anim_select_8037dac followed by cs_cutscene_end, which are cutscene
+    script macros.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808195E::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_808195E: / cs_write_ow_player_fixed_anim_select_8037dac
-    byte2=0xFF byte / cs_cutscene_end /  / // symdb: Proposed name: tutJackInPlayerWalkScript_8081963. '
+  result: 'definition and first lines: cutscenescript_808195E: / cs_write_ow_player_fixed_anim_select_8037dac byte2=0xFF
+    byte / cs_cutscene_end /  / // symdb: Proposed name: tutJackInPlayerWalkScript_8081963. '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory4TutJackInRoboDog passes it as ptr2 to cs_spawn_cutscene_process, so it is
-    run as a separate cutscene process.
+  detail: CutsceneScriptStory4TutJackInRoboDog passes it as ptr2 to cs_spawn_cutscene_process, so it is run as a
+    separate cutscene process.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808195E' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808195E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory4TutJackInRoboDog'
 open_questions:
-- The symdb comment on this block proposes the name tutJackInPlayerWalkScript_8081963, but that proposal
-  refers to byte_8081963, not to this label. The comment seems misplaced and should be checked.
+- The symdb comment on this block proposes the name tutJackInPlayerWalkScript_8081963, but that proposal refers
+  to byte_8081963, not to this label. The comment seems misplaced and should be checked.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_8012382
 address: '0x08012382'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_bpwrAtkRunStep_8012382. Runs one step of the B+power attack by passing
-  a fixed step code (0x45) to the shared step routine.'
+summary: 'Proposed name: battle_bpwrAtkRunStep_8012382. Runs one step of the B+power attack by passing a fixed step
+  code (0x45) to the shared step routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler selects per-step B+power handlers from a jump table keyed by attack
-    step id, and this function is one such table target.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012382|battle_bpwrAtkRunStep_8012382'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler selects per-step B+power handlers from a jump table keyed by attack step
+    id, and this function is one such table target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012382|battle_bpwrAtkRunStep_8012382' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x45 into r0 and tail-calls loc_80126EA, so it is a thin wrapper
-    that forwards a fixed code to a shared routine.
+  detail: The function loads the constant 0x45 into r0 and tail-calls loc_80126EA, so it is a thin wrapper that
+    forwards a fixed code to a shared routine.
 open_questions:
 - What loc_80126EA does and what the step code 0x45 means in game terms is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

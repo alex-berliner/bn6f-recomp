@@ -2,31 +2,35 @@ name: SongNetwork_819B558
 address: '0x0819B558'
 kind: data
 status: hypothesis
-summary: Sequence data for one track of a song, a list of track pointers and a song header, not a single
-  named song.
+summary: Sequence data for one track of a song, a list of track pointers and a song header, not a single named song.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is a list of .word entries: a header-like value 0xA8140006 followed by pointers to
-    several track data blocks (byte_819A314, byte_819A6C7, songNetworkTrackData_819AD0D, and others).
-    This looks like a song header with track pointers, not one track''s sequence bytes.'
+  detail: 'The body is a list of .word entries: a header-like value 0xA8140006 followed by pointers to several track
+    data blocks (byte_819A314, byte_819A6C7, songNetworkTrackData_819AD0D, and others). This looks like a song header
+    with track pointers, not one track''s sequence bytes.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SongNetwork_819B558::?' bn6f/data/dat37.s
-  result: 'definition and first lines: SongNetwork_819B558:: / .word 0xA8140006 / .word dword_81568BC
-    / .word byte_819A314 / .word byte_819A6C7'
+  result: 'definition and first lines: SongNetwork_819B558:: / .word 0xA8140006 / .word dword_81568BC / .word byte_819A314
+    / .word byte_819A6C7'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sound_MusicTable entry 0x98 (SONG_NETWORK) uses SongNetwork_819B558 as the song data for the
-    song index, so the label is the song-level data for that song.
+  detail: sound_MusicTable entry 0x98 (SONG_NETWORK) uses SongNetwork_819B558 as the song data for the song index,
+    so the label is the song-level data for that song.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SongNetwork_819B558' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The proposed name musicSongTrackThree_819B578 suggests a single track, but this block points to several
-  tracks. The name SongNetwork is correct for the song, but the content is a song header with pointers,
-  so the track-level name seems to belong to the next label.
+- The proposed name musicSongTrackThree_819B578 suggests a single track, but this block points to several tracks.
+  The name SongNetwork is correct for the song, but the content is a song header with pointers, so the track-level
+  name seems to belong to the next label.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

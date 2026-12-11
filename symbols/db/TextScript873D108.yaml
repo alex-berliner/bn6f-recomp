@@ -2,8 +2,8 @@ name: TextScript873D108
 address: '0x0873D108'
 kind: data
 status: probable
-summary: An uncompressed text archive that opens with text_archive_start and holds text script entries
-  made of ts_ commands and strings.
+summary: An uncompressed text archive that opens with text_archive_start and holds text script entries made of ts_
+  commands and strings.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,15 +16,20 @@ evidence:
     / ts_msg_open'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: NPCCommand_init_mystery_data stores the label into the NPC TextScriptPtr field, so it is used
-    as an NPC text script. camera_followOverworldPlayer passes it to cs_decomp_text_archive in a cutscene.
+  detail: NPCCommand_init_mystery_data stores the label into the NPC TextScriptPtr field, so it is used as an NPC
+    text script. camera_followOverworldPlayer passes it to cs_decomp_text_archive in a cutscene.
   refs:
   - bn6f/data/textscript/TextScript873D108.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript873D108' bn6f | grep -v '// symdb:'
   result: '5 lines in 4 files: bn6f/asm/asm28_0.s, bn6f/asm/npc.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScript873D108.s;
     referenced from NPCCommand_init_mystery_data, camera_followOverworldPlayer, text_873D108'
 open_questions:
-- The label may mark the start of a larger archive that holds several scripts, since the file is over
-  900 lines. That is not confirmed.
+- The label may mark the start of a larger archive that holds several scripts, since the file is over 900 lines.
+  That is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

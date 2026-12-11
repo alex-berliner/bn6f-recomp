@@ -2,28 +2,32 @@ name: sub_8148A80
 address: '0x08148A80'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_refreshPeerSlotState_8148A80. Refreshes the per-peer slot receive buffers
-  and queues an outgoing link state entry when connected'
+summary: 'Proposed name: rfu_refreshPeerSlotState_8148A80. Refreshes the per-peer slot receive buffers and queues
+  an outgoing link state entry when connected'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks the connection state and the peer mask, clears eRfuLinkFlags, and clears
-    a buffer with SWI_CpuSet. It then copies four per-slot receive buffers (16 bytes each) into a 12-byte-per-slot
-    area using CopyWords.
+  detail: The function checks the connection state and the peer mask, clears eRfuLinkFlags, and clears a buffer
+    with SWI_CpuSet. It then copies four per-slot receive buffers (16 bytes each) into a 12-byte-per-slot area using
+    CopyWords.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the connection state is 1, it pushes an entry with rfu_queuePushEntry, advances the tick
-    counter with rfu_advanceTickCounter, and updates the peer change bitmask.
+  detail: When the connection state is 1, it pushes an entry with rfu_queuePushEntry, advances the tick counter
+    with rfu_advanceTickCounter, and updates the peer change bitmask.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8148884, the link state machine tick, which calls it on every
-    pass before the state switch.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148A80|rfu_refreshPeerSlotState_8148A80'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8148884, the link state machine tick, which calls it on every pass before
+    the state switch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148A80|rfu_refreshPeerSlotState_8148A80' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
-- The exact meaning of the 0x3c and 0x3d offsets in the link buffer and of the byte_2010293 threshold
-  check.
+- The exact meaning of the 0x3c and 0x3d offsets in the link buffer and of the byte_2010293 threshold check.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

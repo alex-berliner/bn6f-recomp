@@ -6,8 +6,8 @@ summary: An LZ-compressed text archive, loaded into memory by cutscene script co
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a plain .incbin of data/textscript/compressed/CompText87D4DE0.s.lz, which holds
-    compressed bytes only.
+  detail: The label is a plain .incbin of data/textscript/compressed/CompText87D4DE0.s.lz, which holds compressed
+    bytes only.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87D4DE0::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87D5008:: / .incbin "data/textscript/compressed/CompText87D5008.s.lz" / CompText87D5728::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80969F0 calls cs_decomp_text_archive on this label with COMPRESSED_PTR_FLAG,
-    showing it is decompressed as text.
+  detail: cutscenescript_80969F0 calls cs_decomp_text_archive on this label with COMPRESSED_PTR_FLAG, showing it
+    is decompressed as text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D4DE0' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text content was not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

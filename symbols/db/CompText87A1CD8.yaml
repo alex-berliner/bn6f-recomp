@@ -6,8 +6,8 @@ summary: A raw LZ-compressed text script blob, included from data/textscript/com
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a .incbin of data/textscript/compressed/CompText87A1CD8.s.lz, and the label
-    sits at the start of that blob in dat38_87.s. The name matches the compressed text data.
+  detail: The definition is a .incbin of data/textscript/compressed/CompText87A1CD8.s.lz, and the label sits at
+    the start of that blob in dat38_87.s. The name matches the compressed text data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A1CD8::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87A1CE4:: / .incbin "data/textscript/compressed/CompText87A1CE4.s.lz" / CompText87A1EF4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C lists this label as a .word entry in its pointer table next to other CompText
-    labels. Its meaning is a chatbox script opcode handler, so these pointers feed the chatbox text system.
+  detail: chatbox_8043A5C lists this label as a .word entry in its pointer table next to other CompText labels.
+    Its meaning is a chatbox script opcode handler, so these pointers feed the chatbox text system.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A1CD8' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text content is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

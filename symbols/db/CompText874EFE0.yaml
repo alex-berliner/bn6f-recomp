@@ -6,8 +6,8 @@ summary: A compressed (.lz) text script blob, included from the textscript/compr
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText874EFE0.s.lz, so the data
-    is a compressed text script file as the name says.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText874EFE0.s.lz, so the data is a compressed
+    text script file as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText874EFE0::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText874F5C4:: / .incbin "data/textscript/compressed/CompText874F5C4.s.lz" / CompText874F980::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in a word-pointer table alongside other CompText labels, consistent
-    with chatbox text entries.
+  detail: chatbox_8043A5C references it in a word-pointer table alongside other CompText labels, consistent with
+    chatbox text entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874EFE0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText874EFE0.s;
     referenced from CompText874EFE0, chatbox_8043A5C'
 open_questions:
-- The reported size is 0 bytes, so the real size is not confirmed. The decompressed text itself is not
-  shown.
+- The reported size is 0 bytes, so the real size is not confirmed. The decompressed text itself is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

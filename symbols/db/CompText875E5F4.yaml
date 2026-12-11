@@ -6,8 +6,8 @@ summary: Compressed text script data, included from a .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined as an incbin of data/textscript/compressed/CompText875E5F4.s.lz, so the
-    body is a compressed text script file.
+  detail: The label is defined as an incbin of data/textscript/compressed/CompText875E5F4.s.lz, so the body is a
+    compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875E5F4::?' bn6f/data/dat38_87.s
@@ -22,7 +22,12 @@ evidence:
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875E5F4.s;
     referenced from CompText875E5F4, chatbox_8043A5C'
 open_questions:
-- The type comment sits on the off_8044EAC line, so it is not confirmed that off_804507C has the same
-  type. The decompressed contents were not shown.
+- The type comment sits on the off_8044EAC line, so it is not confirmed that off_804507C has the same type. The
+  decompressed contents were not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A zero-length marker that only holds 2-byte alignment padding before fi
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only `.align 2, 0`, so it has no terminator bytes. The symdb comment names
-    the next label as a camera script, not this one, so the marker sits in the gap before that script.
+  detail: The definition is only `.align 2, 0`, so it has no terminator bytes. The symdb comment names the next
+    label as a camera script, not this one, so the marker sits in the gap before that script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8081DA9::?' bn6f/data/dat21.s
@@ -18,12 +18,16 @@ evidence:
   detail: 'Uses of end_cutscenescript_8081DA9: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8081DA9' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8081DA9' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Does cutscenescript_8081DA1 end with its own terminator before this padding, or is the end implied by
-  the next label?
+- Does cutscenescript_8081DA1 end with its own terminator before this padding, or is the end implied by the next
+  label?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,19 +2,18 @@ name: sub_811D15C
 address: '0x0811D15C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_advanceAnimOnTimerExpiry_811D15C. Counts down the object timer and,
-  when it expires, loads the next animation from a table, sets its sprite, and plays a sound effect unless
-  a flag is set.'
+summary: 'Proposed name: battleObject_advanceAnimOnTimerExpiry_811D15C. Counts down the object timer and, when it
+  expires, loads the next animation from a table, sets its sprite, and plays a sound effect unless a flag is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the timer at [r5,#0xc] and returns early while it is nonzero. On expiry it reads
-    a new timer and animation index from the table at dword_811D198, then calls sprite_setAnimation, sprite_loadAnimationData,
+  detail: It decrements the timer at [r5,#0xc] and returns early while it is nonzero. On expiry it reads a new timer
+    and animation index from the table at dword_811D198, then calls sprite_setAnimation, sprite_loadAnimationData,
     and sprite_noShadow.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls PlaySoundEffect with 0x1C6 when the byte at [r5,#5] is zero, then moves the state byte
-    to 8. This matches a timed animation step that advances the object to its next state.
+  detail: It calls PlaySoundEffect with 0x1C6 when the byte at [r5,#5] is zero, then moves the state byte to 8.
+    This matches a timed animation step that advances the object to its next state.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_811D124 refers to it, and it is one of three timed state handlers with sub_811D148 and sub_811D19C.
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

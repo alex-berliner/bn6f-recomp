@@ -6,8 +6,8 @@ summary: A compressed text archive, stored as an LZ-compressed .lz file and deco
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC030.s.lz, so the
-    body is compressed text data.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC030.s.lz, so the body is
+    compressed text data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CC030::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87CC108:: / .incbin "data/textscript/compressed/CompText87CC108.s.lz" / CompText87CC1E4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8092B24 calls cs_decomp_text_archive on this label, then cs_pause, then starts
-    a camera script, which matches text being loaded for a dialogue scene.
+  detail: cutscenescript_8092B24 calls cs_decomp_text_archive on this label, then cs_pause, then starts a camera
+    script, which matches text being loaded for a dialogue scene.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CC030' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CC030.s;
     referenced from CompText87CC030, cutscenescript_8092B24'
 open_questions:
-- The reported size of about 0 bytes does not reflect the real .lz length, so the exact size is unknown
-  from this context.
+- The reported size of about 0 bytes does not reflect the real .lz length, so the exact size is unknown from this
+  context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

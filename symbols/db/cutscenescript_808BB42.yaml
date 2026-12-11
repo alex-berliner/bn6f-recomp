@@ -2,8 +2,8 @@ name: cutscenescript_808BB42
 address: '0x0808BB42'
 kind: data
 status: probable
-summary: A cutscene script that disables the skip, sets an event flag, starts a fixed battle, re-enables
-  player wall collision and unlocks the player.
+summary: A cutscene script that disables the skip, sets an event flag, starts a fixed battle, re-enables player
+  wall collision and unlocks the player.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF event16_2=EVENT_82D / cs_pause byte1=0xFF byte2=0x14 / cs_start_fixed_battle hword1=0x0051'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both cutsceneSkipChatboxScript_808BB59 and cutscenescript_808BB61 jump to this label as their
-    continuation, so it works as the main body that skip scripts hand off to.
+  detail: Both cutsceneSkipChatboxScript_808BB59 and cutscenescript_808BB61 jump to this label as their continuation,
+    so it works as the main body that skip scripts hand off to.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BB42' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BB42' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutsceneSkipChatboxScript_808BB59, cutscenescript_808BB61'
 open_questions:
 - Which cutscene starts this script, since the using functions only show the skip paths.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

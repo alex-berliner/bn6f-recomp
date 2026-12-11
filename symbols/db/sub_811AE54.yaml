@@ -2,17 +2,17 @@ name: sub_811AE54
 address: '0x0811AE54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_clearScaleAndMakeUnscalable_811AE54. Clears a sprite scale counter and
-  turns off its scaling so it is drawn unscaled'
+summary: 'Proposed name: sprite_clearScaleAndMakeUnscalable_811AE54. Clears a sprite scale counter and turns off
+  its scaling so it is drawn unscaled'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing except tail-call sprite_clearScaleCounterAndMakeUnscalable_804668A,
-    so it is a thin wrapper around that routine.
+  detail: The function does nothing except tail-call sprite_clearScaleCounterAndMakeUnscalable_804668A, so it is
+    a thin wrapper around that routine.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callee zeros the scale counter and makes the sprite unscalable. The caller sub_811AD38 is
-    a sprite routine that refers to it, so this wrapper is used when a sprite stops scaling.
+  detail: Its callee zeros the scale counter and makes the sprite unscalable. The caller sub_811AD38 is a sprite
+    routine that refers to it, so this wrapper is used when a sprite stops scaling.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE54|sprite_clearScaleAndMakeUnscalable_811AE54'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

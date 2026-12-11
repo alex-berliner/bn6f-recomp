@@ -2,24 +2,28 @@ name: sub_8127760
 address: '0x08127760'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_cacheCharTileMapping_8127760. Looks up a character code in a small pair
-  table and stores the paired value into a per-slot array in the caller''s object.'
+summary: 'Proposed name: chatbox_cacheCharTileMapping_8127760. Looks up a character code in a small pair table and
+  stores the paired value into a per-slot array in the caller''s object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is chatbox_printPendingChars_8127718, which prints pending text characters
-    into the textbox tile area, so this routine works on character data during that printing.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127760|chatbox_cacheCharTileMapping_8127760'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is chatbox_printPendingChars_8127718, which prints pending text characters into
+    the textbox tile area, so this routine works on character data during that printing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127760|chatbox_cacheCharTileMapping_8127760' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It scans unk_2024394 in 4-byte steps for the value in r0, reads the halfword that follows the
-    match, and stores it at r5 + ((r0 - 0x40) * 2 + 0x50), which suggests a character-to-tile or width
-    mapping cache.
+  detail: It scans unk_2024394 in 4-byte steps for the value in r0, reads the halfword that follows the match, and
+    stores it at r5 + ((r0 - 0x40) * 2 + 0x50), which suggests a character-to-tile or width mapping cache.
 open_questions:
-- What the stored halfword represents (tile index, width, or palette) and what the table at unk_2024394
-  holds is not shown in the context.
+- What the stored halfword represents (tile index, width, or palette) and what the table at unk_2024394 holds is
+  not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

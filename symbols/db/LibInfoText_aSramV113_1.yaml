@@ -2,28 +2,32 @@ name: LibInfoText_aSramV113_1
 address: '0x081C88D0'
 kind: data
 status: hypothesis
-summary: Named LibInfoText_aSramV113_1; the check found no support for the name. A table of word pointers
-  to other data labels, not a string about SRAM version 113.
+summary: Named LibInfoText_aSramV113_1; the check found no support for the name. A table of word pointers to other
+  data labels, not a string about SRAM version 113.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a run of `.word` entries, each naming a byte_ label such as byte_8155D95,
-    byte_8155DB9 and byte_815652D. It contains no text, and about 6992 bytes are described.
+  detail: The definition is a run of `.word` entries, each naming a byte_ label such as byte_8155D95, byte_8155DB9
+    and byte_815652D. It contains no text, and about 6992 bytes are described.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^LibInfoText_aSramV113_1::?' bn6f/data/dat37.s
-  result: 'definition and first lines: LibInfoText_aSramV113_1:: .asciz "SRAM_V113" / .balign 4, 0x00
-    / .word byte_8155D95 / .word byte_8155DB9 / .word byte_8155E5D'
+  result: 'definition and first lines: LibInfoText_aSramV113_1:: .asciz "SRAM_V113" / .balign 4, 0x00 / .word byte_8155D95
+    / .word byte_8155DB9 / .word byte_8155E5D'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of LibInfoText_aSramV113_1: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_aSramV113_1' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_aSramV113_1' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat37.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
 - What the pointed-to data is and which code indexes this table. The context has no references.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

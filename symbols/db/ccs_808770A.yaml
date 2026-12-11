@@ -6,8 +6,8 @@ summary: A short camera script made of ccs_simple_scroll and ccs_end, run as a c
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one ccs_simple_scroll command with different scroll values, then ccs_end. These
-    are camera-script commands.
+  detail: The body is one ccs_simple_scroll command with different scroll values, then ccs_end. These are camera-script
+    commands.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^ccs_808770A::?' bn6f/data/dat22.s
@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / cutscenescript_8087714:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8087714 passes this label as ptr1 to cs_run_cutscene_camera_script, after a wait
-    on a variable. This matches the camera-script role.
+  detail: cutscenescript_8087714 passes this label as ptr1 to cs_run_cutscene_camera_script, after a wait on a variable.
+    This matches the camera-script role.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808770A' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The context does not say what the scroll values mean in the game.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,29 +2,32 @@ name: sub_8124F8C
 address: '0x08124F8C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_chipSelectEnterPhaseSetup_8124F8C. Sets up a battle phase by sending the
-  phase byte to 3, copying saved positions, running the transition and redrawing chip-select visuals and
-  sprites.'
+summary: 'Proposed name: battle_chipSelectEnterPhaseSetup_8124F8C. Sets up a battle phase by sending the phase byte
+  to 3, copying saved positions, running the transition and redrawing chip-select visuals and sprites.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8124C30 dispatches on the battle-phase byte at work+0x02 to a table of handlers, and this
-    routine is one of those phase entries.
+  detail: sub_8124C30 dispatches on the battle-phase byte at work+0x02 to a table of handlers, and this routine
+    is one of those phase entries.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124F8C|battle_chipSelectEnterPhaseSetup_8124F8C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The routine writes 3 to work+0xD, copies two halfwords into +0x34 and +0x38, and calls submenu_handleEntryScreenInput
-    with 0x1E, followed by e_setField13FromChipAtIndex and battle_runTransition_8125444. It finishes by
-    queuing the intro reveal OAM entries and the battle OAM entry.
+    with 0x1E, followed by e_setField13FromChipAtIndex and battle_runTransition_8125444. It finishes by queuing
+    the intro reveal OAM entries and the battle OAM entry.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callees are chip-select and transition routines (battle_redrawChipSelectScrollColumn, battle_queueIntroRevealOamEntries_812674C),
     which suggests it prepares the chip-select screen on entry.
 open_questions:
-- The exact phase number that selects this handler is not shown, and the meaning of the 0x1E argument
-  is unclear.
+- The exact phase number that selects this handler is not shown, and the meaning of the 0x1E argument is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

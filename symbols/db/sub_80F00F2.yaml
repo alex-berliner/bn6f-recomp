@@ -2,23 +2,28 @@ name: sub_80F00F2
 address: '0x080F00F2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchRapidBusterStep_80F00F2. Dispatches the current rapid buster
-  attack step by HitElement index into a three-entry jump table.'
+summary: 'Proposed name: aiAttack_dispatchRapidBusterStep_80F00F2. Dispatches the current rapid buster attack step
+  by HitElement index into a three-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads HitElement and indexes a three-word table of handlers, then calls the selected
-    one. The table holds ai_selectRapidBusterPattern, ai_attackRapidBuster and ai_attackCountdownExit.
+  detail: The function loads HitElement and indexes a three-word table of handlers, then calls the selected one.
+    The table holds ai_selectRapidBusterPattern, ai_attackRapidBuster and ai_attackCountdownExit.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: All three callees belong to the rapid buster attack sequence (pattern select, buster fire, countdown
-    exit), so this is the state router for that attack.
+  detail: All three callees belong to the rapid buster attack sequence (pattern select, buster fire, countdown exit),
+    so this is the state router for that attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F00F2|aiAttack_dispatchRapidBusterStep_80F00F2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller nullsub_105 is only described as a no-op stub, so the exact state ID that reaches this dispatcher
-  is not confirmed.
+- The caller nullsub_105 is only described as a no-op stub, so the exact state ID that reaches this dispatcher is
+  not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

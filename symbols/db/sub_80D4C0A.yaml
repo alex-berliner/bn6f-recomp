@@ -2,23 +2,28 @@ name: sub_80D4C0A
 address: '0x080D4C0A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnLinkedHitObject_80D4C0A. Spawns a child attack object that copies
-  the parent''s hit element, alliance and direction, links back to the parent, and marks itself as linked.'
+summary: 'Proposed name: aiAttack_spawnLinkedHitObject_80D4C0A. Spawns a child attack object that copies the parent''s
+  hit element, alliance and direction, links back to the parent, and marks itself as linked.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType3 with type 0x7c, then copies two extra-var words from the arguments,
-    ANDs the hit element with the second word, copies AllianceAndDirectionFlip from the parent, stores
-    the parent in RelatedObject1Ptr, and sets flag 0x10.
+  detail: Calls object_spawnType3 with type 0x7c, then copies two extra-var words from the arguments, ANDs the hit
+    element with the second word, copies AllianceAndDirectionFlip from the parent, stores the parent in RelatedObject1Ptr,
+    and sets flag 0x10.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callers are AI attack steps (slide, charge and dash attacks) that arm collision hits, which
-    fits spawning a linked hit object for an attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C0A|aiAttack_spawnLinkedHitObject_80D4C0A'
-    bn6f | grep -v '// symdb:'
+  detail: The callers are AI attack steps (slide, charge and dash attacks) that arm collision hits, which fits spawning
+    a linked hit object for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C0A|aiAttack_spawnLinkedHitObject_80D4C0A' bn6f
+    | grep -v '// symdb:'
   result: '10 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact meaning of flag 0x10 and of the two extra-var words is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

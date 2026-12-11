@@ -2,14 +2,13 @@ name: sub_8103476
 address: '0x08103476'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_dispatchAttackStepByHitElement_8103476. Calls the attack step handler chosen
-  by the HitElement byte from a table of step functions.'
+summary: 'Proposed name: ai_dispatchAttackStepByHitElement_8103476. Calls the attack step handler chosen by the
+  HitElement byte from a table of step functions.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads HitElement from oAIAttackVars, uses it as an index into a pointer table,
-    and calls the selected Thumb handler through a register jump. The table entries are all attack step
-    handlers.
+  detail: The function loads HitElement from oAIAttackVars, uses it as an index into a pointer table, and calls
+    the selected Thumb handler through a register jump. The table entries are all attack step handlers.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callees are the attack step functions ai_attackLeapToTargetPanel, ai_stepMoveTick, ai_attackStepTimerTick,
@@ -18,9 +17,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The listed caller battle_spawnEffectAtObjectPanel does not fit an attack step dispatcher, so the real
-  caller may be a different function. The meaning of the table entries at index 0 and index 3 is also
-  only partly known.
+- The listed caller battle_spawnEffectAtObjectPanel does not fit an attack step dispatcher, so the real caller may
+  be a different function. The meaning of the table entries at index 0 and index 3 is also only partly known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,30 +2,35 @@ name: sub_81453F0
 address: '0x081453F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_stepConnectionStateMachine_81453F0. Runs one step of the wireless link connection
-  state machine by dispatching on the current step code and issuing the matching adapter request.'
+summary: 'Proposed name: rfu_stepConnectionStateMachine_81453F0. Runs one step of the wireless link connection state
+  machine by dispatching on the current step code and issuing the matching adapter request.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_connectionStateUpdate, the per-frame RFU state machine update, calls this function. Several
-    other callers also use it, so it is a central step of the same wireless state handling.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81453F0|rfu_stepConnectionStateMachine_81453F0'
-    bn6f | grep -v '// symdb:'
+  detail: rfu_connectionStateUpdate, the per-frame RFU state machine update, calls this function. Several other
+    callers also use it, so it is a central step of the same wireless state handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81453F0|rfu_stepConnectionStateMachine_81453F0' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the step byte at eStruct200FE00+4, and if it is nonzero, waits for the pending
-    request with rfu_waitREQComplete. It then switches on the step (about 23 cases). Each case calls one
-    adapter request such as rfu_REQ_reset, rfu_REQ_configSystem, rfu_REQ_configGameData, the start, poll
-    and end search calls for parent and child, and rfu_softResetLinkState. Some cases advance or reset
-    the step byte and fire the connection callback.
+  detail: The function reads the step byte at eStruct200FE00+4, and if it is nonzero, waits for the pending request
+    with rfu_waitREQComplete. It then switches on the step (about 23 cases). Each case calls one adapter request
+    such as rfu_REQ_reset, rfu_REQ_configSystem, rfu_REQ_configGameData, the start, poll and end search calls for
+    parent and child, and rfu_softResetLinkState. Some cases advance or reset the step byte and fire the connection
+    callback.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Before the switch, it can call e_advanceScrollWrap when the flag at +7 is set. This is a small
-    side task of the same state object.
+  detail: Before the switch, it can call e_advanceScrollWrap when the flag at +7 is set. This is a small side task
+    of the same state object.
 open_questions:
-- The exact meaning of each numbered step is not known from this context, and the jump table is cut off
-  in the listing. The name covers only the dispatch role.
+- The exact meaning of each numbered step is not known from this context, and the jump table is cut off in the listing.
+  The name covers only the dispatch role.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

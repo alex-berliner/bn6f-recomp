@@ -2,13 +2,13 @@ name: end_ccs_8092B23
 address: '0x08092B22'
 kind: data
 status: hypothesis
-summary: Named end_ccs_8092B23; the check found no support for the name. A single zero byte, possibly
-  a script terminator, with no visible use.
+summary: Named end_ccs_8092B23; the check found no support for the name. A single zero byte, possibly a script terminator,
+  with no visible use.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single 0x00 byte, sitting between ccs_8092B22 and cutscenescript_8092B24.
-    A lone zero byte is consistent with a terminator, but the context does not show it being read as one.
+  detail: The definition is a single 0x00 byte, sitting between ccs_8092B22 and cutscenescript_8092B24. A lone zero
+    byte is consistent with a terminator, but the context does not show it being read as one.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_8092B23::?' bn6f/data/dat26.s
@@ -26,3 +26,8 @@ open_questions:
 - Is the preceding ccs_8092B22 script read up to this byte, and are there any references to this label?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

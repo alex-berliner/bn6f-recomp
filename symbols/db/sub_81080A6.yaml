@@ -2,24 +2,28 @@ name: sub_81080A6
 address: '0x081080A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_initTargetedPanelAttack_81080A6. Sets up an enemy attack aimed at the player
-  with a panel choose callback and starts attack state 0x0D.'
+summary: 'Proposed name: ai_initTargetedPanelAttack_81080A6. Sets up an enemy attack aimed at the player with a
+  panel choose callback and starts attack state 0x0D.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tickAttackPattern and ai_cycleAttackPatterns call it among the attack starters, and sub_8107D62
-    also calls it, so it is one of the selectable enemy attacks.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81080A6|ai_initTargetedPanelAttack_81080A6'
-    bn6f | grep -v '// symdb:'
+  detail: ai_tickAttackPattern and ai_cycleAttackPatterns call it among the attack starters, and sub_8107D62 also
+    calls it, so it is one of the selectable enemy attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81080A6|ai_initTargetedPanelAttack_81080A6' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores battle_checkPanelBehindObject+1 as PanelChooseCallback and stores the player object
-    found by battle_findPlayer on the opposite alliance as TargetObjectPtr. It then calls object_setAttack0
-    with 0x0D.
+  detail: It stores battle_checkPanelBehindObject+1 as PanelChooseCallback and stores the player object found by
+    battle_findPlayer on the opposite alliance as TargetObjectPtr. It then calls object_setAttack0 with 0x0D.
 open_questions:
-- The exact attack shown by state 0x0D and the meaning of the panel callback in game terms are not known
-  from this context.
+- The exact attack shown by state 0x0D and the meaning of the panel callback in game terms are not known from this
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

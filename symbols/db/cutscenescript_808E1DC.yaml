@@ -2,8 +2,8 @@ name: cutscenescript_808E1DC
 address: '0x0808E1DC'
 kind: data
 status: probable
-summary: 'A short cutscene script used as the skip handler for cutscenescript_808E140: it sets a chatbox
-  flag and jumps to byte_808E181.'
+summary: 'A short cutscene script used as the skip handler for cutscenescript_808E140: it sets a chatbox flag and
+  jumps to byte_808E181.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -11,18 +11,22 @@ evidence:
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E1DC::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808E1DC: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=byte_808E181 /  / ccs_808E1E4:'
+  result: 'definition and first lines: cutscenescript_808E1DC: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_808E181
+    /  / ccs_808E1E4:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808E140 registers it with cs_set_cutscene_skip_script ptr1=cutscenescript_808E1DC,
-    so it runs when the cutscene is skipped.
+  detail: cutscenescript_808E140 registers it with cs_set_cutscene_skip_script ptr1=cutscenescript_808E1DC, so it
+    runs when the cutscene is skipped.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E1DC' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E1DC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E140'
 open_questions:
 - It is only referenced as a skip script, so it is not started directly by a map script.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

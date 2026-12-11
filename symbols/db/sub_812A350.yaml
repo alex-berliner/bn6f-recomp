@@ -2,28 +2,31 @@ name: sub_812A350
 address: '0x0812A350'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_handleLinkEndMessage_812A350. Picks and runs an end-of-link text script
-  based on the link state, sets the RFU flag, and moves the state machine to its end or wait stage.'
+summary: 'Proposed name: chatbox_handleLinkEndMessage_812A350. Picks and runs an end-of-link text script based on
+  the link state, sets the RFU flag, and moves the state machine to its end or wait stage.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the flag at 0x200BC50 offset 5 is clear, or the count from sub_81468BC is below 2, it runs
-    script 0x29 or 0x2F depending on a byte at offset 0xE of eStruct200BC30, then calls rfu_orFlags with
-    4 and rfu_setStateEnded.
+  detail: When the flag at 0x200BC50 offset 5 is clear, or the count from sub_81468BC is below 2, it runs script
+    0x29 or 0x2F depending on a byte at offset 0xE of eStruct200BC30, then calls rfu_orFlags with 4 and rfu_setStateEnded.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Otherwise it checks eFlags bit 0x20 and the chatbox state. It runs script 0x2A and calls rfu_setLinkState
     with state 2, or sets the state to 0xC when the chatbox state is zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_812A27C calls it alongside the other chatbox and RFU state handlers, which points to a link
-    session end or disconnect handling sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A350|chatbox_handleLinkEndMessage_812A350'
-    bn6f | grep -v '// symdb:'
+  detail: sub_812A27C calls it alongside the other chatbox and RFU state handlers, which points to a link session
+    end or disconnect handling sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A350|chatbox_handleLinkEndMessage_812A350' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- The meanings of the script indices 0x29, 0x2A, 0x2F and the RFU state values are not documented in the
-  context.
+- The meanings of the script indices 0x29, 0x2A, 0x2F and the RFU state values are not documented in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,27 +2,30 @@ name: sub_806957C
 address: '0x0806957C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_copyPlayerPositionToNpc_806957C. Copies the overworld player position into
-  the current NPC object''s position fields and clears the NPC byte at offset 0x19.'
+summary: 'Proposed name: ow_copyPlayerPositionToNpc_806957C. Copies the overworld player position into the current
+  NPC object''s position fields and clears the NPC byte at offset 0x19.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls ReadOWPlayerObjectCoords, then stores r0, r1 and r2 into the current object at offsets
-    0x24, 0x28 and 0x2c. The callee description says it loads the player X, Y and Z position, so these
-    are the player coordinates.
+  detail: Calls ReadOWPlayerObjectCoords, then stores r0, r1 and r2 into the current object at offsets 0x24, 0x28
+    and 0x2c. The callee description says it loads the player X, Y and Z position, so these are the player coordinates.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Ends by calling sub_809F904, the same byte-clearing helper used by the other two functions in
-    this group, which points to the same NPC object subsystem.
+  detail: Ends by calling sub_809F904, the same byte-clearing helper used by the other two functions in this group,
+    which points to the same NPC object subsystem.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_806957C and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806957C|ow_copyPlayerPositionToNpc_806957C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806957C|ow_copyPlayerPositionToNpc_806957C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/maps/JudgeTreeComp/data.s'
 open_questions:
-- The role of sub_8069634, which is called but has no description, is unknown, and the function has no
-  listed callers.
+- The role of sub_8069634, which is called but has no description, is unknown, and the function has no listed callers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_8132764
 address: '0x08132764'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchSubStateByIndex_8132764. Calls one of five handler routines chosen
-  by a state byte stored at offset 0x48 of the object.'
+summary: 'Proposed name: battle_dispatchSubStateByIndex_8132764. Calls one of five handler routines chosen by a
+  state byte stored at offset 0x48 of the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table,
-    and calls the selected handler with a blx-style return.
+  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table, and calls
+    the selected handler with a blx-style return.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers'
-    purposes are not known from the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers' purposes
+    are not known from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 open_questions:
 - What the five handlers do and what the state byte at 0x48 represents.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,25 +2,30 @@ name: sub_8104420
 address: '0x08104420'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_impactShakeLandTick_8104420. Runs the landing step of an attack: resets
-  height to ground, sets a collision region, starts a camera shake and a sound, then advances the attack
-  after a short timer.'
+summary: 'Proposed name: aiAttack_impactShakeLandTick_8104420. Runs the landing step of an attack: resets height
+  to ground, sets a collision region, starts a camera shake and a sound, then advances the attack after a short
+  timer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810430E calls this as an attack step, and it follows the falling step sub_81043E8 in the
-    same sequence pattern.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104420|aiAttack_impactShakeLandTick_8104420'
-    bn6f | grep -v '// symdb:'
+  detail: sub_810430E calls this as an attack step, and it follows the falling step sub_81043E8 in the same sequence
+    pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104420|aiAttack_impactShakeLandTick_8104420' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The first frame sets Z to 0, which matches landing on the ground after a fall. It calls camera_initShakeEffect_80302a8
-    with magnitude 2 and duration 0x1E and plays a sound effect. It then sets the timer to 10 and writes
-    HitElement 0x14 when it expires.
+    with magnitude 2 and duration 0x1E and plays a sound effect. It then sets the timer to 10 and writes HitElement
+    0x14 when it expires.
 open_questions:
-- The meaning of the claimed status slot and the object flags is not clear from this function alone. The
-  exact impact type is not confirmed.
+- The meaning of the claimed status slot and the object flags is not clear from this function alone. The exact impact
+  type is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

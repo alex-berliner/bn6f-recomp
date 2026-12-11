@@ -2,24 +2,23 @@ name: sprite_84C0298
 address: '0x084C0298'
 kind: data
 status: hypothesis
-summary: Raw byte block of about 10908 bytes with a count byte and a regular run of word-sized entries,
-  used as one entry of the obj sprite pointer table.
+summary: Raw byte block of about 10908 bytes with a count byte and a regular run of word-sized entries, used as
+  one entry of the obj sprite pointer table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is plain .byte data with no macros. It opens with a count byte (0x26) and a long run
-    of 4-byte little-endian words, which fits a sprite table of offsets or sub-entries.
+  detail: The body is plain .byte data with no macros. It opens with a count byte (0x26) and a long run of 4-byte
+    little-endian words, which fits a sprite table of offsets or sub-entries.
   refs:
   - bn6f/data/dat38_53.s
   reproduce: grep -n -A8 -E '^sprite_84C0298::?' bn6f/data/dat38_53.s
-  result: 'definition and first lines: sprite_84C0298:: / .byte 0x26, 0x0, 0x1, 0x10, 0x40, 0x0, 0x0,
-    0x0, 0xB8, 0x0,  / .byte 0x1, 0x0, 0x0, 0xA8, 0x1, 0x0, 0x0, 0x20, 0x2, 0x0, 0x / .byte 0x0, 0x0,
-    0x70, 0x2, 0x0, 0x0, 0x98, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0xE8, 0x2, 0x0, 0x0, 0x10, 0x3, 0x0, 0x0,
-    0x38, 0'
+  result: 'definition and first lines: sprite_84C0298:: / .byte 0x26, 0x0, 0x1, 0x10, 0x40, 0x0, 0x0, 0x0, 0xB8,
+    0x0,  / .byte 0x1, 0x0, 0x0, 0xA8, 0x1, 0x0, 0x0, 0x20, 0x2, 0x0, 0x / .byte 0x0, 0x0, 0x70, 0x2, 0x0, 0x0,
+    0x98, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0xE8, 0x2, 0x0, 0x0, 0x10, 0x3, 0x0, 0x0, 0x38, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objSpritePtrs lists this label as entry 0x4E as a plain word pointer, next to other sprite data
-    in the obj sprite category.
+  detail: objSpritePtrs lists this label as entry 0x4E as a plain word pointer, next to other sprite data in the
+    obj sprite category.
   refs:
   - bn6f/data/dat38_53.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84C0298' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - Only the first lines of the data are visible, so the exact sprite format is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

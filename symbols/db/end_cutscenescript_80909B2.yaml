@@ -7,8 +7,8 @@ summary: Zero-length alignment padding (.align 2, 0) after cutsceneSkipScript_80
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition only pads the address to a 2-byte boundary and adds no script bytes. It marks
-    where the preceding cutscene script block ends, but the name suggests a terminator that is not there.
+  detail: The definition only pads the address to a 2-byte boundary and adds no script bytes. It marks where the
+    preceding cutscene script block ends, but the name suggests a terminator that is not there.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_80909B2::?' bn6f/data/dat25.s
@@ -19,11 +19,15 @@ evidence:
   detail: 'Uses of end_cutscenescript_80909B2: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80909B2' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80909B2' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - It is unclear whether the preceding script itself ends with its own terminator before this padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

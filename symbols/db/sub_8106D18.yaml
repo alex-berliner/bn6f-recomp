@@ -2,17 +2,17 @@ name: sub_8106D18
 address: '0x08106D18'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_getPackedDamageForVersion_8106D18. Returns the packed two-halfword attack
-  value for the object''s AI version without storing it.'
+summary: 'Proposed name: aiAttack_getPackedDamageForVersion_8106D18. Returns the packed two-halfword attack value
+  for the object''s AI version without storing it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine performs the same two versioned table lookups as sub_8106CEA, packs the results
-    into r0, and returns. It does not write to the object, so it acts as the read-only variant of sub_8106CEA.
+  detail: The routine performs the same two versioned table lookups as sub_8106CEA, packs the results into r0, and
+    returns. It does not write to the object, so it acts as the read-only variant of sub_8106CEA.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttack is the only listed caller. It is also listed as calling the panel helper functions,
-    so the packed value is probably consumed during attack setup.
+  detail: ai_initAttack is the only listed caller. It is also listed as calling the panel helper functions, so the
+    packed value is probably consumed during attack setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106D18|aiAttack_getPackedDamageForVersion_8106D18'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

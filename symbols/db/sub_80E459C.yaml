@@ -2,29 +2,33 @@ name: sub_80E459C
 address: '0x080E459C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_spawnDimmingOnMatchingPanels_80E459C. Scans the 6x3 panel grid for panels
-  matching the alliance''s required flags, spawns a dimming collision region on each match, and returns
-  how many were spawned.'
+summary: 'Proposed name: battle_spawnDimmingOnMatchingPanels_80E459C. Scans the 6x3 panel grid for panels matching
+  the alliance''s required flags, spawns a dimming collision region on each match, and returns how many were spawned.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateTimeredWaitAndPoll polls this function on each timer expiry, so it runs as a repeated
-    battle-object update step rather than a one-off setup.
+  detail: battle_updateTimeredWaitAndPoll polls this function on each timer expiry, so it runs as a repeated battle-object
+    update step rather than a one-off setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E459C|battle_spawnDimmingOnMatchingPanels_80E459C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loops over 6 rows and 3 columns, calls object_checkPanelParameters for each panel, and on
-    a match calls object_spawnDimmingCollisionRegion with the object's element and damage data. It counts
-    the matches in r4 and returns that count.
+  detail: It loops over 6 rows and 3 columns, calls object_checkPanelParameters for each panel, and on a match calls
+    object_spawnDimmingCollisionRegion with the object's element and damage data. It counts the matches in r4 and
+    returns that count.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The required flag masks come from a table indexed by the object's alliance byte, so the selection
-    depends on which side owns the object.
+  detail: The required flag masks come from a table indexed by the object's alliance byte, so the selection depends
+    on which side owns the object.
 open_questions:
-- The exact meaning of the flag masks in the table at byte_80E45E8 is not known, and the dimming effect's
-  gameplay purpose is only inferred from the callee's name.
+- The exact meaning of the flag masks in the table at byte_80E45E8 is not known, and the dimming effect's gameplay
+  purpose is only inferred from the callee's name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

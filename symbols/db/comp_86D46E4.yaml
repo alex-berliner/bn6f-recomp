@@ -2,23 +2,22 @@ name: comp_86D46E4
 address: '0x086D46E4'
 kind: data
 status: probable
-summary: LZ77-compressed asset blob (header byte 0x10, about 56 bytes) decompressed for the Navi Customizer
-  screen.
+summary: LZ77-compressed asset blob (header byte 0x10, about 56 bytes) decompressed for the Navi Customizer screen.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The first word 0xc410 has low byte 0x10 with a 24-bit size of 0xc4 bytes, matching the LZ77
-    header layout. The following words are a compressed stream.
+  detail: The first word 0xc410 has low byte 0x10 with a 24-bit size of 0xc4 bytes, matching the LZ77 header layout.
+    The following words are a compressed stream.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86D46E4::?' bn6f/data/dat38_73.s
-  result: 'definition and first lines: comp_86D46E4:: / .word 0xc410, 0xc40000, 0x3300200, 0x30040730,
-    0x40063005, 0 / .word 0x3d0b300a, 0x1400c30, 0xff00ff0, 0xf0010f90, 0x1f0e00 / /*For debugging purposes,
-    connect comment at any range!*/'
+  result: 'definition and first lines: comp_86D46E4:: / .word 0xc410, 0xc40000, 0x3300200, 0x30040730, 0x40063005,
+    0 / .word 0x3d0b300a, 0x1400c30, 0xff00ff0, 0xf0010f90, 0x1f0e00 / /*For debugging purposes, connect comment
+    at any range!*/'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviCustomizerGfx references comp_86D46E4 with COMPRESSED_PTR_FLAG and the decompression
-    buffer, so the data is decompressed when the screen loads.
+  detail: battle_loadNaviCustomizerGfx references comp_86D46E4 with COMPRESSED_PTR_FLAG and the decompression buffer,
+    so the data is decompressed when the screen loads.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D46E4' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - Which layer it feeds (per-Navi artwork or button strip) is not confirmed from the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

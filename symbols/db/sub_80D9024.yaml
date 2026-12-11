@@ -2,25 +2,30 @@ name: sub_80D9024
 address: '0x080D9024'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickActionAndPresentCollision_80D9024. Runs the object''s current
-  action while the battle is active, presents its collision data, or otherwise clears its collision and
-  switches it to the destroy state.'
+summary: 'Proposed name: battleObject_tickActionAndPresentCollision_80D9024. Runs the object''s current action while
+  the battle is active, presents its collision data, or otherwise clears its collision and switches it to the destroy
+  state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x9e_80D8FC4 calls this function for state 1 of the battle object's per-frame state dispatcher,
-    so it is the main per-frame update step of the active state.
+  detail: t3_0x9e_80D8FC4 calls this function for state 1 of the battle object's per-frame state dispatcher, so
+    it is the main per-frame update step of the active state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9024|battleObject_tickActionAndPresentCollision_80D9024'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It removes collision data, then checks a battle flag. If the flag is set it indexes a table
-    by CurAction and calls the handler, then presents the collision data. If the flag is clear it clears
-    the collision region and sets the object's state to CUR_STATE_DESTROY.
+  detail: It removes collision data, then checks a battle flag. If the flag is set it indexes a table by CurAction
+    and calls the handler, then presents the collision data. If the flag is clear it clears the collision region
+    and sets the object's state to CUR_STATE_DESTROY.
 open_questions:
-- The exact meaning of the battle flag bit 0 and of the two action handlers (sub_80D907C and sub_80D90AE)
-  is not fully confirmed from this context.
+- The exact meaning of the battle flag bit 0 and of the two action handlers (sub_80D907C and sub_80D90AE) is not
+  fully confirmed from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

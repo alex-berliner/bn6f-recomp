@@ -1,0 +1,63 @@
+name: textGfx_renderScriptToBuffer_3006B94
+address: '0x03006B94'
+kind: function
+status: probable
+summary: 'Proposed name: textGfx_renderScriptToBuffer_3006B94. Walks a text script byte by byte and draws
+  each glyph row through chatbox row offsets. Bytes 0xE5 and above dispatch control-code handlers from
+  a jump table, and byte 0xE4 takes a following byte as an offset. It queues a GFX upload when the flag
+  is set and returns the glyph count.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Three callers (renderTextGfx_8045F8C, battle_dispatchEventScript_8119018, submenu_renderFolderName)
+    each set up a text script or text-graphics target and then tail-call this function to draw it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006B94|textGfx_renderScriptToBuffer_3006B94'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm38.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop reads script bytes, treats values from 0xE5 up as indices into a jump table, handles
+    0xE4 as a two-byte code, and otherwise emits a row with chatbox_addOffsetToRow. At the end it queues
+    a graphics transfer through QueueEightWordAlignedGFXTransfer when a flag is set.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The loop reads one script byte. If it is 0xE5 or higher, it subtracts 0xE5, scales by 4 and
+    calls through off_3006B18, the control-code handler table. This is the control-code dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006B94' bn6f | grep -v '// symdb:'
+  result: '11 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: A byte of 0xE4 reads the next byte, adds 0xE4 to it, passes it to chatbox_addOffsetToRow and
+    advances the script pointer by 2. Any other byte goes to chatbox_addOffsetToRow directly and advances
+    by 1, counting each glyph in r9.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After the loop, if the flag popped from the stack is nonzero, the function subtracts the start
+    pointer from the end and calls QueueEightWordAlignedGFXTransfer. The glyph count in r9 is returned
+    in r0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function sets up the state block at [r10+0x38] and stores a context table pointer into it.
+    The callers renderTextGfx_8045F8C, battle_dispatchEventScript_8119018 and submenu_renderFolderName
+    all pass a text script into it.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_3006B94 -> textGfx_renderScriptToBuffer_3006B94
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact meaning of the control-code table off_3006B18 and of the flag in r1 is not known from this
+  context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_3006B94

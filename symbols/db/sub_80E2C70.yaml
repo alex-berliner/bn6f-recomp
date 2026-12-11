@@ -2,17 +2,17 @@ name: sub_80E2C70
 address: '0x080E2C70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetActionWhenIdle_80E2C70. When a counter in the object''s extra
-  vars reaches zero, switches the object to action 0x0C and resets its phase to the start.'
+summary: 'Proposed name: battleObject_resetActionWhenIdle_80E2C70. When a counter in the object''s extra vars reaches
+  zero, switches the object to action 0x0C and resets its phase to the start.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Tests ExtraVars at offset 8. If it is nonzero the function returns unchanged. If it is zero,
-    it writes 0x0C to CurAction and clears CurPhaseAndPhaseInitialized.
+  detail: Tests ExtraVars at offset 8. If it is nonzero the function returns unchanged. If it is zero, it writes
+    0x0C to CurAction and clears CurPhaseAndPhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the third entry in the phase table of sub_80E2BC0, so it is the phase that runs after
-    the timed step finishes.
+  detail: It is the third entry in the phase table of sub_80E2BC0, so it is the phase that runs after the timed
+    step finishes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2C70|battleObject_resetActionWhenIdle_80E2C70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A label for a compressed text script blob, stored as an .incbin of its 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined with .incbin "data/textscript/compressed/CompText875E8DC.s.lz", so the
-    data is a compressed text script file.
+  detail: The label is defined with .incbin "data/textscript/compressed/CompText875E8DC.s.lz", so the data is a
+    compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875E8DC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText875EA10:: / .incbin "data/textscript/compressed/CompText875EA10.s.lz" / CompText875F038::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label as a .word entry in the table off_8045114, next to other compressed
-    text labels. The use is in the chatbox script handler, which fits the name.
+  detail: chatbox_8043A5C uses this label as a .word entry in the table off_8045114, next to other compressed text
+    labels. The use is in the chatbox script handler, which fits the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875E8DC' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text content is not shown, so the exact message is unknown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

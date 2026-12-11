@@ -2,30 +2,34 @@ name: end_cutscenescript_8092DBE
 address: '0x08092DBE'
 kind: data
 status: hypothesis
-summary: Named end_cutscenescript_8092DBE; the check found no support for the name. Eight bytes of word
-  parameters (0x0000FF9C, 0x0000001C) followed by two zero bytes, not a script terminator.
+summary: Named end_cutscenescript_8092DBE; the check found no support for the name. Eight bytes of word parameters
+  (0x0000FF9C, 0x0000001C) followed by two zero bytes, not a script terminator.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is two words of values, not cutscene-script macros or a single terminating zero. A
-    terminator would not normally carry word arguments like these.
+  detail: The body is two words of values, not cutscene-script macros or a single terminating zero. A terminator
+    would not normally carry word arguments like these.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8092DBE::?' bn6f/data/dat26.s
-  result: 'definition and first lines: end_cutscenescript_8092DBE: / .word 0x0000FF9C, 0x0000001C / .byte
-    0x00 / .byte 0x00 / // symdb: Proposed name: cutsceneWarpParams_8092DC8. Four-wo'
+  result: 'definition and first lines: end_cutscenescript_8092DBE: / .word 0x0000FF9C, 0x0000001C / .byte 0x00 /
+    .byte 0x00 / // symdb: Proposed name: cutsceneWarpParams_8092DC8. Four-wo'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The context has no using function. The only pointer to meaning is a symdb hypothesis that the
-    block is a four-word argument block for a cutscene warp command, which the name does not describe.
+  detail: The context has no using function. The only pointer to meaning is a symdb hypothesis that the block is
+    a four-word argument block for a cutscene warp command, which the name does not describe.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8092DBE' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8092DBE' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- Which data block this label closes, and whether the four-word block is warp parameters as the symdb
-  hypothesis suggests. The symdb evidence file was not provided.
+- Which data block this label closes, and whether the four-word block is warp parameters as the symdb hypothesis
+  suggests. The symdb evidence file was not provided.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

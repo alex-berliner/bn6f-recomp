@@ -2,22 +2,27 @@ name: sub_80270D0
 address: '0x080270D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_chipSelectWaitThenAdvance_80270D0. Counts up a 16-frame wait in
-  the chip-select object, then moves its state to 8.'
+summary: 'Proposed name: battleObject_chipSelectWaitThenAdvance_80270D0. Counts up a 16-frame wait in the chip-select
+  object, then moves its state to 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_chipSelectStateTick calls this as one of its per-state handlers, which fits a short
-    timed wait inside the chip-select flow.
+  detail: battleObject_chipSelectStateTick calls this as one of its per-state handlers, which fits a short timed
+    wait inside the chip-select flow.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80270D0|battleObject_chipSelectWaitThenAdvance_80270D0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It increments the counter at +0x40 each frame, and when the counter reaches 0x10 it resets it
-    to 0 and writes 8 to the state byte at +2.
+  detail: It increments the counter at +0x40 each frame, and when the counter reaches 0x10 it resets it to 0 and
+    writes 8 to the state byte at +2.
 open_questions:
 - What sub_80298D8 does per frame is unknown, and the meaning of state 8 is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

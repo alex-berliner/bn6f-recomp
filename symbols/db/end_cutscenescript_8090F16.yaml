@@ -2,13 +2,13 @@ name: end_cutscenescript_8090F16
 address: '0x08090F16'
 kind: data
 status: hypothesis
-summary: Named end_cutscenescript_8090F16; the check found no support for the name. Two zero bytes between
-  cutsceneSkipChatboxScript_8090EF4 and ccs_8090F18, with no macros or references in the context.
+summary: Named end_cutscenescript_8090F16; the check found no support for the name. Two zero bytes between cutsceneSkipChatboxScript_8090EF4
+  and ccs_8090F18, with no macros or references in the context.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only two 0x00 bytes. The name says cutscenescript, but the zero bytes alone
-    do not show which script, if any, they end.
+  detail: The definition is only two 0x00 bytes. The name says cutscenescript, but the zero bytes alone do not show
+    which script, if any, they end.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8090F16::?' bn6f/data/dat25.s
@@ -18,11 +18,15 @@ evidence:
   detail: There are no reference lines, so no using function confirms the name.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8090F16' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8090F16' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
 - Which script ends here, and is the zero pair a terminator or padding?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

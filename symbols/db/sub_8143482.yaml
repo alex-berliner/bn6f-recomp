@@ -2,21 +2,21 @@ name: sub_8143482
 address: '0x08143482'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scenarioEffect_resetAiQueuesAndTick_8143482. When a reset flag is set, clears
-  it and rebuilds the battle AI queues, then runs the AI dispatch tick and refreshes battle sprite graphics.'
+summary: 'Proposed name: scenarioEffect_resetAiQueuesAndTick_8143482. When a reset flag is set, clears it and rebuilds
+  the battle AI queues, then runs the AI dispatch tick and refreshes battle sprite graphics.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the byte at offset 0x3 of eStruct2001010 is set, the function clears it and calls initWorkArea5
-    plus two battleObject_initAIChipQueueSlot calls for slots 8 and 9. Otherwise it skips that block.
+  detail: If the byte at offset 0x3 of eStruct2001010 is set, the function clears it and calls initWorkArea5 plus
+    two battleObject_initAIChipQueueSlot calls for slots 8 and 9. Otherwise it skips that block.
 - method: assembly-reading
   date: '2026-12-11'
   detail: After the optional reset, the function always calls battle_callAIDispatch and battleObject_updateSpriteGfxForAll,
     so it acts as a per-frame AI and sprite tick.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller e_scenarioEffectStateIdIs suggests this code belongs to the scenario effect state,
-    but that caller only checks a state ID and does not describe the tick.
+  detail: The caller e_scenarioEffectStateIdIs suggests this code belongs to the scenario effect state, but that
+    caller only checks a state ID and does not describe the tick.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143482|scenarioEffect_resetAiQueuesAndTick_8143482'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

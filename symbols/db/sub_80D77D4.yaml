@@ -2,31 +2,35 @@ name: sub_80D77D4
 address: '0x080D77D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickFallToPanelOrDestroy_80D77D4. Runs a falling object''s countdown
-  and gravity, then either lands it on a panel with a shake or snaps it to a panel and destroys it when
-  the panel is not solid'
+summary: 'Proposed name: battleObject_tickFallToPanelOrDestroy_80D77D4. Runs a falling object''s countdown and gravity,
+  then either lands it on a panel with a shake or snaps it to a panel and destroys it when the panel is not solid'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While the timer is above zero, the routine adds the constant 0xFFFFD800 to the Z velocity each
-    frame and moves the position by the velocity. When the timer runs out or the Z height drops to zero
-    or below, it goes to the landing code.
+  detail: While the timer is above zero, the routine adds the constant 0xFFFFD800 to the Z velocity each frame and
+    moves the position by the velocity. When the timer runs out or the Z height drops to zero or below, it goes
+    to the landing code.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On landing, if object_isCurrentPanelSolid is true it plays a sound, starts a camera shake, sets
-    a collision region and sets the action to 9. If the panel is not solid, it snaps to the panel, spawns
-    a panel move effect, releases its status slot, clears collision and list entries, dispatches destroy
-    events and sets the state to DESTROY.
+  detail: On landing, if object_isCurrentPanelSolid is true it plays a sound, starts a camera shake, sets a collision
+    region and sets the action to 9. If the panel is not solid, it snaps to the panel, spawns a panel move effect,
+    releases its status slot, clears collision and list entries, dispatches destroy events and sets the state to
+    DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateStaticActor calls this as its per-frame update, so it is the per-frame state routine
-    for a dropped object that falls onto a panel.
+  detail: battle_updateStaticActor calls this as its per-frame update, so it is the per-frame state routine for
+    a dropped object that falls onto a panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D77D4|battleObject_tickFallToPanelOrDestroy_80D77D4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What action 9 does and whether the falling object is a specific attack or a generic dropped object.
-  The exact meaning of the solid-panel branch is not confirmed.
+- What action 9 does and whether the falling object is a specific attack or a generic dropped object. The exact
+  meaning of the solid-panel branch is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A compressed text archive (.lz) for a text script, one of several conse
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one .incbin of a compressed file, so it is compressed text data. The name only encodes
-    the address.
+  detail: The body is one .incbin of a compressed file, so it is compressed text data. The name only encodes the
+    address.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87D7ADC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87D7B28:: / .incbin "data/textscript/compressed/CompText87D7B28.s.lz" / CompText87D7B68::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8097774 uses cs_decomp_text_archive with COMPRESSED_PTR_FLAG, followed by a pause
-    and a pet effect, which matches dialogue playback.
+  detail: cutscenescript_8097774 uses cs_decomp_text_archive with COMPRESSED_PTR_FLAG, followed by a pause and a
+    pet effect, which matches dialogue playback.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D7ADC' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The name gives no information about the text, and the decompressed content is unknown from this context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

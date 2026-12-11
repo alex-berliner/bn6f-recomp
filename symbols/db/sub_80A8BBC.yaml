@@ -2,28 +2,33 @@ name: sub_80A8BBC
 address: '0x080A8BBC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_cybercrowSteerTowardTarget_80A8BBC. Turns the Cybercrow toward a target each
-  frame, then re-arms its random countdown once it is roughly lined up.'
+summary: 'Proposed name: ow_cybercrowSteerTowardTarget_80A8BBC. Turns the Cybercrow toward a target each frame,
+  then re-arms its random countdown once it is roughly lined up.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ow_cybercrowDispatchBehavior_80A8B2C selects this function as one of its three Cybercrow behaviors,
-    alongside object_cybercrowOrbitUpdate and sub_80A8C08.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8BBC|ow_cybercrowSteerTowardTarget_80A8BBC'
-    bn6f | grep -v '// symdb:'
+  detail: ow_cybercrowDispatchBehavior_80A8B2C selects this function as one of its three Cybercrow behaviors, alongside
+    object_cybercrowOrbitUpdate and sub_80A8C08.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8BBC|ow_cybercrowSteerTowardTarget_80A8BBC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It returns early if ow_cybercrowIsUpdateBlocked_80A8DF0 reports blocked, calls ow_stepAngleTowardTarget
-    with a 0x400 limit, and when the remaining angle delta is at most 0x400 it sets the state byte to
-    0, calls init_setRandomTimer, and calls sub_8143220 for a new countdown.
+    with a 0x400 limit, and when the remaining angle delta is at most 0x400 it sets the state byte to 0, calls init_setRandomTimer,
+    and calls sub_8143220 for a new countdown.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it also refreshes sprite priority, changes the animation from the facing direction,
-    enqueues an interaction area, and calls sprite_update.
+  detail: Each frame it also refreshes sprite priority, changes the animation from the facing direction, enqueues
+    an interaction area, and calls sprite_update.
 open_questions:
-- The meaning of the target at r5 (the player or another object) is only partly described, and the exact
-  role of the 0x400 threshold is inferred from the code.
+- The meaning of the target at r5 (the player or another object) is only partly described, and the exact role of
+  the 0x400 threshold is inferred from the code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

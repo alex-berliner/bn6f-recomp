@@ -2,27 +2,31 @@ name: sub_811756C
 address: '0x0811756C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_variantApplyTableCoords_811756C. Variant object state step that moves
-  the sprite to the x and y position stored in a table entry, then advances the sequencer.'
+summary: 'Proposed name: sprite_variantApplyTableCoords_811756C. Variant object state step that moves the sprite
+  to the x and y position stored in a table entry, then advances the sequencer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads two signed halfwords from the table entry returned by sub_81175C4, at offsets 2 and
-    4, and passes them to sprite_setCoordinates as x and y.
+  detail: It loads two signed halfwords from the table entry returned by sub_81175C4, at offsets 2 and 4, and passes
+    them to sprite_setCoordinates as x and y.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then advances the sequencer offset by 6 and returns 1, so it is a one-shot step that runs
-    once and hands control on.
+  detail: It then advances the sequencer offset by 6 and returns 1, so it is a one-shot step that runs once and
+    hands control on.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_updateVariantObject calls it as one of five state handlers, the same pattern as the wait
-    step sub_811753C.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811756C|sprite_variantApplyTableCoords_811756C'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_updateVariantObject calls it as one of five state handlers, the same pattern as the wait step sub_811753C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811756C|sprite_variantApplyTableCoords_811756C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- Whether the table is a shared coordinate list for variant objects and what the offset-by-6 step means
-  for the sequence.
+- Whether the table is a shared coordinate list for variant objects and what the offset-by-6 step means for the
+  sequence.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

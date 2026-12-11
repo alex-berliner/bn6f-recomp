@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810CF74::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: cmp r0, r1 / bgt loc_810CF8E / b loc_810CF7E / loc_810CF74::
-    / bl battle_getStateUnk40_800A704 / ldr r1, off_810D004 // =0x12c'
+  result: 'definition and lines around it: cmp r0, r1 / bgt loc_810CF8E / b loc_810CF7E / loc_810CF74:: / bl battle_getStateUnk40_800A704
+    / ldr r1, off_810D004 // =0x12c'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from battle_ai_setupAttackOnTargetPanel_810CF4A.
@@ -23,3 +23,8 @@ open_questions:
 - What battle_ai_setupAttackOnTargetPanel_810CF4A does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

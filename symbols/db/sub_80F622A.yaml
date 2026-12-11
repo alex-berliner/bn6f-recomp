@@ -2,24 +2,28 @@ name: sub_80F622A
 address: '0x080F622A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spawnAttackRegionTwoPanelsAhead_80F622A. Spawns an attack collision region
-  two panels in front of the attacker on the attacker''s row, using the attack''s element and damage values.'
+summary: 'Proposed name: ai_spawnAttackRegionTwoPanelsAhead_80F622A. Spawns an attack collision region two panels
+  in front of the attacker on the attacker''s row, using the attack''s element and damage values.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function computes a column from the front direction doubled plus the object's panel X, uses
-    the panel Y as the row, and passes the attack init flag, damage, and fixed colour values to object_spawnCollisionRegion.
+  detail: The function computes a column from the front direction doubled plus the object's panel X, uses the panel
+    Y as the row, and passes the attack init flag, damage, and fixed colour values to object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackSpawnEffectStep spawns the attack effect two panels in front of the enemy on frame
-    5 of its timer and marks the hit element there, which matches this function's two-panel offset and
-    spawn.
+  detail: ai_attackSpawnEffectStep spawns the attack effect two panels in front of the enemy on frame 5 of its timer
+    and marks the hit element there, which matches this function's two-panel offset and spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F622A|ai_spawnAttackRegionTwoPanelsAhead_80F622A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The fixed colour constants and the meaning of the value 3 passed to the spawn routine are not explained
-  in the context.
+- The fixed colour constants and the meaning of the value 3 passed to the spawn routine are not explained in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

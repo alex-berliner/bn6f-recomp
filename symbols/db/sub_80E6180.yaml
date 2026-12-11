@@ -2,22 +2,27 @@ name: sub_80E6180
 address: '0x080E6180'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a short wait for the panel
-  marker effect, then moves the effect to its next phase.'
+summary: 'Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a short wait for the panel marker
+  effect, then moves the effect to its next phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_panelMarkerEffectDispatchPhase calls this handler for the panel marker effect object
-    based on its current phase, so this is one phase of that effect.
+  detail: battle_panelMarkerEffectDispatchPhase calls this handler for the panel marker effect object based on its
+    current phase, so this is one phase of that effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6180|battle_panelMarkerEffectTickWait_80E6180'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the timer to 10 and marks the phase initialized. Each frame it decrements
-    the timer, and when the timer runs out it sets the phase to 8.
+  detail: On first entry it sets the timer to 10 and marks the phase initialized. Each frame it decrements the timer,
+    and when the timer runs out it sets the phase to 8.
 open_questions:
 - The exact visual result of the 10 frame wait is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

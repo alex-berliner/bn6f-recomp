@@ -2,8 +2,8 @@ name: eraseBeamObject_80D8E10
 address: '0x080D8E10'
 kind: function
 status: probable
-summary: 'Per-frame state dispatcher for a battle object: it calls the handler for the object''s current
-  state (start, countdown, or destroy), then refreshes the object''s sprite.'
+summary: 'Per-frame state dispatcher for a battle object: it calls the handler for the object''s current state (start,
+  countdown, or destroy), then refreshes the object''s sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -25,24 +25,23 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function reads oBattleObject_CurState from r5, uses it as an offset into the word table
-    at off_80D8E28, and calls the handler found there.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eraseBeamObject_80D8E10' bn6f | grep -v '//
-    symdb:'
+  detail: The function reads oBattleObject_CurState from r5, uses it as an offset into the word table at off_80D8E28,
+    and calls the handler found there.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eraseBeamObject_80D8E10' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The table has three handlers: sub_80D8E34 (no description yet, presumably the start step),
-    object_countdownTimerUntilDestroy, and object_genericDestroy.'
+  detail: 'The table has three handlers: sub_80D8E34 (no description yet, presumably the start step), object_countdownTimerUntilDestroy,
+    and object_genericDestroy.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: After the state handler returns, the function always calls object_updateSprite, which matches
-    the summary's claim that the sprite is refreshed every frame.
+  detail: After the state handler returns, the function always calls object_updateSprite, which matches the summary's
+    claim that the sprite is refreshed every frame.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_countdownTimerUntilDestroy is described as decrementing a lifetime timer and marking
-    the object destroyed, and object_genericDestroy releases the object's resources, so the final state
-    supports the destroy step.
+  detail: object_countdownTimerUntilDestroy is described as decrementing a lifetime timer and marking the object
+    destroyed, and object_genericDestroy releases the object's resources, so the final state supports the destroy
+    step.
 open_questions:
 - The context does not show that this object is an erase beam. The erase part of the name is not supported by the
   code, which only shows a timed lifetime. The purpose of sub_80D8E34 is unknown. The caller description also does
@@ -58,3 +57,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

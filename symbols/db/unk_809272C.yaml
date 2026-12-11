@@ -6,9 +6,9 @@ summary: Unidentified 6-byte data block (2 x .byte, 1 x .word) read by byte_8092
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_809272C sits at 0x0809272C in bn6f/data/dat26.s, 6 bytes up to end_cutscenescript_8092732;
-    2 x .byte, 1 x .word. Neighbours: dword_8092724 (Proposed name: cutsceneSkipReloadStub_8092724. Skip
-    handler stub that ) before, end_cutscenescript_8092732 after.'
+  detail: 'unk_809272C sits at 0x0809272C in bn6f/data/dat26.s, 6 bytes up to end_cutscenescript_8092732; 2 x .byte,
+    1 x .word. Neighbours: dword_8092724 (Proposed name: cutsceneSkipReloadStub_8092724. Skip handler stub that
+    ) before, end_cutscenescript_8092732 after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^unk_809272C::?' bn6f/data/dat26.s
@@ -19,7 +19,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_809272C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
-- What byte_80926CF do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_80926CF do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

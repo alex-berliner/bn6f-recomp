@@ -2,29 +2,32 @@ name: sub_80C35CE
 address: '0x080C35CE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_slideAndDrawCardOnTimerEnd_80C35CE. Each frame slides the object
-  by its offset and velocity, and when the timer runs out it draws a card to the opposing side''s hand
-  and ends the phase.'
+summary: 'Proposed name: battleObject_slideAndDrawCardOnTimerEnd_80C35CE. Each frame slides the object by its offset
+  and velocity, and when the timer runs out it draws a card to the opposing side''s hand and ends the phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds the offset at [r5+0x34] to the velocity-like values at [r5+0x40], stores the
-    result back, and reduces X velocity by a constant times the enemy direction. It then decrements the
-    timer.
+  detail: Each call adds the offset at [r5+0x34] to the velocity-like values at [r5+0x40], stores the result back,
+    and reduces X velocity by a constant times the enemy direction. It then decrements the timer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches zero, the function sets the animation to 2, finds the player on the opposite
-    alliance, calls battle_drawCardToHand_800FC7C if one is found, plays sound 0x127, and sets phase 0xC.
+  detail: When the timer reaches zero, the function sets the animation to 2, finds the player on the opposite alliance,
+    calls battle_drawCardToHand_800FC7C if one is found, plays sound 0x127, and sets phase 0xC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runPhase reaches this function through its phase dispatch table, so it is a per-frame
-    phase handler.
+  detail: battleObject_runPhase reaches this function through its phase dispatch table, so it is a per-frame phase
+    handler.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C35CE|battleObject_slideAndDrawCardOnTimerEnd_80C35CE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact game action (for example a knockback or a landing) is not confirmed. The meanings of the vectors
-  at offsets 0x34 and 0x40 are unknown.
+- The exact game action (for example a knockback or a landing) is not confirmed. The meanings of the vectors at
+  offsets 0x34 and 0x40 are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

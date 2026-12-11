@@ -2,14 +2,13 @@ name: end_css_80909BA
 address: '0x080909BA'
 kind: data
 status: hypothesis
-summary: Two 0x00 bytes that close the script before it (ccs_80909B4), likely a two-byte end marker or
-  padding.
+summary: Two 0x00 bytes that close the script before it (ccs_80909B4), likely a two-byte end marker or padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two zero bytes placed after ccs_80909B4 and before cutscenescript_80909BC,
-    which fits a script end marker. The abbreviation css is not used anywhere else in the context, so
-    the word it stands for is not confirmed.
+  detail: The definition is two zero bytes placed after ccs_80909B4 and before cutscenescript_80909BC, which fits
+    a script end marker. The abbreviation css is not used anywhere else in the context, so the word it stands for
+    is not confirmed.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_css_80909BA::?' bn6f/data/dat25.s
@@ -23,7 +22,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- What css stands for, and whether these two bytes are a terminator or just padding, is not shown by the
-  context.
+- What css stands for, and whether these two bytes are a terminator or just padding, is not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

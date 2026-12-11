@@ -2,8 +2,8 @@ name: sub_8117EC0
 address: '0x08117EC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_resetSpriteScaleHandler_8117EC0. State handler that clears the sprite
-  scale counter and makes the sprite unscalable'
+summary: 'Proposed name: object_resetSpriteScaleHandler_8117EC0. State handler that clears the sprite scale counter
+  and makes the sprite unscalable'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     pop pc.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objectStateDispatcher_8117D2C selects one of three per-state handlers through a jump table keyed
-    on the state byte at r5+8, so this is one of those handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117EC0|object_resetSpriteScaleHandler_8117EC0'
-    bn6f | grep -v '// symdb:'
+  detail: objectStateDispatcher_8117D2C selects one of three per-state handlers through a jump table keyed on the
+    state byte at r5+8, so this is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117EC0|object_resetSpriteScaleHandler_8117EC0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- Which jump-table entry points here. Its body matches sub_8117CCC exactly, so the two functions may be
-  duplicate handlers for different states.
+- Which jump-table entry points here. Its body matches sub_8117CCC exactly, so the two functions may be duplicate
+  handlers for different states.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

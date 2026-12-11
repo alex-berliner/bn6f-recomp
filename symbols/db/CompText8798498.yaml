@@ -6,8 +6,7 @@ summary: A compressed text script (LZ77 .s.lz file) stored in the chatbox table 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is an .incbin of data/textscript/compressed/CompText8798498.s.lz, matching the CompText
-    name.
+  detail: The label is an .incbin of data/textscript/compressed/CompText8798498.s.lz, matching the CompText name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8798498::?' bn6f/data/dat38_87.s
@@ -15,15 +14,19 @@ evidence:
     / CompText87984A4:: / .incbin "data/textscript/compressed/CompText87984A4.s.lz" / CompText8798660::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C indexes this label through the off_8044B00 and off_8044AEC tables with the other
-    text script entries, which fits a compressed text script.
+  detail: chatbox_8043A5C indexes this label through the off_8044B00 and off_8044AEC tables with the other text
+    script entries, which fits a compressed text script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8798498' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8798498.s;
     referenced from CompText8798498, chatbox_8043A5C'
 open_questions:
-- The reported size is about 0 bytes, which does not match a normal compressed file. This may be a measurement
-  artifact.
+- The reported size is about 0 bytes, which does not match a normal compressed file. This may be a measurement artifact.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

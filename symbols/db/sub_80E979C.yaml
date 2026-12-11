@@ -2,18 +2,18 @@ name: sub_80E979C
 address: '0x080E979C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedPanelChild_80E979C. Spawns a child object of type 0x84
-  at a given panel position and copies element, alliance, and chip data from the parent'
+summary: 'Proposed name: battleObject_spawnLinkedPanelChild_80E979C. Spawns a child object of type 0x84 at a given
+  panel position and copies element, alliance, and chip data from the parent'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x84, then stores PanelX, PanelY and Element from the saved
-    arguments into the new object. It sets RelatedObject1Ptr to the parent (r5) and copies AllianceAndDirectionFlip
-    from the parent. It also sets DamageAndStaminaDamageCounterDisabler and ChipID from r6 and r7.
+  detail: It calls object_spawnType4 with type 0x84, then stores PanelX, PanelY and Element from the saved arguments
+    into the new object. It sets RelatedObject1Ptr to the parent (r5) and copies AllianceAndDirectionFlip from the
+    parent. It also sets DamageAndStaminaDamageCounterDisabler and ChipID from r6 and r7.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only referrer is sub_802CCAE, which has no description, so the calling context is not clear
-    from this data.
+  detail: The only referrer is sub_802CCAE, which has no description, so the calling context is not clear from this
+    data.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E979C|battleObject_spawnLinkedPanelChild_80E979C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

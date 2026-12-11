@@ -2,13 +2,13 @@ name: CompText879E598
 address: '0x0879E598'
 kind: data
 status: probable
-summary: A compressed (LZ77) text script archive, included from its .s.lz file, used as one entry of a
-  text script table.
+summary: A compressed (LZ77) text script archive, included from its .s.lz file, used as one entry of a text script
+  table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText879E598.s.lz, so the
-    file path points to a compressed text script.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText879E598.s.lz, so the file path
+    points to a compressed text script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879E598::?' bn6f/data/dat38_87.s
@@ -27,3 +27,8 @@ open_questions:
 - The decompressed contents are not shown, so the exact text or script content is unknown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

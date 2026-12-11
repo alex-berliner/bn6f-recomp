@@ -2,13 +2,13 @@ name: sub_8101484
 address: '0x08101484'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_getPanelAttackDurationByTier_8101484. Returns the attack duration for the
-  current AI difficulty tier by reading a packed tier table.'
+summary: 'Proposed name: ai_getPanelAttackDurationByTier_8101484. Returns the attack duration for the current AI
+  difficulty tier by reading a packed tier table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_colonelQueueRandomPanelAttack fetches the attack duration right after arming the
-    panel chooser, and this function's result feeds that step.
+  detail: The caller ai_colonelQueueRandomPanelAttack fetches the attack duration right after arming the panel chooser,
+    and this function's result feeds that step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101484|ai_getPanelAttackDurationByTier_8101484'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

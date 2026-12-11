@@ -2,26 +2,31 @@ name: sub_811AD38
 address: '0x0811AD38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gui_runSprite68StateHandler_811AD38. Runs the per-state handler for a GUI sprite
-  0x68 object: init with position, per-frame update, or a third state, chosen by the state byte.'
+summary: 'Proposed name: gui_runSprite68StateHandler_811AD38. Runs the per-state handler for a GUI sprite 0x68 object:
+  init with position, per-frame update, or a third state, chosen by the state byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a 3-entry table with the byte at object+8 and calls the chosen handler.
-    The entries are gui_initSpriteWithPosition, sprite_updateGui68, and sub_811AE54.
+  detail: The function indexes a 3-entry table with the byte at object+8 and calls the chosen handler. The entries
+    are gui_initSpriteWithPosition, sprite_updateGui68, and sub_811AE54.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: entity_runStateHandler_8046450 is listed as the caller and dispatches entities to per-state
-    handlers by state field. Its layout matches sub_811AB5C, which is a sibling dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AD38|gui_runSprite68StateHandler_811AD38'
-    bn6f | grep -v '// symdb:'
+  detail: entity_runStateHandler_8046450 is listed as the caller and dispatches entities to per-state handlers by
+    state field. Its layout matches sub_811AB5C, which is a sibling dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AD38|gui_runSprite68StateHandler_811AD38' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The two known entries match the callee descriptions: gui_initSpriteWithPosition sets up sprite
-    0x68, and sprite_updateGui68 is its per-frame updater.'
+  detail: 'The two known entries match the callee descriptions: gui_initSpriteWithPosition sets up sprite 0x68,
+    and sprite_updateGui68 is its per-frame updater.'
 open_questions:
 - The third handler sub_811AE54 has no description, so the full set of states is only partly known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

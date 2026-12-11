@@ -17,15 +17,14 @@ evidence:
   result: '11 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly loads the base of eStruct200FE00 into r1, sets r0 to 0x15, then stores the low
-    byte with strb at [r1, #0x4]. This matches the summary exactly.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200FE00_setUnk04To15h' bn6f | grep -v
-    '// symdb:'
+  detail: 'The assembly loads the base of eStruct200FE00 into r1, sets r0 to 0x15, then stores the low byte with
+    strb at [r1, #0x4]. This matches the summary exactly.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200FE00_setUnk04To15h' bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The field at offset 4 has no name yet, so the name keeps the raw offset and value. The callers
-    only show that the function is invoked, not what the field means.
+  detail: The field at offset 4 has no name yet, so the name keeps the raw offset and value. The callers only show
+    that the function is invoked, not what the field means.
 open_questions:
 - What the value 0x15 stands for in eStruct200FE00 and which code reads that byte afterwards.
 sources:
@@ -39,3 +38,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

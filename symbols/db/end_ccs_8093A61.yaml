@@ -2,8 +2,7 @@ name: end_ccs_8093A61
 address: '0x08093A60'
 kind: data
 status: hypothesis
-summary: Three zero bytes after a cutscene script for the Central Town map, most likely a terminator or
-  padding.
+summary: Three zero bytes after a cutscene script for the Central Town map, most likely a terminator or padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -11,12 +10,12 @@ evidence:
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_8093A61::?' bn6f/data/dat26.s
-  result: 'definition and first lines: end_ccs_8093A61: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
-    Unidentified data: Cutscene script for the Central'
+  result: 'definition and first lines: end_ccs_8093A61: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
+    data: Cutscene script for the Central'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The symdb comment describes the preceding script (run once on event flag EVENT_E0A), not these
-    trailing zeros, so it does not confirm the end marker role.
+  detail: The symdb comment describes the preceding script (run once on event flag EVENT_E0A), not these trailing
+    zeros, so it does not confirm the end marker role.
   refs:
   - bn6f/data/dat26.s
 - method: caller-analysis
@@ -31,3 +30,8 @@ open_questions:
 - Does the script reader stop at these three zero bytes, or are they padding before byte_8093A64?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

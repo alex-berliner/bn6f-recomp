@@ -3793,7 +3793,7 @@ Next battleObject_runActionSubroutineDispatch_80A6A62(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A6BD8 ── */
+/* ── battleObject_updateHopToListEntry_80A6BD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
 static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6BD8(u32 r5, u32 r6) {
@@ -3897,8 +3897,8 @@ static bool update_hop(u32 obj, u32 list, u32 stateOffset, u32 timerOffset) {
     return true;
 }
 
-/* sub_80A6BD8(r4 = state byte offset, r5 = object, r6 = list, r7 = timer offset) -> nz */
-Next sub_80A6BD8(void) {
+/* battleObject_updateHopToListEntry_80A6BD8(r4 = state byte offset, r5 = object, r6 = list, r7 = timer offset) -> nz */
+Next battleObject_updateHopToListEntry_80A6BD8(void) {
     bool landed = update_hop(R5, R6, R4, R7);
     SET_FLAGS_NZ((u32)landed);
     RETURN_TO_CALLER();
@@ -4163,7 +4163,7 @@ Next sprite_setupScalableObjectScale(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A6D7A ── */
+/* ── battleObject_unscaleSpriteAndAdvance_80A6D7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r5; } call_sprite_makeUnscalable_result;
 /* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
@@ -4191,14 +4191,14 @@ static u32 make_unscalable_and_add_two(u32 object, u32 r6) {
     return 1;
 }
 
-/* sub_80A6D7A(r5 = object, r6) -> nz */
-Next sub_80A6D7A(void) {
+/* battleObject_unscaleSpriteAndAdvance_80A6D7A(r5 = object, r6) -> nz */
+Next battleObject_unscaleSpriteAndAdvance_80A6D7A(void) {
     u32 result = make_unscalable_and_add_two(R5, R6);
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A6D8A ── */
+/* ── battleObject_loadListEntryScript_80A6D8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
 static inline u32 call_battleObject_getFromListPair_80A6E78_sub_80A6D8A(u32 r5, u32 r6) {
@@ -4233,8 +4233,8 @@ static u32 load_list_entry_script(u32 state, u32 lists) {
     return 1;
 }
 
-/* sub_80A6D8A(r5 = state block, r6 = list pair) -> nz */
-Next sub_80A6D8A(void) {
+/* battleObject_loadListEntryScript_80A6D8A(r5 = state block, r6 = list pair) -> nz */
+Next battleObject_loadListEntryScript_80A6D8A(void) {
     u32 loaded = load_list_entry_script(R5, R6);
     SET_FLAGS_NZ(loaded);
     RETURN_TO_CALLER();
@@ -9734,7 +9734,7 @@ Next dispatchTableCall(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8894 ── */
+/* ── ow_initRemovableObject_80A8894 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A8894;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -9836,8 +9836,8 @@ static void init_removable_object(u32 object) {
     call_ow_updateRemovableObject_80A88E2(priority.r2, object);
 }
 
-/* sub_80A8894(r5 = removable object); r2, r10 and r11 are left as the callees set them */
-Next sub_80A8894(void) {
+/* ow_initRemovableObject_80A8894(r5 = removable object); r2, r10 and r11 are left as the callees set them */
+Next ow_initRemovableObject_80A8894(void) {
     /* the sprite routines may overwrite r4-r7, which callers expect to keep */
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
     init_removable_object(r5);
@@ -9910,7 +9910,7 @@ Next ow_updateRemovableObject_80A88E2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8918 ── */
+/* ── ow_riseAndFadeEffectTick_80A8918 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
 static inline void call_sprite_setColorShader_sub_80A8918(u32 r0, u32 r5) {
@@ -9965,8 +9965,8 @@ static void update_rising_fade_effect(u32 obj) {
     call_sprite_update_sub_80A8918(obj);
 }
 
-/* sub_80A8918(r5 = overworld map object) -> r2 (as left by sprite_update) */
-Next sub_80A8918(void) {
+/* ow_riseAndFadeEffectTick_80A8918(r5 = overworld map object) -> r2 (as left by sprite_update) */
+Next ow_riseAndFadeEffectTick_80A8918(void) {
     update_rising_fade_effect(R5);
     RETURN_TO_CALLER();
 }
@@ -10081,7 +10081,7 @@ static void call_moving_object_handler(u32 handler, u32 state) {
 }
 
 /* Run the overworld moving object's current state:
- * 0 = sub_80A89FC, 4 = step the object and free it at the end, 8 = sub_80A8A74. */
+ * 0 = ow_initFlyingObjectSpawn_80A89FC, 4 = step the object and free it at the end, 8 = sub_80A8A74. */
 static void dispatch_moving_object_state(u32 object) {
     u32 state = LD8(object + MOVING_OBJECT_STATE);
     u32 handler = LD32(A_off_80A89F0 + state);
@@ -10095,7 +10095,7 @@ Next ow_dispatchMovingObjectState_80A89DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A89FC ── */
+/* ── ow_initFlyingObjectSpawn_80A89FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A89FC;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -10168,8 +10168,8 @@ static void init_moving_object(u32 obj) {
     call_ow_stepMovingObjectAndFreeAtEnd_80A8A50(obj);
 }
 
-/* sub_80A89FC(r5 = object) */
-Next sub_80A89FC(void) {
+/* ow_initFlyingObjectSpawn_80A89FC(r5 = object) */
+Next ow_initFlyingObjectSpawn_80A89FC(void) {
     init_moving_object(R5);
     RETURN_TO_CALLER();
 }
@@ -10335,7 +10335,7 @@ Next sub_80A8AB4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8AF4 ── */
+/* ── ow_cybercrowInitObject_80A8AF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A8AF4;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -10433,8 +10433,8 @@ static void init_cybercrow(u32 r4, u32 crow, u32 r6, u32 r7) {
     call_ow_cybercrowDispatchBehavior_80A8B2C(anim_r2, r4, crow, r6, r7);
 }
 
-/* sub_80A8AF4(r4, r5 = Cybercrow object, r6, r7) */
-Next sub_80A8AF4(void) {
+/* ow_cybercrowInitObject_80A8AF4(r4, r5 = Cybercrow object, r6, r7) */
+Next ow_cybercrowInitObject_80A8AF4(void) {
     init_cybercrow(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -10506,11 +10506,11 @@ static inline call_ow_cybercrowCountdownWhileNearPlayer_80A8D42_result call_ow_c
 }
 
 typedef struct { u32 r5, r7; } call_sub_80A8CCC_result;
-/* register form: generated wrapper: sub_80A8CCC has no typed C interface yet */
+/* register form: generated wrapper: ow_cybercrowWobbleHeadingTick_80A8CCC has no typed C interface yet */
 static inline call_sub_80A8CCC_result call_sub_80A8CCC(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_80A8CCC);
+    GUEST_CALL(ow_cybercrowWobbleHeadingTick_80A8CCC);
     return (call_sub_80A8CCC_result){ R5, R7 };
 }
 
@@ -10634,7 +10634,7 @@ Next object_cybercrowOrbitUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8C08 ── */
+/* ── ow_cybercrowOrbitAndHoverStep_80A8C08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8C08;
 /* register form: generated wrapper: ow_cybercrowIsUpdateBlocked_80A8DF0 has no typed C interface yet */
@@ -10742,8 +10742,8 @@ static void update_cybercrow_sub_80A8C08(u32 r4, u32 crow, u32 r6, u32 activeFla
     call_sprite_update_sub_80A8C08(crow);
 }
 
-/* sub_80A8C08(r5 = crow object, r7 = its active byte, r10 = toolkit) */
-Next sub_80A8C08(void) {
+/* ow_cybercrowOrbitAndHoverStep_80A8C08(r5 = crow object, r7 = its active byte, r10 = toolkit) */
+Next ow_cybercrowOrbitAndHoverStep_80A8C08(void) {
     update_cybercrow_sub_80A8C08(R4, R5, R6, R7, R10);
     RETURN_TO_CALLER();
 }
@@ -10852,7 +10852,7 @@ Next sprite_changeAnimation(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8CCC ── */
+/* ── ow_cybercrowWobbleHeadingTick_80A8CCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetRNG_result_sub_80A8CCC;
 /* register form: generated wrapper: GetRNG has no typed C interface yet */
@@ -10908,8 +10908,8 @@ static void update_jittering_effect(u32 object, u32 effect) {
     call_sub_8143220_sub_80A8CCC(LD8(object + 4));
 }
 
-/* sub_80A8CCC(r5 = object, r7 = effect state) */
-Next sub_80A8CCC(void) {
+/* ow_cybercrowWobbleHeadingTick_80A8CCC(r5 = object, r7 = effect state) */
+Next ow_cybercrowWobbleHeadingTick_80A8CCC(void) {
     update_jittering_effect(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -12875,10 +12875,10 @@ static inline call_TestEventFlagFromImmediate_result_owMapObject_mrWeatherInit_8
 }
 
 typedef struct { bool z, n; } call_sub_80A9628_result;
-/* register form: generated wrapper: sub_80A9628 has no typed C interface yet */
+/* register form: generated wrapper: owMapObject_mrWeatherReadEventFlag_80A9628 has no typed C interface yet */
 static inline call_sub_80A9628_result call_sub_80A9628(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A9628);
+    GUEST_CALL(owMapObject_mrWeatherReadEventFlag_80A9628);
     return (call_sub_80A9628_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -12944,7 +12944,7 @@ static void init_mrWeather_object(u32 object, u32 step_arg) {
     call_ClearEventFlagFromImmediate_owMapObject_mrWeatherInit_80A9458(0x0B, 0xFC);
     ST32(object + 0x24, 0);
 
-    /* If flag BFB is set and the check at sub_80A9628 fails, free the
+    /* If flag BFB is set and the check at owMapObject_mrWeatherReadEventFlag_80A9628 fails, free the
      * object (state 0x0C). Otherwise enter the step state (4). */
     event_set = !call_TestEventFlagFromImmediate_owMapObject_mrWeatherInit_80A9458(0x0B, 0xFB).z;
     if (event_set && !call_sub_80A9628(object).z) {
@@ -13379,7 +13379,7 @@ Next setFlagFromMenuSelection_80A9614(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9628 ── */
+/* ── owMapObject_mrWeatherReadEventFlag_80A9628 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlag_result_sub_80A9628;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
@@ -13401,14 +13401,14 @@ static u32 is_object_event_flag_set(u32 object) {
     return 1;
 }
 
-/* sub_80A9628(r5 = object) -> nz (Z clear when the flag is set) */
-Next sub_80A9628(void) {
+/* owMapObject_mrWeatherReadEventFlag_80A9628(r5 = object) -> nz (Z clear when the flag is set) */
+Next owMapObject_mrWeatherReadEventFlag_80A9628(void) {
     R0 = is_object_event_flag_set(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9658 ── */
+/* ── owMapObject_weatherTickCurrentState_80A9658 ── */
 /* Byte at +8 of the weather object: current state, stored as a byte offset into the handler table. */
 #define WEATHER_OBJECT_STATE 0x8
 
@@ -13429,13 +13429,13 @@ static void update_weather_object(u32 weatherObject) {
     call_weather_state_handler(handler, stateOffset, A_eWeatherCompState);
 }
 
-/* sub_80A9658(r5 = weather object) */
-Next sub_80A9658(void) {
+/* owMapObject_weatherTickCurrentState_80A9658(r5 = weather object) */
+Next owMapObject_weatherTickCurrentState_80A9658(void) {
     update_weather_object(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9680 ── */
+/* ── owMapObject_weatherOrb_spawnInit_80A9680 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80A9680;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
@@ -13543,8 +13543,8 @@ static void init_weather_orb(u32 orb) {
     call_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(orb, place.r6);
 }
 
-/* sub_80A9680(r5 = weather orb object); the output registers are left by the callees */
-Next sub_80A9680(void) {
+/* owMapObject_weatherOrb_spawnInit_80A9680(r5 = weather orb object); the output registers are left by the callees */
+Next owMapObject_weatherOrb_spawnInit_80A9680(void) {
     init_weather_orb(R5);
     RETURN_TO_CALLER();
 }
@@ -13672,7 +13672,7 @@ Next object_updateFadeWhite(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A96FC ── */
+/* ── ow_freeMapObjectAndClearFlags_80A96FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r5; } call_FreeOverworldMapObject_result_sub_80A96FC;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
@@ -13706,9 +13706,9 @@ static void free_map_object_and_clear_flags(u32 obj) {
     clear_event_flag(EVENT_1739);
 }
 
-/* sub_80A96FC(r5 = overworld map object)
+/* ow_freeMapObjectAndClearFlags_80A96FC(r5 = overworld map object)
  * r0-r3 and the flags are left as the callees set them. */
-Next sub_80A96FC(void) {
+Next ow_freeMapObjectAndClearFlags_80A96FC(void) {
     free_map_object_and_clear_flags(R5);
     RETURN_TO_CALLER();
 }
@@ -13763,10 +13763,10 @@ static inline void call_sprite_setColorShader_object_fadeWhiteUpdate(u32 r0, u32
 }
 
 typedef struct { u32 r5; } call_sub_80A96FC_result;
-/* register form: generated wrapper: sub_80A96FC has no typed C interface yet */
+/* register form: generated wrapper: ow_freeMapObjectAndClearFlags_80A96FC has no typed C interface yet */
 static inline call_sub_80A96FC_result call_sub_80A96FC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A96FC);
+    GUEST_CALL(ow_freeMapObjectAndClearFlags_80A96FC);
     return (call_sub_80A96FC_result){ R5 };
 }
 

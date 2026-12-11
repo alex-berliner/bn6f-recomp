@@ -2,19 +2,19 @@ name: sub_80D50C6
 address: '0x080D50C6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_updateCollisionOrDestroy_80D50C6. Per-frame update that keeps a
-  battle object''s collision active while its linked action is still running, and otherwise clears collision
-  and moves the object to the destroy state.'
+summary: 'Proposed name: battleObject_updateCollisionOrDestroy_80D50C6. Per-frame update that keeps a battle object''s
+  collision active while its linked action is still running, and otherwise clears collision and moves the object
+  to the destroy state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function removes collision data and spawns a collision effect every time. It then re-presents
-    collision only if the battle is not over, the phase is not initialized, and the related object's current
-    action equals 0xB. Otherwise it clears the collision region, clears the self reference, and sets CUR_STATE_DESTROY.
+  detail: The function removes collision data and spawns a collision effect every time. It then re-presents collision
+    only if the battle is not over, the phase is not initialized, and the related object's current action equals
+    0xB. Otherwise it clears the collision region, clears the self reference, and sets CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t3_0x7e_80D5028 is a per-frame state dispatcher, which fits a function that runs
-    each frame and chooses between keeping collision and destroying the object.
+  detail: The caller t3_0x7e_80D5028 is a per-frame state dispatcher, which fits a function that runs each frame
+    and chooses between keeping collision and destroying the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D50C6|battleObject_updateCollisionOrDestroy_80D50C6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

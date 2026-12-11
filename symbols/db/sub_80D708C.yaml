@@ -2,30 +2,32 @@ name: sub_80D708C
 address: '0x080D708C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Sets up a battle object''s sprite
-  and collision like its neighbour, then stores extra variables chosen by panel row and moves it to the
-  update state.'
+summary: 'Proposed name: battleObject_initSpriteAndCollisionVars_80D708C. Sets up a battle object''s sprite and
+  collision like its neighbour, then stores extra variables chosen by panel row and moves it to the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t3_0x90_80D7068, a per-frame state handler that chooses a routine by the object's
-    current state, so this is an init step for that state.
+  detail: It is called from t3_0x90_80D7068, a per-frame state handler that chooses a routine by the object's current
+    state, so this is an init step for that state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D708C|battleObject_initSpriteAndCollisionVars_80D708C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It does the same sprite, shadow, animation, palette, flip and collision setup as sub_80D6F04,
-    but uses different collision parameters (0x47, 5, 3). If collision creation fails it calls object_freeMemory
-    and exits. Otherwise it stores 0 or 3 into ExtraVars depending on whether PanelY equals 1, then sets
-    CUR_STATE_UPDATE.
+  detail: It does the same sprite, shadow, animation, palette, flip and collision setup as sub_80D6F04, but uses
+    different collision parameters (0x47, 5, 3). If collision creation fails it calls object_freeMemory and exits.
+    Otherwise it stores 0 or 3 into ExtraVars depending on whether PanelY equals 1, then sets CUR_STATE_UPDATE.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The PanelY check picks one of two extra-variable values, which suggests the object's behaviour
-    depends on the row it starts on.
+  detail: The PanelY check picks one of two extra-variable values, which suggests the object's behaviour depends
+    on the row it starts on.
 open_questions:
-- What the ExtraVars values 0 and 3 mean for this object, and which character or attack it belongs to,
-  are not shown.
+- What the ExtraVars values 0 and 3 mean for this object, and which character or attack it belongs to, are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

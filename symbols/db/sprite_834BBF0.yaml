@@ -7,19 +7,18 @@ summary: A battle sprite data block with a small header of byte and word fields,
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block opens with a short header (0x08, 0x00, 0x01, 0x02, 0x08 and word fields), then a run
-    of data bytes. The structure is consistent with sprite graphics data.
+  detail: The block opens with a short header (0x08, 0x00, 0x01, 0x02, 0x08 and word fields), then a run of data
+    bytes. The structure is consistent with sprite graphics data.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -n -A8 -E '^sprite_834BBF0::?' bn6f/data/dat38_31.s
-  result: 'definition and first lines: sprite_834BBF0:: / .byte 0x8, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
-    0x1C, 0x0, 0x0 / .byte 0x0, 0x4C, 0x2, 0x0, 0x0, 0x70, 0x2, 0x0, 0x0, 0x94, 0 / .byte 0x80, 0x0, 0x44,
-    0x0, 0x0, 0x0, 0x4C, 0x2, 0x0, 0x0, 0 / .byte 0x2, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x48, 0x1, 0x0, 0x0'
+  result: 'definition and first lines: sprite_834BBF0:: / .byte 0x8, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0, 0x1C, 0x0,
+    0x0 / .byte 0x0, 0x4C, 0x2, 0x0, 0x0, 0x70, 0x2, 0x0, 0x0, 0x94, 0 / .byte 0x80, 0x0, 0x44, 0x0, 0x0, 0x0, 0x4C,
+    0x2, 0x0, 0x0, 0 / .byte 0x2, 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x48, 0x1, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is an entry in the data table off_8031E00 at sprite id 0x61. The table is indexed
-    by sprite id, so the block is a battle sprite. The sprite prefix fits, but the name only encodes the
-    address.
+  detail: The only use is an entry in the data table off_8031E00 at sprite id 0x61. The table is indexed by sprite
+    id, so the block is a battle sprite. The sprite prefix fits, but the name only encodes the address.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_834BBF0' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - Whether the block is compressed or raw, and what the header fields mean, is not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

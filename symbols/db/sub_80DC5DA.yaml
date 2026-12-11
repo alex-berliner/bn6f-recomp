@@ -2,14 +2,14 @@ name: sub_80DC5DA
 address: '0x080DC5DA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnDimmingRegionOnPanel_80DC5DA. Spawns a dimming collision region
-  on the object''s current panel, using its panel position, element and damage counter disabler, and keeps
-  it updating during timestop.'
+summary: 'Proposed name: battleObject_spawnDimmingRegionOnPanel_80DC5DA. Spawns a dimming collision region on the
+  object''s current panel, using its panel position, element and damage counter disabler, and keeps it updating
+  during timestop.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the object's PanelX, PanelY, Element and DamageAndStaminaDamageCounterDisabler
-    fields and then calls object_spawnDimmingCollisionRegion, which only spawns a dimming collision region.
+  detail: The function loads the object's PanelX, PanelY, Element and DamageAndStaminaDamageCounterDisabler fields
+    and then calls object_spawnDimmingCollisionRegion, which only spawns a dimming collision region.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80DC588, which is unnamed, so the calling context is not yet known.
@@ -17,8 +17,12 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Which caller path, through sub_80DC588, triggers the dimming region and what visual effect it has in
-  play.
+- Which caller path, through sub_80DC588, triggers the dimming region and what visual effect it has in play.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

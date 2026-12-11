@@ -6,8 +6,8 @@ summary: Compressed text script blob, stored as a raw .lz file under textscript/
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText875E100.s.lz, a compressed
-    text script file.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText875E100.s.lz, a compressed text script
+    file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875E100::?' bn6f/data/dat38_87.s
@@ -25,3 +25,8 @@ open_questions:
 - The decompressed contents were not shown, so the text itself is unverified.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

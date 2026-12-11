@@ -6,8 +6,8 @@ summary: A cutscene camera script that sets the camera to one fixed position and
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos with fixed values (0x1220, 0xF540, 0x0000) followed by ccs_end,
-    so it is a camera script as the ccs_ prefix says.
+  detail: The body is ccs_set_camera_pos with fixed values (0x1220, 0xF540, 0x0000) followed by ccs_end, so it is
+    a camera script as the ccs_ prefix says.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8082D98::?' bn6f/data/dat21.s
@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / ccs_8082DA0:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8082DB0 runs it with cs_run_cutscene_camera_script between pauses, so it is used
-    as a camera cutscene script.
+  detail: cutscenescript_8082DB0 runs it with cs_run_cutscene_camera_script between pauses, so it is used as a camera
+    cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8082D98' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The meaning of the fixed camera coordinates and which scene this shot belongs to are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

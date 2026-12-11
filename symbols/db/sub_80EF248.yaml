@@ -2,21 +2,21 @@ name: sub_80EF248
 address: '0x080EF248'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_countdownEffectAndEndAttack_80EF248. Counts down the attack timer, spawns
-  an effect at two specific timer values, and ends the attack state when the timer runs out.'
+summary: 'Proposed name: aiAttack_countdownEffectAndEndAttack_80EF248. Counts down the attack timer, spawns an effect
+  at two specific timer values, and ends the attack state when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When StepTimer equals 0x5D or 0x53, it calls battle_spawnAnimEffectFromSource_80CA4D8 using
-    the object's alliance, InitFlag, and Damage values.
+  detail: When StepTimer equals 0x5D or 0x53, it calls battle_spawnAnimEffectFromSource_80CA4D8 using the object's
+    alliance, InitFlag, and Damage values.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements StepTimer each call. When the result goes negative, it calls object_clearFlag
-    with 0x40 and object_exitAttackState.
+  detail: It decrements StepTimer each call. When the result goes negative, it calls object_clearFlag with 0x40
+    and object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80EF1EC dispatches to this function as the second state handler, so it is the final countdown
-    step of the attack.
+  detail: sub_80EF1EC dispatches to this function as the second state handler, so it is the final countdown step
+    of the attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF248|aiAttack_countdownEffectAndEndAttack_80EF248'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,8 +25,13 @@ evidence:
   detail: battle_spawnAnimEffectFromSource_80CA4D8 spawns a visual effect at a panel, and object_exitAttackState
     ends the current attack, which supports the effect and end-of-attack reading.
 open_questions:
-- The reason for the two timer values that trigger the effect, and the exact effect shown, are not stated
-  in the context.
+- The reason for the two timer values that trigger the effect, and the exact effect shown, are not stated in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

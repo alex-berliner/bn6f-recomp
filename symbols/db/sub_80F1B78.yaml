@@ -2,24 +2,29 @@ name: sub_80F1B78
 address: '0x080F1B78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spawnHitCollisionRegion_80F1B78. Spawns a collision region object with fixed
-  default parameters for an attack hit.'
+summary: 'Proposed name: ai_spawnHitCollisionRegion_80F1B78. Spawns a collision region object with fixed default
+  parameters for an attack hit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zeroes r0 to r3 and r6, loads fixed constants 0x102FF80 and 0 into r4 and r7, then
-    calls object_spawnCollisionRegion. It has no other logic, so it is a thin wrapper that builds one
-    fixed collision region.
+  detail: The function zeroes r0 to r3 and r6, loads fixed constants 0x102FF80 and 0 into r4 and r7, then calls
+    object_spawnCollisionRegion. It has no other logic, so it is a thin wrapper that builds one fixed collision
+    region.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80F1A60, calls it right after damaging the front panels during the hit-element
-    step. That suggests it creates the hit area for that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1B78|ai_spawnHitCollisionRegion_80F1B78'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80F1A60, calls it right after damaging the front panels during the hit-element step.
+    That suggests it creates the hit area for that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1B78|ai_spawnHitCollisionRegion_80F1B78' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the constant 0x102FF80 and the template data at byte_80F1BA0 are not known. The hit-area
-  interpretation rests only on the single caller.
+- The meaning of the constant 0x102FF80 and the template data at byte_80F1BA0 are not known. The hit-area interpretation
+  rests only on the single caller.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

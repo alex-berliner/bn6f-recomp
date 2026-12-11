@@ -2,19 +2,17 @@ name: text_87DA85C
 address: '0x087DA85C'
 kind: data
 status: probable
-summary: A group of four included text script files (TextScript87DA85C, TextScriptWhoAmI, TextScript87DBE98,
-  TextScript87DC12E).
+summary: A group of four included text script files (TextScript87DA85C, TextScriptWhoAmI, TextScript87DBE98, TextScript87DC12E).
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition has only .include lines for four files under data/textscript/. Each file name
-    is a text script, so the label holds text script data.
+  detail: The definition has only .include lines for four files under data/textscript/. Each file name is a text
+    script, so the label holds text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^text_87DA85C::?' bn6f/data/dat38_87.s
-  result: 'definition and first lines: text_87DA85C: / .include "data/textscript/TextScript87DA85C.s"
-    / .include "data/textscript/TextScriptWhoAmI.s" / .include "data/textscript/TextScript87DBE98.s" /
-    .include "data/textscript/TextScript87DC12E.s"'
+  result: 'definition and first lines: text_87DA85C: / .include "data/textscript/TextScript87DA85C.s" / .include
+    "data/textscript/TextScriptWhoAmI.s" / .include "data/textscript/TextScript87DBE98.s" / .include "data/textscript/TextScript87DC12E.s"'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of text_87DA85C: only its definition and pointer tables name it.'
@@ -23,7 +21,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_87DA85C' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
 open_questions:
-- The label spans four separate scripts, and the .s file contents are not shown. Nothing shows which code
-  reads this block.
+- The label spans four separate scripts, and the .s file contents are not shown. Nothing shows which code reads
+  this block.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

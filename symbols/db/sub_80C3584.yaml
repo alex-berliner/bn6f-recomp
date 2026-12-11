@@ -2,17 +2,17 @@ name: sub_80C3584
 address: '0x080C3584'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_startTimedPhaseWithSound_80C3584. Sets a 20-frame timer, plays a
-  sound effect, and moves the object into the next phase.'
+summary: 'Proposed name: battleObject_startTimedPhaseWithSound_80C3584. Sets a 20-frame timer, plays a sound effect,
+  and moves the object into the next phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes 0x14 to the object's timer, calls PlaySoundEffect with ID 0x120, then writes
-    phase 4 to CurPhaseAndPhaseInitialized. It does no movement and no other work.
+  detail: The function writes 0x14 to the object's timer, calls PlaySoundEffect with ID 0x120, then writes phase
+    4 to CurPhaseAndPhaseInitialized. It does no movement and no other work.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runPhase dispatches to this function through a phase table indexed by CurPhase,
-    so it is one step in a short sequence of battle object phases.
+  detail: battleObject_runPhase dispatches to this function through a phase table indexed by CurPhase, so it is
+    one step in a short sequence of battle object phases.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3584|battleObject_startTimedPhaseWithSound_80C3584'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

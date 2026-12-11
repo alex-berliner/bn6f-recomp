@@ -2,27 +2,30 @@ name: sub_809E304
 address: '0x0809E304'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_clearBusSeatedFlag_809E304. Clears the seated or riding flag byte in the overworld
-  state struct, used when boarding a bus and when a new save resets game state.'
+summary: 'Proposed name: ow_clearBusSeatedFlag_809E304. Clears the seated or riding flag byte in the overworld state
+  struct, used when boarding a bus and when a new save resets game state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ow_seatPlayerForBusRide seats the player for the bus ride, and this function clears a byte in
-    the same overworld struct. That fits a seated flag being cleared.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304|ow_clearBusSeatedFlag_809E304'
-    bn6f | grep -v '// symdb:'
+  detail: ow_seatPlayerForBusRide seats the player for the bus ride, and this function clears a byte in the same
+    overworld struct. That fits a seated flag being cleared.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304|ow_clearBusSeatedFlag_809E304' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/ow_player.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initNewGameData_8004DF0 resets all save-dependent state for a new save, so clearing this byte
-    there fits a reset of the same flag.
+  detail: initNewGameData_8004DF0 resets all save-dependent state for a new save, so clearing this byte there fits
+    a reset of the same flag.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes zero to the byte at offset 0x3 of eStruct2000aa0 and returns. It has no
-    other logic.
+  detail: The function writes zero to the byte at offset 0x3 of eStruct2000aa0 and returns. It has no other logic.
 open_questions:
-- The exact meaning of the byte at 0x2000AA3 is not confirmed. The name assumes it is a seated or riding
-  flag.
+- The exact meaning of the byte at 0x2000AA3 is not confirmed. The name assumes it is a seated or riding flag.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

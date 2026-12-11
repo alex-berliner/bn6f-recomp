@@ -2,23 +2,28 @@ name: sub_8107610
 address: '0x08107610'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_idleTimerEndStep_8107610. Counts down a timer and, when it runs out,
-  resets the animation to idle and sets the next hit element.'
+summary: 'Proposed name: aiAttack_idleTimerEndStep_8107610. Counts down a timer and, when it runs out, resets the
+  animation to idle and sets the next hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the step timer and only acts when the timer reaches zero or below. At that point
-    it sets the animation to 0 and the hit element to 0x20, and it does nothing else.
+  detail: It decrements the step timer and only acts when the timer reaches zero or below. At that point it sets
+    the animation to 0 and the hit element to 0x20, and it does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_81073F6 is its only caller, and it is the last of the three steps in the same attack variable
-    set, so it probably ends the sequence with a short pause.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107610|aiAttack_idleTimerEndStep_8107610'
-    bn6f | grep -v '// symdb:'
+  detail: sub_81073F6 is its only caller, and it is the last of the three steps in the same attack variable set,
+    so it probably ends the sequence with a short pause.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107610|aiAttack_idleTimerEndStep_8107610' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Whether this is a recovery pause at the end of the attack or a wait before another action cannot be
-  confirmed from the context.
+- Whether this is a recovery pause at the end of the attack or a wait before another action cannot be confirmed
+  from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,22 @@ name: guiSpritePtrs
 address: '0x0803271C'
 kind: data
 status: probable
-summary: A table of word pointers to GUI sprite data, where each entry is a sprite address or a compressed
-  sprite pointer, indexed by sprite number.
+summary: A table of word pointers to GUI sprite data, where each entry is a sprite address or a compressed sprite
+  pointer, indexed by sprite number.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a list of .word sprite and compressed sprite pointers, each with an index comment
-    from 0x0 upward, which is a sprite pointer table.
+  detail: The body is a list of .word sprite and compressed sprite pointers, each with an index comment from 0x0
+    upward, which is a sprite pointer table.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^guiSpritePtrs::?' bn6f/data/SpritePointersList.s
-  result: 'definition and first lines: guiSpritePtrs:: / .word sprite_86CBB7C // 0x0 / .word sprite_86CC13C
-    // 0x1 / .word sprite_86CD410 // 0x2 / .word comp_86C6B30 + COMPRESSED_PTR_FLAG // 0x3'
+  result: 'definition and first lines: guiSpritePtrs:: / .word sprite_86CBB7C // 0x0 / .word sprite_86CC13C // 0x1
+    / .word sprite_86CD410 // 0x2 / .word comp_86C6B30 + COMPRESSED_PTR_FLAG // 0x3'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initGuiSprite_8002770 loads guiSpritePtrs and reads an entry by index scaled by 4 to set up
-    a GUI sprite, which matches a GUI sprite pointer table.
+  detail: initGuiSprite_8002770 loads guiSpritePtrs and reads an entry by index scaled by 4 to set up a GUI sprite,
+    which matches a GUI sprite pointer table.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'guiSpritePtrs' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The context does not show how many entries are in the table or what each GUI sprite is used for.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

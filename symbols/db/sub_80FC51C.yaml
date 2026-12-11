@@ -2,31 +2,35 @@ name: sub_80FC51C
 address: '0x080FC51C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_windupAndStrikeFrontPanel_80FC51C. Runs an attack that winds up, plays
-  a sound, and spawns a hit area and effect on the panel in front of the object'
+summary: 'Proposed name: aiAttack_windupAndStrikeFrontPanel_80FC51C. Runs an attack that winds up, plays a sound,
+  and spawns a hit area and effect on the panel in front of the object'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the attack element to 4, sets the animation to 5, spawns a temp attack,
-    plays sound 0xB0, sets a counter time, and loads a step timer of 0x1E.
+  detail: On the first call it sets the attack element to 4, sets the animation to 5, spawns a temp attack, plays
+    sound 0xB0, sets a counter time, and loads a step timer of 0x1E.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls, when the timer reaches 0x14 it spawns an attack collision on the panel one step
-    in front of the object, using object_getFrontDirection, and spawns an effect at that panel's screen
-    coordinates.
+  detail: On later calls, when the timer reaches 0x14 it spawns an attack collision on the panel one step in front
+    of the object, using object_getFrontDirection, and spawns an effect at that panel's screen coordinates.
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer reaches zero or below it sets the hit element to 0x1C to end the hit phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FC302, and the callees include battle_spawnTempAttackB11 and
-    ai_spawnAttackCollision, which point to an attack sequence.
+  detail: Its only listed caller is sub_80FC302, and the callees include battle_spawnTempAttackB11 and ai_spawnAttackCollision,
+    which point to an attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC51C|aiAttack_windupAndStrikeFrontPanel_80FC51C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The attack's game-level identity (which chip or move it represents) is not shown, and the meaning of
-  the timer values 0x14 and 0x1E is inferred only from the code.
+- The attack's game-level identity (which chip or move it represents) is not shown, and the meaning of the timer
+  values 0x14 and 0x1E is inferred only from the code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

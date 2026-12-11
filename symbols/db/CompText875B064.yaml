@@ -2,13 +2,12 @@ name: CompText875B064
 address: '0x0875B064'
 kind: data
 status: hypothesis
-summary: A compressed text blob (.s.lz) between CompText875A918 and CompText875B30C, used as a chatbox
-  text entry.
+summary: A compressed text blob (.s.lz) between CompText875A918 and CompText875B30C, used as a chatbox text entry.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined only as an incbin of data/textscript/compressed/CompText875B064.s.lz, which
-    is a compressed text file that matches the name.
+  detail: The label is defined only as an incbin of data/textscript/compressed/CompText875B064.s.lz, which is a
+    compressed text file that matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875B064::?' bn6f/data/dat38_87.s
@@ -16,8 +15,8 @@ evidence:
     / CompText875B30C:: / .incbin "data/textscript/compressed/CompText875B30C.s.lz" / CompText875B4B0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label in a pointer table sitting among the other CompText entries,
-    which fits a chatbox text source. The index logic is not shown.
+  detail: chatbox_8043A5C references this label in a pointer table sitting among the other CompText entries, which
+    fits a chatbox text source. The index logic is not shown.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875B064' bn6f | grep -v '// symdb:'
@@ -25,7 +24,12 @@ evidence:
     referenced from CompText875B064, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The text content and its role in the NaviCust branch of the chatbox are not shown. The name is an address
-  and says nothing about the text.
+- The text content and its role in the NaviCust branch of the chatbox are not shown. The name is an address and
+  says nothing about the text.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

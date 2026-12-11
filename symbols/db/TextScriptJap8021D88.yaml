@@ -2,32 +2,35 @@ name: TextScriptJap8021D88
 address: '0x08021D88'
 kind: data
 status: hypothesis
-summary: A 2-byte relative pointer (.hword 0x2) that is the start of a text script region, and the first
-  of the four template targets copied by sub-function sub_8021D36.
+summary: A 2-byte relative pointer (.hword 0x2) that is the start of a text script region, and the first of the
+  four template targets copied by sub-function sub_8021D36.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a relative pointer (.hword 0x2), about 2 bytes. It is not Japanese text,
-    so the 'Jap' part of the name is not shown by the data itself.
+  detail: The definition is only a relative pointer (.hword 0x2), about 2 bytes. It is not Japanese text, so the
+    'Jap' part of the name is not shown by the data itself.
   refs:
   - bn6f/data/textscript/TextScriptJap8021D88.s
   reproduce: grep -n -A8 -E '^TextScriptJap8021D88::?' bn6f/data/textscript/TextScriptJap8021D88.s
-  result: 'definition and first lines: TextScriptJap8021D88: / // rel. pointer / .hword 0x2 / byte_8021D8A:
-    / .string "ザザザザ@"'
+  result: 'definition and first lines: TextScriptJap8021D88: / // rel. pointer / .hword 0x2 / byte_8021D8A: / .string
+    "ザザザザ@"'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8021D36 loads TextScriptJap8021D88 into r0 as the destination for CopyWords, with 8-word
-    copies from two source tables. The label is the target of a WRAM buffer, not a text script in the
-    sense of its name.
+  detail: sub_8021D36 loads TextScriptJap8021D88 into r0 as the destination for CopyWords, with 8-word copies from
+    two source tables. The label is the target of a WRAM buffer, not a text script in the sense of its name.
   refs:
   - bn6f/data/textscript/TextScriptJap8021D88.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptJap8021D88' bn6f | grep -v '// symdb:'
-  result: '5 lines in 2 files: bn6f/asm/asm02.s, bn6f/data/textscript/TextScriptJap8021D88.s; referenced
-    from sub_8021D36'
+  result: '5 lines in 2 files: bn6f/asm/asm02.s, bn6f/data/textscript/TextScriptJap8021D88.s; referenced from sub_8021D36'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The 'Jap' part of the name is not supported by the context. It is unclear whether this label is a text
-  script at all or a WRAM destination with a leftover name. The 'Jap' tag may come from a region or version
-  tag that the context does not show.
+- The 'Jap' part of the name is not supported by the context. It is unclear whether this label is a text script
+  at all or a WRAM destination with a leftover name. The 'Jap' tag may come from a region or version tag that the
+  context does not show.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

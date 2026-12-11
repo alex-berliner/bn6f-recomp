@@ -2,13 +2,13 @@ name: cutscenescript_808174F
 address: '0x0808174E'
 kind: data
 status: probable
-summary: A cutscene script made of cutscene macros. It is the skip script body for the Story 2 Central
-  Town arrival cutscene.
+summary: A cutscene script made of cutscene macros. It is the skip script body for the Story 2 Central Town arrival
+  cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is a run of cs_ macros: disable skip, screen fade, spawn NPC objects, stop camera
-    script, set event flag, make player visible and similar. This is cutscene script content.'
+  detail: 'The body is a run of cs_ macros: disable skip, screen fade, spawn NPC objects, stop camera script, set
+    event flag, make player visible and similar. This is cutscene script content.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808174F::?' bn6f/data/dat21.s
@@ -16,15 +16,19 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8081795 ends with cs_jump to this label, and cutsceneSkipScriptStory2 also jumps
-    here. Both are skip-script paths for the same arrival cutscene.
+  detail: cutscenescript_8081795 ends with cs_jump to this label, and cutsceneSkipScriptStory2 also jumps here.
+    Both are skip-script paths for the same arrival cutscene.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808174F' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808174F' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSkipScriptStory2, cutscenescript_8081795'
 open_questions:
-- The skip-script role comes from the callers and their proposed names. The body alone does not say it
-  is a skip script.
+- The skip-script role comes from the callers and their proposed names. The body alone does not say it is a skip
+  script.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

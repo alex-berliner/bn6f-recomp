@@ -2,24 +2,28 @@ name: sub_80E35C4
 address: '0x080E35C4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runDimChipNameSequence_80E35C4. Runs the screen dim, chip name,
-  dim wait and undim steps of a battle object by indexing a handler table with its current action.'
+summary: 'Proposed name: battleObject_runDimChipNameSequence_80E35C4. Runs the screen dim, chip name, dim wait and
+  undim steps of a battle object by indexing a handler table with its current action.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x2b_80E35A4 is a state dispatcher for a type 4 object with id 0x2B that runs
-    a time freeze and a middle routine. This function is the step that runs inside that sequence.
+  detail: The caller t4_0x2b_80E35A4 is a state dispatcher for a type 4 object with id 0x2B that runs a time freeze
+    and a middle routine. This function is the step that runs inside that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E35C4|battleObject_runDimChipNameSequence_80E35C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oBattleObject_CurAction and uses it to index a four-entry table of handlers.
-    The entries are object_dimScreen, object_drawChipName, sub_80E35E8 and object_undimScreen, in that
-    order.
+  detail: The function loads oBattleObject_CurAction and uses it to index a four-entry table of handlers. The entries
+    are object_dimScreen, object_drawChipName, sub_80E35E8 and object_undimScreen, in that order.
 open_questions:
-- The exact on-screen effect of the chip name step and whether the sequence runs once per round are not
-  shown in the context.
+- The exact on-screen effect of the chip name step and whether the sequence runs once per round are not shown in
+  the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

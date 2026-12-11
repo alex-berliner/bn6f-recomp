@@ -2,8 +2,8 @@ name: sub_80C62F8
 address: '0x080C62F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickTimedAreaCollision_80C62F8. Runs a timed area effect that spawns
-  collision on nearby panels at intervals, then destroys itself when its timer runs out.'
+summary: 'Proposed name: battleObject_tickTimedAreaCollision_80C62F8. Runs a timed area effect that spawns collision
+  on nearby panels at intervals, then destroys itself when its timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,8 +11,8 @@ evidence:
     Afterward it counts down Timer and Timer2, and every 12 frames it calls object_spawnCollisionRegionByParam3.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Timer reaches zero it writes CUR_STATE_DESTROY to the state field, so the object removes
-    itself after its lifetime.
+  detail: When Timer reaches zero it writes CUR_STATE_DESTROY to the state field, so the object removes itself after
+    its lifetime.
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_updateWaitForRelatedAction is the per-frame update that destroys the object in a related-action
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

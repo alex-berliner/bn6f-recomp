@@ -2,13 +2,13 @@ name: cutscenescript_8087961
 address: '0x08087960'
 kind: data
 status: probable
-summary: The closing part of a cutscene script made of cs_ macros. It clears the locked-direction flag,
-  restores the player, sets EVENT_60F, and ends with a warp to end_cutscenescript_80879A8.
+summary: The closing part of a cutscene script made of cs_ macros. It clears the locked-direction flag, restores
+  the player, sets EVENT_60F, and ends with a warp to end_cutscenescript_80879A8.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_ macros for fades, player sprite and coordinate changes, event flags, and a warp
-    command, which is a cutscene script ending.
+  detail: The body is cs_ macros for fades, player sprite and coordinate changes, event flags, and a warp command,
+    which is a cutscene script ending.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_8087961::?' bn6f/data/dat22.s
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade / cs_clear_event_flag byte1=0xFF event16_2=EVENT_EVENT_CUR_DIR'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808799D reaches it with cs_jump, so it is the continuation of the skip path that
-    runs after the main cutscene.
+  detail: cutscenescript_808799D reaches it with cs_jump, so it is the continuation of the skip path that runs after
+    the main cutscene.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8087961' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8087961' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_808799D'
 open_questions:
 - Exactly when the cs_jump path runs relative to the normal ending is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

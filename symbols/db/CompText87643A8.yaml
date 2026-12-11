@@ -6,8 +6,8 @@ summary: A compressed (.lz) text script blob, stored as a raw binary include.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87643A8.s.lz, so the data
-    is a compressed text script file, which matches the name.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87643A8.s.lz, so the data is a compressed
+    text script file, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87643A8::?' bn6f/data/dat38_87.s
@@ -15,16 +15,20 @@ evidence:
     / CompText87643B4:: / .incbin "data/textscript/compressed/CompText87643B4.s.lz" / CompText87643C0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C lists this label as a .word pointer in its table of CompText entries, and it
-    also appears in a second table (off_80445D8 and off_80445E0), so it is used as a text script entry
-    in more than one place.
+  detail: chatbox_8043A5C lists this label as a .word pointer in its table of CompText entries, and it also appears
+    in a second table (off_80445D8 and off_80445E0), so it is used as a text script entry in more than one place.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87643A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87643A8.s;
     referenced from CompText87643A8, chatbox_8043A5C'
 open_questions:
-- The reported size is 0 bytes, so the real length is unknown. It is also unclear whether chatbox_8043A5C
-  decompresses the blob itself or passes it on to another routine.
+- The reported size is 0 bytes, so the real length is unknown. It is also unclear whether chatbox_8043A5C decompresses
+  the blob itself or passes it on to another routine.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

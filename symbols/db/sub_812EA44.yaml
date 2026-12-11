@@ -6,13 +6,12 @@ summary: Code label at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812EA44 sits at 0x0812EA44 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812EA44 sits at 0x0812EA44 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812EA44::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E9AC /  / thumb_local_start / sub_812EA44::
-    / push {lr} / bl decomp_buildInitRefTable_812AF3C'
+  result: 'definition and lines around it: thumb_func_end sub_812E9AC /  / thumb_local_start / sub_812EA44:: / push
+    {lr} / bl decomp_buildInitRefTable_812AF3C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from sub_812E9AC, off_812EA60.
@@ -22,3 +21,8 @@ open_questions:
 - What sub_812EA44 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

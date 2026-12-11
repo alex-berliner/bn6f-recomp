@@ -6,9 +6,8 @@ summary: A two-byte zero terminator, probably the end marker of a cutscene scrip
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes, which fits an end-of-script terminator. The label directly
-    before it is ccs_8094012 or cutsceneCameraScrollScript_809401C, not ccs_8094026, so the script it
-    closes is not shown.
+  detail: The definition is two 0x00 bytes, which fits an end-of-script terminator. The label directly before it
+    is ccs_8094012 or cutsceneCameraScrollScript_809401C, not ccs_8094026, so the script it closes is not shown.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_8094026::?' bn6f/data/dat26.s
@@ -22,7 +21,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Which script this terminator closes, and whether the name's script is the one that ends here. There
-  are no references.
+- Which script this terminator closes, and whether the name's script is the one that ends here. There are no references.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -13,8 +13,8 @@ evidence:
   result: 'definition and first lines: ccs_8092B22: / ccs_end /  / end_ccs_8092B23: / .byte 0x00'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8092B24 runs it through cs_run_cutscene_camera_script, in the same sequence where
-    a camera script is needed but does nothing.
+  detail: cutscenescript_8092B24 runs it through cs_run_cutscene_camera_script, in the same sequence where a camera
+    script is needed but does nothing.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8092B22' bn6f | grep -v '// symdb:'
@@ -23,3 +23,8 @@ open_questions:
 - Whether the empty script is deliberate or a stub left in the original code.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

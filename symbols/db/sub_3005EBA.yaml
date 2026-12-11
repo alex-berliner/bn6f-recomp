@@ -2,24 +2,29 @@ name: sub_3005EBA
 address: '0x03005EBA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: bgTilemap_fillRectClipped_3005EBA. Fills a rectangle of tilemap entries with
-  one tile value, clipped to a 32 by 32 screen block.'
+summary: 'Proposed name: bgTilemap_fillRectClipped_3005EBA. Fills a rectangle of tilemap entries with one tile value,
+  clipped to a 32 by 32 screen block.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A nested loop runs over x from r0 to r4 and y from r1 to r5. It writes the halfword r3 at a
-    base plus x*2 plus y*64, which is a 64-byte row stride for a 32-tile-wide map. The tst against a mask
-    of ~0x1f skips any cell where x or y is 32 or more, so the fill is clipped.
+  detail: A nested loop runs over x from r0 to r4 and y from r1 to r5. It writes the halfword r3 at a base plus
+    x*2 plus y*64, which is a 64-byte row stride for a 32-tile-wide map. The tst against a mask of ~0x1f skips any
+    cell where x or y is 32 or more, so the fill is clipped.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: call_sub_3005EBA is a pass-through hop used by many BG tile drawing routines, so this is the
-    shared fill step for those routines.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005EBA|bgTilemap_fillRectClipped_3005EBA'
-    bn6f | grep -v '// symdb:'
+  detail: call_sub_3005EBA is a pass-through hop used by many BG tile drawing routines, so this is the shared fill
+    step for those routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005EBA|bgTilemap_fillRectClipped_3005EBA' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm38.s'
 open_questions:
-- Whether the base pointer at structure offset 0x28 is always the current screen block is not confirmed.
-  The tile value meaning is not known.
+- Whether the base pointer at structure offset 0x28 is always the current screen block is not confirmed. The tile
+  value meaning is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

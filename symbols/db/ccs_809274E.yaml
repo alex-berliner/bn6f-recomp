@@ -2,8 +2,7 @@ name: ccs_809274E
 address: '0x0809274E'
 kind: data
 status: probable
-summary: A camera script of ccs_ commands (a scroll command followed by ccs_end), run as a cutscene camera
-  script.
+summary: A camera script of ccs_ commands (a scroll command followed by ccs_end), run as a cutscene camera script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,8 +15,8 @@ evidence:
     ccs_end /  / cutscenescript_8092758:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8092758 passes this label to cs_run_cutscene_camera_script and then waits with
-    cs_wait_camera_script, so the data is run as a camera script.
+  detail: cutscenescript_8092758 passes this label to cs_run_cutscene_camera_script and then waits with cs_wait_camera_script,
+    so the data is run as a camera script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_809274E' bn6f | grep -v '// symdb:'
@@ -26,3 +25,8 @@ open_questions:
 - The exact effect of the ccs_simple_scroll arguments is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

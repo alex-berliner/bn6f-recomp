@@ -1,0 +1,46 @@
+name: ow_checkPlayerPosChanged_8090308
+address: '0x08090308'
+kind: function
+status: probable
+summary: 'Proposed name: ow_checkPlayerPosChanged_8090308. Compares the overworld player''s current X
+  and Y with the stored pair in the player object and reports whether they differ.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm25.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm25.c
+  reproduce: git log -1 --format=%h -S'Next sub_8090308(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller weatherComp_layOrbTrail_809005C is a per-frame Weather-component step that spawns
+    orb trail particles and resets event flags, so a check for whether the player has moved fits its logic.
+  refs:
+  - cport/src/game/asm25.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8090308|ow_checkPlayerPosChanged_8090308'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm25.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls ReadOWPlayerObjectCoords for the current position, loads the stored pair
+    from offsets 0x28 and 0x2C of the player object, and returns 1 in r0 when either coordinate differs.
+  refs:
+  - cport/src/game/asm25.c
+readable_c: cport/src/game/asm25.c
+open_questions:
+- The caller's use of the result is only partly shown, so the check could also serve another purpose.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8090308 -> ow_checkPlayerPosChanged_8090308
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8090308

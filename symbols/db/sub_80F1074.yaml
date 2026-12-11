@@ -2,24 +2,27 @@ name: sub_80F1074
 address: '0x080F1074'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_boostDamageStep_80F1074. Sets the attack element on the first tick,
-  adds the attack boost to the damage, starts an animation and a short timer, then sets the hit element
-  when the timer runs out.'
+summary: 'Proposed name: aiAttack_boostDamageStep_80F1074. Sets the attack element on the first tick, adds the attack
+  boost to the damage, starts an animation and a short timer, then sets the hit element when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it writes AttackElement to 4, adds AttackBoost into Damage, sets CurAnim to
-    0x11 and StepTimer to 9. On later calls it counts StepTimer down and writes HitElement 4 when the
-    count finishes.
+  detail: On the first call it writes AttackElement to 4, adds AttackBoost into Damage, sets CurAnim to 0x11 and
+    StepTimer to 9. On later calls it counts StepTimer down and writes HitElement 4 when the count finishes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F1056 is the only listed caller and it refers to this function. Its sibling sub_80F10A0
-    uses the same first-call and countdown pattern, so this is one step of a multi-step attack script.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1074|aiAttack_boostDamageStep_80F1074'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80F1056 is the only listed caller and it refers to this function. Its sibling sub_80F10A0 uses the
+    same first-call and countdown pattern, so this is one step of a multi-step attack script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1074|aiAttack_boostDamageStep_80F1074' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact game-side meaning of the boost (charge or power-up) and of anim 0x11 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

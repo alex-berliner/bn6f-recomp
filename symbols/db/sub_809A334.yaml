@@ -2,24 +2,27 @@ name: sub_809A334
 address: '0x0809A334'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mysteryData_loadTraderTileGfx_809A334. Loads the bug frag trader tile graphics
-  into VRAM using the ROM data copy table.'
+summary: 'Proposed name: mysteryData_loadTraderTileGfx_809A334. Loads the bug frag trader tile graphics into VRAM
+  using the ROM data copy table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a pointer to an init table and passes it to decompAndCopyData. The table
-    references bugFragTraderTileGfx_86C5550, a copy destination of 0x600D000 (VRAM) and a size of 0x220.
+  detail: The function loads a pointer to an init table and passes it to decompAndCopyData. The table references
+    bugFragTraderTileGfx_86C5550, a copy destination of 0x600D000 (VRAM) and a size of 0x220.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: decompAndCopyData is described as a table-driven loader that decompresses or copies asset data
-    into RAM. Its caller sub_809A3BC is called from mysteryData_gatherForNavi, which points to the mystery
-    data subsystem.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A334|mysteryData_loadTraderTileGfx_809A334'
-    bn6f | grep -v '// symdb:'
+  detail: decompAndCopyData is described as a table-driven loader that decompresses or copies asset data into RAM.
+    Its caller sub_809A3BC is called from mysteryData_gatherForNavi, which points to the mystery data subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A334|mysteryData_loadTraderTileGfx_809A334' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 open_questions:
-- The exact trader sprite set and the reason it is needed at this point in the mystery data flow are not
-  confirmed.
+- The exact trader sprite set and the reason it is needed at this point in the mystery data flow are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,27 @@ name: sub_8039074
 address: '0x08039074'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setupEmotionEntryFlags2_8039074. Writes one emotion table entry in slot
-  0x3a with a fixed type and flags value.'
+summary: 'Proposed name: battle_setupEmotionEntryFlags2_8039074. Writes one emotion table entry in slot 0x3a with
+  a fixed type and flags value.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function makes a single call to battle_initEmotionTableEntry_8046670 with r0=0x3a, r1=3
-    and r2=2, and does nothing else.
+  detail: The function makes a single call to battle_initEmotionTableEntry_8046670 with r0=0x3a, r1=3 and r2=2,
+    and does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_8038C10, which is also unnamed, so the calling context gives little further
-    detail.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039074|battle_setupEmotionEntryFlags2_8039074'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is sub_8038C10, which is also unnamed, so the calling context gives little further detail.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039074|battle_setupEmotionEntryFlags2_8039074' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of the type value 3 and the flags value 2 for emotion slot 0x3a is not known, and the caller's
-  purpose is unknown.
+- The meaning of the type value 3 and the flags value 2 for emotion slot 0x3a is not known, and the caller's purpose
+  is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

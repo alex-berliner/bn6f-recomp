@@ -2,25 +2,28 @@ name: sub_80D6810
 address: '0x080D6810'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteRaisedOnPanel_80D6810. Sets up a battle object''s sprite,
-  animation, flip, palette and timer, raises it onto its panel, plays a sound and moves it into the update
-  state.'
+summary: 'Proposed name: battleObject_initSpriteRaisedOnPanel_80D6810. Sets up a battle object''s sprite, animation,
+  flip, palette and timer, raises it onto its panel, plays a sound and moves it into the update state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a sprite, loads its animation data, disables the shadow, sets the flip, snaps
-    the object to a raised panel position, sets the timer from Param1 and the palette from Param3, and
-    plays sound 0xBD. It then sets the state to the update phase and calls sub_80D685A.
+  detail: The function loads a sprite, loads its animation data, disables the shadow, sets the flip, snaps the object
+    to a raised panel position, sets the timer from Param1 and the palette from Param3, and plays sound 0xBD. It
+    then sets the state to the update phase and calls sub_80D685A.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is the per-frame state handler t3_0x8a_80D67EC, which runs state routines in
-    sequence, so this is most likely the one-time spawn or entry routine for that state.
+  detail: Its only caller is the per-frame state handler t3_0x8a_80D67EC, which runs state routines in sequence,
+    so this is most likely the one-time spawn or entry routine for that state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6810|battleObject_initSpriteRaisedOnPanel_80D6810'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The game-level meaning of the 0xBD sound and of the object type that uses this state is not shown in
-  the context.
+- The game-level meaning of the 0xBD sound and of the object type that uses this state is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

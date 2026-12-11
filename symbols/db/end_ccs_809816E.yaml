@@ -6,8 +6,8 @@ summary: Two zero bytes at the end of a script region, acting as a terminator or
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is two .byte 0x00 values with no other content, which matches an end marker for a preceding
-    cutscene script. The name fits the role of an end marker.
+  detail: The body is two .byte 0x00 values with no other content, which matches an end marker for a preceding cutscene
+    script. The name fits the role of an end marker.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_809816E::?' bn6f/data/dat27.s
@@ -21,7 +21,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The label is an end marker only if the preceding ccs_809815C is a cutscene script. No references confirm
-  the link.
+- The label is an end marker only if the preceding ccs_809815C is a cutscene script. No references confirm the link.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

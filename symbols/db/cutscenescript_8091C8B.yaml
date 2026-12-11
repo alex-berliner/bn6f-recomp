@@ -2,14 +2,14 @@ name: cutscenescript_8091C8B
 address: '0x08091C8A'
 kind: data
 status: probable
-summary: A cutscene script that disables the skip, fades the screen out, clears and frees map objects,
-  sets event flags, respawns NPCs and resets the player sprite.
+summary: A cutscene script that disables the skip, fades the screen out, clears and frees map objects, sets event
+  flags, respawns NPCs and resets the player sprite.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ commands such as cs_set_screen_fade, cs_free_all_ow_map_objects,
-    cs_set_event_flag, cs_spawn_ow_npc_objects_from_map and cs_ow_player_sprite_special_with_arg, which
-    is what a cutscene script looks like.
+  detail: The body is a long list of cs_ commands such as cs_set_screen_fade, cs_free_all_ow_map_objects, cs_set_event_flag,
+    cs_spawn_ow_npc_objects_from_map and cs_ow_player_sprite_special_with_arg, which is what a cutscene script looks
+    like.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8091C8B::?' bn6f/data/dat25.s
@@ -17,14 +17,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutsceneSkipFadeScript_8091CD3 ends with cs_jump destination1=cutscenescript_8091C8B, so this
-    label is the target of the skip path and is run as a cutscene script.
+  detail: cutsceneSkipFadeScript_8091CD3 ends with cs_jump destination1=cutscenescript_8091C8B, so this label is
+    the target of the skip path and is run as a cutscene script.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8091C8B' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8091C8B' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutsceneSkipFadeScript_8091CD3'
 open_questions:
 - The body is cut off after 13 more lines, so the full set of commands is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

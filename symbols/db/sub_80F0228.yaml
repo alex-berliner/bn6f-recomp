@@ -2,22 +2,21 @@ name: sub_80F0228
 address: '0x080F0228'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_beginChargeAndSpawnProjectile_80F0228. Starts a charge attack: sets
-  the charge animation and timers, then spawns a type E attack object from the source object at a panel
-  position.'
+summary: 'Proposed name: aiAttack_beginChargeAndSpawnProjectile_80F0228. Starts a charge attack: sets the charge
+  animation and timers, then spawns a type E attack object from the source object at a panel position.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets animation 0x0F, resets the counter time, sets a flag bit, loads the step timer
-    from the attack variables, sets the charge cycle count to 0x10, and sets the hit element to 4.
+  detail: The function sets animation 0x0F, resets the counter time, sets a flag bit, loads the step timer from
+    the attack variables, sets the charge cycle count to 0x10, and sets the hit element to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnTypeEFromSourceObject with values derived from the object's alliance and
-    attack variables, so it creates a new attack object from the current one.
+  detail: It calls object_spawnTypeEFromSourceObject with values derived from the object's alliance and attack variables,
+    so it creates a new attack object from the current one.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F020E, which is unnamed, so the attack's exact role in the sequence
-    is not confirmed.
+  detail: Its only listed caller is sub_80F020E, which is unnamed, so the attack's exact role in the sequence is
+    not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0228|aiAttack_beginChargeAndSpawnProjectile_80F0228'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

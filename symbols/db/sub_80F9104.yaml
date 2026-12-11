@@ -2,13 +2,13 @@ name: sub_80F9104
 address: '0x080F9104'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_tenguReadAttackDifficultyByte_80F9104. Passes a fixed four byte table to the
-  difficulty lookup and returns the byte for the caller''s index.'
+summary: 'Proposed name: ai_tenguReadAttackDifficultyByte_80F9104. Passes a fixed four byte table to the difficulty
+  lookup and returns the byte for the caller''s index.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_tenguInitAttack rolls the attack duration and boost values for TenguMan, and this
-    routine supplies one of those lookups.
+  detail: The caller ai_tenguInitAttack rolls the attack duration and boost values for TenguMan, and this routine
+    supplies one of those lookups.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9104|ai_tenguReadAttackDifficultyByte_80F9104'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -17,8 +17,12 @@ evidence:
   detail: It is a tail call that loads the address of the constant dword 0x0C121218 and passes it to sub_800FE28,
     which indexes a difficulty tier table by the caller's index.
 open_questions:
-- The meaning of each byte in the 0x0C121218 table is not known, so the exact attack value it yields is
-  unclear.
+- The meaning of each byte in the 0x0C121218 table is not known, so the exact attack value it yields is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

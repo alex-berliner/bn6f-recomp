@@ -6,8 +6,8 @@ summary: A blob of LZ-compressed text script data, included from a compressed te
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a .incbin of data/textscript/compressed/CompText87964AC.s.lz, so the data
-    is a compressed text script file.
+  detail: The definition is a .incbin of data/textscript/compressed/CompText87964AC.s.lz, so the data is a compressed
+    text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87964AC::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText87964C8:: / .incbin "data/textscript/compressed/CompText87964C8.s.lz" / CompText8796940::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from a word table of script pointers, which fits text handed
-    to the chatbox.
+  detail: chatbox_8043A5C reads this label from a word table of script pointers, which fits text handed to the chatbox.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87964AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87964AC.s;
     referenced from CompText87964AC, chatbox_8043A5C'
 open_questions:
-- The reported size of about 0 bytes is not confirmed by the context. The decompressed contents and how
-  the handler uses the pointer are not shown.
+- The reported size of about 0 bytes is not confirmed by the context. The decompressed contents and how the handler
+  uses the pointer are not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

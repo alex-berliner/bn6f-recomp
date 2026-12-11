@@ -6,8 +6,8 @@ summary: An LZ77-compressed text script archive, included from its own .s.lz fil
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText879F1AC.s.lz, so the data
-    is a compressed text file.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText879F1AC.s.lz, so the data is a compressed
+    text file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879F1AC::?' bn6f/data/dat38_87.s
@@ -26,3 +26,8 @@ open_questions:
 - The archive content is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

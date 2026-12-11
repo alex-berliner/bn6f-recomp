@@ -2,23 +2,28 @@ name: sub_80F6E0C
 address: '0x080F6E0C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_resetAttackVars_80F6E0C. Clears an AI attack''s boost, timer, scratch
-  variable and sets its hit element to 4 for the next stage.'
+summary: 'Proposed name: aiAttack_resetAttackVars_80F6E0C. Clears an AI attack''s boost, timer, scratch variable
+  and sets its hit element to 4 for the next stage.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It zeroes AttackBoost2, TimerOrCycles and ScratchVar, then stores 4 into HitElement. These are
-    reset writes with no calls.
+  detail: It zeroes AttackBoost2, TimerOrCycles and ScratchVar, then stores 4 into HitElement. These are reset writes
+    with no calls.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0 of the jump table in sub_80F6DE4, so it runs as the reset stage of the attack
-    state machine before the other stages.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6E0C|aiAttack_resetAttackVars_80F6E0C'
-    bn6f | grep -v '// symdb:'
+  detail: It is entry 0 of the jump table in sub_80F6DE4, so it runs as the reset stage of the attack state machine
+    before the other stages.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6E0C|aiAttack_resetAttackVars_80F6E0C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Why HitElement is set to 4 here is not clear from this function alone, since element 4 maps to the hidden
-  hitbox handler.
+- Why HitElement is set to 4 here is not clear from this function alone, since element 4 maps to the hidden hitbox
+  handler.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

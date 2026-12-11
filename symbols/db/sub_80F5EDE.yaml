@@ -2,25 +2,28 @@ name: sub_80F5EDE
 address: '0x080F5EDE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_startAttackAndLoadStep_80F5EDE. Starts an attack on first entry by playing
-  its sound and animation, then loads the next attack step from the attack parameter or ends the attack
-  if none is set.'
+summary: 'Proposed name: aiAttack_startAttackAndLoadStep_80F5EDE. Starts an attack on first entry by playing its
+  sound and animation, then loads the next attack step from the attack parameter or ends the attack if none is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero it sets it to 4, sets animation 0x11, plays a sound effect, and calls
-    sub_80F62EC. Otherwise it reads the AiAttackParam structure and copies its sub-step and attack-step
-    indices.
+  detail: When AttackElement is zero it sets it to 4, sets animation 0x11, plays a sound effect, and calls sub_80F62EC.
+    Otherwise it reads the AiAttackParam structure and copies its sub-step and attack-step indices.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: When the attack parameter pointer is null, the function calls object_exitAttackState, which
-    ends the attack. This confirms the function manages the attack lifecycle.
+  detail: When the attack parameter pointer is null, the function calls object_exitAttackState, which ends the attack.
+    This confirms the function manages the attack lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5EDE|aiAttack_startAttackAndLoadStep_80F5EDE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meanings of sub_80F62EC and the param byte at offset 5 are unknown, and the HitElement values 0x14
-  and 0x20 are not explained.
+- The meanings of sub_80F62EC and the param byte at offset 5 are unknown, and the HitElement values 0x14 and 0x20
+  are not explained.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

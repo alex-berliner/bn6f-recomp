@@ -15,15 +15,20 @@ evidence:
     / CompText8769264:: / .incbin "data/textscript/compressed/CompText8769264.s.lz" / CompText8769270::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label as a .word entry in the off_804465C pointer table, so
-    the chatbox handler reads it as a script entry.
+  detail: chatbox_8043A5C references this label as a .word entry in the off_804465C pointer table, so the chatbox
+    handler reads it as a script entry.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87691E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87691E4.s;
     referenced from CompText87691E4, chatbox_8043A5C'
 open_questions:
-- The label has about 0 bytes of its own because the data belongs to the included .lz file. The decompressed
-  text was not checked here.
+- The label has about 0 bytes of its own because the data belongs to the included .lz file. The decompressed text
+  was not checked here.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

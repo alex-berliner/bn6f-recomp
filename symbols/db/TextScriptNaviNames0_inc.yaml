@@ -2,13 +2,13 @@ name: TextScriptNaviNames0_inc
 address: '0x087F2E38'
 kind: data
 status: hypothesis
-summary: Named TextScriptNaviNames0_inc; the check found no support for the name. An include of a text
-  script file that is probably a list of Navi names, with the file body not shown.
+summary: Named TextScriptNaviNames0_inc; the check found no support for the name. An include of a text script file
+  that is probably a list of Navi names, with the file body not shown.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition only includes data/textscript/TextScriptNaviNames0.s. The file name matches the
-    label name, but no body or reference is shown.
+  detail: The definition only includes data/textscript/TextScriptNaviNames0.s. The file name matches the label name,
+    but no body or reference is shown.
   refs:
   - bn6f/data/dat38_96.s
   reproduce: grep -n -A8 -E '^TextScriptNaviNames0_inc::?' bn6f/data/dat38_96.s
@@ -19,11 +19,15 @@ evidence:
   detail: 'Uses of TextScriptNaviNames0_inc: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat38_96.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviNames0_inc' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviNames0_inc' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_96.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
 - The file contents and the functions that read the first name block are not in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

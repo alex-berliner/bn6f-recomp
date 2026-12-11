@@ -2,24 +2,28 @@ name: sub_8117592
 address: '0x08117592'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_stateApplySequenceAnim_8117592. State step that takes the current sequencer
-  entry, sets its animation, loads the animation data and advances the sequencer'
+summary: 'Proposed name: sprite_stateApplySequenceAnim_8117592. State step that takes the current sequencer entry,
+  sets its animation, loads the animation data and advances the sequencer'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_updateVariantObject calls this as one of its five state handlers, which fits a step that
-    runs once and reports done.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117592|sprite_stateApplySequenceAnim_8117592'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_updateVariantObject calls this as one of its five state handlers, which fits a step that runs once
+    and reports done.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117592|sprite_stateApplySequenceAnim_8117592' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It fetches the sequencer entry through sub_81175C4, reads the halfword at offset 2 as the animation
-    index, calls sprite_setAnimation and sprite_loadAnimationData, then advances the sequencer by 4 with
-    object_advanceSequencerOffset and returns 1.
+  detail: It fetches the sequencer entry through sub_81175C4, reads the halfword at offset 2 as the animation index,
+    calls sprite_setAnimation and sprite_loadAnimationData, then advances the sequencer by 4 with object_advanceSequencerOffset
+    and returns 1.
 open_questions:
-- The exact meaning of the halfword at entry offset 2 and of the advance by 4 is not confirmed by the
-  context.
+- The exact meaning of the halfword at entry offset 2 and of the advance by 4 is not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

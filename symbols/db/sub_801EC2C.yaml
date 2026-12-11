@@ -2,23 +2,27 @@ name: sub_801EC2C
 address: '0x0801EC2C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_hudClearRefreshFlagBit21_801EC2C. Clears battle flag bit 21 so the HUD
-  refresh request it stands for is marked as done.'
+summary: 'Proposed name: battle_hudClearRefreshFlagBit21_801EC2C. Clears battle flag bit 21 so the HUD refresh request
+  it stands for is marked as done.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_801DACC calls this function as one of its per-bit screen update handlers, and that
-    dispatcher is described as redrawing parts of the battle HUD and menus.
+  detail: dispatch_801DACC calls this function as one of its per-bit screen update handlers, and that dispatcher
+    is described as redrawing parts of the battle HUD and menus.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EC2C|battle_hudClearRefreshFlagBit21_801EC2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the mask 1 << 0x15 and passes it to flags_clearBits_20352C4_801BEC2, so its
-    only action is to clear bit 21 in the battle flag word.
+  detail: The function loads the mask 1 << 0x15 and passes it to flags_clearBits_20352C4_801BEC2, so its only action
+    is to clear bit 21 in the battle flag word.
 open_questions:
-- The exact screen element that bit 21 refers to is not shown in the context. The name assumes it is a
-  refresh request.
+- The exact screen element that bit 21 refers to is not shown in the context. The name assumes it is a refresh request.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

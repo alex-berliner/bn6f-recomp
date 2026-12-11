@@ -2,19 +2,18 @@ name: sub_80D0F32
 address: '0x080D0F32'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnSurroundingPanelHits_80D0F32. Spawns dimming collision regions
-  on the eight panels that surround the object''s own panel, passing along its element, damage, and alliance.'
+summary: 'Proposed name: battleObject_spawnSurroundingPanelHits_80D0F32. Spawns dimming collision regions on the
+  eight panels that surround the object''s own panel, passing along its element, damage, and alliance.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'A loop runs eight times over a table of signed (dx, dy) byte pairs. The pairs are the eight
-    neighbour offsets: (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). Each offset is added
-    to PanelX and PanelY, then object_spawnDimmingCollisionRegion is called with the element and damage
-    fields.'
+  detail: 'A loop runs eight times over a table of signed (dx, dy) byte pairs. The pairs are the eight neighbour
+    offsets: (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). Each offset is added to PanelX and PanelY,
+    then object_spawnDimmingCollisionRegion is called with the element and damage fields.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D0E9E calls it only when Param1 equals 2, which suggests a special panel attack that hits
-    the ring around the impact point.
+  detail: sub_80D0E9E calls it only when Param1 equals 2, which suggests a special panel attack that hits the ring
+    around the impact point.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F32|battleObject_spawnSurroundingPanelHits_80D0F32'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,20 +6,25 @@ summary: Unidentified 14-byte data block (2 x .byte, 1 x .word) read by cutscene
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_80942FC sits at 0x080942FC in bn6f/data/dat26.s, 14 bytes up to end_cutscenescript_809430A;
-    2 x .byte, 1 x .word. Neighbours: cutscenescript_80942F3 before, end_cutscenescript_809430A after.'
+  detail: 'unk_80942FC sits at 0x080942FC in bn6f/data/dat26.s, 14 bytes up to end_cutscenescript_809430A; 2 x .byte,
+    1 x .word. Neighbours: cutscenescript_80942F3 before, end_cutscenescript_809430A after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^unk_80942FC::?' bn6f/data/dat26.s
-  result: 'definition and first lines: unk_80942FC: / .word 0x04000106, 0x00000000, 0x00000000 / .byte
-    0x00 / .byte 0x00 / end_cutscenescript_809430A:'
+  result: 'definition and first lines: unk_80942FC: / .word 0x04000106, 0x00000000, 0x00000000 / .byte 0x00 / .byte
+    0x00 / end_cutscenescript_809430A:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from cutscenescript_80942BE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_80942FC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
-- What cutscenescript_80942BE do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What cutscenescript_80942BE do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

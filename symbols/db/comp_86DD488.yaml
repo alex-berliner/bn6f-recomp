@@ -2,30 +2,35 @@ name: comp_86DD488
 address: '0x086DD488'
 kind: data
 status: probable
-summary: An LZ77-compressed graphics asset archive (about 276 bytes) of raw .word data, loaded into a
-  RAM buffer by the cutscene/battle-scene UI loader.
+summary: An LZ77-compressed graphics asset archive (about 276 bytes) of raw .word data, loaded into a RAM buffer
+  by the cutscene/battle-scene UI loader.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a block of .word values with no readable structure, consistent with compressed data
-    rather than a script or table. The label name uses the comp prefix, which matches the compressed form.
+  detail: The body is a block of .word values with no readable structure, consistent with compressed data rather
+    than a script or table. The label name uses the comp prefix, which matches the compressed form.
   refs:
   - bn6f/data/dat38_83.s
   reproduce: grep -n -A8 -E '^comp_86DD488::?' bn6f/data/dat38_83.s
-  result: 'definition and first lines: comp_86DD488:: / .word 0x0004B410, 0x04B40000, 0x02000100, 0x00050000,
-    0x00E4 / .word 0x00514100, 0x0A00020D, 0x01F00B00, 0x0C010088, 0x0500 / .word 0x100D00A8, 0x00130D00,
-    0x11005701, 0x15232082, 0x1700 / .word 0x0000C501, 0x00D500D4, 0x0A8000D6, 0xCA00C900, 0x00CB'
+  result: 'definition and first lines: comp_86DD488:: / .word 0x0004B410, 0x04B40000, 0x02000100, 0x00050000, 0x00E4
+    / .word 0x00514100, 0x0A00020D, 0x01F00B00, 0x0C010088, 0x0500 / .word 0x100D00A8, 0x00130D00, 0x11005701, 0x15232082,
+    0x1700 / .word 0x0000C501, 0x00D500D4, 0x0A8000D6, 0xCA00C900, 0x00CB'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: init_loadCutsceneSceneAssets references comp_86DD488 with COMPRESSED_PTR_FLAG, alongside two
-    other asset pointers, and the caller's meaning says it loads three LZ77-compressed graphics archives.
-    The flag shows the pointer is to compressed data that the loader decompresses.
+  detail: init_loadCutsceneSceneAssets references comp_86DD488 with COMPRESSED_PTR_FLAG, alongside two other asset
+    pointers, and the caller's meaning says it loads three LZ77-compressed graphics archives. The flag shows the
+    pointer is to compressed data that the loader decompresses.
   refs:
   - bn6f/data/dat38_83.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86DD488' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm36.s, bn6f/data/dat38_83.s; referenced from init_loadCutsceneSceneAssets'
 open_questions:
-- The exact graphics type inside the archive (tiles, palette, or tilemap) is not shown by the definition
-  or the caller.
+- The exact graphics type inside the archive (tiles, palette, or tilemap) is not shown by the definition or the
+  caller.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

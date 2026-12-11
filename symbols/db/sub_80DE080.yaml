@@ -2,22 +2,27 @@ name: sub_80DE080
 address: '0x080DE080'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a thrown battle object
-  by calling the projectile update routine.'
+summary: 'Proposed name: battle_tickThrownObjectFrame_80DE080. Advances one frame of a thrown battle object by calling
+  the projectile update routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller t3_0xc7_80DE000 is a per-frame state machine for a thrown battle object that ticks
-    the sprite every frame, so this wrapper is the per-frame projectile step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE080|battle_tickThrownObjectFrame_80DE080'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller t3_0xc7_80DE000 is a per-frame state machine for a thrown battle object that ticks the sprite
+    every frame, so this wrapper is the per-frame projectile step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE080|battle_tickThrownObjectFrame_80DE080' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole function is a single call to battle_updateProjectileObject wrapped in a push and pop
-    of lr, with no other logic.
+  detail: The whole function is a single call to battle_updateProjectileObject wrapped in a push and pop of lr,
+    with no other logic.
 open_questions:
 - Nothing beyond the wrapper role is known from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,22 +6,27 @@ summary: Unidentified 16-byte data block (1 x .word) read by cutscenescript_8094
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_8094840 sits at 0x08094840 in bn6f/data/dat27.s, 16 bytes up to byte_8094850; 1 x .word.
-    Neighbours: cutscenescript_8094837 before, byte_8094850 (Proposed name: cutsceneCameraSetPosScript_8094850.
-    Camera script that ) after.'
+  detail: 'unk_8094840 sits at 0x08094840 in bn6f/data/dat27.s, 16 bytes up to byte_8094850; 1 x .word. Neighbours:
+    cutscenescript_8094837 before, byte_8094850 (Proposed name: cutsceneCameraSetPosScript_8094850. Camera script
+    that ) after.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^unk_8094840::?' bn6f/data/dat27.s
-  result: 'definition and first lines: unk_8094840: / .word 0x04000001, 0x00000000, 0x00000000, 0x00000000
-    / // symdb: Proposed name: cutsceneCameraSetPosScript_8094850. / // symdb: hypothesis; evidence and
-    how to reproduce it: reco / byte_8094850::'
+  result: 'definition and first lines: unk_8094840: / .word 0x04000001, 0x00000000, 0x00000000, 0x00000000 / //
+    symdb: Proposed name: cutsceneCameraSetPosScript_8094850. / // symdb: hypothesis; evidence and how to reproduce
+    it: reco / byte_8094850::'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from cutscenescript_8094802.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8094840' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
-- What cutscenescript_8094802 do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What cutscenescript_8094802 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

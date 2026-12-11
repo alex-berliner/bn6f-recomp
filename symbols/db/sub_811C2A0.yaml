@@ -2,22 +2,27 @@ name: sub_811C2A0
 address: '0x0811C2A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_resetScaleCounter_811C2A0. Clears a sprite''s scale counter and makes
-  the sprite unscalable by forwarding to the scale reset routine.'
+summary: 'Proposed name: sprite_resetScaleCounter_811C2A0. Clears a sprite''s scale counter and makes the sprite
+  unscalable by forwarding to the scale reset routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body is push lr, a single bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and pop
-    pc, so it is a thin wrapper around that call.
+  detail: The body is push lr, a single bl to sprite_clearScaleCounterAndMakeUnscalable_804668A, and pop pc, so
+    it is a thin wrapper around that call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811C25C refers to it, next to sub_811C298, which also forwards to a sprite routine, so it
-    belongs to the same sprite handling group.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C2A0|sprite_resetScaleCounter_811C2A0'
-    bn6f | grep -v '// symdb:'
+  detail: sub_811C25C refers to it, next to sub_811C298, which also forwards to a sprite routine, so it belongs
+    to the same sprite handling group.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C2A0|sprite_resetScaleCounter_811C2A0' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Why this sprite needs its scale state reset at this point is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

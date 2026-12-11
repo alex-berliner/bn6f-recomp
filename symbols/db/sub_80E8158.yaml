@@ -2,25 +2,28 @@ name: sub_80E8158
 address: '0x080E8158'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeStateAction_80E8158. Runs the handler for the current
-  action of a time-freeze battle object, choosing among dim screen, chip name draw, life object init,
-  and undim screen.'
+summary: 'Proposed name: battleObject_dispatchFreezeStateAction_80E8158. Runs the handler for the current action
+  of a time-freeze battle object, choosing among dim screen, chip name draw, life object init, and undim screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x6c_80E8138 is described as the per-frame state dispatcher for a time-freeze
-    object, which picks a handler from the current state. This function is the jump-table step that does
-    that pick.
+  detail: The caller t4_0x6c_80E8138 is described as the per-frame state dispatcher for a time-freeze object, which
+    picks a handler from the current state. This function is the jump-table step that does that pick.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8158|battleObject_dispatchFreezeStateAction_80E8158'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oBattleObject_CurAction, indexes a four-entry pointer table, and calls the selected
-    handler, then returns. That is a plain action dispatcher.
+  detail: It loads oBattleObject_CurAction, indexes a four-entry pointer table, and calls the selected handler,
+    then returns. That is a plain action dispatcher.
 open_questions:
-- The four callees (screen dim, chip name, life object, screen undim) do not obviously match a freeze
-  effect, so the time-freeze label rests only on the caller's description.
+- The four callees (screen dim, chip name, life object, screen undim) do not obviously match a freeze effect, so
+  the time-freeze label rests only on the caller's description.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

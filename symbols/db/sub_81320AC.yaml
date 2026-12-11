@@ -2,19 +2,19 @@ name: sub_81320AC
 address: '0x081320AC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: linkMenu_stepCursorByGlobalState_81320AC. Handles one frame of the jack-in link
-  menu: it drops back to the start state when the jack-in flag is off, jumps to a fixed state for certain
-  global states, and otherwise moves the cursor with the d-pad.'
+summary: 'Proposed name: linkMenu_stepCursorByGlobalState_81320AC. Handles one frame of the jack-in link menu: it
+  drops back to the start state when the jack-in flag is off, jumps to a fixed state for certain global states,
+  and otherwise moves the cursor with the d-pad.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The code checks the jack-in flag and returns state 0 if it is clear. It then compares get_globalState
-    against 4 and 8 and writes states 8 or 0x0C. In the remaining case it reads the joypad state and calls
-    menu_moveCursorUpDown_811FA22, storing the new cursor index at [r5,#0x0D].
+    against 4 and 8 and writes states 8 or 0x0C. In the remaining case it reads the joypad state and calls menu_moveCursorUpDown_811FA22,
+    storing the new cursor index at [r5,#0x0D].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_step calls this routine as a state-machine step. Its use of menu_moveCursorUpDown_811FA22
-    fits a menu list with a cursor.
+  detail: submenu_step calls this routine as a state-machine step. Its use of menu_moveCursorUpDown_811FA22 fits
+    a menu list with a cursor.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81320AC|linkMenu_stepCursorByGlobalState_81320AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

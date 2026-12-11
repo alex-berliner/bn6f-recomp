@@ -2,30 +2,33 @@ name: cutscenescript_8096DDE
 address: '0x08096DDE'
 kind: data
 status: probable
-summary: 'A cutscene script for the end part of a skipped or finished cutscene: it fades the screen, frees
-  map objects, sets an event flag, warps, restores player control, and ends the map reload.'
+summary: 'A cutscene script for the end part of a skipped or finished cutscene: it fades the screen, frees map objects,
+  sets an event flag, warps, restores player control, and ends the map reload.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ cutscene-script macros (screen fade, camera shake, free map objects,
-    set event flag, warp, unlock player). This is cutscene script code.
+  detail: The body is a long list of cs_ cutscene-script macros (screen fade, camera shake, free map objects, set
+    event flag, warp, unlock player). This is cutscene script code.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8096DDE::?' bn6f/data/dat27.s
   result: 'definition and first lines: cutscenescript_8096DDE: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_do_camera_shake byte1=0x00 byte2=0x00
-    byte3=0x00'
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_do_camera_shake byte1=0x00 byte2=0x00 byte3=0x00'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenesSkipScript_8096E05 jumps to it with cs_jump destination1=cutscenescript_8096DDE after
-    setting chatbox flags, so it is the main script that the skip path enters.
+  detail: cutscenesSkipScript_8096E05 jumps to it with cs_jump destination1=cutscenescript_8096DDE after setting
+    chatbox flags, so it is the main script that the skip path enters.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096DDE' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096DDE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenesSkipScript_8096E05, cutscenescript_8096E0D'
 open_questions:
-- The listing was cut off with 2 more lines not shown, so the full end of the body is unknown. The exact
-  role of the event flag EVENT_E4D is not shown here.
+- The listing was cut off with 2 more lines not shown, so the full end of the body is unknown. The exact role of
+  the event flag EVENT_E4D is not shown here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

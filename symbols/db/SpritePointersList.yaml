@@ -2,14 +2,14 @@ name: SpritePointersList
 address: '0x08031CC4'
 kind: data
 status: probable
-summary: A table of word pointers to per-category sprite pointer lists (battle, virus battle, NaviCust
-  battle, obj, npc, mugshot, gui and others), read by byte offset.
+summary: A table of word pointers to per-category sprite pointer lists (battle, virus battle, NaviCust battle, obj,
+  npc, mugshot, gui and others), read by byte offset.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is ten .word entries, each naming another sprite pointer list (battleSpritePtrs,
-    virusBattleSpritePtrs, npcSpritePtrs, objSpritePtrs, mugshotSpritePtrs, guiSpritePtrs and so on),
-    so it is a list of lists. Its 40 bytes match the ten words.
+  detail: The definition is ten .word entries, each naming another sprite pointer list (battleSpritePtrs, virusBattleSpritePtrs,
+    npcSpritePtrs, objSpritePtrs, mugshotSpritePtrs, guiSpritePtrs and so on), so it is a list of lists. Its 40
+    bytes match the ten words.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^SpritePointersList::?' bn6f/data/SpritePointersList.s
@@ -17,8 +17,8 @@ evidence:
     // 0x4 / .word naviBattleSpritePtrs // 0x8 / .word off_8031E00 // 0xc'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_load loads SpritePointersList into a register and indexes it with ldr r4, [r4,r2], where
-    r2 is the category offset, so the list is picked by category.
+  detail: sprite_load loads SpritePointersList into a register and indexes it with ldr r4, [r4,r2], where r2 is
+    the category offset, so the list is picked by category.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SpritePointersList' bn6f | grep -v '// symdb:'
@@ -27,11 +27,16 @@ evidence:
     decompress_listed_sprites, decompress_new_sprite, decompress_sprite'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: load_object_sprite and decompress_listed_sprites read the table at A_SpritePointersList plus
-    a category offset, which matches the list-of-lists layout.
+  detail: load_object_sprite and decompress_listed_sprites read the table at A_SpritePointersList plus a category
+    offset, which matches the list-of-lists layout.
   refs:
   - bn6f/data/SpritePointersList.s
 open_questions:
 - The name is fairly general. It does not say that the table is a category index.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

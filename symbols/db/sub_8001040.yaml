@@ -2,22 +2,27 @@ name: sub_8001040
 address: '0x08001040'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry for a battle
-  script batch item and optionally plays a sound effect on a timed frame interval.'
+summary: 'Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry for a battle script batch
+  item and optionally plays a sound effect on a timed frame interval.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_runScriptBatchAndWait_8027332 calls this function once per 3-byte batch entry, which
-    fits a script batch spawning sprite entries.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001040|battle_queueScriptOamEntry_8001040'
-    bn6f | grep -v '// symdb:'
+  detail: battle_runScriptBatchAndWait_8027332 calls this function once per 3-byte batch entry, which fits a script
+    batch spawning sprite entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001040|battle_queueScriptOamEntry_8001040' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function forwards its arguments to sprite_queueOamEntryThunk_802FE28, then if r4 is set
-    and a frame counter masked by 0xF is zero, it calls PlaySoundEffect with ID 0x91.
+  detail: The function forwards its arguments to sprite_queueOamEntryThunk_802FE28, then if r4 is set and a frame
+    counter masked by 0xF is zero, it calls PlaySoundEffect with ID 0x91.
 open_questions:
 - The meaning of the r4 flag and the exact content of the 3-byte batch entries are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

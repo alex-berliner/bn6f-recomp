@@ -2,30 +2,31 @@ name: end_cutscenescript_808F2B5
 address: '0x0808F2B4'
 kind: data
 status: hypothesis
-summary: 'Eleven bytes: two non-zero data words followed by three zero bytes, so only the tail could be
-  an end marker.'
+summary: 'Eleven bytes: two non-zero data words followed by three zero bytes, so only the tail could be an end marker.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with two words, 0x00FF5C00 and 0x00002400, which are not terminator bytes. Only
-    the three trailing 0x00 bytes look like an end marker, so the name covers more than an end marker.
+  detail: The body starts with two words, 0x00FF5C00 and 0x00002400, which are not terminator bytes. Only the three
+    trailing 0x00 bytes look like an end marker, so the name covers more than an end marker.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_808F2B5::?' bn6f/data/dat24.s
-  result: 'definition and first lines: end_cutscenescript_808F2B5: / .word 0x00FF5C00, 0x00002400 / .byte
-    0x00 / .byte 0x00 / .byte 0x00'
+  result: 'definition and first lines: end_cutscenescript_808F2B5: / .word 0x00FF5C00, 0x00002400 / .byte 0x00 /
+    .byte 0x00 / .byte 0x00'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No function references this label, so the meaning of the leading words cannot be checked against
-    any use.
+  detail: No function references this label, so the meaning of the leading words cannot be checked against any use.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808F2B5' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808F2B5' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- What the two leading words encode and whether the block is a cutscene script command followed by its
-  terminator.
+- What the two leading words encode and whether the block is a cutscene script command followed by its terminator.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

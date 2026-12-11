@@ -6,8 +6,8 @@ summary: A camera cutscene script that performs a simple scroll and ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_simple_scroll with hword1=0x0018, hword3=0xFF80, hword5=0x0000 and hword7=0x0000,
-    followed by ccs_end, which is a camera scroll script.
+  detail: The body is ccs_simple_scroll with hword1=0x0018, hword3=0xFF80, hword5=0x0000 and hword7=0x0000, followed
+    by ccs_end, which is a camera scroll script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^ccs_80925F0::?' bn6f/data/dat26.s
@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / end_ccs_80925FA:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: In cutscenescript_80925FC it is run by cs_run_cutscene_camera_script ptr1=ccs_80925F0 and then
-    waited on with cs_wait_camera_script, which fits a timed camera scroll.
+  detail: In cutscenescript_80925FC it is run by cs_run_cutscene_camera_script ptr1=ccs_80925F0 and then waited
+    on with cs_wait_camera_script, which fits a timed camera scroll.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80925F0' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The exact meaning of the scroll parameters is not shown, so the direction and amount are unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

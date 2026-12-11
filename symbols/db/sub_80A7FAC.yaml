@@ -2,18 +2,18 @@ name: sub_80A7FAC
 address: '0x080A7FAC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_beastSpCountdownThenAdvance_80A7FAC. Counts down the Beast-SP wait
-  timer, then switches to the follow-up animation, plays a sound effect, and moves to the next state.'
+summary: 'Proposed name: battleObject_beastSpCountdownThenAdvance_80A7FAC. Counts down the Beast-SP wait timer,
+  then switches to the follow-up animation, plays a sound effect, and moves to the next state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements the timer at [r5,#0x24] and returns while it is still positive. When
-    it reaches zero, it sets the animation to the stored id plus 8, plays sound 0x12A, reloads the timer
-    to 4, and sets the state byte to 8.
+  detail: The function decrements the timer at [r5,#0x24] and returns while it is still positive. When it reaches
+    zero, it sets the animation to the stored id plus 8, plays sound 0x12A, reloads the timer to 4, and sets the
+    state byte to 8.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80A7F58 selects this as state 1 of the same dispatcher, and sub_80A7F78 sets up the timer
-    and the earlier state that lead into it.
+  detail: sub_80A7F58 selects this as state 1 of the same dispatcher, and sub_80A7F78 sets up the timer and the
+    earlier state that lead into it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7FAC|battleObject_beastSpCountdownThenAdvance_80A7FAC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

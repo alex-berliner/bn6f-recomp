@@ -2,23 +2,27 @@ name: sub_803178A
 address: '0x0803178A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_computeZModifierHalfPlane_803178A. Computes a Z-depth modifier for an overworld
-  object by testing its position against a half-plane edge and reading the matching table entry.'
+summary: 'Proposed name: ow_computeZModifierHalfPlane_803178A. Computes a Z-depth modifier for an overworld object
+  by testing its position against a half-plane edge and reading the matching table entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: checkZCoordModifiers_8031612 looks up the Z modifier record for a grid cell and runs the handler
-    it names, so this function is one of those handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803178A|ow_computeZModifierHalfPlane_803178A'
-    bn6f | grep -v '// symdb:'
+  detail: checkZCoordModifiers_8031612 looks up the Z modifier record for a grid cell and runs the handler it names,
+    so this function is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803178A|ow_computeZModifierHalfPlane_803178A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes relative position to a target, runs a cross-product half-plane test with fixed edge
-    values, then adds the current table entry header byte to the result.
+  detail: It computes relative position to a target, runs a cross-product half-plane test with fixed edge values,
+    then adds the current table entry header byte to the result.
 open_questions:
-- The exact meaning of the table value and the edge values (r2=4, r3=4, r5=0x10) is not known from the
-  context.
+- The exact meaning of the table value and the edge values (r2=4, r3=4, r5=0x10) is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

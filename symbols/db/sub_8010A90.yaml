@@ -2,28 +2,32 @@ name: sub_8010A90
 address: '0x08010A90'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getMaxOpponentHpCapped_8010A90. Returns the highest HP among the opposing
-  side''s actors, capped at 500, or the HP of the opposing player when a certain battle effect flag is
-  set.'
+summary: 'Proposed name: battle_getMaxOpponentHpCapped_8010A90. Returns the highest HP among the opposing side''s
+  actors, capped at 500, or the HP of the opposing player when a certain battle effect flag is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the battle effects bitmask and tests bit 8. If the bit is clear, it scans the alive
-    opponent actor list for the largest HP value; if set, it calls battle_findPlayer on the other side
-    and takes that player's HP.
+  detail: It reads the battle effects bitmask and tests bit 8. If the bit is clear, it scans the alive opponent
+    actor list for the largest HP value; if set, it calls battle_findPlayer on the other side and takes that player's
+    HP.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: In both paths the result is clamped to 0xFA doubled (500), so the value is a capped HP figure
-    used as a scaling input.
+  detail: In both paths the result is clamped to 0xFA doubled (500), so the value is a capped HP figure used as
+    a scaling input.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_chipEffectDispatcher_80109A4 is the only caller listed, which dispatches chip use handlers,
-    so the value likely feeds a chip effect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010A90|battle_getMaxOpponentHpCapped_8010A90'
-    bn6f | grep -v '// symdb:'
+  detail: battle_chipEffectDispatcher_80109A4 is the only caller listed, which dispatches chip use handlers, so
+    the value likely feeds a chip effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010A90|battle_getMaxOpponentHpCapped_8010A90' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
 - The specific chip effect that consumes this capped HP value is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,47 @@
+name: battleObject_findPanelInFrontOfMatch_80CD26C
+address: '0x080CD26C'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_findPanelInFrontOfMatch_80CD26C. Finds the closest panel that fits
+  the battle object''s alliance filter, then returns the panel one step in front of it, or 0 if that panel
+  is blocked.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CD26C(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectStepVariant dispatches on ExtraVars[1] to this function, so it is one selectable
+    per-step behaviour of a battle object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD26C|battleObject_findPanelInFrontOfMatch_80CD26C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It gets the facing direction, picks a two-word filter from the alliance, calls the closest-match
+    panel search, adds the facing offset to the result, and clears X when the panel has flag 0x800000.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- Which attack or AI behaviour uses this lookup, and what the returned row is used for by the caller.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80CD26C -> battleObject_findPanelInFrontOfMatch_80CD26C
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CD26C

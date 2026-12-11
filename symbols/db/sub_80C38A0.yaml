@@ -2,23 +2,27 @@ name: sub_80C38A0
 address: '0x080C38A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_countdownThenAdvancePhase_80C38A0. Counts down the object timer
-  while its direction angle is zero, then switches the object to a new animation and phase once the timer
-  runs out.'
+summary: 'Proposed name: battleObject_countdownThenAdvancePhase_80C38A0. Counts down the object timer while its
+  direction angle is zero, then switches the object to a new animation and phase once the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is dispatched from battle_objectRunCurPhaseHandler, which runs the current phase handler
-    for a battle object, so it is one of the per-phase handlers.
+  detail: It is dispatched from battle_objectRunCurPhaseHandler, which runs the current phase handler for a battle
+    object, so it is one of the per-phase handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C38A0|battleObject_countdownThenAdvancePhase_80C38A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early unless DirectionAngle is zero, decrements the Timer halfword, and only when
-    the timer reaches zero does it write CurAnim = 3 and set CurPhaseAndPhaseInitialized to 0x14.
+  detail: It returns early unless DirectionAngle is zero, decrements the Timer halfword, and only when the timer
+    reaches zero does it write CurAnim = 3 and set CurPhaseAndPhaseInitialized to 0x14.
 open_questions:
 - The meaning of animation 3 and phase 0x14 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

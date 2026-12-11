@@ -2,22 +2,20 @@ name: sub_8108B38
 address: '0x08108B38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_finishMoveToFuturePanel_8108B38. When the step timer runs out, moves
-  the object onto its planned future panel and resets the attack timer.'
+summary: 'Proposed name: aiAttack_finishMoveToFuturePanel_8108B38. When the step timer runs out, moves the object
+  onto its planned future panel and resets the attack timer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Decrements the step timer. When it reaches zero, it copies the future panel X and Y into the
-    current panel X and Y, clears the panel reservation, recomputes pixel coordinates and updates collision
-    panels.
+  detail: Decrements the step timer. When it reaches zero, it copies the future panel X and Y into the current panel
+    X and Y, clears the panel reservation, recomputes pixel coordinates and updates collision panels.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Afterward it sets the step timer to 3 and the hit element to 8, which moves the attack to its
-    next stage.
+  detail: Afterward it sets the step timer to 3 and the hit element to 8, which moves the attack to its next stage.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Reached through the hit element dispatcher sub_8108ABC. The callees are all panel and position
-    helpers, which fits a movement step.
+  detail: Reached through the hit element dispatcher sub_8108ABC. The callees are all panel and position helpers,
+    which fits a movement step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108B38|aiAttack_finishMoveToFuturePanel_8108B38'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -26,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

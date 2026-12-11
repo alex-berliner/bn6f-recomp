@@ -2,30 +2,33 @@ name: cutscenescript_808AED3
 address: '0x0808AED2'
 kind: data
 status: hypothesis
-summary: A cutscene script block used as the skip script for the CyberAcademy cutscene; the body is raw
-  words and bytes, not cs_ commands.
+summary: A cutscene script block used as the skip script for the CyberAcademy cutscene; the body is raw words and
+  bytes, not cs_ commands.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is raw .word and .byte data with no cs_ macros, so the command stream itself is not
-    shown here.
+  detail: The body is raw .word and .byte data with no cs_ macros, so the command stream itself is not shown here.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808AED3::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808AED3: / .word 0x3740003C, off_80348FC, 0xFF18FF27,
-    0x01FF0207, 0x080 / .byte 0x00 /  / ccs_808AEF0:'
+  result: 'definition and first lines: cutscenescript_808AED3: / .word 0x3740003C, off_80348FC, 0xFF18FF27, 0x01FF0207,
+    0x080 / .byte 0x00 /  / ccs_808AEF0:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808AD60 passes this label to cs_set_cutscene_skip_script at two points, so the
-    label is used as a cutscene script pointer for skipping.
+  detail: cutscenescript_808AD60 passes this label to cs_set_cutscene_skip_script at two points, so the label is
+    used as a cutscene script pointer for skipping.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808AED3' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808AED3' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808AD60'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the raw words are a cs_ command stream or a different structure that the skip command reads
-  is not confirmed by the body alone.
+- Whether the raw words are a cs_ command stream or a different structure that the skip command reads is not confirmed
+  by the body alone.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

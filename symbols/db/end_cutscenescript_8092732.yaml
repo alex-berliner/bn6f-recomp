@@ -2,28 +2,32 @@ name: end_cutscenescript_8092732
 address: '0x08092732'
 kind: data
 status: hypothesis
-summary: Named end_cutscenescript_8092732; the check found no support for the name. Ten bytes of two words
-  and two bytes, with no end-marker pattern visible.
+summary: Named end_cutscenescript_8092732; the check found no support for the name. Ten bytes of two words and two
+  bytes, with no end-marker pattern visible.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is .word 0x0000FF4C, 0x0000FF78 and .byte 0xC0, 0xFF. These values do not look
-    like a terminator, and nothing in the context shows that they close a cutscene script.
+  detail: The definition is .word 0x0000FF4C, 0x0000FF78 and .byte 0xC0, 0xFF. These values do not look like a terminator,
+    and nothing in the context shows that they close a cutscene script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8092732::?' bn6f/data/dat26.s
-  result: 'definition and first lines: end_cutscenescript_8092732: / .word 0x0000FF4C, 0x0000FF78 / .byte
-    0xC0 / .byte 0xFF / '
+  result: 'definition and first lines: end_cutscenescript_8092732: / .word 0x0000FF4C, 0x0000FF78 / .byte 0xC0 /
+    .byte 0xFF / '
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_8092732: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8092732' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8092732' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
 - What do the 0xFF4C and 0xFF78 words refer to, and does any code read this block as a script end?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

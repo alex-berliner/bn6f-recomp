@@ -2,24 +2,29 @@ name: sub_8012498
 address: '0x08012498'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_bpwrAtkInitAttackVars_8012498. Sets up the default damage, extra damage,
-  difficulty tier and attack boost values for the B+power attack, then returns the next step id 0x25.'
+summary: 'Proposed name: battle_bpwrAtkInitAttackVars_8012498. Sets up the default damage, extra damage, difficulty
+  tier and attack boost values for the B+power attack, then returns the next step id 0x25.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It stores 0x28 to oAIAttackVars_Damage, 0xa to oAIAttackVars_ExtraDamage, 1 to oAIAttackVars_AiDifficultyTier,
-    8 to oAIAttackVars_AttackBoost2, and 1 to oAIAttackVars_InitFlag through r7. This is a one-time setup
-    of attack parameters.
+    8 to oAIAttackVars_AttackBoost2, and 1 to oAIAttackVars_InitFlag through r7. This is a one-time setup of attack
+    parameters.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler calls it as the step that begins the B+power attack sequence,
-    and the returned value 0x25 looks like the next step id.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012498|battle_bpwrAtkInitAttackVars_8012498'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler calls it as the step that begins the B+power attack sequence, and the returned
+    value 0x25 looks like the next step id.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012498|battle_bpwrAtkInitAttackVars_8012498' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
-- Whether the returned 0x25 is indeed the next step in the dispatch table, and whether the damage values
-  match a particular in-game move.
+- Whether the returned 0x25 is indeed the next step in the dispatch table, and whether the damage values match a
+  particular in-game move.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

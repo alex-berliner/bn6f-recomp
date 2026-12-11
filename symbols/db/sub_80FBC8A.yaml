@@ -2,18 +2,18 @@ name: sub_80FBC8A
 address: '0x080FBC8A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchPhaseClearExtraVar_80FBC8A. Runs the object''s phase handler,
-  then clears a stored flag in its extra variables when the animation is at index 2 and the flag is set.'
+summary: 'Proposed name: battleObject_dispatchPhaseClearExtraVar_80FBC8A. Runs the object''s phase handler, then
+  clears a stored flag in its extra variables when the animation is at index 2 and the flag is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls battleObject_dispatchPhaseByPaused_80170C4, which dispatches the object's current
-    phase handler unless the battle is paused. It then checks whether the current animation byte equals
-    2 and whether ExtraVars+4 is nonzero, and if both hold it writes 0 to ExtraVars+4.
+  detail: It first calls battleObject_dispatchPhaseByPaused_80170C4, which dispatches the object's current phase
+    handler unless the battle is paused. It then checks whether the current animation byte equals 2 and whether
+    ExtraVars+4 is nonzero, and if both hold it writes 0 to ExtraVars+4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FB886 refers to it, and it is the only other named function in this group, so the phase
-    dispatch plus flag reset is the object-level tick used around the charge.
+  detail: sub_80FB886 refers to it, and it is the only other named function in this group, so the phase dispatch
+    plus flag reset is the object-level tick used around the charge.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBC8A|battleObject_dispatchPhaseClearExtraVar_80FBC8A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

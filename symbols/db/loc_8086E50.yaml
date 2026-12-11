@@ -2,18 +2,17 @@ name: loc_8086E50
 address: '0x08086E50'
 kind: data
 status: hypothesis
-summary: Code label inside the routine sub_8086DF8 (starts at bn6f/data/dat21.s:8584); no meaning recorded
-  yet.
+summary: Code label inside the routine sub_8086DF8 (starts at bn6f/data/dat21.s:8584); no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_8086E50 sits at 0x08086E50 in bn6f/data/dat21.s, inside the routine sub_8086DF8 (starts
-    at bn6f/data/dat21.s:8584). It is a branch or entry label of that routine.
+  detail: loc_8086E50 sits at 0x08086E50 in bn6f/data/dat21.s, inside the routine sub_8086DF8 (starts at bn6f/data/dat21.s:8584).
+    It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^loc_8086E50::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: beq loc_8086E50 / movflag EVENT_5E5 / bl SetEventFlagFromImmediate
-    / loc_8086E50:: / mov r1, r10 / ldr r1, [r1,#0x3c]'
+  result: 'definition and lines around it: beq loc_8086E50 / movflag EVENT_5E5 / bl SetEventFlagFromImmediate /
+    loc_8086E50:: / mov r1, r10 / ldr r1, [r1,#0x3c]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from sub_8086DF8.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_8086DF8 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

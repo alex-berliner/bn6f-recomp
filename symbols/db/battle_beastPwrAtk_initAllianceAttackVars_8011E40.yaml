@@ -1,0 +1,48 @@
+name: battle_beastPwrAtk_initAllianceAttackVars_8011E40
+address: '0x08011E40'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastPwrAtk_initAllianceAttackVars_8011E40. Resets the B+power attack
+  variables and picks its damage and difficulty tier based on whether the object''s alliance list is non-empty.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8011E40(' -- cport/src/game
+  result: 99d6513c1
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler calls this function from its B+power attack dispatch, so it is
+    part of that attack's setup.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011E40|battle_beastPwrAtk_initAllianceAttackVars_8011E40'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_getAllianceList and branches on whether the result is at least 1. The non-empty
+    branch sets damage to 200 and difficulty tier to 6 and calls sub_800F4B2. The other branch sets damage
+    to 80 and tier to 0. It returns 0x13 in r0 and the tier in r1.
+  refs:
+  - cport/src/game/asm00_2.c
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- What sub_800F4B2 does with its argument of 1 is not known, and the game meaning of the difficulty tier
+  values is not confirmed.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8011E40 -> battle_beastPwrAtk_initAllianceAttackVars_8011E40
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8011E40

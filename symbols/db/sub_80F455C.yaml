@@ -2,9 +2,9 @@ name: sub_80F455C
 address: '0x080F455C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_landOnFuturePanelAndExit_80F455C. On its first step, moves the object
-  onto its future panel, releases the panel reservation, clears movement flags and starts a short timer.
-  When the timer runs out it ends the attack state'
+summary: 'Proposed name: aiAttack_landOnFuturePanelAndExit_80F455C. On its first step, moves the object onto its
+  future panel, releases the panel reservation, clears movement flags and starts a short timer. When the timer runs
+  out it ends the attack state'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,18 +12,23 @@ evidence:
     recomputes pixel coordinates and collision panels, and sets the animation to 3.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later steps count StepTimer down to zero, set the animation to 0, and call object_exitAttackState,
-    which ends the attack.
+  detail: Later steps count StepTimer down to zero, set the animation to 0, and call object_exitAttackState, which
+    ends the attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the final step of the sequence started by sub_80F441C, which reserves the future panel.
-    The caller sub_80F4298 is unnamed.
+  detail: It is the final step of the sequence started by sub_80F441C, which reserves the future panel. The caller
+    sub_80F4298 is unnamed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F455C|aiAttack_landOnFuturePanelAndExit_80F455C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The optional sub_80E3FC4 call on PanelParamFlags2 is not identified, so the exact side effect of that
-  branch is unknown.
+- The optional sub_80E3FC4 call on PanelParamFlags2 is not identified, so the exact side effect of that branch is
+  unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

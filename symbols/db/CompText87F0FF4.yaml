@@ -2,14 +2,13 @@ name: CompText87F0FF4
 address: '0x087F0FF4'
 kind: data
 status: hypothesis
-summary: Named CompText87F0FF4; the check found no support for the name. Per-frame sub-hitbox panel point
-  data used for object hitbox overlap tests, not text.
+summary: Named CompText87F0FF4; the check found no support for the name. Per-frame sub-hitbox panel point data used
+  for object hitbox overlap tests, not text.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_updateHitboxPanelOverlap_804692C reads this label as the object's current-frame
-    panel list and tests each sub-hitbox point against the battle-panel grid. The data describes panel
-    positions, not text.
+  detail: battleObject_updateHitboxPanelOverlap_804692C reads this label as the object's current-frame panel list
+    and tests each sub-hitbox point against the battle-panel grid. The data describes panel positions, not text.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F0FF4' bn6f | grep -v '// symdb:'
@@ -17,8 +16,8 @@ evidence:
     referenced from CompText87F0FF4, battleObject_updateHitboxPanelOverlap_804692C'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of a compressed blob. It sits in a table of word pointers paired
-    with small 8-byte records and values such as 0xC0 and 0x100, which fits the hitbox caller's use.
+  detail: The label is a single .incbin of a compressed blob. It sits in a table of word pointers paired with small
+    8-byte records and values such as 0xC0 and 0x100, which fits the hitbox caller's use.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -n -A8 -E '^CompText87F0FF4::?' bn6f/data/dat38_95.s
@@ -29,3 +28,8 @@ open_questions:
 - The exact layout of the decompressed panel list is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

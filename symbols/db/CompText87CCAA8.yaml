@@ -6,9 +6,9 @@ summary: A compressed text script, stored as an incbin of a .s.lz file under dat
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an incbin of data/textscript/compressed/CompText87CCAA8.s.lz, so the name's
-    CompText prefix matches the file path. The label itself is about 0 bytes because the content lives
-    in the external compressed file.
+  detail: The definition is an incbin of data/textscript/compressed/CompText87CCAA8.s.lz, so the name's CompText
+    prefix matches the file path. The label itself is about 0 bytes because the content lives in the external compressed
+    file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CCAA8::?' bn6f/data/dat38_87.s
@@ -21,9 +21,14 @@ evidence:
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CCAA8' bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CCAA8.s;
-    referenced from CompText87CCAA8'
+  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CCAA8.s; referenced
+    from CompText87CCAA8'
 open_questions:
 - The decompressed content was not shown, so the actual text is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

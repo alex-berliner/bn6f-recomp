@@ -2,27 +2,31 @@ name: sub_80FD960
 address: '0x080FD960'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelMove_80FD960. When the step timer runs out, moves the
-  attacker from its future panel to its current panel and updates its position and collision.'
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_80FD960. When the step timer runs out, moves the attacker
+  from its future panel to its current panel and updates its position and collision.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies FuturePanelX and FuturePanelY into PanelX and PanelY, then releases the panel reserve,
-    recomputes pixel coordinates, and updates collision panels. This is the arrival step of a panel move.
+  detail: Copies FuturePanelX and FuturePanelY into PanelX and PanelY, then releases the panel reserve, recomputes
+    pixel coordinates, and updates collision panels. This is the arrival step of a panel move.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Sets CurAnim to 3 and then arms the next step timer (4) and HitElement (8), so it hands off
-    to the next attack phase once the move completes.
+  detail: Sets CurAnim to 3 and then arms the next step timer (4) and HitElement (8), so it hands off to the next
+    attack phase once the move completes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80FD8D4, is an attack state dispatcher. The move-to-future-panel stepper
-    aiAttack_stepTickAndMoveToFuturePanel_80F7B70 suggests this is the completion half of the same move
-    logic.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD960|aiAttack_commitFuturePanelMove_80FD960'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80FD8D4, is an attack state dispatcher. The move-to-future-panel stepper aiAttack_stepTickAndMoveToFuturePanel_80F7B70
+    suggests this is the completion half of the same move logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD960|aiAttack_commitFuturePanelMove_80FD960' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact identity of the caller sub_80FD8D4 and the attack it belongs to are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

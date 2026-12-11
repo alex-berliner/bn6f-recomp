@@ -2,23 +2,27 @@ name: sub_812848C
 address: '0x0812848C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: email_drawSortMenuTiles_812848C. Copies a block of tile ids into the background
-  for the e-mail sort menu.'
+summary: 'Proposed name: email_drawSortMenuTiles_812848C. Copies a block of tile ids into the background for the
+  e-mail sort menu.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_8127BE4, the E-Mail sort menu handler, so the tile copy draws that menu's
-    screen.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C|email_drawSortMenuTiles_812848C'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sub_8127BE4, the E-Mail sort menu handler, so the tile copy draws that menu's screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C|email_drawSortMenuTiles_812848C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets fixed rectangle arguments (j 9, i 1, block 0, size 8 by 11) and calls CopyBackgroundTiles
-    with a tile id table at unk_2028590, which is a fixed screen rectangle draw.
+  detail: It sets fixed rectangle arguments (j 9, i 1, block 0, size 8 by 11) and calls CopyBackgroundTiles with
+    a tile id table at unk_2028590, which is a fixed screen rectangle draw.
 open_questions:
-- The exact content of the tile table at unk_2028590 is not shown, so the drawn panel is inferred from
-  the caller only.
+- The exact content of the tile table at unk_2028590 is not shown, so the drawn panel is inferred from the caller
+  only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

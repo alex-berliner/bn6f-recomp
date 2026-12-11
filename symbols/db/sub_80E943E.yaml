@@ -2,25 +2,29 @@ name: sub_80E943E
 address: '0x080E943E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildCopyingParentFields_80E943E. Spawns a type 4 child object
-  and copies the parent''s panel position, element, alliance flags and related pointers into it.'
+summary: 'Proposed name: battleObject_spawnChildCopyingParentFields_80E943E. Spawns a type 4 child object and copies
+  the parent''s panel position, element, alliance flags and related pointers into it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with id 0x7f, and if the spawn succeeds it copies the caller's panel
-    X, panel Y and element into the new object. It also stores the caller's pointer as the related object,
-    copies the alliance and direction flip halfword, and stores r6 and r7 into the damage counter disabler
-    and chip ID fields.
+  detail: It calls object_spawnType4 with id 0x7f, and if the spawn succeeds it copies the caller's panel X, panel
+    Y and element into the new object. It also stores the caller's pointer as the related object, copies the alliance
+    and direction flip halfword, and stores r6 and r7 into the damage counter disabler and chip ID fields.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CCAE, and it is listed as calling object_spawnType4, which
-    fits a spawn helper.
+  detail: Its only listed caller is sub_802CCAE, and it is listed as calling object_spawnType4, which fits a spawn
+    helper.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E943E|battleObject_spawnChildCopyingParentFields_80E943E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 open_questions:
-- What the spawned type 4 object represents in gameplay, and where the values in r6 and r7 come from,
-  are not in the context.
+- What the spawned type 4 object represents in gameplay, and where the values in r6 and r7 come from, are not in
+  the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

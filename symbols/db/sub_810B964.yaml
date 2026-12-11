@@ -2,26 +2,31 @@ name: sub_810B964
 address: '0x0810B964'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_diagonalSweepStepTick_810B964. Runs one step of a diagonal panel sweep
-  attack: sweeps across the field, plays a sound, then sets the attack duration and cleans up.'
+summary: 'Proposed name: aiAttack_diagonalSweepStepTick_810B964. Runs one step of a diagonal panel sweep attack:
+  sweeps across the field, plays a sound, then sets the attack duration and cleans up.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from ai_attackUpdateHitDispatch as a per-frame attack-state step, so it is one phase
-    of an element-driven attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B964|aiAttack_diagonalSweepStepTick_810B964'
-    bn6f | grep -v '// symdb:'
+  detail: Called from ai_attackUpdateHitDispatch as a per-frame attack-state step, so it is one phase of an element-driven
+    attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B964|aiAttack_diagonalSweepStepTick_810B964' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: In the first state, when the timer expires, it calls ai_attackDiagonalPanelSweep, plays a sound
-    effect through PlaySoundEffect, sets a 0x78 frame timer, and moves to the next state.
+  detail: In the first state, when the timer expires, it calls ai_attackDiagonalPanelSweep, plays a sound effect
+    through PlaySoundEffect, sets a 0x78 frame timer, and moves to the next state.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: In the second state it loads the attack duration as the timer, sets the animation, frees auxiliary
-    objects with ai_attackFreeAuxObjects, clears flag 0x40, and sets the hit element to 0xC.
+  detail: In the second state it loads the attack duration as the timer, sets the animation, frees auxiliary objects
+    with ai_attackFreeAuxObjects, clears flag 0x40, and sets the hit element to 0xC.
 open_questions:
 - The identity of the enemy or attack that uses this sweep is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

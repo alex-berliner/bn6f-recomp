@@ -2,14 +2,14 @@ name: sub_800EB4E
 address: '0x0800EB4E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetStateWhenFlag40Set_800EB4E. If a battle object has flag 0x40
-  set, sets its byte at offset 0x11 to 0x12, sets flag 0x4000, and clears flag bit 6.'
+summary: 'Proposed name: battleObject_resetStateWhenFlag40Set_800EB4E. If a battle object has flag 0x40 set, sets
+  its byte at offset 0x11 to 0x12, sets flag 0x4000, and clears flag bit 6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function tests bit 0x40 in the word at offset 0x70 of the object's collision data. When
-    it is set, it writes 0x12 to offset 0x11, calls object_setFlag2 with 0x4000, then calls object_clearFlag2
-    with 6. Otherwise it returns without change.
+  detail: The function tests bit 0x40 in the word at offset 0x70 of the object's collision data. When it is set,
+    it writes 0x12 to offset 0x11, calls object_setFlag2 with 0x4000, then calls object_clearFlag2 with 6. Otherwise
+    it returns without change.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_800EB4E and its callers and callees in bn6f.
@@ -17,8 +17,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 open_questions:
-- The meanings of flag 0x40, the byte at offset 0x11, and the value 0x12 are unknown without callers or
-  a state table.
+- The meanings of flag 0x40, the byte at offset 0x11, and the value 0x12 are unknown without callers or a state
+  table.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

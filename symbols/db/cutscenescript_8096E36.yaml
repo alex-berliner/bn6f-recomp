@@ -6,24 +6,27 @@ summary: A looping cutscene process that shakes the camera, pauses, and jumps ba
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is only cutscene macros: cs_do_camera_shake, cs_pause, cs_jump back to itself, and
-    two cs_end_for_map_reload_maybe_8037c64 terminators. The jump makes it a loop, and the end commands
-    make it a cutscene process.'
+  detail: 'The body is only cutscene macros: cs_do_camera_shake, cs_pause, cs_jump back to itself, and two cs_end_for_map_reload_maybe_8037c64
+    terminators. The jump makes it a loop, and the end commands make it a cutscene process.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8096E36::?' bn6f/data/dat27.s
-  result: 'definition and first lines: cutscenescript_8096E36: / cs_do_camera_shake byte1=0x01 byte2=0x20
-    byte3=0x00 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8096E36 / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: cutscenescript_8096E36: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8096E36 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8096B5C starts it twice with cs_spawn_cutscene_process ptr2=cutscenescript_8096E36,
-    so it runs as a separate cutscene process alongside the main script.
+  detail: cutscenescript_8096B5C starts it twice with cs_spawn_cutscene_process ptr2=cutscenescript_8096E36, so
+    it runs as a separate cutscene process alongside the main script.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096E36' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096E36' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096B5C, cutscenescript_8096E36'
 open_questions:
 - The exact meaning of the shake parameters and the purpose of the loop in the story are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

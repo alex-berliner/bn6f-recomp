@@ -6,8 +6,8 @@ summary: A single 0x00 byte, placed right after the ccs_8085F03 region, so it lo
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .byte 0x00 directly after ccs_8085EF9 and ccs_8085F03. This matches an
-    end marker, and the name fits its position.
+  detail: The definition is one .byte 0x00 directly after ccs_8085EF9 and ccs_8085F03. This matches an end marker,
+    and the name fits its position.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8085F0B::?' bn6f/data/dat21.s
@@ -22,7 +22,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No using function is shown, so it is not confirmed that the reader stops at this byte. The ccs meaning
-  rests on the neighbours only.
+- No using function is shown, so it is not confirmed that the reader stops at this byte. The ccs meaning rests on
+  the neighbours only.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

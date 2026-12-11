@@ -2,23 +2,27 @@ name: sub_803C720
 address: '0x0803C720'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_startLinkStepWithTimer_803C720. Starts a wireless link step by loading a
-  200-frame timer and setting the step index byte to 1, then returns zero.'
+summary: 'Proposed name: rfu_startLinkStepWithTimer_803C720. Starts a wireless link step by loading a 200-frame
+  timer and setting the step index byte to 1, then returns zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_803C702 picks one of two small handlers from the byte at offset 2 of the shared RFU
-    state. This function writes that same byte to 1, so it acts as a step handler that moves the link
-    machine to its next step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C720|rfu_startLinkStepWithTimer_803C720'
-    bn6f | grep -v '// symdb:'
+  detail: dispatch_803C702 picks one of two small handlers from the byte at offset 2 of the shared RFU state. This
+    function writes that same byte to 1, so it acts as a step handler that moves the link machine to its next step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C720|rfu_startLinkStepWithTimer_803C720' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores 0xC8 (200) into the halfword at [r7+0xA], which is the countdown field used by the
-    RFU link tick, and sets [r7+2] to 1. It has no other side effects and returns 0 in both result registers.
+  detail: It stores 0xC8 (200) into the halfword at [r7+0xA], which is the countdown field used by the RFU link
+    tick, and sets [r7+2] to 1. It has no other side effects and returns 0 in both result registers.
 open_questions:
 - The exact meaning of step 1 and the reason for the 200-frame wait are not visible in this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

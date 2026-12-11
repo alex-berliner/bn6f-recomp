@@ -2,24 +2,28 @@ name: sub_8089160
 address: '0x08089160'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_resetPetViewAndAdvance_8089160. Resets the camera, the PET effect and the
-  selected menu entry graphics to zero, then sets the state byte to 4 and returns 1 to move the state
-  machine on.'
+summary: 'Proposed name: menu_resetPetViewAndAdvance_8089160. Resets the camera, the PET effect and the selected
+  menu entry graphics to zero, then sets the state byte to 4 and returns 1 to move the state machine on.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_8089140 calls this through a jump table keyed on the state byte at offset 0 of the
-    object in r5, so this is one numbered state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160|menu_resetPetViewAndAdvance_8089160'
-    bn6f | grep -v '// symdb:'
+  detail: dispatch_8089140 calls this through a jump table keyed on the state byte at offset 0 of the object in
+    r5, so this is one numbered state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160|menu_resetPetViewAndAdvance_8089160' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls three reset-style routines with argument 0 and then writes 4 into the state byte at
-    [r5]. This is a reset followed by a state change.
+  detail: It calls three reset-style routines with argument 0 and then writes 4 into the state byte at [r5]. This
+    is a reset followed by a state change.
 open_questions:
-- The exact meaning of the state value 4 and of the three callees' effects in the PET screen is not confirmed
-  by the context.
+- The exact meaning of the state value 4 and of the three callees' effects in the PET screen is not confirmed by
+  the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

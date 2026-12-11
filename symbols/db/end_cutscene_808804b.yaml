@@ -2,8 +2,8 @@ name: end_cutscene_808804b
 address: '0x0808804A'
 kind: data
 status: hypothesis
-summary: A single zero byte, probably a terminator or padding byte right after the cutscene script block
-  ending at cutscenescript_8087FF0 or cutscenescript_8088043.
+summary: A single zero byte, probably a terminator or padding byte right after the cutscene script block ending
+  at cutscenescript_8087FF0 or cutscenescript_8088043.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -23,7 +23,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references exist, so it is unknown whether the zero byte is a real end marker read by a script engine
-  or just padding.
+- No references exist, so it is unknown whether the zero byte is a real end marker read by a script engine or just
+  padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

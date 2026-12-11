@@ -2,26 +2,30 @@ name: cutscenescript_8094D78
 address: '0x08094D78'
 kind: data
 status: probable
-summary: Cutscene command script that sets chatbox flags and jumps to byte_8094D43. It is used as the
-  skip script of the second CyberAcademy cutscene.
+summary: Cutscene command script that sets chatbox flags and jumps to byte_8094D43. It is used as the skip script
+  of the second CyberAcademy cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made only of cutscene command macros (cs_set_chatbox_flags, cs_jump), which is what
-    a cutscene script contains.
+  detail: The body is made only of cutscene command macros (cs_set_chatbox_flags, cs_jump), which is what a cutscene
+    script contains.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8094D78::?' bn6f/data/dat27.s
-  result: 'definition and first lines: cutscenescript_8094D78: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=byte_8094D43 /  / unk_8094D80:'
+  result: 'definition and first lines: cutscenescript_8094D78: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=byte_8094D43
+    /  / unk_8094D80:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_8094CC8 passes it as ptr1 to cs_set_cutscene_skip_script, so it is run as a cutscene script
-    by the engine.
+  detail: byte_8094CC8 passes it as ptr1 to cs_set_cutscene_skip_script, so it is run as a cutscene script by the
+    engine.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8094D78' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8094D78' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from byte_8094CC8'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

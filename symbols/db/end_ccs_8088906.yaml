@@ -2,22 +2,19 @@ name: end_ccs_8088906
 address: '0x08088906'
 kind: data
 status: hypothesis
-summary: A two-byte zero terminator ending a bytecode cutscene script block, placed between ccs_8088900
-  and cutscenescript_8088908.
+summary: A two-byte zero terminator ending a bytecode cutscene script block, placed between ccs_8088900 and cutscenescript_8088908.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes, consistent with an end marker for the preceding cutscene script
-    data.
+  detail: The definition is two 0x00 bytes, consistent with an end marker for the preceding cutscene script data.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_8088906::?' bn6f/data/dat22.s
-  result: 'definition and first lines: end_ccs_8088906: / .byte 0x00 / .byte 0x00 / cutscenescript_8088908:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_8088906: / .byte 0x00 / .byte 0x00 / cutscenescript_8088908: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The neighbours ccs_80888F8 and ccs_8088900 show the preceding data is script-like, but no macro
-    or instruction body is included here to confirm it.
+  detail: The neighbours ccs_80888F8 and ccs_8088900 show the preceding data is script-like, but no macro or instruction
+    body is included here to confirm it.
   refs:
   - bn6f/data/dat22.s
 - method: caller-analysis
@@ -32,3 +29,8 @@ open_questions:
 - The exact script the terminator closes is not shown, and no using function is given.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

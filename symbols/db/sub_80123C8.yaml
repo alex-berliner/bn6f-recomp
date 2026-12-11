@@ -2,23 +2,27 @@ name: sub_80123C8
 address: '0x080123C8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_bpwrAtkStepWithArg77_80123C8. Runs one B+power attack step by passing
-  the fixed value 0x77 to the shared step routine.'
+summary: 'Proposed name: battle_bpwrAtkStepWithArg77_80123C8. Runs one B+power attack step by passing the fixed
+  value 0x77 to the shared step routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads the constant 0x77 into r0 and tail-calls loc_80126EA through a bl, then
-    returns. It holds no logic of its own.
+  detail: The function only loads the constant 0x77 into r0 and tail-calls loc_80126EA through a bl, then returns.
+    It holds no logic of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler selects it from a jump table keyed by the attack step id, so it
-    is one of the per-step entries of the B+power attack dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123C8|battle_bpwrAtkStepWithArg77_80123C8'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler selects it from a jump table keyed by the attack step id, so it is one of
+    the per-step entries of the B+power attack dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123C8|battle_bpwrAtkStepWithArg77_80123C8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
-- What loc_80126EA does with its argument, and what the value 0x77 means in game terms, is not shown in
-  the context.
+- What loc_80126EA does with its argument, and what the value 0x77 means in game terms, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

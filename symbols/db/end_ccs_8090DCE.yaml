@@ -2,13 +2,13 @@ name: end_ccs_8090DCE
 address: '0x08090DCE'
 kind: data
 status: hypothesis
-summary: Named end_ccs_8090DCE; the check found no support for the name. Two zero bytes between ccs_8090DC4
-  and cutscenescript_8090DD0, with no macros or references in the context.
+summary: Named end_ccs_8090DCE; the check found no support for the name. Two zero bytes between ccs_8090DC4 and
+  cutscenescript_8090DD0, with no macros or references in the context.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only two 0x00 bytes, which could be a script terminator or padding. The context
-    does not show which.
+  detail: The definition is only two 0x00 bytes, which could be a script terminator or padding. The context does
+    not show which.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_8090DCE::?' bn6f/data/dat25.s
@@ -25,3 +25,8 @@ open_questions:
 - Is this the end of ccs_8090DC4, or just alignment padding before the next script?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

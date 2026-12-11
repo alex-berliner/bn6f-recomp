@@ -2,27 +2,32 @@ name: sub_8029488
 address: '0x08029488'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_folderRotateTripleStep_8029488. Steps through a list of battle folder
-  entries by rotating a three-entry window, and stops when the list ends or an empty slot is reached.'
+summary: 'Proposed name: battle_folderRotateTripleStep_8029488. Steps through a list of battle folder entries by
+  rotating a three-entry window, and stops when the list ends or an empty slot is reached.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a flag at offset 0x44 of the battle state. When set, it reads an index at
-    offset 0x45 and compares it with the count minus one from r5 offset 6.
+  detail: The function reads a flag at offset 0x44 of the battle state. When set, it reads an index at offset 0x45
+    and compares it with the count minus one from r5 offset 6.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'At the last index it rotates three shorts in eBattleFolder: the third moves to the front, the
-    others shift back. It does this unless the third short is -1, and then increments the index. Below
-    the last index it clears the flag at offset 0x44.'
+  detail: 'At the last index it rotates three shorts in eBattleFolder: the third moves to the front, the others
+    shift back. It does this unless the third short is -1, and then increments the index. Below the last index it
+    clears the flag at offset 0x44.'
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8029488 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029488|battle_folderRotateTripleStep_8029488'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029488|battle_folderRotateTripleStep_8029488' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
-- It has no listed callers, so the calling context and the exact meaning of eBattleFolder are unknown.
-  The name assumes the table is a folder list.
+- It has no listed callers, so the calling context and the exact meaning of eBattleFolder are unknown. The name
+  assumes the table is a folder list.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

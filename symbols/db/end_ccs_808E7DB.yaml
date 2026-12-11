@@ -6,24 +6,27 @@ summary: A single zero byte placed after a ccs block, which could be a terminato
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .byte 0x00 between byte_808E7C9 and ccs_808E7D3 on the before side, and
-    cutscenescript_808E7DC on the after side. A lone zero byte is consistent with a script terminator
-    but does not prove it.
+  detail: The definition is one .byte 0x00 between byte_808E7C9 and ccs_808E7D3 on the before side, and cutscenescript_808E7DC
+    on the after side. A lone zero byte is consistent with a script terminator but does not prove it.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_ccs_808E7DB::?' bn6f/data/dat24.s
   result: 'definition and first lines: end_ccs_808E7DB: / .byte 0x00 /  / cutscenescript_808E7DC: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No references are listed, so no using function confirms that the script reader stops at this
-    byte.
+  detail: No references are listed, so no using function confirms that the script reader stops at this byte.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808E7DB' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the ccs format uses 0x00 as an end marker, and whether this byte belongs to the script before
-  it or to the next label.
+- Whether the ccs format uses 0x00 as an end marker, and whether this byte belongs to the script before it or to
+  the next label.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

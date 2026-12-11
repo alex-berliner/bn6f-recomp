@@ -19,10 +19,10 @@ evidence:
     and its comment says it shows the notification cutscene.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptNotification_8098BB8' bn6f |
-    grep -v '// symdb:'
-  result: '16 lines in 8 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s, bn6f/maps/CentralArea/data.s,
-    bn6f/maps/CentralTown/data.s, and 4 more; referenced from cutscene_TryStartNotification_8035084'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptNotification_8098BB8' bn6f | grep -v '//
+    symdb:'
+  result: '16 lines in 8 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat27.s, bn6f/maps/CentralArea/data.s, bn6f/maps/CentralTown/data.s,
+    and 4 more; referenced from cutscene_TryStartNotification_8035084'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Map scripts in CentralArea and CentralTown start it with ms_start_cutscene, guarded by ms_jump_if_flag_set
@@ -30,7 +30,12 @@ evidence:
   refs:
   - bn6f/data/dat27.s
 open_questions:
-- The label reports about 0 bytes even though the body has many macro lines, so the reported size may
-  be wrong. This does not change the name.
+- The label reports about 0 bytes even though the body has many macro lines, so the reported size may be wrong.
+  This does not change the name.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,19 +6,17 @@ summary: An 18-entry halfword table of sequential tile ids (0xF29A to 0xF2AB ran
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The table is 36 bytes of 16-bit values that count up in sequence, which is the form of tile
-    id lists.
+  detail: The table is 36 bytes of 16-bit values that count up in sequence, which is the form of tile id lists.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^TileIds_86CB21C::?' bn6f/data/dat38_70.s
-  result: 'definition and first lines: TileIds_86CB21C:: / .hword 0xF29A, 0xF29B, 0xF29C, 0xF29D, 0xF29E,
-    0xF29F, 0xF2A / .hword 0xF2A6, 0xF2A7, 0xF2A8, 0xF2A9, 0xF2AA, 0xF2AB / TileIds_86CB240:: / .hword
-    0xF29A, 0xF2AC, 0xF2AD, 0xF2AE, 0xF2AF, 0xF2B0, 0xF2A'
+  result: 'definition and first lines: TileIds_86CB21C:: / .hword 0xF29A, 0xF29B, 0xF29C, 0xF29D, 0xF29E, 0xF29F,
+    0xF2A / .hword 0xF2A6, 0xF2A7, 0xF2A8, 0xF2A9, 0xF2AA, 0xF2AB / TileIds_86CB240:: / .hword 0xF29A, 0xF2AC, 0xF2AD,
+    0xF2AE, 0xF2AF, 0xF2B0, 0xF2A'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CopyBackgroundTiles_onNaviSelect_811F54C selects this label from the off_811F5B8 pointer table,
-    alongside TileIds_86CB240, TileIds_86CB264 and TileIds_86CB288, and redraws rows from it, which fits
-    a tile id set.
+  detail: CopyBackgroundTiles_onNaviSelect_811F54C selects this label from the off_811F5B8 pointer table, alongside
+    TileIds_86CB240, TileIds_86CB264 and TileIds_86CB288, and redraws rows from it, which fits a tile id set.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TileIds_86CB21C' bn6f | grep -v '// symdb:'
@@ -27,3 +25,8 @@ open_questions:
 - Which PET-navi background rows use this set is not shown in full.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

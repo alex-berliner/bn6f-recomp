@@ -20,8 +20,13 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80879F4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8087A08'
 open_questions:
-- The symdb note in the listing proposes cutsceneCameraScrollScript_80879FC for byte_80879FC, not for
-  this label. The note also describes a simple scroll, but this body uses ccs_set_camera_pos, so the note
-  may not apply to either label.
+- The symdb note in the listing proposes cutsceneCameraScrollScript_80879FC for byte_80879FC, not for this label.
+  The note also describes a simple scroll, but this body uses ccs_set_camera_pos, so the note may not apply to either
+  label.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

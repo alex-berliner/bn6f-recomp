@@ -2,13 +2,12 @@ name: CompText879FDB4
 address: '0x0879FDB4'
 kind: data
 status: probable
-summary: A compressed text script archive (LZ77 compressed TextScriptArchive) stored as an incbin of its
-  .s.lz file.
+summary: A compressed text script archive (LZ77 compressed TextScriptArchive) stored as an incbin of its .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is placed directly before an .incbin of data/textscript/compressed/CompText879FDB4.s.lz,
-    matching its name.
+  detail: The label is placed directly before an .incbin of data/textscript/compressed/CompText879FDB4.s.lz, matching
+    its name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879FDB4::?' bn6f/data/dat38_87.s
@@ -26,3 +25,8 @@ open_questions:
 - The decompressed text was not inspected.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

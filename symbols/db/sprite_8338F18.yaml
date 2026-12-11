@@ -2,24 +2,23 @@ name: sprite_8338F18
 address: '0x08338F18'
 kind: data
 status: probable
-summary: 'A battle sprite data block: a header with a run of word offsets followed by small records, used
-  as a sprite entry.'
+summary: 'A battle sprite data block: a header with a run of word offsets followed by small records, used as a sprite
+  entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a small header and a run of word-sized offsets followed by small records,
-    which fits sprite data. The name is generic but matches.
+  detail: The body starts with a small header and a run of word-sized offsets followed by small records, which fits
+    sprite data. The name is generic but matches.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -n -A8 -E '^sprite_8338F18::?' bn6f/data/dat38_31.s
-  result: 'definition and first lines: sprite_8338F18:: / .byte 0x24, 0x0, 0x1, 0x12, 0x48, 0x0, 0x0,
-    0x0, 0x5C, 0x0,  / .byte 0x0, 0x0, 0x0, 0x10, 0x1, 0x0, 0x0, 0x60, 0x1, 0x0, 0x / .byte 0x0, 0x0,
-    0x0, 0x2, 0x0, 0x0, 0x8C, 0x2, 0x0, 0x0, 0xD / .byte 0x0, 0x7C, 0x3, 0x0, 0x0, 0xCC, 0x3, 0x0, 0x0,
-    0xE0, 0'
+  result: 'definition and first lines: sprite_8338F18:: / .byte 0x24, 0x0, 0x1, 0x12, 0x48, 0x0, 0x0, 0x0, 0x5C,
+    0x0,  / .byte 0x0, 0x0, 0x0, 0x10, 0x1, 0x0, 0x0, 0x60, 0x1, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x8C,
+    0x2, 0x0, 0x0, 0xD / .byte 0x0, 0x7C, 0x3, 0x0, 0x0, 0xCC, 0x3, 0x0, 0x0, 0xE0, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is listed as an entry in off_8031E00 at sprite id 0x51 and in guiSpritePtrs at 0x4d, so it
-    is referenced by sprite id from sprite pointer tables.
+  detail: It is listed as an entry in off_8031E00 at sprite id 0x51 and in guiSpritePtrs at 0x4d, so it is referenced
+    by sprite id from sprite pointer tables.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8338F18' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - The name only says sprite, so the exact sprite kind (battle, GUI, or both) is not shown by this context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

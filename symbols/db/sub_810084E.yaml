@@ -2,17 +2,17 @@ name: sub_810084E
 address: '0x0810084E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_810084E. Looks up the current hit element
-  in a four-entry table and runs the matching element attack handler.'
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_810084E. Looks up the current hit element in a four-entry
+  table and runs the matching element attack handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at oAIAttackVars_HitElement, uses it as an index into a table of four handler
-    pointers, and calls the selected handler with a blx-style call.
+  detail: It loads the byte at oAIAttackVars_HitElement, uses it as an index into a table of four handler pointers,
+    and calls the selected handler with a blx-style call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8100144 is a picker that chooses among candidates, and the four callees are all
-    element attack state handlers, so this routine dispatches the chosen element's attack.
+  detail: Its caller sub_8100144 is a picker that chooses among candidates, and the four callees are all element
+    attack state handlers, so this routine dispatches the chosen element's attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810084E|aiAttack_dispatchHitElementHandler_810084E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

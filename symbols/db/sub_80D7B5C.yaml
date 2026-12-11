@@ -2,30 +2,34 @@ name: sub_80D7B5C
 address: '0x080D7B5C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickCollisionAndAction_80D7B5C. Per-frame tick for a battle object
-  that clears its spent collision, spawns a hit effect, then either runs its current action and re-presents
-  its collision or, if the battle is over or the collision is blocked, clears its collision region and
-  marks it for destruction.'
+summary: 'Proposed name: battleObject_tickCollisionAndAction_80D7B5C. Per-frame tick for a battle object that clears
+  its spent collision, spawns a hit effect, then either runs its current action and re-presents its collision or,
+  if the battle is over or the collision is blocked, clears its collision region and marks it for destruction.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x94_80D7ACC is a per-frame state dispatcher that calls this function as part of its update
-    path, so this is the per-frame tick of the object rather than a one-time setup routine.
+  detail: t3_0x94_80D7ACC is a per-frame state dispatcher that calls this function as part of its update path, so
+    this is the per-frame tick of the object rather than a one-time setup routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7B5C|battleObject_tickCollisionAndAction_80D7B5C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function calls object_removeCollisionData and object_spawnCollisionEffect, checks battle_isBattleOver
-    and a per-alliance collision mask, then dispatches CurAction through a table. On the failure path
-    it calls object_clearCollisionRegion and sets CurState to CUR_STATE_DESTROY.
+    and a per-alliance collision mask, then dispatches CurAction through a table. On the failure path it calls object_clearCollisionRegion
+    and sets CurState to CUR_STATE_DESTROY.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The action table holds battle_objectTimedSfxAction and sub_80D7BE0, so the per-action behaviour
-    is delegated to those handlers.
+  detail: The action table holds battle_objectTimedSfxAction and sub_80D7BE0, so the per-action behaviour is delegated
+    to those handlers.
 open_questions:
-- The exact meaning of the alliance mask table at byte_80D7BA8 and of the CurAction indices is not shown
-  in the context.
+- The exact meaning of the alliance mask table at byte_80D7BA8 and of the CurAction indices is not shown in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

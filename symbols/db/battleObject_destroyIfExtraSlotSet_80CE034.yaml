@@ -1,0 +1,48 @@
+name: battleObject_destroyIfExtraSlotSet_80CE034
+address: '0x080CE034'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_destroyIfExtraSlotSet_80CE034. Checks the object''s four extra variable
+  slots and, if one is set, clears its collision and destroys it with an effect.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CE034(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop reads four halfwords from the ExtraVars pointer. On the first nonzero value it stores
+    the slot index (1 to 4) in Param1, calls object_clearCollisionRegion, sets CurAction to 4, clears
+    the phase, and calls battle_destroyObjectWithEffect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller object_updateOrDestroy is a per-frame update that tears down collision data and handles
+    destruction, and the callee battle_destroyObjectWithEffect is documented as tearing down a battle
+    object with an optional effect.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE034|battleObject_destroyIfExtraSlotSet_80CE034'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The game meaning of the four ExtraVars slots and of action 4 is not given in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80CE034 -> battleObject_destroyIfExtraSlotSet_80CE034
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CE034

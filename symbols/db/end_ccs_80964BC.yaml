@@ -2,18 +2,17 @@ name: end_ccs_80964BC
 address: '0x080964BC'
 kind: data
 status: hypothesis
-summary: Named end_ccs_80964BC; the check found no support for the name. A 4-byte word with value 8, not
-  a zero terminator, so its role as a script end is unclear.
+summary: Named end_ccs_80964BC; the check found no support for the name. A 4-byte word with value 8, not a zero
+  terminator, so its role as a script end is unclear.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is .word 0x00000008, which is not the zero byte that the other end markers use.
-    It sits between ccs_80964A1 and ccs_80964A9 and before cutscenescript_80964C0.
+  detail: The definition is .word 0x00000008, which is not the zero byte that the other end markers use. It sits
+    between ccs_80964A1 and ccs_80964A9 and before cutscenescript_80964C0.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_80964BC::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_ccs_80964BC: / .word 0x00000008 /  / cutscenescript_80964C0:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_80964BC: / .word 0x00000008 /  / cutscenescript_80964C0: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: data-inspection
   date: '2026-12-11'
   detail: The label has no references in the context, so nothing shows that the value 8 ends a script.
@@ -31,3 +30,8 @@ open_questions:
 - Whether value 8 is an end opcode, a count, or a parameter of the preceding script is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

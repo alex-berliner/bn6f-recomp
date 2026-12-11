@@ -2,24 +2,29 @@ name: sub_801E0D0
 address: '0x0801E0D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setCurrentActorIndex_801E0D0. Stores a one-byte value into a fixed field
-  of the battle state struct, most likely the index of the active actor or slot.'
+summary: 'Proposed name: battle_setCurrentActorIndex_801E0D0. Stores a one-byte value into a fixed field of the
+  battle state struct, most likely the index of the active actor or slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a single byte store of r0 into eStruct2035280 at offset 0x1C. It does nothing
-    else, so it is a plain setter for one state field.
+  detail: The function is a single byte store of r0 into eStruct2035280 at offset 0x1C. It does nothing else, so
+    it is a plain setter for one state field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Callers include battle_initNaviFromStats and battle_initNaviObjectFromStats, which set up a
-    navi actor for its selected stats entry, and battle_attackEndTimerStep, which runs the attack timer
-    for one battle object. A per-actor index field would fit all three.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E0D0|battle_setCurrentActorIndex_801E0D0'
-    bn6f | grep -v '// symdb:'
+  detail: Callers include battle_initNaviFromStats and battle_initNaviObjectFromStats, which set up a navi actor
+    for its selected stats entry, and battle_attackEndTimerStep, which runs the attack timer for one battle object.
+    A per-actor index field would fit all three.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E0D0|battle_setCurrentActorIndex_801E0D0' bn6f
+    | grep -v '// symdb:'
   result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 open_questions:
-- The exact meaning of the byte at offset 0x1C is not confirmed. The value could be a slot index, a state
-  code, or a selected entry number.
+- The exact meaning of the byte at offset 0x1C is not confirmed. The value could be a slot index, a state code,
+  or a selected entry number.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

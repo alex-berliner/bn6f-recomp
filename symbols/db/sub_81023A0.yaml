@@ -2,18 +2,17 @@ name: sub_81023A0
 address: '0x081023A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementSubStep_81023A0. Runs the attack sub-step selected
-  by the current HitElement value, using a three-entry jump table.'
+summary: 'Proposed name: aiAttack_dispatchHitElementSubStep_81023A0. Runs the attack sub-step selected by the current
+  HitElement value, using a three-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte at oAIAttackVars_HitElement, loads the matching entry from a three-word table,
-    and calls it with a blx-style call. The table targets are the wind-up step, the sweep step and the
-    wait step.
+  detail: Reads the byte at oAIAttackVars_HitElement, loads the matching entry from a three-word table, and calls
+    it with a blx-style call. The table targets are the wind-up step, the sweep step and the wait step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_810179C, is the attack routine that drives these steps, so this function
-    is the per-tick dispatcher for the attack state machine.
+  detail: Its only caller, sub_810179C, is the attack routine that drives these steps, so this function is the per-tick
+    dispatcher for the attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023A0|aiAttack_dispatchHitElementSubStep_81023A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

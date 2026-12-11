@@ -6,8 +6,8 @@ summary: A compressed (LZ) text archive blob, loaded by a cutscene script throug
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87D7B68.s.lz, a compressed
-    file under the text directory.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87D7B68.s.lz, a compressed file
+    under the text directory.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87D7B68::?' bn6f/data/dat38_87.s
@@ -23,7 +23,12 @@ evidence:
   result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D7B68.s;
     referenced from CompText87D7B68, cutscenescript_809793C'
 open_questions:
-- The decompressed contents were not inspected, so the text content is inferred from the name and the
-  decompress call. The label size is not shown.
+- The decompressed contents were not inspected, so the text content is inferred from the name and the decompress
+  call. The label size is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

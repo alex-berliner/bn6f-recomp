@@ -2,29 +2,33 @@ name: gfx_anim_script_808F5F0
 address: '0x0808F5F0'
 kind: data
 status: probable
-summary: 'A longer graphics animation script: a palette transform followed by a sequence of frame data
-  entries with a 10-tick delay, ending with a terminator frame.'
+summary: 'A longer graphics animation script: a palette transform followed by a sequence of frame data entries with
+  a 10-tick delay, ending with a terminator frame.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one gfx_anim_manual_pal_transform followed by many gfx_anim_data lines with delay
-    0x0A, which is a frame-by-frame animation.
+  detail: The body is one gfx_anim_manual_pal_transform followed by many gfx_anim_data lines with delay 0x0A, which
+    is a frame-by-frame animation.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^gfx_anim_script_808F5F0::?' bn6f/data/dat24.s
   result: 'definition and first lines: gfx_anim_script_808F5F0: / gfx_anim_manual_pal_transform transform_type=0x00000004
-    ptr5 / gfx_anim_data data=0x80004210 delay=0x0000000A / gfx_anim_data data=0x800041F0 delay=0x0000000A
-    / gfx_anim_data data=0x80003DEF delay=0x0000000A'
+    ptr5 / gfx_anim_data data=0x80004210 delay=0x0000000A / gfx_anim_data data=0x800041F0 delay=0x0000000A / gfx_anim_data
+    data=0x80003DEF delay=0x0000000A'
 - method: caller-analysis
   date: '2026-12-11'
   detail: byte_808F788 loads it with cs_load_gfx_anim and later stops it with cs_terminate_gfx_anim byte1=0x0F,
     which matches the palette index used in the transform.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'gfx_anim_script_808F5F0' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'gfx_anim_script_808F5F0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from byte_808F788'
 open_questions:
 - The 4 hidden lines of the definition were not shown, so the full frame count is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

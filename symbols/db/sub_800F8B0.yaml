@@ -2,18 +2,16 @@ name: sub_800F8B0
 address: '0x0800F8B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setAllianceCollisionFlag_800F8B0. Sets the base collision flag,
-  then sets a flag bit chosen by the object''s alliance, when the object''s field at +0x54 is non-zero.'
+summary: 'Proposed name: battleObject_setAllianceCollisionFlag_800F8B0. Sets the base collision flag, then sets
+  a flag bit chosen by the object''s alliance, when the object''s field at +0x54 is non-zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sub_800F884, reads the word at offset 0x54, and if it is non-zero shifts 0x100000 left
-    by the object's Alliance byte. It then calls object_setFlag2 with that value, so the bit depends on
-    alliance.
+  detail: It calls sub_800F884, reads the word at offset 0x54, and if it is non-zero shifts 0x100000 left by the
+    object's Alliance byte. It then calls object_setFlag2 with that value, so the bit depends on alliance.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_80EFD8C, which is not named in the context, so the calling situation
-    is unclear.
+  detail: Its only caller is sub_80EFD8C, which is not named in the context, so the calling situation is unclear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F8B0|battleObject_setAllianceCollisionFlag_800F8B0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -22,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

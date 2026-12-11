@@ -2,29 +2,33 @@ name: sub_80D3F96
 address: '0x080D3F96'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_testCountdownCondition_80D3F96. Tests a wait condition for the countdown
-  phase: picks a check from the object''s Param2, comparing stored extra vars, testing an AI flag on the
-  opposing alliance, or counting panels, and returns 0 or 1.'
+summary: 'Proposed name: battle_testCountdownCondition_80D3F96. Tests a wait condition for the countdown phase:
+  picks a check from the object''s Param2, comparing stored extra vars, testing an AI flag on the opposing alliance,
+  or counting panels, and returns 0 or 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is battle_countdownPhaseStep, which counts down a duration and then leaves the
-    phase, so this function is likely the exit or wait test it consults.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F96|battle_testCountdownCondition_80D3F96'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is battle_countdownPhaseStep, which counts down a duration and then leaves the phase,
+    so this function is likely the exit or wait test it consults.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F96|battle_testCountdownCondition_80D3F96' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function branches on oBattleObject_Param2 into three cases. One tests an AI flag mask 0x40
-    on the opposing alliance through battle_testActorAiFlags. Another counts panels matching per-alliance
-    masks through object_getPanelsFiltered and compares the count to 9. The third compares two extra-var
-    bytes to stored values.
+  detail: The function branches on oBattleObject_Param2 into three cases. One tests an AI flag mask 0x40 on the
+    opposing alliance through battle_testActorAiFlags. Another counts panels matching per-alliance masks through
+    object_getPanelsFiltered and compares the count to 9. The third compares two extra-var bytes to stored values.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Every path returns a 0 or 1 boolean in r0, which fits a condition check rather than an action.
 open_questions:
-- The exact meaning of the 0 and 1 return values and which game rule each Param2 case encodes are not
-  clear from this context.
+- The exact meaning of the 0 and 1 return values and which game rule each Param2 case encodes are not clear from
+  this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

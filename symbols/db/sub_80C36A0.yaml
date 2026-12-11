@@ -2,23 +2,28 @@ name: sub_80C36A0
 address: '0x080C36A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80C36A0. Clears the flags byte of the linked
-  related object and then frees this battle object''s slot.'
+summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80C36A0. Clears the flags byte of the linked related
+  object and then frees this battle object''s slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the related object pointer from the object at r5, writes zero to its header flags byte,
-    then calls object_freeMemory to release the slot.
+  detail: Loads the related object pointer from the object at r5, writes zero to its header flags byte, then calls
+    object_freeMemory to release the slot.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t1_0x4c_80C34E0 is a per-frame phase dispatcher, so this looks like the teardown step for an
-    object's phase, and object_freeMemory is described as releasing a battle object slot.
+  detail: t1_0x4c_80C34E0 is a per-frame phase dispatcher, so this looks like the teardown step for an object's
+    phase, and object_freeMemory is described as releasing a battle object slot.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C36A0|battleObject_clearRelatedFlagsAndFree_80C36A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- It is not confirmed whether the related object is always a companion or effect object, or which phase
-  calls this teardown.
+- It is not confirmed whether the related object is always a companion or effect object, or which phase calls this
+  teardown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

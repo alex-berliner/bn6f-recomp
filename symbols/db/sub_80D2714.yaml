@@ -2,21 +2,21 @@ name: sub_80D2714
 address: '0x080D2714'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_panelCollisionDelayPhase_80D2714. Phase that marks a panel with an element
-  collision and a sound, waits about 30 frames, then arms the collision region and ends the phase.'
+summary: 'Proposed name: battle_panelCollisionDelayPhase_80D2714. Phase that marks a panel with an element collision
+  and a sound, waits about 30 frames, then arms the collision region and ends the phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets PhaseInitialized to 4, calls object_spawnElementCollisionAtPanel, plays
-    sound 0x94 and loads Timer with 30.
+  detail: On first entry it sets PhaseInitialized to 4, calls object_spawnElementCollisionAtPanel, plays sound 0x94
+    and loads Timer with 30.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches 29 it calls object_setCollisionRegion with region 1. When the timer reaches
-    0 it sets CurAction to 4 and clears PhaseInitialized.
+  detail: When the timer reaches 29 it calls object_setCollisionRegion with region 1. When the timer reaches 0 it
+    sets CurAction to 4 and clears PhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_tickHandleDamageAndDispatch runs this per frame as part of the object tick, which fits
-    a phase that spawns and then arms collision.
+  detail: object_tickHandleDamageAndDispatch runs this per frame as part of the object tick, which fits a phase
+    that spawns and then arms collision.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2714|battle_panelCollisionDelayPhase_80D2714'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: An empty cutscene camera script, containing only a ccs_end marker.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only ccs_end, so the label holds no camera steps and is just an end marker
-    for a camera script.
+  detail: The definition is only ccs_end, so the label holds no camera steps and is just an end marker for a camera
+    script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8081EAA::?' bn6f/data/dat21.s
@@ -22,7 +22,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8081EAA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory11FirstTimeEnteringSchool_8081ED4'
 open_questions:
-- The name only gives the ccs prefix and an address, so it does not say what the camera would do. The
-  body is empty, so there is nothing more to name.
+- The name only gives the ccs prefix and an address, so it does not say what the camera would do. The body is empty,
+  so there is nothing more to name.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

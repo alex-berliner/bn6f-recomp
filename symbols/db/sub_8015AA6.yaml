@@ -2,27 +2,31 @@ name: sub_8015AA6
 address: '0x08015AA6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_sweepPanelsForAllianceFlag_8015AA6. Walks panels from a start cell in
-  the object''s facing direction and applies an effect to each panel whose flags match the alliance mask.'
+summary: 'Proposed name: battle_sweepPanelsForAllianceFlag_8015AA6. Walks panels from a start cell in the object''s
+  facing direction and applies an effect to each panel whose flags match the alliance mask.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, then steps the panel coordinate by that direction in a loop while
-    object_isValidPanel holds.
+  detail: It gets the front direction, then steps the panel coordinate by that direction in a loop while object_isValidPanel
+    holds.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: For each valid panel it reads the panel flags and tests them against an alliance-specific mask
-    chosen from a table. When the test matches, it calls sub_80CC0B2 on that panel.
+  detail: For each valid panel it reads the panel flags and tests them against an alliance-specific mask chosen
+    from a table. When the test matches, it calls sub_80CC0B2 on that panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_runTierHandlerStep_80EC39C is the only listed caller. It is an attack step that runs
-    once per frame, so this function is part of the attack's panel effect.
+  detail: aiAttack_runTierHandlerStep_80EC39C is the only listed caller. It is an attack step that runs once per
+    frame, so this function is part of the attack's panel effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015AA6|battle_sweepPanelsForAllianceFlag_8015AA6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 open_questions:
-- The effect applied by sub_80CC0B2 and the meaning of the alliance mask bits are not known from this
-  code.
+- The effect applied by sub_80CC0B2 and the meaning of the alliance mask bits are not known from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,29 @@ name: sub_81005A6
 address: '0x081005A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a boss attack that locks onto
-  the opposing player, storing a timer or cycle count, then starts attack action 11.'
+summary: 'Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a boss attack that locks onto the opposing
+  player, storing a timer or cycle count, then starts attack action 11.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_bossTurnThink calls it as an attack step, and it sits alongside the other two setup routines
-    in the same file.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6|ai_bossInitTargetedAttack_81005A6'
-    bn6f | grep -v '// symdb:'
+  detail: ai_bossTurnThink calls it as an attack step, and it sits alongside the other two setup routines in the
+    same file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6|ai_bossInitTargetedAttack_81005A6' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It flips the caller's alliance bit and passes it to battle_findPlayer, storing the result as
-    the target object pointer. It also stores a timer or cycles value and an attack boost value, then
-    calls object_setAttack0 with action 11.
+  detail: It flips the caller's alliance bit and passes it to battle_findPlayer, storing the result as the target
+    object pointer. It also stores a timer or cycles value and an attack boost value, then calls object_setAttack0
+    with action 11.
 open_questions:
-- The meaning of the stored timer or cycle count, attack pair index 0 and action 11 are not in the context.
-  The targeting reading depends on battle_findPlayer returning the opposing player.
+- The meaning of the stored timer or cycle count, attack pair index 0 and action 11 are not in the context. The
+  targeting reading depends on battle_findPlayer returning the opposing player.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_80CF5B2
 address: '0x080CF5B2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_spawnType86AndSetFlag10_80CF5B2. Spawns a type 0x56 battle object for
-  the alliance and sets bit 0x10 in its object flags when the spawn succeeds.'
+summary: 'Proposed name: battle_spawnType86AndSetFlag10_80CF5B2. Spawns a type 0x56 battle object for the alliance
+  and sets bit 0x10 in its object flags when the spawn succeeds.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_spawnType86WithAlliance, tests the returned pointer, and on success
-    ORs 0x10 into the object header Flags byte. It does nothing else.
+  detail: The function calls battle_spawnType86WithAlliance, tests the returned pointer, and on success ORs 0x10
+    into the object header Flags byte. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80E4220, and the callee is the spawn helper, so the wrapper's
-    job is spawn plus flag. The meaning of bit 0x10 is not given in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5B2|battle_spawnType86AndSetFlag10_80CF5B2'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_80E4220, and the callee is the spawn helper, so the wrapper's job is spawn
+    plus flag. The meaning of bit 0x10 is not given in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5B2|battle_spawnType86AndSetFlag10_80CF5B2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - What the 0x10 flag means for the type 0x56 object, and what sub_80E4220 does with the result.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

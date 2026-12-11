@@ -2,8 +2,8 @@ name: cutscenescript_8097096
 address: '0x08097096'
 kind: data
 status: probable
-summary: 'A cutscene script: a sequence of cs_ commands that disables skip, fades the screen, sets events,
-  pauses, warps and ends the scene.'
+summary: 'A cutscene script: a sequence of cs_ commands that disables skip, fades the screen, sets events, pauses,
+  warps and ends the scene.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -20,10 +20,14 @@ evidence:
     so it is a script run by the cutscene engine.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097096' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097096' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from byte_80970C7, cutscenescript_80970CF'
 open_questions:
 - Which specific scene this is is not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

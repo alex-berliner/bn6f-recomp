@@ -2,13 +2,13 @@ name: cutscenescript_80963A8
 address: '0x080963A8'
 kind: data
 status: probable
-summary: A cutscene script that sets chatbox flags, loads graphics animations, runs screen fades and pauses,
-  and then jumps to byte_809634C.
+summary: A cutscene script that sets chatbox flags, loads graphics animations, runs screen fades and pauses, and
+  then jumps to byte_809634C.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of cs_ commands (cs_set_chatbox_flags, cs_load_gfx_anims, cs_set_screen_fade,
-    cs_wait_screen_fade, cs_pause, cs_jump), which is cutscene script data.
+  detail: The body is made of cs_ commands (cs_set_chatbox_flags, cs_load_gfx_anims, cs_set_screen_fade, cs_wait_screen_fade,
+    cs_pause, cs_jump), which is cutscene script data.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_80963A8::?' bn6f/data/dat27.s
@@ -20,8 +20,12 @@ evidence:
     so it is used as a cutscene script.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80963A8' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80963A8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095EE8'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,20 @@ name: sub_810530C
 address: '0x0810530C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_setAdvanceVelocityAndTimer_810530C. Sets the object''s horizontal velocity
-  from its facing direction and difficulty speed, then sets a step timer from the distance to the far
-  edge column.'
+summary: 'Proposed name: aiAttack_setAdvanceVelocityAndTimer_810530C. Sets the object''s horizontal velocity from
+  its facing direction and difficulty speed, then sets a step timer from the distance to the far edge column.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_getFrontDirection and multiplies the result by a per-tier speed (0, 21, 28,
-    28), then stores that as XVelocity on the battle object.
+  detail: It calls object_getFrontDirection and multiplies the result by a per-tier speed (0, 21, 28, 28), then
+    stores that as XVelocity on the battle object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It picks an edge column (6 for one alliance, 1 for the other), subtracts the object PanelX,
-    takes the absolute distance, and divides it by the speed through SVC 6. The result is stored as a
-    halfword in StepTimer.
+  detail: It picks an edge column (6 for one alliance, 1 for the other), subtracts the object PanelX, takes the
+    absolute distance, and divides it by the speed through SVC 6. The result is stored as a halfword in StepTimer.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8104CC6, which is unnamed, so the purpose is inferred from the
-    code alone.
+  detail: Its only listed caller is sub_8104CC6, which is unnamed, so the purpose is inferred from the code alone.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810530C|aiAttack_setAdvanceVelocityAndTimer_810530C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

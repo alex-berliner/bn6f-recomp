@@ -1,0 +1,49 @@
+name: comps2_swapStoryFlags8E8FUnlessSaved_806FF94
+address: '0x0806FF94'
+kind: function
+status: probable
+summary: 'Proposed name: comps2_swapStoryFlags8E8FUnlessSaved_806FF94. Swaps story flags 0x8E and 0x8F
+  before the Comps2 map handler runs, skipping the swap in mode 3 submode 2 when a real-world Z position
+  is already saved, and returns r1 for the caller.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806FF94(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When mode is 3 and submode is 2, the code reads the game state pointer from the toolkit and
+    skips the flag swap if SavedRealWorldZ is non-zero. Otherwise it clears EVENT_8E and sets EVENT_8F
+    and returns the r1 left by the set routine.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Comps2_UnkFunction_806ff08 calls it before its 16-entry jump table dispatch, the same role as
+    the Comps1 and HomePages helpers, with the extra skip rule and return value added.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806FF94|comps2_swapStoryFlags8E8FUnlessSaved_806FF94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/Comps2/loader.s'
+readable_c: cport/src/game/loader.c
+open_questions:
+- The link between mode 3 submode 2 and the saved real-world Z position is not explained, and the exact
+  meaning of the flags is unknown.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_806FF94 -> comps2_swapStoryFlags8E8FUnlessSaved_806FF94
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_806FF94

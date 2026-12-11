@@ -2,23 +2,27 @@ name: sub_813D88C
 address: '0x0813D88C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t1_applyStepFlagAndParams_813D88C. Sets flag bit 0x80 on the object, then copies
-  a 2-bit field and a 16-bit value from a data word into object fields for the current sequence step.'
+summary: 'Proposed name: t1_applyStepFlagAndParams_813D88C. Sets flag bit 0x80 on the object, then copies a 2-bit
+  field and a 16-bit value from a data word into object fields for the current sequence step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t1StepSequence is the only listed caller. It steps a 21-state sequence and dispatches a handler
-    table, so this routine is probably one of those per-step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D88C|t1_applyStepFlagAndParams_813D88C'
-    bn6f | grep -v '// symdb:'
+  detail: t1StepSequence is the only listed caller. It steps a 21-state sequence and dispatches a handler table,
+    so this routine is probably one of those per-step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D88C|t1_applyStepFlagAndParams_813D88C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine ORs 0x80 into the word at [r5,#0x1c], then unpacks the source word at [r7,#4] into
-    a byte at [r5,#0x12] (bits 16 and 17) and a halfword at [r5,#0x18] (low 16 bits).
+  detail: The routine ORs 0x80 into the word at [r5,#0x1c], then unpacks the source word at [r7,#4] into a byte
+    at [r5,#0x12] (bits 16 and 17) and a halfword at [r5,#0x18] (low 16 bits).
 open_questions:
-- The meaning of the 0x80 flag and of the unpacked fields at [r5,#0x12] and [r5,#0x18] is not known from
-  this context.
+- The meaning of the 0x80 flag and of the unpacked fields at [r5,#0x12] and [r5,#0x18] is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,31 +2,32 @@ name: end_cutscenescript_808A172
 address: '0x0808A172'
 kind: data
 status: hypothesis
-summary: Named end_cutscenescript_808A172; the check found no support for the name. A zero-byte alignment
-  marker with no content, placed between beastSpEvolveCutscene_808A128 and the routines sub_808A174 and
-  sub_808A19C.
+summary: Named end_cutscenescript_808A172; the check found no support for the name. A zero-byte alignment marker
+  with no content, placed between beastSpEvolveCutscene_808A128 and the routines sub_808A174 and sub_808A19C.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a .balign 4 directive and a thumb_local_start marker, about 0 bytes,
-    with no references and no symdb note.
+  detail: The definition is only a .balign 4 directive and a thumb_local_start marker, about 0 bytes, with no references
+    and no symdb note.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_808A172::?' bn6f/data/dat23.s
-  result: 'definition and first lines: end_cutscenescript_808A172: / .balign 4, 0 /  / thumb_local_start
-    / sub_808A174:'
+  result: 'definition and first lines: end_cutscenescript_808A172: / .balign 4, 0 /  / thumb_local_start / sub_808A174:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The neighbours are a beast evolve cutscene and the following code is named sub_ routines, so
-    nothing here shows that the marker ends a cutscene script.
+  detail: The neighbours are a beast evolve cutscene and the following code is named sub_ routines, so nothing here
+    shows that the marker ends a cutscene script.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808A172' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808A172' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- Whether this label marks the end of beastSpEvolveCutscene_808A128 or just a boundary before unnamed
-  subroutines.
+- Whether this label marks the end of beastSpEvolveCutscene_808A128 or just a boundary before unnamed subroutines.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

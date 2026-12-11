@@ -2,8 +2,8 @@ name: sub_80E6338
 address: '0x080E6338'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_probeFacingPanelForHit_80E6338. Looks at the panel in front of a
-  battle object, based on its facing, and flags a hit when that panel passes the alliance check.'
+summary: 'Proposed name: battleObject_probeFacingPanelForHit_80E6338. Looks at the panel in front of a battle object,
+  based on its facing, and flags a hit when that panel passes the alliance check.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,12 +14,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It offsets the object's PanelX by object_getEnemyDirection, tests that panel with sub_80E6458,
-    and on success sets ExtraVars+8 to 1 and loads the element, damage counter and Z16 values, which fits
-    a hit probe that sets up an attack on the facing panel.
+  detail: It offsets the object's PanelX by object_getEnemyDirection, tests that panel with sub_80E6458, and on
+    success sets ExtraVars+8 to 1 and loads the element, damage counter and Z16 values, which fits a hit probe that
+    sets up an attack on the facing panel.
 open_questions:
-- The exact hit semantics (damage source, what ExtraVars+8 signals to other code) are not shown in the
-  context.
+- The exact hit semantics (damage source, what ExtraVars+8 signals to other code) are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

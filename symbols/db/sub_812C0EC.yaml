@@ -2,17 +2,17 @@ name: sub_812C0EC
 address: '0x0812C0EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: camera_prepareEndStateAndAdvance_812C0EC. Copies link state into the end camera,
-  fills in the end-camera values and event flag data, then moves the state machine on.'
+summary: 'Proposed name: camera_prepareEndStateAndAdvance_812C0EC. Copies link state into the end camera, fills
+  in the end-camera values and event flag data, then moves the state machine on.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls camera_copyLinkStateToEnd, then picks 0x30 or 0x48 by the flag at r5+0x12. It writes 0x4321
-    to the second halfword of the end struct, sets r5+3 to 4 and clears r5+0x40.
+  detail: Calls camera_copyLinkStateToEnd, then picks 0x30 or 0x48 by the flag at r5+0x12. It writes 0x4321 to the
+    second halfword of the end struct, sets r5+3 to 4 and clears r5+0x40.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_812C0CC, which dispatches it. The state write to 4 matches the next step
-    in the dispatch sequence.
+  detail: Its only caller is sub_812C0CC, which dispatches it. The state write to 4 matches the next step in the
+    dispatch sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0EC|camera_prepareEndStateAndAdvance_812C0EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

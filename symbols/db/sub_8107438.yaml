@@ -2,30 +2,34 @@ name: sub_8107438
 address: '0x08107438'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickTargetPanelAndStartMove_8107438. If the object can move, asks for
-  a target panel, reserves it and the current panel, and starts the move animation; otherwise ends the
-  attack'
+summary: 'Proposed name: aiAttack_pickTargetPanelAndStartMove_8107438. If the object can move, asks for a target
+  panel, reserves it and the current panel, and starts the move animation; otherwise ends the attack'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first checks object_canMove. If the object is free, it calls a panel-choose callback with
-    the target object, stores the returned panel as TargetPanelX and TargetPanelY, and reserves the object's
-    current panel and then its future panel. It sets the cannot-slide flag, sets CurAnim to 4, sets StepTimer
-    to 3, sets HasMoved to 1 and sets HitElement to 4.
+  detail: It first checks object_canMove. If the object is free, it calls a panel-choose callback with the target
+    object, stores the returned panel as TargetPanelX and TargetPanelY, and reserves the object's current panel
+    and then its future panel. It sets the cannot-slide flag, sets CurAnim to 4, sets StepTimer to 3, sets HasMoved
+    to 1 and sets HitElement to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On a blocked object, or when the callback returns no panel, the failure path clears HasMoved
-    and calls object_exitAttackState.
+  detail: On a blocked object, or when the callback returns no panel, the failure path clears HasMoved and calls
+    object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from the sub_81073F6 dispatch table at index 0, which is the first attack step,
-    and its callees are the panel reservation and attack-exit helpers.
+  detail: It is reached from the sub_81073F6 dispatch table at index 0, which is the first attack step, and its
+    callees are the panel reservation and attack-exit helpers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107438|aiAttack_pickTargetPanelAndStartMove_8107438'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The panel-choose callback and the meaning of the dword constant pair at dword_8107494 are not identified,
-  so the exact targeting rule is unknown.
+- The panel-choose callback and the meaning of the dword constant pair at dword_8107494 are not identified, so the
+  exact targeting rule is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

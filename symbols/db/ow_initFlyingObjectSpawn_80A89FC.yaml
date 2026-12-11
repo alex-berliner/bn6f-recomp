@@ -1,0 +1,49 @@
+name: ow_initFlyingObjectSpawn_80A89FC
+address: '0x080A89FC'
+kind: function
+status: probable
+summary: 'Proposed name: ow_initFlyingObjectSpawn_80A89FC. Spawn setup for an overworld object that flies
+  along a fixed angle: it loads the sprite, sets its facing, advances it a few steps, and runs its first
+  move.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A89FC(' -- cport/src/game
+  result: fec93fb0e
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_dispatchMovingObjectState_80A89DC calls this as the init state of a flying map object, selected
+    by the state byte at +8. The init step runs once before the move and free states.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A89FC|ow_initFlyingObjectSpawn_80A89FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets the object flags to 3, loads a sprite, picks one of 8 animation frames from the object's
+    angle byte, clears the timer at +0x24, sets the state to 4, calls object_updateMovementAngle four
+    times, and finishes with ow_stepMovingObjectAndFreeAtEnd_80A8A50.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- Which specific overworld objects use this flight path, and what the sprite arguments 0x80, 0x1C and
+  0x6A refer to, are not in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80A89FC -> ow_initFlyingObjectSpawn_80A89FC
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A89FC

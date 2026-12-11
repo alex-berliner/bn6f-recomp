@@ -2,9 +2,9 @@ name: sub_80EF29C
 address: '0x080EF29C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_windUpAndStrikeFrontPanel_80EF29C. Runs a timed attack that spawns a
-  warning collision region on the battle object''s panel, then after a countdown strikes the panel in
-  front of it and plays a sound effect.'
+summary: 'Proposed name: aiAttack_windUpAndStrikeFrontPanel_80EF29C. Runs a timed attack that spawns a warning collision
+  region on the battle object''s panel, then after a countdown strikes the panel in front of it and plays a sound
+  effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,14 +14,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets animation 0x12, sets two object flags, spawns the self panel collision
-    region, and sets a 30 frame step timer. It spawns the collision region again at timer 15. When the
-    timer runs out it sets animation 0x13, computes the panel in front using object_getFrontDirection,
-    calls sub_80DDBAC with the damage value, plays a sound effect, and sets a new 50 frame timer and the
-    hit element to 4.
+  detail: On first entry it sets animation 0x12, sets two object flags, spawns the self panel collision region,
+    and sets a 30 frame step timer. It spawns the collision region again at timer 15. When the timer runs out it
+    sets animation 0x13, computes the panel in front using object_getFrontDirection, calls sub_80DDBAC with the
+    damage value, plays a sound effect, and sets a new 50 frame timer and the hit element to 4.
 open_questions:
-- The exact meaning of the sub_80DDBAC call (likely the panel hit) and the animation IDs are not confirmed
-  in the context.
+- The exact meaning of the sub_80DDBAC call (likely the panel hit) and the animation IDs are not confirmed in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

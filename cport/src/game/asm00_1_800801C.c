@@ -375,7 +375,7 @@ Next battle_runLoserSequence_800825A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80083E4 ── */
+/* ── battle_checkRecordFlag3TriggerSfx_80083E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result;
 /* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
@@ -402,7 +402,7 @@ static inline call_dispatch_801DACC_result_sub_80083E4 call_dispatch_801DACC_sub
     return (call_dispatch_801DACC_result_sub_80083E4){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80083E4: if bit 3 of the object's record flags (byte at +5) is set,
+/* battle_checkRecordFlag3TriggerSfx_80083E4: if bit 3 of the object's record flags (byte at +5) is set,
  * play sound 0x9F, set the object's state to 8, and dispatch with 0x200.
  * Otherwise nothing changes. */
 static void update_record_flag_state(u32 obj) {
@@ -416,8 +416,8 @@ static void update_record_flag_state(u32 obj) {
     call_dispatch_801DACC_sub_80083E4(0x200);
 }
 
-/* sub_80083E4(r5 = object) */
-Next sub_80083E4(void) {
+/* battle_checkRecordFlag3TriggerSfx_80083E4(r5 = object) */
+Next battle_checkRecordFlag3TriggerSfx_80083E4(void) {
     update_record_flag_state(R5);
     RETURN_TO_CALLER();
 }
@@ -789,7 +789,7 @@ Next object_syncField24ToMinOrReset(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008764 ── */
+/* ── battle_endSequenceLoserStep_8008764 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_sub_8008764;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
@@ -905,8 +905,8 @@ static u32 battle_end_loser_step(u32 seq, u32 toolkit) {
     return 1;
 }
 
-/* sub_8008764(r5 = sequence state, r10 = toolkit) -> r0, nz c v */
-Next sub_8008764(void) {
+/* battle_endSequenceLoserStep_8008764(r5 = sequence state, r10 = toolkit) -> r0, nz c v */
+Next battle_endSequenceLoserStep_8008764(void) {
     u32 saved_r4 = R4;   /* callees overwrite r4; the original restores it */
     R0 = battle_end_loser_step(R5, R10);
     R4 = saved_r4;
@@ -1316,7 +1316,7 @@ Next sub_8008F52(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009140 ── */
+/* ── battle_clearWorkBlock_8009140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result_sub_8009140;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -1335,8 +1335,8 @@ static void clear_block_203CA70_sub_8009140(void) {
     call_ZeroFillByWord_sub_8009140(A_dword_203CA70, BLOCK_203CA70_SIZE);
 }
 
-/* sub_8009140(): r0-r3 and the flags are left as ZeroFillByWord leaves them. */
-Next sub_8009140(void) {
+/* battle_clearWorkBlock_8009140(): r0-r3 and the flags are left as ZeroFillByWord leaves them. */
+Next battle_clearWorkBlock_8009140(void) {
     clear_block_203CA70_sub_8009140();
     RETURN_TO_CALLER();
 }
@@ -2914,19 +2914,19 @@ Next battle_stateBattleStart(void) {
 /* ── sub_8009704 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool c, v; } call_sub_8009720_result;
-/* register form: generated wrapper: sub_8009720 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_mergeHitPoints_8009720 has no typed C interface yet */
 static inline call_sub_8009720_result call_sub_8009720(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_8009720);
+    GUEST_CALL(battleObject_mergeHitPoints_8009720);
     return (call_sub_8009720_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Offsets of the two word pairs, in the structure r5 points to, that are handed to sub_8009720. */
+/* Offsets of the two word pairs, in the structure r5 points to, that are handed to battleObject_mergeHitPoints_8009720. */
 #define FIRST_PAIR_OFFSET  0x80
 #define SECOND_PAIR_OFFSET 0x90
 
-/* Run sub_8009720 on the first word pair, then on the second.
+/* Run battleObject_mergeHitPoints_8009720 on the first word pair, then on the second.
  * The second pair is read only after the first call has returned.
  * r1, r2, r3, C and V are left as the second call leaves them. */
 static void process_both_pairs(u32 base) {
@@ -2940,7 +2940,7 @@ Next sub_8009704(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009720 ── */
+/* ── battleObject_mergeHitPoints_8009720 ── */
 /* Second and first results of the HP merge, plus the two addends of its last flag-setting operation. */
 typedef struct {
     u32 total;     /* total HP, written to both objects */
@@ -2973,8 +2973,8 @@ static PooledHP pool_object_hp(u32 first_addr, u32 second_addr, u32 totalIn, u32
     return result;
 }
 
-/* sub_8009720(first object, second object) -> total, added, flags */
-Next sub_8009720(void) {
+/* battleObject_mergeHitPoints_8009720(first object, second object) -> total, added, flags */
+Next battleObject_mergeHitPoints_8009720(void) {
     PooledHP result = pool_object_hp(R0, R1, R2, R3);
     R2 = result.total;
     R3 = result.added;
@@ -2982,7 +2982,7 @@ Next sub_8009720(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009734 ── */
+/* ── battle_runStatePhaseHandler_8009734 ── */
 /* Run the handler for the current phase of battle state 4.
  * The state phase is a byte offset into the handler table (0, 4 or 8):
  *   battle_state4EventWaitHandler, battle_state4WaitLinkReady,
@@ -3002,8 +3002,8 @@ static void run_battle_state4_phase(u32 battle_state) {
     call_battle_phase_handler_sub_8009734(phase, handler);
 }
 
-/* sub_8009734(r5 = battle state) */
-Next sub_8009734(void) {
+/* battle_runStatePhaseHandler_8009734(r5 = battle state) */
+Next battle_runStatePhaseHandler_8009734(void) {
     run_battle_state4_phase(R5);
     RETURN_TO_CALLER();
 }
@@ -3200,9 +3200,9 @@ static inline call_setBattleStateUnk11Flag_800A9CA_result_battle_stateWaitFinish
 }
 
 typedef struct { u32 r3; } call_sub_802A866_result;
-/* register form: generated wrapper: sub_802A866 has no typed C interface yet */
+/* register form: generated wrapper: battle_resetBattleState_802A866 has no typed C interface yet */
 static inline call_sub_802A866_result call_sub_802A866(void) {
-    GUEST_CALL(sub_802A866);
+    GUEST_CALL(battle_resetBattleState_802A866);
     return (call_sub_802A866_result){ R3 };
 }
 
@@ -3215,7 +3215,7 @@ static inline call_battle_setFlags_result call_battle_setFlags(u32 r0) {
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_802A87C_result;
-/* register form: generated wrapper: sub_802A87C has no typed C interface yet */
+/* register form: generated wrapper: battle_runStateHandlerReadFlag_802A87C has no typed C interface yet */
 static inline call_sub_802A87C_result call_sub_802A87C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -3226,7 +3226,7 @@ static inline call_sub_802A87C_result call_sub_802A87C(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_802A87C);
+    GUEST_CALL(battle_runStateHandlerReadFlag_802A87C);
     return (call_sub_802A87C_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -4063,7 +4063,7 @@ Next battle_transitionFrameStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009D78 ── */
+/* ── battle_runStatePhaseHandler_8009D78 ── */
 /* Run the handler for the battle state's current phase.
  * StatePhase is a byte offset into the handler table (0, 4 or 8). */
 
@@ -4081,13 +4081,13 @@ static void run_battle_state_phase(u32 battle_state) {
     call_phase_handler_sub_8009D78(phase, handler);
 }
 
-/* sub_8009D78(r5 = battle state) */
-Next sub_8009D78(void) {
+/* battle_runStatePhaseHandler_8009D78(r5 = battle state) */
+Next battle_runStatePhaseHandler_8009D78(void) {
     run_battle_state_phase(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009D98 ── */
+/* ── battle_state4WaitCountdownTick_8009D98 ── */
 /* Values written by this sub-state of the battle state machine. */
 enum {
     WAIT_FRAMES_sub_8009D98 = 10,        /* delay before moving on when events are pending */
@@ -4118,8 +4118,8 @@ static void update_state4_wait(u32 battle_state_addr) {
     }
 }
 
-/* sub_8009D98(r5 = battle state) */
-Next sub_8009D98(void) {
+/* battle_state4WaitCountdownTick_8009D98(r5 = battle state) */
+Next battle_state4WaitCountdownTick_8009D98(void) {
     update_state4_wait(R5);
     RETURN_TO_CALLER();
 }
@@ -6142,11 +6142,11 @@ Next battle_stateGotoPhase14_800AABC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800AAF2 ── */
-/* sub_800AAF2:
+/* ── initNewGame_clearFirstEntryPair_800AAF2 ── */
+/* initNewGame_clearFirstEntryPair_800AAF2:
  * Passes 0 in r0 to clearIndexEntryPair_800AAFC and tail-returns its results
  * (r2/r3/r4 flow straight out of the callee). */
-Next sub_800AAF2(void) {
+Next initNewGame_clearFirstEntryPair_800AAF2(void) {
     R0 = 0;
     GUEST_CALL(clearIndexEntryPair_800AAFC);
     RETURN_TO_CALLER();
@@ -6247,7 +6247,7 @@ Next zeroFill_800AB70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800ABC6 ── */
+/* ── battle_spawnPanelEffectWithSound_800ABC6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
 /* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
@@ -6303,8 +6303,8 @@ static void spawn_panel_effect(u32 panelX, u32 panelY, u32 toolkit) {
     call_PlaySoundEffect_sub_800ABC6(PANEL_EFFECT_SOUND, spawned.r2);
 }
 
-/* sub_800ABC6(r0 = panel x, r1 = panel y, r10 = toolkit) */
-Next sub_800ABC6(void) {
+/* battle_spawnPanelEffectWithSound_800ABC6(r0 = panel x, r1 = panel y, r10 = toolkit) */
+Next battle_spawnPanelEffectWithSound_800ABC6(void) {
     u32 savedR4 = R4;   /* the spawn takes its parameter in r4; the caller expects r4 unchanged */
     spawn_panel_effect(R0, R1, R10);
     R4 = savedR4;
@@ -7791,11 +7791,11 @@ Next sub_800B79A(void) {
     R0 = LD32(A_off_800B7BC + index * 4);
 
     switch (index) {
-    case 0: GUEST_CALL(sub_800B7D0); break;
+    case 0: GUEST_CALL(battleObject_raiseNaviStatByTwoCapped_800B7D0); break;
     case 1: GUEST_CALL(battle_incrementNaviStatsByte18Saturating); break;
     case 2: GUEST_CALL(battle_setNaviStatsByte18To7); break;
     case 3: GUEST_CALL(nullsub_2);   break;
-    case 4: GUEST_CALL(sub_800B80E); break;
+    case 4: GUEST_CALL(battle_naviStatsRaiseByFourCapped_800B80E); break;
     }
 
     RETURN_TO_CALLER();

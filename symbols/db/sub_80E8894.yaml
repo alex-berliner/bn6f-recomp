@@ -2,17 +2,16 @@ name: sub_80E8894
 address: '0x080E8894'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setStateFieldEight_80E8894. Sets the word at offset 8 of an object
-  to 8 when the object pointer is not null.'
+summary: 'Proposed name: battleObject_setStateFieldEight_80E8894. Sets the word at offset 8 of an object to 8 when
+  the object pointer is not null.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Tests r0 for null, then stores the constant 8 at [r0,#8]. This is a small state setter with
-    no other effects.
+  detail: Tests r0 for null, then stores the constant 8 at [r0,#8]. This is a small state setter with no other effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiAttackQuakeState calls it during the attack's first-tick setup, which suggests it switches
-    the object into a particular state or step value.
+  detail: battle_aiAttackQuakeState calls it during the attack's first-tick setup, which suggests it switches the
+    object into a particular state or step value.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8894|battleObject_setStateFieldEight_80E8894'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

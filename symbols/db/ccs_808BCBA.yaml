@@ -2,13 +2,13 @@ name: ccs_808BCBA
 address: '0x0808BCBA'
 kind: data
 status: hypothesis
-summary: A short cutscene camera script that holds one simple scroll command (hword1=0x00C6, hword3=0xFF00)
-  followed by end.
+summary: A short cutscene camera script that holds one simple scroll command (hword1=0x00C6, hword3=0xFF00) followed
+  by end.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single ccs_simple_scroll command followed by ccs_end, so it is a camera script
-    made of camera-script macros, not a cutscene script.
+  detail: The body is a single ccs_simple_scroll command followed by ccs_end, so it is a camera script made of camera-script
+    macros, not a cutscene script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^ccs_808BCBA::?' bn6f/data/dat23.s
@@ -27,3 +27,8 @@ open_questions:
 - What the 0x00C6 scroll value means on screen is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

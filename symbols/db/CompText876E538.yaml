@@ -6,8 +6,8 @@ summary: A compressed text script blob, stored as an .lz file and pulled in with
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined with .incbin of data/textscript/compressed/CompText876E538.s.lz, so the
-    data is a compressed text script file as the name says.
+  detail: The label is defined with .incbin of data/textscript/compressed/CompText876E538.s.lz, so the data is a
+    compressed text script file as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876E538::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText876E698:: / .incbin "data/textscript/compressed/CompText876E698.s.lz" / CompText876E73C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C refers to this label in the pointer table off_804474C. The same table also appears
-    in the off_8044724 to off_8044774 pointer list, which points to the same kind of text pointers.
+  detail: chatbox_8043A5C refers to this label in the pointer table off_804474C. The same table also appears in
+    the off_8044724 to off_8044774 pointer list, which points to the same kind of text pointers.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876E538' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText876E538.s;
     referenced from CompText876E538, chatbox_8043A5C'
 open_questions:
-- The decompressed text content is not shown, and the reported size of about 0 bytes is not reliable for
-  an .incbin label.
+- The decompressed text content is not shown, and the reported size of about 0 bytes is not reliable for an .incbin
+  label.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

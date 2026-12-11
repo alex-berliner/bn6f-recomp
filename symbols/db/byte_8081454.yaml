@@ -6,20 +6,25 @@ summary: Unidentified 8-byte data block (1 x macro ccs_set_camera_pos, 1 x macro
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'byte_8081454 sits at 0x08081454 in bn6f/data/dat21.s, 8 bytes up to ccs_808145C; 1 x macro
-    ccs_set_camera_pos, 1 x macro ccs_end. Neighbours: byte_8081450 before, ccs_808145C after.'
+  detail: 'byte_8081454 sits at 0x08081454 in bn6f/data/dat21.s, 8 bytes up to ccs_808145C; 1 x macro ccs_set_camera_pos,
+    1 x macro ccs_end. Neighbours: byte_8081450 before, ccs_808145C after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^byte_8081454::?' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8081454: / ccs_set_camera_pos hword1=0xFC00 hword3=0x0080
-    hword5=0x0000 / ccs_end /  / ccs_808145C:'
+  result: 'definition and first lines: byte_8081454: / ccs_set_camera_pos hword1=0xFC00 hword3=0x0080 hword5=0x0000
+    / ccs_end /  / ccs_808145C:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from CutsceneScriptStory0NewGame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8081454' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 open_questions:
-- What CutsceneScriptStory0NewGame do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- What CutsceneScriptStory0NewGame do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261211-085226 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,27 @@ name: sub_80D5C9A
 address: '0x080D5C9A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickHighlightThenDestroy_80D5C9A. Per-frame step that copies the
-  related object position, runs a short highlight phase for eight frames, then switches the object to
-  its destroy state'
+summary: 'Proposed name: battleObject_tickHighlightThenDestroy_80D5C9A. Per-frame step that copies the related object
+  position, runs a short highlight phase for eight frames, then switches the object to its destroy state'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t3_0x85_80D5C48 is a per-frame state dispatcher that runs this handler for the current
-    state, so this is one state of the object's life cycle.
+  detail: The caller t3_0x85_80D5C48 is a per-frame state dispatcher that runs this handler for the current state,
+    so this is one state of the object's life cycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5C9A|battleObject_tickHighlightThenDestroy_80D5C9A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the timer to 0 and the phase to 4. While the timer is below 8 it calls
-    sub_80D5CDC. Once the timer passes 9 it sets the current state to CUR_STATE_DESTROY.
+  detail: On first entry it sets the timer to 0 and the phase to 4. While the timer is below 8 it calls sub_80D5CDC.
+    Once the timer passes 9 it sets the current state to CUR_STATE_DESTROY.
 open_questions:
-- The exact visual or gameplay meaning of the eight-frame phase is not confirmed beyond the highlight
-  call.
+- The exact visual or gameplay meaning of the eight-frame phase is not confirmed beyond the highlight call.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

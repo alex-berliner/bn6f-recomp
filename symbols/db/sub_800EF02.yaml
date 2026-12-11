@@ -2,24 +2,29 @@ name: sub_800EF02
 address: '0x0800EF02'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resolveChipUseForObject_800EF02. Works out the chip a battle object uses
-  and its effect parameters, either the elemental chip bonus and dispatch or the plain held chip data.'
+summary: 'Proposed name: battle_resolveChipUseForObject_800EF02. Works out the chip a battle object uses and its
+  effect parameters, either the elemental chip bonus and dispatch or the plain held chip data.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the object's NameID and unpacks it, then branches on the result. When the
-    value equals 2 it calls the elemental weakness bonus and the chip effect dispatcher. Otherwise it
-    loads the object's chip and ChipsHeld fields directly.
+  detail: The function reads the object's NameID and unpacks it, then branches on the result. When the value equals
+    2 it calls the elemental weakness bonus and the chip effect dispatcher. Otherwise it loads the object's chip
+    and ChipsHeld fields directly.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called by five neighbouring functions at 0x8010D98 to 0x8010DC0, which look like a table
-    of per-action handlers, so it is a shared chip lookup step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EF02|battle_resolveChipUseForObject_800EF02'
-    bn6f | grep -v '// symdb:'
+  detail: It is called by five neighbouring functions at 0x8010D98 to 0x8010DC0, which look like a table of per-action
+    handlers, so it is a shared chip lookup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EF02|battle_resolveChipUseForObject_800EF02' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
-- The meaning of the value 2 in the NameID check is unknown, and the caller functions were not read, so
-  the exact chip-use role is not confirmed.
+- The meaning of the value 2 in the NameID check is unknown, and the caller functions were not read, so the exact
+  chip-use role is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: sub_808917C
 address: '0x0808917C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: camera_panWithDpadTick_808917C. Each frame, pans the camera by a step taken from
-  a directional input table, or leaves the screen when the flagged button is pressed.'
+summary: 'Proposed name: camera_panWithDpadTick_808917C. Each frame, pans the camera by a step taken from a directional
+  input table, or leaves the screen when the flagged button is pressed.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the camera position with GetCameraXYZ, adds per-direction x and y offsets from a table,
-    then writes it back with SetCameraXYZ. The 8-entry table of masks 0x50 to 0x20 looks like d-pad direction
-    combinations.
+  detail: It reads the camera position with GetCameraXYZ, adds per-direction x and y offsets from a table, then
+    writes it back with SetCameraXYZ. The 8-entry table of masks 0x50 to 0x20 looks like d-pad direction combinations.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the flag bit 0x200 is set, it plays the exit-submenu sound and sets the state byte to 8.
-    Otherwise it always ends by running sprite_runFrameAlternatingLists.
+  detail: If the flag bit 0x200 is set, it plays the exit-submenu sound and sets the state byte to 8. Otherwise
+    it always ends by running sprite_runFrameAlternatingLists.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is a numbered state handler called from dispatch_8089140, which is consistent with a per-frame
-    camera step inside a menu state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808917C|camera_panWithDpadTick_808917C'
-    bn6f | grep -v '// symdb:'
+  detail: It is a numbered state handler called from dispatch_8089140, which is consistent with a per-frame camera
+    step inside a menu state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808917C|camera_panWithDpadTick_808917C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 open_questions:
-- The exact button masks are inferred, and the meaning of the sub_80303FC check (which falls back to a
-  queued OAM entry) is unknown.
+- The exact button masks are inferred, and the meaning of the sub_80303FC check (which falls back to a queued OAM
+  entry) is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

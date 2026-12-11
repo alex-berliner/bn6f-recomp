@@ -2,13 +2,13 @@ name: SoundUnk7E_81B8684
 address: '0x081B8684'
 kind: data
 status: hypothesis
-summary: A header-shaped sound entry (0x700001 word, a pointer to dword_8156E80, a pointer to byte_81B8674)
-  used for sound ID 0x7E.
+summary: A header-shaped sound entry (0x700001 word, a pointer to dword_8156E80, a pointer to byte_81B8674) used
+  for sound ID 0x7E.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sound_MusicTable has the comment '0x3F0 (0x7E) SOUND_UNK_7E' directly before this label, so
-    the table places it at sound ID 0x7E. The name matches that ID.
+  detail: sound_MusicTable has the comment '0x3F0 (0x7E) SOUND_UNK_7E' directly before this label, so the table
+    places it at sound ID 0x7E. The name matches that ID.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundUnk7E_81B8684' bn6f | grep -v '// symdb:'
@@ -16,16 +16,21 @@ evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: 'The body is three words: 0x700001, dword_8156E80, and byte_81B8674. This shape matches a sound-driver
-    header that points to other data, not a list of track bytes. The name says nothing about what the
-    sound is, only that it is ID 0x7E.'
+    header that points to other data, not a list of track bytes. The name says nothing about what the sound is,
+    only that it is ID 0x7E.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SoundUnk7E_81B8684::?' bn6f/data/dat37.s
-  result: 'definition and first lines: SoundUnk7E_81B8684:: / .word 0x700001 / .word dword_8156E80 / .word
-    byte_81B8674 / // symdb: Proposed name: soundMenuCurMoveTrackData_81B8690. '
+  result: 'definition and first lines: SoundUnk7E_81B8684:: / .word 0x700001 / .word dword_8156E80 / .word byte_81B8674
+    / // symdb: Proposed name: soundMenuCurMoveTrackData_81B8690. '
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- What the sound does and what the pointed-to data holds are unknown. The name 'Unk' is accurate, but
-  the label is only identified by its table index.
+- What the sound does and what the pointed-to data holds are unknown. The name 'Unk' is accurate, but the label
+  is only identified by its table index.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

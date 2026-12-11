@@ -2,27 +2,31 @@ name: sub_803EB60
 address: '0x0803EB60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_runStepUntilCounterTimeout_803EB60. Runs the current link sequence step
-  and, once the link counters reach their limit, switches the sequence to its finished state.'
+summary: 'Proposed name: link_runStepUntilCounterTimeout_803EB60. Runs the current link sequence step and, once
+  the link counters reach their limit, switches the sequence to its finished state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: link_dispatchModeHandler_803EAE4 selects this routine by mode, so it is one of the per-mode
-    link handlers that drive the eStruct200BC30 sequence.
+  detail: link_dispatchModeHandler_803EAE4 selects this routine by mode, so it is one of the per-mode link handlers
+    that drive the eStruct200BC30 sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB60|link_runStepUntilCounterTimeout_803EB60'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls eStruct200BC30_runStep and then checkAnyCounterReached360. When the counters hit 360
-    it writes 8 into the state byte through eStruct200BC30_getRef and returns 4, which matches a timeout
-    or completion transition.
+  detail: It calls eStruct200BC30_runStep and then checkAnyCounterReached360. When the counters hit 360 it writes
+    8 into the state byte through eStruct200BC30_getRef and returns 4, which matches a timeout or completion transition.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls dispatch_803C620, a wireless link state dispatcher, and may set byte 0xE to 2
-    or 4 depending on its result.
+  detail: It first calls dispatch_803C620, a wireless link state dispatcher, and may set byte 0xE to 2 or 4 depending
+    on its result.
 open_questions:
 - The exact meaning of the counter limit of 360 and of the return value 4 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

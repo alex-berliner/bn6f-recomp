@@ -2,13 +2,13 @@ name: sub_8113BAC
 address: '0x08113BAC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_launchAdvancingAttacker_8113BAC. Launches the enemy''s advancing attack
-  from the panel in front of the object, using its damage and alliance values.'
+summary: 'Proposed name: aiAttack_launchAdvancingAttacker_8113BAC. Launches the enemy''s advancing attack from the
+  panel in front of the object, using its damage and alliance values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_windupTimerTick calls this when the wind-up timer expires and the attack launches, which
-    fits a launch step.
+  detail: ai_windupTimerTick calls this when the wind-up timer expires and the attack launches, which fits a launch
+    step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BAC|aiAttack_launchAdvancingAttacker_8113BAC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,27 +2,32 @@ name: sub_80496B4
 address: '0x080496B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_runLinkStepHandler_80496B4. Runs the wireless link step handler picked for
-  the current link state and returns success when the link is ready to continue.'
+summary: 'Proposed name: rfu_runLinkStepHandler_80496B4. Runs the wireless link step handler picked for the current
+  link state and returns success when the link is ready to continue.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls dispatch_803C620, which the context describes as the wireless link state dispatcher. It
-    then indexes a small table of handler pointers by the returned step value and calls the matching handler.
+  detail: Calls dispatch_803C620, which the context describes as the wireless link state dispatcher. It then indexes
+    a small table of handler pointers by the returned step value and calls the matching handler.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the dispatch, it checks a flag through test0x200bc50_0x5_813D60C. If the flag is clear
-    it returns 1, otherwise it calls sub_8148224 and returns 0.
+  detail: After the dispatch, it checks a flag through test0x200bc50_0x5_813D60C. If the flag is clear it returns
+    1, otherwise it calls sub_8148224 and returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Four callers (sub_804946E, sub_80495B4, sub_80495EC, sub_804961C) all run this as a step of
-    the link sequence, which fits a step runner.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80496B4|rfu_runLinkStepHandler_80496B4'
-    bn6f | grep -v '// symdb:'
+  detail: Four callers (sub_804946E, sub_80495B4, sub_80495EC, sub_804961C) all run this as a step of the link sequence,
+    which fits a step runner.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80496B4|rfu_runLinkStepHandler_80496B4' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 open_questions:
-- The meaning of the handler table entries and of the flag at offset 5 is not known. The exact role of
-  sub_8148224 is also unclear.
+- The meaning of the handler table entries and of the flag at offset 5 is not known. The exact role of sub_8148224
+  is also unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

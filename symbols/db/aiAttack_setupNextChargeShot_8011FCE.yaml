@@ -1,0 +1,54 @@
+name: aiAttack_setupNextChargeShot_8011FCE
+address: '0x08011FCE'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_setupNextChargeShot_8011FCE. Sets up the attack variables for the next
+  shot of a charge attack, taking scripted shots from the AI data list before falling back to the normal
+  setup.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8011FCE(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the ChargeShotStepIndex byte in AIData is zero, the function calls battle_setupAIAttackVars_8011AF2
+    for the normal attack setup. Otherwise it counts the index down and reads a shot byte from the AIData
+    list at offset 0x6C.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The selected shot's low nibble indexes a halfword table, which is packed into the attack variables'
+    scratch field. The function then fixes damage, delay and difficulty values in the attack variables.
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is battle_dispatchBPwrAtkHandler, a per-step dispatcher for the B plus
+    power attack, which fits a charge-shot step.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011FCE|aiAttack_setupNextChargeShot_8011FCE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The exact meaning of the shot byte table and the 0x94 and 200 damage values is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8011FCE -> aiAttack_setupNextChargeShot_8011FCE
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8011FCE

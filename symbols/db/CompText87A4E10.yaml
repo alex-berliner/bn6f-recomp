@@ -2,13 +2,12 @@ name: CompText87A4E10
 address: '0x087A4E10'
 kind: data
 status: probable
-summary: An LZ-compressed text archive, included from a .s.lz file and decompressed as text by a cutscene
-  command.
+summary: An LZ-compressed text archive, included from a .s.lz file and decompressed as text by a cutscene command.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A4E10.s.lz, so the
-    data is a compressed file with the text prefix in its name.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A4E10.s.lz, so the data is
+    a compressed file with the text prefix in its name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A4E10' bn6f | grep -v '// symdb:'
@@ -32,3 +31,8 @@ open_questions:
 - The reported size is about 0 bytes, so the real length is unknown. The decompressed text was not inspected.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

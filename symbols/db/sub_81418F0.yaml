@@ -2,22 +2,27 @@ name: sub_81418F0
 address: '0x081418F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_sumBeastSpFlagGroups_81418F0. Counts the set event flags in three flag
-  groups and stores the total in a byte of the battle state struct.'
+summary: 'Proposed name: battle_sumBeastSpFlagGroups_81418F0. Counts the set event flags in three flag groups and
+  stores the total in a byte of the battle state struct.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls getSetFlagCount for groups 0, 1 and 2, adds the three results, and writes
-    the sum to offset 0x16 of eStruct2001010.
+  detail: The function calls getSetFlagCount for groups 0, 1 and 2, adds the three results, and writes the sum to
+    offset 0x16 of eStruct2001010.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_checkBeastSpTrigger_80A7BC0 validates an AI-data flag count, which matches a function
-    that totals set flags into a stored status byte.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81418F0|battle_sumBeastSpFlagGroups_81418F0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_checkBeastSpTrigger_80A7BC0 validates an AI-data flag count, which matches a function that totals
+    set flags into a stored status byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81418F0|battle_sumBeastSpFlagGroups_81418F0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
 open_questions:
 - The exact meaning of the three groups and of the stored byte is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

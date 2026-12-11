@@ -2,13 +2,13 @@ name: TextScript87E0DEC
 address: '0x087E0DEC'
 kind: data
 status: probable
-summary: 'A text script: a message-box sequence (mugshot, messages, key waits, clear message, end) for
-  a cybercrow pecking the player and a restart prompt.'
+summary: 'A text script: a message-box sequence (mugshot, messages, key waits, clear message, end) for a cybercrow
+  pecking the player and a restart prompt.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition uses text_archive_start, def_text_script and ts_* macros with .string text lines,
-    matching the text script format.
+  detail: The definition uses text_archive_start, def_text_script and ts_* macros with .string text lines, matching
+    the text script format.
   refs:
   - bn6f/data/textscript/TextScript87E0DEC.s
   reproduce: grep -n -A8 -E '^TextScript87E0DEC::?' bn6f/data/textscript/TextScript87E0DEC.s
@@ -16,8 +16,8 @@ evidence:
     / ts_mugshot_show mugshot=0x23'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_808BEFC calls cs_decomp_text_archive with ptr1=TextScript87E0DEC between cutscene lock and
-    var-branch commands, so it is loaded as a text archive for dialogue.
+  detail: sub_808BEFC calls cs_decomp_text_archive with ptr1=TextScript87E0DEC between cutscene lock and var-branch
+    commands, so it is loaded as a text archive for dialogue.
   refs:
   - bn6f/data/textscript/TextScript87E0DEC.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87E0DEC' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The exact trigger condition for the restart branch is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

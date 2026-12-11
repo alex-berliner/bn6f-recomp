@@ -2,21 +2,20 @@ name: sub_80F4256
 address: '0x080F4256'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_initElementAndHitState_80F4256. Sets up an AI attack''s element and
-  animation on first use, and sets its hit element to 0x18 when the scratch value is zero.'
+summary: 'Proposed name: aiAttack_initElementAndHitState_80F4256. Sets up an AI attack''s element and animation
+  on first use, and sets its hit element to 0x18 when the scratch value is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If oAIAttackVars_AttackElement is zero, the code stores 4 into it and sets the object's CurAnim
-    to 0x13, which reads as one-time setup of the attack's element and animation.
+  detail: If oAIAttackVars_AttackElement is zero, the code stores 4 into it and sets the object's CurAnim to 0x13,
+    which reads as one-time setup of the attack's element and animation.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then reads the word at oAIAttackVars_ScratchVar and, if that value is zero, stores 0x18 into
-    oAIAttackVars_HitElement.
+  detail: It then reads the word at oAIAttackVars_ScratchVar and, if that value is zero, stores 0x18 into oAIAttackVars_HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is only reached through the handler table in sub_80F40D8, which dispatches attack states,
-    so it is one stage of an attack's state machine.
+  detail: It is only reached through the handler table in sub_80F40D8, which dispatches attack states, so it is
+    one stage of an attack's state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4256|aiAttack_initElementAndHitState_80F4256'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

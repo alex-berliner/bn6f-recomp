@@ -2,32 +2,37 @@ name: sub_80C0404
 address: '0x080C0404'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepVelocityAndExpireTimer_80C0404. Advances a battle object by
-  its X, Y and Z velocities each frame, cycles a flag and a counter, and sends the object to the destroy
-  state when its timer runs out.'
+summary: 'Proposed name: battleObject_stepVelocityAndExpireTimer_80C0404. Advances a battle object by its X, Y and
+  Z velocities each frame, cycles a flag and a counter, and sends the object to the destroy state when its timer
+  runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Adds XVelocity to X and YVelocity to Y, subtracts ZVelocity from Z, then decrements a 16-bit
-    Timer field each call.
+  detail: Adds XVelocity to X and YVelocity to Y, subtracts ZVelocity from Z, then decrements a 16-bit Timer field
+    each call.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the Timer reaches zero, it writes CUR_STATE_DESTROY into the current state field, so the
-    object is removed at the end of its lifetime.
+  detail: When the Timer reaches zero, it writes CUR_STATE_DESTROY into the current state field, so the object is
+    removed at the end of its lifetime.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets bit 2 of the object flags, decrements Param3, and reloads Param3 with 3 and clears the
-    bit when Param3 hits zero. This looks like a periodic blink or cycle counter.
+  detail: It sets bit 2 of the object flags, decrements Param3, and reloads Param3 with 3 and clears the bit when
+    Param3 hits zero. This looks like a periodic blink or cycle counter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80C03AE, which is unnamed, so the exact role of this step in the
-    object's behaviour is not confirmed.
+  detail: The only listed caller is sub_80C03AE, which is unnamed, so the exact role of this step in the object's
+    behaviour is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0404|battleObject_stepVelocityAndExpireTimer_80C0404'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Which object type uses this motion step, and what the Param3 cycle visually or logically controls, is
-  not shown in the context.
+- Which object type uses this motion step, and what the Param3 cycle visually or logically controls, is not shown
+  in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

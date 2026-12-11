@@ -2,22 +2,27 @@ name: sub_8135A10
 address: '0x08135A10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: beastsp_applyPendingStateFromSave_8135A10. Applies a saved state value to the
-  beast-sp state byte when the mode byte is nonzero, then clears a flag.'
+summary: 'Proposed name: beastsp_applyPendingStateFromSave_8135A10. Applies a saved state value to the beast-sp
+  state byte when the mode byte is nonzero, then clears a flag.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: beastsp_dispatchHandler_81357C4 dispatches this as a beast-sp handler, paired with the save-state
-    routine sub_8135918 that stores state values.
+  detail: beastsp_dispatchHandler_81357C4 dispatches this as a beast-sp handler, paired with the save-state routine
+    sub_8135918 that stores state values.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135A10|beastsp_applyPendingStateFromSave_8135A10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the byte at offset 0xd is nonzero, it copies the byte at offset 0x11 into the state byte
-    at offset 2. It then clears the byte at offset 0x13 on every path.
+  detail: When the byte at offset 0xd is nonzero, it copies the byte at offset 0x11 into the state byte at offset
+    2. It then clears the byte at offset 0x13 on every path.
 open_questions:
 - The meaning of the byte at 0x11 and of the mode byte at 0xd is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

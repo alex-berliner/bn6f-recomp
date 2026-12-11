@@ -2,23 +2,27 @@ name: sub_80F1C1C
 address: '0x080F1C1C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementState_80F1C1C. Looks up the attack state routine for
-  the current hit element in a table and runs it each frame'
+summary: 'Proposed name: aiAttack_dispatchHitElementState_80F1C1C. Looks up the attack state routine for the current
+  hit element in a table and runs it each frame'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 is the per-frame update that runs the AI ticks and attack actions,
-    and it refers to this routine. The routine itself is a table dispatcher.
+  detail: playerObject_update_80EA484 is the per-frame update that runs the AI ticks and attack actions, and it
+    refers to this routine. The routine itself is a table dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1C1C|aiAttack_dispatchHitElementState_80F1C1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the byte HitElement from the attack variables, uses it as an offset into a table of
-    seven handler pointers, and calls the chosen handler with a blx-style call through lr.
+  detail: It reads the byte HitElement from the attack variables, uses it as an offset into a table of seven handler
+    pointers, and calls the chosen handler with a blx-style call through lr.
 open_questions:
-- The table entries sub_80F1C78 and sub_80F1D6C are unnamed, so the full set of element states is not
-  confirmed.
+- The table entries sub_80F1C78 and sub_80F1D6C are unnamed, so the full set of element states is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

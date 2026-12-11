@@ -2,9 +2,9 @@ name: sub_80D1A64
 address: '0x080D1A64'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchPanelHitAction_80D1A64. Per-frame update for a panel-placed
-  battle object: removes its collision, spawns a panel hit effect, runs the action for its current state
-  from a jump table unless time is stopped, and destroys it when the battle is over.'
+summary: 'Proposed name: battleObject_dispatchPanelHitAction_80D1A64. Per-frame update for a panel-placed battle
+  object: removes its collision, spawns a panel hit effect, runs the action for its current state from a jump table
+  unless time is stopped, and destroys it when the battle is over.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -18,8 +18,12 @@ evidence:
   detail: It indexes a jump table by CurAction and calls either object_waitTimerThenSetAction4 or battle_stateBreakPanelHit,
     and it spawns a panel hit effect at the start of each frame.
 open_questions:
-- Which CurAction values map to which table entries beyond the two listed, and whether the table has more
-  entries.
+- Which CurAction values map to which table entries beyond the two listed, and whether the table has more entries.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

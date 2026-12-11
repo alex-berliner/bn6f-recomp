@@ -2,18 +2,18 @@ name: sub_8118AA8
 address: '0x08118AA8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_clearSpriteScaleHandler_8118AA8. Resets a sprite''s scale counter and
-  makes it unscalable, as one entry of the submenu handler table'
+summary: 'Proposed name: submenu_clearSpriteScaleHandler_8118AA8. Resets a sprite''s scale counter and makes it
+  unscalable, as one entry of the submenu handler table'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole function is a push lr, a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A,
-    and a pop pc, so its only effect is clearing the sprite scale state.
+  detail: The whole function is a push lr, a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and
+    a pop pc, so its only effect is clearing the sprite scale state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_dispatchByIndex_81187E8 jumps through a three-entry table keyed by the submenu index
-    and forwards the Submenu pointer, so this function is one of three generic submenu handlers. The caller
-    does not say what the submenu is for, so the handler's purpose is only partly known.
+  detail: submenu_dispatchByIndex_81187E8 jumps through a three-entry table keyed by the submenu index and forwards
+    the Submenu pointer, so this function is one of three generic submenu handlers. The caller does not say what
+    the submenu is for, so the handler's purpose is only partly known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118AA8|submenu_clearSpriteScaleHandler_8118AA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

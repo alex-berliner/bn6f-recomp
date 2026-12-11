@@ -2,22 +2,27 @@ name: sub_802DD10
 address: '0x0802DD10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setSlotStateFlagIfSet_802DD10. Sets the 0x8000000 AI flag bit on the battle
-  object when the given value is nonzero.'
+summary: 'Proposed name: battle_setSlotStateFlagIfSet_802DD10. Sets the 0x8000000 AI flag bit on the battle object
+  when the given value is nonzero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'This is the same pattern as sub_802DCDE: a nonzero test on r0, then SetAIData_Unk_44_Flag with
-    the constant 0x8000000.'
+  detail: 'This is the same pattern as sub_802DCDE: a nonzero test on r0, then SetAIData_Unk_44_Flag with the constant
+    0x8000000.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller, battle_tickTwoSlotStateMachine_802D6C4, advances a two-slot state machine, so the
-    flag likely records a state change for those slots.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD10|battle_setSlotStateFlagIfSet_802DD10'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller, battle_tickTwoSlotStateMachine_802D6C4, advances a two-slot state machine, so the flag likely
+    records a state change for those slots.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD10|battle_setSlotStateFlagIfSet_802DD10' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
 - The exact meaning of bit 0x8000000 and which slot state the caller reports through r0.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

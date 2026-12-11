@@ -6,8 +6,8 @@ summary: An LZ-compressed text script blob, included from a .lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87825CC.s.lz, so the
-    bytes are compressed text, which the name says.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87825CC.s.lz, so the bytes are
+    compressed text, which the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87825CC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText8782FEC:: / .incbin "data/textscript/compressed/CompText8782FEC.s.lz" / CompText8783ED0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It appears as an entry in a pointer table (off_80450D8) next to other CompText labels. The chatbox
-    script handler uses these entries as text sources.
+  detail: It appears as an entry in a pointer table (off_80450D8) next to other CompText labels. The chatbox script
+    handler uses these entries as text sources.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87825CC' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - Which text the chatbox handler shows for each sub-type is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

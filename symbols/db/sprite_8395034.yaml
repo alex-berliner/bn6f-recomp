@@ -2,24 +2,23 @@ name: sprite_8395034
 address: '0x08395034'
 kind: data
 status: hypothesis
-summary: Sprite data block with a small header (0x0E 0x00 0x01 0x01), then offset words and runs of 0x11
-  bytes that look like 4bpp tile pixels.
+summary: Sprite data block with a small header (0x0E 0x00 0x01 0x01), then offset words and runs of 0x11 bytes that
+  look like 4bpp tile pixels.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block starts with a short header and then 32-bit words such as 0x58C, 0x5B0 and 0x5D4, which
-    look like offsets into the same block. Long runs of 0x11 bytes are typical of 4bpp pixel data.
+  detail: The block starts with a short header and then 32-bit words such as 0x58C, 0x5B0 and 0x5D4, which look
+    like offsets into the same block. Long runs of 0x11 bytes are typical of 4bpp pixel data.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_8395034::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_8395034:: / .byte 0xE, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x40, 0x0, 0x0 / .byte 0x0, 0xB0, 0x5, 0x0, 0x0, 0xD4, 0x5, 0x0, 0x0, 0x4, 0x / .byte 0x0, 0x0, 0x8C,
-    0x5, 0x0, 0x0, 0xBC, 0x5, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xC8, 0x3, 0x0, 0x0, 0x8C, 0x5, 0x0,
-    0x'
+  result: 'definition and first lines: sprite_8395034:: / .byte 0xE, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x40, 0x0,
+    0x0 / .byte 0x0, 0xB0, 0x5, 0x0, 0x0, 0xD4, 0x5, 0x0, 0x0, 0x4, 0x / .byte 0x0, 0x0, 0x8C, 0x5, 0x0, 0x0, 0xBC,
+    0x5, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xC8, 0x3, 0x0, 0x0, 0x8C, 0x5, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is listed as entry 0x55 in the table off_8031FA4, a data table of sprite pointers and not
-    a function, so the table shows the label is a sprite but not what the sprite is.
+  detail: It is listed as entry 0x55 in the table off_8031FA4, a data table of sprite pointers and not a function,
+    so the table shows the label is a sprite but not what the sprite is.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8395034' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - Which sprite this is and what the header fields and offset words mean.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_811DFCC
 address: '0x0811DFCC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_weatherCompMakeSpriteUnscalable_811DFCC. Removes scaling from a sprite
-  as part of the weather compensation handling.'
+summary: 'Proposed name: battle_weatherCompMakeSpriteUnscalable_811DFCC. Removes scaling from a sprite as part of
+  the weather compensation handling.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -20,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

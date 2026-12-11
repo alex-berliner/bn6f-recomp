@@ -1,0 +1,48 @@
+name: chipTrader_runTextScript_804AF10
+address: '0x0804AF10'
+kind: function
+status: probable
+summary: 'Proposed name: chipTrader_runTextScript_804AF10. Opens the chatbox on a given script from the
+  Chip Trader text archive by index.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804AF10(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the Chip Trader text archive pointer into r0, moves the script index into
+    r1, and tail-calls chatbox_runScript_803FD78. It does nothing else.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_stageEntry is a menu A-button handler, and ow_handleJackInDenied picks a chatbox ID
+    from a reason code and calls this function to show the message. Both show it is used to display a
+    text script.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AF10|chipTrader_runTextScript_804AF10'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- ow_handleJackInDenied uses this archive for a jack-in denial message, so the archive may hold more than
+  trader text. The subsystem prefix relies on the archive name.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_804AF10 -> chipTrader_runTextScript_804AF10
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804AF10

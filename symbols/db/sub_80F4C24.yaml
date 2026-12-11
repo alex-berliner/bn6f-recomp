@@ -2,25 +2,29 @@ name: sub_80F4C24
 address: '0x080F4C24'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runHitElementStepHandler_80F4C24. Calls one of three step handlers chosen
-  by the attack''s hit element value from a jump table.'
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_80F4C24. Calls one of three step handlers chosen by the
+  attack''s hit element value from a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a three-entry table of
-    Thumb function pointers, and calls the selected entry through blx-style indirect jump. This is a standard
-    dispatch on a state or element value.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a three-entry table of Thumb function
+    pointers, and calls the selected entry through blx-style indirect jump. This is a standard dispatch on a state
+    or element value.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The first table entry is ai_attackChoosePanelStep, which picks a target panel and counts down
-    before signaling the hit element. This ties the dispatch to the enemy attack step sequence. sub_80F4778
-    refers to this function.
+  detail: The first table entry is ai_attackChoosePanelStep, which picks a target panel and counts down before signaling
+    the hit element. This ties the dispatch to the enemy attack step sequence. sub_80F4778 refers to this function.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4C24|aiAttack_runHitElementStepHandler_80F4C24'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The purposes of the other two handlers, sub_80F4CB4 and sub_80F4CFA, are not known from the context,
-  so the exact meaning of each element index is unclear.
+- The purposes of the other two handlers, sub_80F4CB4 and sub_80F4CFA, are not known from the context, so the exact
+  meaning of each element index is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

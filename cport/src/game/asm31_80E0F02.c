@@ -2151,11 +2151,11 @@ static inline call_object_spawnType4_result_sub_80E192C call_object_spawnType4_s
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result;
-/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 has no typed C interface yet */
 static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_800ABC6);
+    GUEST_CALL(battle_spawnPanelEffectWithSound_800ABC6);
     return (call_sub_800ABC6_result){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
@@ -12913,7 +12913,7 @@ static inline call_object_getFlip_result_battleAi_spawnTempAttackObjectStep_80EB
 }
 
 void run_name_id_hook(void);
-/* generated wrapper: sub_800F2AA calls its typed function run_name_id_hook directly (C values, no guest registers) */
+/* generated wrapper: battleObject_runEmptyNameHook_800F2AA calls its typed function run_name_id_hook directly (C values, no guest registers) */
 static inline void call_sub_800F2AA_battleAi_spawnTempAttackObjectStep_80EB862(u32 unused_r5) {
     run_name_id_hook();
 }
@@ -13396,7 +13396,7 @@ static inline call_spawnIllusionObject_80E33FA_result_battleAi_chargeThenFireAtt
 }
 
 void run_name_id_hook(void);
-/* generated wrapper: sub_800F2AA calls its typed function run_name_id_hook directly (C values, no guest registers) */
+/* generated wrapper: battleObject_runEmptyNameHook_800F2AA calls its typed function run_name_id_hook directly (C values, no guest registers) */
 static inline void call_sub_800F2AA(u32 unused_r5) {
     run_name_id_hook();
 }

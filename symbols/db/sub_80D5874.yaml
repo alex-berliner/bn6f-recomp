@@ -2,23 +2,27 @@ name: sub_80D5874
 address: '0x080D5874'
 kind: function
 status: hypothesis
-summary: 'Proposed name: dollThunderObject_armPanelTarget_80D5874. Looks up the object on a given panel
-  that matches this object''s element and damage state, and if one is found, copies Param2 into its timer.'
+summary: 'Proposed name: dollThunderObject_armPanelTarget_80D5874. Looks up the object on a given panel that matches
+  this object''s element and damage state, and if one is found, copies Param2 into its timer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D584E calls this once per panel along a row, so this is the per-panel step of marking
-    that row.
+  detail: sub_80D584E calls this once per panel along a row, so this is the per-panel step of marking that row.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5874|dollThunderObject_armPanelTarget_80D5874'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It passes the panel Y, element and a damage counter field to sub_80D69E2, and if the returned
-    pointer is non-null it stores Param2 into that object's Timer halfword.
+  detail: It passes the panel Y, element and a damage counter field to sub_80D69E2, and if the returned pointer
+    is non-null it stores Param2 into that object's Timer halfword.
 open_questions:
-- What sub_80D69E2 searches for and what the returned object is are not in the context, so the target
-  object's role is unknown.
+- What sub_80D69E2 searches for and what the returned object is are not in the context, so the target object's role
+  is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

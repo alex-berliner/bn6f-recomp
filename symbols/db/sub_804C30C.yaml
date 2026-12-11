@@ -2,23 +2,28 @@ name: sub_804C30C
 address: '0x0804C30C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_dispatchTextWindowStep_804C30C. Calls one of two handlers selected by
-  a state byte: a text script step or a chatbox text window redraw.'
+summary: 'Proposed name: chatbox_dispatchTextWindowStep_804C30C. Calls one of two handlers selected by a state byte:
+  a text script step or a chatbox text window redraw.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the byte at [r5+0x10], uses it as an index into a two-entry table at off_804C320,
-    and calls the chosen Thumb handler. The table holds sub_804C348 and chatbox_redrawTextWindow.
+  detail: The function reads the byte at [r5+0x10], uses it as an index into a two-entry table at off_804C320, and
+    calls the chosen Thumb handler. The table holds sub_804C348 and chatbox_redrawTextWindow.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_808C378 is a cutscene helper that drives per-frame state. The chatbox redraw
-    entry suggests this dispatcher updates text window state for that cutscene.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C30C|chatbox_dispatchTextWindowStep_804C30C'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller sub_808C378 is a cutscene helper that drives per-frame state. The chatbox redraw entry suggests
+    this dispatcher updates text window state for that cutscene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C30C|chatbox_dispatchTextWindowStep_804C30C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm24.s'
 open_questions:
-- The purpose of sub_804C348 is unknown, so the name only covers the redraw branch with confidence. The
-  state values in [r5+0x10] are not known.
+- The purpose of sub_804C348 is unknown, so the name only covers the redraw branch with confidence. The state values
+  in [r5+0x10] are not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

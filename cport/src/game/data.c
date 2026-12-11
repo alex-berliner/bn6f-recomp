@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_806B828 ── */
+/* ── ow_snapObjectToPlayerPos_806B828 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_sub_806B828;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -43,8 +43,8 @@ static u32 snap_object_to_player(u32 object) {
     return object;
 }
 
-/* sub_806B828(r5 = overworld object) */
-Next sub_806B828(void) {
+/* ow_snapObjectToPlayerPos_806B828(r5 = overworld object) */
+Next ow_snapObjectToPlayerPos_806B828(void) {
     R5 = snap_object_to_player(R5);
     RETURN_TO_CALLER();
 }

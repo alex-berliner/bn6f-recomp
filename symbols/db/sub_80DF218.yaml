@@ -2,19 +2,19 @@ name: sub_80DF218
 address: '0x080DF218'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runTimedPanelVolley_80DF218. Runs a timed attack object that fires
-  three panel volleys at set intervals, then switches itself to the destroy state.'
+summary: 'Proposed name: battleObject_runTimedPanelVolley_80DF218. Runs a timed attack object that fires three panel
+  volleys at set intervals, then switches itself to the destroy state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first run it sets a phase flag, loads a timer from Param1 and stores a divided value as the
-    interval. Each time the interval expires while the counter is below 3, it calls sub_80DF288 and then
-    increments the counter. When the main timer runs out it writes CUR_STATE_DESTROY.
+  detail: On first run it sets a phase flag, loads a timer from Param1 and stores a divided value as the interval.
+    Each time the interval expires while the counter is below 3, it calls sub_80DF288 and then increments the counter.
+    When the main timer runs out it writes CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It calls sub_80DF288 with the volley counter as an index, and that routine spawns three dimming
-    regions, so the object is a repeating panel attack. The only caller, sub_80DF1FC, is unnamed, so the
-    exact attack is unknown.
+  detail: It calls sub_80DF288 with the volley counter as an index, and that routine spawns three dimming regions,
+    so the object is a repeating panel attack. The only caller, sub_80DF1FC, is unnamed, so the exact attack is
+    unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF218|battleObject_runTimedPanelVolley_80DF218'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_811BDF4
 address: '0x0811BDF4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_makeSpriteUnscalableMode_811BDF4. Submenu mode handler that resets a
-  sprite''s scale counter and makes it unscalable'
+summary: 'Proposed name: submenu_makeSpriteUnscalableMode_811BDF4. Submenu mode handler that resets a sprite''s
+  scale counter and makes it unscalable'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_runModeHandler_811BD64 dispatches to one of three submenu mode handlers, and this function
-    is one of them.
+  detail: submenu_runModeHandler_811BD64 dispatches to one of three submenu mode handlers, and this function is
+    one of them.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BDF4|submenu_makeSpriteUnscalableMode_811BDF4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body only pushes lr, calls sprite_clearScaleCounterAndMakeUnscalable_804668A, and returns,
-    so its entire effect is that callee.
+  detail: The body only pushes lr, calls sprite_clearScaleCounterAndMakeUnscalable_804668A, and returns, so its
+    entire effect is that callee.
 open_questions:
 - Which submenu mode index selects this handler, and which submenu sprite it acts on.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

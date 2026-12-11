@@ -2,21 +2,21 @@ name: sub_810F5D0
 address: '0x0810F5D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchDiveSwoopStep_810F5D0. Per-frame dive attack handler that clears
-  collision and panel state, then runs the attack step picked by the hit element.'
+summary: 'Proposed name: aiAttack_dispatchDiveSwoopStep_810F5D0. Per-frame dive attack handler that clears collision
+  and panel state, then runs the attack step picked by the hit element.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_computeDiveDuration calls this routine, which fits a dive attack that sets up its flight
-    and then updates each frame.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F5D0|aiAttack_dispatchDiveSwoopStep_810F5D0'
-    bn6f | grep -v '// symdb:'
+  detail: ai_computeDiveDuration calls this routine, which fits a dive attack that sets up its flight and then updates
+    each frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F5D0|aiAttack_dispatchDiveSwoopStep_810F5D0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the collision flags hit the 0xC000000 mask, it clears the collision region. If the panel
-    has flag 0x400 and the AI data version is zero, it sets the panel type to 2. It then dispatches on
-    oAIAttackVars_HitElement through a seven-entry table of dive, rush, swoop and return-home steps.
+  detail: When the collision flags hit the 0xC000000 mask, it clears the collision region. If the panel has flag
+    0x400 and the AI data version is zero, it sets the panel type to 2. It then dispatches on oAIAttackVars_HitElement
+    through a seven-entry table of dive, rush, swoop and return-home steps.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The dispatch table entries include sub_810F660, ai_rushAttackStep, ai_diveToBackRowUpdate, ai_swoopAttackUpdate
@@ -26,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

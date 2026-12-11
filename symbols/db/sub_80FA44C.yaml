@@ -2,29 +2,33 @@ name: sub_80FA44C
 address: '0x080FA44C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickAndReserveFuturePanel_80FA44C. Picks a destination panel for the
-  attacker to move to, reserves it, and starts the move animation, or ends the attack if the object cannot
-  move.'
+summary: 'Proposed name: aiAttack_pickAndReserveFuturePanel_80FA44C. Picks a destination panel for the attacker
+  to move to, reserves it, and starts the move animation, or ends the attack if the object cannot move.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass it checks object_canMove, calls the alliance panel chooser callback, stores
-    the result as the future panel, and calls object_reservePanel. It sets the CANNOT_SLIDE flag, the
-    move animation, HasMoved and a 4 frame StepTimer.
+  detail: On the first pass it checks object_canMove, calls the alliance panel chooser callback, stores the result
+    as the future panel, and calls object_reservePanel. It sets the CANNOT_SLIDE flag, the move animation, HasMoved
+    and a 4 frame StepTimer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later passes it counts StepTimer down and then sets HitElement to 4. If the object cannot
-    move, it clears HasMoved and calls object_exitAttackState.
+  detail: On later passes it counts StepTimer down and then sets HitElement to 4. If the object cannot move, it
+    clears HasMoved and calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80FA41E, which dispatches the attack's sub-steps, and it uses the same
-    AttackElement step pattern as the other attack steps in this group.
+  detail: It is called from sub_80FA41E, which dispatches the attack's sub-steps, and it uses the same AttackElement
+    step pattern as the other attack steps in this group.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA44C|aiAttack_pickAndReserveFuturePanel_80FA44C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of the alliance table at byte_80FA4AC and of the panel chooser callback is not shown
-  in the context.
+- The exact meaning of the alliance table at byte_80FA4AC and of the panel chooser callback is not shown in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

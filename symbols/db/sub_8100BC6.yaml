@@ -2,27 +2,32 @@ name: sub_8100BC6
 address: '0x08100BC6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8100BC6. Moves an attacking object from its current
-  panel to its future panel on the first frame, then after a short delay ends the attack.'
+summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8100BC6. Moves an attacking object from its current panel
+  to its future panel on the first frame, then after a short delay ends the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (attack element is 0) it sets the element to 4, sets the animation to 3, releases
-    the current panel reservation, copies the future panel coordinates into the current panel, and recomputes
-    pixel position and collision panels. It then starts a 12-frame step timer.
+  detail: On first entry (attack element is 0) it sets the element to 4, sets the animation to 3, releases the current
+    panel reservation, copies the future panel coordinates into the current panel, and recomputes pixel position
+    and collision panels. It then starts a 12-frame step timer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later frames it counts the step timer down and calls object_exitAttackState when it reaches
-    zero, which matches a move-then-wait attack step.
+  detail: On later frames it counts the step timer down and calls object_exitAttackState when it reaches zero, which
+    matches a move-then-wait attack step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100A2C, and the callees are all panel, position and attack-state
-    helpers, which fits an AI attack step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BC6|aiAttack_moveToFuturePanelStep_8100BC6'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8100A2C, and the callees are all panel, position and attack-state helpers,
+    which fits an AI attack step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100BC6|aiAttack_moveToFuturePanelStep_8100BC6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The caller sub_8100A2C is not named, so the exact attack it belongs to is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

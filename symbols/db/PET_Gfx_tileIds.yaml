@@ -2,23 +2,22 @@ name: PET_Gfx_tileIds
 address: '0x086CAC4C'
 kind: data
 status: probable
-summary: Array of 16-bit tile ids (0xE280 range) forming the PET screen background tile map, 30 by 20
-  entries.
+summary: Array of 16-bit tile ids (0xE280 range) forming the PET screen background tile map, 30 by 20 entries.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a long list of .hword values, mostly 0xE280 with varied ids in some rows,
-    which matches a tile id map rather than pixel graphics.
+  detail: The definition is a long list of .hword values, mostly 0xE280 with varied ids in some rows, which matches
+    a tile id map rather than pixel graphics.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^PET_Gfx_tileIds::?' bn6f/data/dat38_70.s
-  result: 'definition and first lines: PET_Gfx_tileIds:: / .hword 0xE280, 0xE280, 0xE280, 0xE280, 0xE280,
-    0xE281, 0xE28 / .hword 0xE280, 0xE287, 0xE288, 0xE289, 0xE289, 0xE289, 0xE28 / .hword 0xE289, 0xE289,
-    0xE289, 0xE28A, 0xE280, 0xE280, 0xE28 / .hword 0xE28D, 0xE28E, 0xE28F, 0xE290, 0xE291, 0xE28B, 0xE28'
+  result: 'definition and first lines: PET_Gfx_tileIds:: / .hword 0xE280, 0xE280, 0xE280, 0xE280, 0xE280, 0xE281,
+    0xE28 / .hword 0xE280, 0xE287, 0xE288, 0xE289, 0xE289, 0xE289, 0xE28 / .hword 0xE289, 0xE289, 0xE289, 0xE28A,
+    0xE280, 0xE280, 0xE28 / .hword 0xE28D, 0xE28E, 0xE28F, 0xE290, 0xE291, 0xE28B, 0xE28'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CopyBackgroundTiles_PET_811EF70 loads the label into r3 as the tileIds source and copies a fixed
-    0x1E by 0x14 area, which is 30 by 20 tiles.
+  detail: CopyBackgroundTiles_PET_811EF70 loads the label into r3 as the tileIds source and copies a fixed 0x1E
+    by 0x14 area, which is 30 by 20 tiles.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'PET_Gfx_tileIds' bn6f | grep -v '// symdb:'
@@ -31,7 +30,12 @@ evidence:
   refs:
   - bn6f/data/dat38_70.s
 open_questions:
-- The label prefix in the C port uses A_PET_Gfx_tileIds while the asm uses PET_Gfx_tileIds, so the exact
-  symbol mapping is not checked here.
+- The label prefix in the C port uses A_PET_Gfx_tileIds while the asm uses PET_Gfx_tileIds, so the exact symbol
+  mapping is not checked here.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

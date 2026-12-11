@@ -2,25 +2,29 @@ name: sub_80C38DA
 address: '0x080C38DA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_driftZTimerThenSpawnEffect_80C38DA. Each frame drifts the object''s
-  Z position until its timer runs out, then spawns an effect object and sets the object to the destroy
-  state.'
+summary: 'Proposed name: battleObject_driftZTimerThenSpawnEffect_80C38DA. Each frame drifts the object''s Z position
+  until its timer runs out, then spawns an effect object and sets the object to the destroy state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is dispatched from battle_objectRunCurPhaseHandler as a per-phase handler, so it is a timed
-    phase of a battle object.
+  detail: It is dispatched from battle_objectRunCurPhaseHandler as a per-phase handler, so it is a timed phase of
+    a battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C38DA|battleObject_driftZTimerThenSpawnEffect_80C38DA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While the Timer is nonzero it adds 0x40000 to the Z field each frame. When the timer hits zero
-    it calls spawn_t1_0x0_EffectObject with parameters copied from offset 0x34, then writes CUR_STATE_DESTROY
-    to the state word.
+  detail: While the Timer is nonzero it adds 0x40000 to the Z field each frame. When the timer hits zero it calls
+    spawn_t1_0x0_EffectObject with parameters copied from offset 0x34, then writes CUR_STATE_DESTROY to the state
+    word.
 open_questions:
-- The direction of the Z drift is inferred only from the added constant, and the effect spawned is identified
-  only by its callee name.
+- The direction of the Z drift is inferred only from the added constant, and the effect spawned is identified only
+  by its callee name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

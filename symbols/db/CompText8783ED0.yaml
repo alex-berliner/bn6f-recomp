@@ -2,30 +2,34 @@ name: CompText8783ED0
 address: '0x08783ED0'
 kind: data
 status: probable
-summary: An LZ-compressed data blob, included from its .s.lz file, that is one entry in the chatbox text
-  pointer table.
+summary: An LZ-compressed data blob, included from its .s.lz file, that is one entry in the chatbox text pointer
+  table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText8783ED0.s.lz, which
-    is a compressed file in the text script folder.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8783ED0.s.lz, which is a compressed
+    file in the text script folder.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8783ED0::?' bn6f/data/dat38_87.s
   result: 'definition and first lines: CompText8783ED0:: / .incbin "data/textscript/compressed/CompText8783ED0.s.lz"
-    / CompText878460C:: / .incbin "data/textscript/compressed/CompText878460C.s.lz" / // symdb: LZ-compressed
-    NPC text archive of Central Area 1 ('
+    / CompText878460C:: / .incbin "data/textscript/compressed/CompText878460C.s.lz" / // symdb: LZ-compressed NPC
+    text archive of Central Area 1 ('
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C's table lists this label alongside other CompText entries, so it is used as
-    a text entry in the same set.
+  detail: chatbox_8043A5C's table lists this label alongside other CompText entries, so it is used as a text entry
+    in the same set.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8783ED0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8783ED0.s;
     referenced from CompText8783ED0, chatbox_8043A5C'
 open_questions:
-- The decompressed content is not shown. The handler code that selects an entry from the table is not
-  shown.
+- The decompressed content is not shown. The handler code that selects an entry from the table is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

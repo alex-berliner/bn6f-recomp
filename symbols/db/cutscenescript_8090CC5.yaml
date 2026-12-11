@@ -2,8 +2,8 @@ name: cutscenescript_8090CC5
 address: '0x08090CC4'
 kind: data
 status: probable
-summary: A cutscene script body made of cs_ macros that fades the screen, clears an event flag, respawns
-  NPCs, moves the player and sets an event flag.
+summary: A cutscene script body made of cs_ macros that fades the screen, clears an event flag, respawns NPCs, moves
+  the player and sets an event flag.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8090D07 and cutsceneSkipFadeScript_8090D0F both cs_jump to cutscenescript_8090CC5,
-    so this label is the main body that the skip hooks lead into.
+  detail: cutscenescript_8090D07 and cutsceneSkipFadeScript_8090D0F both cs_jump to cutscenescript_8090CC5, so this
+    label is the main body that the skip hooks lead into.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090CC5' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090CC5' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutsceneSkipFadeScript_8090D0F, cutscenescript_8090D07'
 open_questions:
 - The 9 omitted definition lines were not shown, so the exact cutscene it belongs to is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

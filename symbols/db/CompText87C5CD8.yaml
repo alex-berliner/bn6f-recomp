@@ -2,13 +2,13 @@ name: CompText87C5CD8
 address: '0x087C5CD8'
 kind: data
 status: probable
-summary: A compressed (LZ) text archive, included from a .lz file and decompressed as text by the CentralTown
-  map entry cutscene.
+summary: A compressed (LZ) text archive, included from a .lz file and decompressed as text by the CentralTown map
+  entry cutscene.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_8091374 calls cs_decomp_text_archive with CompText87C5CD8 as ptr1 plus COMPRESSED_PTR_FLAG,
-    inside the CentralTown entry cutscene script.
+  detail: byte_8091374 calls cs_decomp_text_archive with CompText87C5CD8 as ptr1 plus COMPRESSED_PTR_FLAG, inside
+    the CentralTown entry cutscene script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C5CD8' bn6f | grep -v '// symdb:'
@@ -16,8 +16,8 @@ evidence:
     referenced from CompText87C5CD8, byte_8091374'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C5CD8.s.lz, so the
-    body is compressed data.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C5CD8.s.lz, so the body is
+    compressed data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87C5CD8::?' bn6f/data/dat38_87.s
@@ -27,3 +27,8 @@ open_questions:
 - The decompressed text itself was not inspected.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

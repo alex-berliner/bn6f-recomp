@@ -2,17 +2,17 @@ name: sub_8111750
 address: '0x08111750'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_pickRandomOffRowPanelForIndex_8111750. Looks up an offset list by index and
-  picks a random off-row panel from it.'
+summary: 'Proposed name: ai_pickRandomOffRowPanelForIndex_8111750. Looks up an offset list by index and picks a
+  random off-row panel from it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a pointer from PanelOffsetListsPointerTable at an index scaled by 4 and passes it to
-    ai_pickRandomOffRowPanelFromOffsets, then returns.
+  detail: It reads a pointer from PanelOffsetListsPointerTable at an index scaled by 4 and passes it to ai_pickRandomOffRowPanelFromOffsets,
+    then returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_pickMoveTargetFromClosestEnemy, an enemy movement picker, calls this function, which fits
-    a move target being chosen from an offset list.
+  detail: ai_pickMoveTargetFromClosestEnemy, an enemy movement picker, calls this function, which fits a move target
+    being chosen from an offset list.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111750|ai_pickRandomOffRowPanelForIndex_8111750'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

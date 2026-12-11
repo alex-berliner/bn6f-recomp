@@ -6,8 +6,8 @@ summary: A compressed text script blob, stored as an LZ-compressed binary file i
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is .incbin of data/textscript/compressed/CompText87EA9F4.s.lz, so the data is
-    an LZ-compressed file in the text script folder.
+  detail: The definition is .incbin of data/textscript/compressed/CompText87EA9F4.s.lz, so the data is an LZ-compressed
+    file in the text script folder.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^CompText87EA9F4::?' bn6f/data/dat38_92.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87EBAB8:: / .incbin "data/textscript/compressed/CompText87EBAB8.s.lz" / CompText87EBDDC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label appears in a .word pointer list alongside the other CompText labels. sub_813DBC0 is
-    described as a BRE5 tag block initializer, which does not show text use.
+  detail: The label appears in a .word pointer list alongside the other CompText labels. sub_813DBC0 is described
+    as a BRE5 tag block initializer, which does not show text use.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87EA9F4' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed content and the reader of this pointer list are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

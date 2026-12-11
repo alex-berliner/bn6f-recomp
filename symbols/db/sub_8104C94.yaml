@@ -2,28 +2,31 @@ name: sub_8104C94
 address: '0x08104C94'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeHighlightPanelTick_8104C94. Runs a charge stage that counts charge
-  cycles, highlights the attacker''s own panel every eighth frame, and advances the attack after a 16
-  frame timer.'
+summary: 'Proposed name: aiAttack_chargeHighlightPanelTick_8104C94. Runs a charge stage that counts charge cycles,
+  highlights the attacker''s own panel every eighth frame, and advances the attack after a 16 frame timer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the element to 4, loads a step timer of 0x10 (16), and clears the
-    charge cycle counter.
+  detail: On the first call it sets the element to 4, loads a step timer of 0x10 (16), and clears the charge cycle
+    counter.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls it increments the charge cycle counter and calls object_highlightSelfPanel whenever
-    the shifted counter does not carry, which happens every eighth tick.
+  detail: On later calls it increments the charge cycle counter and calls object_highlightSelfPanel whenever the
+    shifted counter does not carry, which happens every eighth tick.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee object_highlightSelfPanel highlights the battle object's own panel, and the function
-    is one entry in the charge dispatch table in sub_8104BEA.
+  detail: The callee object_highlightSelfPanel highlights the battle object's own panel, and the function is one
+    entry in the charge dispatch table in sub_8104BEA.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104C94|aiAttack_chargeHighlightPanelTick_8104C94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact visual effect of the panel highlight and the role of hit element 0xC are not confirmed by
-  the context.
+- The exact visual effect of the panel highlight and the role of hit element 0xC are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

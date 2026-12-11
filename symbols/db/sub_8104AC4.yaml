@@ -2,25 +2,29 @@ name: sub_8104AC4
 address: '0x08104AC4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_lockTargetPanelAndWaitTick_8104AC4. Locks the attack onto a target panel
-  picked from the alliance table, plays the aim animation, and after a 30 frame wait marks the hit element
-  as ready.'
+summary: 'Proposed name: aiAttack_lockTargetPanelAndWaitTick_8104AC4. Locks the attack onto a target panel picked
+  from the alliance table, plays the aim animation, and after a 30 frame wait marks the hit element as ready.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only sub_8104AA2 refers to this function, alongside two sibling attack-step functions with the
-    same AttackElement and StepTimer structure, so it is one phase of a multi-step AI attack.
+  detail: Only sub_8104AA2 refers to this function, alongside two sibling attack-step functions with the same AttackElement
+    and StepTimer structure, so it is one phase of a multi-step AI attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AC4|aiAttack_lockTargetPanelAndWaitTick_8104AC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick it sets AttackElement to 4, sets the battle object animation to 0x47, loads
-    TargetPanelX and TargetPanelY from a table indexed by alliance, and sets StepTimer to 30. Later ticks
-    count the timer down and set HitElement to 4 when it expires.
+  detail: On the first tick it sets AttackElement to 4, sets the battle object animation to 0x47, loads TargetPanelX
+    and TargetPanelY from a table indexed by alliance, and sets StepTimer to 30. Later ticks count the timer down
+    and set HitElement to 4 when it expires.
 open_questions:
-- The caller sub_8104AA2 is unnamed, so the exact meaning of animation 0x47 and of the alliance table
-  values is not confirmed.
+- The caller sub_8104AA2 is unnamed, so the exact meaning of animation 0x47 and of the alliance table values is
+  not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

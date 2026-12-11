@@ -2,18 +2,18 @@ name: sub_80F111C
 address: '0x080F111C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnEffectTwoPanelsAhead_80F111C. Spawns a visual effect object
-  on the battle panel two columns in front of the object, based on its facing direction.'
+summary: 'Proposed name: battleObject_spawnEffectTwoPanelsAhead_80F111C. Spawns a visual effect object on the battle
+  panel two columns in front of the object, based on its facing direction.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function computes a panel column as 2 times the front direction plus the object's PanelX,
-    so the target is two panels ahead. It then converts that panel and PanelY to screen coordinates and
-    spawns an effect object there with effect type 0.
+  detail: The function computes a panel column as 2 times the front direction plus the object's PanelX, so the target
+    is two panels ahead. It then converts that panel and PanelY to screen coordinates and spawns an effect object
+    there with effect type 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F0FF8, which has no description, so the purpose of the effect
-    within that caller is not confirmed.
+  detail: Its only listed caller is sub_80F0FF8, which has no description, so the purpose of the effect within that
+    caller is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F111C|battleObject_spawnEffectTwoPanelsAhead_80F111C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

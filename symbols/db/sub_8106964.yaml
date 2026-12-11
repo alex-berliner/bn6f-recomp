@@ -2,28 +2,31 @@ name: sub_8106964
 address: '0x08106964'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_scriptTurnCycleRollAttack_8106964. Advances the enemy AI turn counter and,
-  after five turns, counts attacks and rolls a random number to decide whether to start an attack or run
-  a fallback.'
+summary: 'Proposed name: ai_scriptTurnCycleRollAttack_8106964. Advances the enemy AI turn counter and, after five
+  turns, counts attacks and rolls a random number to decide whether to start an attack or run a fallback.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_dispatchScriptStep calls this as one of three per-enemy script handlers selected by oAIState_ScriptId,
     so it is a per-turn AI script step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106964|ai_scriptTurnCycleRollAttack_8106964'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106964|ai_scriptTurnCycleRollAttack_8106964' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It increments oAIState_TurnCounter up to 5, then increments oAIState_AttackCounter up to 3,
-    and uses GetPositiveSignedRNG masked to 0xF with a threshold of 8 to decide whether to call ai_initAttack.
+  detail: It increments oAIState_TurnCounter up to 5, then increments oAIState_AttackCounter up to 3, and uses GetPositiveSignedRNG
+    masked to 0xF with a threshold of 8 to decide whether to call ai_initAttack.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the attack counter reaches 3, it resets the counter and calls sub_8106C0E, a separate branch
-    the code does not reveal.
+  detail: When the attack counter reaches 3, it resets the counter and calls sub_8106C0E, a separate branch the
+    code does not reveal.
 open_questions:
-- The exact meaning of sub_8106C0E, sub_8106C34 and sub_8106BB8 is unknown, so the fallback branches are
-  not named.
+- The exact meaning of sub_8106C0E, sub_8106C34 and sub_8106BB8 is unknown, so the fallback branches are not named.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

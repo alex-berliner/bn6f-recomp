@@ -2,25 +2,29 @@ name: sub_8101FAE
 address: '0x08101FAE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_loadTableParamsAndStart_8101FAE. Loads the AI attack parameters from
-  the difficulty and version tables, resets the boost and tier fields, and starts the attack in action
-  state 0xC.'
+summary: 'Proposed name: aiAttack_loadTableParamsAndStart_8101FAE. Loads the AI attack parameters from the difficulty
+  and version tables, resets the boost and tier fields, and starts the attack in action state 0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function reads two bytes through sub_800FE28 and two halfwords through battle_aiGetVersionedTableEntry_800FE12,
-    stores them into the AI attack vars, sets AttackBoost2 to 0x100 and the difficulty tier to 0, then
-    calls object_setAttack0 with 0xC.
+    stores them into the AI attack vars, sets AttackBoost2 to 0x100 and the difficulty tier to 0, then calls object_setAttack0
+    with 0xC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchAttack9 is an attack-9 dispatcher that starts an attack on its first pass, which
-    fits this function being the parameter-and-start step for an AI attack.
+  detail: ai_dispatchAttack9 is an attack-9 dispatcher that starts an attack on its first pass, which fits this
+    function being the parameter-and-start step for an AI attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101FAE|aiAttack_loadTableParamsAndStart_8101FAE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The attack identity is not given by the code. The 0xC value passed to object_setAttack0 is the same
-  in all three sibling functions, so it does not tell which attack this is.
+- The attack identity is not given by the code. The 0xC value passed to object_setAttack0 is the same in all three
+  sibling functions, so it does not tell which attack this is.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

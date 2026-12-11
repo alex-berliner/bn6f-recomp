@@ -2,31 +2,35 @@ name: CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50
 address: '0x08081D50'
 kind: data
 status: probable
-summary: A cutscene script (cs_ macro list) that runs once when the player first explores Central Area
-  2, locking the player, fading, showing text, and then jumping to a shared tail script.
+summary: A cutscene script (cs_ macro list) that runs once when the player first explores Central Area 2, locking
+  the player, fading, showing text, and then jumping to a shared tail script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of cs_ cutscene-script macros (lock player, screen fade, pause, decompress
-    text, set skip script, run text script). This is cutscene script data, matching the name.
+  detail: The body is made of cs_ cutscene-script macros (lock player, screen fade, pause, decompress text, set
+    skip script, run text script). This is cutscene script data, matching the name.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50::?' bn6f/data/dat21.s
-  result: 'definition and first lines: CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D /
-    cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is in the CentralArea map data, where ms_jump_if_flag_set checks EVENT_41A
-    and, if unset, ms_set_event_flag sets it and ms_start_cutscene starts this label. The name 'FirstExploration'
-    and 'CanEnd' fit a one-time event that ends the exploration phase.
+  detail: The only reference is in the CentralArea map data, where ms_jump_if_flag_set checks EVENT_41A and, if
+    unset, ms_set_event_flag sets it and ms_start_cutscene starts this label. The name 'FirstExploration' and 'CanEnd'
+    fit a one-time event that ends the exploration phase.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptStory9CentralArea2FirstExplorationCanEnd_8081D50'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/CentralArea/data.s; line 1 is the definition'
 open_questions:
-- The meaning of 'CanEnd' is not shown directly in the data. The name suggests the script leads to an
-  end state, but the body only shows a jump to cutscenescript_8081D82.
+- The meaning of 'CanEnd' is not shown directly in the data. The name suggests the script leads to an end state,
+  but the body only shows a jump to cutscenescript_8081D82.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

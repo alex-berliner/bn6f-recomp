@@ -2,29 +2,34 @@ name: sub_80FEC90
 address: '0x080FEC90'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackRunCurrentHitStep_80FEC90. Runs the step function that matches the current
-  hit element of an AI attack, using an indexed jump table.'
+summary: 'Proposed name: ai_attackRunCurrentHitStep_80FEC90. Runs the step function that matches the current hit
+  element of an AI attack, using an indexed jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the byte at oAIAttackVars_HitElement, uses it as an index into a four-entry
-    table of function pointers, and calls the selected entry with a blx-style call. That is a standard
-    dispatch on the attack phase.
+  detail: The function loads the byte at oAIAttackVars_HitElement, uses it as an index into a four-entry table of
+    function pointers, and calls the selected entry with a blx-style call. That is a standard dispatch on the attack
+    phase.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The four table targets are ai_attackPanelApproach, ai_attackLeapToPanelStep, ai_attackWindupUpdate
-    and ai_attackStateTick. These are all approach, leap, windup and timer steps of one attack, so the
-    dispatcher runs whichever step is current.
+  detail: The four table targets are ai_attackPanelApproach, ai_attackLeapToPanelStep, ai_attackWindupUpdate and
+    ai_attackStateTick. These are all approach, leap, windup and timer steps of one attack, so the dispatcher runs
+    whichever step is current.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_highlightTargetColumns is the only listed caller. It is an AI action handler that picks
-    target panels, which fits a per-frame driver of the attack steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEC90|ai_attackRunCurrentHitStep_80FEC90'
-    bn6f | grep -v '// symdb:'
+  detail: battle_highlightTargetColumns is the only listed caller. It is an AI action handler that picks target
+    panels, which fits a per-frame driver of the attack steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEC90|ai_attackRunCurrentHitStep_80FEC90' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller list is short and the naming of the element index is partly inferred. It is not confirmed
-  which attack family uses this four-entry table.
+- The caller list is short and the naming of the element index is partly inferred. It is not confirmed which attack
+  family uses this four-entry table.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

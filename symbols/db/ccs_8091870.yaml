@@ -6,8 +6,7 @@ summary: A camera cutscene script with two simple camera scrolls, then end.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is two ccs_simple_scroll commands followed by ccs_end, which matches the ccs_ camera-script
-    format.
+  detail: The body is two ccs_simple_scroll commands followed by ccs_end, which matches the ccs_ camera-script format.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^ccs_8091870::?' bn6f/data/dat25.s
@@ -15,14 +14,19 @@ evidence:
     ccs_simple_scroll hword1=0x0048 hword3=0xFF00 hword5=0x0000  / ccs_end / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80918EC runs ccs_8091870 with cs_run_cutscene_camera_script and then waits with
-    cs_wait_camera_script, so it is a camera script played during the cutscene.
+  detail: cutscenescript_80918EC runs ccs_8091870 with cs_run_cutscene_camera_script and then waits with cs_wait_camera_script,
+    so it is a camera script played during the cutscene.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091870' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_80918EC'
 open_questions:
-- The attached symdb note proposes the name cutsceneCameraScrollD_8091883 for a different address, not
-  for this label. It is unclear whether the note was meant for this label.
+- The attached symdb note proposes the name cutsceneCameraScrollD_8091883 for a different address, not for this
+  label. It is unclear whether the note was meant for this label.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

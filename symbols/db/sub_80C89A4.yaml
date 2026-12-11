@@ -2,23 +2,27 @@ name: sub_80C89A4
 address: '0x080C89A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_enterDestroyState_80C89A4. Switches a battle object into its destroy
-  state so it is removed on the next update.'
+summary: 'Proposed name: battleObject_enterDestroyState_80C89A4. Switches a battle object into its destroy state
+  so it is removed on the next update.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_dispatchObjectAction spawns a death or exit effect and marks the object destroyed
-    when the battle is over. Writing the DESTROY state fits that removal path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89A4|battleObject_enterDestroyState_80C89A4'
-    bn6f | grep -v '// symdb:'
+  detail: The caller battle_dispatchObjectAction spawns a death or exit effect and marks the object destroyed when
+    the battle is over. Writing the DESTROY state fits that removal path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C89A4|battleObject_enterDestroyState_80C89A4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The routine does only one thing: it writes CUR_STATE_DESTROY into the object''s current state
-    field. It has no other side effects.'
+  detail: 'The routine does only one thing: it writes CUR_STATE_DESTROY into the object''s current state field.
+    It has no other side effects.'
 open_questions:
-- The context does not show what the destroy state does on later frames, only that the object is set to
-  it.
+- The context does not show what the destroy state does on later frames, only that the object is set to it.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,18 +2,17 @@ name: sub_81025A8
 address: '0x081025A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnTempAttackObjectAndWait_81025A8. First spawns a temporary attack
-  object in front of the user with a wind-up animation, then counts down a timer and sets the hit element
-  when it expires.'
+summary: 'Proposed name: aiAttack_spawnTempAttackObjectAndWait_81025A8. First spawns a temporary attack object in
+  front of the user with a wind-up animation, then counts down a timer and sets the hit element when it expires.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry the routine sets the current animation to 0x12, loads ScratchVar into StepTimer,
-    and calls spawn_t1_0x5_tempAttackObject_80B8E30, then sets AttackElement to 4.
+  detail: On first entry the routine sets the current animation to 0x12, loads ScratchVar into StepTimer, and calls
+    spawn_t1_0x5_tempAttackObject_80B8E30, then sets AttackElement to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls the routine decrements StepTimer and, when it is no longer positive, writes 4
-    to HitElement. This flags the attack as having hit.
+  detail: On later calls the routine decrements StepTimer and, when it is no longer positive, writes 4 to HitElement.
+    This flags the attack as having hit.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller sub_8102588 dispatches to this routine as one attack phase, and the callee spawn_t1_0x5_tempAttackObject_80B8E30
@@ -22,8 +21,12 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the animation value 0x12 and the exact timing of the spawned object are not given in
-  the context.
+- The meaning of the animation value 0x12 and the exact timing of the spawned object are not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

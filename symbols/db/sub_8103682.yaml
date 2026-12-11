@@ -2,22 +2,27 @@ name: sub_8103682
 address: '0x08103682'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackStepHoldForDuration_8103682. Plays an attack animation and holds for
-  the attack duration, then fires the hit element when the timer runs out.'
+summary: 'Proposed name: ai_attackStepHoldForDuration_8103682. Plays an attack animation and holds for the attack
+  duration, then fires the hit element when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4, anim 0xA and StepTimer from oAIAttackVars_AttackDuration.
-    On later entries it decrements StepTimer and sets HitElement to 0x10 once the timer is no longer positive.
+  detail: On first entry it sets AttackElement to 4, anim 0xA and StepTimer from oAIAttackVars_AttackDuration. On
+    later entries it decrements StepTimer and sets HitElement to 0x10 once the timer is no longer positive.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one of the table entries that sub_810359E dispatches to by hit element, and its structure
-    matches the other timed attack steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103682|ai_attackStepHoldForDuration_8103682'
-    bn6f | grep -v '// symdb:'
+  detail: It is one of the table entries that sub_810359E dispatches to by hit element, and its structure matches
+    the other timed attack steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103682|ai_attackStepHoldForDuration_8103682' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - Whether AttackDuration is always the timer source and what attack type this animation represents.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

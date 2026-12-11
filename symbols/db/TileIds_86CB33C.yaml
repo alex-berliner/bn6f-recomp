@@ -6,18 +6,18 @@ summary: A 36-byte tilemap block row for the navi-select background, stored as 1
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: Each tile-number byte is followed by 0xF2, so the values form halfword tilemap entries rather
-    than a bare list of tile IDs.
+  detail: Each tile-number byte is followed by 0xF2, so the values form halfword tilemap entries rather than a bare
+    list of tile IDs.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^TileIds_86CB33C::?' bn6f/data/dat38_70.s
-  result: 'definition and first lines: TileIds_86CB33C:: / .byte 0x9A, 0xF2, 0xEA, 0xF2, 0xEB, 0xF2, 0xEC,
-    0xF2, 0xED / .byte 0xF2, 0xEE, 0xF2, 0xA1, 0xF2, 0xA1, 0xF2, 0xA2, 0xF2 / .byte 0xA3, 0xF2, 0xEF,
-    0xF2, 0xF0, 0xF2, 0xF1, 0xF2, 0xF2 / .byte 0xF2, 0xF3, 0xF2, 0xAA, 0xF2, 0xAA, 0xF2, 0xAB, 0xF2'
+  result: 'definition and first lines: TileIds_86CB33C:: / .byte 0x9A, 0xF2, 0xEA, 0xF2, 0xEB, 0xF2, 0xEC, 0xF2,
+    0xED / .byte 0xF2, 0xEE, 0xF2, 0xA1, 0xF2, 0xA1, 0xF2, 0xA2, 0xF2 / .byte 0xA3, 0xF2, 0xEF, 0xF2, 0xF0, 0xF2,
+    0xF1, 0xF2, 0xF2 / .byte 0xF2, 0xF3, 0xF2, 0xAA, 0xF2, 0xAA, 0xF2, 0xAB, 0xF2'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CopyBackgroundTiles_onNaviSelect_811F54C draws this label as one of its background rows from
-    the tiled-scroll pointer table, so it is tilemap data for the screen.
+  detail: CopyBackgroundTiles_onNaviSelect_811F54C draws this label as one of its background rows from the tiled-scroll
+    pointer table, so it is tilemap data for the screen.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TileIds_86CB33C' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The meaning of the 0xF2 high byte is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

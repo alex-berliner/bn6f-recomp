@@ -2,13 +2,13 @@ name: CompText8797A20
 address: '0x08797A20'
 kind: data
 status: probable
-summary: A compressed (LZ77) text script archive, loaded as a chatbox script and listed in the NaviCust-side
-  pointer tables.
+summary: A compressed (LZ77) text script archive, loaded as a chatbox script and listed in the NaviCust-side pointer
+  tables.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of a compressed text script file (.s.lz), so the data is a compressed
-    text archive as the name says.
+  detail: The definition is an .incbin of a compressed text script file (.s.lz), so the data is a compressed text
+    archive as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8797A20::?' bn6f/data/dat38_87.s
@@ -16,8 +16,8 @@ evidence:
     / EmptyCompText8797E70:: / .incbin "data/textscript/compressed/EmptyCompText8797E70.s.l / CompText8797E7C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C refers to this label in the pointer tables off_8044AC4 and off_8044AB8, whose
-    entries are typed as LZ77Compressed<TextScriptArchive>.
+  detail: chatbox_8043A5C refers to this label in the pointer tables off_8044AC4 and off_8044AB8, whose entries
+    are typed as LZ77Compressed<TextScriptArchive>.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8797A20' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - What the decompressed text contains is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

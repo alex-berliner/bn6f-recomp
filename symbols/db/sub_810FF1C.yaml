@@ -2,29 +2,32 @@ name: sub_810FF1C
 address: '0x0810FF1C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack by picking
-  the closest enemy as target, setting the panel choice callback and attack timing, then entering the
-  movement state machine.'
+summary: 'Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack by picking the closest
+  enemy as target, setting the panel choice callback and attack timing, then entering the movement state machine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores object_planPanelMove as the panel choose callback and stores the closest
-    enemy object as the attack target. It then sets duration, difficulty, and attack vars, and calls object_setAttack0
-    with a fixed attack id.
+  detail: The function stores object_planPanelMove as the panel choose callback and stores the closest enemy object
+    as the attack target. It then sets duration, difficulty, and attack vars, and calls object_setAttack0 with a
+    fixed attack id.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling genericAI_movementRelated_8109952 and clearing the script id, which is the
-    setup-then-hand-off pattern of an attack start routine.
+  detail: It ends by calling genericAI_movementRelated_8109952 and clearing the script id, which is the setup-then-hand-off
+    pattern of an attack start routine.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from ai_actorStateDispatch, the AI state dispatcher for enemy actors, which fits
-    it being one of the entry handlers for an attack state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C|aiAttack_beginTargetApproach_810FF1C'
-    bn6f | grep -v '// symdb:'
+  detail: It is reached from ai_actorStateDispatch, the AI state dispatcher for enemy actors, which fits it being
+    one of the entry handlers for an attack state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C|aiAttack_beginTargetApproach_810FF1C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact attack id (0xb) and the meaning of the duration table byte_810FD14 are not known from the
-  context.
+- The exact attack id (0xb) and the meaning of the duration table byte_810FD14 are not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

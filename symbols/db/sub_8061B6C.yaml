@@ -2,27 +2,31 @@ name: sub_8061B6C
 address: '0x08061B6C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: npc_initCutsceneMotionParams_8061B6C. Sets the starting motion values for a cutscene
-  NPC move (a large first value and a smaller decay step) and then clears the NPC''s byte 0x19 field.'
+summary: 'Proposed name: npc_initCutsceneMotionParams_8061B6C. Sets the starting motion values for a cutscene NPC
+  move (a large first value and a smaller decay step) and then clears the NPC''s byte 0x19 field.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the constant 0x50000 to the cutscene state at offset 0x74 and 0x8000 to
-    offset 0x78, which are the same fields sub_8061422 reads as its value and decay step.
+  detail: The function stores the constant 0x50000 to the cutscene state at offset 0x74 and 0x8000 to offset 0x78,
+    which are the same fields sub_8061422 reads as its value and decay step.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling sub_809F904, the same reset that the step routines call, so it is an init
-    step before the motion starts.
+  detail: It ends by calling sub_809F904, the same reset that the step routines call, so it is an init step before
+    the motion starts.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8061422 refers to this function, which fits an init routine for the motion that sub_8061422
-    steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061B6C|npc_initCutsceneMotionParams_8061B6C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8061422 refers to this function, which fits an init routine for the motion that sub_8061422 steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061B6C|npc_initCutsceneMotionParams_8061B6C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/maps/SkyTown/data.s'
 open_questions:
-- The meaning of the two constants is not known from the context, and the caller that starts this motion
-  is not listed.
+- The meaning of the two constants is not known from the context, and the caller that starts this motion is not
+  listed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

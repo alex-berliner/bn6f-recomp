@@ -2,30 +2,35 @@ name: sub_811581C
 address: '0x0811581C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeTargetPanelTick_811581C. Runs one frame of an attack charge: picks
-  or locks the target panel, counts the charge timer down, and sets the hit element when the charge completes.'
+summary: 'Proposed name: aiAttack_chargeTargetPanelTick_811581C. Runs one frame of an attack charge: picks or locks
+  the target panel, counts the charge timer down, and sets the hit element when the charge completes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call the routine sets AttackElement to 1 and the animation to 1. It then either
-    picks a random other panel (when flag 0x2000 is set) or copies the target object's panel coordinates
-    into the AI attack target fields.
+  detail: On the first call the routine sets AttackElement to 1 and the animation to 1. It then either picks a random
+    other panel (when flag 0x2000 is set) or copies the target object's panel coordinates into the AI attack target
+    fields.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call decrements StepTimer. When it reaches zero, the routine sets the animation to 2, sets
-    a counter time of 0x3c, reloads StepTimer from ChargeCycles, plays a sound effect, and sets HitElement
-    to 4. It ends by calling ai_sweepHighlightTargetPanel.
+  detail: Each call decrements StepTimer. When it reaches zero, the routine sets the animation to 2, sets a counter
+    time of 0x3c, reloads StepTimer from ChargeCycles, plays a sound effect, and sets HitElement to 4. It ends by
+    calling ai_sweepHighlightTargetPanel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_attackDispatchByHitElement6 is an AI attack trampoline that selects one of six
-    per-element attack handlers. This routine is one of those handlers, and its name follows the aiAttack_
-    step style of the project.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811581C|aiAttack_chargeTargetPanelTick_811581C'
-    bn6f | grep -v '// symdb:'
+  detail: The caller ai_attackDispatchByHitElement6 is an AI attack trampoline that selects one of six per-element
+    attack handlers. This routine is one of those handlers, and its name follows the aiAttack_ step style of the
+    project.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811581C|aiAttack_chargeTargetPanelTick_811581C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact meaning of HitElement 4 and of the sound ID 0x88 is not given in the context. The name is
-  based on the charge timer and target selection, not on confirmed game terms.
+- The exact meaning of HitElement 4 and of the sound ID 0x88 is not given in the context. The name is based on the
+  charge timer and target selection, not on confirmed game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

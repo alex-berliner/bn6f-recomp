@@ -6,8 +6,8 @@ summary: A camera script with one simple scroll step followed by ccs_end, used l
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single ccs_simple_scroll macro and ccs_end, the same shape as ccs_808D404 with
-    different scroll values.
+  detail: The body is a single ccs_simple_scroll macro and ccs_end, the same shape as ccs_808D404 with different
+    scroll values.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^ccs_808D40E::?' bn6f/data/dat24.s
@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / cutscenescript_808D418:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808D418 runs it with cs_run_cutscene_camera_script and cs_wait_camera_script
-    after a cs_wait_var_equal on var 0x08 value 0x0C, which places it as a later camera step.
+  detail: cutscenescript_808D418 runs it with cs_run_cutscene_camera_script and cs_wait_camera_script after a cs_wait_var_equal
+    on var 0x08 value 0x0C, which places it as a later camera step.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808D40E' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The 'ccs' prefix is generic, and the meaning of the 0x0C variable check is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

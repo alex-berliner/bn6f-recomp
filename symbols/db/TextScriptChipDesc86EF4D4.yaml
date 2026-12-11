@@ -2,8 +2,8 @@ name: TextScriptChipDesc86EF4D4
 address: '0x086EF4D4'
 kind: data
 status: probable
-summary: A text script archive holding chip description messages (for example 'Fire Chip Attk +50! Buster
-  Attk +1!') shown in the chip select menu.
+summary: A text script archive holding chip description messages (for example 'Fire Chip Attk +50! Buster Attk +1!')
+  shown in the chip select menu.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,18 +12,22 @@ evidence:
   refs:
   - bn6f/data/textscript/TextScriptChipDesc86EF4D4.s
   reproduce: grep -n -A8 -E '^TextScriptChipDesc86EF4D4::?' bn6f/data/textscript/TextScriptChipDesc86EF4D4.s
-  result: 'definition and first lines: TextScriptChipDesc86EF4D4:: / text_archive_start /  / def_text_script
-    TextScriptChipDesc86EF4D4_unk0 / ts_msg_open_quick_ext ['
+  result: 'definition and first lines: TextScriptChipDesc86EF4D4:: / text_archive_start /  / def_text_script TextScriptChipDesc86EF4D4_unk0
+    / ts_msg_open_quick_ext ['
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chipSelect_handleInputTick_8028A78 loads this label with a count of 0x50 as the chip select
-    description script and shows it when a chip is highlighted. chip_select_secondary calls call_chatbox_runScript_sub_8028A78
+  detail: chipSelect_handleInputTick_8028A78 loads this label with a count of 0x50 as the chip select description
+    script and shows it when a chip is highlighted. chip_select_secondary calls call_chatbox_runScript_sub_8028A78
     with it and a script index, so the data is used as chat box text.
   refs:
   - bn6f/data/textscript/TextScriptChipDesc86EF4D4.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptChipDesc86EF4D4' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptChipDesc86EF4D4' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_85.s, bn6f/data/textscript/TextScriptChipDesc86EF4D4.s;
     referenced from chipSelect_handleInputTick_8028A78, chip_select_secondary, text_archives_86ea94c'
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

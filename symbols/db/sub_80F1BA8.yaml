@@ -2,18 +2,18 @@ name: sub_80F1BA8
 address: '0x080F1BA8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Looks up the attack step routine for
-  the current hit element in a small table and calls it.'
+summary: 'Proposed name: ai_dispatchAttackStepByHitElement_80F1BA8. Looks up the attack step routine for the current
+  hit element in a small table and calls it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at AttackVars HitElement, uses it as an index into the table off_80F1BBC,
-    and calls the routine found there. Table entry 0 is sub_80F1BC4 and entry 1 is ai_attackStepTimer,
-    so it is a dispatcher keyed by hit element.
+  detail: It loads the byte at AttackVars HitElement, uses it as an index into the table off_80F1BBC, and calls
+    the routine found there. Table entry 0 is sub_80F1BC4 and entry 1 is ai_attackStepTimer, so it is a dispatcher
+    keyed by hit element.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 is the per-frame update that runs AI ticks and attack actions, and
-    it refers to this dispatcher. This fits a per-frame router for attack steps.
+  detail: playerObject_update_80EA484 is the per-frame update that runs AI ticks and attack actions, and it refers
+    to this dispatcher. This fits a per-frame router for attack steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1BA8|ai_dispatchAttackStepByHitElement_80F1BA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

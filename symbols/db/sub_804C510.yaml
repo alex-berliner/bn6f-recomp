@@ -2,23 +2,28 @@ name: sub_804C510
 address: '0x0804C510'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_dispatchBackgroundStep_804C510. Calls one background drawing step chosen
-  by a state byte, either the fullscreen background routine or a blank handler.'
+summary: 'Proposed name: cutscene_dispatchBackgroundStep_804C510. Calls one background drawing step chosen by a
+  state byte, either the fullscreen background routine or a blank handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a 2-entry table of routine pointers and indexes it with the byte at r5+0x10.
-    It then calls the selected routine. The two entries are sub_804C53C and drawFullscreenBackgroundTiles.
+  detail: The function loads a 2-entry table of routine pointers and indexes it with the byte at r5+0x10. It then
+    calls the selected routine. The two entries are sub_804C53C and drawFullscreenBackgroundTiles.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller cutscenescript_808DB30 is a cutscene script that sets up graphics and text before
-    a camera script. A per-step background dispatcher fits that setup role.
+  detail: Its caller cutscenescript_808DB30 is a cutscene script that sets up graphics and text before a camera
+    script. A per-step background dispatcher fits that setup role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C510|cutscene_dispatchBackgroundStep_804C510'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat24.s, bn6f/maps/SeasideTown/data.s'
 open_questions:
-- It is unclear what sub_804C53C does. The state byte at r5+0x10 is not documented, and it may belong
-  to a different structure than the byte at +0xC described for drawFullscreenBackgroundTiles.
+- It is unclear what sub_804C53C does. The state byte at r5+0x10 is not documented, and it may belong to a different
+  structure than the byte at +0xC described for drawFullscreenBackgroundTiles.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

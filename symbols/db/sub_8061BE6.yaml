@@ -2,26 +2,31 @@ name: sub_8061BE6
 address: '0x08061BE6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: npc_initDecelAndClearFlag_8061BE6. Sets the cutscene motion state to zero speed
-  with a fixed deceleration of one half, then clears the NPC flag.'
+summary: 'Proposed name: npc_initDecelAndClearFlag_8061BE6. Sets the cutscene motion state to zero speed with a
+  fixed deceleration of one half, then clears the NPC flag.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores zero at offset 0x74 of the cutscene state, which is the speed field read by the sibling
-    routines. It stores 0x8000 at offset 0x78, which is the deceleration field.
+  detail: It stores zero at offset 0x74 of the cutscene state, which is the speed field read by the sibling routines.
+    It stores 0x8000 at offset 0x78, which is the deceleration field.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling sub_809F904, which clears the byte at offset 0x19 of the NPC object, the
-    same cleanup used by sub_8061BB6 and sub_8061BFE.
+  detail: It ends by calling sub_809F904, which clears the byte at offset 0x19 of the NPC object, the same cleanup
+    used by sub_8061BB6 and sub_8061BFE.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8061422 alongside the two stepping routines, which suggests it sets up
-    their motion state before they run.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6|npc_initDecelAndClearFlag_8061BE6'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_8061422 alongside the two stepping routines, which suggests it sets up their motion
+    state before they run.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6|npc_initDecelAndClearFlag_8061BE6' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 open_questions:
 - It is unclear whether this is run once as setup or as a reset path, and what in the game it starts.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

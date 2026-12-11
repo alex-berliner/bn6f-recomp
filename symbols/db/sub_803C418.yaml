@@ -2,25 +2,29 @@ name: sub_803C418
 address: '0x0803C418'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_tickUnlessMainStateLocked_803C418. Runs a link-session update step unless
-  the main game state is 0x18, and ignores the value it loads from word_2006770.'
+summary: 'Proposed name: rfu_tickUnlessMainStateLocked_803C418. Runs a link-session update step unless the main
+  game state is 0x18, and ignores the value it loads from word_2006770.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the main jumptable index byte through oToolkit_MainJumptableIndexPtr and
-    compares it with 0x18. If it differs, it calls sub_8049D7C. The loaded word_2006770 value is never
-    used.
+  detail: The function reads the main jumptable index byte through oToolkit_MainJumptableIndexPtr and compares it
+    with 0x18. If it differs, it calls sub_8049D7C. The loaded word_2006770 value is never used.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are all wireless or RFU routines (rfu_tryStartLinkSession, start_wirelessLinkSession,
-    rfu_drawJoinCodeHeader), which suggests it is a guarded per-frame link step. The callers are only
-    listed by name, so the purpose of sub_8049D7C is not known.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C418|rfu_tickUnlessMainStateLocked_803C418'
-    bn6f | grep -v '// symdb:'
+  detail: Its callers are all wireless or RFU routines (rfu_tryStartLinkSession, start_wirelessLinkSession, rfu_drawJoinCodeHeader),
+    which suggests it is a guarded per-frame link step. The callers are only listed by name, so the purpose of sub_8049D7C
+    is not known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C418|rfu_tickUnlessMainStateLocked_803C418' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- What sub_8049D7C does, and what state 0x18 means, are not in the context. The RFU prefix is inferred
-  from the callers.
+- What sub_8049D7C does, and what state 0x18 means, are not in the context. The RFU prefix is inferred from the
+  callers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

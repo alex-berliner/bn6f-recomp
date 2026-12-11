@@ -2,8 +2,8 @@ name: cutscenescript_808A78A
 address: '0x0808A78A'
 kind: data
 status: probable
-summary: A cutscene script of cs_ commands that disables skip, fades the screen, spawns NPCs, moves and
-  shows the player, sets an event flag, and plays music.
+summary: A cutscene script of cs_ commands that disables skip, fades the screen, spawns NPCs, moves and shows the
+  player, sets an event flag, and plays music.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,15 +16,19 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_spawn_ow_npc_objects_from_map'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808A7C1 reaches this label with cs_jump destination1=cutscenescript_808A78A,
-    so it is run as a script in its own right.
+  detail: cutscenescript_808A7C1 reaches this label with cs_jump destination1=cutscenescript_808A78A, so it is run
+    as a script in its own right.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A78A' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A78A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A7C1'
 open_questions:
-- The caller's note calls the label a skip or fallback script, but this body is a full sequence with music
-  and player movement. Whether it is a fallback path or a story path is not clear from the context.
+- The caller's note calls the label a skip or fallback script, but this body is a full sequence with music and player
+  movement. Whether it is a fallback path or a story path is not clear from the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: Start of an LZ77-compressed text script archive (TextScriptArchive), st
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label sits directly before .incbin of CompText879DA74.s.lz, so it marks the start of that
-    compressed blob.
+  detail: The label sits directly before .incbin of CompText879DA74.s.lz, so it marks the start of that compressed
+    blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879DA74::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText879E3D0:: / .incbin "data/textscript/compressed/CompText879E3D0.s.lz" / CompText879E3DC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C refers to it inside the same LZ77Compressed<TextScriptArchive> pointer table
-    (off_8044D80) as the other CompText entries.
+  detail: chatbox_8043A5C refers to it inside the same LZ77Compressed<TextScriptArchive> pointer table (off_8044D80)
+    as the other CompText entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879DA74' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879DA74.s;
     referenced from CompText879DA74, chatbox_8043A5C'
 open_questions:
-- The name does not say what the text is. The handler's NaviCust role comes from a summary, not from the
-  code shown.
+- The name does not say what the text is. The handler's NaviCust role comes from a summary, not from the code shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

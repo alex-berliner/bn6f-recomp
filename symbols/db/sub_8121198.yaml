@@ -2,25 +2,29 @@ name: sub_8121198
 address: '0x08121198'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getCurNaviStatDelta_8121198. Returns the difference between a stored value
-  on the toolkit and a per-navi base value from a lookup table, for the navi currently selected on the
-  PET'
+summary: 'Proposed name: battle_getCurNaviStatDelta_8121198. Returns the difference between a stored value on the
+  toolkit and a per-navi base value from a lookup table, for the navi currently selected on the PET'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetCurPETNavi, doubles the result to index a halfword table at byte_81211B4, subtracts
-    that entry from a value loaded from the toolkit at offset 0x30, and returns the result.
+  detail: It calls GetCurPETNavi, doubles the result to index a halfword table at byte_81211B4, subtracts that entry
+    from a value loaded from the toolkit at offset 0x30, and returns the result.
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_initBattleStateBuffer_800B144 runs at battle start and sets up Navi stats, and chatbox_event163Progress_81273B4
-    advances a progress counter, so the function likely supplies a navi-specific value used in both setups.
-    The two counter helpers it calls (sub_8123198, sub_81231A4) add to a shared state block.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8121198|battle_getCurNaviStatDelta_8121198'
-    bn6f | grep -v '// symdb:'
+    advances a progress counter, so the function likely supplies a navi-specific value used in both setups. The
+    two counter helpers it calls (sub_8123198, sub_81231A4) add to a shared state block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8121198|battle_getCurNaviStatDelta_8121198' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 open_questions:
-- What the toolkit value at 0x30 represents and what the table holds are not shown, so the exact meaning
-  of the delta is unknown.
+- What the toolkit value at 0x30 represents and what the table holds are not shown, so the exact meaning of the
+  delta is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

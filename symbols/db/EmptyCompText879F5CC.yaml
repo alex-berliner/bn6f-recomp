@@ -2,13 +2,13 @@ name: EmptyCompText879F5CC
 address: '0x0879F5CC'
 kind: data
 status: hypothesis
-summary: An LZ77-compressed text script archive entry, in a pointer table used by chatbox_8043A5C. Whether
-  it is actually empty is not shown.
+summary: An LZ77-compressed text script archive entry, in a pointer table used by chatbox_8043A5C. Whether it is
+  actually empty is not shown.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText879F5CC.s.lz, so it
-    is a compressed text file like its neighbours.
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText879F5CC.s.lz, so it is a compressed
+    text file like its neighbours.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText879F5CC::?' bn6f/data/dat38_87.s
@@ -16,9 +16,8 @@ evidence:
     / EmptyCompText879F5D8:: / .incbin "data/textscript/compressed/EmptyCompText879F5D8.s.l / CompText879F5E4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label through a pointer table of LZ77Compressed<TextScriptArchive>
-    entries, next to other entries. The table shows it is a text archive, but nothing in the context shows
-    it holds no text.
+  detail: chatbox_8043A5C reads this label through a pointer table of LZ77Compressed<TextScriptArchive> entries,
+    next to other entries. The table shows it is a text archive, but nothing in the context shows it holds no text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879F5CC' bn6f | grep -v '// symdb:'
@@ -26,7 +25,12 @@ evidence:
     referenced from EmptyCompText879F5CC, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the decompressed archive really contains no text. The Empty prefix comes from the file name
-  and is not confirmed by the data shown.
+- Whether the decompressed archive really contains no text. The Empty prefix comes from the file name and is not
+  confirmed by the data shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

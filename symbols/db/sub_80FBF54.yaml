@@ -2,29 +2,32 @@ name: sub_80FBF54
 address: '0x080FBF54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables for a ProtoMan
-  attack: difficulty tier, parameters, duration, timer, and the target player object, then starts attack
-  state 14.'
+summary: 'Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables for a ProtoMan attack:
+  difficulty tier, parameters, duration, timer, and the target player object, then starts attack state 14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the difficulty tier, clears InitFlag, loads versioned attack params, and
-    writes AttackDuration, AttackBoost2 and TimerOrCycles into the AI attack vars block. It then stores
-    a scratch pointer and the target found by battle_findPlayer on the opposite alliance.
+  detail: The function stores the difficulty tier, clears InitFlag, loads versioned attack params, and writes AttackDuration,
+    AttackBoost2 and TimerOrCycles into the AI attack vars block. It then stores a scratch pointer and the target
+    found by battle_findPlayer on the opposite alliance.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling object_setAttack0 with value 0xE, which puts the object into an attack state.
-    This is a setup routine that runs once before the attack ticks.
+  detail: It ends by calling object_setAttack0 with value 0xE, which puts the object into an attack state. This
+    is a setup routine that runs once before the attack ticks.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, sub_80FBA9A and sub_80FBBCA, are ProtoMan AI steps that call this routine after
-    a random roll gates the branch, which fits a one-time attack start.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54|aiAttack_initVarsAndTarget_80FBF54'
-    bn6f | grep -v '// symdb:'
+  detail: Both callers, sub_80FBA9A and sub_80FBBCA, are ProtoMan AI steps that call this routine after a random
+    roll gates the branch, which fits a one-time attack start.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54|aiAttack_initVarsAndTarget_80FBF54' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of the scratch value at offset 0x64 from r5 and of attack state 0xE is not clear from
-  this context.
+- The exact meaning of the scratch value at offset 0x64 from r5 and of attack state 0xE is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

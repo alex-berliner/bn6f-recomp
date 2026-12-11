@@ -2,31 +2,36 @@ name: sprite_84ECD24
 address: '0x084ECD24'
 kind: data
 status: hypothesis
-summary: Named sprite_84ECD24; the check found no support for the name. Mugshot sprite data (header followed
-  by 4bpp tile bytes) at table index 0x21. The label name sprite_84ECD24 is an address-based name and
-  does not describe the content.
+summary: Named sprite_84ECD24; the check found no support for the name. Mugshot sprite data (header followed by
+  4bpp tile bytes) at table index 0x21. The label name sprite_84ECD24 is an address-based name and does not describe
+  the content.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is a word entry in mugshotSpritePtrs at index 0x21, next to mugshotBlack
-    entries. The context does not show that this label is a generic sprite rather than a mugshot.
+  detail: The only reference is a word entry in mugshotSpritePtrs at index 0x21, next to mugshotBlack entries. The
+    context does not show that this label is a generic sprite rather than a mugshot.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84ECD24' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a graphics blob with a size and offset header and nibble-packed pixel bytes such
-    as 0xCC, 0xDD and 0xFF. It has the same layout as the other mugshot entries.
+  detail: The body is a graphics blob with a size and offset header and nibble-packed pixel bytes such as 0xCC,
+    0xDD and 0xFF. It has the same layout as the other mugshot entries.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84ECD24::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84ECD24:: / .byte 0x31, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x80, 0x6, 0x0, 0x0, 0xD0, 0x6, 0x0, 0x0, 0x / .byte 0x20, 0x6, 0x0,
-    0x0, 0xF0, 0xFF, 0xFF, 0xCC, 0xFF, 0xF / .byte 0xCD, 0xCC, 0xFF, 0xFF, 0xCC, 0xCC, 0xFF, 0xEF, 0xCC, '
+  result: 'definition and first lines: sprite_84ECD24:: / .byte 0x31, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0x80, 0x6, 0x0, 0x0, 0xD0, 0x6, 0x0, 0x0, 0x / .byte 0x20, 0x6, 0x0, 0x0, 0xF0, 0xFF, 0xFF,
+    0xCC, 0xFF, 0xF / .byte 0xCD, 0xCC, 0xFF, 0xFF, 0xCC, 0xCC, 0xFF, 0xEF, 0xCC, '
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The name follows the address pattern used for sprites. It does not say what the data is, and the context
-  does not show a better name.
+- The name follows the address pattern used for sprites. It does not say what the data is, and the context does
+  not show a better name.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

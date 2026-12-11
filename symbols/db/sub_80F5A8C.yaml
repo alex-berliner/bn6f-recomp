@@ -2,22 +2,27 @@ name: sub_80F5A8C
 address: '0x080F5A8C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_getDifficultyTurnLimit_80F5A8C. Returns the boss turn limit for the current
-  difficulty by reading a fixed four-entry byte table.'
+summary: 'Proposed name: ai_getDifficultyTurnLimit_80F5A8C. Returns the boss turn limit for the current difficulty
+  by reading a fixed four-entry byte table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_decideAttackPattern switches attack routines after a difficulty-scaled number of turns, and
-    this function supplies that number.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5A8C|ai_getDifficultyTurnLimit_80F5A8C'
-    bn6f | grep -v '// symdb:'
+  detail: ai_decideAttackPattern switches attack routines after a difficulty-scaled number of turns, and this function
+    supplies that number.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5A8C|ai_getDifficultyTurnLimit_80F5A8C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a pointer to the constant bytes 3C 32 28 1E (60, 50, 40, 30) and passes it
-    to sub_800FE28, which reads one table byte indexed by the difficulty value.
+  detail: The function loads a pointer to the constant bytes 3C 32 28 1E (60, 50, 40, 30) and passes it to sub_800FE28,
+    which reads one table byte indexed by the difficulty value.
 open_questions:
 - The exact meaning of the four values (turn counts or something else) is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

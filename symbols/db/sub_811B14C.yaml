@@ -2,22 +2,27 @@ name: sub_811B14C
 address: '0x0811B14C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_drawGui68SubIconB_811B14C. Draws a second fixed-offset icon part for GUI
-  sprite 0x68, positioned from the sprite coordinates'
+summary: 'Proposed name: sprite_drawGui68SubIconB_811B14C. Draws a second fixed-offset icon part for GUI sprite
+  0x68, positioned from the sprite coordinates'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_updateGui68 calls this function alongside its sibling sub_811B104, so both are parts
-    of the same GUI sprite 0x68.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B14C|sprite_drawGui68SubIconB_811B14C'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_updateGui68 calls this function alongside its sibling sub_811B104, so both are parts of the same
+    GUI sprite 0x68.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B14C|sprite_drawGui68SubIconB_811B14C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'It mirrors sub_811B104: it reads the sprite coordinates, adds a different offset (-2, -5),
-    picks a graphics pointer by a sprite field, then calls sub_81329C8 with mode 1 and part type 9.'
+  detail: 'It mirrors sub_811B104: it reads the sprite coordinates, adds a different offset (-2, -5), picks a graphics
+    pointer by a sprite field, then calls sub_81329C8 with mode 1 and part type 9.'
 open_questions:
 - The role of mode 1 and type 9 in sub_81329C8 is unknown, and so is the icon itself.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

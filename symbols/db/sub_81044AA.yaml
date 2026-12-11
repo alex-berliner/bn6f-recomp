@@ -2,24 +2,29 @@ name: sub_81044AA
 address: '0x081044AA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_repeatPanelHitTick_81044AA. Runs the panel hit phase of an attack: fires
-  the panel damage pattern once, then repeats a sound on a timer until the phase ends.'
+summary: 'Proposed name: aiAttack_repeatPanelHitTick_81044AA. Runs the panel hit phase of an attack: fires the panel
+  damage pattern once, then repeats a sound on a timer until the phase ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810430E calls this as a step of the attack sequence, and the sibling steps use the same
-    first-call setup and timer pattern.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81044AA|aiAttack_repeatPanelHitTick_81044AA'
-    bn6f | grep -v '// symdb:'
+  detail: sub_810430E calls this as a step of the attack sequence, and the sibling steps use the same first-call
+    setup and timer pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81044AA|aiAttack_repeatPanelHitTick_81044AA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first frame calls ai_hitPanelOffsetPattern, which the context describes as damaging every
-    valid panel hit. It sets a counter time, plays sounds, and sets StepTimer to 0x78 and ChargeCycles
-    to 0x10. Later frames replay a sound every 16 ticks and set HitElement 0x1C when the timer expires.
+  detail: The first frame calls ai_hitPanelOffsetPattern, which the context describes as damaging every valid panel
+    hit. It sets a counter time, plays sounds, and sets StepTimer to 0x78 and ChargeCycles to 0x10. Later frames
+    replay a sound every 16 ticks and set HitElement 0x1C when the timer expires.
 open_questions:
-- It is not shown whether the repeated sound is a warning or a charge effect. The 0x45 animation meaning
-  is also unknown.
+- It is not shown whether the repeated sound is a warning or a charge effect. The 0x45 animation meaning is also
+  unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,27 @@ name: sub_812BF6C
 address: '0x0812BF6C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_eventDispatchStateStep_812BF6C. Runs one of two event steps chosen by the
-  byte at r5+3: the chatbox cleanup step or the scene setup step.'
+summary: 'Proposed name: ow_eventDispatchStateStep_812BF6C. Runs one of two event steps chosen by the byte at r5+3:
+  the chatbox cleanup step or the scene setup step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads a state byte at r5+3, indexes a two-entry thumb table, and calls the chosen handler. Its
-    only targets are ow_eventStepChatboxCleanup and sub_812BFAC.
+  detail: Reads a state byte at r5+3, indexes a two-entry thumb table, and calls the chosen handler. Its only targets
+    are ow_eventStepChatboxCleanup and sub_812BFAC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_812B80C has no description, so the dispatch context is only partly known, but
-    the callee ow_eventStepChatboxCleanup is an event-script step, which places this dispatcher in the
-    event flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BF6C|ow_eventDispatchStateStep_812BF6C'
-    bn6f | grep -v '// symdb:'
+  detail: The caller sub_812B80C has no description, so the dispatch context is only partly known, but the callee
+    ow_eventStepChatboxCleanup is an event-script step, which places this dispatcher in the event flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BF6C|ow_eventDispatchStateStep_812BF6C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- What sub_812B80C does, and whether the state values 0 and 1 are reached through this one dispatcher
-  only.
+- What sub_812B80C does, and whether the state values 0 and 1 are reached through this one dispatcher only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

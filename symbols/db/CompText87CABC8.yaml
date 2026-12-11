@@ -6,8 +6,8 @@ summary: A compressed text archive, stored as an LZ-compressed file and decompre
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87CABC8.s.lz, so the data
-    is a compressed blob of text.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87CABC8.s.lz, so the data is a compressed
+    blob of text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CABC8::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText87CAE68:: / .incbin "data/textscript/compressed/CompText87CAE68.s.lz" / CompText87CB068::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80924E4 calls cs_decomp_text_archive with ptr1=CompText87CABC8 + COMPRESSED_PTR_FLAG,
-    which decompresses this archive before the camera script runs.
+  detail: cutscenescript_80924E4 calls cs_decomp_text_archive with ptr1=CompText87CABC8 + COMPRESSED_PTR_FLAG, which
+    decompresses this archive before the camera script runs.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CABC8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CABC8.s;
     referenced from CompText87CABC8, cutscenescript_80924E4'
 open_questions:
-- The decompressed contents and the exact size are not shown, so it is unclear whether every entry is
-  dialogue.
+- The decompressed contents and the exact size are not shown, so it is unclear whether every entry is dialogue.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

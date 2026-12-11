@@ -2,27 +2,31 @@ name: sub_3006DC8
 address: '0x03006DC8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_copyEntryToBufferSlot_3006DC8. Copies a data block selected by a table
-  index into the next free buffer slot and records the source and destination pointers.'
+summary: 'Proposed name: sprite_copyEntryToBufferSlot_3006DC8. Copies a data block selected by a table index into
+  the next free buffer slot and records the source and destination pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte from the argument at offset 2, scales it by 8 to index a static table, and loads
-    a source pointer and length. It then calls CopyBytes into byte_200DD20 offset by a counter shifted
-    left 6, which looks like a fixed-size slot buffer.
+  detail: It reads a byte from the argument at offset 2, scales it by 8 to index a static table, and loads a source
+    pointer and length. It then calls CopyBytes into byte_200DD20 offset by a counter shifted left 6, which looks
+    like a fixed-size slot buffer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It increments a counter at byte_200A220+0x30 and another at +0x34, then stores the source pointer
-    at +0x28 and the advanced argument pointer at +0x2c, then returns the source pointer.
+  detail: It increments a counter at byte_200A220+0x30 and another at +0x34, then stores the source pointer at +0x28
+    and the advanced argument pointer at +0x2c, then returns the source pointer.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_3006DA4, which has no description, so the wider role is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DC8|sprite_copyEntryToBufferSlot_3006DC8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006DC8|sprite_copyEntryToBufferSlot_3006DC8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 open_questions:
-- What the data in the table and the 64-byte slots represent, and what sub_3006DA4 does with the returned
-  pointer.
+- What the data in the table and the 64-byte slots represent, and what sub_3006DA4 does with the returned pointer.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

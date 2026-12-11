@@ -2,22 +2,27 @@ name: sub_80E8F74
 address: '0x080E8F74'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_doNothingAction_80E8F74. Action handler that does nothing and returns
-  at once, used as the only entry of a one-entry action table.'
+summary: 'Proposed name: battleObject_doNothingAction_80E8F74. Action handler that does nothing and returns at once,
+  used as the only entry of a one-entry action table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body is only a push of lr and a pop into pc, so the function returns immediately without
-    touching any state.
+  detail: The body is only a push of lr and a pop into pc, so the function returns immediately without touching
+    any state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_dispatchCurActionNoop_80E8F5C dispatches on CurAction through a table whose only
-    handler is this function, so it is the explicit no-op action.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8F74|battleObject_doNothingAction_80E8F74'
-    bn6f | grep -v '// symdb:'
+  detail: battleObject_dispatchCurActionNoop_80E8F5C dispatches on CurAction through a table whose only handler
+    is this function, so it is the explicit no-op action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8F74|battleObject_doNothingAction_80E8F74' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - Whether the type-4 object 0x78 ever needs a real action here, or the slot is just a placeholder.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

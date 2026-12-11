@@ -2,13 +2,13 @@ name: cutscenescript_80972D6
 address: '0x080972D6'
 kind: data
 status: probable
-summary: A cutscene script that disables skip, fades the screen, moves and shows the overworld player,
-  sets an event, warps and then runs chatbox and collision commands.
+summary: A cutscene script that disables skip, fades the screen, moves and shows the overworld player, sets an event,
+  warps and then runs chatbox and collision commands.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a run of cs_ commands for screen fade, overworld player sprite and position, events,
-    warp and chatbox, with no raw data bytes.
+  detail: The body is a run of cs_ commands for screen fade, overworld player sprite and position, events, warp
+    and chatbox, with no raw data bytes.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_80972D6::?' bn6f/data/dat27.s
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x78'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the target of cs_jump in cutscenescript_809730B and in cutsceneSkipHandlerScript_8097313,
-    so it is a follow-up cutscene script in the same chain.
+  detail: It is the target of cs_jump in cutscenescript_809730B and in cutsceneSkipHandlerScript_8097313, so it
+    is a follow-up cutscene script in the same chain.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80972D6' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80972D6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutsceneSkipHandlerScript_8097313, cutscenescript_809730B'
 open_questions:
 - The exact scene it belongs to is not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

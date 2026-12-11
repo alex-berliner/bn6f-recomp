@@ -2,18 +2,17 @@ name: end_ccs_808511B
 address: '0x0808511A'
 kind: data
 status: hypothesis
-summary: A non-zero word 0x00006004 followed by two zero bytes, so it may be a final command with a parameter
-  rather than a pure end marker.
+summary: A non-zero word 0x00006004 followed by two zero bytes, so it may be a final command with a parameter rather
+  than a pure end marker.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The first word is 0x00006004, which is not zero, so the block is more than padding. The trailing
-    two zero bytes fit an end marker, but the name only covers the end part.
+  detail: The first word is 0x00006004, which is not zero, so the block is more than padding. The trailing two zero
+    bytes fit an end marker, but the name only covers the end part.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_808511B::?' bn6f/data/dat21.s
-  result: 'definition and first lines: end_ccs_808511B: / .word 0x00006004 / .byte 0x00 / .byte 0x00 /
-    end_cutscenescript_8085121:'
+  result: 'definition and first lines: end_ccs_808511B: / .word 0x00006004 / .byte 0x00 / .byte 0x00 / end_cutscenescript_8085121:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_808511B: only its definition and pointer tables name it.'
@@ -23,7 +22,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- It is unknown whether 0x6004 is a cutscene command opcode or a value, and whether the block is used
-  as a script end.
+- It is unknown whether 0x6004 is a cutscene command opcode or a value, and whether the block is used as a script
+  end.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

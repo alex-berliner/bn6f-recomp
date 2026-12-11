@@ -7,19 +7,18 @@ summary: Sprite data block of about 1.7 KB with a header, then pixel data (packe
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is raw .byte data. It starts with a header-like set of words and then has long
-    runs of nibble-packed bytes such as 0xEF, 0x3E, 0x77 and 0xDD, which fit 4bpp tile pixels.
+  detail: The definition is raw .byte data. It starts with a header-like set of words and then has long runs of
+    nibble-packed bytes such as 0xEF, 0x3E, 0x77 and 0xDD, which fit 4bpp tile pixels.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_83908A4::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_83908A4:: / .byte 0x19, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x2C, 0x0, 0x / .byte 0x0, 0x0, 0x58, 0x6, 0x0, 0x0, 0x70, 0x6, 0x0, 0x0, 0x / .byte 0x50, 0x3, 0x0,
-    0x0, 0x54, 0x5, 0x0, 0x0, 0x64, 0x6, 0 / .byte 0x0, 0x0, 0x4, 0x0, 0xC0, 0x0, 0x20, 0x3, 0x0, 0x0,
-    0x'
+  result: 'definition and first lines: sprite_83908A4:: / .byte 0x19, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x2C, 0x0,
+    0x / .byte 0x0, 0x0, 0x58, 0x6, 0x0, 0x0, 0x70, 0x6, 0x0, 0x0, 0x / .byte 0x50, 0x3, 0x0, 0x0, 0x54, 0x5, 0x0,
+    0x0, 0x64, 0x6, 0 / .byte 0x0, 0x0, 0x4, 0x0, 0xC0, 0x0, 0x20, 0x3, 0x0, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is in the pointer table off_8031FA4 at SpritePointersList.s:275, among other sprite
-    pointers, which supports sprite data.
+  detail: The only use is in the pointer table off_8031FA4 at SpritePointersList.s:275, among other sprite pointers,
+    which supports sprite data.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83908A4' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - How the header is split from the pixel data and whether the later runs are tiles or another record type.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

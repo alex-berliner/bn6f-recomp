@@ -2,23 +2,27 @@ name: sub_3006428
 address: '0x03006428'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_isPaletteSlotBeyondLimit_3006428. Returns 1 when a palette slot index
-  is at or above a global limit byte, otherwise 0.'
+summary: 'Proposed name: sprite_isPaletteSlotBeyondLimit_3006428. Returns 1 when a palette slot index is at or above
+  a global limit byte, otherwise 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_acquireObjPaletteSlot falls back to this function when its palette cache lookup finds
-    no match, so it is part of the OBJ palette slot selection.
+  detail: sprite_acquireObjPaletteSlot falls back to this function when its palette cache lookup finds no match,
+    so it is part of the OBJ palette slot selection.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006428|sprite_isPaletteSlotBeyondLimit_3006428'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at byte_20098A8, compares it with r1, and returns 1 if r1 is greater or equal
-    and 0 otherwise. This is a simple range check against a limit.
+  detail: It loads the byte at byte_20098A8, compares it with r1, and returns 1 if r1 is greater or equal and 0
+    otherwise. This is a simple range check against a limit.
 open_questions:
-- What byte_20098A8 counts (free palette slots, a reserved boundary, or a slot count) is not stated in
-  the context.
+- What byte_20098A8 counts (free palette slots, a reserved boundary, or a slot count) is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

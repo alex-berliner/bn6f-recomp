@@ -2,22 +2,27 @@ name: sub_814FE20
 address: '0x0814FE20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mplayCommand_readScriptByteToTrackField2f_814FE20. Reads the next byte from the
-  track script and stores it in track field at offset 0x2f, then advances the script pointer.'
+summary: 'Proposed name: mplayCommand_readScriptByteToTrackField2f_814FE20. Reads the next byte from the track script
+  and stores it in track field at offset 0x2f, then advances the script pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only referrer is the music player command jump table mplayCommandHandlerTable_81C06C0, so it
-    is a track command handler selected by the script command byte.
+  detail: Only referrer is the music player command jump table mplayCommandHandlerTable_81C06C0, so it is a track
+    command handler selected by the script command byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE20|mplayCommand_readScriptByteToTrackField2f_814FE20'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'Same operand-read pattern as its neighbours: load the script pointer at 0x40, store the byte
-    at offset 0x2f, and add 1 to the pointer.'
+  detail: 'Same operand-read pattern as its neighbours: load the script pointer at 0x40, store the byte at offset
+    0x2f, and add 1 to the pointer.'
 open_questions:
 - The exact meaning of track field 0x2f is not known from this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

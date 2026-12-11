@@ -2,28 +2,31 @@ name: sub_80E83D8
 address: '0x080E83D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeActionStep_80E83D8. Runs the freeze-phase action routine
-  picked by the object''s current action index: screen dim, chip name banner, mirrored object spawn, or
-  screen undim.'
+summary: 'Proposed name: battleObject_dispatchFreezeActionStep_80E83D8. Runs the freeze-phase action routine picked
+  by the object''s current action index: screen dim, chip name banner, mirrored object spawn, or screen undim.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads oBattleObject_CurAction, uses it as an index into a four-entry pointer table,
-    and calls the selected routine with a blx-style call.
+  detail: The function reads oBattleObject_CurAction, uses it as an index into a four-entry pointer table, and calls
+    the selected routine with a blx-style call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x6f_80E83B8 is the per-state handler for a time-freeze object, and it calls this
-    function as its middle step.
+  detail: The caller t4_0x6f_80E83B8 is the per-state handler for a time-freeze object, and it calls this function
+    as its middle step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E83D8|battleObject_dispatchFreezeActionStep_80E83D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The four callees are screen dim, screen undim, chip name drawing and mirrored object spawning,
-    which fit a freeze sequence that darkens the screen, shows a banner, and then restores the screen.
+  detail: The four callees are screen dim, screen undim, chip name drawing and mirrored object spawning, which fit
+    a freeze sequence that darkens the screen, shows a banner, and then restores the screen.
 open_questions:
-- The exact order of the four actions in the freeze sequence is set by the state values, which are not
-  shown here.
+- The exact order of the four actions in the freeze sequence is set by the state values, which are not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

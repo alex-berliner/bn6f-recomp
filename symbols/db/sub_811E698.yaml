@@ -2,23 +2,28 @@ name: sub_811E698
 address: '0x0811E698'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_makeSpriteUnscalable_811E698. Tail step that clears the sprite''s
-  scale and marks it as unscalable.'
+summary: 'Proposed name: battleObject_makeSpriteUnscalable_811E698. Tail step that clears the sprite''s scale and
+  marks it as unscalable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing except call sprite_clearScaleAndMakeUnscalable_80468E0 and return,
-    so it is a thin wrapper around that call.
+  detail: The function does nothing except call sprite_clearScaleAndMakeUnscalable_80468E0 and return, so it is
+    a thin wrapper around that call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one of the three entries in the table used by sub_811E61C, so it runs as a per-mode step
-    for the same object.
+  detail: It is one of the three entries in the table used by sub_811E61C, so it runs as a per-mode step for the
+    same object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E698|battleObject_makeSpriteUnscalable_811E698'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- Whether this step is meant to run only once at init or on every mode dispatch, and why this mode needs
-  an unscalable sprite.
+- Whether this step is meant to run only once at init or on every mode dispatch, and why this mode needs an unscalable
+  sprite.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

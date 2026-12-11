@@ -2,28 +2,31 @@ name: sub_8110416
 address: '0x08110416'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_releaseDollThunderStrike_8110416. Releases the charged attack by spawning
-  the Doll Thunder strike object in front of the attacker, tethers a helper object, and plays the strike
-  sound.'
+summary: 'Proposed name: aiAttack_releaseDollThunderStrike_8110416. Releases the charged attack by spawning the
+  Doll Thunder strike object in front of the attacker, tethers a helper object, and plays the strike sound.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackChargeStep says it advances to this function when the charge timer runs out, so this
-    is the strike step after charging.
+  detail: ai_attackChargeStep says it advances to this function when the charge timer runs out, so this is the strike
+    step after charging.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110416|aiAttack_releaseDollThunderStrike_8110416'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It spawns the Doll Thunder object (spawnDollThunderObject_80D5890) using the front-panel offset
-    from object_getFrontDirection, passing the charge cycles and attack damage, then spawns a tethered
-    object 0x54 and plays a sound effect.
+  detail: It spawns the Doll Thunder object (spawnDollThunderObject_80D5890) using the front-panel offset from object_getFrontDirection,
+    passing the charge cycles and attack damage, then spawns a tethered object 0x54 and plays a sound effect.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the attack-state byte to 6, the animation to 2, and the hit element to 8, which marks
-    the attack as now active.
+  detail: It sets the attack-state byte to 6, the animation to 2, and the hit element to 8, which marks the attack
+    as now active.
 open_questions:
 - The exact meaning of the attack-state value 6 and of the tethered object 0x54 is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

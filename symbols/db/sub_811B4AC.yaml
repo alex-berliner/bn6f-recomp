@@ -2,22 +2,27 @@ name: sub_811B4AC
 address: '0x0811B4AC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_runStateJumpTable_811B4AC. Runs the handler for the object''s current
-  state byte from a jump table, then returns.'
+summary: 'Proposed name: object_runStateJumpTable_811B4AC. Runs the handler for the object''s current state byte
+  from a jump table, then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads a table pointer, indexes it with the byte at [r5+8], and calls the chosen entry
-    with mov lr, pc and bx r0. This is a generic state dispatch.
+  detail: The code loads a table pointer, indexes it with the byte at [r5+8], and calls the chosen entry with mov
+    lr, pc and bx r0. This is a generic state dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: entity_runStateHandler_8046450 dispatches entities the same way through a table indexed by a
-    state byte, so this is probably the same pattern for this object type.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B4AC|object_runStateJumpTable_811B4AC'
-    bn6f | grep -v '// symdb:'
+  detail: entity_runStateHandler_8046450 dispatches entities the same way through a table indexed by a state byte,
+    so this is probably the same pattern for this object type.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B4AC|object_runStateJumpTable_811B4AC' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 open_questions:
 - The contents of jt_811B4C0 are not shown, so the specific states it covers are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

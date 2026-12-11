@@ -2,28 +2,33 @@ name: sub_803EB14
 address: '0x0803EB14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_runModeStepAndAdvance_803EB14. Polls the link step, runs the current engine
-  struct step, and moves the mode to 4 once a timer counter reaches 360.'
+summary: 'Proposed name: link_runModeStepAndAdvance_803EB14. Polls the link step, runs the current engine struct
+  step, and moves the mode to 4 once a timer counter reaches 360.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: link_dispatchModeHandler_803EAE4 selects this function as one of its mode handlers, based on
-    the mode byte of eStruct200BC30.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB14|link_runModeStepAndAdvance_803EB14'
-    bn6f | grep -v '// symdb:'
+  detail: link_dispatchModeHandler_803EAE4 selects this function as one of its mode handlers, based on the mode
+    byte of eStruct200BC30.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EB14|link_runModeStepAndAdvance_803EB14' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls dispatch_803C620 for link state, then either sub_8146E78 or sub_8148884 depending
-    on byte 1, then eStruct200BC30_runStep. When checkAnyCounterReached360 returns true, it writes 8 to
-    byte 0xE through eStruct200BC30_getRef and returns 4.
+  detail: The function calls dispatch_803C620 for link state, then either sub_8146E78 or sub_8148884 depending on
+    byte 1, then eStruct200BC30_runStep. When checkAnyCounterReached360 returns true, it writes 8 to byte 0xE through
+    eStruct200BC30_getRef and returns 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The return value 4 is the same value that the code sets when the link step finishes, so the
-    function reports a completed state to the dispatcher.
+  detail: The return value 4 is the same value that the code sets when the link step finishes, so the function reports
+    a completed state to the dispatcher.
 open_questions:
-- The exact meaning of states 4 and 8 and of the 360 frame threshold is not known. sub_8146E78 and sub_8148884
-  are unnamed.
+- The exact meaning of states 4 and 8 and of the 360 frame threshold is not known. sub_8146E78 and sub_8148884 are
+  unnamed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

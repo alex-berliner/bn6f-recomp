@@ -2,24 +2,29 @@ name: sub_80125AC
 address: '0x080125AC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_resetAttackVars_80125AC. Resets the AI attack state variables to their
-  starting values, such as clearing the init flag, damage and boost fields and setting the chip use delay.'
+summary: 'Proposed name: aiAttack_resetAttackVars_80125AC. Resets the AI attack state variables to their starting
+  values, such as clearing the init flag, damage and boost fields and setting the chip use delay.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores zero to InitFlag, ChargeReadyFlag, AttackBoost, ExtraDamage and Damage,
-    stores 3 to AiDifficultyTier, sets ChipUseDelay to 0x28 and AttackBoost2 to 0x214, all as fields of
-    the r7-based AIAttackVars block.
+  detail: The function stores zero to InitFlag, ChargeReadyFlag, AttackBoost, ExtraDamage and Damage, stores 3 to
+    AiDifficultyTier, sets ChipUseDelay to 0x28 and AttackBoost2 to 0x214, all as fields of the r7-based AIAttackVars
+    block.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is listed as called from the B+power attack dispatcher, which runs per-step AI attack handlers,
-    so it fits as a setup or reset step for those attacks.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80125AC|aiAttack_resetAttackVars_80125AC'
-    bn6f | grep -v '// symdb:'
+  detail: It is listed as called from the B+power attack dispatcher, which runs per-step AI attack handlers, so
+    it fits as a setup or reset step for those attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80125AC|aiAttack_resetAttackVars_80125AC' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
-- The return value 0x2b in r0 is not explained, and it is unclear whether the dispatcher calls this on
-  every attack or only on the first step.
+- The return value 0x2b in r0 is not explained, and it is unclear whether the dispatcher calls this on every attack
+  or only on the first step.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

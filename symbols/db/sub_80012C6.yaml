@@ -2,21 +2,21 @@ name: sub_80012C6
 address: '0x080012C6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: math_targetDirectionAndDistance_80012C6. Gets the direction and distance from
-  one point to another and returns the angle and an eight-way direction index.'
+summary: 'Proposed name: math_targetDirectionAndDistance_80012C6. Gets the direction and distance from one point
+  to another and returns the angle and an eight-way direction index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads two coordinate pairs, subtracts them to get a delta vector, and passes the delta to
-    calcAngle_800117C to get an angle byte.
+  detail: It loads two coordinate pairs, subtracts them to get a delta vector, and passes the delta to calcAngle_800117C
+    to get an angle byte.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes the squared length of the delta with an integer square root (svc 8), then rebuilds
-    a polar vector with math_getPolarVector and divides with SWI_Div.
+  detail: It computes the squared length of the delta with an integer square root (svc 8), then rebuilds a polar
+    vector with math_getPolarVector and divides with SWI_Div.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It rounds the angle by adding 0x20 and masks to 0xE0, then shifts right by 5, which gives a
-    direction index from 0 to 7.
+  detail: It rounds the angle by adding 0x20 and masks to 0xE0, then shifts right by 5, which gives a direction
+    index from 0 to 7.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80012C6 and its callers and callees in bn6f.
@@ -28,3 +28,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

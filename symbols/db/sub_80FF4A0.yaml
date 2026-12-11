@@ -2,20 +2,20 @@ name: sub_80FF4A0
 address: '0x080FF4A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelAndStartTimer_80FF4A0. Moves the attacking object onto
-  its future panel, switches it to a moving state with no shadow, and runs a timer before advancing to
-  the next attack hit step.'
+summary: 'Proposed name: aiAttack_moveToFuturePanelAndStartTimer_80FF4A0. Moves the attacking object onto its future
+  panel, switches it to a moving state with no shadow, and runs a timer before advancing to the next attack hit
+  step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the
-    panel reserve, recalculates pixel coordinates and collision panels, zeroes Z, clears the shadow, sets
-    the currently-moving flag, sets the collision region to 1, claims a status slot and sets StepTimer
-    to 0x10. Later calls count down the timer and write HitElement=0x24 at zero.
+  detail: On the first call it copies FuturePanelX and FuturePanelY into PanelX and PanelY, releases the panel reserve,
+    recalculates pixel coordinates and collision panels, zeroes Z, clears the shadow, sets the currently-moving
+    flag, sets the collision region to 1, claims a status slot and sets StepTimer to 0x10. Later calls count down
+    the timer and write HitElement=0x24 at zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FF248, the same AI attack dispatcher as sub_80FF46A, and the
-    two functions share the AttackElement and StepTimer fields.
+  detail: Its only listed caller is sub_80FF248, the same AI attack dispatcher as sub_80FF46A, and the two functions
+    share the AttackElement and StepTimer fields.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF4A0|aiAttack_moveToFuturePanelAndStartTimer_80FF4A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -24,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

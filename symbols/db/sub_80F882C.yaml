@@ -2,30 +2,32 @@ name: sub_80F882C
 address: '0x080F882C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickAndReservePanel_80F882C. Picks a target panel for an enemy attack
-  through the panel-choose callback, reserves it, and starts the move.'
+summary: 'Proposed name: aiAttack_pickAndReservePanel_80F882C. Picks a target panel for an enemy attack through
+  the panel-choose callback, reserves it, and starts the move.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early through loc_80F8872 unless object_canMove reports the object free. It then
-    calls the panel-choose callback from the AI attack vars, and on success stores the chosen X and Y
-    as the future panel.
+  detail: It returns early through loc_80F8872 unless object_canMove reports the object free. It then calls the
+    panel-choose callback from the AI attack vars, and on success stores the chosen X and Y as the future panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On success it calls object_reservePanel, sets the cannot-slide flag, sets the animation to 4,
-    starts a 3-frame step timer, marks HasMoved, and sets HitElement to 4. On failure it clears HasMoved
-    and calls object_exitAttackState.
+  detail: On success it calls object_reservePanel, sets the cannot-slide flag, sets the animation to 4, starts a
+    3-frame step timer, marks HasMoved, and sets HitElement to 4. On failure it clears HasMoved and calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F87FE, which has no description. The callees are all panel and
-    attack-state helpers, so the panel-reservation purpose is fairly clear even though the caller is unnamed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F882C|aiAttack_pickAndReservePanel_80F882C'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80F87FE, which has no description. The callees are all panel and attack-state
+    helpers, so the panel-reservation purpose is fairly clear even though the caller is unnamed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F882C|aiAttack_pickAndReservePanel_80F882C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller sub_80F87FE is not named, so it is unclear whether this is the main panel-pick step or one
-  branch of a larger attack. It also overlaps with ai_attackMoveToPanel, which is listed as a callee of
-  sub_80F8B44.
+- The caller sub_80F87FE is not named, so it is unclear whether this is the main panel-pick step or one branch of
+  a larger attack. It also overlaps with ai_attackMoveToPanel, which is listed as a callee of sub_80F8B44.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

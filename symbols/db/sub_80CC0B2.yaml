@@ -2,22 +2,27 @@ name: sub_80CC0B2
 address: '0x080CC0B2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnType3AndInit_80CC0B2. Spawns a type 3 battle object with a
-  fixed argument and fills in its base fields if the spawn succeeded'
+summary: 'Proposed name: battleObject_spawnType3AndInit_80CC0B2. Spawns a type 3 battle object with a fixed argument
+  and fills in its base fields if the spawn succeeded'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x3f into r0 and calls object_spawnType3, then calls BasicBattleObjectInitialize
-    only when the spawn result is non-zero (beq on the flags).
+  detail: The function loads 0x3f into r0 and calls object_spawnType3, then calls BasicBattleObjectInitialize only
+    when the spawn result is non-zero (beq on the flags).
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_8015AA6, which gives no description, so the context does not show
-    what kind of object is spawned or why.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC0B2|battleObject_spawnType3AndInit_80CC0B2'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_8015AA6, which gives no description, so the context does not show what kind
+    of object is spawned or why.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC0B2|battleObject_spawnType3AndInit_80CC0B2' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 open_questions:
 - What the type 3 object represents in game terms, and why the argument is 0x3f.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

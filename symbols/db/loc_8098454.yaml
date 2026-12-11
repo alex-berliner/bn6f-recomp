@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -B3 -A6 -E '^loc_8098454::?' bn6f/data/dat27.s
-  result: 'definition and lines around it: mov r1, #7 / and r0, r1 / strb r0, [r5, #6] / loc_8098454:
-    / mov r0, #0 / pop {pc}'
+  result: 'definition and lines around it: mov r1, #7 / and r0, r1 / strb r0, [r5, #6] / loc_8098454: / mov r0,
+    #0 / pop {pc}'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from ow_faceObjectTowardPlayerIfUnset_8098440.
@@ -23,3 +23,8 @@ open_questions:
 - What ow_faceObjectTowardPlayerIfUnset_8098440 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

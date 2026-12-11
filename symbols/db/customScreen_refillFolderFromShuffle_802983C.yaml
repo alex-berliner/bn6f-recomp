@@ -1,0 +1,55 @@
+name: customScreen_refillFolderFromShuffle_802983C
+address: '0x0802983C'
+kind: function
+previous_names:
+- sub_802983C
+status: probable
+summary: 'Proposed name: customScreen_refillFolderFromShuffle_802983C. Shuffle-once, final step: copies
+  the shuffled snapshot word_2036660 back over the hand''s eligible slots in eBattleFolder (no shuffle
+  here).'
+details: 'Body (asm03_0.s:7353-7432): same eligible-chip selection (count [r5+6], skip used/disabled,
+  tag-pair skip), then ldrh from word_2036660 / strh into eBattleFolder for each kept slot.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body read; pure copy, no RNG call.
+  reproduce: awk 'index($0,"sub_802983C:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm03_0.s
+  result: 'the body above (asm03_0.s:7353-7432): the copy loop word_2036660 -> eBattleFolder at 7389-7391,
+    no shuffle call'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is customScreen_shuffleAnimationTick, the per-frame tick for the custom screen
+    shuffle animation. That tick runs the final step after the shuffle has finished.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802983C|customScreen_refillFolderFromShuffle_802983C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It uses the same eligibility test and excluded-slot skip as sub_8029788. Instead of shuffling,
+    it copies halfwords from word_2036660 into eBattleFolder, and it returns the leftover count in r3.
+    It also calls getLocOfActiveChips_8027E1C.
+  refs:
+  - cport/src/game/asm03_0.c
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 6)
+related:
+- sub_8029788
+- sub_80271F8
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 58d194b4
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_802983C -> customScreen_refillFolderFromShuffle_802983C
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py

@@ -6,17 +6,15 @@ summary: A camera script that waits one step and then runs two simple scroll mov
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a ccs_wait, two ccs_simple_scroll commands and ccs_end. These are all camera script
-    macros.
+  detail: The body is a ccs_wait, two ccs_simple_scroll commands and ccs_end. These are all camera script macros.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095E48::?' bn6f/data/dat27.s
-  result: 'definition and first lines: ccs_8095E48: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x0040
-    hword3=0x0000 hword5=0xFF80  / ccs_simple_scroll hword1=0x0080 hword3=0x0000 hword5=0xFF80  / ccs_end'
+  result: 'definition and first lines: ccs_8095E48: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x0040 hword3=0x0000
+    hword5=0xFF80  / ccs_simple_scroll hword1=0x0080 hword3=0x0000 hword5=0xFF80  / ccs_end'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8095EE8 passes this label to cs_run_cutscene_camera_script, so it is run as a
-    camera script.
+  detail: cutscenescript_8095EE8 passes this label to cs_run_cutscene_camera_script, so it is run as a camera script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8095E48' bn6f | grep -v '// symdb:'
@@ -26,3 +24,8 @@ open_questions:
 - The exact effect of the scroll parameters is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

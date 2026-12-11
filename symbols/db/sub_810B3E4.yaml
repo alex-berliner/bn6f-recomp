@@ -2,28 +2,32 @@ name: sub_810B3E4
 address: '0x0810B3E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_swordyChooseApproachStep_810B3E4. Swordy AI choice step: attacks when the
-  panel ahead is reachable, otherwise picks a panel by team flag or steps or turns toward one, then starts
-  the attack.'
+summary: 'Proposed name: ai_swordyChooseApproachStep_810B3E4. Swordy AI choice step: attacks when the panel ahead
+  is reachable, otherwise picks a panel by team flag or steps or turns toward one, then starts the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If no actors match the scan, it checks reachability of the panel in front. When reachable, it
-    configures the AI attack and sets attack 0xB through object_setAttack0.
+  detail: If no actors match the scan, it checks reachability of the panel in front. When reachable, it configures
+    the AI attack and sets attack 0xB through object_setAttack0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the object flag has bits 0xA000 set, it picks a panel by team flag. Otherwise it checks the
-    front panel and, if needed, steps or flips direction with ai_swordyTryStepOrFlipDir. Each path ends
-    in ai_swordyBeginAttack when it succeeds.
+  detail: If the object flag has bits 0xA000 set, it picks a panel by team flag. Otherwise it checks the front panel
+    and, if needed, steps or flips direction with ai_swordyTryStepOrFlipDir. Each path ends in ai_swordyBeginAttack
+    when it succeeds.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_810B36C, dispatches to it as a Swordy handler. The Swordy prefix of its
-    callees supports this role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B3E4|ai_swordyChooseApproachStep_810B3E4'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_810B36C, dispatches to it as a Swordy handler. The Swordy prefix of its callees supports
+    this role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B3E4|ai_swordyChooseApproachStep_810B3E4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact meaning of the 0xA000 flag and the panel selection rules are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

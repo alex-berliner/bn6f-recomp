@@ -3,35 +3,39 @@ address: '0x0203F7D8'
 kind: ram
 previous_names: []
 status: hypothesis
-summary: 'Proposed name: eBattleModeState. Small state block with a mode byte and a flag byte, used to
-  set the battle mode and to track effects overlays.'
+summary: 'Proposed name: eBattleModeState. Small state block with a mode byte and a flag byte, used to set the battle
+  mode and to track effects overlays.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: eStruct203F7D8 is typed as struct Struct203F7D8 (size from the largest offset and width the
-    readable C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay
-    as aliases, the ROM is byte-identical.
+  detail: eStruct203F7D8 is typed as struct Struct203F7D8 (size from the largest offset and width the readable C
+    uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases, the ROM
+    is byte-identical.
   refs:
   - bn6f/ewram.s
   - bn6f/include/structs/Struct203F7D8.inc
-  reproduce: grep -n -B1 -A3 -E '^eStruct203F7D8::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
-    bn6f/include/structs/Struct203F7D8.inc
+  reproduce: grep -n -B1 -A3 -E '^eStruct203F7D8::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)' bn6f/include/structs/Struct203F7D8.inc
   result: "3500-\t.space 136 / 3501:eStruct203F7D8:: // 0x203f7d8 / 3502-\tstruct203_f7_d8_struct eStruct203F7D8\
     \ / 3503-\t.space 4 / 3504-// symdb: Proposed name: battleAllianceLists. Global ar || 1:\t.macro struct203_f7_d8_struct,\
     \ label:req, struct_entry=label_struct / 16:\tdef_struct_offsets struct203_f7_d8_struct, oStruct203F7D8"
 - method: caller-analysis
   date: '2026-12-11'
-  detail: '8 functions of the readable C reach it: isSameSubsystem_800A732, chatbox_resetPrinterState_801FE00,
-    battle_startOrRestartEffectsOverlay_801FE24, battle_getSubstateFinishedFlag_801FE5E, battle_updateCustomGauge_801FE6C.'
+  detail: '8 functions of the readable C reach it: isSameSubsystem_800A732, chatbox_resetPrinterState_801FE00, battle_startOrRestartEffectsOverlay_801FE24,
+    battle_getSubstateFinishedFlag_801FE5E, battle_updateCustomGauge_801FE6C.'
   reproduce: grep -rlE 'A_eStruct203F7D8\b' cport/src/game | wc -l
   result: 2 files of cport/src/game
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Haiku read the C lines of battle_requestSetBattleMode_80200A4, battle_startOrRestartEffectsOverlay_801FE24,
-    battle_updateCustomGauge_801FE6C: Small state block with a mode byte and a flag byte, used to set
-    the battle mode and to track effects overlays.'
+    battle_updateCustomGauge_801FE6C: Small state block with a mode byte and a flag byte, used to set the battle
+    mode and to track effects overlays.'
 open_questions:
 - The sub_801FF18 use names it linkState, so the block may also belong to link handling.
 sources:
-- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
-  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed by
+  claude haiku from the C uses, checked: unique identifier, cited functions use the block'
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

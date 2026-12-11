@@ -6,8 +6,8 @@ summary: LZ-compressed text script data, included from the file data/textscript/
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a textscript/compressed .s.lz file, so the data is compressed
-    text script, which matches the name CompText (compressed text).
+  detail: The definition is a single .incbin of a textscript/compressed .s.lz file, so the data is compressed text
+    script, which matches the name CompText (compressed text).
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876D618::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText876D7E0:: / .incbin "data/textscript/compressed/CompText876D7E0.s.lz" / CompText876DB88::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses the label as a word entry in a pointer table (off_8044738) that the chatbox
-    script handler reads, so it is a script text pointer used by the chatbox.
+  detail: chatbox_8043A5C uses the label as a word entry in a pointer table (off_8044738) that the chatbox script
+    handler reads, so it is a script text pointer used by the chatbox.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876D618' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText876D618.s;
     referenced from CompText876D618, chatbox_8043A5C'
 open_questions:
-- The decompressed contents are not in the context, so it is not shown that the data is text rather than
-  another script format. The file size is also not known here.
+- The decompressed contents are not in the context, so it is not shown that the data is text rather than another
+  script format. The file size is also not known here.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

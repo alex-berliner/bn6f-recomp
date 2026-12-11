@@ -2,23 +2,28 @@ name: sub_80F19D4
 address: '0x080F19D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runCurrentHitElementStep_80F19D4. Looks up the current attack step by
-  the HitElement value in a small table and runs it, used each frame from the player update.'
+summary: 'Proposed name: aiAttack_runCurrentHitElementStep_80F19D4. Looks up the current attack step by the HitElement
+  value in a small table and runs it, used each frame from the player update.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 calls this function each frame to run the current attack action,
-    which fits a dispatcher that picks a step for the active attack.
+  detail: playerObject_update_80EA484 calls this function each frame to run the current attack action, which fits
+    a dispatcher that picks a step for the active attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F19D4|aiAttack_runCurrentHitElementStep_80F19D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads oAIAttackVars_HitElement, uses it as an index into a 2-entry function pointer table,
-    and calls the selected handler. The table holds ai_frontAttackStep and sub_80F1A1E.
+  detail: It reads oAIAttackVars_HitElement, uses it as an index into a 2-entry function pointer table, and calls
+    the selected handler. The table holds ai_frontAttackStep and sub_80F1A1E.
 open_questions:
-- Whether the table is a full per-element dispatch or only covers two entries of a larger attack is not
-  clear from this context.
+- Whether the table is a full per-element dispatch or only covers two entries of a larger attack is not clear from
+  this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

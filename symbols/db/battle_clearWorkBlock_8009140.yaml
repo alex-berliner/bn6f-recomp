@@ -1,0 +1,72 @@
+name: battle_clearWorkBlock_8009140
+address: '0x08009140'
+kind: function
+status: probable
+summary: 'Proposed name: battle_clearWorkBlock_8009140. Zeroes the 12-byte work block at dword_203CA70
+  by calling ZeroFillByWord with size 0xC.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: git log -1 --format=%h -S'Next sub_8009140(' -- cport/src/game
+  result: 838ee991c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the address dword_203CA70, sets the size to 0xC, and calls ZeroFillByWord.
+    It does nothing else, so its whole job is clearing that block.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_resolveBattleOutcome calls it after the outcome check, when it records the result and
+    the busting-level category. Clearing a work block at that point looks like a reset of per-battle data,
+    but the caller does not show what the block holds.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009140|battle_clearWorkBlock_8009140'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C and assembly both load the address of dword_203CA70 into r0, set r1 to 0xC, and call ZeroFillByWord.
+    The size constant is named BLOCK_203CA70_SIZE in the C.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8009140' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ZeroFillByWord is confirmed as a word-at-a-time zero fill, so the block is cleared to all zeroes
+    as the summary says.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller listed is battle_resolveBattleOutcome, which is probable. The context does not
+    show what the block holds, so the word work block is a loose label.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8009140 -> battle_clearWorkBlock_8009140
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm00_1_800801C.c
+open_questions:
+- What the 12-byte block at dword_203CA70 holds, and whether it is cleared only at battle end or also
+  at other times.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+previous_names:
+- sub_8009140

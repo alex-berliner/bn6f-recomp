@@ -2,28 +2,32 @@ name: sub_80D6F04
 address: '0x080D6F04'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initSpriteAndCollisionHp_80D6F04. Sets up a battle object''s sprite,
-  shadow, collision and hit effect, then sets its HP from a table and moves it to the update state.'
+summary: 'Proposed name: battleObject_initSpriteAndCollisionHp_80D6F04. Sets up a battle object''s sprite, shadow,
+  collision and hit effect, then sets its HP from a table and moves it to the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t3_0x8f_80D6EE0, a per-frame state handler that picks a routine by the object's
-    current state, so this routine is the one-time setup step for that state.
+  detail: It is called from t3_0x8f_80D6EE0, a per-frame state handler that picks a routine by the object's current
+    state, so this routine is the one-time setup step for that state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6F04|battleObject_initSpriteAndCollisionHp_80D6F04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a sprite, enables the shadow, sets the animation and palette, creates and configures
-    collision data, and frees the object if collision creation fails. It then reads HP and MaxHP from
-    a table indexed by Param1 and writes CUR_STATE_UPDATE to the state field.
+  detail: It loads a sprite, enables the shadow, sets the animation and palette, creates and configures collision
+    data, and frees the object if collision creation fails. It then reads HP and MaxHP from a table indexed by Param1
+    and writes CUR_STATE_UPDATE to the state field.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The same sequence of sprite_load, sprite_hasShadow, sprite_setAnimation, object_createCollisionData
-    and object_setupCollisionData calls appears in sub_80D708C, so both are setup routines for the same
-    kind of object.
+  detail: The same sequence of sprite_load, sprite_hasShadow, sprite_setAnimation, object_createCollisionData and
+    object_setupCollisionData calls appears in sub_80D708C, so both are setup routines for the same kind of object.
 open_questions:
 - The exact game object (its type and what the HP table holds) is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

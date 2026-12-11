@@ -1,0 +1,49 @@
+name: ow_riseAndFadeEffectTick_80A8918
+address: '0x080A8918'
+kind: function
+status: probable
+summary: 'Proposed name: ow_riseAndFadeEffectTick_80A8918. Per-frame update of an overworld effect object
+  that rises along a movement table while its color shader ramps to gray, and frees itself when the table
+  ends.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A8918(' -- cport/src/game
+  result: fec93fb0e
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code adds a table value shifted by 16 to the position word at +0x14 each two frames, then
+    writes a gray intensity to the color shader via sprite_setColorShader. When the table byte is 0xFF
+    it calls FreeOverworldMapObject.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached through dispatchTableCall, which picks one of several overworld object handlers
+    by a byte at +8, so it acts as one state of an overworld map object. It ends by calling sprite_update
+    to refresh the sprite.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8918|ow_riseAndFadeEffectTick_80A8918'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The exact visual effect that uses this object (which spawner or effect type) is not visible in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80A8918 -> ow_riseAndFadeEffectTick_80A8918
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A8918

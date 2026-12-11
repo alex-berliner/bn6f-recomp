@@ -2,24 +2,29 @@ name: sub_80F0CD4
 address: '0x080F0CD4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_boostDamageThenHitStep_80F0CD4. On its first tick, sets the attack element,
-  adds the attack boost to the damage, starts the attack animation and arms a short timer. When the timer
-  runs out it sets the hit element so the hit is applied.'
+summary: 'Proposed name: aiAttack_boostDamageThenHitStep_80F0CD4. On its first tick, sets the attack element, adds
+  the attack boost to the damage, starts the attack animation and arms a short timer. When the timer runs out it
+  sets the hit element so the hit is applied.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80F0CB0, which is not named, so the context does not say which
-    attack it belongs to.
+  detail: The only listed caller is sub_80F0CB0, which is not named, so the context does not say which attack it
+    belongs to.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0CD4|aiAttack_boostDamageThenHitStep_80F0CD4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first tick adds AttackBoost to Damage, sets the animation to 0x12, and sets StepTimer to
-    0x14. Later ticks count StepTimer down and then write HitElement to 4, which is the same pattern as
-    the other AI attack step functions.
+  detail: The first tick adds AttackBoost to Damage, sets the animation to 0x12, and sets StepTimer to 0x14. Later
+    ticks count StepTimer down and then write HitElement to 4, which is the same pattern as the other AI attack
+    step functions.
 open_questions:
 - Which attack uses animation 0x12 and what the boost represents in game terms is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,13 +2,13 @@ name: sub_8138730
 address: '0x08138730'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scene_fadeDoneCommitSaveAndJump_8138730. Counts down a timer, and when it reaches
-  zero and the fade is finished, saves the save data, runs a follow-up step and jumps to the next scene.'
+summary: 'Proposed name: scene_fadeDoneCommitSaveAndJump_8138730. Counts down a timer, and when it reaches zero
+  and the fade is finished, saves the save data, runs a follow-up step and jumps to the next scene.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the halfword at r5+4 and returns while the timer is not zero. Once it reaches
-    zero, it checks IsScreenFadeActive and returns if no fade is active.
+  detail: It decrements the halfword at r5+4 and returns while the timer is not zero. Once it reaches zero, it checks
+    IsScreenFadeActive and returns if no fade is active.
 - method: assembly-reading
   date: '2026-12-11'
   detail: When both checks pass, it calls init_saveFresh with r5+0x20, then sub_8138758, then start_postFadeSceneJump
@@ -16,17 +16,21 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: start_postFadeSceneJump is described as running after a fade completes and forcing a scene transition.
-    This matches the tail of this function. It is dispatched from cb_81382AC as one of the per-frame mode
-    handlers.
+    This matches the tail of this function. It is dispatched from cb_81382AC as one of the per-frame mode handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138730|scene_fadeDoneCommitSaveAndJump_8138730'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its state partner sub_8138700 sets the timer at r5+4 to 0xe0 and the state byte to 8 before
-    the fade begins, which fits a delayed continuation after a fade.
+  detail: Its state partner sub_8138700 sets the timer at r5+4 to 0xe0 and the state byte to 8 before the fade begins,
+    which fits a delayed continuation after a fade.
 open_questions:
 - What sub_8138758 does is not known. The meaning of the r5+0x20 argument is also not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

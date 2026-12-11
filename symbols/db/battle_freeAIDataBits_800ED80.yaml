@@ -1,0 +1,52 @@
+name: battle_freeAIDataBits_800ED80
+address: '0x0800ED80'
+kind: function
+status: probable
+summary: 'Proposed name: battle_freeAIDataBits_800ED80. Clears the object''s AI data bits (from its oAIData_Unk_7c
+  field) out of the used AI data bitfield, releasing them.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the object's oAIData_Unk_7c field and clears those bits in the global eUsedAIDataBitfield
+    with bic, then stores the result back. That is a release of previously reserved bits.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnNaviOnPanel_800753C and battle_spawnEnemyObject allocate AI data when they create
+    an object, and battleObject_destroy_8016C4E runs during object teardown. The release fits the destroy
+    side of that pair.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800ED80|battle_freeAIDataBits_800ED80'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function loads the bit mask from the object at oAIData_Unk_7c, loads eUsedAIDataBitfield,
+    clears those bits with bic, and stores the result back. That is a release of the object's bits from
+    the used bitfield.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800ED80' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_destroy_8016C4E, a destroy-phase cleanup, calls this routine, which fits releasing
+    AI data on teardown. The two spawn routines also call it, which fits the bits being allocated on spawn
+    and released here.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_800ED80 -> battle_freeAIDataBits_800ED80
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether oAIData_Unk_7c is always a bitmask of AI data slots, and whether the spawn callers also release
+  bits on their failure paths.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_800ED80

@@ -2,25 +2,29 @@ name: sub_812EDE4
 address: '0x0812EDE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_spawnSceneEStructRecords_812EDE4. Spawns the eStruct records for a scene
-  from a fixed data table, using the first table by default and a second table through an alternate entry.'
+summary: 'Proposed name: battle_spawnSceneEStructRecords_812EDE4. Spawns the eStruct records for a scene from a
+  fixed data table, using the first table by default and a second table through an alternate entry.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function loads a table pointer (byte_812DAD4) and tail-calls battle_spawnEStructRecordsFromTable_80465A0.
-    The label loc_812EDEA loads a second table (byte_812DADC) and falls into the same call, so there are
-    two entry points that differ only in the table.
+    The label loc_812EDEA loads a second table (byte_812DADC) and falls into the same call, so there are two entry
+    points that differ only in the table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_restoreMapBackground reloads the background and resets the battle-overlay scene record
-    array, which fits this routine re-creating the scene's eStruct records afterwards. The loc_812E184
-    caller is in a different routine, so it adds little.
+  detail: battle_restoreMapBackground reloads the background and resets the battle-overlay scene record array, which
+    fits this routine re-creating the scene's eStruct records afterwards. The loc_812E184 caller is in a different
+    routine, so it adds little.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EDE4|battle_spawnSceneEStructRecords_812EDE4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
 open_questions:
-- Which scene or map each table belongs to, and whether the 'scene' wording is right, is not shown in
-  this context.
+- Which scene or map each table belongs to, and whether the 'scene' wording is right, is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

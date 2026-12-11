@@ -6,8 +6,8 @@ summary: Start of an LZ77-compressed text script archive, stored as the file Com
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label sits directly before the .incbin of CompText87A04E4.s.lz, so it marks the start of
-    that compressed file. The .s.lz suffix matches the compressed text naming.
+  detail: The label sits directly before the .incbin of CompText87A04E4.s.lz, so it marks the start of that compressed
+    file. The .s.lz suffix matches the compressed text naming.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A04E4::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87A05E0:: / .incbin "data/textscript/compressed/CompText87A05E0.s.lz" / CompText87A0698::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads a table of pointers typed as LZ77Compressed<TextScriptArchive> (off_8044E48),
-    and this label is one entry in it. The type confirms the data is a compressed text script archive.
+  detail: chatbox_8043A5C reads a table of pointers typed as LZ77Compressed<TextScriptArchive> (off_8044E48), and
+    this label is one entry in it. The type confirms the data is a compressed text script archive.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A04E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A04E4.s;
     referenced from CompText87A04E4, chatbox_8043A5C'
 open_questions:
-- The decompressed content was not inspected, so the actual text is unknown. The label's reported size
-  of about 0 bytes looks like a tool artifact, not the real length.
+- The decompressed content was not inspected, so the actual text is unknown. The label's reported size of about
+  0 bytes looks like a tool artifact, not the real length.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

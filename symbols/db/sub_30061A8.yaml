@@ -2,24 +2,28 @@ name: sub_30061A8
 address: '0x030061A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_lookupResidentPaletteSlot_30061A8. Searches the resident palette table
-  for a sprite id and returns its slot, or a flag when it is absent'
+summary: 'Proposed name: sprite_lookupResidentPaletteSlot_30061A8. Searches the resident palette table for a sprite
+  id and returns its slot, or a flag when it is absent'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_ensureGfxResident makes sure a sprite's palette has an OBJ palette slot, and this routine
-    is the lookup it calls to check whether one already exists.
+  detail: sprite_ensureGfxResident makes sure a sprite's palette has an OBJ palette slot, and this routine is the
+    lookup it calls to check whether one already exists.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_30061A8|sprite_lookupResidentPaletteSlot_30061A8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop walks a table of 8-byte entries whose count is stored at dword_20093A8, compares the
-    key in r7 with each entry's first word, and on a match returns the second word of the entry with r3
-    cleared. If there is no match it returns 1.
+  detail: The loop walks a table of 8-byte entries whose count is stored at dword_20093A8, compares the key in r7
+    with each entry's first word, and on a match returns the second word of the entry with r3 cleared. If there
+    is no match it returns 1.
 open_questions:
-- The meaning of the returned value (slot index or stored offset) and the table's owner are not shown
-  in the context.
+- The meaning of the returned value (slot index or stored offset) and the table's owner are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

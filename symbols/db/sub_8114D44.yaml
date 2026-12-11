@@ -2,23 +2,28 @@ name: sub_8114D44
 address: '0x08114D44'
 kind: function
 status: hypothesis
-summary: 'Proposed name: snakearmAI_rollRandomFlipBit_8114D44. Returns a random 0 or 1 from a fixed 16
-  entry table, used to choose between two snake arm behaviours.'
+summary: 'Proposed name: snakearmAI_rollRandomFlipBit_8114D44. Returns a random 0 or 1 from a fixed 16 entry table,
+  used to choose between two snake arm behaviours.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetPositiveSignedRNG, masks the result to 4 bits, and uses it as an index into a 16
-    byte table of 0 and 1 values. It returns that byte, so the result is a weighted random 0 or 1.
+  detail: It calls GetPositiveSignedRNG, masks the result to 4 bits, and uses it as an index into a 16 byte table
+    of 0 and 1 values. It returns that byte, so the result is a weighted random 0 or 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller snakearmAI_8114CF2 is the snake arm AI dispatcher. It chooses one of two behaviours,
-    so a random 0 or 1 result fits as the selector.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114D44|snakearmAI_rollRandomFlipBit_8114D44'
-    bn6f | grep -v '// symdb:'
+  detail: The caller snakearmAI_8114CF2 is the snake arm AI dispatcher. It chooses one of two behaviours, so a random
+    0 or 1 result fits as the selector.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114D44|snakearmAI_rollRandomFlipBit_8114D44' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The meaning of the 0 and 1 values is not known from this code alone. The table is not clearly uniform,
-  so the name may be too generic.
+- The meaning of the 0 and 1 values is not known from this code alone. The table is not clearly uniform, so the
+  name may be too generic.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

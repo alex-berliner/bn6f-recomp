@@ -2,27 +2,32 @@ name: sub_80F531C
 address: '0x080F531C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_hitElementMoveToFuturePanel_80F531C. Moves the AI character to its future
-  panel over a short timed step, releasing the old panel reserve and updating its collision panels.'
+summary: 'Proposed name: ai_hitElementMoveToFuturePanel_80F531C. Moves the AI character to its future panel over
+  a short timed step, releasing the old panel reserve and updating its collision panels.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: On first entry it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve,
-    object_setCoordinatesFromPanels and object_updateCollisionPanels. It also sets the currently-moving
-    flag, which matches a panel-to-panel move.
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It also sets the currently-moving flag, which
+    matches a panel-to-panel move.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The second phase counts down StepTimer and then resets AttackStepIndex and sets HitElement to
-    8, which hands control to the next step once the move finishes.
+  detail: The second phase counts down StepTimer and then resets AttackStepIndex and sets HitElement to 8, which
+    hands control to the next step once the move finishes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchHitElementEffect selects this handler by the hit element, so it is one of several
-    per-element hit reactions in the same dispatch table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F531C|ai_hitElementMoveToFuturePanel_80F531C'
-    bn6f | grep -v '// symdb:'
+  detail: ai_dispatchHitElementEffect selects this handler by the hit element, so it is one of several per-element
+    hit reactions in the same dispatch table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F531C|ai_hitElementMoveToFuturePanel_80F531C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact animation index 3 and the meaning of flag 0x40 are not named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

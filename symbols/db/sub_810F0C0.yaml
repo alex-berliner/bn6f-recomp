@@ -2,23 +2,27 @@ name: sub_810F0C0
 address: '0x0810F0C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_aiBeastOutTickDispatch_810F0C0. Dispatches the current AI script id through
-  a small handler table and runs the Beast-Out AI tick.'
+summary: 'Proposed name: battle_aiBeastOutTickDispatch_810F0C0. Dispatches the current AI script id through a small
+  handler table and runs the Beast-Out AI tick.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIState_ScriptId, indexes a pointer table with it, and calls the entry through mov lr,
-    pc / bx r1. The only table entry is battle_aiBeastOutTick_810F0D8, so this is a thin script-id dispatcher.
+  detail: Loads oAIState_ScriptId, indexes a pointer table with it, and calls the entry through mov lr, pc / bx
+    r1. The only table entry is battle_aiBeastOutTick_810F0D8, so this is a thin script-id dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is an AI step routine that hands control to
-    this dispatcher. The callee's description is a Beast-Out tick that advances the turn counter and queues
-    attacks.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0|battle_aiBeastOutTickDispatch_810F0C0'
-    bn6f | grep -v '// symdb:'
+  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is an AI step routine that hands control to this dispatcher.
+    The callee's description is a Beast-Out tick that advances the turn counter and queues attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0|battle_aiBeastOutTickDispatch_810F0C0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Why the table has only one entry, and whether other script ids were intended to reach other handlers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

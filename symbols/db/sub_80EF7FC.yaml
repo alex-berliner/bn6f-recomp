@@ -2,22 +2,27 @@ name: sub_80EF7FC
 address: '0x080EF7FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_setupNaviChipSelect_80EF7FC. Sets up the AI attack state for a NeoVaris style
-  navi chip selection, then starts the navi chip picker.'
+summary: 'Proposed name: ai_setupNaviChipSelect_80EF7FC. Sets up the AI attack state for a NeoVaris style navi chip
+  selection, then starts the navi chip picker.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'Mirrors sub_80EF648: sets charge cycles to 0x30, chooses a panel callback table from the direction
-    flip with a stride of 0xC, clears scratch and param vars, sets the hit element to 4, then calls ai_selectNaviChip.'
+  detail: 'Mirrors sub_80EF648: sets charge cycles to 0x30, chooses a panel callback table from the direction flip
+    with a stride of 0xC, clears scratch and param vars, sets the hit element to 4, then calls ai_selectNaviChip.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from ai_callChipSelectByHitElement, which dispatches element-specific chip selection,
-    and the callee ai_selectNaviChip is the NeoVaris input step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF7FC|ai_setupNaviChipSelect_80EF7FC'
-    bn6f | grep -v '// symdb:'
+  detail: Called from ai_callChipSelectByHitElement, which dispatches element-specific chip selection, and the callee
+    ai_selectNaviChip is the NeoVaris input step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF7FC|ai_setupNaviChipSelect_80EF7FC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The table contents and which navi chips map to the element are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

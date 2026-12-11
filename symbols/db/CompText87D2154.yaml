@@ -15,15 +15,19 @@ evidence:
     / CompText87D21D4:: / .incbin "data/textscript/compressed/CompText87D21D4.s.lz" / CompText87D2234::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8095434 calls cs_decomp_text_archive with COMPRESSED_PTR_FLAG on this label at
-    two points, each near a camera script and pauses.
+  detail: cutscenescript_8095434 calls cs_decomp_text_archive with COMPRESSED_PTR_FLAG on this label at two points,
+    each near a camera script and pauses.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D2154' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D2154.s;
     referenced from CompText87D2154, cutscenescript_8095434'
 open_questions:
-- The reported size is 0 bytes, which the context does not explain. The decompressed text layout is not
-  shown.
+- The reported size is 0 bytes, which the context does not explain. The decompressed text layout is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

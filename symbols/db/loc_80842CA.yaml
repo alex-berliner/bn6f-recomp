@@ -2,8 +2,8 @@ name: loc_80842CA
 address: '0x080842CA'
 kind: data
 status: hypothesis
-summary: Code label inside the routine battle_drainPetNaviHp_808429C (starts at bn6f/data/dat21.s:4669);
-  no meaning recorded yet.
+summary: Code label inside the routine battle_drainPetNaviHp_808429C (starts at bn6f/data/dat21.s:4669); no meaning
+  recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^loc_80842CA::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: bgt loc_80842CA / mov r1, #1 / b loc_80842CE / loc_80842CA:
-    / mov r2, #0x64 / sub r1, r0, r2'
+  result: 'definition and lines around it: bgt loc_80842CA / mov r1, #1 / b loc_80842CE / loc_80842CA: / mov r2,
+    #0x64 / sub r1, r0, r2'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from loc_80842C2.
@@ -23,3 +23,8 @@ open_questions:
 - What battle_drainPetNaviHp_808429C does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

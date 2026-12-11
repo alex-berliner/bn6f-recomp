@@ -2,8 +2,8 @@ name: sub_8117B38
 address: '0x08117B38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_drawTwoDigitCounterSlot_8117B38. Draws one two-digit number into a counter
-  slot in the tile buffer when the value is nonzero.'
+summary: 'Proposed name: battle_drawTwoDigitCounterSlot_8117B38. Draws one two-digit number into a counter slot
+  in the tile buffer when the value is nonzero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,15 +11,19 @@ evidence:
     which splits a 0-99 value into tile data.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8117AB4 calls it four times, once for each object slot, passing the slot's byte value, so
-    it draws one counter per slot.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B38|battle_drawTwoDigitCounterSlot_8117B38'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8117AB4 calls it four times, once for each object slot, passing the slot's byte value, so it draws
+    one counter per slot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B38|battle_drawTwoDigitCounterSlot_8117B38' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The callee npc_checkKeyItemTrampoline_803D138 is called with the r0 value after the 0x90 offset. Its
-  name looks like a misattribution, so the call may not be a key item check. What the 0x90 offset points
-  to is also unknown.
+- The callee npc_checkKeyItemTrampoline_803D138 is called with the r0 value after the 0x90 offset. Its name looks
+  like a misattribution, so the call may not be a key item check. What the 0x90 offset points to is also unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

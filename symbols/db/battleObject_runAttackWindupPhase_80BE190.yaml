@@ -1,0 +1,48 @@
+name: battleObject_runAttackWindupPhase_80BE190
+address: '0x080BE190'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runAttackWindupPhase_80BE190. Runs an attack wind-up: starts the
+  animation and spawns a temporary attack object with a sound on the first frame, then after 10 frames
+  spawns the follow-up attack in the facing direction and advances the phase.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BE190(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first frame the code sets the anim to wait, sets a 10-frame timer, spawns the type-1
+    attack object, and plays sound 0xF8. When the timer runs out it reads the facing direction and calls
+    sub_80E5D12, then sets phase 4.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80BE174 dispatches to this handler as one of its phase entries, and the spawn and facing-direction
+    callees fit an attack action.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE190|battleObject_runAttackWindupPhase_80BE190'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact role of sub_80E5D12 (the follow-up spawn) is not described in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BE190 -> battleObject_runAttackWindupPhase_80BE190
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BE190

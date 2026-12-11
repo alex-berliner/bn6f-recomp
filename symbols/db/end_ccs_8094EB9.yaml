@@ -2,13 +2,13 @@ name: end_ccs_8094EB9
 address: '0x08094EB8'
 kind: data
 status: hypothesis
-summary: Three zero bytes after ccs_8094E9D. It is a zero terminator or padding at the end of a cutscene
-  command script.
+summary: Three zero bytes after ccs_8094E9D. It is a zero terminator or padding at the end of a cutscene command
+  script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is three 0x00 bytes. The name fits an end marker that follows ccs_8094E9D, but
-    three zero bytes could also be alignment padding.
+  detail: The definition is three 0x00 bytes. The name fits an end marker that follows ccs_8094E9D, but three zero
+    bytes could also be alignment padding.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_8094EB9::?' bn6f/data/dat27.s
@@ -22,7 +22,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the three bytes are a terminator or alignment padding is not shown, and no using function is
-  given.
+- Whether the three bytes are a terminator or alignment padding is not shown, and no using function is given.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

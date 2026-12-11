@@ -2,19 +2,18 @@ name: sub_80C3852
 address: '0x080C3852'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_phaseReleaseEffectAtPlayer_80C3852. When a flag is set on the current
-  frame, aims at the player on the opposing side, offsets the position by one panel, plays a sound and
-  moves to the next phase.'
+summary: 'Proposed name: battleObject_phaseReleaseEffectAtPlayer_80C3852. When a flag is set on the current frame,
+  aims at the player on the opposing side, offsets the position by one panel, plays a sound and moves to the next
+  phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests bit 0x80 of the frame parameters, gets the enemy direction, finds the player actor
-    on the alliance side, and offsets the X position by a panel width toward that player before calling
-    sub_80DE112.
+  detail: It tests bit 0x80 of the frame parameters, gets the enemy direction, finds the player actor on the alliance
+    side, and offsets the X position by a panel width toward that player before calling sub_80DE112.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets a 0xA timer, plays sound 0xB2, and sets the phase to 0x10, which is consistent with
-    a timed one-shot action.
+  detail: It sets a 0xA timer, plays sound 0xB2, and sets the phase to 0x10, which is consistent with a timed one-shot
+    action.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80C3852 and its callers and callees in bn6f.
@@ -22,8 +21,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The purpose of sub_80DE112 (the call that receives a sprite offset pointer) is unknown, so whether this
-  spawns an effect or launches a projectile is unclear.
+- The purpose of sub_80DE112 (the call that receives a sprite offset pointer) is unknown, so whether this spawns
+  an effect or launches a projectile is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

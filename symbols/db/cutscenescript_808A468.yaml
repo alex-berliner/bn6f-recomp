@@ -2,13 +2,13 @@ name: cutscenescript_808A468
 address: '0x0808A468'
 kind: data
 status: hypothesis
-summary: A small 8-byte data block with a packed word 0x1540003C and a pointer to byte_808A427, not a
-  clear cutscene script body.
+summary: A small 8-byte data block with a packed word 0x1540003C and a pointer to byte_808A427, not a clear cutscene
+  script body.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a .word and a pointer (.word 0x1540003C, byte_808A427), with no cs_ macros,
-    so the body does not show that it is a cutscene script.
+  detail: The definition is only a .word and a pointer (.word 0x1540003C, byte_808A427), with no cs_ macros, so
+    the body does not show that it is a cutscene script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808A468::?' bn6f/data/dat23.s
@@ -20,12 +20,16 @@ evidence:
     so it is used as a cutscene skip script, which fits the name only loosely.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A468' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A468' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A3E8'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the word 0x1540003C is a script header, a flag set, or a skip-table entry is not shown; the
-  name may be too specific to a script if it is really a header or table entry.
+- Whether the word 0x1540003C is a script header, a flag set, or a skip-table entry is not shown; the name may be
+  too specific to a script if it is really a header or table entry.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

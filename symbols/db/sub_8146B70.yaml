@@ -2,24 +2,29 @@ name: sub_8146B70
 address: '0x08146B70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: e_copyStateIfChanged_8146B70. Compares a stored state byte with a new value and,
-  when it changed, copies two 16-byte state blocks and returns a code; otherwise returns 8.'
+summary: 'Proposed name: e_copyStateIfChanged_8146B70. Compares a stored state byte with a new value and, when it
+  changed, copies two 16-byte state blocks and returns a code; otherwise returns 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a flag byte at unk_2010440+0x3C and compares it with the byte at byte_200FE80.
-    If they differ, it stores the new value and calls CopyWords twice, copying 0x10 bytes each from unk_2010440
-    and from unk_2010440+0xC into unk_20399F0. It returns 2 on a change and 8 otherwise.
+  detail: The function reads a flag byte at unk_2010440+0x3C and compares it with the byte at byte_200FE80. If they
+    differ, it stores the new value and calls CopyWords twice, copying 0x10 bytes each from unk_2010440 and from
+    unk_2010440+0xC into unk_20399F0. It returns 2 on a change and 8 otherwise.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: e_stepState calls it as a per-step wait. It returns a value that e_stepState treats as a state
-    code, with 4 meaning done, so this function is one step of a state machine that returns progress codes.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B70|e_copyStateIfChanged_8146B70' bn6f
-    | grep -v '// symdb:'
+  detail: e_stepState calls it as a per-step wait. It returns a value that e_stepState treats as a state code, with
+    4 meaning done, so this function is one step of a state machine that returns progress codes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B70|e_copyStateIfChanged_8146B70' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 open_questions:
-- The meaning of the 0x10-byte blocks and of the return codes 2 and 8 is not stated, so the name describes
-  the copy-on-change action only.
+- The meaning of the 0x10-byte blocks and of the return codes 2 and 8 is not stated, so the name describes the copy-on-change
+  action only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

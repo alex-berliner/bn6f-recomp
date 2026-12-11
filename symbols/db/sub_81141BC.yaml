@@ -2,24 +2,29 @@ name: sub_81141BC
 address: '0x081141BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnPanelArriveEffect_81141BC. Spawns an effect on the panel where
-  an enemy has just been moved to start its attack.'
+summary: 'Proposed name: aiAttack_spawnPanelArriveEffect_81141BC. Spawns an effect on the panel where an enemy has
+  just been moved to start its attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller, ai_moveToTargetPanelStartAttack, teleports the enemy object onto its saved target
-    panel and then arms the attack, so an effect at that panel would mark the arrival.
+  detail: Its caller, ai_moveToTargetPanelStartAttack, teleports the enemy object onto its saved target panel and
+    then arms the attack, so an effect at that panel would mark the arrival.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81141BC|aiAttack_spawnPanelArriveEffect_81141BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It takes panel coordinates from its arguments, converts them with object_getCoordinatesForPanels,
-    and spawns a type-0 effect with spawn_t1_0x0_EffectObject using flag word 0x15 combined with the side
-    bit. It does not set a timer afterwards.
+  detail: It takes panel coordinates from its arguments, converts them with object_getCoordinatesForPanels, and
+    spawns a type-0 effect with spawn_t1_0x0_EffectObject using flag word 0x15 combined with the side bit. It does
+    not set a timer afterwards.
 open_questions:
-- Whether the effect is a warning marker, a landing puff or something else is not shown by the context.
-  The meaning of flag 0x15 is unknown.
+- Whether the effect is a warning marker, a landing puff or something else is not shown by the context. The meaning
+  of flag 0x15 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

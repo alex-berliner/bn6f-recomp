@@ -2,24 +2,29 @@ name: sub_8129018
 address: '0x08129018'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_queueAnimatedOamRow_8129018. Queues one OAM sprite entry for a chatbox
-  window row and advances the row''s animation counter, wrapping the animation table when it ends.'
+summary: 'Proposed name: chatbox_queueAnimatedOamRow_8129018. Queues one OAM sprite entry for a chatbox window row
+  and advances the row''s animation counter, wrapping the animation table when it ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_drawWindow calls this function each frame while the window is active, so it draws part
-    of the 32x12 chatbox window.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129018|chatbox_queueAnimatedOamRow_8129018'
-    bn6f | grep -v '// symdb:'
+  detail: chatbox_drawWindow calls this function each frame while the window is active, so it draws part of the
+    32x12 chatbox window.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129018|chatbox_queueAnimatedOamRow_8129018' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battleObject_queueOamFromTableRow_811FAF4 to queue one OAM entry, then reads the high
-    nibble of the byte at [r5,r2] as a counter. When that counter reaches zero it calls battleObject_advanceAnimTableBy0xFF_8120CC8
+  detail: It calls battleObject_queueOamFromTableRow_811FAF4 to queue one OAM entry, then reads the high nibble
+    of the byte at [r5,r2] as a counter. When that counter reaches zero it calls battleObject_advanceAnimTableBy0xFF_8120CC8
     to fetch the next animation value and writes the nibble back.
 open_questions:
-- The exact role of the low nibble (passed as the palette or attribute value) and of the table dword_8129180
-  is not known from this context.
+- The exact role of the low nibble (passed as the palette or attribute value) and of the table dword_8129180 is
+  not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

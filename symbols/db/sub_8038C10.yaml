@@ -2,25 +2,29 @@ name: sub_8038C10
 address: '0x08038C10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_beastOutTickSlideIn_8038C10. Per-frame step that slides three objects
-  by 0x80 and, when the timer ends, switches to the next stage and loads a GFX animation.'
+summary: 'Proposed name: battle_beastOutTickSlideIn_8038C10. Per-frame step that slides three objects by 0x80 and,
+  when the timer ends, switches to the next stage and loads a GFX animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8038B9C refers to this function and to its two siblings sub_8038C78 and sub_8038D94, so
-    all three are steps of one sequence driven by a state byte and a frame timer.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038C10|battle_beastOutTickSlideIn_8038C10'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8038B9C refers to this function and to its two siblings sub_8038C78 and sub_8038D94, so all three
+    are steps of one sequence driven by a state byte and a frame timer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038C10|battle_beastOutTickSlideIn_8038C10' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds 0x80 to the value at [r5,#8], pushes the result to three objects through sub_811D66C
-    and object_updatePosition, plays sound 0x8C on a specific timer value, then decrements the timer.
-    When the timer reaches zero it sets the state to 8, calls sub_8039074, loads a GFX animation script
-    and resets the timer to 4.
+  detail: It adds 0x80 to the value at [r5,#8], pushes the result to three objects through sub_811D66C and object_updatePosition,
+    plays sound 0x8C on a specific timer value, then decrements the timer. When the timer reaches zero it sets the
+    state to 8, calls sub_8039074, loads a GFX animation script and resets the timer to 4.
 open_questions:
-- The exact on-screen meaning of the 0x80 offset and of the objects is not visible in this context. The
-  name describes the motion, not the game-side purpose.
+- The exact on-screen meaning of the 0x80 offset and of the objects is not visible in this context. The name describes
+  the motion, not the game-side purpose.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

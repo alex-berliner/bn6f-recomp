@@ -2,23 +2,27 @@ name: sub_803E200
 address: '0x0803E200'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_linkState_dispatchPhaseTick_803E200. Marks the link state as active, then
-  calls the tick handler for the current link phase from a jump table.'
+summary: 'Proposed name: battle_linkState_dispatchPhaseTick_803E200. Marks the link state as active, then calls
+  the tick handler for the current link phase from a jump table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateLinkState_803DEB4 updates the link-battle state and returns a code for the current
-    link phase, and it calls this routine to run the phase logic.
+  detail: battle_updateLinkState_803DEB4 updates the link-battle state and returns a code for the current link phase,
+    and it calls this routine to run the phase logic.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E200|battle_linkState_dispatchPhaseTick_803E200'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the byte at eLinkState+5 to 1, reads the phase byte at eLinkState+1, and calls one of
-    four handlers (sub_803E234, sub_803E564, sub_803E6F8, sub_803E740) through a table indexed by that
-    phase.
+  detail: It sets the byte at eLinkState+5 to 1, reads the phase byte at eLinkState+1, and calls one of four handlers
+    (sub_803E234, sub_803E564, sub_803E6F8, sub_803E740) through a table indexed by that phase.
 open_questions:
 - What each of the four phase handlers does is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

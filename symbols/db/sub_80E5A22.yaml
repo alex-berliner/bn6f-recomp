@@ -2,27 +2,32 @@ name: sub_80E5A22
 address: '0x080E5A22'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_repeatStrikeOnRandomTargetTick_80E5A22. Each update, unless the
-  battle is over, counts down a 20 frame timer; when it fires, it picks a random opposing actor, spawns
-  a strike object next to that target, and destroys itself after Timer2 strikes or when the battle ends.'
+summary: 'Proposed name: battleObject_repeatStrikeOnRandomTargetTick_80E5A22. Each update, unless the battle is
+  over, counts down a 20 frame timer; when it fires, it picks a random opposing actor, spawns a strike object next
+  to that target, and destroys itself after Timer2 strikes or when the battle ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objPickRandomTargetAndStartTimer is described as a state step that picks a random opposing
-    actor and starts Timer2 from Param2, then switches to the update state. This function is that update
-    state, and the t4_0x46_80E59E8 dispatcher lists it as the state 1 update routine.
+  detail: battle_objPickRandomTargetAndStartTimer is described as a state step that picks a random opposing actor
+    and starts Timer2 from Param2, then switches to the update state. This function is that update state, and the
+    t4_0x46_80E59E8 dispatcher lists it as the state 1 update routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5A22|battleObject_repeatStrikeOnRandomTargetTick_80E5A22'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks battle_isBattleOver, decrements Timer, and on expiry resets it to 0x14,
-    calls battle_pickRandomOpposingActor, and stores the result in ExtraVars. It then calls sub_80E5AD6
-    to pick a panel, spawns a type 0x56 object with battle_spawnType86WithAlliance, and decrements Timer2.
-    When Timer2 runs out, or the battle is over, it sets the state to destroy.
+  detail: The function checks battle_isBattleOver, decrements Timer, and on expiry resets it to 0x14, calls battle_pickRandomOpposingActor,
+    and stores the result in ExtraVars. It then calls sub_80E5AD6 to pick a panel, spawns a type 0x56 object with
+    battle_spawnType86WithAlliance, and decrements Timer2. When Timer2 runs out, or the battle is over, it sets
+    the state to destroy.
 open_questions:
-- The exact visual or gameplay identity of the spawned type 0x56 object is not in the context. The name
-  is based on the target selection and spawn loop.
+- The exact visual or gameplay identity of the spawned type 0x56 object is not in the context. The name is based
+  on the target selection and spawn loop.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

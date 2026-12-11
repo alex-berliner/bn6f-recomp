@@ -2,8 +2,8 @@ name: cutscenescript_8097602
 address: '0x08097602'
 kind: data
 status: probable
-summary: A cutscene script that plays a sound, fades the screen, moves and shows the overworld player,
-  calls a native routine and then runs chatbox and collision commands.
+summary: A cutscene script that plays a sound, fades the screen, moves and shows the overworld player, calls a native
+  routine and then runs chatbox and collision commands.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,14 +16,18 @@ evidence:
     byte1=0x08 byte2=0x1F / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the target of cs_jump in cutscenescript_8097631 and cutscenescript_8097639, which are
-    the skip-handler pair for this scene, so it is a cutscene script run by the engine.
+  detail: It is the target of cs_jump in cutscenescript_8097631 and cutscenescript_8097639, which are the skip-handler
+    pair for this scene, so it is a cutscene script run by the engine.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097602' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097602' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097631, cutscenescript_8097639'
 open_questions:
 - The context does not show what the native call at sub_8097654 does.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

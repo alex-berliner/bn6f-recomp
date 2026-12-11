@@ -2,24 +2,27 @@ name: sub_80E9412
 address: '0x080E9412'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_phaseDelayThenResetAction_80E9412. Runs a 30-frame delay on a battle
-  object, then sets its action to 0xC and clears its phase.'
+summary: 'Proposed name: battleObject_phaseDelayThenResetAction_80E9412. Runs a 30-frame delay on a battle object,
+  then sets its action to 0xC and clears its phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the phase-initialized flag to 4, calls sub_80E1332 with the related object
-    pointer and 0, and loads the timer with 30. On timeout it writes 0xC to the current action and zeroes
-    the phase field.
+  detail: On first entry it sets the phase-initialized flag to 4, calls sub_80E1332 with the related object pointer
+    and 0, and loads the timer with 30. On timeout it writes 0xC to the current action and zeroes the phase field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objDispatchPhaseUpdate calls this routine as one of its phase handlers, which fits a
-    delayed phase step.
+  detail: battle_objDispatchPhaseUpdate calls this routine as one of its phase handlers, which fits a delayed phase
+    step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9412|battleObject_phaseDelayThenResetAction_80E9412'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The purpose of the call to sub_80E1332 at start, and the meaning of action 0xC, are not established
-  in the context.
+- The purpose of the call to sub_80E1332 at start, and the meaning of action 0xC, are not established in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

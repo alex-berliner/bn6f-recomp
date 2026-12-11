@@ -2,9 +2,9 @@ name: sub_80E43A8
 address: '0x080E43A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickLifetimeAndPanelHighlight_80E43A8. Per-frame update that counts
-  down the object lifetime, ends it when the battle is over or time is stopped, and keeps highlighting
-  its panel region while a second counter runs.'
+summary: 'Proposed name: battleObject_tickLifetimeAndPanelHighlight_80E43A8. Per-frame update that counts down the
+  object lifetime, ends it when the battle is over or time is stopped, and keeps highlighting its panel region while
+  a second counter runs.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,16 +15,20 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When battle_isTimeStop is false and battle_isBattleOver is false, it decrements Timer. When
-    the battle is over or the timer runs out, it sets the state to CUR_STATE_DESTROY.
+  detail: When battle_isTimeStop is false and battle_isBattleOver is false, it decrements Timer. When the battle
+    is over or the timer runs out, it sets the state to CUR_STATE_DESTROY.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While Param3 is above zero it calls object_highlightPanelRegion using the panel X, panel Y,
-    the ExtraVars pointer and alliance. A second counter, Param2, reloads Param3 from the parent data
-    and updates Param4 when it reaches zero.
+  detail: While Param3 is above zero it calls object_highlightPanelRegion using the panel X, panel Y, the ExtraVars
+    pointer and alliance. A second counter, Param2, reloads Param3 from the parent data and updates Param4 when
+    it reaches zero.
 open_questions:
-- What the parent data fields in ExtraVars represent, and whether the highlight is a warning or an attack
-  indicator.
+- What the parent data fields in ExtraVars represent, and whether the highlight is a warning or an attack indicator.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,27 @@ name: sub_811E5EC
 address: '0x0811E5EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gui_tickTopRightSprite_811E5EC. Per-frame tick for the top-right GUI sprite:
-  refreshes its flag value, then runs the sprite update.'
+summary: 'Proposed name: gui_tickTopRightSprite_811E5EC. Per-frame tick for the top-right GUI sprite: refreshes
+  its flag value, then runs the sprite update.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initGuiTopRightSprite creates the fixed top-right GUI sprite and calls this function, which
-    fits a per-frame update routine for that sprite.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E5EC|gui_tickTopRightSprite_811E5EC'
-    bn6f | grep -v '// symdb:'
+  detail: initGuiTopRightSprite creates the fixed top-right GUI sprite and calls this function, which fits a per-frame
+    update routine for that sprite.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E5EC|gui_tickTopRightSprite_811E5EC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_811E600 to refresh a value in the sprite struct and then calls sprite_update,
-    so it is a tick that refreshes state and then advances the sprite.
+  detail: The function calls sub_811E600 to refresh a value in the sprite struct and then calls sprite_update, so
+    it is a tick that refreshes state and then advances the sprite.
 open_questions:
-- The exact meaning of the refreshed value and whether sub_811E57C is the true per-frame caller is not
-  shown.
+- The exact meaning of the refreshed value and whether sub_811E57C is the true per-frame caller is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

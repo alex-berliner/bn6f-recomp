@@ -2,30 +2,33 @@ name: sub_80F975A
 address: '0x080F975A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveToTargetPanelAndHighlight_80F975A. Moves the attacking object onto
-  its reserved target panel, hides its shadow and collision region, releases its status slot, then pulses
-  the attack panel highlight every eight charge cycles until the timer ends.'
+summary: 'Proposed name: aiAttack_moveToTargetPanelAndHighlight_80F975A. Moves the attacking object onto its reserved
+  target panel, hides its shadow and collision region, releases its status slot, then pulses the attack panel highlight
+  every eight charge cycles until the timer ends.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: On first entry it copies the target panel into the object's panel fields, then calls object_setCoordinatesFromPanels
-    and object_updateCollisionPanels to move it there. It then sets the animation from a table, hides
-    the shadow, clears the collision region and releases the status slot.
+    and object_updateCollisionPanels to move it there. It then sets the animation from a table, hides the shadow,
+    clears the collision region and releases the status slot.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later entries it increments ChargeCycles and calls battle_highlightPatternPanels whenever
-    the low three bits of the counter wrap to zero, so the highlight repeats on a fixed cadence while
-    the timer runs.
+  detail: On later entries it increments ChargeCycles and calls battle_highlightPatternPanels whenever the low three
+    bits of the counter wrap to zero, so the highlight repeats on a fixed cadence while the timer runs.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees include battle_highlightPatternPanels, which highlights panels for an object's attack,
-    and the caller sub_80F96C2 links this step into the same attack sequence as the other two functions.
+  detail: The callees include battle_highlightPatternPanels, which highlights panels for an object's attack, and
+    the caller sub_80F96C2 links this step into the same attack sequence as the other two functions.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F975A|aiAttack_moveToTargetPanelAndHighlight_80F975A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the animation table at dword_80F97BC and the exact role of the 0x14 timer are not in
-  the context.
+- The meaning of the animation table at dword_80F97BC and the exact role of the 0x14 timer are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

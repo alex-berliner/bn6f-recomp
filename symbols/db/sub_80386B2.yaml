@@ -2,17 +2,17 @@ name: sub_80386B2
 address: '0x080386B2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_fadeDoneSetLcdControlAndInit_80386B2. When the screen fade is done, writes
-  LCD control value 0x40 and calls a follow-up setup routine.'
+summary: 'Proposed name: battle_fadeDoneSetLcdControlAndInit_80386B2. When the screen fade is done, writes LCD control
+  value 0x40 and calls a follow-up setup routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Checks IsScreenFadeActive and returns early while the fade runs. Otherwise it passes 0x40 to
-    SetRenderInfoLCDControl and then calls call_803D1AC.
+  detail: Checks IsScreenFadeActive and returns early while the fade runs. Otherwise it passes 0x40 to SetRenderInfoLCDControl
+    and then calls call_803D1AC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_runState calls this as a scene state handler, the same pattern as the sibling routine
-    sub_8038674 that waits for the fade to finish.
+  detail: battle_runState calls this as a scene state handler, the same pattern as the sibling routine sub_8038674
+    that waits for the fade to finish.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80386B2|battle_fadeDoneSetLcdControlAndInit_80386B2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

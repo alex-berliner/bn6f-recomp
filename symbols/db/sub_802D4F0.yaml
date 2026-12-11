@@ -2,29 +2,33 @@ name: sub_802D4F0
 address: '0x0802D4F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: playerAI_pickRandomChipForAttack_802D4F0. Starts a chip attack by picking a random
-  chip from the stat tier table and loading its damage, difficulty and attack settings into the AI attack
-  variables.'
+summary: 'Proposed name: playerAI_pickRandomChipForAttack_802D4F0. Starts a chip attack by picking a random chip
+  from the stat tier table and loading its damage, difficulty and attack settings into the AI attack variables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_802D4C6 dispatches to this function as state 0 of the player AI pick sequence, so it is
-    the first step of that sequence.
+  detail: sub_802D4C6 dispatches to this function as state 0 of the player AI pick sequence, so it is the first
+    step of that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D4F0|playerAI_pickRandomChipForAttack_802D4F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_pickRandomEntryByStatTier and stores the result as the chip ID, then loads the
-    chip record via getChip8021DA8 and copies difficulty, attack boost, damage and power attack state
-    into the AI attack variables. It then calls object_setAttack5 and sets the state to 8.
+  detail: It calls battle_pickRandomEntryByStatTier and stores the result as the chip ID, then loads the chip record
+    via getChip8021DA8 and copies difficulty, attack boost, damage and power attack state into the AI attack variables.
+    It then calls object_setAttack5 and sets the state to 8.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the target panel holds an actor with collision flag bit 0x200, it switches to state 4 and
-    sets a timer from a navi stats byte instead of picking a chip. This is the alternate branch that reads
-    the target through ai_getTargetObjectPos.
+  detail: When the target panel holds an actor with collision flag bit 0x200, it switches to state 4 and sets a
+    timer from a navi stats byte instead of picking a chip. This is the alternate branch that reads the target through
+    ai_getTargetObjectPos.
 open_questions:
 - The meaning of chip ID 0x153 with its substitute damage source chip 0x52 is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

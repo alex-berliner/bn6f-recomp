@@ -2,17 +2,17 @@ name: sub_80A9A04
 address: '0x080A9A04'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_storyExplosionFreeMapObject_80A9A04. Frees the overworld map object used
-  by a story explosion when its state handler ends it.'
+summary: 'Proposed name: object_storyExplosionFreeMapObject_80A9A04. Frees the overworld map object used by a story
+  explosion when its state handler ends it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only saves lr, calls FreeOverworldMapObject, and returns, so it is a thin release
-    wrapper with no other logic.
+  detail: The function only saves lr, calls FreeOverworldMapObject, and returns, so it is a thin release wrapper
+    with no other logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_storyExplosionUpdate is a per-frame dispatcher for a story-script explosion object that
-    tail-calls a state handler selected from a table, so this wrapper is one of those handlers.
+  detail: object_storyExplosionUpdate is a per-frame dispatcher for a story-script explosion object that tail-calls
+    a state handler selected from a table, so this wrapper is one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9A04|object_storyExplosionFreeMapObject_80A9A04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

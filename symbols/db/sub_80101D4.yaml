@@ -2,24 +2,29 @@ name: sub_80101D4
 address: '0x080101D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setRelatedAnimIfAllianceMatch_80101D4. Looks up a navi stats byte
-  for the object''s alliance and, when it matches one of several listed values, sets the animation index
-  on the related object and clears its copy.'
+summary: 'Proposed name: battleObject_setRelatedAnimIfAllianceMatch_80101D4. Looks up a navi stats byte for the
+  object''s alliance and, when it matches one of several listed values, sets the animation index on the related
+  object and clears its copy.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is the per-frame SnakeArm AI update, which uses this helper to drive the arm's
-    related object, so the function is a small animation-setting step for that object.
+  detail: The only caller is the per-frame SnakeArm AI update, which uses this helper to drive the arm's related
+    object, so the function is a small animation-setting step for that object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80101D4|battleObject_setRelatedAnimIfAllianceMatch_80101D4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12
-    to 0x16 and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
+  detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12 to 0x16
+    and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
 open_questions:
-- The code loads RelatedObject2Ptr from r5 rather than r4, so the exact owner of r5 at call time and the
-  meaning of the stat values are not confirmed.
+- The code loads RelatedObject2Ptr from r5 rather than r4, so the exact owner of r5 at call time and the meaning
+  of the stat values are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

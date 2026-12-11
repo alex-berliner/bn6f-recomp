@@ -2,24 +2,29 @@ name: sub_81049C0
 address: '0x081049C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_arcTowardTargetPanelTick_81049C0. Runs a timed attack step that launches
-  the attacker in an arc toward the target panel, moves it each frame while updating its panel and collision
-  region, then sets the next hit element when the timer ends.'
+summary: 'Proposed name: aiAttack_arcTowardTargetPanelTick_81049C0. Runs a timed attack step that launches the attacker
+  in an arc toward the target panel, moves it each frame while updating its panel and collision region, then sets
+  the next hit element when the timer ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchAttackStepByElement calls it as an element-selected attack step, so it is one stage
-    of an attack sequence.
+  detail: ai_dispatchAttackStepByElement calls it as an element-selected attack step, so it is one stage of an attack
+    sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81049C0|aiAttack_arcTowardTargetPanelTick_81049C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first call it converts the target panel to screen coordinates with object_getCoordinatesForPanels,
-    computes X and Z velocities with a helper, and sets StepTimer. Later calls add the velocities to the
-    object position, refresh panel and collision data, and set HitElement to 0x1C when the timer expires.
+    computes X and Z velocities with a helper, and sets StepTimer. Later calls add the velocities to the object
+    position, refresh panel and collision data, and set HitElement to 0x1C when the timer expires.
 open_questions:
 - The name of the helper sub_8105294 is not known, so the exact arc calculation is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: sub_8004CCC
 address: '0x08004CCC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: text_writeDigitGlyphsToBuffer_8004CCC. Writes a number as a run of digit glyph
-  codes into a text buffer, skipping leading zeros and stopping at the buffer limit.'
+summary: 'Proposed name: text_writeDigitGlyphsToBuffer_8004CCC. Writes a number as a run of digit glyph codes into
+  a text buffer, skipping leading zeros and stopping at the buffer limit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A 16-character table (byte_8004D34) holds the ASCII codes for '0' to '9' and 'A' to 'F'. Each
-    entry is written as a halfword minus 0x20, which looks like a tile index for a font. The routine stores
-    output through a moving pointer in r1 and stops when it reaches the limit in r5.
+  detail: A 16-character table (byte_8004D34) holds the ASCII codes for '0' to '9' and 'A' to 'F'. Each entry is
+    written as a halfword minus 0x20, which looks like a tile index for a font. The routine stores output through
+    a moving pointer in r1 and stops when it reaches the limit in r5.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A leading-zero flag (r7) suppresses output until a nonzero digit appears, and a width counter
-    (r8) pads or limits the output. These are typical of a number-to-text formatter.
+  detail: A leading-zero flag (r7) suppresses output until a nonzero digit appears, and a width counter (r8) pads
+    or limits the output. These are typical of a number-to-text formatter.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_8004CBE, which is unnamed, so the calling context is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CCC|text_writeDigitGlyphsToBuffer_8004CCC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CCC|text_writeDigitGlyphsToBuffer_8004CCC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 open_questions:
-- The place-value constants (starting at 0x80000000 and shifting right) do not match a plain decimal or
-  hex split, so the exact radix and the meaning of the width arguments are unknown. The function may also
-  be a fixed-point or bit-level converter.
+- The place-value constants (starting at 0x80000000 and shifting right) do not match a plain decimal or hex split,
+  so the exact radix and the meaning of the width arguments are unknown. The function may also be a fixed-point
+  or bit-level converter.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

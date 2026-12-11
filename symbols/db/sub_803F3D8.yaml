@@ -2,25 +2,29 @@ name: sub_803F3D8
 address: '0x0803F3D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getLinkRingSyncState_803F3D8. Returns a small state code, 0, 1 or 2, describing
-  how the link ring entries compare when the pending slot is checked.'
+summary: 'Proposed name: rfu_getLinkRingSyncState_803F3D8. Returns a small state code, 0, 1 or 2, describing how
+  the link ring entries compare when the pending slot is checked.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_803EC54, which is in the same RFU code region, so the return value is
-    likely a status used by that caller.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F3D8|rfu_getLinkRingSyncState_803F3D8'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is sub_803EC54, which is in the same RFU code region, so the return value is likely a
+    status used by that caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F3D8|rfu_getLinkRingSyncState_803F3D8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns 0 when the pending flag is clear and enters a ring-index comparison otherwise. It
-    requires a count of at least 3 slots, then compares the next entry's byte with the stored one and
-    the byte differences at offsets 1 and 0xC. The result is returned as 1 or 2 depending on whether the
-    comparison matches.
+  detail: It returns 0 when the pending flag is clear and enters a ring-index comparison otherwise. It requires
+    a count of at least 3 slots, then compares the next entry's byte with the stored one and the byte differences
+    at offsets 1 and 0xC. The result is returned as 1 or 2 depending on whether the comparison matches.
 open_questions:
-- What sub_803EC54 does with the returned state code, and the meaning of the slot count threshold of 3,
-  are not shown in this context.
+- What sub_803EC54 does with the returned state code, and the meaning of the slot count threshold of 3, are not
+  shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

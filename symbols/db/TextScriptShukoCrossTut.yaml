@@ -2,31 +2,35 @@ name: TextScriptShukoCrossTut
 address: '0x086F53CC'
 kind: data
 status: hypothesis
-summary: A text archive of cross tutorial scripts, shown here explaining that activating a Cross lets
-  you use a linked Navi's power.
+summary: A text archive of cross tutorial scripts, shown here explaining that activating a Cross lets you use a
+  linked Navi's power.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is text-script macros and strings about Cross activation and linked Navi power, but
-    the visible lines do not mention Shuko.
+  detail: The body is text-script macros and strings about Cross activation and linked Navi power, but the visible
+    lines do not mention Shuko.
   refs:
   - bn6f/data/textscript/TextScriptShukoCrossTut.s
   reproduce: grep -n -A8 -E '^TextScriptShukoCrossTut::?' bn6f/data/textscript/TextScriptShukoCrossTut.s
-  result: 'definition and first lines: TextScriptShukoCrossTut:: / text_archive_start /  / def_text_script
-    TextScriptShukoCrossTut_unk0 / '
+  result: 'definition and first lines: TextScriptShukoCrossTut:: / text_archive_start /  / def_text_script TextScriptShukoCrossTut_unk0
+    / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_playShukoTutorialThenAdvance_8009594 loads this archive and calls chatbox_runScript with
-    script index 3, so it is the cross tutorial used in that Shuko step.
+  detail: battle_playShukoTutorialThenAdvance_8009594 loads this archive and calls chatbox_runScript with script
+    index 3, so it is the cross tutorial used in that Shuko step.
   refs:
   - bn6f/data/textscript/TextScriptShukoCrossTut.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptShukoCrossTut' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptShukoCrossTut' bn6f | grep -v '// symdb:'
   result: '4 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptShukoCrossTut.s;
     referenced from battle_playShukoTutorialThenAdvance_8009594, battle_sub_phase_init, battle_tickTutorialCustomScreen'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the Shuko part of the name is specific to this archive or only comes from the calling function,
-  since the visible text is general about Crosses. The 116 remaining lines were not shown.
+- Whether the Shuko part of the name is specific to this archive or only comes from the calling function, since
+  the visible text is general about Crosses. The 116 remaining lines were not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

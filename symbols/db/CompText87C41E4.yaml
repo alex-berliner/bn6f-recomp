@@ -2,13 +2,12 @@ name: CompText87C41E4
 address: '0x087C41E4'
 kind: data
 status: probable
-summary: Compressed text archive, stored as an LZ-compressed file and loaded by the cutscene text-decompress
-  macro.
+summary: Compressed text archive, stored as an LZ-compressed file and loaded by the cutscene text-decompress macro.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C41E4.s.lz, so the
-    data is a compressed blob with no inline code or macros.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C41E4.s.lz, so the data is
+    a compressed blob with no inline code or macros.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87C41E4::?' bn6f/data/dat38_87.s
@@ -16,8 +15,8 @@ evidence:
     / CompText87C4494:: / .incbin "data/textscript/compressed/CompText87C4494.s.lz" / CompText87C4C14::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8090D34 calls cs_decomp_text_archive with ptr1=CompText87C41E4 + COMPRESSED_PTR_FLAG,
-    which matches a compressed text archive being decompressed into text memory.
+  detail: cutscenescript_8090D34 calls cs_decomp_text_archive with ptr1=CompText87C41E4 + COMPRESSED_PTR_FLAG, which
+    matches a compressed text archive being decompressed into text memory.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C41E4' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - The decompressed contents were not inspected, so the text itself is not confirmed beyond the macro name.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

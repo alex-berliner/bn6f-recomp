@@ -2,29 +2,29 @@ name: sub_80BB4F8
 address: '0x080BB4F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepValueTowardTarget_80BB4F8. Moves a stored position value one
-  step toward its target, and when it reaches the target it backs off one step, flags the turn and moves
-  the object to phase 4.'
+summary: 'Proposed name: battleObject_stepValueTowardTarget_80BB4F8. Moves a stored position value one step toward
+  its target, and when it reaches the target it backs off one step, flags the turn and moves the object to phase
+  4.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB4F8(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads the position at ExtraVars+0x14 and the target at ExtraVars+0xC. If they are
-    not equal it adds the step to the position. If they are equal it subtracts the step, sets the flag
-    at ExtraVars+0x18 to 1 and sets PhaseInitialized to 4.
+  detail: The routine loads the position at ExtraVars+0x14 and the target at ExtraVars+0xC. If they are not equal
+    it adds the step to the position. If they are equal it subtracts the step, sets the flag at ExtraVars+0x18 to
+    1 and sets PhaseInitialized to 4.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80BB4CE, which is unnamed, so the purpose is inferred only from
-    the stepping logic itself.
+  detail: The only listed caller is sub_80BB4CE, which is unnamed, so the purpose is inferred only from the stepping
+    logic itself.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB4F8|battleObject_stepValueTowardTarget_80BB4F8'
@@ -32,7 +32,11 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- It is not known what the stepped value represents, such as a bob, a hop or a slide, because the caller
-  is unnamed.
+- It is not known what the stepped value represents, such as a bob, a hop or a slide, because the caller is unnamed.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

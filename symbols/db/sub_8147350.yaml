@@ -2,28 +2,33 @@ name: sub_8147350
 address: '0x08147350'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_initWirelessLinkState_8147350. Resets the wireless link state buffers, clears
-  the link flags, and sets up the RFU request handling and timer for a new link session'
+summary: 'Proposed name: rfu_initWirelessLinkState_8147350. Resets the wireless link state buffers, clears the link
+  flags, and sets up the RFU request handling and timer for a new link session'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initLinkSceneState is a one-shot scene initializer that runs when a link scene starts, so this
-    function is the link setup step it performs.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147350|rfu_initWirelessLinkState_8147350'
-    bn6f | grep -v '// symdb:'
+  detail: initLinkSceneState is a one-shot scene initializer that runs when a link scene starts, so this function
+    is the link setup step it performs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147350|rfu_initWirelessLinkState_8147350' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls eLinkState_ResetForNewUse_803DE88 and zeroFill_813D960, clears the link status
-    bytes at byte_2010280, byte_201028C, byte_2010328, byte_2010340 and byte_201033C, then clears a 0x40-byte
-    buffer with SWI_CpuSet.
+  detail: The function calls eLinkState_ResetForNewUse_803DE88 and zeroFill_813D960, clears the link status bytes
+    at byte_2010280, byte_201028C, byte_2010328, byte_2010340 and byte_201033C, then clears a 0x40-byte buffer with
+    SWI_CpuSet.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It registers the REQ callbacks through rfu_initREQ, configures Timer2 and the eS200BC50 session
-    word, and finishes by calling sub_8146CFC.
+  detail: It registers the REQ callbacks through rfu_initREQ, configures Timer2 and the eS200BC50 session word,
+    and finishes by calling sub_8146CFC.
 open_questions:
-- The exact role of sub_81465FC and sub_8146CFC is not described, so the timer and session setup is only
-  partly confirmed.
+- The exact role of sub_81465FC and sub_8146CFC is not described, so the timer and session setup is only partly
+  confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

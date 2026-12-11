@@ -2,13 +2,13 @@ name: cutscenescript_808F032
 address: '0x0808F032'
 kind: data
 status: probable
-summary: A shared cutscene ending script that disables the skip script, fades the screen, sets and clears
-  event flags, frees OW map objects, writes gamestate bytes and adds BBS message range.
+summary: A shared cutscene ending script that disables the skip script, fades the screen, sets and clears event
+  flags, frees OW map objects, writes gamestate bytes and adds BBS message range.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long run of cs_ commands for fades, event flags, map object cleanup and game state
-    writes, which is the work of a cutscene ending.
+  detail: The body is a long run of cs_ commands for fades, event flags, map object cleanup and game state writes,
+    which is the work of a cutscene ending.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808F032::?' bn6f/data/dat24.s
@@ -16,15 +16,19 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_A99'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both cutsceneSkipScriptChatbox_808F0A1 and the quake skip script jump to cutscenescript_808F032,
-    so it is the shared ending that skip scripts hand off to.
+  detail: Both cutsceneSkipScriptChatbox_808F0A1 and the quake skip script jump to cutscenescript_808F032, so it
+    is the shared ending that skip scripts hand off to.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808F032' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808F032' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat24.s; referenced from cutsceneSkipScriptChatbox_808F0A1, cutsceneSkipScriptQuake_808F0C3,
     cutscenescript_808F0A9'
 open_questions:
 - The last 20 lines of the body are not shown, so the full set of effects is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

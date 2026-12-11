@@ -2,25 +2,29 @@ name: sub_80D584E
 address: '0x080D584E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: dollThunderObject_markPanelRow_80D584E. When the object''s timer matches Param2,
-  walks the panels from its own panel in its facing direction and marks each one through a helper, stopping
-  at the edge of the grid.'
+summary: 'Proposed name: dollThunderObject_markPanelRow_80D584E. When the object''s timer matches Param2, walks
+  the panels from its own panel in its facing direction and marks each one through a helper, stopping at the edge
+  of the grid.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dollThunderObject_update_80D5806 calls this function from its per-frame update, and that update
-    is described as marking up to five linked objects when its timer runs out. This loop is the likely
-    source of that marking.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D584E|dollThunderObject_markPanelRow_80D584E'
-    bn6f | grep -v '// symdb:'
+  detail: dollThunderObject_update_80D5806 calls this function from its per-frame update, and that update is described
+    as marking up to five linked objects when its timer runs out. This loop is the likely source of that marking.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D584E|dollThunderObject_markPanelRow_80D584E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It compares Timer with Param2, reads the front direction, then loops over up to 7 panel columns,
-    calling sub_80D5874 on each and stopping when the column result is zero or passes column 6.
+  detail: It compares Timer with Param2, reads the front direction, then loops over up to 7 panel columns, calling
+    sub_80D5874 on each and stopping when the column result is zero or passes column 6.
 open_questions:
-- The bounds check and the meaning of the 0x64 offset (an object list slot, judging by the stride of 4)
-  are not confirmed.
+- The bounds check and the meaning of the 0x64 offset (an object list slot, judging by the stride of 4) are not
+  confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

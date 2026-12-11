@@ -2,13 +2,13 @@ name: comp_86D46A8
 address: '0x086D46A8'
 kind: data
 status: probable
-summary: LZ77-compressed asset blob (header byte 0x10, about 196 bytes) that is decompressed for the Navi
-  Customizer screen.
+summary: LZ77-compressed asset blob (header byte 0x10, about 196 bytes) that is decompressed for the Navi Customizer
+  screen.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The first word 0xc410 has low byte 0x10, the GBA BIOS LZ77 type byte, followed by a 24-bit size
-    of 0xc4 bytes. The rest is a compressed stream of flag and data words.
+  detail: The first word 0xc410 has low byte 0x10, the GBA BIOS LZ77 type byte, followed by a 24-bit size of 0xc4
+    bytes. The rest is a compressed stream of flag and data words.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86D46A8::?' bn6f/data/dat38_73.s
@@ -16,8 +16,8 @@ evidence:
     0x3 / .word 0x801c031, 0x30090130, 0x300b300a, 0xbc01400c, 0xf00d0 /  / comp_86D46E4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviCustomizerGfx passes comp_86D46A8 with COMPRESSED_PTR_FLAG and a decompression
-    buffer, so the data is decompressed before use.
+  detail: battle_loadNaviCustomizerGfx passes comp_86D46A8 with COMPRESSED_PTR_FLAG and a decompression buffer,
+    so the data is decompressed before use.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D46A8' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed content (tile graphics or tilemap) is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

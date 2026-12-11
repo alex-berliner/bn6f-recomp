@@ -2,22 +2,22 @@ name: sub_80D91C8
 address: '0x080D91C8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickPanelBoundUpdate_80D91C8. Per-frame update for an object that
-  sits on a panel. It ends the object when the battle is over, flags it when it stands on a special panel,
-  and runs its current action unless time stop is active.'
+summary: 'Proposed name: battleObject_tickPanelBoundUpdate_80D91C8. Per-frame update for an object that sits on
+  a panel. It ends the object when the battle is over, flags it when it stands on a special panel, and runs its
+  current action unless time stop is active.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x9f_80D9154 calls this function as state 1 of its per-frame dispatcher, which is the normal
-    running state after the panel spawn init and before destroy.
+  detail: t3_0x9f_80D9154 calls this function as state 1 of its per-frame dispatcher, which is the normal running
+    state after the panel spawn init and before destroy.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D91C8|battleObject_tickPanelBoundUpdate_80D91C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early to a destroy state when battle_isBattleOver reports the battle ended. It reads
-    the panel flags at the object's panel position, sets a byte at offset 0x66 when the alliance side
-    bit is set, and skips the action when battle_isTimeStop is true.
+  detail: It returns early to a destroy state when battle_isBattleOver reports the battle ended. It reads the panel
+    flags at the object's panel position, sets a byte at offset 0x66 when the alliance side bit is set, and skips
+    the action when battle_isTimeStop is true.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Otherwise it indexes a table by oBattleObject_CurAction and calls the handler, which is object_releaseAfterPanelExit.
@@ -27,3 +27,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

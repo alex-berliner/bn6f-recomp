@@ -2,13 +2,13 @@ name: cutscenescript_8083553
 address: '0x08083552'
 kind: data
 status: probable
-summary: A full cutscene script made of cs_ commands that fades the screen, sets event flags, moves the
-  overworld player and plays a pet effect.
+summary: A full cutscene script made of cs_ commands that fades the screen, sets event flags, moves the overworld
+  player and plays a pet effect.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a list of cs_ cutscene-script macros (screen fade, event flags, pause, player animation
-    and coordinates, pet effect), which is what a cutscene script contains.
+  detail: The body is a list of cs_ cutscene-script macros (screen fade, event flags, pause, player animation and
+    coordinates, pet effect), which is what a cutscene script contains.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8083553::?' bn6f/data/dat21.s
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_400'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_8083595 contains cs_jump destination1=cutscenescript_8083553, so the script is entered
-    by a jump from another cutscene script.
+  detail: byte_8083595 contains cs_jump destination1=cutscenescript_8083553, so the script is entered by a jump
+    from another cutscene script.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8083553' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8083553' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8083595'
 open_questions:
 - Which map or event starts this script directly is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

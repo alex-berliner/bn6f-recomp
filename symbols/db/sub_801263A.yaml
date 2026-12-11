@@ -2,15 +2,14 @@ name: sub_801263A
 address: '0x0801263A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_bpwrStepSetupAttackVars_801263A. Sets up the AI attack variables for one
-  step of the B+power attack.'
+summary: 'Proposed name: battle_bpwrStepSetupAttackVars_801263A. Sets up the AI attack variables for one step of
+  the B+power attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler calls this function as one of its per-step handlers for the B+power
-    attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801263A|battle_bpwrStepSetupAttackVars_801263A'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler calls this function as one of its per-step handlers for the B+power attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801263A|battle_bpwrStepSetupAttackVars_801263A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -7,20 +7,24 @@ summary: 'Proposed name: battle_checkOffsetPanelMatch_8026510. Tests whether any
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function gets the object's front direction multiplier, then walks the offset steps. For
-    each step it fetches alliance-dependent panel parameters and calls object_checkPanelParameters. It
-    adds the multiplied offset to a running value and returns 1 when that value reaches the target, otherwise
-    0.
+  detail: The function gets the object's front direction multiplier, then walks the offset steps. For each step
+    it fetches alliance-dependent panel parameters and calls object_checkPanelParameters. It adds the multiplied
+    offset to a running value and returns 1 when that value reaches the target, otherwise 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, battle_scanPanelOffsetPattern, scans a signed offset table mirrored by the
-    object's facing and uses this routine as the per-offset test. The callee object_checkPanelParameters
-    checks panel flags, which fits a panel condition test.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026510|battle_checkOffsetPanelMatch_8026510'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, battle_scanPanelOffsetPattern, scans a signed offset table mirrored by the object's facing
+    and uses this routine as the per-offset test. The callee object_checkPanelParameters checks panel flags, which
+    fits a panel condition test.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026510|battle_checkOffsetPanelMatch_8026510' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
 - The exact panel flag being tested and the meaning of the target value passed in r6 are not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

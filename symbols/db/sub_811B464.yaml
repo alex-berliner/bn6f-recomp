@@ -2,22 +2,27 @@ name: sub_811B464
 address: '0x0811B464'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_clearSpriteScaleState_811B464. Clears the sprite scale counter and makes
-  the sprite unscalable as one step of the object''s frame update.'
+summary: 'Proposed name: object_clearSpriteScaleState_811B464. Clears the sprite scale counter and makes the sprite
+  unscalable as one step of the object''s frame update.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_dispatchFrameUpdate_811B3F4 reaches this function through its 3-way jump table keyed
-    by the object's state byte, so it is one of the per-frame state actions.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B464|object_clearSpriteScaleState_811B464'
-    bn6f | grep -v '// symdb:'
+  detail: object_dispatchFrameUpdate_811B3F4 reaches this function through its 3-way jump table keyed by the object's
+    state byte, so it is one of the per-frame state actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B464|object_clearSpriteScaleState_811B464' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body is only a tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, which zeros
-    the scale counter and rebuilds the sprite as unscalable.
+  detail: The body is only a tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, which zeros the scale
+    counter and rebuilds the sprite as unscalable.
 open_questions:
 - Which object state this branch serves is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

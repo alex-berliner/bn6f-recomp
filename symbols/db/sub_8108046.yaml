@@ -7,17 +7,22 @@ summary: 'Proposed name: ai_initAttackWithDurationBoost_8108046. Sets up the ene
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_cycleAttackPatterns and ai_tickAttackPattern both call it as one of their alternating attack
-    starters, so it is a per-turn attack launcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108046|ai_initAttackWithDurationBoost_8108046'
-    bn6f | grep -v '// symdb:'
+  detail: ai_cycleAttackPatterns and ai_tickAttackPattern both call it as one of their alternating attack starters,
+    so it is a per-turn attack launcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108046|ai_initAttackWithDurationBoost_8108046' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the difficulty tier, writes InitFlag, loads attack params, picks a duration and boost,
-    then calls object_setAttack0 with 0x0B. This is the same setup sequence as the two sibling functions.
+  detail: It reads the difficulty tier, writes InitFlag, loads attack params, picks a duration and boost, then calls
+    object_setAttack0 with 0x0B. This is the same setup sequence as the two sibling functions.
 open_questions:
 - What attack the 0x0B state represents in game terms is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

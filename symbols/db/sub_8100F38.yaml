@@ -2,19 +2,18 @@ name: sub_8100F38
 address: '0x08100F38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Runs an attack''s duration timer:
-  on first entry it arms the timer from the attack duration, and when the timer runs out it clears the
-  animation and ends the attack state.'
+summary: 'Proposed name: aiAttack_runDurationTimerThenExit_8100F38. Runs an attack''s duration timer: on first entry
+  it arms the timer from the attack duration, and when the timer runs out it clears the animation and ends the attack
+  state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the attack element byte is zero, it sets the element to 4 and loads StepTimer from AttackDuration.
-    On later calls it decrements StepTimer and, once it is no longer positive, zeroes CurAnim and calls
-    object_exitAttackState.
+    On later calls it decrements StepTimer and, once it is no longer positive, zeroes CurAnim and calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100E9C, which has no name yet. The callee object_exitAttackState
-    is described as ending the current AI attack, which matches the exit path here.
+  detail: Its only listed caller is sub_8100E9C, which has no name yet. The callee object_exitAttackState is described
+    as ending the current AI attack, which matches the exit path here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100F38|aiAttack_runDurationTimerThenExit_8100F38'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

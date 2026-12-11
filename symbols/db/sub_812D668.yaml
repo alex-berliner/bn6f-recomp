@@ -2,23 +2,27 @@ name: sub_812D668
 address: '0x0812D668'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_queueChipPackOamFrame_812D668. Queues one OAM frame for a chip-pack screen
-  object at a fixed position using a fixed frame table.'
+summary: 'Proposed name: battle_queueChipPackOamFrame_812D668. Queues one OAM frame for a chip-pack screen object
+  at a fixed position using a fixed frame table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads fixed position and size arguments and the OAM table byte_8129178, then calls
-    battleObject_queueOamFrameAndAdvanceAnim, which queues an OAM entry from a frame row table and advances
-    the animation.
+  detail: The function loads fixed position and size arguments and the OAM table byte_8129178, then calls battleObject_queueOamFrameAndAdvanceAnim,
+    which queues an OAM entry from a frame row table and advances the animation.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from submenu_updateCursorAndTiles, a per-frame menu cursor handler, and from battle_renderChipPackScreenTiles,
     which refreshes the chip-pack screen, so it draws a screen-level sprite for that menu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D668|battle_queueChipPackOamFrame_812D668'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D668|battle_queueChipPackOamFrame_812D668' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm34.s'
 open_questions:
 - Whether the drawn object is the cursor or another chip-pack element is not confirmed by the code shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

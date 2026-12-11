@@ -2,18 +2,18 @@ name: sub_80E6644
 address: '0x080E6644'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644. Raises the object''s height step
-  by step until it reaches a set height, then waits a short countdown before moving to its next action.'
+summary: 'Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644. Raises the object''s height step by step
+  until it reaches a set height, then waits a short countdown before moving to its next action.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds 0x40000 to the Z field until the integer part reaches 0x10, which it then clamps.
-    It then sets a timer of 0x10 and phase 4, and counts the timer down. When the timer goes negative
-    it sets CurAction to 8 and clears the phase.
+  detail: Each call adds 0x40000 to the Z field until the integer part reaches 0x10, which it then clamps. It then
+    sets a timer of 0x10 and phase 4, and counts the timer down. When the timer goes negative it sets CurAction
+    to 8 and clears the phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectDispatchByAction is the dispatcher for the player-anchored battle object and reads
-    CurAction to pick this handler among three action handlers, so this is one of its state steps.
+  detail: battle_objectDispatchByAction is the dispatcher for the player-anchored battle object and reads CurAction
+    to pick this handler among three action handlers, so this is one of its state steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6644|battleObject_raiseZThenWaitAndAdvance_80E6644'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

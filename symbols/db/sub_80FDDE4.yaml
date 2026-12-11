@@ -2,25 +2,28 @@ name: sub_80FDDE4
 address: '0x080FDDE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_dispatchScriptStateStep_80FDDE4. Reads the battle object''s AI state script
-  ID and calls the matching per-character AI step routine from a jump table.'
+summary: 'Proposed name: ai_dispatchScriptStateStep_80FDDE4. Reads the battle object''s AI state script ID and calls
+  the matching per-character AI step routine from a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the AI data pointer from the battle object, reads the state script ID byte
-    at offset 0x80, indexes a two-level pointer table with it, and calls the entry through bx r1. This
-    is a plain table dispatch.
+  detail: The function loads the AI data pointer from the battle object, reads the state script ID byte at offset
+    0x80, indexes a two-level pointer table with it, and calls the entry through bx r1. This is a plain table dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only callee in the context is sub_80FDE04, which is a DiveMan AI step. That makes this function
-    the per-state dispatcher that selects that step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDDE4|ai_dispatchScriptStateStep_80FDDE4'
-    bn6f | grep -v '// symdb:'
+  detail: Its only callee in the context is sub_80FDE04, which is a DiveMan AI step. That makes this function the
+    per-state dispatcher that selects that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDDE4|ai_dispatchScriptStateStep_80FDDE4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The table contents beyond the first entry are not in the context, so the full set of states it dispatches
-  is unknown. The highlight caller suggests the step may also be used for panel highlighting, which is
-  not confirmed.
+- The table contents beyond the first entry are not in the context, so the full set of states it dispatches is unknown.
+  The highlight caller suggests the step may also be used for panel highlighting, which is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

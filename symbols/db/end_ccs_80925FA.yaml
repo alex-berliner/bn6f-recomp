@@ -2,13 +2,13 @@ name: end_ccs_80925FA
 address: '0x080925FA'
 kind: data
 status: hypothesis
-summary: Named end_ccs_80925FA; the check found no support for the name. Two zero bytes of padding or
-  terminator data, with no visible cutscene script content.
+summary: Named end_ccs_80925FA; the check found no support for the name. Two zero bytes of padding or terminator
+  data, with no visible cutscene script content.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes. Zero bytes right after a script are consistent with a terminator,
-    but the data alone does not show that they end the preceding ccs_80925F0 script.
+  detail: The definition is two 0x00 bytes. Zero bytes right after a script are consistent with a terminator, but
+    the data alone does not show that they end the preceding ccs_80925F0 script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_80925FA::?' bn6f/data/dat26.s
@@ -22,7 +22,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- Does the preceding ccs_80925F0 script read up to this label, and is anything reading these two bytes
-  as a terminator?
+- Does the preceding ccs_80925F0 script read up to this label, and is anything reading these two bytes as a terminator?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

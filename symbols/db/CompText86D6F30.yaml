@@ -2,21 +2,21 @@ name: CompText86D6F30
 address: '0x086D6F30'
 kind: data
 status: probable
-summary: Compressed text archive of cannon names and text-script entries (CannonA, CannonB, CannonC) with
-  ts_end terminators.
+summary: Compressed text archive of cannon names and text-script entries (CannonA, CannonB, CannonC) with ts_end
+  terminators.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The source file starts with text_archive_start and has def_text_script entries with .string
-    lines and ts_end markers. This is a text archive, which the name describes.
+  detail: The source file starts with text_archive_start and has def_text_script entries with .string lines and
+    ts_end markers. This is a text archive, which the name describes.
   refs:
   - bn6f/data/textscript/compressed/CompText86D6F30.s
   reproduce: grep -n -A8 -E '^CompText86D6F30::?' bn6f/data/textscript/compressed/CompText86D6F30.s
   result: 'definition and first lines: CompText86D6F30:: / .word 0x6FC00 /  / text_archive_start / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: scene_loadBackgrounds_81252C0 passes the label as a compressed pointer and decompresses it into
-    eDecompBuffer2013A00, matching the compressed name.
+  detail: scene_loadBackgrounds_81252C0 passes the label as a compressed pointer and decompresses it into eDecompBuffer2013A00,
+    matching the compressed name.
   refs:
   - bn6f/data/textscript/compressed/CompText86D6F30.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D6F30' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - Why scene_loadBackgrounds_81252C0 loads a text archive as part of background loading.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

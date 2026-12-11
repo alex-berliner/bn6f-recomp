@@ -2,24 +2,29 @@ name: sub_80FAC34
 address: '0x080FAC34'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spawnAttackOnShuffledPanels_80FAC34. Spawns an attack on the target panel,
-  then on a random shuffled subset of nearby panels up to a step index.'
+summary: 'Proposed name: ai_spawnAttackOnShuffledPanels_80FAC34. Spawns an attack on the target panel, then on a
+  random shuffled subset of nearby panels up to a step index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function first calls ai_spawnAttackFromVars for the target panel, then gets a panel region
-    with object_getPanelRegion, shuffles the list with ShuffleByteList_PrimaryRNG, and spawns an attack
-    for each panel until the count reaches oAIAttackVars_SubStepIndex.
+  detail: The function first calls ai_spawnAttackFromVars for the target panel, then gets a panel region with object_getPanelRegion,
+    shuffles the list with ShuffleByteList_PrimaryRNG, and spawns an attack for each panel until the count reaches
+    oAIAttackVars_SubStepIndex.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackStepGeneric is a per-frame AI attack step that calls this function, which fits an attack
-    that hits a randomized spread of panels.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAC34|ai_spawnAttackOnShuffledPanels_80FAC34'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackStepGeneric is a per-frame AI attack step that calls this function, which fits an attack that
+    hits a randomized spread of panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAC34|ai_spawnAttackOnShuffledPanels_80FAC34' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Whether the shuffle is meant to pick a random subset of the panel region is inferred from the call order
-  and the SubStepIndex bound, not confirmed.
+- Whether the shuffle is meant to pick a random subset of the panel region is inferred from the call order and the
+  SubStepIndex bound, not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

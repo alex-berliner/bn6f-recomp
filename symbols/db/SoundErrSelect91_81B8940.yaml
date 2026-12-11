@@ -2,31 +2,35 @@ name: SoundErrSelect91_81B8940
 address: '0x081B8940'
 kind: data
 status: hypothesis
-summary: Sound effect header for the SOUND_ERR_SELECT_91 entry (index 0x91) with a 0x800001 header word,
-  a data pointer, and a track pointer.
+summary: Sound effect header for the SOUND_ERR_SELECT_91 entry (index 0x91) with a 0x800001 header word, a data
+  pointer, and a track pointer.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a 0x800001 header word followed by dword_8156F7C and byte_81B8930. The header differs
-    from the 0x700001 headers of the neighbouring entries, so the layout is similar but not identical.
+  detail: The body is a 0x800001 header word followed by dword_8156F7C and byte_81B8930. The header differs from
+    the 0x700001 headers of the neighbouring entries, so the layout is similar but not identical.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SoundErrSelect91_81B8940::?' bn6f/data/dat37.s
-  result: 'definition and first lines: SoundErrSelect91_81B8940:: / .word 0x800001 / .word dword_8156F7C
-    / .word byte_81B8930 / // symdb: Unidentified 16-byte data block (2 x .byte) read b'
+  result: 'definition and first lines: SoundErrSelect91_81B8940:: / .word 0x800001 / .word dword_8156F7C / .word
+    byte_81B8930 / // symdb: Unidentified 16-byte data block (2 x .byte) read b'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is the sound_MusicTable row for 0x488 (0x91) SOUND_ERR_SELECT_91. The name follows
-    that entry name. The symbol note says the block is read by dword_81B895C, but that reader is not in
-    the context, so it cannot be confirmed here.
+  detail: The only use is the sound_MusicTable row for 0x488 (0x91) SOUND_ERR_SELECT_91. The name follows that entry
+    name. The symbol note says the block is read by dword_81B895C, but that reader is not in the context, so it
+    cannot be confirmed here.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundErrSelect91_81B8940' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundErrSelect91_81B8940' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether dword_81B895C really reads this block as a sound entry, and the true size, since the note says
-  16 bytes while the definition is about 12 bytes.
+- Whether dword_81B895C really reads this block as a sound entry, and the true size, since the note says 16 bytes
+  while the definition is about 12 bytes.
 sources:
 - tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

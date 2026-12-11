@@ -6,23 +6,27 @@ summary: Text script archive for the GroundMan minigame dialog, with mugshot and
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a text archive with def_text_script entries, a mugshot show command, and a line
-    of minigame speech such as "Whaaaaaaaaaa!!".
+  detail: The body is a text archive with def_text_script entries, a mugshot show command, and a line of minigame
+    speech such as "Whaaaaaaaaaa!!".
   refs:
   - bn6f/data/textscript/TextScriptGroundmanMinigame.s
   reproduce: grep -n -A8 -E '^TextScriptGroundmanMinigame::?' bn6f/data/textscript/TextScriptGroundmanMinigame.s
-  result: 'definition and first lines: TextScriptGroundmanMinigame:: / text_archive_start /  / def_text_script
-    TextScriptGroundmanMinigame_unk0 / ts_mugshot_show mugshot=0x4D'
+  result: 'definition and first lines: TextScriptGroundmanMinigame:: / text_archive_start /  / def_text_script TextScriptGroundmanMinigame_unk0
+    / ts_mugshot_show mugshot=0x4D'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The NPC prog setup and several GroundMan cutscenes decompress this archive with cs_decomp_text_archive
     or store it as the prog's text script pointer. That is the minigame text.
   refs:
   - bn6f/data/textscript/TextScriptGroundmanMinigame.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptGroundmanMinigame' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptGroundmanMinigame' bn6f | grep -v '// symdb:'
   result: '9 lines in 4 files: bn6f/asm/npc.s, bn6f/data/dat26.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScriptGroundmanMinigame.s;
     referenced from NPCCommand_init_groundman_minigame_prog, byte_8093358, groundmanMinigameDialogueCutscene_8092DE8,
     groundmanMinigameStartCutscene_80933B8, groundmanStartCutscene'
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,18 +2,18 @@ name: pt_801EFD4
 address: '0x0801EFD4'
 kind: data
 status: hypothesis
-summary: A table of 32-bit pointers, each a .word that names another data label (word_801F554, dword_801F558,
-  and so on).
+summary: A table of 32-bit pointers, each a .word that names another data label (word_801F554, dword_801F558, and
+  so on).
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a run of .word entries, each one a pointer to a separate dword_ or word_ label.
-    That is what a pointer table is, and the pt_ prefix matches it.
+  detail: The body is a run of .word entries, each one a pointer to a separate dword_ or word_ label. That is what
+    a pointer table is, and the pt_ prefix matches it.
   refs:
   - bn6f/data/dat00.s
   reproduce: grep -n -A8 -E '^pt_801EFD4::?' bn6f/data/dat00.s
-  result: 'definition and first lines: pt_801EFD4:: / .word word_801F554 / .word dword_801F558 / .word
-    dword_801F590 / .word dword_801F5E4'
+  result: 'definition and first lines: pt_801EFD4:: / .word word_801F554 / .word dword_801F558 / .word dword_801F590
+    / .word dword_801F5E4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of pt_801EFD4: only its definition and pointer tables name it.'
@@ -26,3 +26,8 @@ open_questions:
 - No reference lines were found, so it is not known which code indexes this table or how.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

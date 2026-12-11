@@ -2,9 +2,9 @@ name: sub_80CC668
 address: '0x080CC668'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickCollisionFrame_80CC668. Per-frame collision handling for a drifting
-  object: on a hit it spawns an effect and destroys the object, otherwise it runs the current action,
-  refreshes the panel and sprite, and presents the collision'
+summary: 'Proposed name: battleObject_tickCollisionFrame_80CC668. Per-frame collision handling for a drifting object:
+  on a hit it spawns an effect and destroys the object, otherwise it runs the current action, refreshes the panel
+  and sprite, and presents the collision'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,9 +15,9 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the collision flags include 0x800000, the code spawns an effect, clears the collision region,
-    and sets CurStateActionPhaseAndPhaseInitialized to the destroy state. Otherwise it dispatches the
-    CurAction handler through a table and then highlights the panel and updates the sprite.
+  detail: If the collision flags include 0x800000, the code spawns an effect, clears the collision region, and sets
+    CurStateActionPhaseAndPhaseInitialized to the destroy state. Otherwise it dispatches the CurAction handler through
+    a table and then highlights the panel and updates the sprite.
 - method: assembly-reading
   date: '2026-12-11'
   detail: It calls object_removeCollisionData and object_spawnCollisionEffect at the start, and object_presentCollisionData
@@ -27,3 +27,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -25,3 +25,8 @@ open_questions:
 - No using function is given, so the role is inferred from the byte pattern and layout only.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

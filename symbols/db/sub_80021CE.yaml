@@ -2,24 +2,28 @@ name: sub_80021CE
 address: '0x080021CE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gfx_remapFrameWordsMasked_80021CE. Remaps a block of 16 packed words into the
-  frame output buffer using a mask pair and a half-word swap with rotate, one step of frame decoding.'
+summary: 'Proposed name: gfx_remapFrameWordsMasked_80021CE. Remaps a block of 16 packed words into the frame output
+  buffer using a mask pair and a half-word swap with rotate, one step of frame decoding.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, buildGFXAnimFrame_8001CFC, is described as decoding one graphics animation
-    frame into a per-tile scratch buffer, which fits a word-level transform of frame data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80021CE|gfx_remapFrameWordsMasked_80021CE'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, buildGFXAnimFrame_8001CFC, is described as decoding one graphics animation frame into
+    a per-tile scratch buffer, which fits a word-level transform of frame data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80021CE|gfx_remapFrameWordsMasked_80021CE' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The same sequence repeats 16 times: load a word from the source, mask it with r2 and r3, swap
-    the two halves by shifting, rotate right by 16, and store to the destination. The routine has no callees
-    and no branches.'
+  detail: 'The same sequence repeats 16 times: load a word from the source, mask it with r2 and r3, swap the two
+    halves by shifting, rotate right by 16, and store to the destination. The routine has no callees and no branches.'
 open_questions:
-- The exact bit layout of the masks and the meaning of the swap are not visible in this context, so the
-  name describes the operation rather than the data format.
+- The exact bit layout of the masks and the meaning of the swap are not visible in this context, so the name describes
+  the operation rather than the data format.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

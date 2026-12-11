@@ -1,0 +1,48 @@
+name: battleObject_spawnChildAttackEffect_80C9BA4
+address: '0x080C9BA4'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnChildAttackEffect_80C9BA4. Spawns an attack effect child object
+  (id 0x2E) for a parent on a panel, inheriting the parent''s side and facing and setting its damage word.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C9BA4(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls object_spawnType3 with id 0x2E and, when the spawn succeeds, stores panel
+    X, panel Y and element into the child, copies the parent's AllianceAndDirectionFlip halfword, and
+    stores the damage word in r6.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_attackPeriodicSpawnStep spawns the attack effect at a timer step, which fits a
+    child effect object created for an attacking parent.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9BA4|battleObject_spawnChildAttackEffect_80C9BA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The name of object id 0x2E and whether it is always an attack effect are not stated in the context;
+  the name relies on the caller's description.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80C9BA4 -> battleObject_spawnChildAttackEffect_80C9BA4
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C9BA4

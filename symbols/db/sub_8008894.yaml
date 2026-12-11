@@ -2,22 +2,27 @@ name: sub_8008894
 address: '0x08008894'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_introStepWaitAndAdvance_8008894. Counts down a fixed 30-frame wait during
-  the battle intro or end sequence, then moves the sequence to its next state.'
+summary: 'Proposed name: battle_introStepWaitAndAdvance_8008894. Counts down a fixed 30-frame wait during the battle
+  intro or end sequence, then moves the sequence to its next state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_introStepDispatch runs this as one step of the intro and end state machine, so the function
-    belongs to that sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008894|battle_introStepWaitAndAdvance_8008894'
-    bn6f | grep -v '// symdb:'
+  detail: battle_introStepDispatch runs this as one step of the intro and end state machine, so the function belongs
+    to that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008894|battle_introStepWaitAndAdvance_8008894' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it loads a timer of 0x1e into [r5+8] and sets a sub-state of 4 in [r5+3]. Each
-    call decrements the timer, and when it goes to zero or below it writes 8 to the state field [r5+2].
+  detail: On first entry it loads a timer of 0x1e into [r5+8] and sets a sub-state of 4 in [r5+3]. Each call decrements
+    the timer, and when it goes to zero or below it writes 8 to the state field [r5+2].
 open_questions:
 - The exact meaning of the 30-frame delay and the state value 8 is not known from the context alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

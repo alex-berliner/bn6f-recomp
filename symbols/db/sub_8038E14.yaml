@@ -2,17 +2,17 @@ name: sub_8038E14
 address: '0x08038E14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_sceneLoadGfxResetEmotions_8038E14. Loads two GFX animation scripts, resets
-  the scene record array and emotion entries, then moves to state 0x28 after a timer.'
+summary: 'Proposed name: battle_sceneLoadGfxResetEmotions_8038E14. Loads two GFX animation scripts, resets the scene
+  record array and emotion entries, then moves to state 0x28 after a timer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the timer reaches zero, the function calls LoadGFXAnim twice with the scripts byte_80387FC
-    and byte_803888C, then calls battle_resetEStructRecords_8046664 and battle_initEmotionEntriesType3A.
+  detail: After the timer reaches zero, the function calls LoadGFXAnim twice with the scripts byte_80387FC and byte_803888C,
+    then calls battle_resetEStructRecords_8046664 and battle_initEmotionEntriesType3A.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees reset the battle scene record array and emotion table, and the function is one of
-    the state handlers that sub_8038B9C dispatches to.
+  detail: The callees reset the battle scene record array and emotion table, and the function is one of the state
+    handlers that sub_8038B9C dispatches to.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038E14|battle_sceneLoadGfxResetEmotions_8038E14'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,29 +2,33 @@ name: end_cutscenescript_8098B8A
 address: '0x08098B8A'
 kind: data
 status: hypothesis
-summary: Two zero bytes placed after cutscene script labels and before ow_setPlayerPosAndFacing. They
-  may be a terminator of a cutscene block, but the bytes alone do not prove it.
+summary: Two zero bytes placed after cutscene script labels and before ow_setPlayerPosAndFacing. They may be a terminator
+  of a cutscene block, but the bytes alone do not prove it.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The body is two 0x00 bytes. The neighbours before it (cutscenescript_8098B6B, cutsceneShakeSoundLoop_8098B7A)
-    are cutscene-named, so the bytes sit at the end of a cutscene region. No script reader or opcode table
-    is shown that would give the zeros a meaning.
+    are cutscene-named, so the bytes sit at the end of a cutscene region. No script reader or opcode table is shown
+    that would give the zeros a meaning.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8098B8A::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_cutscenescript_8098B8A: / .byte 0x00 / .byte 0x00 /  / // symdb:
-    Overworld helper that places the player at given c'
+  result: 'definition and first lines: end_cutscenescript_8098B8A: / .byte 0x00 / .byte 0x00 /  / // symdb: Overworld
+    helper that places the player at given c'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_8098B8A: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098B8A' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8098B8A' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the zero pair is read as an end opcode by the cutscene script interpreter, or is just padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

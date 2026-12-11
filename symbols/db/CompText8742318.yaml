@@ -6,8 +6,8 @@ summary: Compressed (.lz) text script data for the chatbox, included from its ow
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText8742318.s.lz, so the
-    label names a compressed text script blob.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8742318.s.lz, so the label names
+    a compressed text script blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8742318::?' bn6f/data/dat38_87.s
@@ -26,3 +26,8 @@ open_questions:
 - Which index into the table the handler uses, and what the decompressed text says.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

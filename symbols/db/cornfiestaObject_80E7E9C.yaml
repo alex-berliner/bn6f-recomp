@@ -2,8 +2,8 @@ name: cornfiestaObject_80E7E9C
 address: '0x080E7E9C'
 kind: function
 status: probable
-summary: 'Dispatches the Cornfiesta time-freeze object by its current state: state 0 starts the time freeze,
-  state 4 runs the middle handler, and state 8 ends the freeze.'
+summary: 'Dispatches the Cornfiesta time-freeze object by its current state: state 0 starts the time freeze, state
+  4 runs the middle handler, and state 8 ends the freeze.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,29 +17,28 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The routine reads oBattleObject_CurState as a byte, then loads a handler word from the table
-    at off_80E7EB0 indexed by that byte and calls it with bx.
+  detail: The routine reads oBattleObject_CurState as a byte, then loads a handler word from the table at off_80E7EB0
+    indexed by that byte and calls it with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaObject_80E7E9C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The table holds three handlers: object_timefreezeBegin for state 0, sub_80E7EBC for state 4,
-    and object_timefreezeEnd for state 8.'
+  detail: 'The table holds three handlers: object_timefreezeBegin for state 0, sub_80E7EBC for state 4, and object_timefreezeEnd
+    for state 8.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_timefreezeBegin is confirmed as the start of a time freeze, and object_timefreezeEnd
-    is probable as the end-of-turn cleanup, which matches the begin, middle, end shape.
+  detail: object_timefreezeBegin is confirmed as the start of a time freeze, and object_timefreezeEnd is probable
+    as the end-of-turn cleanup, which matches the begin, middle, end shape.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80042A6 refers to this routine, and sub_80E7EBC has no entry yet, so the middle handler's
-    role is not confirmed here.
+  detail: sub_80042A6 refers to this routine, and sub_80E7EBC has no entry yet, so the middle handler's role is
+    not confirmed here.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -56,3 +55,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

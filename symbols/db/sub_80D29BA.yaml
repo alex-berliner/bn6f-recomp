@@ -2,23 +2,28 @@ name: sub_80D29BA
 address: '0x080D29BA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_validateMovePanel_80D29BA. Checks whether the object''s current
-  panel is allowed for a move, using per-alliance panel flag masks, and returns that panel or 0.'
+summary: 'Proposed name: battleObject_validateMovePanel_80D29BA. Checks whether the object''s current panel is allowed
+  for a move, using per-alliance panel flag masks, and returns that panel or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads PanelX, a value from ExtraVars at offset 0x13, and the alliance. It picks
-    two mask words from a table indexed by alliance (8 bytes each), then calls object_checkPanelParameters
-    on the panel. It returns PanelX if the check passes and 0 if it fails.
+  detail: The function reads PanelX, a value from ExtraVars at offset 0x13, and the alliance. It picks two mask
+    words from a table indexed by alliance (8 bytes each), then calls object_checkPanelParameters on the panel.
+    It returns PanelX if the check passes and 0 if it fails.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_setMovePanelAndAction stores the returned value into PanelX and PanelY and then sets
-    the action. A returned 0 means no valid panel was found.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D29BA|battleObject_validateMovePanel_80D29BA'
-    bn6f | grep -v '// symdb:'
+  detail: object_setMovePanelAndAction stores the returned value into PanelX and PanelY and then sets the action.
+    A returned 0 means no valid panel was found.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D29BA|battleObject_validateMovePanel_80D29BA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meaning of the ExtraVars byte at 0x13 and of the mask values in the table is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

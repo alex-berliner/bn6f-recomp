@@ -6,8 +6,8 @@ summary: A camera cutscene script that sets one fixed camera position and then e
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is ccs_set_camera_pos followed by ccs_end, so the ccs_ prefix matches a camera
-    script made of ccs_ commands.
+  detail: The definition is ccs_set_camera_pos followed by ccs_end, so the ccs_ prefix matches a camera script made
+    of ccs_ commands.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^ccs_80879EC::?' bn6f/data/dat22.s
@@ -15,14 +15,19 @@ evidence:
     / ccs_end /  / ccs_80879F4:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8087A08 runs it twice with cs_run_cutscene_camera_script ptr1=ccs_80879EC, which
-    shows it is used as a camera script.
+  detail: cutscenescript_8087A08 runs it twice with cs_run_cutscene_camera_script ptr1=ccs_80879EC, which shows
+    it is used as a camera script.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80879EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8087A08'
 open_questions:
-- The ccs_ prefix is not expanded in the context, so the exact meaning of the prefix is inferred from
-  the cs_run_cutscene_camera_script command.
+- The ccs_ prefix is not expanded in the context, so the exact meaning of the prefix is inferred from the cs_run_cutscene_camera_script
+  command.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: cutscenescript_80853C8
 address: '0x080853C8'
 kind: data
 status: probable
-summary: A cutscene script of cs_ commands that locks the player, fades the screen, runs camera and NPC
-  setup, and sequences the scene.
+summary: A cutscene script of cs_ commands that locks the player, fades the screen, runs camera and NPC setup, and
+  sequences the scene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of cs_ cutscene-script macros (player lock, screen fade, text decompression,
-    camera script calls, NPC spawn, pauses, variable sets), which matches the cutscenescript name.
+  detail: The body is made of cs_ cutscene-script macros (player lock, screen fade, text decompression, camera script
+    calls, NPC spawn, pauses, variable sets), which matches the cutscenescript name.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_80853C8::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_80853C8: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: cutscenescript_80853C8: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The map data for SeasideTown uses it with ms_start_cutscene after checking and setting EVENT_51C,
-    so it is a cutscene started by a map script.
+  detail: The map data for SeasideTown uses it with ms_start_cutscene after checking and setting EVENT_51C, so it
+    is a cutscene started by a map script.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80853C8' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80853C8' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/SeasideTown/data.s; line 1 is the definition'
 open_questions:
 - The remaining 41 lines of the body were not shown, so the full set of commands is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

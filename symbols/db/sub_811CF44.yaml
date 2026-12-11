@@ -2,17 +2,16 @@ name: sub_811CF44
 address: '0x0811CF44'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_countdownThenSetState8_811CF44. Counts down a timer byte at offset
-  0xC and, when it reaches zero, sets the state byte at offset 8 to 8.'
+summary: 'Proposed name: battleObject_countdownThenSetState8_811CF44. Counts down a timer byte at offset 0xC and,
+  when it reaches zero, sets the state byte at offset 8 to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine decrements the byte at [r5,#0xc], returns while it is nonzero, and on reaching zero
-    writes 8 to [r5,#8], which looks like a state change after a delay.
+  detail: The routine decrements the byte at [r5,#0xc], returns while it is nonzero, and on reaching zero writes
+    8 to [r5,#8], which looks like a state change after a delay.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller, sub_811CD94, refers to it but has no description, so the caller context
-    is thin.
+  detail: Its only listed caller, sub_811CD94, refers to it but has no description, so the caller context is thin.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CF44|battleObject_countdownThenSetState8_811CF44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

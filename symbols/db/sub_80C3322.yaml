@@ -2,17 +2,17 @@ name: sub_80C3322
 address: '0x080C3322'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80C3322. Runs the handler for the object''s
-  current phase from a jump table of five phase routines.'
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80C3322. Runs the handler for the object''s current
+  phase from a jump table of five phase routines.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads CurPhase, indexes a table of five handler pointers, and calls the selected one with
-    blx, which is a plain dispatch.
+  detail: It loads CurPhase, indexes a table of five handler pointers, and calls the selected one with blx, which
+    is a plain dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_collisionActionStep calls it as its phase step, and its callees are named phase handlers
-    such as battle_timerCountdownStateUpdate and battle_cardDrawAnimUpdate, which fits a per-phase dispatcher.
+  detail: object_collisionActionStep calls it as its phase step, and its callees are named phase handlers such as
+    battle_timerCountdownStateUpdate and battle_cardDrawAnimUpdate, which fits a per-phase dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3322|battleObject_dispatchCurPhaseHandler_80C3322'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

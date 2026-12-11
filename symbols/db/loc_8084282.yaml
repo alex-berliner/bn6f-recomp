@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^loc_8084282::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: ldr r0, [r5, #0x18] / add r0, r0, r1 / ldr r1, [r5, #0x1c]
-    / loc_8084282: / mov r2, #0x10 / lsl r2, r2, #0x10'
+  result: 'definition and lines around it: ldr r0, [r5, #0x18] / add r0, r0, r1 / ldr r1, [r5, #0x1c] / loc_8084282:
+    / mov r2, #0x10 / lsl r2, r2, #0x10'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from loc_8084268.
@@ -23,3 +23,8 @@ open_questions:
 - What ow_computeAdjacentPointForObject_8084258 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

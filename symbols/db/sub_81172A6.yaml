@@ -2,17 +2,17 @@ name: sub_81172A6
 address: '0x081172A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_resetScaleCounterUnscalable_81172A6. Resets a sprite''s scale counter
-  and makes the sprite unscalable by calling the shared clear routine.'
+summary: 'Proposed name: sprite_resetScaleCounterUnscalable_81172A6. Resets a sprite''s scale counter and makes
+  the sprite unscalable by calling the shared clear routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole body is a single tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, with
-    no other logic.
+  detail: The whole body is a single tail call to sprite_clearScaleCounterAndMakeUnscalable_804668A, with no other
+    logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_8117218, the same caller as sprite_initWaveSpriteObject, which suggests
-    it is a small setup step in that sequence.
+  detail: Its only caller is sub_8117218, the same caller as sprite_initWaveSpriteObject, which suggests it is a
+    small setup step in that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81172A6|sprite_resetScaleCounterUnscalable_81172A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: sub_803F9E4
 address: '0x0803F9E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: save_writeVerifiedInfoText_803F9E4. Copies the info text timestamp, computes
-  a checksum over a 0x78-byte block, and writes that block to the Game Pak up to three times, checking
-  each copy and setting EVENT_1737 on failure.'
+summary: 'Proposed name: save_writeVerifiedInfoText_803F9E4. Copies the info text timestamp, computes a checksum
+  over a 0x78-byte block, and writes that block to the Game Pak up to three times, checking each copy and setting
+  EVENT_1737 on failure.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies 20 bytes into byte_2006750, sums the 0x78 bytes at dword_2006740 into dword_2006744,
-    then loops calling libSave_CopyToGamePak to write that block to 0xE007E80.
+  detail: Copies 20 bytes into byte_2006750, sums the 0x78 bytes at dword_2006740 into dword_2006744, then loops
+    calling libSave_CopyToGamePak to write that block to 0xE007E80.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After each write it calls sub_814D9C4, which the context names as a compare routine. It retries
-    up to three times and clears EVENT_1737 on a match, or sets it and returns 0 after failing.
+  detail: After each write it calls sub_814D9C4, which the context names as a compare routine. It retries up to
+    three times and clears EVENT_1737 on a match, or sets it and returns 0 after failing.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Listed callers sub_8039ECC, battle_waitFadeThenInit and sub_809A520 are all named as calling
-    this routine, which fits a save step run from a module or menu flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F9E4|save_writeVerifiedInfoText_803F9E4'
-    bn6f | grep -v '// symdb:'
+  detail: Listed callers sub_8039ECC, battle_waitFadeThenInit and sub_809A520 are all named as calling this routine,
+    which fits a save step run from a module or menu flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F9E4|save_writeVerifiedInfoText_803F9E4' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s'
 open_questions:
-- The callers are battle and trader code, so it is not clear why this path writes the info text block.
-  The exact meaning of EVENT_1737 is also unknown.
+- The callers are battle and trader code, so it is not clear why this path writes the info text block. The exact
+  meaning of EVENT_1737 is also unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

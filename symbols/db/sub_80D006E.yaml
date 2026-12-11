@@ -2,25 +2,30 @@ name: sub_80D006E
 address: '0x080D006E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildWithPanelAndElement_80D006E. Spawns a type 3 battle object
-  at a given panel with a given element, copying the parent''s alliance and direction flags.'
+summary: 'Proposed name: battleObject_spawnChildWithPanelAndElement_80D006E. Spawns a type 3 battle object at a
+  given panel with a given element, copying the parent''s alliance and direction flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls object_spawnType3 with type 0x5C, then, if the spawn succeeded, stores the
-    panel X and Y, the element, the alliance and direction flags copied from the calling object, and a
-    value from r6 into the new object.
+  detail: The routine calls object_spawnType3 with type 0x5C, then, if the spawn succeeded, stores the panel X and
+    Y, the element, the alliance and direction flags copied from the calling object, and a value from r6 into the
+    new object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_statePeriodicElementDamage is a listed caller that deals element-based damage, which
-    fits spawning an element effect object on a panel. sub_80E4BD4 and sub_80D008C also call it, and sub_80D008C
-    only adds a flag to the spawned object.
+  detail: battle_statePeriodicElementDamage is a listed caller that deals element-based damage, which fits spawning
+    an element effect object on a panel. sub_80E4BD4 and sub_80D008C also call it, and sub_80D008C only adds a flag
+    to the spawned object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D006E|battleObject_spawnChildWithPanelAndElement_80D006E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What object type 0x5C is, and what the r6 value stored at DamageAndStaminaDamageCounterDisabler means
-  for the child.
+- What object type 0x5C is, and what the r6 value stored at DamageAndStaminaDamageCounterDisabler means for the
+  child.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

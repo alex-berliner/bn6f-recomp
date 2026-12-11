@@ -2,36 +2,41 @@ name: sub_80BBAC6
 address: '0x080BBAC6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildHitbox_80BBAC6. Spawns a child battle object of type 0x16
-  linked to a parent, copying the parent''s alliance and giving it a damage word and collision data.'
+summary: 'Proposed name: battleObject_spawnChildHitbox_80BBAC6. Spawns a child battle object of type 0x16 linked
+  to a parent, copying the parent''s alliance and giving it a damage word and collision data.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BBAC6(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls object_spawnType1 with object index 0x16, then writes panel X, panel Y, element
-    and the parent pointer into the new object. It copies the parent's AllianceAndDirectionFlip, stores
-    a damage word and a collision data pointer, and sets the first collision byte to 1.
+  detail: The routine calls object_spawnType1 with object index 0x16, then writes panel X, panel Y, element and
+    the parent pointer into the new object. It copies the parent's AllianceAndDirectionFlip, stores a damage word
+    and a collision data pointer, and sets the first collision byte to 1.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_802CCAE, which is unnamed. The damage word and collision data
-    suggest an attack-like child object, but the caller does not confirm what the child does.
+  detail: The only listed caller is sub_802CCAE, which is unnamed. The damage word and collision data suggest an
+    attack-like child object, but the caller does not confirm what the child does.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBAC6|battleObject_spawnChildHitbox_80BBAC6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBAC6|battleObject_spawnChildHitbox_80BBAC6' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Whether object 0x16 is really a hitbox or an attack effect is not confirmed. The name relies on the
-  damage word and collision data assignments alone.
+- Whether object 0x16 is really a hitbox or an attack effect is not confirmed. The name relies on the damage word
+  and collision data assignments alone.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

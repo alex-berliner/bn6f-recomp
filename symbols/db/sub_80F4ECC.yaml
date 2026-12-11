@@ -2,24 +2,29 @@ name: sub_80F4ECC
 address: '0x080F4ECC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeHighlightPanelsTick_80F4ECC. Runs one frame of a charge-up attack
-  step that highlights the panels in front of the attacker every eighth charge cycle, then arms the hit
-  element when the timer runs out.'
+summary: 'Proposed name: aiAttack_chargeHighlightPanelsTick_80F4ECC. Runs one frame of a charge-up attack step that
+  highlights the panels in front of the attacker every eighth charge cycle, then arms the hit element when the timer
+  runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F4D1E is the only caller and refers to this function along with its sibling attack steps,
-    so it is one state of a multi-step attack dispatcher.
+  detail: sub_80F4D1E is the only caller and refers to this function along with its sibling attack steps, so it
+    is one state of a multi-step attack dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4ECC|aiAttack_chargeHighlightPanelsTick_80F4ECC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On first entry it sets AttackElement to 4, loads StepTimer from TimerOrCycles and zeroes ChargeCycles.
-    Each later frame it counts ChargeCycles, and every 8 cycles it calls object_highlightPanelRegion using
-    the front direction. When StepTimer expires it stores hit element 0x14.
+    Each later frame it counts ChargeCycles, and every 8 cycles it calls object_highlightPanelRegion using the front
+    direction. When StepTimer expires it stores hit element 0x14.
 open_questions:
 - The exact attack name and what hit element 0x14 represents are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

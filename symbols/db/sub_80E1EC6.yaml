@@ -2,25 +2,29 @@ name: sub_80E1EC6
 address: '0x080E1EC6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_panelBlinkThenConvertTick_80E1EC6. Each frame counts up a timer; while
-  it runs, enemy panels blink, and when it reaches the limit the enemy panels are converted to type 3
-  and the effect object is freed.'
+summary: 'Proposed name: battle_panelBlinkThenConvertTick_80E1EC6. Each frame counts up a timer; while it runs,
+  enemy panels blink, and when it reaches the limit the enemy panels are converted to type 3 and the effect object
+  is freed.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x16_80E1E4C is a panel effect dispatcher that picks a blink-then-set routine,
-    which matches the two phases seen here.
+  detail: The caller t4_0x16_80E1E4C is a panel effect dispatcher that picks a blink-then-set routine, which matches
+    the two phases seen here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1EC6|battle_panelBlinkThenConvertTick_80E1EC6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: Before the timer reaches Param3, the routine loops over the 3x7 panel grid and calls object_setPanelTypeBlink
-    on panels of other alliances with a nonzero type, at a rate gated by the timer bits. After the limit,
-    it calls object_setPanelType with type 3 on the same panels and then object_freeMemory to release
-    the object.
+    on panels of other alliances with a nonzero type, at a rate gated by the timer bits. After the limit, it calls
+    object_setPanelType with type 3 on the same panels and then object_freeMemory to release the object.
 open_questions:
 - The exact meaning of type 3 and the game-level name of this attack effect are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

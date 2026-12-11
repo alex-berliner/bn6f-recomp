@@ -2,13 +2,12 @@ name: CompText878F364
 address: '0x0878F364'
 kind: data
 status: hypothesis
-summary: A compressed chatbox text script blob (LZ-compressed .incbin), placed in a run of similar text
-  script blobs.
+summary: A compressed chatbox text script blob (LZ-compressed .incbin), placed in a run of similar text script blobs.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of CompText878F364.s.lz, so the content is compressed and
-    not visible as macros.
+  detail: The definition is only an .incbin of CompText878F364.s.lz, so the content is compressed and not visible
+    as macros.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878F364::?' bn6f/data/dat38_87.s
@@ -16,8 +15,8 @@ evidence:
     / CompText878FA4C:: / .incbin "data/textscript/compressed/CompText878FA4C.s.lz" / CompText878FFC8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in a pointer table next to other CompText labels, which matches
-    a set of chatbox text scripts.
+  detail: chatbox_8043A5C references it in a pointer table next to other CompText labels, which matches a set of
+    chatbox text scripts.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878F364' bn6f | grep -v '// symdb:'
@@ -25,7 +24,11 @@ evidence:
     referenced from CompText878F364, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The decompressed text is not shown, so the content cannot be confirmed beyond the name and the table
-  position.
+- The decompressed text is not shown, so the content cannot be confirmed beyond the name and the table position.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

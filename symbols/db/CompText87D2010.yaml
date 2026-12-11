@@ -6,8 +6,8 @@ summary: An LZ-compressed text archive blob, included from a .s.lz file and deco
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87D2010.s.lz, so the
-    label is a raw compressed text payload.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87D2010.s.lz, so the label is
+    a raw compressed text payload.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87D2010::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText87D2154:: / .incbin "data/textscript/compressed/CompText87D2154.s.lz" / CompText87D21D4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80953C8 calls cs_decomp_text_archive on the label with COMPRESSED_PTR_FLAG, between
-    a screen fade and an event flag set.
+  detail: cutscenescript_80953C8 calls cs_decomp_text_archive on the label with COMPRESSED_PTR_FLAG, between a screen
+    fade and an event flag set.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D2010' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D2010.s;
     referenced from CompText87D2010, cutscenescript_80953C8'
 open_questions:
-- The decompressed text itself was not inspected. The 0-byte size shown is not a reliable size for the
-  incbin.
+- The decompressed text itself was not inspected. The 0-byte size shown is not a reliable size for the incbin.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

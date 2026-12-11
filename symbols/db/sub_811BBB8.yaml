@@ -2,27 +2,32 @@ name: sub_811BBB8
 address: '0x0811BBB8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_buildAiPanelMask_811BBB8. Builds a 32-bit mask of 49 panel cells
-  from the AI data table and stores it in the sprite struct.'
+summary: 'Proposed name: battleObject_buildAiPanelMask_811BBB8. Builds a 32-bit mask of 49 panel cells from the
+  AI data table and stores it in the sprite struct.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Nearly identical to sub_811BB64. It reads the object index from offset 0xe instead of the grid
-    halfwords, calls battleObject_runAIDispatchTable_813B7A0, and loops over 49 entries at table offset
-    +8 to clear mask bits for nonzero bytes.
+  detail: Nearly identical to sub_811BB64. It reads the object index from offset 0xe instead of the grid halfwords,
+    calls battleObject_runAIDispatchTable_813B7A0, and loops over 49 entries at table offset +8 to clear mask bits
+    for nonzero bytes.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Finishes by calling sprite_setUnk0x2c with the built mask.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its listed caller is sub_811BAC4, which is unnamed. The shared body with sub_811BB64 points
-    to the same mask-building role, so both functions likely share one name.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BBB8|battleObject_buildAiPanelMask_811BBB8'
-    bn6f | grep -v '// symdb:'
+  detail: Its listed caller is sub_811BAC4, which is unnamed. The shared body with sub_811BB64 points to the same
+    mask-building role, so both functions likely share one name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BBB8|battleObject_buildAiPanelMask_811BBB8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact meaning of the mask and whether it is used for movement, targeting or attack range is not
-  shown in the context.
+- The exact meaning of the mask and whether it is used for movement, targeting or attack range is not shown in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

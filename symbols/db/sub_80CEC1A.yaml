@@ -2,26 +2,30 @@ name: sub_80CEC1A
 address: '0x080CEC1A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_highlightRandomTargetPanel_80CEC1A. On first call picks a random target panel,
-  moves the object there and plays its pose, then highlights that panel for a short time before ending
-  the action.'
+summary: 'Proposed name: ai_highlightRandomTargetPanel_80CEC1A. On first call picks a random target panel, moves
+  the object there and plays its pose, then highlights that panel for a short time before ending the action.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the phase byte is zero it calls ai_pickRandomPanelTarget, stores the returned panel in
-    ExtraVars, and sets the object's panel and pixel position from it.
+  detail: When the phase byte is zero it calls ai_pickRandomPanelTarget, stores the returned panel in ExtraVars,
+    and sets the object's panel and pixel position from it.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later frames it counts down a timer, sets CurAction to 0xC when the timer runs out, and calls
-    object_highlightPanel on the saved panel every 8 frames.
+  detail: On later frames it counts down a timer, sets CurAction to 0xC when the timer runs out, and calls object_highlightPanel
+    on the saved panel every 8 frames.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Called from sub_80CEB66, which is not described, so the wider behaviour it belongs to is unclear.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEC1A|ai_highlightRandomTargetPanel_80CEC1A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEC1A|ai_highlightRandomTargetPanel_80CEC1A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - What sub_80CEB66 does with this action, and what action 0xC leads to, are not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,24 +6,27 @@ summary: A single zero byte at the end of a cutscene script block, right before 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one 0x00 byte followed by thumb_local_start. The next label, sub_80922D4,
-    is code, so the byte closes the cutscene data before the code begins.
+  detail: The definition is one 0x00 byte followed by thumb_local_start. The next label, sub_80922D4, is code, so
+    the byte closes the cutscene data before the code begins.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_80922D3::?' bn6f/data/dat25.s
-  result: 'definition and first lines: end_cutscenescript_80922D3: / .byte 0x00 /  / thumb_local_start
-    / sub_80922D4:'
+  result: 'definition and first lines: end_cutscenescript_80922D3: / .byte 0x00 /  / thumb_local_start / sub_80922D4:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_80922D3: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80922D3' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80922D3' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The byte may be alignment padding before the function rather than a script terminator. No reference
-  confirms either reading.
+- The byte may be alignment padding before the function rather than a script terminator. No reference confirms either
+  reading.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

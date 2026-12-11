@@ -2,27 +2,32 @@ name: sub_80DF574
 address: '0x080DF574'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchCurActionHandler_80DF574. Runs the per-frame handler for
-  the object''s current action by indexing a handler table with its action number.'
+summary: 'Proposed name: battleObject_dispatchCurActionHandler_80DF574. Runs the per-frame handler for the object''s
+  current action by indexing a handler table with its action number.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xd0_80DF4FC calls it once per frame as the state dispatcher for this object type, before
-    advancing the sprite.
+  detail: t3_0xd0_80DF4FC calls it once per frame as the state dispatcher for this object type, before advancing
+    the sprite.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF574|battleObject_dispatchCurActionHandler_80DF574'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oBattleObject_CurAction, uses it as an index into a table of six handler pointers,
-    and calls the selected one through bx.
+  detail: It loads oBattleObject_CurAction, uses it as an index into a table of six handler pointers, and calls
+    the selected one through bx.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table entries named battle_hiddenShakePhaseUpdate, battle_busterSpreadPhase and battle_chargeStateUpdate
     are phase and state handlers, which fits a per-action dispatch.
 open_questions:
-- The handler table holds six entries, and the names for the first and last two are unknown, so the full
-  action list is not confirmed.
+- The handler table holds six entries, and the names for the first and last two are unknown, so the full action
+  list is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

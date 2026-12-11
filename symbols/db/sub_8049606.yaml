@@ -2,22 +2,27 @@ name: sub_8049606
 address: '0x08049606'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_waitFadeDoneResetState_8049606. Waits until screen fade slot 0 is no longer
-  active, then sets the state byte to 4 and clears the sub-state byte, then runs the frame tick.'
+summary: 'Proposed name: battle_waitFadeDoneResetState_8049606. Waits until screen fade slot 0 is no longer active,
+  then sets the state byte to 4 and clears the sub-state byte, then runs the frame tick.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls IsScreenFadeActive and, when the result says the fade is not active, writes 4 to [r5]
-    and 0 to [r5,#1]. It then calls battle_stepFrame.
+  detail: Calls IsScreenFadeActive and, when the result says the fade is not active, writes 4 to [r5] and 0 to [r5,#1].
+    It then calls battle_stepFrame.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: This is the end-of-fade handler of the same family as sub_80495B4 and sub_80495EC, which start
-    the fade and set states 0x58 and 0x60. sub_8049080 refers to all three.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049606|battle_waitFadeDoneResetState_8049606'
-    bn6f | grep -v '// symdb:'
+  detail: This is the end-of-fade handler of the same family as sub_80495B4 and sub_80495EC, which start the fade
+    and set states 0x58 and 0x60. sub_8049080 refers to all three.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049606|battle_waitFadeDoneResetState_8049606' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 open_questions:
 - What state value 4 stands for, and which fade slot the battle uses when waiting on the fade.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: Compressed text blob (LZ-compressed text file) that sits in a table of 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87ECF34.s.lz, so the
-    body is compressed text data.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87ECF34.s.lz, so the body is
+    compressed text data.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^CompText87ECF34::?' bn6f/data/dat38_92.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87ED240:: / .incbin "data/textscript/compressed/CompText87ED240.s.lz" / CompText87EE1AC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_813DBC0 lists this label among .word entries in a pointer table. The shown context does
-    not show it being decompressed or read as text there.
+  detail: sub_813DBC0 lists this label among .word entries in a pointer table. The shown context does not show it
+    being decompressed or read as text there.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87ECF34' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm37_0.s, bn6f/data/dat38_92.s, bn6f/data/textscript/compressed/CompText87ECF34.s;
     referenced from CompText87ECF34, sub_813DBC0'
 open_questions:
-- The shown use in sub_813DBC0 is a plain .word table, and the context does not show how the table is
-  read. It is not confirmed that these entries are used as text by that routine.
+- The shown use in sub_813DBC0 is a plain .word table, and the context does not show how the table is read. It is
+  not confirmed that these entries are used as text by that routine.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

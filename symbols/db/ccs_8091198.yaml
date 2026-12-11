@@ -6,8 +6,8 @@ summary: 'A camera script of two ccs_ commands: it sets the camera position and 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos followed by ccs_end, which is the structure of a camera script,
-    and the ccs_ prefix matches that.
+  detail: The body is ccs_set_camera_pos followed by ccs_end, which is the structure of a camera script, and the
+    ccs_ prefix matches that.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^ccs_8091198::?' bn6f/data/dat25.s
@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / // symdb: Unidentified 82-byte data block (7 x macro cs_paus'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is used as ptr1 of cs_run_cutscene_camera_script inside byte_80911A0 at bn6f/data/dat25.s:1361,
-    which is read by bn6f/maps/ACDCTown/data.s. So the cutscene runs it as the camera script.
+  detail: It is used as ptr1 of cs_run_cutscene_camera_script inside byte_80911A0 at bn6f/data/dat25.s:1361, which
+    is read by bn6f/maps/ACDCTown/data.s. So the cutscene runs it as the camera script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091198' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The data block that uses it is marked as unidentified, so the exact cutscene it belongs to is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,28 @@ name: sub_80C55D4
 address: '0x080C55D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_beastOutDestroyStep_80C55D4. Destroys a Beast Out battle object
-  by freeing its linked object and calling the generic destructor.'
+summary: 'Proposed name: battleObject_beastOutDestroyStep_80C55D4. Destroys a Beast Out battle object by freeing
+  its linked object and calling the generic destructor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x5_80C55B0 is the per-frame step for a Beast Out object and dispatches its state handlers
-    by CurState, so this function is one of those handlers and runs in the destroy phase.
+  detail: t3_0x5_80C55B0 is the per-frame step for a Beast Out object and dispatches its state handlers by CurState,
+    so this function is one of those handlers and runs in the destroy phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C55D4|battleObject_beastOutDestroyStep_80C55D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads RelatedObject1Ptr from the current object, adjusts a header pointer on that
-    related object, then tail-calls object_genericDestroy, which releases panel reserves, collision data
-    and memory.
+  detail: The function reads RelatedObject1Ptr from the current object, adjusts a header pointer on that related
+    object, then tail-calls object_genericDestroy, which releases panel reserves, collision data and memory.
 open_questions:
-- The exact object being freed (current object or the related one) and the meaning of the header pointer
-  write are not clear from the context.
+- The exact object being freed (current object or the related one) and the meaning of the header pointer write are
+  not clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,27 +2,31 @@ name: sub_8100614
 address: '0x08100614'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_initBossTurnVars_8100614. Sets up the boss AI attack variables for a
-  turn, including difficulty tier, attack duration, and the opposing player as target.'
+summary: 'Proposed name: aiAttack_initBossTurnVars_8100614. Sets up the boss AI attack variables for a turn, including
+  difficulty tier, attack duration, and the opposing player as target.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes the difficulty tier, init flag, panel choose callback, attack duration,
-    attack boost, timer, and target object pointer into the AI attack vars block, then sets attack state
-    0xD via object_setAttack0.
+  detail: The function writes the difficulty tier, init flag, panel choose callback, attack duration, attack boost,
+    timer, and target object pointer into the AI attack vars block, then sets attack state 0xD via object_setAttack0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from ai_bossTurnThink, the per-frame boss AI state machine, which dispatches attack
-    steps after a turn wait, so this is the setup run before an attack begins.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100614|aiAttack_initBossTurnVars_8100614'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from ai_bossTurnThink, the per-frame boss AI state machine, which dispatches attack steps
+    after a turn wait, so this is the setup run before an attack begins.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100614|aiAttack_initBossTurnVars_8100614' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The target is found with battle_findPlayer using the inverse of the object's alliance (eor with
-    1), so it picks the opposing side's player actor.
+  detail: The target is found with battle_findPlayer using the inverse of the object's alliance (eor with 1), so
+    it picks the opposing side's player actor.
 open_questions:
 - The exact meaning of the 0xD attack state and the sub_81004A4 return values is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,25 +2,28 @@ name: sub_8148E74
 address: '0x08148E74'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_dispatchLinkCommandEvent_8148E74. Takes a link event code in r0, switches
-  on it, and queues the next wireless link command and state word for that event.'
+summary: 'Proposed name: rfu_dispatchLinkCommandEvent_8148E74. Takes a link event code in r0, switches on it, and
+  queues the next wireless link command and state word for that event.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_initWirelessSession refers to this function, which places it in the wireless session setup
-    path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148E74|rfu_dispatchLinkCommandEvent_8148E74'
-    bn6f | grep -v '// symdb:'
+  detail: rfu_initWirelessSession refers to this function, which places it in the wireless session setup path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148E74|rfu_dispatchLinkCommandEvent_8148E74' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It is a large switch on the low byte of r0 with about 20 callees. Most branches write a new
-    value into the link state word eS200BC50 at offset 8 and call rfu_setLinkCommand with a command code.
-    One branch calls rfu_readyUniSendIfFlagged. Another checks uniConnectionState and eStruct200FE00 before
-    issuing a command.
+  detail: It is a large switch on the low byte of r0 with about 20 callees. Most branches write a new value into
+    the link state word eS200BC50 at offset 8 and call rfu_setLinkCommand with a command code. One branch calls
+    rfu_readyUniSendIfFlagged. Another checks uniConnectionState and eStruct200FE00 before issuing a command.
 open_questions:
-- The meaning of each case value (0x30 to 0xFF) is not documented here. Only one referrer is listed, and
-  it is described only as a refers-to relation, not a direct call.
+- The meaning of each case value (0x30 to 0xFF) is not documented here. Only one referrer is listed, and it is described
+  only as a refers-to relation, not a direct call.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

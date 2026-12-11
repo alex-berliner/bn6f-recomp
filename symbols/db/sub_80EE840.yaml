@@ -2,18 +2,18 @@ name: sub_80EE840
 address: '0x080EE840'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchWoodElementStep_80EE840. Dispatches the current AI attack step
-  by the hit element byte, with the wood windup animation as the first entry and the wood strike and shared
-  handler as the others.'
+summary: 'Proposed name: aiAttack_dispatchWoodElementStep_80EE840. Dispatches the current AI attack step by the
+  hit element byte, with the wood windup animation as the first entry and the wood strike and shared handler as
+  the others.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Same table dispatch pattern as sub_80EE7D0 on oAIAttackVars_HitElement, but with three entries
-    instead of two.
+  detail: Same table dispatch pattern as sub_80EE7D0 on oAIAttackVars_HitElement, but with three entries instead
+    of two.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its first entry is ai_stepWoodAttackAnim, which plays the wood windup and sets the wood hit
-    element, and its second entry sub_80EE89C is the wood strike step, so the table is a wood attack sequence.
+  detail: Its first entry is ai_stepWoodAttackAnim, which plays the wood windup and sets the wood hit element, and
+    its second entry sub_80EE89C is the wood strike step, so the table is a wood attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE840|aiAttack_dispatchWoodElementStep_80EE840'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

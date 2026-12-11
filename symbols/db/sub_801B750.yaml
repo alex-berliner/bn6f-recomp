@@ -2,14 +2,13 @@ name: sub_801B750
 address: '0x0801B750'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickHitReactionState_801B750. Per-frame handler that applies hit
-  damage and white flash, sets invulnerability or defeat flags, then runs the animation or state action
-  for the object.'
+summary: 'Proposed name: battleObject_tickHitReactionState_801B750. Per-frame handler that applies hit damage and
+  white flash, sets invulnerability or defeat flags, then runs the animation or state action for the object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectFrameUpdate calls this once per frame for each battle object. It is part of the
-    per-frame update, not a one-off setup.
+  detail: battle_objectFrameUpdate calls this once per frame for each battle object. It is part of the per-frame
+    update, not a one-off setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801B750|battleObject_tickHitReactionState_801B750'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
@@ -17,15 +16,19 @@ evidence:
   date: '2026-12-11'
   detail: When a hit flag is set, it calls sprite_forceWhitePalette and PlaySoundEffect, then object_subtractHP.
     If the object's HP reaches zero or a flag is set, it calls object_setFlag2 with 1. It then sets invulnerability
-    through object_setFlag1, changes CurAction, and finally calls a state handler from a jump table indexed
-    by CurAction.
+    through object_setFlag1, changes CurAction, and finally calls a state handler from a jump table indexed by CurAction.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine has several branches for animation, time stop, and blind effects, which points to
-    a general object tick rather than one narrow effect.
+  detail: The routine has several branches for animation, time stop, and blind effects, which points to a general
+    object tick rather than one narrow effect.
 open_questions:
-- The exact meaning of flag bits 0x8000, 0x1000 and 0x800 in ObjectFlags2, and what the CurAction values
-  2 and 5 represent.
+- The exact meaning of flag bits 0x8000, 0x1000 and 0x800 in ObjectFlags2, and what the CurAction values 2 and 5
+  represent.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

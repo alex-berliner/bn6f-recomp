@@ -6,8 +6,8 @@ summary: An LZ77-compressed text script blob, stored as a raw .incbin of a file 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText874B154.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText874B154.s.lz, so the data is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText874B154::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText874B878:: / .incbin "data/textscript/compressed/CompText874B878.s.lz" / CompText874BC34::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in the same word table as the other CompText labels, and the table
-    is followed by off_8044F3C, which fits a set of chatbox text pointers.
+  detail: chatbox_8043A5C references it in the same word table as the other CompText labels, and the table is followed
+    by off_8044F3C, which fits a set of chatbox text pointers.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874B154' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The element type of the pointer table is not stated in the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

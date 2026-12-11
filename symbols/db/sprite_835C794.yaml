@@ -2,31 +2,35 @@ name: sprite_835C794
 address: '0x0835C794'
 kind: data
 status: probable
-summary: 'Sprite data block: a small header followed by word offsets into the block and packed 4-bit-looking
-  graphics bytes.'
+summary: 'Sprite data block: a small header followed by word offsets into the block and packed 4-bit-looking graphics
+  bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0x11 of the sprite pointer table off_8031FA4, which the reference context describes
-    as a table of sprite pointers, so the label is referenced as a sprite.
+  detail: It is entry 0x11 of the sprite pointer table off_8031FA4, which the reference context describes as a table
+    of sprite pointers, so the label is referenced as a sprite.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_835C794' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block starts with a small header (0x09, 0x00, 0x01, 0x01). It is followed by word values
-    such as 0x20C, 0x230 and 0x254 that look like offsets into the same block, and by runs of 0x44 and
-    0x40 bytes that look like packed 4-bit pixel or palette data.
+  detail: The block starts with a small header (0x09, 0x00, 0x01, 0x01). It is followed by word values such as 0x20C,
+    0x230 and 0x254 that look like offsets into the same block, and by runs of 0x44 and 0x40 bytes that look like
+    packed 4-bit pixel or palette data.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -n -A8 -E '^sprite_835C794::?' bn6f/data/dat38_32.s
-  result: 'definition and first lines: sprite_835C794:: / .byte 0x9, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x40, 0x0, 0x0 / .byte 0x30, 0x2, 0x0, 0x0, 0x54, 0x2, 0x0, 0x0, 0x2, 0x0, 0x / .byte 0xC, 0x2, 0x0,
-    0x0, 0x3C, 0x2, 0x0, 0x0, 0x64, 0x2, 0x / .byte 0xE8, 0x1, 0x0, 0x0, 0xC, 0x2, 0x0, 0x0, 0x48, 0x2,
-    0x'
+  result: 'definition and first lines: sprite_835C794:: / .byte 0x9, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x40, 0x0,
+    0x0 / .byte 0x30, 0x2, 0x0, 0x0, 0x54, 0x2, 0x0, 0x0, 0x2, 0x0, 0x / .byte 0xC, 0x2, 0x0, 0x0, 0x3C, 0x2, 0x0,
+    0x0, 0x64, 0x2, 0x / .byte 0xE8, 0x1, 0x0, 0x0, 0xC, 0x2, 0x0, 0x0, 0x48, 0x2, 0x'
 open_questions:
-- Which enemy or object this sprite belongs to, and what the offset table and graphics runs point to exactly,
-  are not shown.
+- Which enemy or object this sprite belongs to, and what the offset table and graphics runs point to exactly, are
+  not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,40 +2,42 @@ name: reqBBS_textualShades
 address: '0x087EFBC8'
 kind: data
 status: hypothesis
-summary: Three rows of packed 16-bit BGR555 colour values (24 words, 96 bytes), most likely a palette
-  of text shades for the BBS chatbox.
+summary: Three rows of packed 16-bit BGR555 colour values (24 words, 96 bytes), most likely a palette of text shades
+  for the BBS chatbox.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The words hold GBA-style 15-bit colour values such as 0x6313, 0x7bfe and 0x2ce6, not text bytes.
-    The block is laid out as three rows of eight words each, which fits a small palette set rather than
-    a string.
+  detail: The words hold GBA-style 15-bit colour values such as 0x6313, 0x7bfe and 0x2ce6, not text bytes. The block
+    is laid out as three rows of eight words each, which fits a small palette set rather than a string.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^reqBBS_textualShades::?' bn6f/data/dat38_92.s
-  result: 'definition and first lines: reqBBS_textualShades:: / .word 0x2ce60000, 0x63146313, 0x6f772d18,
-    0x1d5f5ed3, 0x3d89 / .word 0x2ce60000, 0x63145ef2, 0x6b562d18, 0x1d5f5ed3, 0x3d89 / .word 0x77fd0000,
-    0x66ef566b, 0x66ef2d18, 0x1d5f41a6, 0x3d89 / '
+  result: 'definition and first lines: reqBBS_textualShades:: / .word 0x2ce60000, 0x63146313, 0x6f772d18, 0x1d5f5ed3,
+    0x3d89 / .word 0x2ce60000, 0x63145ef2, 0x6b562d18, 0x1d5f5ed3, 0x3d89 / .word 0x77fd0000, 0x66ef566b, 0x66ef2d18,
+    0x1d5f41a6, 0x3d89 / '
 - method: caller-analysis
   date: '2026-12-11'
   detail: Several BBS functions load this label into r2 and call chatbox_reqBBS_80404C0 next to a reqBBS_eTextScript
-    or request-text offset. So it is passed as a chatbox-side argument for drawing text, which matches
-    the name.
+    or request-text offset. So it is passed as a chatbox-side argument for drawing text, which matches the name.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_textualShades' bn6f | grep -v '// symdb:'
-  result: '10 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813F5EC,
-    reqBBS_813F65C, reqBBS_813FAB0, reqBBS_813FB24, reqBBS_813FDA8'
+  result: '10 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813F5EC, reqBBS_813F65C,
+    reqBBS_813FAB0, reqBBS_813FB24, reqBBS_813FDA8'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: reqBBS_813FDA8 passes it next to unk_30019C0 and unk_30019E0 while loading the board tiles and
-    palettes, which points to palette use. The exact role of the value inside chatbox_reqBBS_80404C0 is
-    not shown.
+  detail: reqBBS_813FDA8 passes it next to unk_30019C0 and unk_30019E0 while loading the board tiles and palettes,
+    which points to palette use. The exact role of the value inside chatbox_reqBBS_80404C0 is not shown.
   refs:
   - bn6f/data/dat38_92.s
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The callee chatbox_reqBBS_80404C0 is not in the context, so it is not confirmed that r2 is a colour
-  table. The name may be more specific than the data shows if it is really a generic palette.
+- The callee chatbox_reqBBS_80404C0 is not in the context, so it is not confirmed that r2 is a colour table. The
+  name may be more specific than the data shows if it is really a generic palette.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

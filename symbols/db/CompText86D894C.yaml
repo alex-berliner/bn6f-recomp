@@ -2,13 +2,13 @@ name: CompText86D894C
 address: '0x086D894C'
 kind: data
 status: hypothesis
-summary: A compressed (LZ) blob of text-script data, included raw via incbin from a .s.lz file, with no
-  decoded structure visible here.
+summary: A compressed (LZ) blob of text-script data, included raw via incbin from a .s.lz file, with no decoded
+  structure visible here.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of a compressed .s.lz file, so the body is opaque bytes. The
-    file name points to a text script, but the label itself shows nothing beyond that.
+  detail: The definition is only an .incbin of a compressed .s.lz file, so the body is opaque bytes. The file name
+    points to a text script, but the label itself shows nothing beyond that.
   refs:
   - bn6f/data/dat38_75.s
   reproduce: grep -n -A8 -E '^CompText86D894C::?' bn6f/data/dat38_75.s
@@ -16,9 +16,8 @@ evidence:
     / .balign 4, 0x0 / /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initTitleScreens_81270D0 places CompText86D894C in a table next to CompTextScript86D860C and
-    CompTextScript86D7578, which suggests it belongs to the same text-script family used by the title
-    screens.
+  detail: initTitleScreens_81270D0 places CompText86D894C in a table next to CompTextScript86D860C and CompTextScript86D7578,
+    which suggests it belongs to the same text-script family used by the title screens.
   refs:
   - bn6f/data/dat38_75.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D894C' bn6f | grep -v '// symdb:'
@@ -26,7 +25,12 @@ evidence:
     referenced from CompText86D894C, initTitleScreens_81270D0'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The decompressed contents are not shown, so it is unclear whether the data is really a text script or
-  some other compressed text. The name is kept at 'partly' until the decompressed payload is checked.
+- The decompressed contents are not shown, so it is unclear whether the data is really a text script or some other
+  compressed text. The name is kept at 'partly' until the decompressed payload is checked.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

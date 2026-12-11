@@ -6,8 +6,8 @@ summary: Compressed text script data, stored as a separate .lz file included at 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label includes data/textscript/compressed/CompText87CCC70.s.lz, a compressed text file,
-    so the body is compressed text.
+  detail: The label includes data/textscript/compressed/CompText87CCC70.s.lz, a compressed text file, so the body
+    is compressed text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CCC70::?' bn6f/data/dat38_87.s
@@ -26,3 +26,8 @@ open_questions:
 - The hex address in the name is not checked against the real ROM offset of this data.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

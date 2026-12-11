@@ -2,22 +2,21 @@ name: sub_812ECAC
 address: '0x0812ECAC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_tickCursorAndButtonInput_812ECAC. Per-frame submenu update that moves
-  the cursor on D-pad input, animates the scroll, and handles A (select) or B (cancel) with a sound effect'
+summary: 'Proposed name: submenu_tickCursorAndButtonInput_812ECAC. Per-frame submenu update that moves the cursor
+  on D-pad input, animates the scroll, and handles A (select) or B (cancel) with a sound effect'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It fetches the submenu state, adjusts the selection with menu_adjustCursorOrValue_811F7F8 from
-    the held D-pad, and redraws the selected window when the value changes. It also picks a scroll step
-    through submenu_getScrollStep.
+  detail: It fetches the submenu state, adjusts the selection with menu_adjustCursorOrValue_811F7F8 from the held
+    D-pad, and redraws the selected window when the value changes. It also picks a scroll step through submenu_getScrollStep.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It checks JOYPAD_B and JOYPAD_A with IsButtonPressed. B sets a flag bit and result 8 (cancel),
-    A sets result 4 (confirm), and it plays sound 0x81 or 0x83 through PlaySoundEffect.
+  detail: It checks JOYPAD_B and JOYPAD_A with IsButtonPressed. B sets a flag bit and result 8 (cancel), A sets
+    result 4 (confirm), and it plays sound 0x81 or 0x83 through PlaySoundEffect.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from loc_812DCDC inside sub_812DBE0, a routine in the same overlay region that
-    handles menu state, which fits a menu tick.
+  detail: It is reached from loc_812DCDC inside sub_812DBE0, a routine in the same overlay region that handles menu
+    state, which fits a menu tick.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ECAC|submenu_tickCursorAndButtonInput_812ECAC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm35.s, bn6f/data/dat34.s'
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

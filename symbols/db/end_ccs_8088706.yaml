@@ -2,24 +2,23 @@ name: end_ccs_8088706
 address: '0x08088706'
 kind: data
 status: hypothesis
-summary: A two-byte terminator (0x00 0x00) closing a bytecode cutscene script block that sits just before
-  the proposed name's data.
+summary: A two-byte terminator (0x00 0x00) closing a bytecode cutscene script block that sits just before the proposed
+  name's data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only two zero bytes, which marks the end of a block. It is not itself a cutscene
-    script, so the name describes the block it terminates, not this label's content.
+  detail: The body is only two zero bytes, which marks the end of a block. It is not itself a cutscene script, so
+    the name describes the block it terminates, not this label's content.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_8088706::?' bn6f/data/dat22.s
-  result: 'definition and first lines: end_ccs_8088706: / .byte 0x00 / .byte 0x00 / // symdb: Proposed
-    name: homePagesFirstVisitCutsceneScript_8 / // symdb: probable; evidence and how to reproduce it:
-    recomp'
+  result: 'definition and first lines: end_ccs_8088706: / .byte 0x00 / .byte 0x00 / // symdb: Proposed name: homePagesFirstVisitCutsceneScript_8
+    / // symdb: probable; evidence and how to reproduce it: recomp'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The next label, homePagesFirstVisitCutsceneScript_8088708, is a cutscene script at the address
-    right after this terminator. The 'end_' prefix and the neighbour suggest the terminator belongs to
-    the preceding script, but the context does not show the preceding script's start.
+  detail: The next label, homePagesFirstVisitCutsceneScript_8088708, is a cutscene script at the address right after
+    this terminator. The 'end_' prefix and the neighbour suggest the terminator belongs to the preceding script,
+    but the context does not show the preceding script's start.
   refs:
   - bn6f/data/dat22.s
 - method: caller-analysis
@@ -31,7 +30,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the two zero bytes end the ccs_80886F4 or ccs_80886FC script, or a different block, is not shown.
-  The name for the Home Page script should not be applied to the terminator itself.
+- Whether the two zero bytes end the ccs_80886F4 or ccs_80886FC script, or a different block, is not shown. The
+  name for the Home Page script should not be applied to the terminator itself.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

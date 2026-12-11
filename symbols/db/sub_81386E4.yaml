@@ -2,22 +2,26 @@ name: sub_81386E4
 address: '0x081386E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_stepReturnsDoneNoOp_81386E4. A do-nothing script step that immediately
-  reports completion.'
+summary: 'Proposed name: object_stepReturnsDoneNoOp_81386E4. A do-nothing script step that immediately reports completion.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only sets r0 to 1 and returns, and 1 is the nonzero value that makes the step loop
-    in sub_8138600 stop.
+  detail: The function only sets r0 to 1 and returns, and 1 is the nonzero value that makes the step loop in sub_8138600
+    stop.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8138600 lists it as one of three handlers in its table, which suggests it is a placeholder
-    step that ends the sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81386E4|object_stepReturnsDoneNoOp_81386E4'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8138600 lists it as one of three handlers in its table, which suggests it is a placeholder step that
+    ends the sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81386E4|object_stepReturnsDoneNoOp_81386E4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
 - The context does not show which script opcode byte selects this step.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

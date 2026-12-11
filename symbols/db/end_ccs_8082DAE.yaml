@@ -2,13 +2,13 @@ name: end_ccs_8082DAE
 address: '0x08082DAE'
 kind: data
 status: hypothesis
-summary: Named end_ccs_8082DAE; the check found no support for the name. Two zero bytes that follow a
-  cutsceneCameraToNpcCoords block, not directly the ccs_8082DA0 block the name points to.
+summary: Named end_ccs_8082DAE; the check found no support for the name. Two zero bytes that follow a cutsceneCameraToNpcCoords
+  block, not directly the ccs_8082DA0 block the name points to.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two .byte 0x00 entries. The label before it is cutsceneCameraToNpcCoords_8082DA8,
-    which sits between ccs_8082DA0 and this label, so ccs_8082DA0 does not end here.
+  detail: The definition is two .byte 0x00 entries. The label before it is cutsceneCameraToNpcCoords_8082DA8, which
+    sits between ccs_8082DA0 and this label, so ccs_8082DA0 does not end here.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8082DAE::?' bn6f/data/dat21.s
@@ -25,3 +25,8 @@ open_questions:
 - It is unclear which script the two zero bytes terminate, and there are no references to confirm either.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

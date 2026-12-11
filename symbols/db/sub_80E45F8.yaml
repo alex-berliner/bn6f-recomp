@@ -2,23 +2,27 @@ name: sub_80E45F8
 address: '0x080E45F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_drainOpponentCounterIfFlag40_80E45F8. If battle flag 0x40 is set, it reduces
-  the opposing alliance''s counter by a fixed amount, clamping at zero.'
+summary: 'Proposed name: battle_drainOpponentCounterIfFlag40_80E45F8. If battle flag 0x40 is set, it reduces the
+  opposing alliance''s counter by a fixed amount, clamping at zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests battle flag 0x40 and returns early if the flag is clear. Otherwise it flips the object's
-    alliance bit (XOR 1) to get the opposing side and subtracts a fixed value through battle_subCappedCounter.
+  detail: It tests battle flag 0x40 and returns early if the flag is clear. Otherwise it flips the object's alliance
+    bit (XOR 1) to get the opposing side and subtracts a fixed value through battle_subCappedCounter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E44E0, which is unnamed, so the surrounding gameplay context
-    is not confirmed.
+  detail: Its only listed caller is sub_80E44E0, which is unnamed, so the surrounding gameplay context is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E45F8|battle_drainOpponentCounterIfFlag40_80E45F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The name of the counter being reduced (it is the field at 0x28 per the callee's description) and the
-  game meaning of flag 0x40 are not established by the context.
+- The name of the counter being reduced (it is the field at 0x28 per the callee's description) and the game meaning
+  of flag 0x40 are not established by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

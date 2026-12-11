@@ -14,15 +14,19 @@ evidence:
   result: 'definition and first lines: end_ccs_808D702: / .byte 0x00 / .byte 0x00 /  / cutscenescript_808D704:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: There are no reference lines, so no using function shows how this marker is read or what it
-    ends.
+  detail: There are no reference lines, so no using function shows how this marker is read or what it ends.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808D702' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Does the preceding block really end here, and is it a camera scroll script? The ccs part only comes
-  from the neighbour's name. The marker could also be padding.
+- Does the preceding block really end here, and is it a camera scroll script? The ccs part only comes from the neighbour's
+  name. The marker could also be padding.
 sources:
 - tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

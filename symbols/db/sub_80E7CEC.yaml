@@ -2,17 +2,17 @@ name: sub_80E7CEC
 address: '0x080E7CEC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnFourExtraVarChildren_80E7CEC. Spawns four child objects through
-  battle_spawn1A, stores each in the parent''s extra variable slots, then sets the state to update.'
+summary: 'Proposed name: battleObject_spawnFourExtraVarChildren_80E7CEC. Spawns four child objects through battle_spawn1A,
+  stores each in the parent''s extra variable slots, then sets the state to update.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_spawn1A four times with different flag and index values, stores each result
-    at ExtraVars, ExtraVars+4, +8 and +0xC, then writes CUR_STATE_UPDATE to CurStateActionPhaseAndPhaseInitialized.
+  detail: It calls battle_spawn1A four times with different flag and index values, stores each result at ExtraVars,
+    ExtraVars+4, +8 and +0xC, then writes CUR_STATE_UPDATE to CurStateActionPhaseAndPhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: type3Object_0xb6_80E7CCC is a per-frame state router that runs the handler for the current state,
-    so this routine is one state handler that moves the object into its update state.
+  detail: type3Object_0xb6_80E7CCC is a per-frame state router that runs the handler for the current state, so this
+    routine is one state handler that moves the object into its update state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CEC|battleObject_spawnFourExtraVarChildren_80E7CEC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: An LZ-compressed chatbox text script blob, loaded with .incbin from tex
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText878205C.s.lz, which
-    is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText878205C.s.lz, which is a compressed
+    text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878205C::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87821B4:: / .incbin "data/textscript/compressed/CompText87821B4.s.lz" / EmptyCompText87822E8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label as a .word entry in a pointer table of CompText blocks, consistent
-    with a chatbox script choosing a text block.
+  detail: chatbox_8043A5C uses this label as a .word entry in a pointer table of CompText blocks, consistent with
+    a chatbox script choosing a text block.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878205C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878205C.s;
     referenced from CompText878205C, chatbox_8043A5C'
 open_questions:
-- The reported size of about 0 bytes is not a real size, so the decompressed content was not checked.
-  The exact text content is still unknown.
+- The reported size of about 0 bytes is not a real size, so the decompressed content was not checked. The exact
+  text content is still unknown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

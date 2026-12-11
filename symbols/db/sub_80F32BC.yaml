@@ -2,29 +2,33 @@ name: sub_80F32BC
 address: '0x080F32BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_quakeAdjacentPanelsStep_80F32BC. On first entry, checks whether the
-  objects panel is solid, shakes the camera and scans the adjacent panels; later frames count down a timer
-  and repeat or end the attack.'
+summary: 'Proposed name: aiAttack_quakeAdjacentPanelsStep_80F32BC. On first entry, checks whether the objects panel
+  is solid, shakes the camera and scans the adjacent panels; later frames count down a timer and repeat or end the
+  attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4 and calls object_isCurrentPanelSolid. If the panel
-    is solid it calls camera_initShakeEffect_80302a8 with magnitude 2 and duration 0x14, then battle_scanAdjacentPanels,
+  detail: On first entry it sets AttackElement to 4 and calls object_isCurrentPanelSolid. If the panel is solid
+    it calls camera_initShakeEffect_80302a8 with magnitude 2 and duration 0x14, then battle_scanAdjacentPanels,
     so the attack shakes the ground around the object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later frames decrement StepTimer, then decrement AttackBoost2 as a repeat counter. A non-zero
-    count sets HitElement to 0x14 to continue, and zero sets it to 0x18 to end.
+  detail: Later frames decrement StepTimer, then decrement AttackBoost2 as a repeat counter. A non-zero count sets
+    HitElement to 0x14 to continue, and zero sets it to 0x18 to end.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F3124 refers to this function, and its callees are all attack-state helpers, which fits
-    a panel-quake attack step.
+  detail: sub_80F3124 refers to this function, and its callees are all attack-state helpers, which fits a panel-quake
+    attack step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F32BC|aiAttack_quakeAdjacentPanelsStep_80F32BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact game attack is not known from this context. The name describes the shake and scan behaviour
-  only.
+- The exact game attack is not known from this context. The name describes the shake and scan behaviour only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

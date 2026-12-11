@@ -2,25 +2,30 @@ name: sub_811DAF0
 address: '0x0811DAF0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_setupGuiSpriteVariantA_811DAF0. Sets up a GUI sprite for one object variant:
-  loads sprite 0x97, sets animation, palette, priority and size, and places it at a position looked up
-  from a table by the object''s index byte.'
+summary: 'Proposed name: object_setupGuiSpriteVariantA_811DAF0. Sets up a GUI sprite for one object variant: loads
+  sprite 0x97, sets animation, palette, priority and size, and places it at a position looked up from a table by
+  the object''s index byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_initVariant dispatches to this routine as one of its per-variant setup functions, so
-    it is an object setup step rather than a generic helper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DAF0|object_setupGuiSpriteVariantA_811DAF0'
-    bn6f | grep -v '// symdb:'
+  detail: object_initVariant dispatches to this routine as one of its per-variant setup functions, so it is an object
+    setup step rather than a generic helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DAF0|object_setupGuiSpriteVariantA_811DAF0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls initGuiSprite_8002770 with sprite id 0x97, then the usual sprite setters (animation,
-    no shadow, palette bank, priority, sub-record field). Its coordinates come from a 12-entry table indexed
-    by byte +5 of the object, which distinguishes it from the sibling variant.
+  detail: It calls initGuiSprite_8002770 with sprite id 0x97, then the usual sprite setters (animation, no shadow,
+    palette bank, priority, sub-record field). Its coordinates come from a 12-entry table indexed by byte +5 of
+    the object, which distinguishes it from the sibling variant.
 open_questions:
-- The exact on-screen GUI element it draws is not identified in the context. The table meaning and the
-  sprite 0x97 are unknown.
+- The exact on-screen GUI element it draws is not identified in the context. The table meaning and the sprite 0x97
+  are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

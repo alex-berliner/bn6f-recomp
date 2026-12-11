@@ -2,30 +2,35 @@ name: sub_80E403E
 address: '0x080E403E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_mirrorRelatedSpriteTick_80E403E. Per-frame tick that copies the
-  sprite look of a related object onto this object, then ends this object when the related object''s action
-  matches or the battle is over.'
+summary: 'Proposed name: battleObject_mirrorRelatedSpriteTick_80E403E. Per-frame tick that copies the sprite look
+  of a related object onto this object, then ends this object when the related object''s action matches or the battle
+  is over.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x32_80E3FD0 runs this as the per-frame handler for a battle object's sprite,
-    so it is a per-frame tick of a sub-object.
+  detail: The caller t4_0x32_80E3FD0 runs this as the per-frame handler for a battle object's sprite, so it is a
+    per-frame tick of a sub-object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E403E|battleObject_mirrorRelatedSpriteTick_80E403E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies a 12-byte block from the related object at offset 0x34 and copies the header flags.
-    It then copies the color shader, final palette, sprite flags, and mosaic/alpha values from the related
-    object's sprite. These are all appearance properties, so the object mirrors the related object.
+  detail: It copies a 12-byte block from the related object at offset 0x34 and copies the header flags. It then
+    copies the color shader, final palette, sprite flags, and mosaic/alpha values from the related object's sprite.
+    These are all appearance properties, so the object mirrors the related object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the battle is not over and the related object's CurAction matches a value from a small table,
-    it either sets an animation (action 1) or does nothing (action 2). Otherwise it clears the extra variable
-    pointer and sets the state to destroy.
+  detail: If the battle is not over and the related object's CurAction matches a value from a small table, it either
+    sets an animation (action 1) or does nothing (action 2). Otherwise it clears the extra variable pointer and
+    sets the state to destroy.
 open_questions:
-- The exact game role of the related object and the meaning of the 12-byte block at offset 0x34 are not
-  clear from this function alone.
+- The exact game role of the related object and the meaning of the 12-byte block at offset 0x34 are not clear from
+  this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

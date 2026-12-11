@@ -2,24 +2,28 @@ name: sub_80FB2EA
 address: '0x080FB2EA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_holdAnimForBoostTimer_80FB2EA. Sets the object to animation 0x10 and
-  holds it for a number of frames taken from the attack''s boost value, then advances the attack step.'
+summary: 'Proposed name: aiAttack_holdAnimForBoostTimer_80FB2EA. Sets the object to animation 0x10 and holds it
+  for a number of frames taken from the attack''s boost value, then advances the attack step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackHandlerDispatch dispatches to this handler as one of the six attack steps, so it is
-    a step in the attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB2EA|aiAttack_holdAnimForBoostTimer_80FB2EA'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackHandlerDispatch dispatches to this handler as one of the six attack steps, so it is a step in
+    the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB2EA|aiAttack_holdAnimForBoostTimer_80FB2EA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets CurAnim to 0x10 and loads StepTimer from AttackBoost2. On later calls
-    it counts StepTimer down and, when it expires, sets HitElement to 0xC. This is a timed hold on one
-    animation.
+  detail: On the first call it sets CurAnim to 0x10 and loads StepTimer from AttackBoost2. On later calls it counts
+    StepTimer down and, when it expires, sets HitElement to 0xC. This is a timed hold on one animation.
 open_questions:
-- What animation 0x10 shows and what AttackBoost2 represents are not in the context, so the name is a
-  guess at the purpose of the hold.
+- What animation 0x10 shows and what AttackBoost2 represents are not in the context, so the name is a guess at the
+  purpose of the hold.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

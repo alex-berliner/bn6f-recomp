@@ -2,27 +2,31 @@ name: sub_8115E94
 address: '0x08115E94'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_waitTimerThenStateFour_8115E94. Clears the object''s collision region
-  each frame, counts a 60 frame wait, then plays a sound effect and moves the object into state 4.'
+summary: 'Proposed name: battleObject_waitTimerThenStateFour_8115E94. Clears the object''s collision region each
+  frame, counts a 60 frame wait, then plays a sound effect and moves the object into state 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function increments the byte at offset 0x6B each call and compares it to 0x3C. When the
-    count reaches 60 it resets the byte, sets CurAnim to 5, calls PlaySoundEffect with ID 0x143, and writes
-    4 to ExtraVars.
+  detail: The function increments the byte at offset 0x6B each call and compares it to 0x3C. When the count reaches
+    60 it resets the byte, sets CurAnim to 5, calls PlaySoundEffect with ID 0x143, and writes 4 to ExtraVars.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8115E6C, which dispatches the object's sub states. The same timer pattern
-    appears in sub_8115EDC, so this is one of several timed sub states.
+  detail: It is called from sub_8115E6C, which dispatches the object's sub states. The same timer pattern appears
+    in sub_8115EDC, so this is one of several timed sub states.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E94|battleObject_waitTimerThenStateFour_8115E94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_clearCollisionRegion first, so the object is removed from its collision region
-    while it waits.
+  detail: It calls object_clearCollisionRegion first, so the object is removed from its collision region while it
+    waits.
 open_questions:
 - The meaning of the sound ID 0x143 and the exact role of state 4 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

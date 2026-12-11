@@ -6,8 +6,8 @@ summary: Compressed text script blob (LZ-compressed file), stored as one entry i
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText875DAB8.s.lz, so the
-    data is an LZ-compressed text script, which matches the name.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText875DAB8.s.lz, so the data is
+    an LZ-compressed text script, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875DAB8::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText875DB18:: / .incbin "data/textscript/compressed/CompText875DB18.s.lz" / CompText875DBD8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this address as a .word entry in the table at off_8044B64, between other
-    CompText entries, so it is referenced as a text pointer.
+  detail: chatbox_8043A5C uses this address as a .word entry in the table at off_8044B64, between other CompText
+    entries, so it is referenced as a text pointer.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875DAB8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875DAB8.s;
     referenced from CompText875DAB8, chatbox_8043A5C'
 open_questions:
-- The reported size is about 0 bytes, so the real length was not measured. The caller excerpt does not
-  show the decompression step.
+- The reported size is about 0 bytes, so the real length was not measured. The caller excerpt does not show the
+  decompression step.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

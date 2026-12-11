@@ -2,13 +2,13 @@ name: cutscenescript_8092438
 address: '0x08092438'
 kind: data
 status: probable
-summary: A cutscene script that fades the screen, sets and clears event flags, writes gamestate bytes,
-  and adds a run of BBS message ranges.
+summary: A cutscene script that fades the screen, sets and clears event flags, writes gamestate bytes, and adds
+  a run of BBS message ranges.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The visible body is made of cutscene macros (cs_disable_cutscene_skip_script, cs_set_screen_fade,
-    cs_set_event_flag, cs_write_gamestate_byte, cs_add_bbs_message_range), so it is a cutscene script.
+  detail: The visible body is made of cutscene macros (cs_disable_cutscene_skip_script, cs_set_screen_fade, cs_set_event_flag,
+    cs_write_gamestate_byte, cs_add_bbs_message_range), so it is a cutscene script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8092438::?' bn6f/data/dat25.s
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x3C'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809249B and cutscenescript_80924A3 both cs_jump to it, which matches a shared
-    cutscene body reached from skip-style scripts.
+  detail: cutscenescript_809249B and cutscenescript_80924A3 both cs_jump to it, which matches a shared cutscene
+    body reached from skip-style scripts.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8092438' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8092438' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_809249B, cutscenescript_80924A3'
 open_questions:
 - The body is truncated in the context (15 more lines), so the rest of the BBS message setup is not seen.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

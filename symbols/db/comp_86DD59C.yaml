@@ -2,32 +2,37 @@ name: comp_86DD59C
 address: '0x086DD59C'
 kind: data
 status: hypothesis
-summary: Named comp_86DD59C; the check found no support for the name. A large compressed ROM asset (about
-  1048 bytes of word data) loaded as a graphics or background-related batch.
+summary: Named comp_86DD59C; the check found no support for the name. A large compressed ROM asset (about 1048 bytes
+  of word data) loaded as a graphics or background-related batch.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a large block of .word values with mixed graphics-like patterns, and it is referenced
-    as a compressed pointer with a flag. The shown data does not match any text or script format.
+  detail: The body is a large block of .word values with mixed graphics-like patterns, and it is referenced as a
+    compressed pointer with a flag. The shown data does not match any text or script format.
   refs:
   - bn6f/data/dat38_83.s
   reproduce: grep -n -A8 -E '^comp_86DD59C::?' bn6f/data/dat38_83.s
-  result: 'definition and first lines: comp_86DD59C:: / .word 0xBC410, 0xBC40000, 0x11110000, 0x21100011,
-    0x22112222 / .word 0x21002222, 0x21333222, 0xC0111222, 0xB000E00, 0x22216 / .word 0xE07766, 0x201A101E,
-    0x33322101, 0x12402133, 0x66660F / .word 0x77776666, 0x1FA07743, 0x33333333, 0x1FF00F50, 0x211F'
+  result: 'definition and first lines: comp_86DD59C:: / .word 0xBC410, 0xBC40000, 0x11110000, 0x21100011, 0x22112222
+    / .word 0x21002222, 0x21333222, 0xC0111222, 0xB000E00, 0x22216 / .word 0xE07766, 0x201A101E, 0x33322101, 0x12402133,
+    0x66660F / .word 0x77776666, 0x1FA07743, 0x33333333, 0x1FF00F50, 0x211F'
 - method: caller-analysis
   date: '2026-12-11'
   detail: decomp_802B060 loads it as part of a batch of compressed and plain assets, and e_renderBgTilemapLayers
-    uses it with a VRAM-style destination (0x06008020) to fill background tile blocks, so it is graphics
-    or tilemap data.
+    uses it with a VRAM-style destination (0x06008020) to fill background tile blocks, so it is graphics or tilemap
+    data.
   refs:
   - bn6f/data/dat38_83.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86DD59C' bn6f | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_83.s; referenced
-    from decomp_802B060, e_renderBgTilemapLayers'
+  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_83.s; referenced from decomp_802B060,
+    e_renderBgTilemapLayers'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The name is not given in the context, so the fit cannot be fully checked. The exact asset type stays
-  unclear beyond compressed graphics or tilemap data.
+- The name is not given in the context, so the fit cannot be fully checked. The exact asset type stays unclear beyond
+  compressed graphics or tilemap data.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

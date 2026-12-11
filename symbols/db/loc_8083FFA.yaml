@@ -2,18 +2,18 @@ name: loc_8083FFA
 address: '0x08083FFA'
 kind: data
 status: hypothesis
-summary: Code label inside the routine load_gfx_anim_8083FC0 (starts at bn6f/data/dat21.s:4215); no meaning
-  recorded yet.
+summary: Code label inside the routine load_gfx_anim_8083FC0 (starts at bn6f/data/dat21.s:4215); no meaning recorded
+  yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_8083FFA sits at 0x08083FFA in bn6f/data/dat21.s, inside the routine load_gfx_anim_8083FC0
-    (starts at bn6f/data/dat21.s:4215). It is a branch or entry label of that routine.
+  detail: loc_8083FFA sits at 0x08083FFA in bn6f/data/dat21.s, inside the routine load_gfx_anim_8083FC0 (starts
+    at bn6f/data/dat21.s:4215). It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^loc_8083FFA::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: bge loc_8083FFA / add r6, #1 / strb r6, [r5, #7] / loc_8083FFA:
-    / pop {r4-r7, pc} / thumb_func_end load_gfx_anim_8083FC0'
+  result: 'definition and lines around it: bge loc_8083FFA / add r6, #1 / strb r6, [r5, #7] / loc_8083FFA: / pop
+    {r4-r7, pc} / thumb_func_end load_gfx_anim_8083FC0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from loc_8083FD0.
@@ -23,3 +23,8 @@ open_questions:
 - What load_gfx_anim_8083FC0 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

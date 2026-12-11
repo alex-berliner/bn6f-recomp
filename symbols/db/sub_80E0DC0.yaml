@@ -2,24 +2,28 @@ name: sub_80E0DC0
 address: '0x080E0DC0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setStateIfPresent_80E0DC0. If the object pointer is not null, sets
-  the object''s state word at offset 8 to 8.'
+summary: 'Proposed name: battleObject_setStateIfPresent_80E0DC0. If the object pointer is not null, sets the object''s
+  state word at offset 8 to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests r0 for null, skips the store when it is zero, and otherwise writes 8 to offset 8. This
-    is the same store as sub_80E0A0A, with a null guard added.
+  detail: It tests r0 for null, skips the store when it is zero, and otherwise writes 8 to offset 8. This is the
+    same store as sub_80E0A0A, with a null guard added.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateProjectileObject calls it on timer expiry, where it clears a related object. That
-    fits a state change that retires or ends an object, but the meaning of state 8 is not shown in the
-    context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DC0|battleObject_setStateIfPresent_80E0DC0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateProjectileObject calls it on timer expiry, where it clears a related object. That fits a
+    state change that retires or ends an object, but the meaning of state 8 is not shown in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DC0|battleObject_setStateIfPresent_80E0DC0' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What state 8 means to the object (for example despawn or end of action) and what the callers in sub_80E3AFC
-  and sub_810AA90 pass in.
+- What state 8 means to the object (for example despawn or end of action) and what the callers in sub_80E3AFC and
+  sub_810AA90 pass in.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_811D2E0
 address: '0x0811D2E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_resetScaleToUnscalable_811D2E0. Clears a sprite''s scale counter and makes
-  the sprite unscalable.'
+summary: 'Proposed name: sprite_resetScaleToUnscalable_811D2E0. Clears a sprite''s scale counter and makes the sprite
+  unscalable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing except call sprite_clearScaleCounterAndMakeUnscalable_804668A between
-    push {lr} and pop {pc}. It is a thin wrapper around that call.
+  detail: The function does nothing except call sprite_clearScaleCounterAndMakeUnscalable_804668A between push {lr}
+    and pop {pc}. It is a thin wrapper around that call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_811CC74, which has no description. The wrapper's purpose therefore rests
-    entirely on the callee's known meaning.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2E0|sprite_resetScaleToUnscalable_811D2E0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is sub_811CC74, which has no description. The wrapper's purpose therefore rests entirely
+    on the callee's known meaning.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2E0|sprite_resetScaleToUnscalable_811D2E0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - What sub_811CC74 does when it calls this wrapper, and whether the wrapper is used only in one place.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

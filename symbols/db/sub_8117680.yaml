@@ -2,23 +2,27 @@ name: sub_8117680
 address: '0x08117680'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_refreshSprite_8117680. Refreshes the sprite of a battle object by
-  calling the generic sprite update routine.'
+summary: 'Proposed name: battleObject_refreshSprite_8117680. Refreshes the sprite of a battle object by calling
+  the generic sprite update routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but call sprite_update and return, so it is a thin wrapper around
-    the generic sprite refresh.
+  detail: The function does nothing but call sprite_update and return, so it is a thin wrapper around the generic
+    sprite refresh.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_81175F0 calls it as its final step after setting up the sprite, and object_scaleStateStep
-    also references it, which suggests it is used to push a sprite update during state changes.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117680|battleObject_refreshSprite_8117680'
-    bn6f | grep -v '// symdb:'
+  detail: sub_81175F0 calls it as its final step after setting up the sprite, and object_scaleStateStep also references
+    it, which suggests it is used to push a sprite update during state changes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117680|battleObject_refreshSprite_8117680' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- Whether the wrapper exists only for a state dispatch slot or has a further role is not visible from
-  this context.
+- Whether the wrapper exists only for a state dispatch slot or has a further role is not visible from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

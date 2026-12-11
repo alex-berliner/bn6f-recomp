@@ -2,21 +2,21 @@ name: sub_80F88BC
 address: '0x080F88BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_tickMoveTimerAndResume_80F88BC. Counts down the attack step timer, then
-  clears a flag, sets the currently moving flag, and sets the hit element to 12.'
+summary: 'Proposed name: aiAttack_tickMoveTimerAndResume_80F88BC. Counts down the attack step timer, then clears
+  a flag, sets the currently moving flag, and sets the hit element to 12.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the step timer in the AI attack vars each call and returns while the timer is
-    still above zero.
+  detail: It decrements the step timer in the AI attack vars each call and returns while the timer is still above
+    zero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out it clears flag 0x40 with object_clearFlag, sets the CurrentlyMoving
-    flag with object_setFlag1, and sets HitElement to 0xC.
+  detail: When the timer runs out it clears flag 0x40 with object_clearFlag, sets the CurrentlyMoving flag with
+    object_setFlag1, and sets HitElement to 0xC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F87FE, the same caller as sub_80F882C, which sets the step timer
-    and the move state that this function completes.
+  detail: Its only listed caller is sub_80F87FE, the same caller as sub_80F882C, which sets the step timer and the
+    move state that this function completes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F88BC|aiAttack_tickMoveTimerAndResume_80F88BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

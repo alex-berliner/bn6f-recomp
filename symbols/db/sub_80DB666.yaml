@@ -2,18 +2,18 @@ name: sub_80DB666
 address: '0x080DB666'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedCollision_80DB666. Spawns a type 0xaf child object tied
-  to a parent battle object, copying the element, alliance flip and damage disabler from the parent.'
+summary: 'Proposed name: battleObject_spawnLinkedCollision_80DB666. Spawns a type 0xaf child object tied to a parent
+  battle object, copying the element, alliance flip and damage disabler from the parent.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0xaf, then stores the element byte, a damage disabler word
-    and the alliance flip value into the new object. It also stores the caller object pointer as RelatedObject1Ptr
-    and a second pointer in ExtraVars+4.
+  detail: It calls object_spawnType3 with type 0xaf, then stores the element byte, a damage disabler word and the
+    alliance flip value into the new object. It also stores the caller object pointer as RelatedObject1Ptr and a
+    second pointer in ExtraVars+4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dashAttackStep, an enemy dash attack step, and sub_80EFA74 both call this function. This
-    fits an attack or hit object being spawned from an acting battle object.
+  detail: ai_dashAttackStep, an enemy dash attack step, and sub_80EFA74 both call this function. This fits an attack
+    or hit object being spawned from an acting battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB666|battleObject_spawnLinkedCollision_80DB666'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

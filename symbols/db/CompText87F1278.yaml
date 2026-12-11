@@ -2,13 +2,13 @@ name: CompText87F1278
 address: '0x087F1278'
 kind: data
 status: hypothesis
-summary: Named CompText87F1278; the check found no support for the name. Compressed data from a text-named
-  file, but its only user treats it as a word in a hitbox table, not as text.
+summary: Named CompText87F1278; the check found no support for the name. Compressed data from a text-named file,
+  but its only user treats it as a word in a hitbox table, not as text.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of a compressed .s.lz file named as text, so the blob is compressed,
-    but the file name alone does not show it holds text.
+  detail: The definition is an .incbin of a compressed .s.lz file named as text, so the blob is compressed, but
+    the file name alone does not show it holds text.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -n -A8 -E '^CompText87F1278::?' bn6f/data/dat38_95.s
@@ -16,8 +16,8 @@ evidence:
     / CompText87F14CC:: / .incbin "data/textscript/compressed/CompText87F14CC.s.lz" / CompText87F1714::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_updateHitboxPanelOverlap_804692C lists this label as a .word next to .word 0x40
-    and .word 0x80 entries and .byte 0x8 values, which matches a hitbox-table pointer and not a text reference.
+  detail: battleObject_updateHitboxPanelOverlap_804692C lists this label as a .word next to .word 0x40 and .word
+    0x80 entries and .byte 0x8 values, which matches a hitbox-table pointer and not a text reference.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F1278' bn6f | grep -v '// symdb:'
@@ -25,7 +25,12 @@ evidence:
     referenced from CompText87F1278, battleObject_updateHitboxPanelOverlap_804692C'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- Whether the compressed data at this label is text at all, or some other compressed asset named after
-  text, is not confirmed by the uses.
+- Whether the compressed data at this label is text at all, or some other compressed asset named after text, is
+  not confirmed by the uses.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

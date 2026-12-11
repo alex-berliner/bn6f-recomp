@@ -10,20 +10,24 @@ evidence:
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^FlagArr_813A2FB::?' bn6f/data/dat36.s
-  result: 'definition and first lines: FlagArr_813A2FB:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x1, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / FlagArr_813A32C::'
+  result: 'definition and first lines: FlagArr_813A2FB:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x1, 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / FlagArr_813A32C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: StructArr_813944C uses this label at the +8 shape field of its NaviCust program entries, in
-    lines 584 and 587.
+  detail: StructArr_813944C uses this label at the +8 shape field of its NaviCust program entries, in lines 584
+    and 587.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'FlagArr_813A2FB' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The context does not show what a 1 cell means, so the name is about right but too general for the exact
-  role.
+- The context does not show what a 1 cell means, so the name is about right but too general for the exact role.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

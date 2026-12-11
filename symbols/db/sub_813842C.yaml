@@ -2,23 +2,27 @@ name: sub_813842C
 address: '0x0813842C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: game_dispatchSequenceOpcodes_813842C. Runs a sequence of opcode handlers from
-  a script pointer until one reports completion'
+summary: 'Proposed name: game_dispatchSequenceOpcodes_813842C. Runs a sequence of opcode handlers from a script
+  pointer until one reports completion'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte from the script pointer at [r5+0x18], indexes a table of 13 handler addresses,
-    calls the handler, and loops back while the handler returns zero.
+  detail: It reads a byte from the script pointer at [r5+0x18], indexes a table of 13 handler addresses, calls the
+    handler, and loops back while the handler returns zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: game_dispatchStepThenSubstep_81383F4 calls it as one of its two step phases, and the table includes
-    scriptCmdFadeScreen, a script opcode handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813842C|game_dispatchSequenceOpcodes_813842C'
-    bn6f | grep -v '// symdb:'
+  detail: game_dispatchStepThenSubstep_81383F4 calls it as one of its two step phases, and the table includes scriptCmdFadeScreen,
+    a script opcode handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813842C|game_dispatchSequenceOpcodes_813842C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
-- Most of the 13 table entries are unnamed, so the exact opcode set and the name of the script stream
-  are not confirmed.
+- Most of the 13 table entries are unnamed, so the exact opcode set and the name of the script stream are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80EE66E
 address: '0x080EE66E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_fireAtPanelAndSetTimer_80EE66E. Fires the attack at the actor''s current
-  panel, sets the step timer by difficulty, sets a fixed velocity and moves to the next element state.'
+summary: 'Proposed name: aiAttack_fireAtPanelAndSetTimer_80EE66E. Fires the attack at the actor''s current panel,
+  sets the step timer by difficulty, sets a fixed velocity and moves to the next element state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,19 +11,23 @@ evidence:
     with those values. That call looks like a panel-targeted hit or spawn.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets StepTimer to 15 or 30 depending on AiDifficultyTier and AttackBoost2, writes a fixed
-    XVelocity of 3 in 16.16 form, and sets HitElement to 8. Those writes configure a timed movement and
-    the next state.
+  detail: It sets StepTimer to 15 or 30 depending on AiDifficultyTier and AttackBoost2, writes a fixed XVelocity
+    of 3 in 16.16 form, and sets HitElement to 8. Those writes configure a timed movement and the next state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_80EE634, the element dispatcher. This routine is one of its entries,
-    so it is a single state step in that dispatch.
+  detail: The only caller is sub_80EE634, the element dispatcher. This routine is one of its entries, so it is a
+    single state step in that dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE66E|aiAttack_fireAtPanelAndSetTimer_80EE66E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact game effect of sub_80D75D4 is not in the context. The velocity and timer meanings are inferred
-  from the field names.
+- The exact game effect of sub_80D75D4 is not in the context. The velocity and timer meanings are inferred from
+  the field names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

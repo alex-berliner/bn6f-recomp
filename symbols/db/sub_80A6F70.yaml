@@ -2,23 +2,28 @@ name: sub_80A6F70
 address: '0x080A6F70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_releaseMapObjectSlot_80A6F70. Frees the overworld map object slot
-  used by a battle object.'
+summary: 'Proposed name: battleObject_releaseMapObjectSlot_80A6F70. Frees the overworld map object slot used by
+  a battle object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but call FreeOverworldMapObject and return, so its purpose is the
-    release of the overworld map object.
+  detail: The function does nothing but call FreeOverworldMapObject and return, so its purpose is the release of
+    the overworld map object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from the AI dispatch wrapper battle_ai_dispatchBeastSp_80A6E98 and from the unnamed
-    sub_80A7160, which suggests a cleanup step in the battle object's state handling.
+  detail: It is called from the AI dispatch wrapper battle_ai_dispatchBeastSp_80A6E98 and from the unnamed sub_80A7160,
+    which suggests a cleanup step in the battle object's state handling.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6F70|battleObject_releaseMapObjectSlot_80A6F70'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 open_questions:
-- Which battle object state triggers this release, and whether sub_80A7160 is the main user, is not known
-  from the context.
+- Which battle object state triggers this release, and whether sub_80A7160 is the main user, is not known from the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A cutscene camera script that sets the camera position and then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos followed by ccs_end, which are camera script macros, so the ccs
-    prefix fits.
+  detail: The body is ccs_set_camera_pos followed by ccs_end, which are camera script macros, so the ccs prefix
+    fits.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^ccs_8087F90::?' bn6f/data/dat22.s
@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / cutscenescript_8087F98:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8087F98 passes it to cs_run_cutscene_camera_script, the same way ccs_80879B8
-    is used by cutscenescript_8087A08, so it is a camera script for a cutscene.
+  detail: cutscenescript_8087F98 passes it to cs_run_cutscene_camera_script, the same way ccs_80879B8 is used by
+    cutscenescript_8087A08, so it is a camera script for a cutscene.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8087F90' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The exact meaning of the ccs prefix is inferred from its macros and use, not from a documented definition.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

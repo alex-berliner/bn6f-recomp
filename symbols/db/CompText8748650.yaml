@@ -6,8 +6,8 @@ summary: An LZ77-compressed text script archive (TextScriptArchive) stored as a 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText8748650.s.lz, so the
-    body is a compressed text blob, which matches the name.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8748650.s.lz, so the body is a
+    compressed text blob, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8748650::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText8748F44:: / .incbin "data/textscript/compressed/CompText8748F44.s.lz" / CompText8749514::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reaches this label through the pointer table off_8044D2C, which is typed as
-    arrays of LZ77Compressed<TextScriptArchive>. The table entries are text script archives.
+  detail: chatbox_8043A5C reaches this label through the pointer table off_8044D2C, which is typed as arrays of
+    LZ77Compressed<TextScriptArchive>. The table entries are text script archives.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8748650' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed contents are not shown, so it is not confirmed which text the archive holds.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,25 +2,24 @@ name: sub_80399CE
 address: '0x080399CE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_dispatchLinkPhaseStep_80399CE. Runs the current link battle phase handler
-  from a jump table indexed by the phase byte, then does the chip graphics load step.'
+summary: 'Proposed name: battle_dispatchLinkPhaseStep_80399CE. Runs the current link battle phase handler from a
+  jump table indexed by the phase byte, then does the chip graphics load step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from [r5+1] and uses it to index a table of about 28 handler pointers,
-    calls the selected handler, then calls sub_803CB78 and sprite_tryLoadGFXAnim. This is a state-table
-    dispatch.
+  detail: The function loads a byte from [r5+1] and uses it to index a table of about 28 handler pointers, calls
+    the selected handler, then calls sub_803CB78 and sprite_tryLoadGFXAnim. This is a state-table dispatch.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table entries are battle_initScene, rfu_linkSessionStep, rfu_tryStartLinkSession, start_wirelessLinkSession,
-    battle_runBattleBootState and similar steps. These are link and boot phases, which points to a link
-    battle phase dispatcher.
+    battle_runBattleBootState and similar steps. These are link and boot phases, which points to a link battle phase
+    dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_80395A4 is described as the per-frame handler that runs the current battle subsystem state
-    from a six-entry jump table. That matches this function being the state step called each frame.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80399CE|battle_dispatchLinkPhaseStep_80399CE'
-    bn6f | grep -v '// symdb:'
+  detail: cb_80395A4 is described as the per-frame handler that runs the current battle subsystem state from a six-entry
+    jump table. That matches this function being the state step called each frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80399CE|battle_dispatchLinkPhaseStep_80399CE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
 - The table has more entries than the cited handler names cover, and the phase-byte meanings are not documented
@@ -28,3 +27,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

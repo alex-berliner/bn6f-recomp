@@ -2,24 +2,29 @@ name: sub_8031A16
 address: '0x08031A16'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkLayerRegionHalfPlane_8031A16. Runs one layer-region kind check: it
-  computes the entity position relative to the target, tests the point against a half-plane edge, and
-  returns the per-actor count for the AI sub-state.'
+summary: 'Proposed name: battle_checkLayerRegionHalfPlane_8031A16. Runs one layer-region kind check: it computes
+  the entity position relative to the target, tests the point against a half-plane edge, and returns the per-actor
+  count for the AI sub-state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: checkLayerPriority_80318b0 finds the layer-region record for a cell and height and runs its
-    kinds handler, and this function is one of the handlers it refers to.
+  detail: checkLayerPriority_80318b0 finds the layer-region record for a cell and height and runs its kinds handler,
+    and this function is one of the handlers it refers to.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031A16|battle_checkLayerRegionHalfPlane_8031A16'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_calcRelPosToTarget_803172E, then math_pointCrossHalfPlaneTest_8031594,
-    which is the polygon or hit-area inner test, with the point at origin offset (0,0) and size 0x10,
-    and then returns battle_aiIndexToActorCount_8031980.
+  detail: The function calls battle_calcRelPosToTarget_803172E, then math_pointCrossHalfPlaneTest_8031594, which
+    is the polygon or hit-area inner test, with the point at origin offset (0,0) and size 0x10, and then returns
+    battle_aiIndexToActorCount_8031980.
 open_questions:
 - The exact shape of the region and what the game does when the test passes are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

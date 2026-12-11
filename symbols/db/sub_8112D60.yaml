@@ -2,20 +2,20 @@ name: sub_8112D60
 address: '0x08112D60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_waitAnimEndThenExitAttack_8112D60. Waits until the current animation
-  reaches its end marker, then ends the object''s attack state.'
+summary: 'Proposed name: battleObject_waitAnimEndThenExitAttack_8112D60. Waits until the current animation reaches
+  its end marker, then ends the object''s attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: On first entry it sets a flag at [r7,#1] and writes state value 3 to [r5,#0x10].
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it calls sprite_getFrameParameters and tests bit 0x80. When that bit is set, it clears
-    [r5,#0x10] and calls object_exitAttackState.
+  detail: Each frame it calls sprite_getFrameParameters and tests bit 0x80. When that bit is set, it clears [r5,#0x10]
+    and calls object_exitAttackState.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee object_exitAttackState ends the current AI attack and clears the attack data, so
-    the function is the final wait step of an attack.
+  detail: The callee object_exitAttackState ends the current AI attack and clears the attack data, so the function
+    is the final wait step of an attack.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller, sub_8112C80, is unnamed, so the sequence it belongs to is not confirmed.
@@ -23,8 +23,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- That bit 0x80 means the end-of-animation marker is inferred from a sibling function's description, not
-  confirmed here.
+- That bit 0x80 means the end-of-animation marker is inferred from a sibling function's description, not confirmed
+  here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

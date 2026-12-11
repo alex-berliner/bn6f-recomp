@@ -2,13 +2,12 @@ name: CompText87A4FFC
 address: '0x087A4FFC'
 kind: data
 status: hypothesis
-summary: A compressed text archive (LZ-compressed text script) pulled in by a binary include in the text
-  data block.
+summary: A compressed text archive (LZ-compressed text script) pulled in by a binary include in the text data block.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a .s.lz file in the textscript/compressed folder, so the
-    data is compressed text. The name says text, which matches.
+  detail: The definition is a single .incbin of a .s.lz file in the textscript/compressed folder, so the data is
+    compressed text. The name says text, which matches.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A4FFC::?' bn6f/data/dat38_87.s
@@ -16,8 +15,8 @@ evidence:
     / CompText87A51AC:: / .incbin "data/textscript/compressed/CompText87A51AC.s.lz" / CompText87A536C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory8EndTutCheckOnIris passes it to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
-    so the cutscene decompresses it as a text archive during a dialogue step.
+  detail: CutsceneScriptStory8EndTutCheckOnIris passes it to cs_decomp_text_archive with COMPRESSED_PTR_FLAG, so
+    the cutscene decompresses it as a text archive during a dialogue step.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A4FFC' bn6f | grep -v '// symdb:'
@@ -25,7 +24,12 @@ evidence:
     referenced from CompText87A4FFC, CutsceneScriptStory8EndTutCheckOnIris'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name says CompText, which only shows it is compressed text. The label does not show the content,
-  a story scene name, or which dialogue it holds.
+- The name says CompText, which only shows it is compressed text. The label does not show the content, a story scene
+  name, or which dialogue it holds.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

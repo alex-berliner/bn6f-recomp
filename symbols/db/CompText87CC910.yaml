@@ -2,13 +2,12 @@ name: CompText87CC910
 address: '0x087CC910'
 kind: data
 status: probable
-summary: A compressed text script blob, included as a binary .lz file from the textscript/compressed data
-  folder.
+summary: A compressed text script blob, included as a binary .lz file from the textscript/compressed data folder.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC910.s.lz, a compressed
-    text script file, which matches the name.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87CC910.s.lz, a compressed text
+    script file, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87CC910::?' bn6f/data/dat38_87.s
@@ -16,15 +15,19 @@ evidence:
     / CompText87CC9B0:: / .incbin "data/textscript/compressed/CompText87CC9B0.s.lz" / CompText87CCAA8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It sits in a run of similar compressed text .incbin lines in dat38_87.s. No using function is
-    shown in the context.
+  detail: It sits in a run of similar compressed text .incbin lines in dat38_87.s. No using function is shown in
+    the context.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87CC910' bn6f | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CC910.s;
-    referenced from CompText87CC910'
+  result: '3 lines in 2 files: bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87CC910.s; referenced
+    from CompText87CC910'
 open_questions:
-- The decompressed text and the reader of this blob are not shown. The size is not measured (shown as
-  0 bytes).
+- The decompressed text and the reader of this blob are not shown. The size is not measured (shown as 0 bytes).
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

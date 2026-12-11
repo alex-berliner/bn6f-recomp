@@ -2,8 +2,8 @@ name: sub_80F71A8
 address: '0x080F71A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_checkPanelBlockedOrOffGrid_80F71A8. Checks whether the object''s current panel
-  is blocked by flags or lies off the battle grid, returning 1 if so and 0 if the panel is usable.'
+summary: 'Proposed name: ai_checkPanelBlockedOrOffGrid_80F71A8. Checks whether the object''s current panel is blocked
+  by flags or lies off the battle grid, returning 1 if so and 0 if the panel is usable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,18 +11,23 @@ evidence:
     with mask 0x10010. A nonzero result returns 1 at once.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the flag test passes, the function calls object_isValidPanel. When the panel is not valid
-    the function returns 1, and otherwise returns 0.
+  detail: If the flag test passes, the function calls object_isValidPanel. When the panel is not valid the function
+    returns 1, and otherwise returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both ai_slideAttackUpdate and ai_dashAttackUpdate are melee or movement attacks that move an
-    object across panels, so a go or no-go panel check fits their use.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71A8|ai_checkPanelBlockedOrOffGrid_80F71A8'
-    bn6f | grep -v '// symdb:'
+  detail: Both ai_slideAttackUpdate and ai_dashAttackUpdate are melee or movement attacks that move an object across
+    panels, so a go or no-go panel check fits their use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71A8|ai_checkPanelBlockedOrOffGrid_80F71A8' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of the 0x10010 mask bits is not in the context, so the blocked flags are inferred
-  rather than named.
+- The exact meaning of the 0x10010 mask bits is not in the context, so the blocked flags are inferred rather than
+  named.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

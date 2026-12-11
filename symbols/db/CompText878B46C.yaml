@@ -6,8 +6,8 @@ summary: A compressed (LZ) text script blob for the chatbox, pulled in from data
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is defined as the start of an .incbin of data/textscript/compressed/CompText878B46C.s.lz,
-    so the name matches the file it loads.
+  detail: The label is defined as the start of an .incbin of data/textscript/compressed/CompText878B46C.s.lz, so
+    the name matches the file it loads.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText878B46C::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText878B690:: / .incbin "data/textscript/compressed/CompText878B690.s.lz" / CompText878BC64::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C indexes it in the CompText pointer table. The table off_8045130 also lists it,
-    but that is a data table, not a function.
+  detail: chatbox_8043A5C indexes it in the CompText pointer table. The table off_8045130 also lists it, but that
+    is a data table, not a function.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText878B46C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText878B46C.s;
     referenced from CompText878B46C, chatbox_8043A5C'
 open_questions:
-- The decompressed contents were not inspected. The label is 0 bytes, so its data comes from the preceding
-  .incbin.
+- The decompressed contents were not inspected. The label is 0 bytes, so its data comes from the preceding .incbin.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,49 @@
+name: battle_beastFormChangeReloadStep_80152C8
+address: '0x080152C8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastFormChangeReloadStep_80152C8. Restores the navi sprite after a beast
+  form change. It reloads the sprite and animation, resets position and palette, plays a sound, then ends
+  the turn after a short timer.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: git log -1 --format=%h -S'Next sub_80152C8(' -- cport/src/game
+  result: 99d6513c1
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller battle_runBeastTransformationAction_8014A38 is the beast transformation dispatcher,
+    so this step is the second phase of that action.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80152C8|battle_beastFormChangeReloadStep_80152C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a new sprite from a chip class lookup, sets the animation, flip and panel coordinates,
+    then starts a 10 frame timer. When the timer ends it calls the turn open and used action routines,
+    clears the palette and sets the hit element to 12.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+readable_c: cport/src/game/asm00_2_8012BA2.c
+open_questions:
+- The name battle_beastFormChangeReloadStep assumes the restored form is the navi form. The context does
+  not confirm which sprite is loaded beyond a chip class lookup.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80152C8 -> battle_beastFormChangeReloadStep_80152C8
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80152C8

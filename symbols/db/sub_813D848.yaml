@@ -2,25 +2,30 @@ name: sub_813D848
 address: '0x0813D848'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t1_setFlag0x8AndAddPackedDigits_813D848. Sets bit 0x8 in the status word, copies
-  one bit from a packed input into byte 9, and adds the nibbles of the low 16-bit value into consecutive
-  bytes starting at offset 4.'
+summary: 'Proposed name: t1_setFlag0x8AndAddPackedDigits_813D848. Sets bit 0x8 in the status word, copies one bit
+  from a packed input into byte 9, and adds the nibbles of the low 16-bit value into consecutive bytes starting
+  at offset 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from t1StepSequence, the 21-state sequence stepper. The caller passes in a packed value
-    through r7, so this function is the data-feeding step of that sequence.
+  detail: Called from t1StepSequence, the 21-state sequence stepper. The caller passes in a packed value through
+    r7, so this function is the data-feeding step of that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D848|t1_setFlag0x8AndAddPackedDigits_813D848'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: ORs 0x8 into [r5,#0x1c]. Then it stores bit 16 of the input word into byte [r5,#9]. Finally
-    it loops over the four nibbles of the low halfword and adds each one to the byte at [r5,r3] starting
-    at r3=4, which looks like packed digit accumulation.
+  detail: ORs 0x8 into [r5,#0x1c]. Then it stores bit 16 of the input word into byte [r5,#9]. Finally it loops over
+    the four nibbles of the low halfword and adds each one to the byte at [r5,r3] starting at r3=4, which looks
+    like packed digit accumulation.
 open_questions:
-- The meaning of the packed input, the 0x8 status bit, and the target bytes (offsets 4 to 9) is not known
-  from this context alone.
+- The meaning of the packed input, the 0x8 status bit, and the target bytes (offsets 4 to 9) is not known from this
+  context alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

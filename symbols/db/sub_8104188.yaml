@@ -2,25 +2,29 @@ name: sub_8104188
 address: '0x08104188'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackDispatchStateStep_8104188. Picks the current attack step from the attack
-  state byte and calls the matching step routine from a five-entry jump table.'
+summary: 'Proposed name: ai_attackDispatchStateStep_8104188. Picks the current attack step from the attack state
+  byte and calls the matching step routine from a five-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the attack state byte oAIAttackVars_HitElement, uses it as an index into off_810419C,
-    and calls the selected routine with a blx-style call through lr. The table entries are ai_beginSlideAttack,
-    ai_attackArriveAtChosenPanel, sub_8104238, sub_8104258 and ai_attackStateShakeAndSpawnUpdate.
+  detail: It loads the attack state byte oAIAttackVars_HitElement, uses it as an index into off_810419C, and calls
+    the selected routine with a blx-style call through lr. The table entries are ai_beginSlideAttack, ai_attackArriveAtChosenPanel,
+    sub_8104238, sub_8104258 and ai_attackStateShakeAndSpawnUpdate.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed referrer is sub_8103B20, which is an AI attack routine. The dispatch targets
-    are named attack steps (slide, arrive at panel, shake and spawn), so this is the per-state dispatcher
-    for an attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104188|ai_attackDispatchStateStep_8104188'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed referrer is sub_8103B20, which is an AI attack routine. The dispatch targets are named
+    attack steps (slide, arrive at panel, shake and spawn), so this is the per-state dispatcher for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104188|ai_attackDispatchStateStep_8104188' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The name of sub_8103B20 and the full meaning of the two unnamed targets (sub_8104238 and sub_8104258)
-  are not known from the context.
+- The name of sub_8103B20 and the full meaning of the two unnamed targets (sub_8104238 and sub_8104258) are not
+  known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

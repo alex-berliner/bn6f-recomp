@@ -3,35 +3,38 @@ address: '0x0200A220'
 kind: ram
 previous_names: []
 status: hypothesis
-summary: 'Proposed name: eUiSharedWorkState. Shared work block that several UI screens (chatbox, key item
-  menu, text window, trader screen) reach through the toolkit.'
+summary: 'Proposed name: eUiSharedWorkState. Shared work block that several UI screens (chatbox, key item menu,
+  text window, trader screen) reach through the toolkit.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: byte_200A220 is typed as struct S200A220 (size from the largest offset and width the readable
-    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
-    the ROM is byte-identical.
+  detail: byte_200A220 is typed as struct S200A220 (size from the largest offset and width the readable C uses,
+    placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases, the ROM is byte-identical.
   refs:
   - bn6f/ewram.s
   - bn6f/include/structs/S200A220.inc
-  reproduce: grep -n -B1 -A3 -E '^byte_200A220::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
-    bn6f/include/structs/S200A220.inc
-  result: "833-\t.space 16 / 834:byte_200A220:: // 0x200a220 / 835-\ts_200a220_struct byte_200A220 / 836-\t\
-    .space 12 / 837-\t.global byte_200A221 || 1:\t.macro s_200a220_struct, label:req, struct_entry=label_struct_entry\
+  reproduce: grep -n -B1 -A3 -E '^byte_200A220::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)' bn6f/include/structs/S200A220.inc
+  result: "833-\t.space 16 / 834:byte_200A220:: // 0x200a220 / 835-\ts_200a220_struct byte_200A220 / 836-\t.space\
+    \ 12 / 837-\t.global byte_200A221 || 1:\t.macro s_200a220_struct, label:req, struct_entry=label_struct_entry\
     \ / 32:\tdef_struct_offsets s_200a220_struct, oS200A220"
 - method: caller-analysis
   date: '2026-12-11'
-  detail: '23 functions of the readable C reach it (also through Toolkit.Unk200a220_Ptr): sub_803B522,
-    chatbox_event163Progress_81273B4, petNaviIntro_812741C, battle_renderChipSlots_81275C8, npc_renderEntryRows.'
+  detail: '23 functions of the readable C reach it (also through Toolkit.Unk200a220_Ptr): sub_803B522, chatbox_event163Progress_81273B4,
+    petNaviIntro_812741C, battle_renderChipSlots_81275C8, npc_renderEntryRows.'
   reproduce: grep -rlE 'A_byte_200A220\b|oToolkit_Unk200a220_Ptr\b' cport/src/game | wc -l
   result: 9 files of cport/src/game
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'Haiku read the C lines of textWindow_openDialog_802C5B0, keyItemMenu_renderDescription_81179E4,
-    chatbox_event163Progress_81273B4, npc_renderEntryRows: Shared work block that several UI screens (chatbox,
-    key item menu, text window, trader screen) reach through the toolkit.'
+  detail: 'Haiku read the C lines of textWindow_openDialog_802C5B0, keyItemMenu_renderDescription_81179E4, chatbox_event163Progress_81273B4,
+    npc_renderEntryRows: Shared work block that several UI screens (chatbox, key item menu, text window, trader
+    screen) reach through the toolkit.'
 open_questions:
 - The fields are not described in the context, so the specific content of the block is unknown.
 sources:
-- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
-  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed by
+  claude haiku from the C uses, checked: unique identifier, cited functions use the block'
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

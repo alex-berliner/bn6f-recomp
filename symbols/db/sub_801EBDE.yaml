@@ -2,13 +2,13 @@ name: sub_801EBDE
 address: '0x0801EBDE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_loadSceneTilesAndDispatch_801EBDE. Uploads a tile graphics block to VRAM,
-  sets the scene request bit 0x80000, and runs that bit''s update dispatch.'
+summary: 'Proposed name: battle_loadSceneTilesAndDispatch_801EBDE. Uploads a tile graphics block to VRAM, sets the
+  scene request bit 0x80000, and runs that bit''s update dispatch.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_801DA48 runs scene setup routines selected by bit mask and sets up the background and
-    tiles. This routine is one such step for bit 0x80000, which is the same bit it dispatches here.
+  detail: dispatch_801DA48 runs scene setup routines selected by bit mask and sets up the background and tiles.
+    This routine is one such step for bit 0x80000, which is the same bit it dispatches here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EBDE|battle_loadSceneTilesAndDispatch_801EBDE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
@@ -18,12 +18,17 @@ evidence:
     then sets the request bit 0x80000 and calls dispatch_801DA48 with that mask.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The trailing code after pop holds a second routine that queues a 0x20 byte transfer to byte_30016D0,
-    sets the same bit, and clears a halfword at eStruct2035280+0x34. The listing seems to have merged
-    two functions, so only the first part is described here.
+  detail: The trailing code after pop holds a second routine that queues a 0x20 byte transfer to byte_30016D0, sets
+    the same bit, and clears a halfword at eStruct2035280+0x34. The listing seems to have merged two functions,
+    so only the first part is described here.
 open_questions:
-- What the tile block at dword_86E97CC contains, and whether the second routine after the pop is a separate
-  function that should get its own name.
+- What the tile block at dword_86E97CC contains, and whether the second routine after the pop is a separate function
+  that should get its own name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

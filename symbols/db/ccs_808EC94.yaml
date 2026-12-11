@@ -6,8 +6,7 @@ summary: A cutscene camera script that scrolls, waits a set time, scrolls back, 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_simple_scroll, ccs_wait, ccs_simple_scroll, ccs_end, so it is a sequence of
-    camera commands.
+  detail: The body is ccs_simple_scroll, ccs_wait, ccs_simple_scroll, ccs_end, so it is a sequence of camera commands.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^ccs_808EC94::?' bn6f/data/dat24.s
@@ -25,3 +24,8 @@ open_questions:
 - The reported size is 0 bytes, so the exact data length could not be confirmed from the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

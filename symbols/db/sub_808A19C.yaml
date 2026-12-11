@@ -6,13 +6,12 @@ summary: Code label at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_808A19C sits at 0x0808A19C in bn6f/data/dat23.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_808A19C sits at 0x0808A19C in bn6f/data/dat23.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -B3 -A6 -E '^sub_808A19C::?' bn6f/data/dat23.s
-  result: 'definition and lines around it: thumb_func_end sub_808A174 /  / thumb_local_start / sub_808A19C:
-    / push {r4-r7, lr} / bl sub_8142102'
+  result: 'definition and lines around it: thumb_func_end sub_808A174 /  / thumb_local_start / sub_808A19C: / push
+    {r4-r7, lr} / bl sub_8142102'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from beastSpEvolveCutscene_808A128.
@@ -22,3 +21,8 @@ open_questions:
 - What sub_808A19C does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

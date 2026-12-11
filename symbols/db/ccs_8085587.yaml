@@ -2,9 +2,8 @@ name: ccs_8085587
 address: '0x08085586'
 kind: data
 status: hypothesis
-summary: 'Named ccs_8085587; the check found no support for the name. A two-command camera script: one
-  simple scroll step (hword1=0x0040, hword3=0xFF00) followed by end, used as a short camera move in the
-  Seaside Town opening cutscene.'
+summary: 'Named ccs_8085587; the check found no support for the name. A two-command camera script: one simple scroll
+  step (hword1=0x0040, hword3=0xFF00) followed by end, used as a short camera move in the Seaside Town opening cutscene.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -17,17 +16,22 @@ evidence:
     ccs_end /  / ccs_8085591:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from byte_80855AC, where it is run through cs_run_cutscene_camera_script between
-    cs_wait_camera_script and a cs_wait_var_equal. This shows it is a camera script, but the name in the
-    context is not given. The name is not shown to be a cutscene script.
+  detail: It is referenced from byte_80855AC, where it is run through cs_run_cutscene_camera_script between cs_wait_camera_script
+    and a cs_wait_var_equal. This shows it is a camera script, but the name in the context is not given. The name
+    is not shown to be a cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8085587' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from byte_80855AC'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The context does not show a name to check against for this label beyond the generic 'ccs' prefix. The
-  prefix is consistent with a camera script, but no using function or definition shows a specific purpose
-  beyond a scroll step.
+- The context does not show a name to check against for this label beyond the generic 'ccs' prefix. The prefix is
+  consistent with a camera script, but no using function or definition shows a specific purpose beyond a scroll
+  step.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

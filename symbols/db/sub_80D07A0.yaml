@@ -2,23 +2,28 @@ name: sub_80D07A0
 address: '0x080D07A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spawnPanelAttackHit_80D07A0. Spawns an attack hit object on a given panel
-  and copies the attacker''s alliance and facing into it, linking it back to the attacker.'
+summary: 'Proposed name: ai_spawnPanelAttackHit_80D07A0. Spawns an attack hit object on a given panel and copies
+  the attacker''s alliance and facing into it, linking it back to the attacker.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: Three AI attack helpers (ai_woodAttackSpawnPanelHits, ai_hitPanelOffsetPattern, ai_attackSpawnPanelPattern)
     call it while looping over panel offsets, which fits spawning one hit per panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0|ai_spawnPanelAttackHit_80D07A0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0|ai_spawnPanelAttackHit_80D07A0' bn6f | grep
+    -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0x61, then stores the panel X, panel Y and element from
-    r1 to r3 into the new object. It copies the alliance and direction flip from the source object r5
-    and stores r5 as the related object pointer. It does nothing when the spawn fails.
+  detail: It calls object_spawnType3 with type 0x61, then stores the panel X, panel Y and element from r1 to r3
+    into the new object. It copies the alliance and direction flip from the source object r5 and stores r5 as the
+    related object pointer. It does nothing when the spawn fails.
 open_questions:
 - The value in r6 is stored without being set in this function, so the caller's use of r6 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

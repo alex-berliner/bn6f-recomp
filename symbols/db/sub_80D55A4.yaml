@@ -2,24 +2,27 @@ name: sub_80D55A4
 address: '0x080D55A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initHighlightLineObject_80D55A4. Sets up a panel highlight object
-  on spawn: loads its sprite, sets animation and facing, places it on its panel, then switches it to the
-  update state.'
+summary: 'Proposed name: battleObject_initHighlightLineObject_80D55A4. Sets up a panel highlight object on spawn:
+  loads its sprite, sets animation and facing, places it on its panel, then switches it to the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x81_80D5580 is a per-frame state machine that has a panel highlight line state. This function
-    is the setup step that runs before that state's tick routine, and it ends by calling battle_tickHighlightPanelLine.
+  detail: t3_0x81_80D5580 is a per-frame state machine that has a panel highlight line state. This function is the
+    setup step that runs before that state's tick routine, and it ends by calling battle_tickHighlightPanelLine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D55A4|battleObject_initHighlightLineObject_80D55A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a sprite, disables its shadow, sets the animation and flip, copies Param3 into Timer,
-    places the object from its panel coordinates, offsets X by the front direction, and writes the CUR_STATE_UPDATE
-    state.
+  detail: It loads a sprite, disables its shadow, sets the animation and flip, copies Param3 into Timer, places
+    the object from its panel coordinates, offsets X by the front direction, and writes the CUR_STATE_UPDATE state.
 open_questions:
 - The exact sprite id 0x80 and the animation source are not documented in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

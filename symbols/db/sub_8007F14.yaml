@@ -2,23 +2,27 @@ name: sub_8007F14
 address: '0x08007F14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_waitFlagThenStartFade_8007F14. Waits until a chatbox event flag is clear,
-  then starts a screen fade and moves the battle state on to the next index.'
+summary: 'Proposed name: battle_waitFlagThenStartFade_8007F14. Waits until a chatbox event flag is clear, then starts
+  a screen fade and moves the battle state on to the next index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Tests event flag 0x80 through chatbox_mask_eFlags2009F38 and returns early while it is set.
-    When the flag is clear, it calls SetScreenFade with fade id 0xc and parameter 0x10, then writes 8
-    to oBattleState_Index_01.
+  detail: Tests event flag 0x80 through chatbox_mask_eFlags2009F38 and returns early while it is set. When the flag
+    is clear, it calls SetScreenFade with fade id 0xc and parameter 0x10, then writes 8 to oBattleState_Index_01.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_runFrame, the per-frame battle routine that dispatches the current
-    state handler, so it behaves as one step of the battle state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007F14|battle_waitFlagThenStartFade_8007F14'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from battle_runFrame, the per-frame battle routine that dispatches the current state handler,
+    so it behaves as one step of the battle state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8007F14|battle_waitFlagThenStartFade_8007F14' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 open_questions:
 - The exact event that flag 0x80 represents and the meaning of state index 8 are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

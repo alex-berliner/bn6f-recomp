@@ -6,20 +6,24 @@ summary: Unidentified 4-byte data block (1 x .word) read by owPlayer_orbitAround
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'off_808A120 sits at 0x0808A120 in bn6f/data/dat23.s, 4 bytes up to off_808A124; 1 x .word;
-    names math_sinTable. Neighbours: loc_808A0FA before, off_808A124 after.'
+  detail: 'off_808A120 sits at 0x0808A120 in bn6f/data/dat23.s, 4 bytes up to off_808A124; 1 x .word; names math_sinTable.
+    Neighbours: loc_808A0FA before, off_808A124 after.'
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^off_808A120::?' bn6f/data/dat23.s
-  result: 'definition and first lines: off_808A120: / .word math_sinTable / off_808A124: / .word math_cosTable
-    / '
+  result: 'definition and first lines: off_808A120: / .word math_sinTable / off_808A124: / .word math_cosTable / '
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from owPlayer_orbitAroundAnchor_808A0BE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808A120' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s'
 open_questions:
-- What owPlayer_orbitAroundAnchor_808A0BE do with it (element size and count, what each field means);
-  reading their loops would settle it.
+- What owPlayer_orbitAroundAnchor_808A0BE do with it (element size and count, what each field means); reading their
+  loops would settle it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,21 @@ name: sub_80F9358
 address: '0x080F9358'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_commitMoveToReservedPanel_80F9358. Moves the object onto the panel it
-  reserved earlier, releases the reservation, updates its coordinates and collision panels and marks it
-  as currently moving'
+summary: 'Proposed name: aiAttack_commitMoveToReservedPanel_80F9358. Moves the object onto the panel it reserved
+  earlier, releases the reservation, updates its coordinates and collision panels and marks it as currently moving'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F92D0 refers to this function together with sub_80F92F0, which reserves the future panel,
-    so this is the step that completes the move to that panel.
+  detail: sub_80F92D0 refers to this function together with sub_80F92F0, which reserves the future panel, so this
+    is the step that completes the move to that panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9358|aiAttack_commitMoveToReservedPanel_80F9358'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve,
-    object_setCoordinatesFromPanels and object_updateCollisionPanels. It clears flag 0x40 and sets the
-    currently-moving flag bit.
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It clears flag 0x40 and sets the currently-moving
+    flag bit.
 - method: assembly-reading
   date: '2026-12-11'
   detail: After a short StepTimer countdown it sets HitElement to 8, which ends the move step.
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

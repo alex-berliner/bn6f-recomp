@@ -2,17 +2,17 @@ name: sub_80F1FA0
 address: '0x080F1FA0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackDispatchHitElementTick_80F1FA0. Calls the per-frame attack handler that
-  matches the current hit element, using a jump table.'
+summary: 'Proposed name: ai_attackDispatchHitElementTick_80F1FA0. Calls the per-frame attack handler that matches
+  the current hit element, using a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement, indexes a pointer table with it, and calls the selected handler with lr
-    set for return. The table holds battle_aiWoodChargeAttack, sub_80F2004 and ai_attackTimedStep.
+  detail: It loads HitElement, indexes a pointer table with it, and calls the selected handler with lr set for return.
+    The table holds battle_aiWoodChargeAttack, sub_80F2004 and ai_attackTimedStep.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 calls it each frame as part of the player attack update, and the
-    three callees are all attack step handlers.
+  detail: playerObject_update_80EA484 calls it each frame as part of the player attack update, and the three callees
+    are all attack step handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1FA0|ai_attackDispatchHitElementTick_80F1FA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

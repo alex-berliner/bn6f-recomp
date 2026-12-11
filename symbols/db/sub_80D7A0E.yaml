@@ -2,9 +2,8 @@ name: sub_80D7A0E
 address: '0x080D7A0E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_releaseFuturePanelAndDestroy_80D7A0E. Releases the future panel
-  reserved by a battle object, clears its reserved flag bit, sets its state to destroy, and frees its
-  status list slot.'
+summary: 'Proposed name: battleObject_releaseFuturePanelAndDestroy_80D7A0E. Releases the future panel reserved by
+  a battle object, clears its reserved flag bit, sets its state to destroy, and frees its status list slot.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,10 +13,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the future panel X and Y, calls object_removePanelReserve, clears bit 2 of the object
-    flags, writes the CUR_STATE_DESTROY state, and calls battle_statusListReleaseSlot_801DD34.
+  detail: It reads the future panel X and Y, calls object_removePanelReserve, clears bit 2 of the object flags,
+    writes the CUR_STATE_DESTROY state, and calls battle_statusListReleaseSlot_801DD34.
 open_questions:
 - Whether this step is only used on destruction or also on other cancel paths is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

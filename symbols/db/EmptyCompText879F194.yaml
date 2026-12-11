@@ -2,13 +2,13 @@ name: EmptyCompText879F194
 address: '0x0879F194'
 kind: data
 status: hypothesis
-summary: A compressed text script archive slot that the chatbox table reuses in two places. Its content
-  being empty is not shown.
+summary: A compressed text script archive slot that the chatbox table reuses in two places. Its content being empty
+  is not shown.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of a file with the same name, and the reported size of about
-    0 bytes is listed for all four labels, so it does not confirm that the data is empty.
+  detail: The definition is only an .incbin of a file with the same name, and the reported size of about 0 bytes
+    is listed for all four labels, so it does not confirm that the data is empty.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText879F194::?' bn6f/data/dat38_87.s
@@ -16,8 +16,8 @@ evidence:
     / CompText879F1A0:: / .incbin "data/textscript/compressed/CompText879F1A0.s.lz" / CompText879F1AC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table off_8044DD0 used by chatbox_8043A5C lists this label in two adjacent slots, which
-    fits a placeholder for a sub-type that shows no text, but the context does not show the indexing code.
+  detail: The table off_8044DD0 used by chatbox_8043A5C lists this label in two adjacent slots, which fits a placeholder
+    for a sub-type that shows no text, but the context does not show the indexing code.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879F194' bn6f | grep -v '// symdb:'
@@ -28,3 +28,8 @@ open_questions:
 - Whether the compressed file decompresses to an empty script, and which sub-types use the two slots.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

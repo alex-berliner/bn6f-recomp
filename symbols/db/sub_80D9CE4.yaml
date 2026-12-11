@@ -2,17 +2,17 @@ name: sub_80D9CE4
 address: '0x080D9CE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnCollisionRegionAtPanel_80D9CE4. Spawns a collision region object
-  on the battle object''s panel, using its alliance, element and panel position.'
+summary: 'Proposed name: battleObject_spawnCollisionRegionAtPanel_80D9CE4. Spawns a collision region object on the
+  battle object''s panel, using its alliance, element and panel position.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine reads PanelX, PanelY, Element, Alliance and Param1/Param2 from the battle object
-    (r5), chooses a template from a table, and passes panel X, Y and element to object_spawnCollisionRegion.
+  detail: The routine reads PanelX, PanelY, Element, Alliance and Param1/Param2 from the battle object (r5), chooses
+    a template from a table, and passes panel X, Y and element to object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_objectCountdownAndDestroy, a lifetime state handler that releases the
-    object's panel on expiry, which fits a helper that places a hit region on the panel.
+  detail: It is called from battle_objectCountdownAndDestroy, a lifetime state handler that releases the object's
+    panel on expiry, which fits a helper that places a hit region on the panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9CE4|battleObject_spawnCollisionRegionAtPanel_80D9CE4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

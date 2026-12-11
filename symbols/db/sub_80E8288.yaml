@@ -2,8 +2,8 @@ name: sub_80E8288
 address: '0x080E8288'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initPeriodicDamageState_80E8288. Sets up a periodic damage object
-  with name ID 0xD3, 1 HP, and the update state, then runs its phase handler.'
+summary: 'Proposed name: battleObject_initPeriodicDamageState_80E8288. Sets up a periodic damage object with name
+  ID 0xD3, 1 HP, and the update state, then runs its phase handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,8 +11,8 @@ evidence:
     to CUR_STATE_UPDATE, and then calls sub_80E829E.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x6e_80E8268 is a state dispatcher that runs handlers and then frees the object
-    slot. The callee sub_80E829E dispatches to battle_stateInitPeriodicElementDamage and battle_statePeriodicElementDamage,
+  detail: The caller t4_0x6e_80E8268 is a state dispatcher that runs handlers and then frees the object slot. The
+    callee sub_80E829E dispatches to battle_stateInitPeriodicElementDamage and battle_statePeriodicElementDamage,
     so this routine is the setup step for that periodic element damage effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8288|battleObject_initPeriodicDamageState_80E8288'
     bn6f | grep -v '// symdb:'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

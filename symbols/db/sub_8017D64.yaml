@@ -2,26 +2,31 @@ name: sub_8017D64
 address: '0x08017D64'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_panelMoveArriveStep_8017D64. Moves an object along its panel-to-panel
-  path each frame, and when it reaches or passes the target panel it releases the old panel, claims the
-  new one, and ends the move; otherwise it keeps its panel in sync with its pixel position.'
+summary: 'Proposed name: battleObject_panelMoveArriveStep_8017D64. Moves an object along its panel-to-panel path
+  each frame, and when it reaches or passes the target panel it releases the old panel, claims the new one, and
+  ends the move; otherwise it keeps its panel in sync with its pixel position.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_runMoveSubState dispatches MoveSubState through a table that includes this function alongside
-    object_continuePanelMoveStep, so it is one of the move sub-state steps.
+  detail: battle_runMoveSubState dispatches MoveSubState through a table that includes this function alongside object_continuePanelMoveStep,
+    so it is one of the move sub-state steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8017D64|battleObject_panelMoveArriveStep_8017D64'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function adds the object's velocity to its X and Y, checks whether it is still between the
-    start and target coordinates, and on arrival calls object_removePanelReserve and object_reservePanel
-    on the future panel. It then sets the phase to 0x14 and the move sub-state to 8. Otherwise it calls
-    object_setPanelsFromCoordinates and object_updateCollisionPanels.
+  detail: The function adds the object's velocity to its X and Y, checks whether it is still between the start and
+    target coordinates, and on arrival calls object_removePanelReserve and object_reservePanel on the future panel.
+    It then sets the phase to 0x14 and the move sub-state to 8. Otherwise it calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels.
 open_questions:
-- The panel type 7 check and the PhaseInitialized counter that can trigger an extra step are not fully
-  explained by the context.
+- The panel type 7 check and the PhaseInitialized counter that can trigger an extra step are not fully explained
+  by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

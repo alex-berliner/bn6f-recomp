@@ -2,26 +2,30 @@ name: sub_8118DFC
 address: '0x08118DFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: spawn_setGuiSpriteFieldFromState_8118DFC. Per-state handler for a GUI sprite
-  object that writes a table value into the sprite''s field 0x2c, chosen by the state index at +0x30.'
+summary: 'Proposed name: spawn_setGuiSpriteFieldFromState_8118DFC. Per-state handler for a GUI sprite object that
+  writes a table value into the sprite''s field 0x2c, chosen by the state index at +0x30.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_updateGuiSpriteEntry dispatches per-state handlers for a type-0x23 GUI sprite object,
-    so this function is one of those handlers.
+  detail: spawn_updateGuiSpriteEntry dispatches per-state handlers for a type-0x23 GUI sprite object, so this function
+    is one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118DFC|spawn_setGuiSpriteFieldFromState_8118DFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads a halfword index at r6+0x30, scales it by 4, loads a word from a jump-style table, and
-    passes it to sprite_setUnk0x2c. It first calls sub_8118E24, which is not yet named.
+  detail: Reads a halfword index at r6+0x30, scales it by 4, loads a word from a jump-style table, and passes it
+    to sprite_setUnk0x2c. It first calls sub_8118E24, which is not yet named.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table holds the values 0x8000000 and 0x10000000 at its entries, which look like per-state
-    sprite parameters.
+  detail: The table holds the values 0x8000000 and 0x10000000 at its entries, which look like per-state sprite parameters.
 open_questions:
 - What sub_8118E24 does, and what the field 0x2c value means for the sprite, are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

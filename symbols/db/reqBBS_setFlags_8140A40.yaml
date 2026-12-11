@@ -2,8 +2,7 @@ name: reqBBS_setFlags_8140A40
 address: '0x08140A40'
 kind: function
 status: probable
-summary: Sets two event flag ranges (13 flags from EVENT_16F3 and 16 flags from EVENT_16C0) and returns
-  0.
+summary: Sets two event flag ranges (13 flags from EVENT_16F3 and 16 flags from EVENT_16C0) and returns 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -23,17 +22,16 @@ evidence:
   result: '12 lines in 4 files: bn6f/asm/reqBBS.s, bn6f/maps/Comps1/data.s, bn6f/maps/Comps2/data.s, bn6f/maps/HomePages/data.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls SetEventFlagRangeFromImmediate twice, first with EVENT_16F3 and count 0xD,
-    then with EVENT_16C0 and count 0x10, and then sets r0 to 0.
+  detail: The assembly calls SetEventFlagRangeFromImmediate twice, first with EVENT_16F3 and count 0xD, then with
+    EVENT_16C0 and count 0x10, and then sets r0 to 0.
   refs:
   - cport/src/game/reqBBS.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_setFlags_8140A40' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_setFlags_8140A40' bn6f | grep -v '// symdb:'
   result: '12 lines in 4 files: bn6f/asm/reqBBS.s, bn6f/maps/Comps1/data.s, bn6f/maps/Comps2/data.s, bn6f/maps/HomePages/data.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C version has the same two calls and the same return of 0. The comment says these are the
-    ranges the request BBS sets on entry, but the purpose of the flags is not shown.
+  detail: The C version has the same two calls and the same return of 0. The comment says these are the ranges the
+    request BBS sets on entry, but the purpose of the flags is not shown.
   refs:
   - cport/src/game/reqBBS.c
 readable_c: cport/src/game/reqBBS.c
@@ -50,3 +48,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

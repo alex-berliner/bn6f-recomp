@@ -2,19 +2,17 @@ name: sub_80E6C8C
 address: '0x080E6C8C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnType4LinkedChild_80E6C8C. Spawns a type 4 battle object tied
-  to the calling object, copying its position field and storing a link back to the parent.'
+summary: 'Proposed name: battleObject_spawnType4LinkedChild_80E6C8C. Spawns a type 4 battle object tied to the calling
+  object, copying its position field and storing a link back to the parent.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls object_spawnType4 with kind 0x56, then, if the spawn succeeded, stores the
-    calling object pointer in the new object at offset 0x4c, copies the halfword at offset 0x16 from the
-    caller, zeroes offset 0x2c, and stores r7 at offset 0x30. This is the pattern of a child object linked
-    to a parent.
+  detail: The routine calls object_spawnType4 with kind 0x56, then, if the spawn succeeded, stores the calling object
+    pointer in the new object at offset 0x4c, copies the halfword at offset 0x16 from the caller, zeroes offset
+    0x2c, and stores r7 at offset 0x30. This is the pattern of a child object linked to a parent.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine has no listed callers, so the context does not show when a child is spawned or what
-    r7 holds.
+  detail: The routine has no listed callers, so the context does not show when a child is spawned or what r7 holds.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80E6C8C and its callers and callees in bn6f.
@@ -26,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

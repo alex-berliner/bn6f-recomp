@@ -14,8 +14,7 @@ evidence:
     / ccs_end /  / ccs_8096446:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80964C0 starts it with cs_run_cutscene_camera_script right after a cs_set_var
-    and a cs_clear_event_flag.
+  detail: cutscenescript_80964C0 starts it with cs_run_cutscene_camera_script right after a cs_set_var and a cs_clear_event_flag.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_809643E' bn6f | grep -v '// symdb:'
@@ -24,3 +23,8 @@ open_questions:
 - Whether the camera moves to this position instantly or over time is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

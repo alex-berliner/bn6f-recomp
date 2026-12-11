@@ -2,14 +2,13 @@ name: CompText87A2B2C
 address: '0x087A2B2C'
 kind: data
 status: hypothesis
-summary: A compressed text script blob (LZ-compressed .s.lz), one entry in a run of consecutive compressed
-  text scripts used by the chatbox NaviCust handler.
+summary: A compressed text script blob (LZ-compressed .s.lz), one entry in a run of consecutive compressed text
+  scripts used by the chatbox NaviCust handler.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a bare .incbin of a compressed text script file, so the body is compressed text
-    data, not readable macros. The name says CompText, which matches the file path and the directory of
-    compressed text scripts.
+  detail: The label is a bare .incbin of a compressed text script file, so the body is compressed text data, not
+    readable macros. The name says CompText, which matches the file path and the directory of compressed text scripts.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A2B2C::?' bn6f/data/dat38_87.s
@@ -18,8 +17,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: chatbox_8043A5C reads its data through the off_8044FDC table, which lists CompText87A2B20, CompText87A2B2C,
-    CompText87A2B38 and CompText87A2B44 in order. The handler's sub-type indexes this table, so each entry
-    is a selectable text script.
+    CompText87A2B38 and CompText87A2B44 in order. The handler's sub-type indexes this table, so each entry is a
+    selectable text script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A2B2C' bn6f | grep -v '// symdb:'
@@ -27,8 +26,12 @@ evidence:
     referenced from CompText87A2B2C, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name is about right but says nothing about the content or the type of NaviCust action. It is only
-  known to be a compressed text script whose index is used by the chatbox handler. The decompressed text
-  is not shown.
+- The name is about right but says nothing about the content or the type of NaviCust action. It is only known to
+  be a compressed text script whose index is used by the chatbox handler. The decompressed text is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

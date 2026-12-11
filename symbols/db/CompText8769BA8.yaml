@@ -2,13 +2,13 @@ name: CompText8769BA8
 address: '0x08769BA8'
 kind: data
 status: probable
-summary: A compressed text script blob, loaded from CompText8769BA8.s.lz, used as a chatbox text entry
-  in a pointer table.
+summary: A compressed text script blob, loaded from CompText8769BA8.s.lz, used as a chatbox text entry in a pointer
+  table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of data/textscript/compressed/CompText8769BA8.s.lz, so the body
-    is compressed text script data as the name says.
+  detail: The label is a single .incbin of data/textscript/compressed/CompText8769BA8.s.lz, so the body is compressed
+    text script data as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8769BA8::?' bn6f/data/dat38_87.s
@@ -27,3 +27,8 @@ open_questions:
 - Which exact text this entry shows, and how the sub-type values select it, is not confirmed by the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

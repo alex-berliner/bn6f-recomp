@@ -2,21 +2,26 @@ name: sub_8113C18
 address: '0x08113C18'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnFrontPanelEffect_8113C18. Spawns a visual effect object on the
-  panel in front of the object when an attack fires.'
+summary: 'Proposed name: aiAttack_spawnFrontPanelEffect_8113C18. Spawns a visual effect object on the panel in front
+  of the object when an attack fires.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_aiAttackSequence calls this during the attack firing step, next to sub_8113BEC.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113C18|aiAttack_spawnFrontPanelEffect_8113C18'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113C18|aiAttack_spawnFrontPanelEffect_8113C18' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It finds the front panel and converts it to pixel coordinates, then calls spawn_t1_0x0_EffectObject
-    with an effect id of 0x16 ORed with a side value taken from alliance and direction flip.
+  detail: It finds the front panel and converts it to pixel coordinates, then calls spawn_t1_0x0_EffectObject with
+    an effect id of 0x16 ORed with a side value taken from alliance and direction flip.
 open_questions:
 - Which visual the effect id 0x16 produces is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

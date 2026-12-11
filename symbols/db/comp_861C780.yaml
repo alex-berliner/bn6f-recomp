@@ -2,20 +2,18 @@ name: comp_861C780
 address: '0x0861C780'
 kind: data
 status: probable
-summary: An LZ77-compressed data block with a GBA BIOS-style header (type 0x10, 3-byte size of about 1324
-  bytes).
+summary: An LZ77-compressed data block with a GBA BIOS-style header (type 0x10, 3-byte size of about 1324 bytes).
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The first byte is 0x10, the LZ77 type marker, followed by a 3-byte little-endian size 0x00052C.
-    The next bytes look like LZ77 flag and literal bytes, which fits a compressed stream rather than raw
-    tile or map data.
+  detail: The first byte is 0x10, the LZ77 type marker, followed by a 3-byte little-endian size 0x00052C. The next
+    bytes look like LZ77 flag and literal bytes, which fits a compressed stream rather than raw tile or map data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^comp_861C780::?' bn6f/data/dat38_60.s
-  result: 'definition and first lines: comp_861C780:: / .byte 0x10, 0x2C, 0x5, 0x0, 0x0, 0x99, 0x0, 0x0,
-    0x0, 0xA1,  / .byte 0x2, 0x5, 0xA2, 0x6D, 0x6C, 0x2, 0xA3, 0x0, 0x3, 0xA4, / .byte 0x50, 0xA5, 0x0,
-    0x3, 0xA6, 0x0, 0x3, 0xA7, 0x6D, 0x70 / .byte 0x9F, 0x6E, 0x74, 0x2, 0xA4, 0x6E, 0x78, 0x2, 0x0, 0xA'
+  result: 'definition and first lines: comp_861C780:: / .byte 0x10, 0x2C, 0x5, 0x0, 0x0, 0x99, 0x0, 0x0, 0x0, 0xA1,  /
+    .byte 0x2, 0x5, 0xA2, 0x6D, 0x6C, 0x2, 0xA3, 0x0, 0x3, 0xA4, / .byte 0x50, 0xA5, 0x0, 0x3, 0xA6, 0x0, 0x3, 0xA7,
+    0x6D, 0x70 / .byte 0x9F, 0x6E, 0x74, 0x2, 0xA4, 0x6E, 0x78, 0x2, 0x0, 0xA'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of comp_861C780: only its definition and pointer tables name it.'
@@ -24,7 +22,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_861C780' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_60.s; line 1 is the definition'
 open_questions:
-- The label has no references in the given context, so the decompressed content (graphics, tilemap, or
-  other) is unknown.
+- The label has no references in the given context, so the decompressed content (graphics, tilemap, or other) is
+  unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,34 +2,33 @@ name: sub_8038B9C
 address: '0x08038B9C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_dispatchExitTransitionState_8038B9C. Runs the per-frame handler for the
-  current exit step. It reads the state byte at offset 2 and calls the handler at that offset in a table
-  of handler pointers.'
+summary: 'Proposed name: battle_dispatchExitTransitionState_8038B9C. Runs the per-frame handler for the current
+  exit step. It reads the state byte at offset 2 and calls the handler at that offset in a table of handler pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads the state byte at [r5+2], indexes a 15-entry pointer table, and calls the
-    selected Thumb handler through lr. This is a plain state-machine dispatch.
+  detail: The routine loads the state byte at [r5+2], indexes a 15-entry pointer table, and calls the selected Thumb
+    handler through lr. This is a plain state-machine dispatch.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table entries include battle_scrollLayersTick, described as the per-frame tick of the battle-exit
-    transition. Its other entries include battle_commErrorGfxReloadTick and t3_waitForAnyKeyStartFade,
-    and its only caller is sub_8038B64, so the table drives the exit sequence.
+    transition. Its other entries include battle_commErrorGfxReloadTick and t3_waitForAnyKeyStartFade, and its only
+    caller is sub_8038B64, so the table drives the exit sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B9C|battle_dispatchExitTransitionState_8038B9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The code loads the state byte from [r5,#2], uses it directly as a byte offset into off_8038BB0
-    with ldr r0,[r0,r1], and calls the result with blx-style mov lr,pc / bx r0. This is a table lookup
-    by state, as the summary says.
+  detail: The code loads the state byte from [r5,#2], uses it directly as a byte offset into off_8038BB0 with ldr
+    r0,[r0,r1], and calls the result with blx-style mov lr,pc / bx r0. This is a table lookup by state, as the summary
+    says.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038B9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The state values seen in the neighbours are multiples of 4, such as 4 set by sub_8038BEC and
-    sub_8038B80. Because the byte is used as a byte offset without scaling, state 4 selects the second
-    table entry, which is sub_8038C10. Each state value is therefore a word offset times 4.
+  detail: The state values seen in the neighbours are multiples of 4, such as 4 set by sub_8038BEC and sub_8038B80.
+    Because the byte is used as a byte offset without scaling, state 4 selects the second table entry, which is
+    sub_8038C10. Each state value is therefore a word offset times 4.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table entries listed in the callees, such as sub_8038BEC, sub_8038C10, sub_8038C78 and battle_scrollLayersTick,
@@ -39,9 +38,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 open_questions:
-- The exact order and meaning of the 15 states are not known. The names of the unlabeled entries are not
-  confirmed.
+- The exact order and meaning of the 15 states are not known. The names of the unlabeled entries are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)

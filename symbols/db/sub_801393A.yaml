@@ -2,24 +2,29 @@ name: sub_801393A
 address: '0x0801393A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_syncNaviStatsToObjectFlags_801393A. Reads the alliance navi stats and
-  sets or clears the object flag bits and collision settings that match them, and copies two attack values
-  into the AI data when a stats flag is zero.'
+summary: 'Proposed name: battle_syncNaviStatsToObjectFlags_801393A. Reads the alliance navi stats and sets or clears
+  the object flag bits and collision settings that match them, and copies two attack values into the AI data when
+  a stats flag is zero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_initNaviFromStats sets up a navi battle actor from its stats, and battleObject_applyStatusEffectOnTurnEnd_80139F6
-    applies per-turn effects to the same kind of object, so this function is the shared step that maps
-    stats onto the object.
+    applies per-turn effects to the same kind of object, so this function is the shared step that maps stats onto
+    the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801393A|battle_syncNaviStatsToObjectFlags_801393A'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It fetches the alliance stats via GetBattleNaviStatsAddr, then repeatedly branches on stat bytes
-    to call object_setFlag1 or object_clearFlag, and calls object_updateCollisionData with flag values.
+  detail: It fetches the alliance stats via GetBattleNaviStatsAddr, then repeatedly branches on stat bytes to call
+    object_setFlag1 or object_clearFlag, and calls object_updateCollisionData with flag values.
 open_questions:
 - The exact names of the stat bytes and flag bits are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

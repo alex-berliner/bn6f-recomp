@@ -2,25 +2,30 @@ name: sub_80D995C
 address: '0x080D995C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_advanceXAndDestroyOnBadPanel_80D995C. Moves a battle object by its
-  X velocity, then either refreshes its panel and collision records or, if the new panel fails a flag
-  test, spawns an effect and switches it to the destroy state.'
+summary: 'Proposed name: battleObject_advanceXAndDestroyOnBadPanel_80D995C. Moves a battle object by its X velocity,
+  then either refreshes its panel and collision records or, if the new panel fails a flag test, spawns an effect
+  and switches it to the destroy state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine adds XVelocity to X, converts Y to panel coordinates, and reads the panel flags.
-    If bit 0x10 is set it updates the panels and collision. Otherwise it clears the collision region,
-    spawns an effect, clears a flag bit, and sets CUR_STATE_DESTROY.
+  detail: The routine adds XVelocity to X, converts Y to panel coordinates, and reads the panel flags. If bit 0x10
+    is set it updates the panels and collision. Otherwise it clears the collision region, spawns an effect, clears
+    a flag bit, and sets CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D98E8 calls it as one of its state handlers, which suggests it is a movement step within
-    a battle object's action table.
+  detail: sub_80D98E8 calls it as one of its state handlers, which suggests it is a movement step within a battle
+    object's action table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D995C|battleObject_advanceXAndDestroyOnBadPanel_80D995C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of panel flag 0x10 is not given in the context, so the 'bad panel' wording is inferred
-  from the branch.
+- The exact meaning of panel flag 0x10 is not given in the context, so the 'bad panel' wording is inferred from
+  the branch.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

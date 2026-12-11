@@ -2,8 +2,8 @@ name: sub_800EABA
 address: '0x0800EABA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_clearCollisionFlagBits_800EABA. Clears the same collision flag bits
-  on a battle object as the routine before it, and does nothing else.'
+summary: 'Proposed name: battleObject_clearCollisionFlagBits_800EABA. Clears the same collision flag bits on a battle
+  object as the routine before it, and does nothing else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     is described as clearing bits in a battle object's ObjectFlags2 collision flag field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F651C, which calls it. The caller's purpose is not given, so
-    the game-level meaning is only partly known.
+  detail: Its only listed caller is sub_80F651C, which calls it. The caller's purpose is not given, so the game-level
+    meaning is only partly known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EABA|battleObject_clearCollisionFlagBits_800EABA'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 open_questions:
-- Which game event sub_80F651C is in when it calls this wrapper, and therefore what the collision flags
-  stand for in play.
+- Which game event sub_80F651C is in when it calls this wrapper, and therefore what the collision flags stand for
+  in play.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

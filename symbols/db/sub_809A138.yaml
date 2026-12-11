@@ -2,28 +2,28 @@ name: sub_809A138
 address: '0x0809A138'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_bugfragTraderRunStateStep_809A138. Runs the BugFrag trader screen state machine:
-  on the first pass it loads assets and sprites, otherwise it counts down and redraws the screen'
+summary: 'Proposed name: ow_bugfragTraderRunStateStep_809A138. Runs the BugFrag trader screen state machine: on
+  the first pass it loads assets and sprites, otherwise it counts down and redraws the screen'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm28_0.c
   reproduce: git log -1 --format=%h -S'Next sub_809A138(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When event flag EVENT_F5 is set, the function sets a state byte to 0x20, loads two compressed
-    assets, resets and spawns eStruct records, positions sprites, then clears flag EVENT_F6.
+  detail: When event flag EVENT_F5 is set, the function sets a state byte to 0x20, loads two compressed assets,
+    resets and spawns eStruct records, positions sprites, then clears flag EVENT_F6.
   refs:
   - cport/src/game/asm28_0.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The other path counts down a value at offset 0xC and a counter at 0x70, reading the Protected
-    BugFrags total from gameState_getProtectedBugfrags_803D0F4 on setup. It ends by calling ow_bugfragTraderDrawScreen
-    with the slide position.
+  detail: The other path counts down a value at offset 0xC and a counter at 0x70, reading the Protected BugFrags
+    total from gameState_getProtectedBugfrags_803D0F4 on setup. It ends by calling ow_bugfragTraderDrawScreen with
+    the slide position.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
@@ -31,12 +31,17 @@ evidence:
   detail: sub_809A138 and its callers and callees in bn6f.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138|ow_bugfragTraderRunStateStep_809A138'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138|ow_bugfragTraderRunStateStep_809A138' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 readable_c: cport/src/game/asm28_0.c
 open_questions:
-- The meaning of the countdown at offset 0xC and the svc 6 call (likely a wait or sleep) are not clear
-  from this context. The trader screen caller is also unknown.
+- The meaning of the countdown at offset 0xC and the svc 6 call (likely a wait or sleep) are not clear from this
+  context. The trader screen caller is also unknown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

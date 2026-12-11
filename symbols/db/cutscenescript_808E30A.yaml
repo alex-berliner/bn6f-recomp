@@ -2,13 +2,13 @@ name: cutscenescript_808E30A
 address: '0x0808E30A'
 kind: data
 status: probable
-summary: A cutscene script variant with the same structure as cutscenescript_808E25E but different overworld
-  player coordinates and animation argument, and it is the flag-check fallback target.
+summary: A cutscene script variant with the same structure as cutscenescript_808E25E but different overworld player
+  coordinates and animation argument, and it is the flag-check fallback target.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a cutscene macro sequence (spawn objects, fade, pause, music, player coordinate
-    and animation commands), so the cutscene script name matches.
+  detail: The body is a cutscene macro sequence (spawn objects, fade, pause, music, player coordinate and animation
+    commands), so the cutscene script name matches.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E30A::?' bn6f/data/dat24.s
@@ -16,14 +16,18 @@ evidence:
     / cs_chatbox_cmd_8037a70 / cs_ow_player_sprite_special_with_arg byte1=0x04 byte2=0xFF b'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_808E2D9 jumps to it through cs_jump_if_flag_clear destination4 on EVENT_A1C, A1E, A20 and
-    A22, so it is a branch target of a cutscene script.
+  detail: byte_808E2D9 jumps to it through cs_jump_if_flag_clear destination4 on EVENT_A1C, A1E, A20 and A22, so
+    it is a branch target of a cutscene script.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E30A' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E30A' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat24.s; referenced from byte_808E2D9'
 open_questions:
 - The reported size is 0 bytes and the listing is truncated, so the full command list is not visible.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

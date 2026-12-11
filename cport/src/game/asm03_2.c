@@ -11,7 +11,7 @@
 /* ── renderTextGfx_8045F8C ── */
 /* renderTextGfx_8045F8C(r0 = text graphics base, r1 = entry index):
  *
- * Hands a text's graphics data to the glyph renderer sub_3006B94. The
+ * Hands a text's graphics data to the glyph renderer textGfx_renderScriptToBuffer_3006B94. The
  * graphics base is first stashed in the toolkit's text-renderer state
  * (offset 0x40), then the callee is invoked with r0 = graphics +
  * offsetTable[index], where the leading table of u16 offsets picks which
@@ -33,8 +33,8 @@ Next renderTextGfx_8045F8C(void) {
 
     u32 savedR8 = R8;
     u32 savedR9 = R9;
-    R1 = R9;                    /* sub_3006B94 takes r9 as its second arg */
-    GUEST_CALL(sub_3006B94);
+    R1 = R9;                    /* textGfx_renderScriptToBuffer_3006B94 takes r9 as its second arg */
+    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
     R1 = savedR8;               /* pop {r1}; mov r8, r1 leaves r1 = old r8 */
     R8 = savedR8;
     R9 = savedR9;
@@ -6852,10 +6852,10 @@ static inline call_submenu_initChipTraderFolderNameBackground_result call_submen
     return (call_submenu_initChipTraderFolderNameBackground_result){ R5 };
 }
 
-/* register form: generated wrapper: sub_804AFE4 has no typed C interface yet */
+/* register form: generated wrapper: chipTrader_setupSubmenuSprites_804AFE4 has no typed C interface yet */
 static inline void call_sub_804AFE4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_804AFE4);
+    GUEST_CALL(chipTrader_setupSubmenuSprites_804AFE4);
 }
 
 typedef struct { u32 r3; bool c, v; } call_GetRNG_result_ChipTraderControl;
@@ -6916,7 +6916,7 @@ Next ChipTraderControl(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804A360 ── */
+/* ── chipTrader_initChipSelectScreen_804A360 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_sub_804A360;
 /* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
@@ -7078,8 +7078,8 @@ static void init_chip_select_screen(u32 state, u32 r8) {
     ST8(screen_state, 4);   /* advance to the next step */
 }
 
-/* sub_804A360(r5 = state, r8) */
-Next sub_804A360(void) {
+/* chipTrader_initChipSelectScreen_804A360(r5 = state, r8) */
+Next chipTrader_initChipSelectScreen_804A360(void) {
     init_chip_select_screen(R5, R8);
     RETURN_TO_CALLER();
 }
@@ -7895,7 +7895,7 @@ Next req_takeOrderedChips(void) {
 
 /* ── sub_804A9A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_804A9F0 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_queueAnimatedOamStep_804A9F0 has no typed C interface yet */
 static inline void call_sub_804A9F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -7904,7 +7904,7 @@ static inline void call_sub_804A9F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_804A9F0);
+    GUEST_CALL(battleObject_queueAnimatedOamStep_804A9F0);
 }
 
 enum {
@@ -7912,7 +7912,7 @@ enum {
     TILE_PX = 8,
 };
 
-/* Call sub_804A9F0 with the fixed layout data at byte_804A29C.
+/* Call battleObject_queueAnimatedOamStep_804A9F0 with the fixed layout data at byte_804A29C.
  * `context` is the caller's r5, handed through to the callee. The meaning of the
  * numeric arguments is inferred only from their values. */
 static void sub_804A9A0_run_fixed_layout(u32 context) {
@@ -7932,7 +7932,7 @@ Next sub_804A9A0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804A9F0 ── */
+/* ── battleObject_queueAnimatedOamStep_804A9F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
@@ -7993,9 +7993,9 @@ static void queue_animated_oam(u32 obj, u32 high, u32 base, u32 variantOffset,
     ST8(obj + animOffset, frame | (timer << ANIM_TIMER_SHIFT));
 }
 
-/* sub_804A9F0(r0 = high half, r1 = base, r2 = variant field offset,
+/* battleObject_queueAnimatedOamStep_804A9F0(r0 = high half, r1 = base, r2 = variant field offset,
  *             r3 = animation field offset, r4, r6 = queue arguments, r5 = object) */
-Next sub_804A9F0(void) {
+Next battleObject_queueAnimatedOamStep_804A9F0(void) {
     u32 savedR4 = R4;
     queue_animated_oam(R5, R0, R1, R2, R3, savedR4, R6);
     R4 = savedR4;   /* the queue call takes r6 in r4; the caller's r4 is preserved */
@@ -8282,7 +8282,7 @@ Next stampRecordCounts(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804AD60 ── */
+/* ── submenu_incrementMatchingEntryHits_804AD60 ── */
 enum {
     ENTRY_SIZE      = 0x20,
     oEntry_InUse    = 0x14, /* zero marks the end of the list */
@@ -8318,13 +8318,13 @@ static u32 count_matching_entries(u32 id, u32 owner) {
     return found;
 }
 
-/* sub_804AD60(r0 = id, r5 = owner of the entry count) -> r0 = 1 if any entry matched */
-Next sub_804AD60(void) {
+/* submenu_incrementMatchingEntryHits_804AD60(r0 = id, r5 = owner of the entry count) -> r0 = 1 if any entry matched */
+Next submenu_incrementMatchingEntryHits_804AD60(void) {
     R0 = count_matching_entries(R0, R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804ADB0 ── */
+/* ── submenu_clampListScrollWindow_804ADB0 ── */
 /* List fields of the menu state in r5 (names inferred from their use here). */
 #define LIST_ENTRY_COUNT 0x28 /* u16: number of entries in the list */
 #define LIST_CURSOR_ROW  0x2A /* u16: cursor row within the visible window */
@@ -8349,8 +8349,8 @@ static void clamp_list_scroll(u32 list) {
     ST16(list + LIST_CURSOR_ROW, LD16(list + LIST_CURSOR_ROW) + overshoot);
 }
 
-/* sub_804ADB0(r5 = list state) */
-Next sub_804ADB0(void) {
+/* submenu_clampListScrollWindow_804ADB0(r5 = list state) */
+Next submenu_clampListScrollWindow_804ADB0(void) {
     clamp_list_scroll(R5);
     RETURN_TO_CALLER();
 }
@@ -8372,7 +8372,7 @@ Next sub_804ADD0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804ADE0 ── */
+/* ── submenu_copyListWithTerminator_804ADE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
 /* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
@@ -8409,14 +8409,14 @@ static void copy_list_with_terminator(u32 src, u32 dest, u32 count) {
     call_ZeroFillByEightWords_sub_804ADE0(end, LIST_ENTRY_SIZE);
 }
 
-/* sub_804ADE0(r0 = source list, r1 = destination, r2 = entry count)
+/* submenu_copyListWithTerminator_804ADE0(r0 = source list, r1 = destination, r2 = entry count)
  * r2 is left as ZeroFillByEightWords leaves it; r5 is untouched. */
-Next sub_804ADE0(void) {
+Next submenu_copyListWithTerminator_804ADE0(void) {
     copy_list_with_terminator(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804AF10 ── */
+/* ── chipTrader_runTextScript_804AF10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit);
 /* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
@@ -8430,8 +8430,8 @@ static void run_chip_trader_script(u32 scriptIdx) {
     call_chatbox_runScript_803FD78(A_TextScriptChipTrader86C580C, scriptIdx);
 }
 
-/* sub_804AF10(r0 = script index) -> r2, r5 (from chatbox_runScript_803FD78) */
-Next sub_804AF10(void) {
+/* chipTrader_runTextScript_804AF10(r0 = script index) -> r2, r5 (from chatbox_runScript_803FD78) */
+Next chipTrader_runTextScript_804AF10(void) {
     run_chip_trader_script(R0);
     RETURN_TO_CALLER();
 }
@@ -8586,7 +8586,7 @@ Next sub_804AF84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804AFE4 ── */
+/* ── chipTrader_setupSubmenuSprites_804AFE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_setStructHalfwordPairOnThree_8117084_result;
 /* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
@@ -8620,8 +8620,8 @@ static void setup_submenu_sprites(u32 object) {
     call_sprite_positionSubmenuEntries_8116FDC(0xCC, 0x1B, 3);
 }
 
-/* sub_804AFE4(r5 = object) */
-Next sub_804AFE4(void) {
+/* chipTrader_setupSubmenuSprites_804AFE4(r5 = object) */
+Next chipTrader_setupSubmenuSprites_804AFE4(void) {
     setup_submenu_sprites(R5);
     RETURN_TO_CALLER();
 }
@@ -8645,12 +8645,12 @@ static inline call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRollRe
 }
 
 typedef struct { u32 r0, r3, r5, r8, r9; } call_sub_804BDB4_result;
-/* register form: generated wrapper: sub_804BDB4 has no typed C interface yet */
+/* register form: generated wrapper: chipTrader_gatherFlaggedChips_804BDB4 has no typed C interface yet */
 static inline call_sub_804BDB4_result call_sub_804BDB4(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_804BDB4);
+    GUEST_CALL(chipTrader_gatherFlaggedChips_804BDB4);
     return (call_sub_804BDB4_result){ R0, R3, R5, R8, R9 };
 }
 
@@ -8845,7 +8845,7 @@ Next chipTraderWeightedRandomMaybe_804BD7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804BDB4 ── */
+/* ── chipTrader_gatherFlaggedChips_804BDB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_804BDB4;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -8921,9 +8921,9 @@ static CollectChipsResult collect_flagged_chips(u32 chipList, u32 rarityCounts, 
     return result;
 }
 
-/* sub_804BDB4(r0 = chip list, r1 = rarity counters, r5 = work struct)
+/* chipTrader_gatherFlaggedChips_804BDB4(r0 = chip list, r1 = rarity counters, r5 = work struct)
  * -> r0 = chips found, r3 = list length */
-Next sub_804BDB4(void) {
+Next chipTrader_gatherFlaggedChips_804BDB4(void) {
     CollectChipsResult result = collect_flagged_chips(R0, R1, R5);
     R0 = result.found;
     R3 = result.listLength;
@@ -9434,10 +9434,10 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 }
 
 typedef struct { u32 r5; } call_sub_804C2D0_result;
-/* register form: generated wrapper: sub_804C2D0 has no typed C interface yet */
+/* register form: generated wrapper: battleToolkit_restoreSavedSettings_804C2D0 has no typed C interface yet */
 static inline call_sub_804C2D0_result call_sub_804C2D0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_804C2D0);
+    GUEST_CALL(battleToolkit_restoreSavedSettings_804C2D0);
     return (call_sub_804C2D0_result){ R5 };
 }
 
@@ -9500,7 +9500,7 @@ static u32 chatbox_setup(u32 chatbox, u32 toolkit) {
     ST8(chatbox + 0x11, 0);
     ST8(chatbox + 0x18, 2);
 
-    /* sub_804C2D0 runs only when both gate flags are set. */
+    /* battleToolkit_restoreSavedSettings_804C2D0 runs only when both gate flags are set. */
     if (chatbox_event_flag_set(EVENT_4FB) && chatbox_event_flag_set(EVENT_4FE))
         call_sub_804C2D0(chatbox);
 
@@ -9884,7 +9884,7 @@ Next chatbox_copyNaviSpriteState_804C298(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C2D0 ── */
+/* ── battleToolkit_restoreSavedSettings_804C2D0 ── */
 /* Restore settings saved in the buffer at 0x2000AC0 into the object, the
  * render info and the toolkit's Unk2009740 struct. The copies keep the
  * original order. */
@@ -9906,8 +9906,8 @@ static void restore_saved_settings(u32 object, u32 toolkit_addr) {
     ST8(unk_struct + 3, LD8(A_byte_2000AD9));
 }
 
-/* sub_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
-Next sub_804C2D0(void) {
+/* battleToolkit_restoreSavedSettings_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
+Next battleToolkit_restoreSavedSettings_804C2D0(void) {
     restore_saved_settings(R5, R10);
     RETURN_TO_CALLER();
 }
@@ -10398,7 +10398,7 @@ Next sub_804C844(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804CA90 ── */
+/* ── bgEffect_tickFullScreenBackground_804CA90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool c; } call_CopyWords_result;
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
@@ -10475,8 +10475,8 @@ static void update_full_screen_background(u32 object) {
     R7 = savedR7;
 }
 
-/* sub_804CA90(r5 = background effect object) */
-Next sub_804CA90(void) {
+/* bgEffect_tickFullScreenBackground_804CA90(r5 = background effect object) */
+Next bgEffect_tickFullScreenBackground_804CA90(void) {
     update_full_screen_background(R5);
     RETURN_TO_CALLER();
 }

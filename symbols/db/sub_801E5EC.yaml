@@ -90,28 +90,28 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads r0 with 1 shifted left by 14 (0x4000), calls flagSetBits_eStruct2035280_801BEB8,
-    and returns with pop {pc}. It has no other logic.
+  detail: The assembly loads r0 with 1 shifted left by 14 (0x4000), calls flagSetBits_eStruct2035280_801BEB8, and
+    returns with pop {pc}. It has no other logic.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee is confirmed to OR r0 into the flag word at eStruct2035280+0x44 and return the updated
-    word in r2, which matches the bit 14 meaning.
+  detail: The callee is confirmed to OR r0 into the flag word at eStruct2035280+0x44 and return the updated word
+    in r2, which matches the bit 14 meaning.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C wrapper passes 0x4000 to the callee and copies r1 and r2 back, the same pass-through the
-    assembly does.
+  detail: The C wrapper passes 0x4000 to the callee and copies r1 and r2 back, the same pass-through the assembly
+    does.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller dispatch_801DA48 runs battle scene setup routines selected by a bit mask, so this
-    routine is one of those setup steps that sets a flag bit.
+  detail: The caller dispatch_801DA48 runs battle scene setup routines selected by a bit mask, so this routine is
+    one of those setup steps that sets a flag bit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 changes:
@@ -140,6 +140,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

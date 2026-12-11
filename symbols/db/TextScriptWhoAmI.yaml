@@ -2,13 +2,13 @@ name: TextScriptWhoAmI
 address: '0x087DAC90'
 kind: data
 status: probable
-summary: A text script archive whose first script has the character saying it cannot remember what it
-  is and that it has a stubby tail.
+summary: A text script archive whose first script has the character saying it cannot remember what it is and that
+  it has a stubby tail.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition opens with text_archive_start and a def_text_script whose strings read I CAN'T
-    REMEMBER... WHAT I AM... and BUT, I DO REMEMBER HAVING A STUBBY TAIL, which matches the name.
+  detail: The definition opens with text_archive_start and a def_text_script whose strings read I CAN'T REMEMBER...
+    WHAT I AM... and BUT, I DO REMEMBER HAVING A STUBBY TAIL, which matches the name.
   refs:
   - bn6f/data/textscript/TextScriptWhoAmI.s
   reproduce: grep -n -A8 -E '^TextScriptWhoAmI::?' bn6f/data/textscript/TextScriptWhoAmI.s
@@ -16,14 +16,14 @@ evidence:
     / ts_mugshot_show mugshot=0x3C'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: reqBBS_RunTextScriptWhoAmI takes an archive index and a script index and starts a line from
-    the Who Am I archive, so the caller treats it as the Who Am I text archive.
+  detail: reqBBS_RunTextScriptWhoAmI takes an archive index and a script index and starts a line from the Who Am
+    I archive, so the caller treats it as the Who Am I text archive.
   refs:
   - bn6f/data/textscript/TextScriptWhoAmI.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptWhoAmI' bn6f | grep -v '// symdb:'
   result: '7 lines in 4 files: bn6f/asm/reqBBS.s, bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScriptWhoAmI.s;
-    referenced from beastGigaCutsceneScript_8086D2C, beastStartScreenBranchCutscene_8086D74, byte_8086D5C,
-    cutscenescript_8086698, reqBBS_RunTextScriptWhoAmI'
+    referenced from beastGigaCutsceneScript_8086D2C, beastStartScreenBranchCutscene_8086D74, byte_8086D5C, cutscenescript_8086698,
+    reqBBS_RunTextScriptWhoAmI'
 - method: caller-analysis
   date: '2026-12-11'
   detail: cutscenescript_8086698 and beastGigaCutsceneScript_8086D2C both pass this label to cs_decomp_text_archive,
@@ -31,7 +31,12 @@ evidence:
   refs:
   - bn6f/data/textscript/TextScriptWhoAmI.s
 open_questions:
-- The archive has about 1128 more lines that were not shown, so it is not confirmed that every script
-  in it is about this theme.
+- The archive has about 1128 more lines that were not shown, so it is not confirmed that every script in it is about
+  this theme.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

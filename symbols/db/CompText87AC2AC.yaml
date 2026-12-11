@@ -6,8 +6,8 @@ summary: LZ-compressed text archive, stored as a raw .incbin block and decompres
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87AC2AC.s.lz, so the
-    block is compressed binary data.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87AC2AC.s.lz, so the block is
+    compressed binary data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87AC2AC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87AC654:: / .incbin "data/textscript/compressed/CompText87AC654.s.lz" / CompText87AC85C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80853C8 passes the label to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
-    which shows it is loaded as a text archive.
+  detail: cutscenescript_80853C8 passes the label to cs_decomp_text_archive with COMPRESSED_PTR_FLAG, which shows
+    it is loaded as a text archive.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87AC2AC' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text contents were not inspected.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

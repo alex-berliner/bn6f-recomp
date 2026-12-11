@@ -2,27 +2,32 @@ name: sub_814312C
 address: '0x0814312C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_crowLessonClearAreaFlags_814312C. Clears the bulletin-board request flag and
-  the crow lesson event flags for the lesson area the player is in.'
+summary: 'Proposed name: ow_crowLessonClearAreaFlags_814312C. Clears the bulletin-board request flag and the crow
+  lesson event flags for the lesson area the player is in.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls ow_crowLessonGetAreaIndex to pick a per-area table, then walks that table.
-    For each non-zero entry it zeroes a 4-byte slot in unk_2011EA0 and calls ClearEventFlag on 0x16F1
-    plus the entry index minus one.
+  detail: The function calls ow_crowLessonGetAreaIndex to pick a per-area table, then walks that table. For each
+    non-zero entry it zeroes a 4-byte slot in unk_2011EA0 and calls ClearEventFlag on 0x16F1 plus the entry index
+    minus one.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls reqBBS_clearFlag, so the function resets both the bulletin-board request state
-    and the event flags tied to the crow lessons.
+  detail: It first calls reqBBS_clearFlag, so the function resets both the bulletin-board request state and the
+    event flags tied to the crow lessons.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_808BEFC refers to this function, but the context does not give that caller's purpose, so
-    the reset context is only partly confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814312C|ow_crowLessonClearAreaFlags_814312C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_808BEFC refers to this function, but the context does not give that caller's purpose, so the reset
+    context is only partly confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814312C|ow_crowLessonClearAreaFlags_814312C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm24.s, bn6f/asm/asm37_1.s'
 open_questions:
 - What sub_808BEFC does with this reset, and what the 0x16F1 event flags stand for in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

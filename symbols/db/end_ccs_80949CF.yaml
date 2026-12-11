@@ -2,13 +2,12 @@ name: end_ccs_80949CF
 address: '0x080949CE'
 kind: data
 status: hypothesis
-summary: A single zero byte, placed right after ccs_80949C5. It looks like a terminator for a cutscene
-  command script.
+summary: A single zero byte, placed right after ccs_80949C5. It looks like a terminator for a cutscene command script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one 0x00 byte, which is a common script terminator value. It sits directly
-    after ccs_80949C5 and before cutscenescript_80949D0, so it is at the end of that command block.
+  detail: The definition is one 0x00 byte, which is a common script terminator value. It sits directly after ccs_80949C5
+    and before cutscenescript_80949D0, so it is at the end of that command block.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_80949CF::?' bn6f/data/dat27.s
@@ -23,7 +22,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No reader code is shown, so it is not confirmed that this 0x00 is the command terminator rather than
-  padding.
+- No reader code is shown, so it is not confirmed that this 0x00 is the command terminator rather than padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

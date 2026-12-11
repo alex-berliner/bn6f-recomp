@@ -2,27 +2,31 @@ name: sub_8147E98
 address: '0x08147E98'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_handleLinkSlotState_8147E98. Checks the wireless link slot state codes 0x26
-  and 0x27, clears the slot, and updates the link state and lobby flag bit to match.'
+summary: 'Proposed name: rfu_handleLinkSlotState_8147E98. Checks the wireless link slot state codes 0x26 and 0x27,
+  clears the slot, and updates the link state and lobby flag bit to match.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the slot id and the peer state word at eS200BC50, compares it with 0x26 and 0x27, and
-    on a match calls rfu_clearSlot for slot 4. It then writes a new state value (3 or 4) to the caller's
-    struct.
+  detail: Reads the slot id and the peer state word at eS200BC50, compares it with 0x26 and 0x27, and on a match
+    calls rfu_clearSlot for slot 4. It then writes a new state value (3 or 4) to the caller's struct.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the 0x26 path it fetches a lobby entry with getTableEntryPtr32_802D064 and sets a bit with
-    rfu_setEntryFlagBit, so it updates the lobby entry as well as the slot.
+  detail: On the 0x26 path it fetches a lobby entry with getTableEntryPtr32_802D064 and sets a bit with rfu_setEntryFlagBit,
+    so it updates the lobby entry as well as the slot.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8147F50, which invokes it as state case 2 of a send state machine,
-    so it acts as a link state handler inside that machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147E98|rfu_handleLinkSlotState_8147E98'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8147F50, which invokes it as state case 2 of a send state machine, so it
+    acts as a link state handler inside that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147E98|rfu_handleLinkSlotState_8147E98' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 open_questions:
 - The exact meaning of codes 0x26 and 0x27 and of the state values 3 and 4 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

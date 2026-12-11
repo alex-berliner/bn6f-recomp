@@ -3241,8 +3241,8 @@ static void call_erase_clear(void) { GUEST_CALL(eraseMem_ClearBuffer_813C324); }
 /* register form: calls clearWorkArea_200DCF0_8121144 outside this file, which has no typed C interface yet */
 static void call_clear_work_200dcf0(void) { GUEST_CALL(clearWorkArea_200DCF0_8121144); }
 
-/* register form: calls sub_800AAF2 outside this file, which has no typed C interface yet */
-static void call_sub_800AAF2(void) { GUEST_CALL(sub_800AAF2); }
+/* register form: calls initNewGame_clearFirstEntryPair_800AAF2 outside this file, which has no typed C interface yet */
+static void call_sub_800AAF2(void) { GUEST_CALL(initNewGame_clearFirstEntryPair_800AAF2); }
 
 /* register form: calls clearWorkArea_2000FA0_800AB22 outside this file, which has no typed C interface yet */
 static void call_clear_work_2000fa0(void) { GUEST_CALL(clearWorkArea_2000FA0_800AB22); }
@@ -3513,7 +3513,7 @@ static void call_subsystem_handler(u32 index, u32 game_state) {
     case 0x10: GUEST_CALL(overworld_owMap_renderAndTickSubsystems_800536E); break;
     case 0x14: GUEST_CALL(scene_nextOrUpdate_80053E4); break;
     case 0x18: GUEST_CALL(pet_menuUpdateAndHandleExit_8005462); break;
-    case 0x1C: GUEST_CALL(sub_800555A); break;
+    case 0x1C: GUEST_CALL(gameState_runFrameAndTeardownOnFadeEnd_800555A); break;
     case 0x20: GUEST_CALL(scenario_finalizeFrameOrRestart_8005642); break;
     case 0x24: GUEST_CALL(gameState_tickFrameAndHandleFadeTransition); break;
     case 0x28: GUEST_CALL(start_reloadDuringFadeTick); break;
@@ -4938,7 +4938,7 @@ Next mainState_resetGameAndGoto28_8005524(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800555A ── */
+/* ── gameState_runFrameAndTeardownOnFadeEnd_800555A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_sub_800555A;
 /* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
@@ -5166,7 +5166,7 @@ static void update_frame_and_teardown(u32 toolkit) {
     ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), MAIN_STATE_AFTER_TEARDOWN);
 }
 
-Next sub_800555A(void) {
+Next gameState_runFrameAndTeardownOnFadeEnd_800555A(void) {
     update_frame_and_teardown(R10);
     RETURN_TO_CALLER();
 }

@@ -6,8 +6,8 @@ summary: A cutscene camera script that runs one simple scroll step and then ends
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a ccs_simple_scroll macro followed by ccs_end, the same camera script pattern as
-    the other labels.
+  detail: The body is a ccs_simple_scroll macro followed by ccs_end, the same camera script pattern as the other
+    labels.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^ccs_808A80D::?' bn6f/data/dat23.s
@@ -22,7 +22,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808A80D' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808A824'
 open_questions:
-- A symdb comment on this label proposes a different name, cutsceneCameraScrollScript_808A817, based on
-  a separate hypothesis. That comment was not checked here.
+- A symdb comment on this label proposes a different name, cutsceneCameraScrollScript_808A817, based on a separate
+  hypothesis. That comment was not checked here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -7,8 +7,8 @@ summary: A compressed text script blob, included from data/textscript/compressed
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText879748C.s.lz, a compressed
-    text script file under the label's name.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText879748C.s.lz, a compressed text
+    script file under the label's name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879748C::?' bn6f/data/dat38_87.s
@@ -16,15 +16,20 @@ evidence:
     / CompText8797498:: / .incbin "data/textscript/compressed/CompText8797498.s.lz" / CompText87974A4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C includes this label in the same word table as the other CompText entries, so
-    it is one of the selectable text entries the handler indexes.
+  detail: chatbox_8043A5C includes this label in the same word table as the other CompText entries, so it is one
+    of the selectable text entries the handler indexes.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879748C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879748C.s;
     referenced from CompText879748C, chatbox_8043A5C'
 open_questions:
-- The size is reported as 0 because the data is an incbin. The decompressed text was not inspected, and
-  the handler's display of this entry is not shown.
+- The size is reported as 0 because the data is an incbin. The decompressed text was not inspected, and the handler's
+  display of this entry is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

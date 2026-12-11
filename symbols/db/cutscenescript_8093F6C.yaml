@@ -2,13 +2,11 @@ name: cutscenescript_8093F6C
 address: '0x08093F6C'
 kind: data
 status: hypothesis
-summary: 'An 8-byte record: one word (0x1540003C) and a pointer to byte_8093F31, used as a cutscene skip
-  script.'
+summary: 'An 8-byte record: one word (0x1540003C) and a pointer to byte_8093F31, used as a cutscene skip script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a .word pair, not cs_ script commands, so the body does not show a command
-    stream.
+  detail: The definition is a .word pair, not cs_ script commands, so the body does not show a command stream.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^cutscenescript_8093F6C::?' bn6f/data/dat26.s
@@ -16,16 +14,20 @@ evidence:
     / ccs_set_camera_pos hword1=0xFB40 hword3=0x1A80 hword5=0xFE00'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8093EAC passes this label to cs_set_cutscene_skip_script, so the game treats
-    it as the skip script for that cutscene.
+  detail: cutscenescript_8093EAC passes this label to cs_set_cutscene_skip_script, so the game treats it as the
+    skip script for that cutscene.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8093F6C' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8093F6C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093EAC'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the pointed-to byte_8093F31 is a command stream. The name fits the use as a skip script, but
-  the 8 bytes here are a word and a pointer, so 'cutscenescript' may be too broad for this record.
+- Whether the pointed-to byte_8093F31 is a command stream. The name fits the use as a skip script, but the 8 bytes
+  here are a word and a pointer, so 'cutscenescript' may be too broad for this record.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

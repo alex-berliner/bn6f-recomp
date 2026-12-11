@@ -2,27 +2,31 @@ name: sub_80C364A
 address: '0x080C364A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_launchJumpAfterDelay_80C364A. After a countdown, launches the object
-  forward and upward by setting horizontal and vertical velocity, then moves to the next phase.'
+summary: 'Proposed name: battleObject_launchJumpAfterDelay_80C364A. After a countdown, launches the object forward
+  and upward by setting horizontal and vertical velocity, then moves to the next phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The timer counts down. When it reaches zero, the timer is reset to 0x28, the animation is set
-    to 4, X velocity is set to the enemy direction times 0xC0000, and Z velocity is set to 0x40000.
+  detail: The timer counts down. When it reaches zero, the timer is reset to 0x28, the animation is set to 4, X
+    velocity is set to the enemy direction times 0xC0000, and Z velocity is set to 0x40000.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After setting the velocities, the function writes phase 0x14 to the phase field, which hands
-    control to the next phase.
+  detail: After setting the velocities, the function writes phase 0x14 to the phase field, which hands control to
+    the next phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runPhase dispatches to this function, and it calls object_getEnemyDirection to
-    choose the launch direction.
+  detail: battleObject_runPhase dispatches to this function, and it calls object_getEnemyDirection to choose the
+    launch direction.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C364A|battleObject_launchJumpAfterDelay_80C364A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- It is not confirmed whether Z velocity is a vertical axis or what the animation 4 represents in game
-  terms.
+- It is not confirmed whether Z velocity is a vertical axis or what the animation 4 represents in game terms.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

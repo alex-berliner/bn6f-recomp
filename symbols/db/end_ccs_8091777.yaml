@@ -6,9 +6,9 @@ summary: A single zero byte that closes a run of cutscene script data in dat25.s
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one 0x00 byte, which is a common terminator value. Its neighbours are cutscene
-    script labels (ccs_8091763, cutsceneCameraScrollC_809176D, cutscenescript_8091778), so it sits inside
-    the cutscene data block.
+  detail: The definition is one 0x00 byte, which is a common terminator value. Its neighbours are cutscene script
+    labels (ccs_8091763, cutsceneCameraScrollC_809176D, cutscenescript_8091778), so it sits inside the cutscene
+    data block.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_8091777::?' bn6f/data/dat25.s
@@ -23,7 +23,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No reference shows that this byte is read as an end marker. It could also be padding between cutscene
-  blocks.
+- No reference shows that this byte is read as an end marker. It could also be padding between cutscene blocks.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

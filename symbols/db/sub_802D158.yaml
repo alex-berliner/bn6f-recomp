@@ -2,17 +2,16 @@ name: sub_802D158
 address: '0x0802D158'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setPendingResultEntryPtr_802D158. Stores a pointer in a global battle
-  variable, used by the trader and chatbox code paths.'
+summary: 'Proposed name: battle_setPendingResultEntryPtr_802D158. Stores a pointer in a global battle variable,
+  used by the trader and chatbox code paths.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function writes its argument r0 into the global at dword_2006740 and does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'Two callers use it: the Bug Frag trader routine sub_813D48C and the chatbox script handler
-    chatbox_8043A5C. Both act on NaviCust or trade data, so the stored pointer is probably a current entry
-    or target for later use.'
+  detail: 'Two callers use it: the Bug Frag trader routine sub_813D48C and the chatbox script handler chatbox_8043A5C.
+    Both act on NaviCust or trade data, so the stored pointer is probably a current entry or target for later use.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D158|battle_setPendingResultEntryPtr_802D158'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm37_0.s, bn6f/asm/chatbox.s'
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

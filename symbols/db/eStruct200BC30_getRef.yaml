@@ -17,16 +17,16 @@ evidence:
     5 more'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The body loads a literal pool word holding eStruct200BC30 into r0 and returns with mov pc, lr,
-    so the return value is the struct's address.
+  detail: The body loads a literal pool word holding eStruct200BC30 into r0 and returns with mov pc, lr, so the
+    return value is the struct's address.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'eStruct200BC30_getRef' bn6f | grep -v '// symdb:'
-  result: '19 lines in 9 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm34.s,
-    and 5 more'
+  result: '19 lines in 9 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm34.s, and
+    5 more'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callers listed in the context are battle_finishBattle_8007850 and battle_update_8007A44,
-    both probable. The context does not show what they do with the address, so the claim that other code
-    reads or writes the struct is not confirmed here.
+  detail: The callers listed in the context are battle_finishBattle_8007850 and battle_update_8007A44, both probable.
+    The context does not show what they do with the address, so the claim that other code reads or writes the struct
+    is not confirmed here.
 open_questions:
 - What fields eStruct200BC30 holds and which subsystem owns it.
 sources:
@@ -40,3 +40,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

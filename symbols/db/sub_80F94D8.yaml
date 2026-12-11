@@ -2,14 +2,13 @@ name: sub_80F94D8
 address: '0x080F94D8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Plays a windup animation and sound,
-  then spawns a forward collision line of attack panels ahead of the TenguMan when its timer reaches the
-  right count.'
+summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Plays a windup animation and sound, then spawns
+  a forward collision line of attack panels ahead of the TenguMan when its timer reaches the right count.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tenguDispatchAttack selects this routine through the HitElement byte, placing it among the
-    TenguMan attack handlers.
+  detail: ai_tenguDispatchAttack selects this routine through the HitElement byte, placing it among the TenguMan
+    attack handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F94D8|ai_tenguWindupForwardLineAttack_80F94D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A camera script of one ccs_set_camera_pos macro followed by ccs_end.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos with fixed hword values followed by ccs_end, which is the form
-    of a camera script. The ccs_ prefix matches that.
+  detail: The body is ccs_set_camera_pos with fixed hword values followed by ccs_end, which is the form of a camera
+    script. The ccs_ prefix matches that.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^ccs_8088B2C::?' bn6f/data/dat22.s
@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / ccs_8088B34:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8088B40 runs it with cs_run_cutscene_camera_script ptr1=ccs_8088B2C, so the label
-    is used as a camera script, as the name says.
+  detail: cutscenescript_8088B40 runs it with cs_run_cutscene_camera_script ptr1=ccs_8088B2C, so the label is used
+    as a camera script, as the name says.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8088B2C' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

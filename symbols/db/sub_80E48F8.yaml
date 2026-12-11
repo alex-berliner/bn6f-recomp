@@ -2,17 +2,17 @@ name: sub_80E48F8
 address: '0x080E48F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildInheritAlliance_80E48F8. Spawns a type 0x3A child battle
-  object and copies the parent''s alliance and direction flip onto it.'
+summary: 'Proposed name: battleObject_spawnChildInheritAlliance_80E48F8. Spawns a type 0x3A child battle object
+  and copies the parent''s alliance and direction flip onto it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads type 0x3A, calls object_spawnType4, then copies oBattleObject_AllianceAndDirectionFlip
-    from the source object r5 into the new object r0 when the spawn succeeds.
+  detail: Loads type 0x3A, calls object_spawnType4, then copies oBattleObject_AllianceAndDirectionFlip from the
+    source object r5 into the new object r0 when the spawn succeeds.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80CFCA8, whose purpose is not described, so the reason for spawning
-    this child is not confirmed.
+  detail: The only listed caller is sub_80CFCA8, whose purpose is not described, so the reason for spawning this
+    child is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E48F8|battleObject_spawnChildInheritAlliance_80E48F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

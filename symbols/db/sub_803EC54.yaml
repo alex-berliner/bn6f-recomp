@@ -2,30 +2,33 @@ name: sub_803EC54
 address: '0x0803EC54'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_buildAndQueueSendPacket_803EC54. Works out the link difference state and
-  builds the next outgoing packet, with a sequence number and a marker byte, then queues it in the send
-  ring.'
+summary: 'Proposed name: link_buildAndQueueSendPacket_803EC54. Works out the link difference state and builds the
+  next outgoing packet, with a sequence number and a marker byte, then queues it in the send ring.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: eStruct200BC30_runStep calls this routine as a step of the link sequence and treats its return
-    value as the step result.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EC54|link_buildAndQueueSendPacket_803EC54'
-    bn6f | grep -v '// symdb:'
+  detail: eStruct200BC30_runStep calls this routine as a step of the link sequence and treats its return value as
+    the step result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EC54|link_buildAndQueueSendPacket_803EC54' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls get_eLinkDiffState and stores the result in byte 9. Depending on that state it may
-    call get_eLinkStateUnk24, get_eLinkStateUnk38 and sub_803F118 before continuing.
+  detail: It calls get_eLinkDiffState and stores the result in byte 9. Depending on that state it may call get_eLinkStateUnk24,
+    get_eLinkStateUnk38 and sub_803F118 before continuing.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It obtains a packet from sub_803EF7C, increments either the byte at +7 or +8 of the link struct
-    and writes that value into the packet at +1, then writes the marker 0xFC into the packet at +0. It
-    finishes by copying a 0x10-byte block with copyIntoRingSlot, which looks like building and queueing
-    an outgoing packet.
+  detail: It obtains a packet from sub_803EF7C, increments either the byte at +7 or +8 of the link struct and writes
+    that value into the packet at +1, then writes the marker 0xFC into the packet at +0. It finishes by copying
+    a 0x10-byte block with copyIntoRingSlot, which looks like building and queueing an outgoing packet.
 open_questions:
-- The meanings of the 0xFC marker, of the +7 and +8 counters and of the branch on sub_813D91C are not
-  known from this context.
+- The meanings of the 0xFC marker, of the +7 and +8 counters and of the branch on sub_813D91C are not known from
+  this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,9 +2,8 @@ name: sub_812A574
 address: '0x0812A574'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_tickExitRequestState_812A574. Checks for a B press during a wireless session
-  that ends the link and plays the exit sound, otherwise switches to a jack-in state when the jack-in
-  flag is set.'
+summary: 'Proposed name: rfu_tickExitRequestState_812A574. Checks for a B press during a wireless session that ends
+  the link and plays the exit sound, otherwise switches to a jack-in state when the jack-in flag is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,18 +11,23 @@ evidence:
     plays SOUND_EXIT_SUBMENU and sets the state byte at +0xC to 0xC.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Otherwise it tests flag 2 with rfu_testStatusFlags and ow_checkJackInFlag, and if both pass
-    it sets the state byte at +0xC to 4 and clears +0xD.
+  detail: Otherwise it tests flag 2 with rfu_testStatusFlags and ow_checkJackInFlag, and if both pass it sets the
+    state byte at +0xC to 4 and clears +0xD.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_812A540, a state dispatcher that also calls the sibling state handlers
-    sub_812A5F8 and sub_812A758, so this is one state of the wireless submenu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A574|rfu_tickExitRequestState_812A574'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is sub_812A540, a state dispatcher that also calls the sibling state handlers sub_812A5F8
+    and sub_812A758, so this is one state of the wireless submenu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A574|rfu_tickExitRequestState_812A574' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- The exact meaning of comm status 0x1C and of the state values 0xC and 4 is not confirmed by the context.
-  The caller sub_812A540 has no name.
+- The exact meaning of comm status 0x1C and of the state values 0xC and 4 is not confirmed by the context. The caller
+  sub_812A540 has no name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

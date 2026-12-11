@@ -6,8 +6,8 @@ summary: 'Camera cutscene script: three ccs_simple_scroll steps ending with ccs_
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only ccs_simple_scroll entries followed by ccs_end, which is the camera script format
-    the name points to.
+  detail: The body is only ccs_simple_scroll entries followed by ccs_end, which is the camera script format the
+    name points to.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^ccs_808A476::?' bn6f/data/dat23.s
@@ -16,8 +16,8 @@ evidence:
     hword5=0x0000  / ccs_end'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808A4B0 runs it through cs_run_cutscene_camera_script ptr1=ccs_808A476, so it
-    is used as a camera script.
+  detail: cutscenescript_808A4B0 runs it through cs_run_cutscene_camera_script ptr1=ccs_808A476, so it is used as
+    a camera script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808A476' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The meaning of the hword fields in each scroll step is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

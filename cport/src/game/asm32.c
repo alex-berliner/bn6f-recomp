@@ -4166,10 +4166,10 @@ Next battleAiChooseScript(void) {
 /* ── ai_setRandomPanelTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r6, r7; bool c, v; } call_sub_8015C48_result;
-/* register form: generated wrapper: sub_8015C48 has no typed C interface yet */
+/* register form: generated wrapper: battle_pickRandomAllianceFilteredPanel_8015C48 has no typed C interface yet */
 static inline call_sub_8015C48_result call_sub_8015C48(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8015C48);
+    GUEST_CALL(battle_pickRandomAllianceFilteredPanel_8015C48);
     return (call_sub_8015C48_result){ R0, R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -4190,8 +4190,8 @@ typedef struct {
     u32 y;
 } TargetPanel;
 
-/* Pick a target panel through sub_8015C48. If one is found, record it along with
- * a random variant number (0..3). Returns the panel as sub_8015C48 gave it. */
+/* Pick a target panel through battle_pickRandomAllianceFilteredPanel_8015C48. If one is found, record it along with
+ * a random variant number (0..3). Returns the panel as battle_pickRandomAllianceFilteredPanel_8015C48 gave it. */
 static TargetPanel set_random_panel_target(u32 ai) {
     call_sub_8015C48_result found = call_sub_8015C48(ai);
     TargetPanel panel = { found.r0, found.r1 };
@@ -4207,7 +4207,7 @@ static TargetPanel set_random_panel_target(u32 ai) {
 /* ai_setRandomPanelTarget(r5 = AI data) -> r0 = panel X (0 if none), r1 = panel Y;
  * r2/r3 are left as the last callee set them. */
 Next ai_setRandomPanelTarget(void) {
-    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* sub_8015C48 overwrites these */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* battle_pickRandomAllianceFilteredPanel_8015C48 overwrites these */
     TargetPanel panel = set_random_panel_target(R5);
     R0 = panel.x;
     R1 = panel.y;
@@ -16712,17 +16712,17 @@ static u32 advance_event_script(u32 value) {
     return R0;
 }
 
-/* register form: calls sub_3006B94 outside this file, which has no typed C interface yet */
+/* register form: calls textGfx_renderScriptToBuffer_3006B94 outside this file, which has no typed C interface yet */
 static void run_text_script(u32 r0val, u32 obj_ptr, u32 script_data) {
     R0 = r0val;
-    R1 = A_sub_3006B94 | 1;
+    R1 = A_textGfx_renderScriptToBuffer_3006B94 | 1;
     R2 = obj_ptr;
     R3 = script_data;
     R4 = 8;
     R5 = 1;
     R6 = A_dword_86B7AE0;
     R7 = 0;
-    GUEST_CALL(sub_3006B94);
+    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
 }
 
 /* Dispatch a battle event script for the given object.
@@ -16744,7 +16744,7 @@ static void do_battle_event_script(u32 object) {
     run_text_script(validated, obj_table_val, script_table_val);
 }
 
-/* battle_dispatchEventScript_8119018(r5 = battle object ptr) -> r0-r3, flags via tail call to sub_3006B94 */
+/* battle_dispatchEventScript_8119018(r5 = battle object ptr) -> r0-r3, flags via tail call to textGfx_renderScriptToBuffer_3006B94 */
 Next battle_dispatchEventScript_8119018(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
     do_battle_event_script(saved_r5);

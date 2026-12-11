@@ -2,22 +2,21 @@ name: sub_80E566C
 address: '0x080E566C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_snapToPanelAndFade_80E566C. Moves a battle object onto the panel
-  stored in its parameters, sets its animation, and runs the fade-and-destroy handler.'
+summary: 'Proposed name: battleObject_snapToPanelAndFade_80E566C. Moves a battle object onto the panel stored in
+  its parameters, sets its animation, and runs the fade-and-destroy handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function copies Param1 and Param2 into the panel X and Y of the related object, then calls
-    object_setCoordinatesFromPanels to set pixel position. It then sets CurAnim to 0xb and advances the
-    sprite.
+  detail: The function copies Param1 and Param2 into the panel X and Y of the related object, then calls object_setCoordinatesFromPanels
+    to set pixel position. It then sets CurAnim to 0xb and advances the sprite.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It begins by calling battleObject_fadeScreenWaitDestroy, so the object is handled as a fade-out
-    state after it is placed.
+  detail: It begins by calling battleObject_fadeScreenWaitDestroy, so the object is handled as a fade-out state
+    after it is placed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateRegionAttackObject is a per-frame dispatcher for region-attack objects that jumps
-    to handlers by CurAction, which fits this being one of those state handlers.
+  detail: battle_updateRegionAttackObject is a per-frame dispatcher for region-attack objects that jumps to handlers
+    by CurAction, which fits this being one of those state handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E566C|battleObject_snapToPanelAndFade_80E566C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

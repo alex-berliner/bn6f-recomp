@@ -2,36 +2,39 @@ name: sprite_86CBB7C
 address: '0x086CBB7C'
 kind: data
 status: probable
-summary: 'Sprite data block: a header of size and offset fields followed by 4bpp tile pixel data, used
-  as a GUI sprite.'
+summary: 'Sprite data block: a header of size and offset fields followed by 4bpp tile pixel data, used as a GUI
+  sprite.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The bytes start with a small header (0x24, 0x0, 0x1, 0x1 and several 32-bit style fields) and
-    then nibble-packed pixel values like 0x33, 0x11, 0x13, which look like 4bpp tile pixel data.
+  detail: The bytes start with a small header (0x24, 0x0, 0x1, 0x1 and several 32-bit style fields) and then nibble-packed
+    pixel values like 0x33, 0x11, 0x13, which look like 4bpp tile pixel data.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -n -A8 -E '^sprite_86CBB7C::?' bn6f/data/dat38_70.s
-  result: 'definition and first lines: sprite_86CBB7C:: / .byte 0x24, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xE0, 0x4, 0x0, 0x0, 0x3C, 0x5, 0x0, 0x0, 0x / .byte 0x80, 0x4, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x3, 0x0, 0x13, 0x11, 0x33, 0x33, 0x13, 0x11, 0x11,
-    0x'
+  result: 'definition and first lines: sprite_86CBB7C:: / .byte 0x24, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0xE0, 0x4, 0x0, 0x0, 0x3C, 0x5, 0x0, 0x0, 0x / .byte 0x80, 0x4, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0 / .byte 0x3, 0x0, 0x13, 0x11, 0x33, 0x33, 0x13, 0x11, 0x11, 0x'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811EF8C loads sprite_86CBB7C with VRAM address 0x6015000 and size 0x5C0, which is a sprite
-    graphics upload.
+  detail: sub_811EF8C loads sprite_86CBB7C with VRAM address 0x6015000 and size 0x5C0, which is a sprite graphics
+    upload.
   refs:
   - bn6f/data/dat38_70.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_86CBB7C' bn6f | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm32.s, bn6f/data/SpritePointersList.s, bn6f/data/dat38_70.s;
-    referenced from guiSpritePtrs, sub_811EF8C'
+  result: '3 lines in 3 files: bn6f/asm/asm32.s, bn6f/data/SpritePointersList.s, bn6f/data/dat38_70.s; referenced
+    from guiSpritePtrs, sub_811EF8C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: guiSpritePtrs lists sprite_86CBB7C as index 0x0, so it is indexed as a GUI sprite entry.
   refs:
   - bn6f/data/dat38_70.s
 open_questions:
-- The exact header field meanings are not shown, so the sprite type is inferred from the upload and table
-  use.
+- The exact header field meanings are not shown, so the sprite type is inferred from the upload and table use.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

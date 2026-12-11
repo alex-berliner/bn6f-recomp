@@ -2,26 +2,29 @@ name: sub_8102A1C
 address: '0x08102A1C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_fireShotAndWaitStepTick_8102A1C. Runs the firing phase of an enemy attack:
-  sets the fire animation, plays a sound chosen by difficulty, then keeps ticking until a timed count
-  is reached.'
+summary: 'Proposed name: aiAttack_fireShotAndWaitStepTick_8102A1C. Runs the firing phase of an enemy attack: sets
+  the fire animation, plays a sound chosen by difficulty, then keeps ticking until a timed count is reached.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the unnamed dispatcher sub_8102962 alongside sub_81029AA and sub_8102A6E, which
-    suggests it is one stage of an enemy attack sequence.
+  detail: Called from the unnamed dispatcher sub_8102962 alongside sub_81029AA and sub_8102A6E, which suggests it
+    is one stage of an enemy attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A1C|aiAttack_fireShotAndWaitStepTick_8102A1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets animation 0x10, calls battle_setObjectAnim on the temp attack object
-    (animation 0x29 or 0x2C depending on AiDifficultyTier), and plays sound 0x191 or 0x193 through PlaySoundEffect.
-    It then calls sub_8102B34 on some timer steps and sets HitElement 0x10 when the timer passes AiAttackParam
-    plus 5.
+  detail: On first entry it sets animation 0x10, calls battle_setObjectAnim on the temp attack object (animation
+    0x29 or 0x2C depending on AiDifficultyTier), and plays sound 0x191 or 0x193 through PlaySoundEffect. It then
+    calls sub_8102B34 on some timer steps and sets HitElement 0x10 when the timer passes AiAttackParam plus 5.
 open_questions:
-- What sub_8102B34 does is not known from this context, so the shot wording is inferred from the animation
-  and sound calls.
+- What sub_8102B34 does is not known from this context, so the shot wording is inferred from the animation and sound
+  calls.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,29 @@ name: sub_803AC2C
 address: '0x0803AC2C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_moduleSetStateFromFadeCheck_803AC2C. Picks the battle module''s next state
-  from whether a screen fade is still running and a related flag, then runs the module init.'
+summary: 'Proposed name: battle_moduleSetStateFromFadeCheck_803AC2C. Picks the battle module''s next state from
+  whether a screen fade is still running and a related flag, then runs the module init.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks IsScreenFadeActive. If a fade is running, it calls sub_803BA28 and sub_803C3E0,
-    then writes state byte 8 or 4 to [r5] and 0 to [r5,#1] depending on the result. Without a fade it
-    writes nothing and goes straight to the init call. The init call at the end is battle_moduleInit_803A820.
+  detail: The function checks IsScreenFadeActive. If a fade is running, it calls sub_803BA28 and sub_803C3E0, then
+    writes state byte 8 or 4 to [r5] and 0 to [r5,#1] depending on the result. Without a fade it writes nothing
+    and goes straight to the init call. The init call at the end is battle_moduleInit_803A820.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_803A690, which also calls the sibling functions sub_803ACA2 and
-    sub_803ACB2. All three write step bytes into the same [r5] structure before calling battle_moduleInit_803A820.
+  detail: Its only listed caller is sub_803A690, which also calls the sibling functions sub_803ACA2 and sub_803ACB2.
+    All three write step bytes into the same [r5] structure before calling battle_moduleInit_803A820.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803AC2C|battle_moduleSetStateFromFadeCheck_803AC2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of states 8 and 4 and what sub_803BA28 does are not shown in the context. The name is based
-  on the fade check only.
+- The meaning of states 8 and 4 and what sub_803BA28 does are not shown in the context. The name is based on the
+  fade check only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

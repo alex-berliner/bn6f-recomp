@@ -6,18 +6,17 @@ summary: A short ASCII string "SRAM_V113" with two zero padding bytes, part of a
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a .asciz string "SRAM_V113" followed by two 0x0 bytes. The content is an SDK
-    version tag for save RAM.
+  detail: The definition is a .asciz string "SRAM_V113" followed by two 0x0 bytes. The content is an SDK version
+    tag for save RAM.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^LibInfoText_aSramV113_2::?' bn6f/data/dat37.s
-  result: 'definition and first lines: LibInfoText_aSramV113_2:: / .asciz "SRAM_V113" / .byte 0, 0 / //
-    symdb: Unidentified 25550-byte data block (1590 x .byte,  / // symdb: hypothesis; evidence and how
-    to reproduce it: reco'
+  result: 'definition and first lines: LibInfoText_aSramV113_2:: / .asciz "SRAM_V113" / .byte 0, 0 / // symdb: Unidentified
+    25550-byte data block (1590 x .byte,  / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label name matches the string content and sits next to the other LibInfoText entry, so the
-    grouping is consistent.
+  detail: The label name matches the string content and sits next to the other LibInfoText entry, so the grouping
+    is consistent.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
@@ -25,12 +24,16 @@ evidence:
   detail: 'Uses of LibInfoText_aSramV113_2: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_aSramV113_2' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LibInfoText_aSramV113_2' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat37.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No reference lines exist, so no function is shown to use it. The name fits the content, but it is only
-  a tag and does not show what reads it.
+- No reference lines exist, so no function is shown to use it. The name fits the content, but it is only a tag and
+  does not show what reads it.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

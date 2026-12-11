@@ -2,22 +2,27 @@ name: sub_80124E0
 address: '0x080124E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_bPwrAtkRunStep_80124E0. Runs one fixed B+power attack step (step id 0x48)
-  by passing that id to the shared step helper.'
+summary: 'Proposed name: battle_bPwrAtkRunStep_80124E0. Runs one fixed B+power attack step (step id 0x48) by passing
+  that id to the shared step helper.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler is the per-step B+power attack dispatcher and calls this function
-    for a particular step id, so this is one of its step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124E0|battle_bPwrAtkRunStep_80124E0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler is the per-step B+power attack dispatcher and calls this function for a
+    particular step id, so this is one of its step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124E0|battle_bPwrAtkRunStep_80124E0' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads the constant 0x48 into r0 and tail-calls loc_80126EA, so it is a thin
-    wrapper that selects one step id for a shared routine.
+  detail: The function only loads the constant 0x48 into r0 and tail-calls loc_80126EA, so it is a thin wrapper
+    that selects one step id for a shared routine.
 open_questions:
 - The purpose of loc_80126EA and the exact attack step behind id 0x48 are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

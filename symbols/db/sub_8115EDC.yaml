@@ -2,17 +2,17 @@ name: sub_8115EDC
 address: '0x08115EDC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_waitTimerThenStateTwelve_8115EDC. Counts a 60 frame wait on the
-  object, then moves it into state 12.'
+summary: 'Proposed name: battleObject_waitTimerThenStateTwelve_8115EDC. Counts a 60 frame wait on the object, then
+  moves it into state 12.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function increments the byte at offset 0x6B and compares it to 0x3C. On reaching 60 it resets
-    the counter and writes 0xC to ExtraVars. It has no other side effects.
+  detail: The function increments the byte at offset 0x6B and compares it to 0x3C. On reaching 60 it resets the
+    counter and writes 0xC to ExtraVars. It has no other side effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It shares the caller sub_8115E6C with sub_8115E94 and uses the same timer pattern, so both are
-    timed transitions in one state machine.
+  detail: It shares the caller sub_8115E6C with sub_8115E94 and uses the same timer pattern, so both are timed transitions
+    in one state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115EDC|battleObject_waitTimerThenStateTwelve_8115EDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

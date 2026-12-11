@@ -1,0 +1,46 @@
+name: battleObject_dispatchPhase3To4Handler_80BF3B0
+address: '0x080BF3B0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchPhase3To4Handler_80BF3B0. Looks up the current phase handler
+  from a second phase table and jumps to it, covering the phase 3 to 4 transition and one more phase.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BF3B0(' -- cport/src/game
+  result: 524760e34
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchObjectActionUpdate calls this function alongside sub_80BF324, so it is a sibling
+    dispatcher that routes the object's current phase for a different action set.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF3B0|battleObject_dispatchPhase3To4Handler_80BF3B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It has the same structure as sub_80BF324: read CurPhase, index a pointer table, and jump to
+    the handler. Its table holds battle_objPhase3To4Transition at offset 0 and sub_80BF428 at offset 4.'
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Which action set uses this table, and what sub_80BF428 does, is not shown in this context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BF3B0 -> battleObject_dispatchPhase3To4Handler_80BF3B0
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BF3B0

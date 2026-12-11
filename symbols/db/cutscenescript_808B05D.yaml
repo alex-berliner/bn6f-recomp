@@ -2,8 +2,8 @@ name: cutscenescript_808B05D
 address: '0x0808B05C'
 kind: data
 status: hypothesis
-summary: 'A short jump stub: sets chatbox flags, jumps to cutscenescript_808B02B, and then has several
-  cs_end_for_map_reload_maybe macros.'
+summary: 'A short jump stub: sets chatbox flags, jumps to cutscenescript_808B02B, and then has several cs_end_for_map_reload_maybe
+  macros.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,20 +12,23 @@ evidence:
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808B05D::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808B05D: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=cutscenescript_808B02B / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: cutscenescript_808B05D: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_808B02B
+    / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808AFB8 sets this label as the skip script via cs_set_cutscene_skip_script. So
-    it is the skip handler for the Comps1 main script, which is a skip role more than a general cutscene
-    script.
+  detail: cutscenescript_808AFB8 sets this label as the skip script via cs_set_cutscene_skip_script. So it is the
+    skip handler for the Comps1 main script, which is a skip role more than a general cutscene script.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808B05D' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808B05D' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808AFB8'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the name should be more specific, such as a skip script, since its only use is as the skip target.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

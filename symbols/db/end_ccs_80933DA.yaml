@@ -6,23 +6,27 @@ summary: Two zero bytes, most likely the terminator or padding after the precedi
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only two 0x00 bytes, so it shows no script content. The name fits only as an end
-    marker.
+  detail: The body is only two 0x00 bytes, so it shows no script content. The name fits only as an end marker.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_80933DA::?' bn6f/data/dat26.s
   result: 'definition and first lines: end_ccs_80933DA: / .byte 0x00 / .byte 0x00 /  / cutscenescript_80933DC:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No references are listed. The neighbours cutscenescript_80933DC and cutscenescript_8093445 are
-    named as scripts, which supports a script ending just before this label, but that does not prove it.
+  detail: No references are listed. The neighbours cutscenescript_80933DC and cutscenescript_8093445 are named as
+    scripts, which supports a script ending just before this label, but that does not prove it.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_80933DA' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the block before this label is a cutscene script, and whether the trailing zeros belong to it
-  or are unrelated padding.
+- Whether the block before this label is a cutscene script, and whether the trailing zeros belong to it or are unrelated
+  padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

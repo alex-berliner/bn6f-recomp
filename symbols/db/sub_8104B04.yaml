@@ -2,25 +2,29 @@ name: sub_8104B04
 address: '0x08104B04'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeAndHighlightPanelTick_8104B04. Picks a target panel for a charging
-  attack, then highlights that panel every eight frames while a timer runs down before the hit stage.'
+summary: 'Proposed name: aiAttack_chargeAndHighlightPanelTick_8104B04. Picks a target panel for a charging attack,
+  then highlights that panel every eight frames while a timer runs down before the hit stage.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only sub_8104AA2 refers to it, next to two sibling attack-step functions, so it is one stage
-    of a sequenced AI attack.
+  detail: Only sub_8104AA2 refers to it, next to two sibling attack-step functions, so it is one stage of a sequenced
+    AI attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104B04|aiAttack_chargeAndHighlightPanelTick_8104B04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first tick uses a random-style svc call to choose a panel and calls sub_8105124 for the
-    X position. It sets TargetPanelY from a 12-entry row sweep table and loads StepTimer from AttackBoost2.
-    Each later tick calls object_highlightPanel every eighth charge cycle and sets HitElement to 8 when
-    the timer ends.
+  detail: The first tick uses a random-style svc call to choose a panel and calls sub_8105124 for the X position.
+    It sets TargetPanelY from a 12-entry row sweep table and loads StepTimer from AttackBoost2. Each later tick
+    calls object_highlightPanel every eighth charge cycle and sets HitElement to 8 when the timer ends.
 open_questions:
-- The svc 6 call and sub_8105124 are not described, so the random source and the exact panel selection
-  rule are unknown.
+- The svc 6 call and sub_8105124 are not described, so the random source and the exact panel selection rule are
+  unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

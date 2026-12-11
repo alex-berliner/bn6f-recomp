@@ -2,25 +2,30 @@ name: sub_80F0FF8
 address: '0x080F0FF8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_stepTimedHitSequence_80F0FF8. Runs a timed attack sequence for hit element
-  0: on first entry it starts the attack animation and sound, then counts down, fires two sub-steps at
-  the midpoint, and moves the hit element on when the timer ends.'
+summary: 'Proposed name: aiAttack_stepTimedHitSequence_80F0FF8. Runs a timed attack sequence for hit element 0:
+  on first entry it starts the attack animation and sound, then counts down, fires two sub-steps at the midpoint,
+  and moves the hit element on when the timer ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchHitElement dispatches to this function based on the current AI attack's hit element,
-    so it is one of three per-element step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FF8|aiAttack_stepTimedHitSequence_80F0FF8'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchHitElement dispatches to this function based on the current AI attack's hit element, so
+    it is one of three per-element step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FF8|aiAttack_stepTimedHitSequence_80F0FF8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the attack element to 4, sets the animation to 0x14, plays sound 0xC7
-    and loads a 10-frame step timer. Later calls decrement the timer, call sub_80F10F2 and sub_80F111C
-    when the timer reaches 5, and set the hit element to 8 when it drops to 0.
+  detail: On first entry it sets the attack element to 4, sets the animation to 0x14, plays sound 0xC7 and loads
+    a 10-frame step timer. Later calls decrement the timer, call sub_80F10F2 and sub_80F111C when the timer reaches
+    5, and set the hit element to 8 when it drops to 0.
 open_questions:
-- The game meaning of sub_80F10F2 and sub_80F111C is unknown, so the exact attack this sequence belongs
-  to is not clear.
+- The game meaning of sub_80F10F2 and sub_80F111C is unknown, so the exact attack this sequence belongs to is not
+  clear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

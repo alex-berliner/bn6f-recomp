@@ -2,23 +2,27 @@ name: sub_80FAF0C
 address: '0x080FAF0C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_getTierValueFlagOffsetB_80FAF0C. Looks up a second difficulty tier table value
-  and adds 0x3C to it when the object flags match mask 0xA000.'
+summary: 'Proposed name: ai_getTierValueFlagOffsetB_80FAF0C. Looks up a second difficulty tier table value and adds
+  0x3C to it when the object flags match mask 0xA000.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'It is a near copy of sub_80FAEE8: it calls sub_800FE28 with a different table (dword_80FAF2C),
-    then tests object_getFlag against 0xA000 and adds 0x3C when the bit is set.'
+  detail: 'It is a near copy of sub_80FAEE8: it calls sub_800FE28 with a different table (dword_80FAF2C), then tests
+    object_getFlag against 0xA000 and adds 0x3C when the bit is set.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FAFF2 calls it, so it likely serves a different AI branch that uses the same tier lookup
-    and flag offset.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAF0C|ai_getTierValueFlagOffsetB_80FAF0C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80FAFF2 calls it, so it likely serves a different AI branch that uses the same tier lookup and flag
+    offset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAF0C|ai_getTierValueFlagOffsetB_80FAF0C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Why two near-identical variants exist and what separate role each table plays is not visible from the
-  context.
+- Why two near-identical variants exist and what separate role each table plays is not visible from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_80F9518
 address: '0x080F9518'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the TenguMan in its idle pose
-  for the attack duration, then ends the current AI attack.'
+summary: 'Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the TenguMan in its idle pose for the
+  attack duration, then ends the current AI attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -13,10 +13,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On entry it sets animation 0 and loads the timer from AttackDuration. Each later tick counts
-    the timer down, and when it expires the routine calls object_exitAttackState, which ends the attack.
+  detail: On entry it sets animation 0 and loads the timer from AttackDuration. Each later tick counts the timer
+    down, and when it expires the routine calls object_exitAttackState, which ends the attack.
 open_questions:
 - Whether this is a pure wait or a recovery pause after another attack is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

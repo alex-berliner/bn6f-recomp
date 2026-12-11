@@ -6,8 +6,8 @@ summary: Camera cutscene script that sets a fixed camera position and then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a camera macro (ccs_set_camera_pos with three hwords) followed by ccs_end, so it
-    is a camera script built from ccs_ macros.
+  detail: The body is a camera macro (ccs_set_camera_pos with three hwords) followed by ccs_end, so it is a camera
+    script built from ccs_ macros.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^ccs_808E3EE::?' bn6f/data/dat24.s
@@ -25,3 +25,8 @@ open_questions:
 - What the three hword values mean for the camera position is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

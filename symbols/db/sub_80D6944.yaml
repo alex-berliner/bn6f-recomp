@@ -2,17 +2,17 @@ name: sub_80D6944
 address: '0x080D6944'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_clearRelatedAndDestroy_80D6944. Clears the header of the object''s
-  linked related object, then destroys the current battle object.'
+summary: 'Proposed name: battleObject_clearRelatedAndDestroy_80D6944. Clears the header of the object''s linked
+  related object, then destroys the current battle object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads RelatedObject1Ptr, writes zero into that object's ObjectHeader field, and
-    then tail-calls object_genericDestroy on the current object.
+  detail: The function loads RelatedObject1Ptr, writes zero into that object's ObjectHeader field, and then tail-calls
+    object_genericDestroy on the current object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller t3_0x8b_80D6924 is a per-frame dispatcher for hazard or hit objects that runs the
-    handler for the current state, so this is a teardown step for that state.
+  detail: Its caller t3_0x8b_80D6924 is a per-frame dispatcher for hazard or hit objects that runs the handler for
+    the current state, so this is a teardown step for that state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6944|battleObject_clearRelatedAndDestroy_80D6944'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

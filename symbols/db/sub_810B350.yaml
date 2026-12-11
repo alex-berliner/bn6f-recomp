@@ -2,23 +2,28 @@ name: sub_810B350
 address: '0x0810B350'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_dispatchStateScriptStep_810B350. Runs the AI state script step selected by
-  the current script id'
+summary: 'Proposed name: ai_dispatchStateScriptStep_810B350. Runs the AI state script step selected by the current
+  script id'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The routine reads oAIState_ScriptId, uses it to index a pointer table, and calls the selected
-    handler. The table has two entries: sub_810B36C and ai_waitThenResetScript.'
+  detail: 'The routine reads oAIState_ScriptId, uses it to index a pointer table, and calls the selected handler.
+    The table has two entries: sub_810B36C and ai_waitThenResetScript.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_waitThenResetScript idles for 60 frames and then resets the AI state script to script 0.
-    This suggests the table holds per-script step handlers, and genericAI_exitAttackStateOnStepTimer is
-    the caller that drives it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B350|ai_dispatchStateScriptStep_810B350'
-    bn6f | grep -v '// symdb:'
+  detail: ai_waitThenResetScript idles for 60 frames and then resets the AI state script to script 0. This suggests
+    the table holds per-script step handlers, and genericAI_exitAttackStateOnStepTimer is the caller that drives
+    it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B350|ai_dispatchStateScriptStep_810B350' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The purpose of sub_810B36C, which has no description, and the full set of script ids.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

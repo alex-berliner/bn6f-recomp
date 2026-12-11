@@ -1,0 +1,47 @@
+name: pavilionComp_mapHookNoop_806ACFC
+address: '0x0806ACFC'
+kind: function
+status: probable
+summary: 'Proposed name: pavilionComp_mapHookNoop_806ACFC. Second empty per-map hook for the pavilion
+  compositor that does nothing and returns'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/loader.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/loader.c
+  reproduce: git log -1 --format=%h -S'Next sub_806ACFC(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: PavilionComp_UnkFunction_806acc0 dispatches to one of five per-map routines, and this is another
+    of those table entries with no effect.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806ACFC|pavilionComp_mapHookNoop_806ACFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/PavilionComp/loader.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is only push {lr} and pop {pc}, identical in shape to sub_806ACF8, so it is also an
+    empty placeholder.
+  refs:
+  - cport/src/game/loader.c
+readable_c: cport/src/game/loader.c
+open_questions:
+- Which map number selects this entry is not in the context. Its distinct name from sub_806ACF8 is only
+  a placeholder choice, since both are identical no-ops.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_806ACFC -> pavilionComp_mapHookNoop_806ACFC
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_806ACFC

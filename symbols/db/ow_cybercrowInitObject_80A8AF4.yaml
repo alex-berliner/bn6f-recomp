@@ -1,0 +1,48 @@
+name: ow_cybercrowInitObject_80A8AF4
+address: '0x080A8AF4'
+kind: function
+status: probable
+summary: 'Proposed name: ow_cybercrowInitObject_80A8AF4. Initialises the overworld Cybercrow object: sets
+  its flags and state, loads its sprite, sets the facing animation, disables the shadow, then runs its
+  behaviour dispatcher once.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A8AF4(' -- cport/src/game
+  result: fec93fb0e
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80A8AB4 is the Cybercrow map object update, which is the natural place for a one-time setup
+    step of this object. The crow-specific prefix on the callees fits the same object.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8AF4|ow_cybercrowInitObject_80A8AF4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function writes initial flags (3) and state (4) into the object, loads the sprite with fixed
+    arguments, sets the animation from the facing direction, turns off the shadow, clears the word at
+    +0x24, and then calls ow_cybercrowDispatchBehavior_80A8B2C. This is a first-time init sequence.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The exact meaning of state value 4 and flag value 3 is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80A8AF4 -> ow_cybercrowInitObject_80A8AF4
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A8AF4

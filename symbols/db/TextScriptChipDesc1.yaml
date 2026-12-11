@@ -6,17 +6,17 @@ summary: A text script table of chip description texts, the second of the two ch
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: Each entry is a def_text_script that opens a message and prints chip description lines such
-    as "Attk ahd." and "Suck in & shoot out" before ending.
+  detail: Each entry is a def_text_script that opens a message and prints chip description lines such as "Attk ahd."
+    and "Suck in & shoot out" before ending.
   refs:
   - bn6f/data/textscript/TextScriptChipDesc1.s
   reproduce: grep -n -A8 -E '^TextScriptChipDesc1::?' bn6f/data/textscript/TextScriptChipDesc1.s
-  result: 'definition and first lines: TextScriptChipDesc1:: / text_archive_start /  / // script-relative
-    pointers exist here but are defined via m / '
+  result: 'definition and first lines: TextScriptChipDesc1:: / text_archive_start /  / // script-relative pointers
+    exist here but are defined via m / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chip_getScript_8027D34 returns this table as the description table for chip ids above 0xFF (EX
-    and Giga chips), and the other table for standard ids.
+  detail: chip_getScript_8027D34 returns this table as the description table for chip ids above 0xFF (EX and Giga
+    chips), and the other table for standard ids.
   refs:
   - bn6f/data/textscript/TextScriptChipDesc1.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptChipDesc1' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - Only the first entry was shown, so the rest of the table was not checked entry by entry.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

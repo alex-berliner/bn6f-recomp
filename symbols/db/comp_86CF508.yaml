@@ -6,8 +6,8 @@ summary: A compressed blob (.lz) of save menu background data, decompressed befo
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/scripts/comp_86CF508.lz, so the body is compressed
-    data with no visible structure. The name only records that it is compressed.
+  detail: The definition is a single .incbin of data/scripts/comp_86CF508.lz, so the body is compressed data with
+    no visible structure. The name only records that it is compressed.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -n -A8 -E '^comp_86CF508::?' bn6f/data/dat38_71.s
@@ -15,9 +15,8 @@ evidence:
     / .incbin "data/textscript/compressed/CompTextScriptNetworkPly / TextScriptNetworkSave86CF730::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: saveMenu_config_textscript_8132CB8 passes comp_86CF508 with COMPRESSED_PTR_FLAG as one of the
-    save menu assets, which matches a compressed background blob. The name does not say what the blob
-    contains.
+  detail: saveMenu_config_textscript_8132CB8 passes comp_86CF508 with COMPRESSED_PTR_FLAG as one of the save menu
+    assets, which matches a compressed background blob. The name does not say what the blob contains.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86CF508' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - What the decompressed data holds (background graphics, layout, or script) is not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

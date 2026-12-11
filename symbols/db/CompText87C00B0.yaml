@@ -6,8 +6,8 @@ summary: A compressed text archive blob (incbin of CompText87C00B0.s.lz), decomp
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87C00B0.s.lz, a compressed
-    text file matching the name.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87C00B0.s.lz, a compressed text file
+    matching the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87C00B0::?' bn6f/data/dat38_87.s
@@ -25,3 +25,8 @@ open_questions:
 - The decompressed contents were not shown, so the exact text format is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

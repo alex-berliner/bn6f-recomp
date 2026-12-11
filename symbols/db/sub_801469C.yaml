@@ -2,29 +2,33 @@ name: sub_801469C
 address: '0x0801469C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_applyNaviTransformEffect_801469C. Looks up the player navi''s transformation
-  state and runs the matching effect handler from a 25-entry jump table.'
+summary: 'Proposed name: battle_applyNaviTransformEffect_801469C. Looks up the player navi''s transformation state
+  and runs the matching effect handler from a 25-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads NaviStats byte 0x2C for the object's alliance, shifts it by 2, and indexes
-    a table of handler pointers, then calls the selected handler. This is a classic jump-table dispatch
-    on a state byte.
+  detail: The function reads NaviStats byte 0x2C for the object's alliance, shifts it by 2, and indexes a table
+    of handler pointers, then calls the selected handler. This is a classic jump-table dispatch on a state byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_applyStatusEffectOnTurnEnd_80139F6 calls it during per-turn effect processing,
-    so it runs as part of the battle turn flow for the navi.
+  detail: battleObject_applyStatusEffectOnTurnEnd_80139F6 calls it during per-turn effect processing, so it runs
+    as part of the battle turn flow for the navi.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801469C|battle_applyNaviTransformEffect_801469C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table entries call flag setters, super armor, invulnerability, and collision setup helpers,
-    which all change how the navi is affected. The symbol database entry describes the index as the NaviStats
-    Transformation value.
+  detail: The table entries call flag setters, super armor, invulnerability, and collision setup helpers, which
+    all change how the navi is affected. The symbol database entry describes the index as the NaviStats Transformation
+    value.
 open_questions:
-- The exact transformation value for each table slot is only described by the symbol database note, not
-  verified in this context.
+- The exact transformation value for each table slot is only described by the symbol database note, not verified
+  in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

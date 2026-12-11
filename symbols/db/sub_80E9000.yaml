@@ -2,27 +2,32 @@ name: sub_80E9000
 address: '0x080E9000'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeAction_80E9000. Runs the current action of a time-freeze
-  object by picking a handler from its CurAction value: dim the screen, draw the chip name, a middle step,
-  or undim the screen.'
+summary: 'Proposed name: battleObject_dispatchFreezeAction_80E9000. Runs the current action of a time-freeze object
+  by picking a handler from its CurAction value: dim the screen, draw the chip name, a middle step, or undim the
+  screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x79_80E8FE0 is the time-freeze lifecycle state machine that starts the freeze, runs a middle
-    state, then ends the freeze, and it calls this dispatcher.
+  detail: t4_0x79_80E8FE0 is the time-freeze lifecycle state machine that starts the freeze, runs a middle state,
+    then ends the freeze, and it calls this dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9000|battleObject_dispatchFreezeAction_80E9000'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callees are the screen dim and undim phases and the chip-name draw, which fit a freeze that
-    darkens the screen, shows a banner, and then restores the screen.
+  detail: Its callees are the screen dim and undim phases and the chip-name draw, which fit a freeze that darkens
+    the screen, shows a banner, and then restores the screen.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads CurAction from the object, indexes a four-entry pointer table and calls the chosen
-    handler through bx, the usual dispatch pattern.
+  detail: It loads CurAction from the object, indexes a four-entry pointer table and calls the chosen handler through
+    bx, the usual dispatch pattern.
 open_questions:
 - The exact meaning of the middle entry (sub_80E9024), which is itself a phase dispatcher.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

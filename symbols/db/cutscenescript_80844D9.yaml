@@ -2,13 +2,12 @@ name: cutscenescript_80844D9
 address: '0x080844D8'
 kind: data
 status: probable
-summary: A cutscene script of cs_ macros that restores the overworld scene after a cutscene, reached by
-  a cs_jump.
+summary: A cutscene script of cs_ macros that restores the overworld scene after a cutscene, reached by a cs_jump.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is cs_ macros: disabling the skip script, a screen fade, terminating graphics animations,
-    spawning overworld NPCs, moving the player and setting event flags.'
+  detail: 'The body is cs_ macros: disabling the skip script, a screen fade, terminating graphics animations, spawning
+    overworld NPCs, moving the player and setting event flags.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_80844D9::?' bn6f/data/dat21.s
@@ -16,14 +15,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8084527 contains cs_jump destination1=cutscenescript_80844D9, so this label is
-    a jump target in a cutscene script chain.
+  detail: cutscenescript_8084527 contains cs_jump destination1=cutscenescript_80844D9, so this label is a jump target
+    in a cutscene script chain.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80844D9' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80844D9' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084527'
 open_questions:
 - The last 12 lines of the body were not shown, so the exact end of the scene is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

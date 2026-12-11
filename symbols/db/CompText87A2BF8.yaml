@@ -6,8 +6,8 @@ summary: LZ-compressed text script archive, pulled in as a chatbox text pointer.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is an .incbin of data/textscript/compressed/CompText87A2BF8.s.lz, so the data is a
-    compressed text archive as the name says.
+  detail: The label is an .incbin of data/textscript/compressed/CompText87A2BF8.s.lz, so the data is a compressed
+    text archive as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A2BF8::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87A2C04:: / .incbin "data/textscript/compressed/CompText87A2C04.s.lz" / EmptyCompText87A3168::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from a word table of script pointers (off_8045004), which is
-    how the chatbox handler gets its text.
+  detail: chatbox_8043A5C reads this label from a word table of script pointers (off_8045004), which is how the
+    chatbox handler gets its text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A2BF8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A2BF8.s;
     referenced from CompText87A2BF8, chatbox_8043A5C'
 open_questions:
-- The decompressed contents were not checked, so the text itself is inferred from the file path and the
-  handler use.
+- The decompressed contents were not checked, so the text itself is inferred from the file path and the handler
+  use.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

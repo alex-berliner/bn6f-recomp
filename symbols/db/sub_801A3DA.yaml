@@ -2,9 +2,9 @@ name: sub_801A3DA
 address: '0x0801A3DA'
 kind: function
 status: probable
-summary: 'Proposed name: object_checkAndMarkContact_801A3DA. If the primary collision element is not 2,
-  and the object flags have neither 0x24 nor the 0x2000000 timer bit set, it returns. Otherwise it calls
-  object_setFlag2 with 0x10 and sets ContactState to 2.'
+summary: 'Proposed name: object_checkAndMarkContact_801A3DA. If the primary collision element is not 2, and the
+  object flags have neither 0x24 nor the 0x2000000 timer bit set, it returns. Otherwise it calls object_setFlag2
+  with 0x10 and sets ContactState to 2.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -31,8 +31,8 @@ evidence:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The readable C matches the assembly. It checks the primary element against 2, then tests the
-    object_getFlag result against 0x24 and the timer bit, and returns early on each failure.
+  detail: The readable C matches the assembly. It checks the primary element against 2, then tests the object_getFlag
+    result against 0x24 and the timer bit, and returns early on each failure.
   refs:
   - cport/src/game/asm00_2_801728E.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801A3DA' bn6f | grep -v '// symdb:'
@@ -45,9 +45,8 @@ evidence:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_setFlag2 writes to the flags 2 word in collision data, so the 0x10 contact flag lives
-    there rather than in the object header. The summary does not say this, but it does not contradict
-    it.
+  detail: object_setFlag2 writes to the flags 2 word in collision data, so the 0x10 contact flag lives there rather
+    than in the object header. The summary does not say this, but it does not contradict it.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
@@ -71,3 +70,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

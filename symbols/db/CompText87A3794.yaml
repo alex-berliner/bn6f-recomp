@@ -6,8 +6,8 @@ summary: A compressed text script blob, included from a .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87A3794.s.lz, so the data
-    is a compressed text script file as the name says.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A3794.s.lz, so the data is a compressed
+    text script file as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A3794::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87A37A0:: / .incbin "data/textscript/compressed/CompText87A37A0.s.lz" / CompText87A37AC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C refers to this label as one word in a run of consecutive .word entries holding
-    text script addresses, which fits a table of text scripts the chatbox handler selects from.
+  detail: chatbox_8043A5C refers to this label as one word in a run of consecutive .word entries holding text script
+    addresses, which fits a table of text scripts the chatbox handler selects from.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A3794' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A3794.s;
     referenced from CompText87A3794, chatbox_8043A5C'
 open_questions:
-- The exact decompression method and the text format inside the blob are not shown in the context. Whether
-  the NaviCust-side branch prints this text or uses it for another purpose is also unclear.
+- The exact decompression method and the text format inside the blob are not shown in the context. Whether the NaviCust-side
+  branch prints this text or uses it for another purpose is also unclear.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: cutscenescript_808BB8C
 address: '0x0808BB8C'
 kind: data
 status: probable
-summary: A cutscene script made of cs_ opcodes that sets up the map, text, NPCs and camera, then runs
-  the camera scripts.
+summary: A cutscene script made of cs_ opcodes that sets up the map, text, NPCs and camera, then runs the camera
+  scripts.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,20 +12,22 @@ evidence:
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808BB8C::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808BB8C: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87BB91C + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: cutscenescript_808BB8C: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87BB91C + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The JudgeTreeComp map data calls it with ms_start_cutscene ptr1=cutscenescript_808BB8C, so the
-    map starts it as a cutscene.
+  detail: The JudgeTreeComp map data calls it with ms_start_cutscene ptr1=cutscenescript_808BB8C, so the map starts
+    it as a cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BB8C' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808BB8C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat23.s, bn6f/maps/JudgeTreeComp/data.s; line 1 is the definition'
 open_questions:
-- The full body is only partly shown (48 more lines are cut off), so the exact scope of the cutscene is
-  not confirmed.
+- The full body is only partly shown (48 more lines are cut off), so the exact scope of the cutscene is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

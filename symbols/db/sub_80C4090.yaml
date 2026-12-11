@@ -2,27 +2,27 @@ name: sub_80C4090
 address: '0x080C4090'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setExtraFlagIfPresent_80C4090. Sets the flag word at ExtraVars plus
-  0x18 to 1 on a battle object, doing nothing when the object pointer is null.'
+summary: 'Proposed name: battleObject_setExtraFlagIfPresent_80C4090. Sets the flag word at ExtraVars plus 0x18 to
+  1 on a battle object, doing nothing when the object pointer is null.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C4090(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function tests the object pointer for zero, returns early if it is null, and otherwise stores
-    1 at a fixed offset inside the object's ExtraVars block.
+  detail: The function tests the object pointer for zero, returns early if it is null, and otherwise stores 1 at
+    a fixed offset inside the object's ExtraVars block.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8110416, which has no description, so the game meaning of the
-    flag is not known from the context.
+  detail: Its only listed caller is sub_8110416, which has no description, so the game meaning of the flag is not
+    known from the context.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C4090|battleObject_setExtraFlagIfPresent_80C4090'
@@ -33,3 +33,8 @@ open_questions:
 - What the ExtraVars+0x18 flag means in game terms, and what sub_8110416 does with it.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

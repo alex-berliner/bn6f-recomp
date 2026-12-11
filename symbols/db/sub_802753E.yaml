@@ -2,22 +2,27 @@ name: sub_802753E
 address: '0x0802753E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: custMenu_resetToStateFour_802753E. Moves the custom menu state machine to state
-  4 and clears its frame counter.'
+summary: 'Proposed name: custMenu_resetToStateFour_802753E. Moves the custom menu state machine to state 4 and clears
+  its frame counter.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes 4 to the state byte at +1 and zeroes the halfword at +2, then returns. It
-    has no callees, so it is a plain state reset.
+  detail: The function writes 4 to the state byte at +1 and zeroes the halfword at +2, then returns. It has no callees,
+    so it is a plain state reset.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: custMenuMainMaybe_8026A88 dispatches the handler for the current custom menu state, so this
-    function is one of the transitions it can choose.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802753E|custMenu_resetToStateFour_802753E'
-    bn6f | grep -v '// symdb:'
+  detail: custMenuMainMaybe_8026A88 dispatches the handler for the current custom menu state, so this function is
+    one of the transitions it can choose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802753E|custMenu_resetToStateFour_802753E' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
 - What state 4 means in the custom menu is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

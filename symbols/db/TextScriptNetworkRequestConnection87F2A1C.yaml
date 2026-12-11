@@ -2,36 +2,40 @@ name: TextScriptNetworkRequestConnection87F2A1C
 address: '0x087F2A1C'
 kind: data
 status: probable
-summary: A text archive of text scripts for the network connection request, started with text_archive_start
-  and built from def_text_script entries.
+summary: A text archive of text scripts for the network connection request, started with text_archive_start and
+  built from def_text_script entries.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition opens with text_archive_start and then lists def_text_script entries whose names
-    all carry the TextScriptNetworkRequestConnection87F2A1C prefix. This is a text script archive.
+  detail: The definition opens with text_archive_start and then lists def_text_script entries whose names all carry
+    the TextScriptNetworkRequestConnection87F2A1C prefix. This is a text script archive.
   refs:
   - bn6f/data/textscript/TextScriptNetworkRequestConnection87F2A1C.s
   reproduce: grep -n -A8 -E '^TextScriptNetworkRequestConnection87F2A1C::?' bn6f/data/textscript/TextScriptNetworkRequestConnection87F2A1C.s
-  result: 'definition and first lines: TextScriptNetworkRequestConnection87F2A1C:: / text_archive_start
-    /  / def_text_script TextScriptNetworkRequestConnection87F2A1C_un / '
+  result: 'definition and first lines: TextScriptNetworkRequestConnection87F2A1C:: / text_archive_start /  / def_text_script
+    TextScriptNetworkRequestConnection87F2A1C_un / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_dispatchNetworkScript_803BB2C loads this label into r0 and calls chatbox_runScript_803FD9C
-    with it, which runs a script from the archive for the current phase.
+  detail: chatbox_dispatchNetworkScript_803BB2C loads this label into r0 and calls chatbox_runScript_803FD9C with
+    it, which runs a script from the archive for the current phase.
   refs:
   - bn6f/data/textscript/TextScriptNetworkRequestConnection87F2A1C.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkRequestConnection87F2A1C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkRequestConnection87F2A1C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_96.s, bn6f/data/textscript/TextScriptNetworkRequestConnection87F2A1C.s;
-    referenced from TextScriptNetworkRequestConnection87F2A1C_inc, chatbox_dispatchNetworkScript_803BB2C,
-    run_chatbox_script_for_state'
+    referenced from TextScriptNetworkRequestConnection87F2A1C_inc, chatbox_dispatchNetworkScript_803BB2C, run_chatbox_script_for_state'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: run_chatbox_script_for_state carries the comment 'Connection-request state', so the archive
-    is used for the connection-request state of the network chatbox.
+  detail: run_chatbox_script_for_state carries the comment 'Connection-request state', so the archive is used for
+    the connection-request state of the network chatbox.
   refs:
   - bn6f/data/textscript/TextScriptNetworkRequestConnection87F2A1C.s
 open_questions:
 - The archive is only partly visible here. The meaning of the individual script indices is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

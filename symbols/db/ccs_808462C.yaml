@@ -6,8 +6,8 @@ summary: 'A camera script of two macros: write camera field from the NPC coordin
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_write_camera_field_03_14 with ptr1 eOverworldNPCObject0_Coords, followed by
-    ccs_end, so it is a camera-script macro sequence.
+  detail: The body is ccs_write_camera_field_03_14 with ptr1 eOverworldNPCObject0_Coords, followed by ccs_end, so
+    it is a camera-script macro sequence.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_808462C::?' bn6f/data/dat21.s
@@ -15,8 +15,7 @@ evidence:
     / ccs_end /  / ccs_8084632:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808463C passes it to cs_run_cutscene_camera_script as ptr1, so it is run as a
-    camera script.
+  detail: cutscenescript_808463C passes it to cs_run_cutscene_camera_script as ptr1, so it is run as a camera script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808462C' bn6f | grep -v '// symdb:'
@@ -26,3 +25,8 @@ open_questions:
 - The label reports about 0 bytes, so the exact encoded size is not confirmed here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

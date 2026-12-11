@@ -2,25 +2,28 @@ name: sub_8105FC2
 address: '0x08105FC2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_waitDurationThenExit_8105FC2. Runs the wait phase of an AI attack: on
-  first entry it loads the attack duration into a step timer, then counts down and ends the attack when
-  the timer runs out.'
+summary: 'Proposed name: aiAttack_waitDurationThenExit_8105FC2. Runs the wait phase of an AI attack: on first entry
+  it loads the attack duration into a step timer, then counts down and ends the attack when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero it sets it to 4 and copies AttackDuration into StepTimer. On later
-    calls it decrements StepTimer and, once it is no longer positive, sets the current anim to 0x14 and
-    calls object_exitAttackState_801171C.
+  detail: When AttackElement is zero it sets it to 4 and copies AttackDuration into StepTimer. On later calls it
+    decrements StepTimer and, once it is no longer positive, sets the current anim to 0x14 and calls object_exitAttackState_801171C.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from ai_attackDispatchByHitElement, which sends the current attack step to the
-    handler for the HitElement. Its callee object_exitAttackState_801171C tears down the current AI attack,
-    which fits a final wait-and-finish step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105FC2|aiAttack_waitDurationThenExit_8105FC2'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from ai_attackDispatchByHitElement, which sends the current attack step to the handler for
+    the HitElement. Its callee object_exitAttackState_801171C tears down the current AI attack, which fits a final
+    wait-and-finish step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105FC2|aiAttack_waitDurationThenExit_8105FC2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact meaning of anim 0x14 and of AttackElement value 4 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,53 @@
+name: battleObject_fadeOutSpritePhase_80BFC44
+address: '0x080BFC44'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_fadeOutSpritePhase_80BFC44. Fades a battle object''s sprite out
+  one alpha step at a time, then turns off blending and moves the object to the next phase.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BFC44(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets Timer2 to 15 and PhaseInitialized to 4. Each later call counts Timer
+    up to 3 frames, then drops Timer2 by one and calls sprite_setAlpha_8002c7a with the new level.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When Timer2 reaches zero it clears header flag 0x02, calls sprite_disableAlpha, and sets CurPhase
+    to 4.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller sub_80BFC28 runs it as the first phase of the object, and the phase handler
+    table lists it at offset 0.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFC44|battleObject_fadeOutSpritePhase_80BFC44'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact meaning of the object header flag 0x02 and the value passed to battle_resetObjectPhaseCounter_80B8E58
+  is not known from the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BFC44 -> battleObject_fadeOutSpritePhase_80BFC44
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BFC44

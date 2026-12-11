@@ -2,29 +2,33 @@ name: sprite_84B5238
 address: '0x084B5238'
 kind: data
 status: probable
-summary: Raw sprite data of about 1276 bytes, with a header, records, and long runs of zero and 0xAA bytes,
-  referenced as an obj sprite entry.
+summary: Raw sprite data of about 1276 bytes, with a header, records, and long runs of zero and 0xAA bytes, referenced
+  as an obj sprite entry.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0x34 in the objSpritePtrs table, directly after sprite_84B4838 (0x33), so it is
-    an obj sprite pointer.
+  detail: It is entry 0x34 in the objSpritePtrs table, directly after sprite_84B4838 (0x33), so it is an obj sprite
+    pointer.
   refs:
   - bn6f/data/dat38_46.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84B5238' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_46.s; referenced from objSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The start has a header-like run (0x22, 0x0, 0x1, 0x2), then word records, and later a long block
-    of zeros and 0xAA bytes, which fits sprite or tile graphics data.
+  detail: The start has a header-like run (0x22, 0x0, 0x1, 0x2), then word records, and later a long block of zeros
+    and 0xAA bytes, which fits sprite or tile graphics data.
   refs:
   - bn6f/data/dat38_46.s
   reproduce: grep -n -A8 -E '^sprite_84B5238::?' bn6f/data/dat38_46.s
-  result: 'definition and first lines: sprite_84B5238:: / .byte 0x22, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0,
-    0x1C, 0x0, 0x / .byte 0x0, 0x0, 0x74, 0x4, 0x0, 0x0, 0x98, 0x4, 0x0, 0x0, 0x / .byte 0x2, 0x0, 0x80,
-    0x0, 0x30, 0x0, 0x0, 0x0, 0x74, 0x4, 0 / .byte 0x0, 0x0, 0xD4, 0x4, 0x0, 0x0, 0x2, 0x0, 0x80, 0x0,
-    0x'
+  result: 'definition and first lines: sprite_84B5238:: / .byte 0x22, 0x0, 0x1, 0x2, 0x8, 0x0, 0x0, 0x0, 0x1C, 0x0,
+    0x / .byte 0x0, 0x0, 0x74, 0x4, 0x0, 0x0, 0x98, 0x4, 0x0, 0x0, 0x / .byte 0x2, 0x0, 0x80, 0x0, 0x30, 0x0, 0x0,
+    0x0, 0x74, 0x4, 0 / .byte 0x0, 0x0, 0xD4, 0x4, 0x0, 0x0, 0x2, 0x0, 0x80, 0x0, 0x'
 open_questions:
 - Whether the 0xAA run is pixel data or padding is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

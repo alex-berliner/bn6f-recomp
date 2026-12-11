@@ -2,18 +2,18 @@ name: sub_80C37EC
 address: '0x080C37EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_phaseSpawnEffectWait_80C37EC. On first entry spawns an effect object
-  and starts a short wait timer, then advances the phase when the timer runs out.'
+summary: 'Proposed name: battleObject_phaseSpawnEffectWait_80C37EC. On first entry spawns an effect object and starts
+  a short wait timer, then advances the phase when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the phase is not yet initialized, it calls spawn_t1_0x0_EffectObject with effect value
-    0x15, sets the timer to 0x10 and marks the phase initialized. Later frames decrement the timer and
-    set the phase to 4 once it expires.
+  detail: When the phase is not yet initialized, it calls spawn_t1_0x0_EffectObject with effect value 0x15, sets
+    the timer to 0x10 and marks the phase initialized. Later frames decrement the timer and set the phase to 4 once
+    it expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectRunCurPhaseHandler dispatches phases by index, so this is one of several phase
-    handlers for a battle object.
+  detail: battle_objectRunCurPhaseHandler dispatches phases by index, so this is one of several phase handlers for
+    a battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C37EC|battleObject_phaseSpawnEffectWait_80C37EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

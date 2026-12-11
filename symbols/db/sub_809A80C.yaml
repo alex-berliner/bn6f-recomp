@@ -2,24 +2,29 @@ name: sub_809A80C
 address: '0x0809A80C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_drawTraderTilesAndText_809A80C. Copies two background tile blocks for a
-  menu screen and then renders its text graphics.'
+summary: 'Proposed name: menu_drawTraderTilesAndText_809A80C. Copies two background tile blocks for a menu screen
+  and then renders its text graphics.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The function calls CopyBackgroundTiles twice with two different tile id tables, one a 9 by
-    5 block and one a 6 by 2 block, then calls renderTextGfx_8045F8C with a TextScriptArchive and a font
-    glyph table. That is a screen draw: tiles first, then text.'
+  detail: 'The function calls CopyBackgroundTiles twice with two different tile id tables, one a 9 by 5 block and
+    one a 6 by 2 block, then calls renderTextGfx_8045F8C with a TextScriptArchive and a font glyph table. That is
+    a screen draw: tiles first, then text.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_809A520 is described as the Bug Frag trader menu step, and sub_809A3CC and related callers
-    sit in the same 0x809A3xx to 0x809A5xx range. This suggests the draw belongs to the trader menu, but
-    the callers are not fully confirmed to be trader-only.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A80C|menu_drawTraderTilesAndText_809A80C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_809A520 is described as the Bug Frag trader menu step, and sub_809A3CC and related callers sit in
+    the same 0x809A3xx to 0x809A5xx range. This suggests the draw belongs to the trader menu, but the callers are
+    not fully confirmed to be trader-only.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A80C|menu_drawTraderTilesAndText_809A80C' bn6f
+    | grep -v '// symdb:'
   result: '20 lines in 1 files: bn6f/asm/asm28_0.s'
 open_questions:
 - Which menu screen this is exactly, and whether the two tile blocks are a frame or a background panel.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

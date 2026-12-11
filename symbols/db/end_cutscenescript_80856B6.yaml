@@ -2,30 +2,33 @@ name: end_cutscenescript_80856B6
 address: '0x080856B6'
 kind: data
 status: hypothesis
-summary: Named end_cutscenescript_80856B6; the check found no support for the name. A 10-byte block of
-  one word pair (0x96, 0x36) followed by bytes 0xE0 0xFF. It is not shown to be a cutscene script or its
-  end.
+summary: Named end_cutscenescript_80856B6; the check found no support for the name. A 10-byte block of one word
+  pair (0x96, 0x36) followed by bytes 0xE0 0xFF. It is not shown to be a cutscene script or its end.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is plain .word and .byte values, with no cutscene script macros. Nothing in the
-    definition shows that it terminates a script.
+  detail: The definition is plain .word and .byte values, with no cutscene script macros. Nothing in the definition
+    shows that it terminates a script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_80856B6::?' bn6f/data/dat21.s
-  result: 'definition and first lines: end_cutscenescript_80856B6: / .word 0x00000096, 0x00000036 / .byte
-    0xE0 / .byte 0xFF / ccs_80856C0:'
+  result: 'definition and first lines: end_cutscenescript_80856B6: / .word 0x00000096, 0x00000036 / .byte 0xE0 /
+    .byte 0xFF / ccs_80856C0:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The context has no using functions. The neighbours are seasideTownCutsceneSkipScript_80856A8,
-    unk_80856B0 and ccs_80856C0, which do not show that this block belongs to a script.
+  detail: The context has no using functions. The neighbours are seasideTownCutsceneSkipScript_80856A8, unk_80856B0
+    and ccs_80856C0, which do not show that this block belongs to a script.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80856B6' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80856B6' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
 - What the 0x96, 0x36 and 0xE0 0xFF values mean, and which script or table (if any) this block closes.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

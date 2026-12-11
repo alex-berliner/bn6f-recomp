@@ -2,25 +2,28 @@ name: sub_80E60A8
 address: '0x080E60A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeMarkerPhase_80E60A8. Runs the current step of
-  the second time-freeze battle object variant by indexing a table with its action state, using the panel
-  marker effect in the middle step.'
+summary: 'Proposed name: battleObject_dispatchTimeFreezeMarkerPhase_80E60A8. Runs the current step of the second
+  time-freeze battle object variant by indexing a table with its action state, using the panel marker effect in
+  the middle step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: This function is a copy of sub_80E5FDC with the same action-indexed table dispatch. The only
-    difference is the middle handler, which is battle_panelMarkerEffectDispatchPhase instead of object_applyFacingPanelEffectPhase.
+  detail: This function is a copy of sub_80E5FDC with the same action-indexed table dispatch. The only difference
+    is the middle handler, which is battle_panelMarkerEffectDispatchPhase instead of object_applyFacingPanelEffectPhase.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller t4_0x4e_80E6088 is also a time-freeze step runner. The callee battle_panelMarkerEffectDispatchPhase
-    handles the panel marker effect, which suggests this is the marker variant of the same time-freeze
-    sequence.
+    handles the panel marker effect, which suggests this is the marker variant of the same time-freeze sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E60A8|battleObject_dispatchTimeFreezeMarkerPhase_80E60A8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Whether t4_0x4e is a separate object kind or a variant of the 0x4d time-freeze object is not shown in
-  the context.
+- Whether t4_0x4e is a separate object kind or a variant of the 0x4d time-freeze object is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

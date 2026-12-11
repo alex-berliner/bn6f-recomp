@@ -2,29 +2,33 @@ name: sub_80DC1A2
 address: '0x080DC1A2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runTimedPanelDimEffect_80DC1A2. Runs a timed panel effect that spawns
-  dimming regions on the panel in front of the object, plays a sound on the first frame, and destroys
-  the object when its timer runs out.'
+summary: 'Proposed name: battleObject_runTimedPanelDimEffect_80DC1A2. Runs a timed panel effect that spawns dimming
+  regions on the panel in front of the object, plays a sound on the first frame, and destroys the object when its
+  timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateObjectByAction runs this routine as the action-specific step for a battle object
-    and then ticks its animation.
+  detail: battle_updateObjectByAction runs this routine as the action-specific step for a battle object and then
+    ticks its animation.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DC1A2|battleObject_runTimedPanelDimEffect_80DC1A2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets a timer of 0x64 and spawns a dimming collision region at the front panel.
-    Every frame after that it spawns another, cycles a frame counter through 0 to 7, and counts the timer
-    down.
+  detail: On first entry it sets a timer of 0x64 and spawns a dimming collision region at the front panel. Every
+    frame after that it spawns another, cycles a frame counter through 0 to 7, and counts the timer down.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out it writes CUR_STATE_DESTROY, so the effect ends and the object is removed.
-    A sound is played once at the start.
+  detail: When the timer runs out it writes CUR_STATE_DESTROY, so the effect ends and the object is removed. A sound
+    is played once at the start.
 open_questions:
-- The exact visual meaning of the dimming regions and the reason for the 8-frame counter are not shown
-  in the context. The 0x1705ff01 and 0x3005ff01 flag words are not decoded.
+- The exact visual meaning of the dimming regions and the reason for the 8-frame counter are not shown in the context.
+  The 0x1705ff01 and 0x3005ff01 flag words are not decoded.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

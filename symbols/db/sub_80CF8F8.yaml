@@ -2,24 +2,29 @@ name: sub_80CF8F8
 address: '0x080CF8F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battlePanelObject_stepXAndRecomputePanel_80CF8F8. Moves a battle panel object
-  by its X velocity, recomputes its panel from its position, and destroys it if it lands off the grid.'
+summary: 'Proposed name: battlePanelObject_stepXAndRecomputePanel_80CF8F8. Moves a battle panel object by its X
+  velocity, recomputes its panel from its position, and destroys it if it lands off the grid.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80CF8B0 calls this function once per frame between removing and re-adding the collision
-    data, so it is the movement and panel refresh step of that update.
+  detail: sub_80CF8B0 calls this function once per frame between removing and re-adding the collision data, so it
+    is the movement and panel refresh step of that update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF8F8|battlePanelObject_stepXAndRecomputePanel_80CF8F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds XVelocity to X, calls object_setPanelsFromCoordinates, stores the resulting panel X
-    and Y into the collision data, and sets CurState to DESTROY after clearing the region when object_isValidPanel
-    returns false.
+  detail: It adds XVelocity to X, calls object_setPanelsFromCoordinates, stores the resulting panel X and Y into
+    the collision data, and sets CurState to DESTROY after clearing the region when object_isValidPanel returns
+    false.
 open_questions:
-- Whether the panel X and Y values stored into the collision data are the only purpose, or whether other
-  callers exist, is not shown in this context.
+- Whether the panel X and Y values stored into the collision data are the only purpose, or whether other callers
+  exist, is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

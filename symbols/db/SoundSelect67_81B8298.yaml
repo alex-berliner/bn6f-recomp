@@ -2,22 +2,22 @@ name: SoundSelect67_81B8298
 address: '0x081B8298'
 kind: data
 status: hypothesis
-summary: Sound effect header for the SOUND_SELECT_67 entry (index 0x67) with a 0x700001 header word, a
-  data pointer, and a track pointer.
+summary: Sound effect header for the SOUND_SELECT_67 entry (index 0x67) with a 0x700001 header word, a data pointer,
+  and a track pointer.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a 0x700001 header word followed by byte_8156D48 and byte_81B8274, the same layout
-    as the other sound entries here, so it is a sound command header.
+  detail: The body is a 0x700001 header word followed by byte_8156D48 and byte_81B8274, the same layout as the other
+    sound entries here, so it is a sound command header.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^SoundSelect67_81B8298::?' bn6f/data/dat37.s
-  result: 'definition and first lines: SoundSelect67_81B8298:: / .word 0x700001 / .word byte_8156D48 /
-    .word byte_81B8274 / // symdb: Proposed name: soundMusicTrackData_81B82A4. Comman'
+  result: 'definition and first lines: SoundSelect67_81B8298:: / .word 0x700001 / .word byte_8156D48 / .word byte_81B8274
+    / // symdb: Proposed name: soundMusicTrackData_81B82A4. Comman'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is the sound_MusicTable row for 0x338 (0x67) SOUND_SELECT_67. The name follows
-    that entry name, and the table does not show what the sound does.
+  detail: The only use is the sound_MusicTable row for 0x338 (0x67) SOUND_SELECT_67. The name follows that entry
+    name, and the table does not show what the sound does.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundSelect67_81B8298' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - What the SOUND_SELECT_67 sound does and whether Select refers to a function or just the entry name.
 sources:
 - tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

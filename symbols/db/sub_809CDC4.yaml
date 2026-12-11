@@ -2,22 +2,26 @@ name: sub_809CDC4
 address: '0x0809CDC4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_runScenarioChatScript_809CDC4. Shows a fixed chatbox message script (index
-  0x1f) from the overworld text archive and returns 0.'
+summary: 'Proposed name: ow_runScenarioChatScript_809CDC4. Shows a fixed chatbox message script (index 0x1f) from
+  the overworld text archive and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a text archive pointer and calls chatbox_runScript with script index 0x1f,
-    then returns 0. It does nothing else.
+  detail: The function loads a text archive pointer and calls chatbox_runScript with script index 0x1f, then returns
+    0. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ow_lookupScenarioTileData_809CA84 refers to this function, so it is likely a scenario-tile message
-    branch.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809CDC4|ow_runScenarioChatScript_809CDC4'
-    bn6f | grep -v '// symdb:'
+  detail: ow_lookupScenarioTileData_809CA84 refers to this function, so it is likely a scenario-tile message branch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809CDC4|ow_runScenarioChatScript_809CDC4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 open_questions:
 - The content of script 0x1f and when it is chosen are not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

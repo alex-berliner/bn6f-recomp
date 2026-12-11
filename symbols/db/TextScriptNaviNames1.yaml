@@ -2,30 +2,33 @@ name: TextScriptNaviNames1
 address: '0x087F2ED0'
 kind: data
 status: probable
-summary: A text archive of PET navi names, with entries like MegaMan, HeatMan, ElecMan and SlashMan as
-  .string values.
+summary: A text archive of PET navi names, with entries like MegaMan, HeatMan, ElecMan and SlashMan as .string values.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body holds text_archive_start, def_text_script entries and .string values that are navi
-    names such as MegaMan, HeatMan and ElecMan. The name says navi names, and the contents match.
+  detail: The body holds text_archive_start, def_text_script entries and .string values that are navi names such
+    as MegaMan, HeatMan and ElecMan. The name says navi names, and the contents match.
   refs:
   - bn6f/data/textscript/TextScriptNaviNames1.s
   reproduce: grep -n -A8 -E '^TextScriptNaviNames1::?' bn6f/data/textscript/TextScriptNaviNames1.s
-  result: 'definition and first lines: TextScriptNaviNames1:: / text_archive_start /  / def_text_script
-    TextScriptNaviNames1_unk0 / .string "MegaMan@"'
+  result: 'definition and first lines: TextScriptNaviNames1:: / text_archive_start /  / def_text_script TextScriptNaviNames1_unk0
+    / .string "MegaMan@"'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_loadNaviTextLine_80420BC copies 64-byte blocks of the current PET navi dialogue text
-    into the chatbox, and the label is one of the entries in its pointer table (off_8042118), so it is
-    used as navi text.
+  detail: chatbox_loadNaviTextLine_80420BC copies 64-byte blocks of the current PET navi dialogue text into the
+    chatbox, and the label is one of the entries in its pointer table (off_8042118), so it is used as navi text.
   refs:
   - bn6f/data/textscript/TextScriptNaviNames1.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviNames1' bn6f | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_96.s, bn6f/data/textscript/TextScriptNaviNames1.s;
     referenced from TextScriptNaviNames1_inc, chatbox_loadNaviTextLine_80420BC'
 open_questions:
-- The shown entries are navi names, but the caller describes the data as navi dialogue text. The exact
-  scope (names only or also dialogue) is not fully shown in the excerpt.
+- The shown entries are navi names, but the caller describes the data as navi dialogue text. The exact scope (names
+  only or also dialogue) is not fully shown in the excerpt.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

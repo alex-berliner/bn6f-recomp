@@ -6,8 +6,8 @@ summary: An LZ77-compressed text script blob, stored as a raw .incbin of a file 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText874A638.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText874A638.s.lz, so the data is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText874A638::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText874B154:: / .incbin "data/textscript/compressed/CompText874B154.s.lz" / CompText874B878::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it through a word table (off_8044EFC) next to other CompText labels,
-    which fits chatbox script text being loaded by address.
+  detail: chatbox_8043A5C references it through a word table (off_8044EFC) next to other CompText labels, which
+    fits chatbox script text being loaded by address.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText874A638' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText874A638.s;
     referenced from CompText874A638, chatbox_8043A5C'
 open_questions:
-- The pointer table's element type is not stated in the context, so the exact text archive structure is
-  not confirmed.
+- The pointer table's element type is not stated in the context, so the exact text archive structure is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

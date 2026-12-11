@@ -2,27 +2,32 @@ name: sub_80F8E48
 address: '0x080F8E48'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_sweepPanelStrikesForward_80F8E48. Spawns panel strike objects on the
-  valid panels in a row in front of the attacker, going outward from its own column.'
+summary: 'Proposed name: aiAttack_sweepPanelStrikesForward_80F8E48. Spawns panel strike objects on the valid panels
+  in a row in front of the attacker, going outward from its own column.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loops from offset 1 to 6, computing each panel column as the front direction times the offset
-    plus the attacker's panel X, and keeps the row from the attacker's panel Y.
+  detail: It loops from offset 1 to 6, computing each panel column as the front direction times the offset plus
+    the attacker's panel X, and keeps the row from the attacker's panel Y.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: For each panel that object_isValidPanel accepts, it calls ai_spawnType6aPanelStrike with the
-    stored damage word from the attack variables, and it stops at the first invalid panel.
+  detail: For each panel that object_isValidPanel accepts, it calls ai_spawnType6aPanelStrike with the stored damage
+    word from the attack variables, and it stops at the first invalid panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80F8C7A, calls it at the moment the windup timer reaches its strike point,
-    so it is the strike phase of the attack.
+  detail: Its only caller, sub_80F8C7A, calls it at the moment the windup timer reaches its strike point, so it
+    is the strike phase of the attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8E48|aiAttack_sweepPanelStrikesForward_80F8E48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The stop-on-invalid behaviour is taken from the branch structure, and the intended sweep range is inferred
-  from the loop bounds.
+- The stop-on-invalid behaviour is taken from the branch structure, and the intended sweep range is inferred from
+  the loop bounds.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

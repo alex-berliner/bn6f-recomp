@@ -6,8 +6,8 @@ summary: A pointer-table entry to an LZ-compressed text script, incbinned from t
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a .incbin of data/textscript/compressed/CompText876BD54.s.lz, so the data
-    is compressed text. The name matches that.
+  detail: The definition is a .incbin of data/textscript/compressed/CompText876BD54.s.lz, so the data is compressed
+    text. The name matches that.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876BD54::?' bn6f/data/dat38_87.s
@@ -24,7 +24,12 @@ evidence:
     referenced from CompText876BD54, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name only encodes the address and does not say what the text is. The reported size of 0 bytes is
-  not usable, and the decompressed text is not shown.
+- The name only encodes the address and does not say what the text is. The reported size of 0 bytes is not usable,
+  and the decompressed text is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

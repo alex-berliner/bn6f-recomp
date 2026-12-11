@@ -2,13 +2,13 @@ name: CompText86D3154
 address: '0x086D3154'
 kind: data
 status: hypothesis
-summary: A compressed blob from the textscript folder, decompressed during battle scene setup into a buffer
-  that is not yet identified.
+summary: A compressed blob from the textscript folder, decompressed during battle scene setup into a buffer that
+  is not yet identified.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText86D3154.s.lz, so the file
-    path is in the text script folder.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText86D3154.s.lz, so the file path is in
+    the text script folder.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^CompText86D3154::?' bn6f/data/dat38_73.s
@@ -16,9 +16,8 @@ evidence:
     /  / comp_86D372C:: / .byte 0x10, 0x64, 0x19, 0x0, 0x3, 0x0, 0x64, 0x19, 0x0, 0x33'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_setupSceneTiles_8127CB8 uses CompText86D3154 with COMPRESSED_PTR_FLAG and writes it to
-    unk_2025700 after eDecompBuffer2013A00. The destination is not a text script buffer, so the name may
-    be too specific.
+  detail: battle_setupSceneTiles_8127CB8 uses CompText86D3154 with COMPRESSED_PTR_FLAG and writes it to unk_2025700
+    after eDecompBuffer2013A00. The destination is not a text script buffer, so the name may be too specific.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D3154' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - Whether unk_2025700 holds text, tile, or other scene data is still unknown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

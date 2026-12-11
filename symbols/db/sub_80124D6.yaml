@@ -2,22 +2,26 @@ name: sub_80124D6
 address: '0x080124D6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_runBPwrAtkStep22_80124D6. Runs the B+power attack step with id 0x22 through
-  the shared step routine.'
+summary: 'Proposed name: battle_runBPwrAtkStep22_80124D6. Runs the B+power attack step with id 0x22 through the
+  shared step routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler maps attack step ids to per-step handlers, and this function is
-    one of them.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124D6|battle_runBPwrAtkStep22_80124D6'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler maps attack step ids to per-step handlers, and this function is one of them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80124D6|battle_runBPwrAtkStep22_80124D6' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x22 into r0 and calls loc_80126EA, matching the wrapper pattern of the other
-    two functions in this group.
+  detail: The function loads 0x22 into r0 and calls loc_80126EA, matching the wrapper pattern of the other two functions
+    in this group.
 open_questions:
 - What loc_80126EA does with r0, and what B+power step 0x22 performs in the game.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

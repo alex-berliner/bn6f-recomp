@@ -2,24 +2,29 @@ name: sub_80E7FFC
 address: '0x080E7FFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: dblHeroSetupObject_dispatchActionPhase_80E7FFC. Jumps to one of four phase handlers
-  (screen dim, chip name draw, dbl hero spawn, screen undim) picked by the object''s current action byte.'
+summary: 'Proposed name: dblHeroSetupObject_dispatchActionPhase_80E7FFC. Jumps to one of four phase handlers (screen
+  dim, chip name draw, dbl hero spawn, screen undim) picked by the object''s current action byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller dblHeroSetupObject_t4_0x6a_80E7FDC is the dbl hero setup handler, and this routine
-    is its per-action dispatcher.
+  detail: The caller dblHeroSetupObject_t4_0x6a_80E7FDC is the dbl hero setup handler, and this routine is its per-action
+    dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7FFC|dblHeroSetupObject_dispatchActionPhase_80E7FFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'It has the same shape as sub_80E7EBC: it reads CurAction and calls through a four-entry table.
-    The only difference is that the third entry is battle_dblHeroSpawnPhase instead of the init phase,
-    and that callee spawns the dbl hero child object.'
+  detail: 'It has the same shape as sub_80E7EBC: it reads CurAction and calls through a four-entry table. The only
+    difference is that the third entry is battle_dblHeroSpawnPhase instead of the init phase, and that callee spawns
+    the dbl hero child object.'
 open_questions:
-- The context does not show whether the dbl hero setup handler runs this dispatcher on every frame or
-  only on certain actions.
+- The context does not show whether the dbl hero setup handler runs this dispatcher on every frame or only on certain
+  actions.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

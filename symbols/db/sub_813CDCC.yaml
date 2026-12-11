@@ -2,22 +2,27 @@ name: sub_813CDCC
 address: '0x0813CDCC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_selectBugStatSlotMode3_813CDCC. Thin wrapper that loads a fixed slot value
-  of 13 and mode 3, then runs the shared bug stat slot routine.'
+summary: 'Proposed name: pet_selectBugStatSlotMode3_813CDCC. Thin wrapper that loads a fixed slot value of 13 and
+  mode 3, then runs the shared bug stat slot routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_processPETNaviStatSlots_813CBCC calls this wrapper as one of the per-category bug entries,
-    alongside sub_813CDB4.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDCC|pet_selectBugStatSlotMode3_813CDCC'
-    bn6f | grep -v '// symdb:'
+  detail: pet_processPETNaviStatSlots_813CBCC calls this wrapper as one of the per-category bug entries, alongside
+    sub_813CDB4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDCC|pet_selectBugStatSlotMode3_813CDCC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets r4 to 0xD and r6 to 3, calls sub_813CDD8, and returns. The code is identical in shape
-    to sub_813CDB4 with different constants.
+  detail: It sets r4 to 0xD and r6 to 3, calls sub_813CDD8, and returns. The code is identical in shape to sub_813CDB4
+    with different constants.
 open_questions:
 - What slot 0xD and mode 3 represent, and the meaning of sub_813CDD8 which holds the real logic.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

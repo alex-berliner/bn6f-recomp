@@ -2,22 +2,20 @@ name: sub_8115CD8
 address: '0x08115CD8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_8115CD8. Per-frame tick that picks the attack
-  handler from the current hit element: charged attack, flagged-frame attack, or the post-delay exit.'
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_8115CD8. Per-frame tick that picks the attack handler from
+  the current hit element: charged attack, flagged-frame attack, or the post-delay exit.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a three-entry pointer table by the byte oAIAttackVars_HitElement from the
-    attack vars (r7) and calls the selected handler, so it is a per-element dispatcher.
+  detail: The function indexes a three-entry pointer table by the byte oAIAttackVars_HitElement from the attack
+    vars (r7) and calls the selected handler, so it is a per-element dispatcher.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The three targets are ai_chargedAttackUpdate (telegraph and fire), ai_attackOnFlagFrame (animation
-    flag frame), and genericAI_exitAttackStateAffterDelay_81097B4 (exit after delay). All three are attack-state
-    steps.
+  detail: The three targets are ai_chargedAttackUpdate (telegraph and fire), ai_attackOnFlagFrame (animation flag
+    frame), and genericAI_exitAttackStateAffterDelay_81097B4 (exit after delay). All three are attack-state steps.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_effectOnFacingPanel refers to this function, which fits an attack effect being driven
-    through it.
+  detail: spawn_effectOnFacingPanel refers to this function, which fits an attack effect being driven through it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115CD8|aiAttack_dispatchHitElementTick_8115CD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -26,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

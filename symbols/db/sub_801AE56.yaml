@@ -2,25 +2,29 @@ name: sub_801AE56
 address: '0x0801AE56'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_markCollisionHitSlot_801AE56. Looks up a hit-related slot from the
-  collision flags and sets marker bits on the object and its collision data.'
+summary: 'Proposed name: battleObject_markCollisionHitSlot_801AE56. Looks up a hit-related slot from the collision
+  flags and sets marker bits on the object and its collision data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, object_resolveCollisionHits, is a per-object battle step that updates ObjectFlags2
-    and ContactState from hit flags. This routine belongs to the same hit-handling path.
+  detail: The only caller, object_resolveCollisionHits, is a per-object battle step that updates ObjectFlags2 and
+    ContactState from hit flags. This routine belongs to the same hit-handling path.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801AE56|battleObject_markCollisionHitSlot_801AE56'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It exits early if the collision flag 0x1000 or the hit modifier bit 0x40 is set. It then tests
-    the collision flags against two masks (0xA2000000 and 0x51000000) to build an index into a 10-entry
-    byte table. If the table entry is not 0xFF, it ORs 0x61 into the object's byte at that index and into
-    HitModifierFinal.
+  detail: It exits early if the collision flag 0x1000 or the hit modifier bit 0x40 is set. It then tests the collision
+    flags against two masks (0xA2000000 and 0x51000000) to build an index into a 10-entry byte table. If the table
+    entry is not 0xFF, it ORs 0x61 into the object's byte at that index and into HitModifierFinal.
 open_questions:
-- The exact meaning of the two masks, the byte table contents, and the 0x61 bit set. The game-level effect
-  of each marker is not known from this code alone.
+- The exact meaning of the two masks, the byte table contents, and the 0x61 bit set. The game-level effect of each
+  marker is not known from this code alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

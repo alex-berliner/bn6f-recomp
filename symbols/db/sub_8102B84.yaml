@@ -2,29 +2,33 @@ name: sub_8102B84
 address: '0x08102B84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnPatternStepHits_8102B84. Starts one step of an attack pattern:
-  sets the step index and timer, then spawns effects on each panel in a pattern table mirrored by facing
-  direction.'
+summary: 'Proposed name: aiAttack_spawnPatternStepHits_8102B84. Starts one step of an attack pattern: sets the step
+  index and timer, then spawns effects on each panel in a pattern table mirrored by facing direction.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores the step index in AttackStepIndex, computes a timer from the index and a second argument,
-    then selects a pattern from a three-entry pointer table by that index.
+  detail: It stores the step index in AttackStepIndex, computes a timer from the index and a second argument, then
+    selects a pattern from a three-entry pointer table by that index.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: For each panel in the chosen table it calls sub_80D07A0 with the panel position, the init flag,
-    a fixed value 0x60000, and the attack boost and damage fields, which suggests it creates a hit or
-    attack object on each panel.
+  detail: For each panel in the chosen table it calls sub_80D07A0 with the panel position, the init flag, a fixed
+    value 0x60000, and the attack boost and damage fields, which suggests it creates a hit or attack object on each
+    panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8102A6E, and it uses object_getFrontDirection, so it is part of the attack
-    logic that handles facing and panel targets.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B84|aiAttack_spawnPatternStepHits_8102B84'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_8102A6E, and it uses object_getFrontDirection, so it is part of the attack logic
+    that handles facing and panel targets.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102B84|aiAttack_spawnPatternStepHits_8102B84' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The purpose of sub_80D07A0 is unknown, so the claim that this spawns hit objects is inferred from its
-  arguments only.
+- The purpose of sub_80D07A0 is unknown, so the claim that this spawns hit objects is inferred from its arguments
+  only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

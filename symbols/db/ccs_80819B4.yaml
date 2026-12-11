@@ -6,8 +6,8 @@ summary: A camera cutscene script that sets the camera position and ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos with fixed position values followed by ccs_end, which are camera
-    script macros.
+  detail: The body is ccs_set_camera_pos with fixed position values followed by ccs_end, which are camera script
+    macros.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_80819B4::?' bn6f/data/dat21.s
@@ -15,14 +15,19 @@ evidence:
     / ccs_end /  / CutsceneScriptStory5TutSecondBattle:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory5TutSecondBattle runs it through cs_run_cutscene_camera_script ptr1=ccs_80819B4,
-    so it is used as a camera script.
+  detail: CutsceneScriptStory5TutSecondBattle runs it through cs_run_cutscene_camera_script ptr1=ccs_80819B4, so
+    it is used as a camera script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80819B4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory5TutSecondBattle'
 open_questions:
-- The 'ccs' prefix is shown only by the macros and the call, so it is not clear whether it is the usual
-  prefix for all camera scripts.
+- The 'ccs' prefix is shown only by the macros and the call, so it is not clear whether it is the usual prefix for
+  all camera scripts.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: LZ-compressed text script data, included from a compressed .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText879A764.s.lz, so the
-    blob is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText879A764.s.lz, so the blob is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879A764::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText879A770:: / .incbin "data/textscript/compressed/CompText879A770.s.lz" / CompText879A77C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: This label appears in the word table off_8044CB0 used by chatbox_8043A5C, and also in the table
-    off_8044C80, which points to off_8044C9C, off_8044CB0 and off_8044CC4 as further tables.
+  detail: This label appears in the word table off_8044CB0 used by chatbox_8043A5C, and also in the table off_8044C80,
+    which points to off_8044C9C, off_8044CB0 and off_8044CC4 as further tables.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879A764' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text itself is not shown, so the exact content of the script is unverified.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

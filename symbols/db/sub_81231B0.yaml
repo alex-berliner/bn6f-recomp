@@ -2,22 +2,27 @@ name: sub_81231B0
 address: '0x081231B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_addToRecordField4_81231B0. Adds the value in r0 to the 16-bit field at
-  offset 4 of a shared battle data block.'
+summary: 'Proposed name: battle_addToRecordField4_81231B0. Adds the value in r0 to the 16-bit field at offset 4
+  of a shared battle data block.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the address of word_200DCF0, reads the halfword at offset 4, adds r0, and stores it back.
-    It is a plain add-to-field helper with no branching.
+  detail: Loads the address of word_200DCF0, reads the halfword at offset 4, adds r0, and stores it back. It is
+    a plain add-to-field helper with no branching.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8121198 refers to this function along with two sibling helpers that touch offsets 6 and
-    0xA of the same block, so they likely form one group of accumulators.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231B0|battle_addToRecordField4_81231B0'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8121198 refers to this function along with two sibling helpers that touch offsets 6 and 0xA of the
+    same block, so they likely form one group of accumulators.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231B0|battle_addToRecordField4_81231B0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 open_questions:
 - What the block at word_200DCF0 holds and what the field at offset 4 counts is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

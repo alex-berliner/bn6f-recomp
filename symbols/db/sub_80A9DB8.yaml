@@ -2,22 +2,27 @@ name: sub_80A9DB8
 address: '0x080A9DB8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_stateFreeMapObject_80A9DB8. State handler that frees the overworld map object
-  when its state is reached.'
+summary: 'Proposed name: ow_stateFreeMapObject_80A9DB8. State handler that frees the overworld map object when its
+  state is reached.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only saves registers, calls FreeOverworldMapObject, and restores registers. It
-    does no other work.
+  detail: The function only saves registers, calls FreeOverworldMapObject, and restores registers. It does no other
+    work.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ow_dispatchSpriteObjectState_80A9D10 selects it as one of the per-state routines (init, update,
-    or this one) using the object's state byte.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9DB8|ow_stateFreeMapObject_80A9DB8'
-    bn6f | grep -v '// symdb:'
+  detail: ow_dispatchSpriteObjectState_80A9D10 selects it as one of the per-state routines (init, update, or this
+    one) using the object's state byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9DB8|ow_stateFreeMapObject_80A9DB8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 open_questions:
 - Which state value selects this handler in the dispatch table.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

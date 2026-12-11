@@ -2,17 +2,17 @@ name: sub_80DBE4C
 address: '0x080DBE4C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Runs a short timed state that
-  moves the object back along its arc for a few frames, then switches it to the destroy state.'
+summary: 'Proposed name: battleObject_tickReturnArcThenDestroy_80DBE4C. Runs a short timed state that moves the
+  object back along its arc for a few frames, then switches it to the destroy state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the phase flag and a timer of 7. Later frames subtract XVelocity from
-    X and add ZVelocity to Z while the timer is above 4, then decrement the timer.
+  detail: On first entry it sets the phase flag and a timer of 7. Later frames subtract XVelocity from X and add
+    ZVelocity to Z while the timer is above 4, then decrement the timer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches zero it writes CUR_STATE_DESTROY into the current state word, so the
-    object is removed.
+  detail: When the timer reaches zero it writes CUR_STATE_DESTROY into the current state word, so the object is
+    removed.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80DBDA0 dispatches to it as the second entry of the state table, after the arc state.
@@ -24,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

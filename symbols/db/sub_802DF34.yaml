@@ -2,14 +2,13 @@ name: sub_802DF34
 address: '0x0802DF34'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_loadChipAttackIntoObject_802DF34. Loads a chip''s attack data into the
-  object''s attack fields and starts its attack action.'
+summary: 'Proposed name: battle_loadChipAttackIntoObject_802DF34. Loads a chip''s attack data into the object''s
+  attack fields and starts its attack action.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function looks up chip data with getChip8021DA8 and copies several chip fields into the
-    object's sub-struct at offset 0xa0. It then calls object_setAttack0, which puts the object into an
-    attack state.
+  detail: The function looks up chip data with getChip8021DA8 and copies several chip fields into the object's sub-struct
+    at offset 0xa0. It then calls object_setAttack0, which puts the object into an attack state.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The callees show it bumps a per-record counter and, when a chip flag bit is set, adds to a saturating
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

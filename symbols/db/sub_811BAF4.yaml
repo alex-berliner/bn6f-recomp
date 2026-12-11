@@ -2,28 +2,32 @@ name: sub_811BAF4
 address: '0x0811BAF4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_adjustByGridOccupantFlag_811BAF4. Looks up the battle object standing
-  in a grid cell and adds 1 to a value when that object''s flag byte is set.'
+summary: 'Proposed name: battleObject_adjustByGridOccupantFlag_811BAF4. Looks up the battle object standing in a
+  grid cell and adds 1 to a value when that object''s flag byte is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads two halfwords from the caller's object (offsets 0x3c and 0x3e), combines them into an
-    index into word_2023FA0, and subtracts 0x90 from the loaded value to get a battle object index. It
-    then calls battleObject_getByIndex_813B780 to get that object's descriptor.
+  detail: Reads two halfwords from the caller's object (offsets 0x3c and 0x3e), combines them into an index into
+    word_2023FA0, and subtracts 0x90 from the loaded value to get a battle object index. It then calls battleObject_getByIndex_813B780
+    to get that object's descriptor.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte at descriptor offset 1 and, if it is nonzero, adds 1 to the byte at offset 0xc
-    of the current object (r5) before returning.
+  detail: Reads the byte at descriptor offset 1 and, if it is nonzero, adds 1 to the byte at offset 0xc of the current
+    object (r5) before returning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is object_updateStateAndSprite, which runs once per frame for each object,
-    so this is a per-frame lookup step inside the object update.
+  detail: Its only listed caller is object_updateStateAndSprite, which runs once per frame for each object, so this
+    is a per-frame lookup step inside the object update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BAF4|battleObject_adjustByGridOccupantFlag_811BAF4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- What the descriptor flag at offset 1 means and what the offset 0xc value represents are not shown in
-  the context.
+- What the descriptor flag at offset 1 means and what the offset 0xc value represents are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

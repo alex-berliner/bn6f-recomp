@@ -2,22 +2,27 @@ name: sub_800EC3C
 address: '0x0800EC3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setFlag2Bit8000_800EC3C. Sets the 0x8000 bit in a battle object''s
-  flags 2 word.'
+summary: 'Proposed name: battleObject_setFlag2Bit8000_800EC3C. Sets the 0x8000 bit in a battle object''s flags 2
+  word.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x8000 and passes it to object_setFlag2, so its whole job is
-    setting that one flag bit. The object pointer in r0 is saved in r5 but never used.
+  detail: The function loads the constant 0x8000 and passes it to object_setFlag2, so its whole job is setting that
+    one flag bit. The object pointer in r0 is saved in r5 but never used.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Three callers (sub_802AD84, sub_802AF42, sub_802D1C8) call it, but none of them have descriptions,
-    so the game-level purpose of the flag is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC3C|battleObject_setFlag2Bit8000_800EC3C'
-    bn6f | grep -v '// symdb:'
+  detail: Three callers (sub_802AD84, sub_802AF42, sub_802D1C8) call it, but none of them have descriptions, so
+    the game-level purpose of the flag is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC3C|battleObject_setFlag2Bit8000_800EC3C' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/object.s'
 open_questions:
 - What the 0x8000 flag means in game terms, and which state change the three callers are triggering.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

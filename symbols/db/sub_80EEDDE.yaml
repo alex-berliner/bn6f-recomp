@@ -2,15 +2,14 @@ name: sub_80EEDDE
 address: '0x080EEDDE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_applyAttackDamageAndWaitStep_80EEDDE. On its first frame applies the attack
-  damage plus boost and starts a 30-frame wait, then moves the attack to its end state when the wait runs
-  out.'
+summary: 'Proposed name: ai_applyAttackDamageAndWaitStep_80EEDDE. On its first frame applies the attack damage plus
+  boost and starts a 30-frame wait, then moves the attack to its end state when the wait runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0, the routine adds AttackBoost to Damage, calls sub_80E8396, sets StepTimer
-    to 0x1e (30) and sets AttackElement to 4. Later frames decrement StepTimer and, on underflow, set
-    HitElement to 8.
+  detail: When AttackElement is 0, the routine adds AttackBoost to Damage, calls sub_80E8396, sets StepTimer to
+    0x1e (30) and sets AttackElement to 4. Later frames decrement StepTimer and, on underflow, set HitElement to
+    8.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80EED56 dispatches to this routine as one of the chip attack steps, which fits a damage-then-wait
@@ -19,8 +18,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What sub_80E8396 does (the damage application or the hit spawn is assumed, not shown), and what the
-  bit cleared from the object flags at the start controls.
+- What sub_80E8396 does (the damage application or the hit spawn is assumed, not shown), and what the bit cleared
+  from the object flags at the start controls.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

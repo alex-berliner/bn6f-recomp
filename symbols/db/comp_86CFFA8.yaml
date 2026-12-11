@@ -2,8 +2,8 @@ name: comp_86CFFA8
 address: '0x086CFFA8'
 kind: data
 status: hypothesis
-summary: Compressed scene data that battle_setupSceneTiles_8127CB8 decompresses into a work buffer before
-  building the background.
+summary: Compressed scene data that battle_setupSceneTiles_8127CB8 decompresses into a work buffer before building
+  the background.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,17 +15,21 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_73.s; referenced from battle_setupSceneTiles_8127CB8'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The words are not a plain table of pointers or readable graphics, so the compression format
-    and the decompressed content cannot be confirmed from the definition alone.
+  detail: The words are not a plain table of pointers or readable graphics, so the compression format and the decompressed
+    content cannot be confirmed from the definition alone.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86CFFA8::?' bn6f/data/dat38_73.s
-  result: 'definition and first lines: comp_86CFFA8:: / .word 0x0004B410, 0x04B40000, 0x02000100, 0x00510000,
-    0x0053 / .word 0x01F0C50B, 0x000C0100, 0x1105000D, 0x56010300, 0x1300 / .word 0x59000058, 0x5B005A00,
-    0x00005C00, 0x005E005D, 0x0060 / .word 0x64006301, 0x00006500, 0x00670066, 0x00690068, 0x6B00'
+  result: 'definition and first lines: comp_86CFFA8:: / .word 0x0004B410, 0x04B40000, 0x02000100, 0x00510000, 0x0053
+    / .word 0x01F0C50B, 0x000C0100, 0x1105000D, 0x56010300, 0x1300 / .word 0x59000058, 0x5B005A00, 0x00005C00, 0x005E005D,
+    0x0060 / .word 0x64006301, 0x00006500, 0x00670066, 0x00690068, 0x6B00'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the decompressed result is tile graphics, a tile map, or tile IDs, and which compression format
-  is used.
+- Whether the decompressed result is tile graphics, a tile map, or tile IDs, and which compression format is used.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

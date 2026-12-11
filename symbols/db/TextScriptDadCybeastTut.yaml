@@ -6,25 +6,28 @@ summary: The text script archive for the dad's Cybeast battle tutorial dialogue.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The first entry shows a mugshot, a message that says "MegaMan has a Cybeast's power inside of
-    him...", and a follow-up explaining how to harness that power.
+  detail: The first entry shows a mugshot, a message that says "MegaMan has a Cybeast's power inside of him...",
+    and a follow-up explaining how to harness that power.
   refs:
   - bn6f/data/textscript/TextScriptDadCybeastTut.s
   reproduce: grep -n -A8 -E '^TextScriptDadCybeastTut::?' bn6f/data/textscript/TextScriptDadCybeastTut.s
-  result: 'definition and first lines: TextScriptDadCybeastTut:: / text_archive_start /  / def_text_script
-    TextScriptDadCybeastTut_unk0 / ts_mugshot_show mugshot=0x5'
+  result: 'definition and first lines: TextScriptDadCybeastTut:: / text_archive_start /  / def_text_script TextScriptDadCybeastTut_unk0
+    / ts_mugshot_show mugshot=0x5'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dadCybeastTutStep_8009552 and dad_cybeast_tutorial_step both call chatbox_runScript with
-    this archive to show the tutorial text during the dad's Cybeast step.
+  detail: battle_dadCybeastTutStep_8009552 and dad_cybeast_tutorial_step both call chatbox_runScript with this archive
+    to show the tutorial text during the dad's Cybeast step.
   refs:
   - bn6f/data/textscript/TextScriptDadCybeastTut.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptDadCybeastTut' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptDadCybeastTut' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptDadCybeastTut.s;
     referenced from battle_dadCybeastTutStep_8009552, battle_tickTutorialCustomScreen, dad_cybeast_tutorial_step'
 open_questions:
-- Only the first entries were shown, so it is not confirmed that every script in the archive is part of
-  this tutorial.
+- Only the first entries were shown, so it is not confirmed that every script in the archive is part of this tutorial.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

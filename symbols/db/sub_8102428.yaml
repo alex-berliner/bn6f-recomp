@@ -2,22 +2,21 @@ name: sub_8102428
 address: '0x08102428'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_sweepHitPanelsAlternating_8102428. Sweeps the attack across panel lists
-  one column step at a time, hitting the current panels, switching sides each step and then ending the
-  attack.'
+summary: 'Proposed name: aiAttack_sweepHitPanelsAlternating_8102428. Sweeps the attack across panel lists one column
+  step at a time, hitting the current panels, switching sides each step and then ending the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each time StepTimer runs out it calls ai_attackBattlesweepHitPanels on the current panel list,
-    flips ScratchVar between 0 and 1 and collects panels for the other side.
+  detail: Each time StepTimer runs out it calls ai_attackBattlesweepHitPanels on the current panel list, flips ScratchVar
+    between 0 and 1 and collects panels for the other side.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While the timer is still running it calls battle_highlightPanelList on the current list, which
-    is a highlight pass before each hit.
+  detail: While the timer is still running it calls battle_highlightPanelList on the current list, which is a highlight
+    pass before each hit.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When ChargeCycles reaches zero it writes HitElement to 8, which dispatches to the wait step,
-    so this is the end of the sweep.
+  detail: When ChargeCycles reaches zero it writes HitElement to 8, which dispatches to the wait step, so this is
+    the end of the sweep.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is the second entry in the dispatch table of sub_81023A0, after the wind-up step sub_81023C0.
@@ -29,3 +28,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

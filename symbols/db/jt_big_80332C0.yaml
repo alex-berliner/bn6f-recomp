@@ -2,31 +2,35 @@ name: jt_big_80332C0
 address: '0x080332C0'
 kind: data
 status: hypothesis
-summary: A table of function pointers, grouped into per-map callback triplets for the internet maps, not
-  a switch jump table.
+summary: A table of function pointers, grouped into per-map callback triplets for the internet maps, not a switch
+  jump table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: Each group of 0x00, 0x01, 0x02 and so on holds three .word entries pointing at setBGTileIdsBlocks1And2,
-    redrawBGTileIdsWindowCellByCell and redrawBGTileMapWholeWindow, each with +1 for Thumb, so the table
-    is a list of callbacks per map index.
+    redrawBGTileIdsWindowCellByCell and redrawBGTileMapWholeWindow, each with +1 for Thumb, so the table is a list
+    of callbacks per map index.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^jt_big_80332C0::?' bn6f/data/SpritePointersList.s
-  result: 'definition and first lines: jt_big_80332C0:: // [[*const Fn; 3]; COMPS_NUM_MAPS] / // 0x00
-    / .word setBGTileIdsBlocks1And2_8030628+1 / .word redrawBGTileIdsWindowCellByCell_8030808+1 / .word
-    redrawBGTileMapWholeWindow_803086C+1'
+  result: 'definition and first lines: jt_big_80332C0:: // [[*const Fn; 3]; COMPS_NUM_MAPS] / // 0x00 / .word setBGTileIdsBlocks1And2_8030628+1
+    / .word redrawBGTileIdsWindowCellByCell_8030808+1 / .word redrawBGTileMapWholeWindow_803086C+1'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: internetMapCallbackTable refers to this label as one of its per-group entries, which the proposed
-    name describes as per-map callback lists for the internet maps, indexed by map group.
+  detail: internetMapCallbackTable refers to this label as one of its per-group entries, which the proposed name
+    describes as per-map callback lists for the internet maps, indexed by map group.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'jt_big_80332C0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/SpritePointersList.s; referenced from internetMapCallbackTable'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The jt prefix and the big suffix are auto-generated kind and address labels. The table is a callback
-  table, not a jump table, so a name such as internetMapCallbackList_80332C0 would describe it better.
+- The jt prefix and the big suffix are auto-generated kind and address labels. The table is a callback table, not
+  a jump table, so a name such as internetMapCallbackList_80332C0 would describe it better.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A compressed (LZ) text script blob, included from a textscript/compress
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText8788390.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8788390.s.lz, so the data is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8788390::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText8788F78:: / .incbin "data/textscript/compressed/CompText8788F78.s.lz" / CompText87892BC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label in the pointer table next to other CompText labels, so
-    it is passed to the chatbox as text.
+  detail: chatbox_8043A5C references this label in the pointer table next to other CompText labels, so it is passed
+    to the chatbox as text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8788390' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8788390.s;
     referenced from CompText8788390, chatbox_8043A5C'
 open_questions:
-- The reported size of about 0 bytes looks wrong. The decompressed contents were not checked. The name
-  only gives the address, so it does not say which NaviCust action uses this text.
+- The reported size of about 0 bytes looks wrong. The decompressed contents were not checked. The name only gives
+  the address, so it does not say which NaviCust action uses this text.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

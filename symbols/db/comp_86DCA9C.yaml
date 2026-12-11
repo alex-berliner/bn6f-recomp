@@ -2,8 +2,8 @@ name: comp_86DCA9C
 address: '0x086DCA9C'
 kind: data
 status: probable
-summary: A compressed background tilemap source blob, flagged with COMPRESSED_PTR_FLAG and expanded by
-  the caller before use.
+summary: A compressed background tilemap source blob, flagged with COMPRESSED_PTR_FLAG and expanded by the caller
+  before use.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,15 +15,20 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_81.s; referenced from screens3_loadBackgroundTiles'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a packed run of 32-bit words with no readable strings, consistent with a compressed
-    stream rather than plain text or fixed records.
+  detail: The body is a packed run of 32-bit words with no readable strings, consistent with a compressed stream
+    rather than plain text or fixed records.
   refs:
   - bn6f/data/dat38_81.s
   reproduce: grep -n -A8 -E '^comp_86DCA9C::?' bn6f/data/dat38_81.s
-  result: 'definition and first lines: comp_86DCA9C:: / .word 0x0004B410, 0x04B40004, 0x01000200, 0x05000009,
-    0x3200 / .word 0x7A110054, 0x1D205100, 0xF00B000A, 0x01608001, 0x007E / .word 0x0F008213, 0x007D0012,
-    0x151D2011, 0x0016000D, 0x0001 / .word 0xA001F001, 0x60013401, 0x0001F035, 0x37013601, 0x000D'
+  result: 'definition and first lines: comp_86DCA9C:: / .word 0x0004B410, 0x04B40004, 0x01000200, 0x05000009, 0x3200
+    / .word 0x7A110054, 0x1D205100, 0xF00B000A, 0x01608001, 0x007E / .word 0x0F008213, 0x007D0012, 0x151D2011, 0x0016000D,
+    0x0001 / .word 0xA001F001, 0x60013401, 0x0001F035, 0x37013601, 0x000D'
 open_questions:
 - The exact compression format and the decompressed content (tilemap or other) are not shown in this context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

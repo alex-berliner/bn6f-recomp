@@ -6,8 +6,8 @@ summary: A camera script that sets the camera position and ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one ccs_set_camera_pos command with three position values, followed by ccs_end.
-    Only camera commands are present, which matches the ccs prefix.
+  detail: The body is one ccs_set_camera_pos command with three position values, followed by ccs_end. Only camera
+    commands are present, which matches the ccs prefix.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^ccs_8092570::?' bn6f/data/dat26.s
@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / cutscenescript_8092578:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8092578 passes this label to cs_run_cutscene_camera_script, so it runs as the
-    camera script for that cutscene.
+  detail: cutscenescript_8092578 passes this label to cs_run_cutscene_camera_script, so it runs as the camera script
+    for that cutscene.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8092570' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

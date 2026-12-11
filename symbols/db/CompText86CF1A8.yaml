@@ -2,13 +2,13 @@ name: CompText86CF1A8
 address: '0x086CF1A8'
 kind: data
 status: probable
-summary: A compressed text-script blob, stored as an incbin from the textscript/compressed folder and
-  placed just before the folder-names text script.
+summary: A compressed text-script blob, stored as an incbin from the textscript/compressed folder and placed just
+  before the folder-names text script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The entry is an incbin of data/textscript/compressed/CompText86CF1A8.s.lz, and the next label
-    is TextScriptFolderNames_inc, a text-script include.
+  detail: The entry is an incbin of data/textscript/compressed/CompText86CF1A8.s.lz, and the next label is TextScriptFolderNames_inc,
+    a text-script include.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -n -A8 -E '^CompText86CF1A8::?' bn6f/data/dat38_71.s
@@ -24,7 +24,12 @@ evidence:
   result: '14 lines in 3 files: bn6f/asm/asm36.s, bn6f/data/dat38_71.s, bn6f/data/textscript/compressed/CompText86CF1A8.s;
     referenced from CompText86CF1A8, screen_initData_8133EC0'
 open_questions:
-- The decompressed contents are not shown, so it is not confirmed that every entry is text rather than
-  other compressed screen data.
+- The decompressed contents are not shown, so it is not confirmed that every entry is text rather than other compressed
+  screen data.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

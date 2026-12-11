@@ -995,7 +995,7 @@ Next sub_80062D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80062EC ── */
+/* ── screenFade_resetSecondSlot_80062EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; } call_sub_80062D0_result;
 /* register form: generated wrapper: sub_80062D0 has no typed C interface yet */
@@ -1013,7 +1013,7 @@ static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
     return (call_sub_80062D6_result){ R2, R5 };
 }
 
-/* sub_80062EC: call sub_80062D0 (r5 -> r5), then sub_80062D6 (r5 -> r2, r5).
+/* screenFade_resetSecondSlot_80062EC: call sub_80062D0 (r5 -> r5), then sub_80062D6 (r5 -> r2, r5).
  * Returns the r2 and r5 that sub_80062D6 leaves behind. */
 typedef struct {
     u32 r2;
@@ -1031,8 +1031,8 @@ static sub_80062EC_result run_sub_80062EC(u32 r5) {
     return out;
 }
 
-/* sub_80062EC(r5 = input, lr = return address) -> r2, r5 */
-Next sub_80062EC(void) {
+/* screenFade_resetSecondSlot_80062EC(r5 = input, lr = return address) -> r2, r5 */
+Next screenFade_resetSecondSlot_80062EC(void) {
     sub_80062EC_result out = run_sub_80062EC(R5);
     R2 = out.r2;
     R5 = out.r5;
@@ -1657,7 +1657,7 @@ static inline void call_sub_8006A6C(u32 centerX, u32 centerY, u32 radius) {
 }
 
 u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius);
-/* generated wrapper: sub_8006B3A calls its typed function circle_window_span directly (C values, no guest registers) */
+/* generated wrapper: ow_computeCircleWindowSpan_8006B3A calls its typed function circle_window_span directly (C values, no guest registers) */
 static inline u32 call_sub_8006B3A(u32 centerX, u32 rowOffset, u32 radius) {
     return circle_window_span(centerX, rowOffset, radius);
 }
@@ -1903,7 +1903,7 @@ Next sub_8006A6C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8006B3A ── */
+/* ── ow_computeCircleWindowSpan_8006B3A ── */
 #define SCREEN_WIDTH_sub_8006B3A 0xF0
 /* Left edge past the right edge of the screen, right edge 0: the line shows nothing of the circle. */
 #define CIRCLE_SPAN_OFFSCREEN 0xFF00
@@ -1949,8 +1949,8 @@ u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
     return (left << 8) | right;
 }
 
-/* sub_8006B3A(r0 = center x, r1 = row offset from center, r2 = radius) -> r0 = WINxH span */
-Next sub_8006B3A(void) {
+/* ow_computeCircleWindowSpan_8006B3A(r0 = center x, r1 = row offset from center, r2 = radius) -> r0 = WINxH span */
+Next ow_computeCircleWindowSpan_8006B3A(void) {
     R0 = circle_window_span(R0, R1, R2);
     RETURN_TO_CALLER();
 }
@@ -3382,10 +3382,10 @@ static u32 helper_check_alive_state(void) {
     return R0;
 }
 
-/* register form: calls sub_800ED80 outside this file, which has no typed C interface yet */
+/* register form: calls battle_freeAIDataBits_800ED80 outside this file, which has no typed C interface yet */
 static void helper_teardown_aidata(u32 ptr) {
     R0 = ptr;
-    GUEST_CALL(sub_800ED80);
+    GUEST_CALL(battle_freeAIDataBits_800ED80);
 }
 
 /* register form: calls GetVerActorTyAndAIIdx_80182B4 outside this file, which has no typed C interface yet */
@@ -4281,9 +4281,9 @@ static void call_reset_all_hit_data(void) {
     GUEST_CALL(collision_resetAllHitData_801986C);
 }
 
-/* register form: calls sub_800C8F0 outside this file, which has no typed C interface yet */
+/* register form: calls battle_initRefreshPanelParams_800C8F0 outside this file, which has no typed C interface yet */
 static void call_sub_800C8F0(void) {
-    GUEST_CALL(sub_800C8F0);
+    GUEST_CALL(battle_initRefreshPanelParams_800C8F0);
 }
 
 /* register form: calls clearBattleObjectLinkedLists_800318C outside this file, which has no typed C interface yet */

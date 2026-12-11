@@ -2,30 +2,31 @@ name: sub_803995C
 address: '0x0803995C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_tickChoiceCursorInput_803995C. Moves a menu cursor up or down with the D-pad
-  wrapping inside its range, plays a sound on each move, and returns a code for the held confirm, cancel
-  or start button.'
+summary: 'Proposed name: menu_tickChoiceCursorInput_803995C. Moves a menu cursor up or down with the D-pad wrapping
+  inside its range, plays a sound on each move, and returns a code for the held confirm, cancel or start button.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads held buttons from the joypad struct and returns 1, 2 or 3 depending on which
-    of three button bits is held. Otherwise it reads newly pressed buttons (offset 4) and checks bits
-    0x40 and 0x80, adjusting the cursor byte at [r5+4] up or down. The cursor wraps against the limit
-    at [r5+5].
+  detail: The function reads held buttons from the joypad struct and returns 1, 2 or 3 depending on which of three
+    button bits is held. Otherwise it reads newly pressed buttons (offset 4) and checks bits 0x40 and 0x80, adjusting
+    the cursor byte at [r5+4] up or down. The cursor wraps against the limit at [r5+5].
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each cursor move calls PlaySoundEffect with the same sound ID, which fits a menu navigation
-    tick.
+  detail: Each cursor move calls PlaySoundEffect with the same sound ID, which fits a menu navigation tick.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_8039734, which is unnamed, so the calling context is not confirmed.
-    The function's own behaviour is the main evidence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803995C|menu_tickChoiceCursorInput_803995C'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_8039734, which is unnamed, so the calling context is not confirmed. The
+    function's own behaviour is the main evidence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803995C|menu_tickChoiceCursorInput_803995C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The exact button-to-return-code mapping and the menu that sub_8039734 drives are not confirmed by the
-  context.
+- The exact button-to-return-code mapping and the menu that sub_8039734 drives are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

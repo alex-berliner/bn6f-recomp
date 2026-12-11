@@ -2,8 +2,8 @@ name: cutscenescript_8092398
 address: '0x08092398'
 kind: data
 status: probable
-summary: A cutscene script that fades the screen, sets an event flag, warps the player, and re-enables
-  player control and wall collision.
+summary: A cutscene script that fades the screen, sets an event flag, warps the player, and re-enables player control
+  and wall collision.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_C2D'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80923B5 and cutscenescript_80923CF both cs_jump to it, so it is a shared cutscene
-    target inside the same script chain.
+  detail: cutscenescript_80923B5 and cutscenescript_80923CF both cs_jump to it, so it is a shared cutscene target
+    inside the same script chain.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8092398' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8092398' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_80923B5, cutscenescript_80923CF'
 open_questions:
 - The exact effect of the warp target byte_80923D8 is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

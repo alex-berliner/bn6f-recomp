@@ -2,25 +2,30 @@ name: sub_80DD4B0
 address: '0x080DD4B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepLaunchedFlight_80DD4B0. Advances a launched object each frame:
-  moves it by its velocity, accelerates it, syncs its panel and collision data, counts down its timer,
-  and ends the flight when the timer runs out.'
+summary: 'Proposed name: battleObject_stepLaunchedFlight_80DD4B0. Advances a launched object each frame: moves it
+  by its velocity, accelerates it, syncs its panel and collision data, counts down its timer, and ends the flight
+  when the timer runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateCollisionAndDispatch calls it as part of the per-frame collision update and action
-    dispatch, so it is the per-frame movement action of this object.
+  detail: object_updateCollisionAndDispatch calls it as part of the per-frame collision update and action dispatch,
+    so it is the per-frame movement action of this object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD4B0|battleObject_stepLaunchedFlight_80DD4B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds XVelocity to X and YVelocity to Y, calls object_stepAccelXWhileTimer, resyncs the panel
-    and collision position, and decrements Timer. When Timer reaches zero it sets CurAction to 4 and resets
-    the phase. It then calls sub_80DD5C8, which may switch the action to 0xC when the panel flag is missing.
+  detail: It adds XVelocity to X and YVelocity to Y, calls object_stepAccelXWhileTimer, resyncs the panel and collision
+    position, and decrements Timer. When Timer reaches zero it sets CurAction to 4 and resets the phase. It then
+    calls sub_80DD5C8, which may switch the action to 0xC when the panel flag is missing.
 open_questions:
-- The meaning of action values 4 and 0xC is not known from the context, so the exact flight end condition
-  is uncertain. The 'launched' wording follows the same velocity setup as sub_80DD382.
+- The meaning of action values 4 and 0xC is not known from the context, so the exact flight end condition is uncertain.
+  The 'launched' wording follows the same velocity setup as sub_80DD382.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,7 @@ name: cutscenescript_809185F
 address: '0x0809185E'
 kind: data
 status: hypothesis
-summary: 'A cutscene skip script: it sets chatbox flags, jumps to cutscenescript_8091824, and ends for
-  a map reload.'
+summary: 'A cutscene skip script: it sets chatbox flags, jumps to cutscenescript_8091824, and ends for a map reload.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,19 +11,23 @@ evidence:
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_809185F::?' bn6f/data/dat25.s
-  result: 'definition and first lines: cutscenescript_809185F: / cs_set_chatbox_flags byte2=0x40 / cs_jump
-    destination1=cutscenescript_8091824 / cs_end_for_map_reload_maybe_8037c64 / '
+  result: 'definition and first lines: cutscenescript_809185F: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_8091824
+    / cs_end_for_map_reload_maybe_8037c64 / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8091778 registers it with cs_set_cutscene_skip_script, so it runs only when the
-    player skips the cutscene. The generic name does not say that role.
+  detail: cutscenescript_8091778 registers it with cs_set_cutscene_skip_script, so it runs only when the player
+    skips the cutscene. The generic name does not say that role.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809185F' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809185F' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091778'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the skip role is the only use, since the label has one reference.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

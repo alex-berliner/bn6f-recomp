@@ -2,13 +2,12 @@ name: EmptyCompText875E36C
 address: '0x0875E36C'
 kind: data
 status: hypothesis
-summary: Compressed text script blob whose file name says it is empty; the actual decompressed content
-  is not shown.
+summary: Compressed text script blob whose file name says it is empty; the actual decompressed content is not shown.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText875E36C.s.lz, so it
-    is a compressed text script file.
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText875E36C.s.lz, so it is a compressed
+    text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText875E36C::?' bn6f/data/dat38_87.s
@@ -24,7 +23,11 @@ evidence:
     referenced from EmptyCompText875E36C, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the decompressed script is actually empty is not shown. The word Empty is taken from the file
-  name only.
+- Whether the decompressed script is actually empty is not shown. The word Empty is taken from the file name only.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

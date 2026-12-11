@@ -6,8 +6,8 @@ summary: A one-command camera script that performs a simple scroll with paramete
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single ccs_simple_scroll command followed by ccs_end, so it is a camera script
-    that scrolls the view.
+  detail: The body is a single ccs_simple_scroll command followed by ccs_end, so it is a camera script that scrolls
+    the view.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^ccs_80918B1::?' bn6f/data/dat25.s
@@ -23,7 +23,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_80918EC'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The meaning of the scroll parameters 0x00C2 and 0xFF00 is not shown. The name is about right but too
-  general about what the scroll does.
+- The meaning of the scroll parameters 0x00C2 and 0xFF00 is not shown. The name is about right but too general about
+  what the scroll does.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

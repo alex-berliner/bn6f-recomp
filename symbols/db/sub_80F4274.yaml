@@ -2,27 +2,30 @@ name: sub_80F4274
 address: '0x080F4274'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_tickDurationThenExit_80F4274. Starts an AI attack''s timed duration
-  on first call, then counts it down and ends the attack when the timer runs out.'
+summary: 'Proposed name: aiAttack_tickDurationThenExit_80F4274. Starts an AI attack''s timed duration on first call,
+  then counts it down and ends the attack when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and copies AttackDuration
-    into StepTimer. On later calls it decrements StepTimer and, once it is no longer positive, clears
-    CurAnim and calls object_exitAttackState.
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and copies AttackDuration into StepTimer.
+    On later calls it decrements StepTimer and, once it is no longer positive, clears CurAnim and calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee object_exitAttackState is described as ending a battle object's current AI attack,
-    which matches the timeout branch here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4274|aiAttack_tickDurationThenExit_80F4274'
-    bn6f | grep -v '// symdb:'
+  detail: The callee object_exitAttackState is described as ending a battle object's current AI attack, which matches
+    the timeout branch here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4274|aiAttack_tickDurationThenExit_80F4274' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached only through the handler table in sub_80F40D8 alongside the other attack step
-    functions.
+  detail: It is reached only through the handler table in sub_80F40D8 alongside the other attack step functions.
 open_questions:
 - The meaning of element value 4 and the exact source of AttackDuration are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,27 +2,32 @@ name: sub_8138700
 address: '0x08138700'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scene_waitPressThenStartFade_8138700. Waits for a button press once the screen
-  fade has finished, then starts a fade, plays a sound cue and moves the scene state on.'
+summary: 'Proposed name: scene_waitPressThenStartFade_8138700. Waits for a button press once the screen fade has
+  finished, then starts a fade, plays a sound cue and moves the scene state on.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function returns early unless IsScreenFadeActive reports no fade running, then reads the
-    joypad Pressed field. If any button is pressed, it starts fade 0xc and plays cue 0x1f/0xe.
+  detail: The function returns early unless IsScreenFadeActive reports no fade running, then reads the joypad Pressed
+    field. If any button is pressed, it starts fade 0xc and plays cue 0x1f/0xe.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes 0xe0 to the timer at r5+4, sets the state byte at r5 to 8 and clears r5+1. This is
-    a state transition that pairs with the timer-driven follow-up in sub_8138730.
+  detail: It writes 0xe0 to the timer at r5+4, sets the state byte at r5 to 8 and clears r5+1. This is a state transition
+    that pairs with the timer-driven follow-up in sub_8138730.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from game_runModeHandlersAndFrameTick, the top-level mode dispatcher, which selects
-    a mode handler from a state byte.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138700|scene_waitPressThenStartFade_8138700'
-    bn6f | grep -v '// symdb:'
+  detail: It is reached from game_runModeHandlersAndFrameTick, the top-level mode dispatcher, which selects a mode
+    handler from a state byte.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138700|scene_waitPressThenStartFade_8138700' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
-- The exact screen this covers (title or menu) is not shown. The fade id meaning and the cue meaning are
-  not known from the context.
+- The exact screen this covers (title or menu) is not shown. The fade id meaning and the cue meaning are not known
+  from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

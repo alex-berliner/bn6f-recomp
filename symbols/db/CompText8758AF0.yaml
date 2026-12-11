@@ -6,8 +6,8 @@ summary: A compressed text script blob, stored as an LZ-compressed file and plac
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a bare .incbin of data/textscript/compressed/CompText8758AF0.s.lz, so the data
-    is a compressed text script file, which matches the name.
+  detail: The label is a bare .incbin of data/textscript/compressed/CompText8758AF0.s.lz, so the data is a compressed
+    text script file, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8758AF0::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText8758D98:: / .incbin "data/textscript/compressed/CompText8758D98.s.lz" / CompText875906C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C, a chatbox script opcode handler, reads a word table that includes this label's
-    address, so the blob is consumed as chatbox script data.
+  detail: chatbox_8043A5C, a chatbox script opcode handler, reads a word table that includes this label's address,
+    so the blob is consumed as chatbox script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8758AF0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8758AF0.s;
     referenced from CompText8758AF0, chatbox_8043A5C'
 open_questions:
-- The reported size is 0 bytes, so the compressed length and decompressed contents were not checked. The
-  NaviCust meaning of the handler does not confirm that this entry is text.
+- The reported size is 0 bytes, so the compressed length and decompressed contents were not checked. The NaviCust
+  meaning of the handler does not confirm that this entry is text.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

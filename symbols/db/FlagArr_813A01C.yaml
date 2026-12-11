@@ -6,25 +6,28 @@ summary: A 49-byte (7x7) shape grid for NaviCust program entries, written here a
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is 49 zero bytes, which is 7x7, so it is a square grid rather than a list of
-    flags.
+  detail: The definition is 49 zero bytes, which is 7x7, so it is a square grid rather than a list of flags.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^FlagArr_813A01C::?' bn6f/data/dat36.s
-  result: 'definition and first lines: FlagArr_813A01C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / FlagArr_813A04D::'
+  result: 'definition and first lines: FlagArr_813A01C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / FlagArr_813A04D::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: In StructArr_813944C the label is referenced as the shape field (+8, 7x7 bytes) of NaviCust
-    program entries, not as a flag array.
+  detail: In StructArr_813944C the label is referenced as the shape field (+8, 7x7 bytes) of NaviCust program entries,
+    not as a flag array.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'FlagArr_813A01C' bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether each byte is an on or off cell (which would make flags a fair word) and why every shape here
-  is zero.
+- Whether each byte is an on or off cell (which would make flags a fair word) and why every shape here is zero.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

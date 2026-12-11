@@ -2,24 +2,29 @@ name: sub_80E1E20
 address: '0x080E1E20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAtPanelPosition_80E1E20. Spawns a type 0x15 battle object at
-  a given panel X and Y, inheriting alliance and direction flags from a source object and registering
-  itself in a caller slot.'
+summary: 'Proposed name: battleObject_spawnAtPanelPosition_80E1E20. Spawns a type 0x15 battle object at a given
+  panel X and Y, inheriting alliance and direction flags from a source object and registering itself in a caller
+  slot.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_actionVanish calls this function while handling the vanish action and sets PanelX and
-    PanelY through it, so the function places a new object on a panel.
+  detail: battle_actionVanish calls this function while handling the vanish action and sets PanelX and PanelY through
+    it, so the function places a new object on a panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1E20|battleObject_spawnAtPanelPosition_80E1E20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x15, writes the panel coordinates from its arguments into
-    PanelX and PanelY, stores the caller's extra pointer in ExtraVars, saves the new object pointer through
-    that pointer, and copies AllianceAndDirectionFlip from the source object.
+  detail: It calls object_spawnType4 with type 0x15, writes the panel coordinates from its arguments into PanelX
+    and PanelY, stores the caller's extra pointer in ExtraVars, saves the new object pointer through that pointer,
+    and copies AllianceAndDirectionFlip from the source object.
 open_questions:
 - The exact role of the type 0x15 object and what the extra pointer slot is used for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

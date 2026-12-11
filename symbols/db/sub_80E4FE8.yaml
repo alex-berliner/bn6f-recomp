@@ -2,18 +2,18 @@ name: sub_80E4FE8
 address: '0x080E4FE8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights the panels around the
-  battle object''s current panel position, taking its alliance and facing direction into account.'
+summary: 'Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights the panels around the battle object''s
+  current panel position, taking its alliance and facing direction into account.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the object's PanelX, PanelY, Alliance and DirectionFlip. It XORs alliance with direction
-    flip, sets a range value of 4, and passes these to highlightPanelIfSomeCondition_8109660.
+  detail: It reads the object's PanelX, PanelY, Alliance and DirectionFlip. It XORs alliance with direction flip,
+    sets a range value of 4, and passes these to highlightPanelIfSomeCondition_8109660.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_hopUpdate, battle_updateSlideAttackObject and sub_80E4FB6 all call it during per-frame
-    updates. highlightPanelIfSomeCondition_8109660 highlights panels using a panel-offset list on the
-    6x3 grid, which matches the name.
+  detail: battle_hopUpdate, battle_updateSlideAttackObject and sub_80E4FB6 all call it during per-frame updates.
+    highlightPanelIfSomeCondition_8109660 highlights panels using a panel-offset list on the 6x3 grid, which matches
+    the name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FE8|battleObject_highlightFacingPanels_80E4FE8'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

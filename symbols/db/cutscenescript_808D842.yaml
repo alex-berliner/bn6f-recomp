@@ -2,28 +2,32 @@ name: cutscenescript_808D842
 address: '0x0808D842'
 kind: data
 status: probable
-summary: A looping cutscene process that shakes the camera, plays sound 0xE3, waits 0x20 frames and jumps
-  back to itself.
+summary: A looping cutscene process that shakes the camera, plays sound 0xE3, waits 0x20 frames and jumps back to
+  itself.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_do_camera_shake, cs_play_sound, cs_pause and cs_jump, and the jump goes back
-    to the label itself, so it loops.
+  detail: The body is cs_do_camera_shake, cs_play_sound, cs_pause and cs_jump, and the jump goes back to the label
+    itself, so it loops.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808D842::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808D842: / cs_do_camera_shake byte1=0x01 byte2=0x20
-    byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_808D842'
+  result: 'definition and first lines: cutscenescript_808D842: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_808D842'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808D704 spawns it with cs_spawn_cutscene_process and then waits on a variable,
-    so it runs alongside the caller until the variable changes.
+  detail: cutscenescript_808D704 spawns it with cs_spawn_cutscene_process and then waits on a variable, so it runs
+    alongside the caller until the variable changes.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808D842' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808D842' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D704, cutscenescript_808D842'
 open_questions:
 - What sets the variable that ends the wait, and whether the loop is ended elsewhere.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A compressed text script blob, included from a .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87A3A08.s.lz, which is a
-    compressed text script file.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A3A08.s.lz, which is a compressed
+    text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A3A08::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87A3A14:: / .incbin "data/textscript/compressed/CompText87A3A14.s.lz" / CompText87A3AFC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label in a run of .word text script pointers, consistent with a table
-    of text scripts the chatbox handler reads.
+  detail: chatbox_8043A5C uses this label in a run of .word text script pointers, consistent with a table of text
+    scripts the chatbox handler reads.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A3A08' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A3A08.s;
     referenced from CompText87A3A08, chatbox_8043A5C'
 open_questions:
-- The context does not show how the handler decompresses the text or what the NaviCust-side branch does
-  with it. The same address also appears twice in the table, which the context does not explain.
+- The context does not show how the handler decompresses the text or what the NaviCust-side branch does with it.
+  The same address also appears twice in the table, which the context does not explain.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

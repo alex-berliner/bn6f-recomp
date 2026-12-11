@@ -2,23 +2,22 @@ name: sub_80F441C
 address: '0x080F441C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_advanceTowardTargetPanelTick_80F441C. On its first step, reserves the
-  next panel and starts sliding the object toward the target''s panel with a difficulty based speed. Each
-  later step moves it and checks the panel, aborting with a hit element if the way is blocked'
+summary: 'Proposed name: aiAttack_advanceTowardTargetPanelTick_80F441C. On its first step, reserves the next panel
+  and starts sliding the object toward the target''s panel with a difficulty based speed. Each later step moves
+  it and checks the panel, aborting with a hit element if the way is blocked'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first step copies PanelX and PanelY into the future panel fields, reserves the panel, sets
-    movement flags, and sets XVelocity from the enemy direction times a difficulty indexed speed table.
+  detail: The first step copies PanelX and PanelY into the future panel fields, reserves the panel, sets movement
+    flags, and sets XVelocity from the enemy direction times a difficulty indexed speed table.
 - method: assembly-reading
   date: '2026-12-11'
   detail: Later steps add XVelocity to X, convert to panel coordinates, and test the panel with object_checkPanelParameters.
-    A failed test sets HitElement to 0x18. A reached end or distance limit sets it to 0x14 or the timer
-    runs out.
+    A failed test sets HitElement to 0x18. A reached end or distance limit sets it to 0x14 or the timer runs out.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is in the same sequence as sub_80F455C, which releases the reserved panel and lands the object
-    on it. Both share the AttackElement and StepTimer protocol. The caller sub_80F4298 is unnamed.
+  detail: It is in the same sequence as sub_80F455C, which releases the reserved panel and lands the object on it.
+    Both share the AttackElement and StepTimer protocol. The caller sub_80F4298 is unnamed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F441C|aiAttack_advanceTowardTargetPanelTick_80F441C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

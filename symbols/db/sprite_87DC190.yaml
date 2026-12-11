@@ -6,19 +6,18 @@ summary: 'GUI sprite data: a small sprite header followed by 4bpp tile pixel dat
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The bytes begin with a header (0x1E, 0x00, 0x01, 0x01, 0x04 ...) and then a long run of nibble-pair
-    tile patterns such as 0x77, 0x55, 0x88, typical of 4bpp graphics.
+  detail: The bytes begin with a header (0x1E, 0x00, 0x01, 0x01, 0x04 ...) and then a long run of nibble-pair tile
+    patterns such as 0x77, 0x55, 0x88, typical of 4bpp graphics.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^sprite_87DC190::?' bn6f/data/dat38_87.s
-  result: 'definition and first lines: sprite_87DC190:: / .byte 0x1E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0xC, 0x4, 0x0, 0x0, 0x1, / .byte 0xC0, 0x3, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x77, 0x0, 0x0, 0x / .byte 0x55, 0x55, 0x0, 0x57, 0x65, 0x88, 0x70, 0x55, 0x89,
-    0'
+  result: 'definition and first lines: sprite_87DC190:: / .byte 0x1E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x4, 0x0, 0x0, 0xC, 0x4, 0x0, 0x0, 0x1, / .byte 0xC0, 0x3, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x77, 0x0, 0x0, 0x / .byte 0x55, 0x55, 0x0, 0x57, 0x65, 0x88, 0x70, 0x55, 0x89, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: guiSpritePtrs is a word pointer table of GUI sprite data indexed by sprite number, and this
-    label is entry 0x31 in it.
+  detail: guiSpritePtrs is a word pointer table of GUI sprite data indexed by sprite number, and this label is entry
+    0x31 in it.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_87DC190' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - The exact size and frame layout of the sprite are not confirmed from the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

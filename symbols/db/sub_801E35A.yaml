@@ -2,22 +2,27 @@ name: sub_801E35A
 address: '0x0801E35A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_redrawHudBlockB11AndClearFlag_801E35A. Redraws one HUD tile block through
-  the BG tile routine, then clears flag bit 0x800 in the battle flag word.'
+summary: 'Proposed name: battle_redrawHudBlockB11AndClearFlag_801E35A. Redraws one HUD tile block through the BG
+  tile routine, then clears flag bit 0x800 in the battle flag word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_801DACC runs it as one of the battle screen update handlers that redraw parts of the
-    HUD and menus when their bit is set.
+  detail: dispatch_801DACC runs it as one of the battle screen update handlers that redraw parts of the HUD and
+    menus when their bit is set.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E35A|battle_redrawHudBlockB11AndClearFlag_801E35A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls call_sub_3005EBA with fixed tile parameters (0xb, 0, 3, 0, 8, 2) and then clears bit
-    0x800 in the flag word via flags_clearBits_eStruct2035280_801BED6.
+  detail: It calls call_sub_3005EBA with fixed tile parameters (0xb, 0, 3, 0, 8, 2) and then clears bit 0x800 in
+    the flag word via flags_clearBits_eStruct2035280_801BED6.
 open_questions:
 - Which HUD element is redrawn is not clear from the fixed parameters alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

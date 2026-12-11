@@ -2,24 +2,27 @@ name: sub_8126114
 address: '0x08126114'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_drawChipSlotStripsTick_8126114. Per-frame redraw of the chip slot tile
-  strips, with the BCD row numbers drawn only in one state (0x1d).'
+summary: 'Proposed name: battle_drawChipSlotStripsTick_8126114. Per-frame redraw of the chip slot tile strips, with
+  the BCD row numbers drawn only in one state (0x1d).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Three per-frame transition and intro routines call it, so it runs as a repeated tick during
-    the chip send and intro sequences.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126114|battle_drawChipSlotStripsTick_8126114'
-    bn6f | grep -v '// symdb:'
+  detail: Three per-frame transition and intro routines call it, so it runs as a repeated tick during the chip send
+    and intro sequences.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126114|battle_drawChipSlotStripsTick_8126114' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the state at +0x68 equals 0x1d it draws BCD row numbers and two strips, otherwise it only
-    draws chip name tiles and one strip. It calls submenu_drawChipNameTiles and bg_drawTileStrip3Wide
-    to write the BG tilemap.
+  detail: When the state at +0x68 equals 0x1d it draws BCD row numbers and two strips, otherwise it only draws chip
+    name tiles and one strip. It calls submenu_drawChipNameTiles and bg_drawTileStrip3Wide to write the BG tilemap.
 open_questions:
-- The exact meaning of state 0x1d and the value of the chip slot table at dword_201FC20 are not in the
-  context.
+- The exact meaning of state 0x1d and the value of the chip slot table at dword_201FC20 are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

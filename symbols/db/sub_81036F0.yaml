@@ -2,29 +2,34 @@ name: sub_81036F0
 address: '0x081036F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_queueEffectRequestStep_81036F0. Runs one attack step that sets a battle
-  object flag, picks sub-step and attack-step values, and queues an effect request for the attacker''s
-  alliance, then moves the hit element to the next state.'
+summary: 'Proposed name: aiAttack_queueEffectRequestStep_81036F0. Runs one attack step that sets a battle object
+  flag, picks sub-step and attack-step values, and queues an effect request for the attacker''s alliance, then moves
+  the hit element to the next state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets flag bit 0x1000 with object_setFlag1, stores sub-step and attack-step bytes
-    into the AI attack variables, then calls battle_queueEffectRequest with the object's alliance. Its
-    final write sets HitElement to 0x1c, which looks like a completion state.
+  detail: The function sets flag bit 0x1000 with object_setFlag1, stores sub-step and attack-step bytes into the
+    AI attack variables, then calls battle_queueEffectRequest with the object's alliance. Its final write sets HitElement
+    to 0x1c, which looks like a completion state.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the scratch pointer is null or its byte at offset 0xb is 0 or 1, the code instead sets HitElement
-    to 0x18, so it behaves as a state transition rather than a plain effect call.
+  detail: If the scratch pointer is null or its byte at offset 0xb is 0 or 1, the code instead sets HitElement to
+    0x18, so it behaves as a state transition rather than a plain effect call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_810359E, which also drives the sibling step sub_8103754. Together
-    they look like an ordered attack state machine.
+  detail: Its only listed caller is sub_810359E, which also drives the sibling step sub_8103754. Together they look
+    like an ordered attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81036F0|aiAttack_queueEffectRequestStep_81036F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the effect id 0x181 and the helper sub_80E56D0 is not known from this context, so the
-  exact effect being queued is unclear.
+- The meaning of the effect id 0x181 and the helper sub_80E56D0 is not known from this context, so the exact effect
+  being queued is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,19 +2,18 @@ name: sub_80EEE88
 address: '0x080EEE88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_beastJumpMoveToTargetPanel_80EEE88. Starts the jump by reserving the
-  start panel, then after a short wait picks the lock-on target panel and moves the object there.'
+summary: 'Proposed name: aiAttack_beastJumpMoveToTargetPanel_80EEE88. Starts the jump by reserving the start panel,
+  then after a short wait picks the lock-on target panel and moves the object there.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it clears a flag, sets the step timer to 3, sets animation 4, and reserves
-    the panel at the object's current panel X and Y. Later, when the timer expires, it stores new panel
-    coordinates from battle_beastJumpPickLockOnParams, updates the pixel position and collision panels,
-    sets animation 3, and moves the state to 4.
+  detail: On the first call it clears a flag, sets the step timer to 3, sets animation 4, and reserves the panel
+    at the object's current panel X and Y. Later, when the timer expires, it stores new panel coordinates from battle_beastJumpPickLockOnParams,
+    updates the pixel position and collision panels, sets animation 3, and moves the state to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80EEE60 calls it as the first handler in its table. battle_beastJumpPickLockOnParams is
-    described as choosing Beast Jump lock-on parameters, which matches the target selection.
+  detail: sub_80EEE60 calls it as the first handler in its table. battle_beastJumpPickLockOnParams is described
+    as choosing Beast Jump lock-on parameters, which matches the target selection.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEE88|aiAttack_beastJumpMoveToTargetPanel_80EEE88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

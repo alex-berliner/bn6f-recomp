@@ -2,8 +2,8 @@ name: cutscenescript_809469A
 address: '0x0809469A'
 kind: data
 status: probable
-summary: A looping cutscene process script that does the same tilemap restore and refresh steps and jumps
-  to its own start, followed by two map-reload end macros that are never reached in normal flow.
+summary: A looping cutscene process script that does the same tilemap restore and refresh steps and jumps to its
+  own start, followed by two map-reload end macros that are never reached in normal flow.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -13,19 +13,21 @@ evidence:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^cutscenescript_809469A::?' bn6f/data/dat26.s
   result: 'definition and first lines: cutscenescript_809469A: / cs_call_native_with_return_value ptr1=ow_restoreTilemapFromS
-    / cs_pause byte1=0xFF byte2=0x05 / cs_play_sound hword1=0x01CE / cs_call_native_with_return_value
-    ptr1=ow_refreshMapTilemap+1'
+    / cs_pause byte1=0xFF byte2=0x05 / cs_play_sound hword1=0x01CE / cs_call_native_with_return_value ptr1=ow_refreshMapTilemap+1'
 - method: caller-analysis
   date: '2026-12-11'
   detail: cutscenescript_80943B8 spawns it as a cutscene process and later kills it with cs_kill_cutscene_process,
     which fits a looping process that runs until stopped.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809469A' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809469A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80943B8, cutscenescript_809469A'
 open_questions:
-- The two end macros after the loop suggest a map reload hook, but their exact effect is not shown in
-  the context.
+- The two end macros after the loop suggest a map reload hook, but their exact effect is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

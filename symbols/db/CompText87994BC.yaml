@@ -6,8 +6,8 @@ summary: A compressed text script blob, stored as an LZ-compressed .s.lz include
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87994BC.s.lz, so the
-    data is a compressed text script file, which matches the name.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87994BC.s.lz, so the data is
+    a compressed text script file, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87994BC::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / EmptyCompText879951C:: / .incbin "data/textscript/compressed/EmptyCompText879951C.s.l / CompText8799528::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label in its word table, next to the other text entries and
-    the off_8044BB4 table, so it is used as a text entry by the chatbox handler.
+  detail: chatbox_8043A5C references this label in its word table, next to the other text entries and the off_8044BB4
+    table, so it is used as a text entry by the chatbox handler.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87994BC' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed script contents are not shown here, so the exact text is unverified.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

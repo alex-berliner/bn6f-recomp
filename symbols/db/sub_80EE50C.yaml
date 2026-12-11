@@ -2,24 +2,27 @@ name: sub_80EE50C
 address: '0x080EE50C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelMove_80EE50C. When the current frame has the flag set,
-  moves the actor from its future panel to its current panel, releases the old panel reservation, and
-  refreshes its position.'
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_80EE50C. When the current frame has the flag set, moves
+  the actor from its future panel to its current panel, releases the old panel reservation, and refreshes its position.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the frame parameters and tests bit 0x80. If the bit is set, it copies FuturePanelX
-    and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve, object_updateCollisionPanels
-    and object_setCoordinatesFromPanels.
+  detail: It reads the frame parameters and tests bit 0x80. If the bit is set, it copies FuturePanelX and FuturePanelY
+    into PanelX and PanelY, then calls object_removePanelReserve, object_updateCollisionPanels and object_setCoordinatesFromPanels.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80EE34A, the same routine as sub_80EE406. Its callees cover the panel
-    reservation and coordinate update steps, which matches the move-to-future-panel pattern of aiAttack_stepTickAndMoveToFuturePanel_80F7B70.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE50C|aiAttack_commitFuturePanelMove_80EE50C'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_80EE34A, the same routine as sub_80EE406. Its callees cover the panel reservation
+    and coordinate update steps, which matches the move-to-future-panel pattern of aiAttack_stepTickAndMoveToFuturePanel_80F7B70.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE50C|aiAttack_commitFuturePanelMove_80EE50C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meaning of frame flag 0x80 is not given in the context, so the trigger for the move is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

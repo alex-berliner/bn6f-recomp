@@ -14,8 +14,8 @@ evidence:
     ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollScript_809401C.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8094028 passes it to cs_run_cutscene_camera_script ptr1=ccs_8094012 and waits
-    for it with cs_wait_camera_script.
+  detail: cutscenescript_8094028 passes it to cs_run_cutscene_camera_script ptr1=ccs_8094012 and waits for it with
+    cs_wait_camera_script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8094012' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The name is an address-based prefix only. The purpose of the scroll is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

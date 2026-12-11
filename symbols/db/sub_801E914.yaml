@@ -2,23 +2,27 @@ name: sub_801E914
 address: '0x0801E914'
 kind: function
 status: hypothesis
-summary: 'Proposed name: digits_setGlobalPairAsBcd_801E914. Stores a pair of numbers as packed BCD into
-  the fixed global buffer byte_2036840.'
+summary: 'Proposed name: digits_setGlobalPairAsBcd_801E914. Stores a pair of numbers as packed BCD into the fixed
+  global buffer byte_2036840.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads r5 with the address byte_2036840, moves its arguments into r1 and r2, and
-    tail-calls sub_801E8FA, so it is a thin wrapper that fixes the target struct.
+  detail: The function loads r5 with the address byte_2036840, moves its arguments into r1 and r2, and tail-calls
+    sub_801E8FA, so it is a thin wrapper that fixes the target struct.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its neighbours sub_801E8CC, sub_801E8EA and setByteFieldCapped99_801E828 handle similar display
-    fields in the same region, which suggests a shared digit or counter display module.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E914|digits_setGlobalPairAsBcd_801E914'
-    bn6f | grep -v '// symdb:'
+  detail: Its neighbours sub_801E8CC, sub_801E8EA and setByteFieldCapped99_801E828 handle similar display fields
+    in the same region, which suggests a shared digit or counter display module.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E914|digits_setGlobalPairAsBcd_801E914' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 open_questions:
-- The callers sub_802CC1A and sub_802CC50 have no descriptions, so what the stored pair represents in
-  game is unknown.
+- The callers sub_802CC1A and sub_802CC50 have no descriptions, so what the stored pair represents in game is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

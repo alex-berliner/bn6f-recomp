@@ -2,28 +2,30 @@ name: sub_80D907C
 address: '0x080D907C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_moveByVelocityDestroyOffPanel_80D907C. Moves the object by its X
-  velocity along the panel row, updates its screen position, and destroys it if it has moved onto an invalid
-  panel.'
+summary: 'Proposed name: battleObject_moveByVelocityDestroyOffPanel_80D907C. Moves the object by its X velocity
+  along the panel row, updates its screen position, and destroys it if it has moved onto an invalid panel.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds XVelocity to PanelX, writes the new panel column into the collision data, and converts
-    the panel column and row to screen X and Y with object_getCoordinatesForPanels.
+  detail: It adds XVelocity to PanelX, writes the new panel column into the collision data, and converts the panel
+    column and row to screen X and Y with object_getCoordinatesForPanels.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If object_isCurrentPanelValid returns false, it clears the collision region, clears the flag
-    bit 2 and sets CurStateActionPhase to CUR_STATE_DESTROY, which is the off-panel removal path.
+  detail: If object_isCurrentPanelValid returns false, it clears the collision region, clears the flag bit 2 and
+    sets CurStateActionPhase to CUR_STATE_DESTROY, which is the off-panel removal path.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_80D9024, which runs it as one of the action handlers in the per-frame
-    active update.
+  detail: Its only caller is sub_80D9024, which runs it as one of the action handlers in the per-frame active update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D907C|battleObject_moveByVelocityDestroyOffPanel_80D907C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The name of flag bit 2 and whether the object is always a moving projectile type is not shown in this
-  context.
+- The name of flag bit 2 and whether the object is always a moving projectile type is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

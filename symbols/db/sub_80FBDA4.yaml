@@ -2,23 +2,28 @@ name: sub_80FBDA4
 address: '0x080FBDA4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readProtoAttack3ParamB_80FBDA4. Reads one version-scaled difficulty parameter
-  byte for ProtoMan''s attack 3, second slot.'
+summary: 'Proposed name: ai_readProtoAttack3ParamB_80FBDA4. Reads one version-scaled difficulty parameter byte for
+  ProtoMan''s attack 3, second slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body is identical to sub_80FBD90. It loads the constant 0xC0E1014 and tail-calls sub_800FE28,
-    the difficulty tier table byte lookup.
+  detail: The body is identical to sub_80FBD90. It loads the constant 0xC0E1014 and tail-calls sub_800FE28, the
+    difficulty tier table byte lookup.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_startProtoAttack3 lists this wrapper as a callee, alongside sub_80FBD90, in its attack 3
-    init step that loads scaled parameters.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBDA4|ai_readProtoAttack3ParamB_80FBDA4'
-    bn6f | grep -v '// symdb:'
+  detail: ai_startProtoAttack3 lists this wrapper as a callee, alongside sub_80FBD90, in its attack 3 init step
+    that loads scaled parameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBDA4|ai_readProtoAttack3ParamB_80FBDA4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Identical code to the other wrappers means the specific parameter differs only by the caller's use of
-  the result. The slot letter is an ordering label.
+- Identical code to the other wrappers means the specific parameter differs only by the caller's use of the result.
+  The slot letter is an ordering label.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

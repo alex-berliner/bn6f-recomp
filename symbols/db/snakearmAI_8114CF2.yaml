@@ -2,9 +2,9 @@ name: snakearmAI_8114CF2
 address: '0x08114CF2'
 kind: function
 status: probable
-summary: 'Snake arm AI dispatcher. It does nothing when the object flag 0x8000 is set. Otherwise it calls
-  one of two routines chosen by the AI version byte: battle_stepCycleCounter3 for even versions or sub_8114D44
-  for odd versions.'
+summary: 'Snake arm AI dispatcher. It does nothing when the object flag 0x8000 is set. Otherwise it calls one of
+  two routines chosen by the AI version byte: battle_stepCycleCounter3 for even versions or sub_8114D44 for odd
+  versions.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,24 +25,23 @@ evidence:
     even versions run a timed, repeating action.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls object_getFlag, ANDs the result with the constant at dword_811509C (0x8000),
-    and branches. When the bit is set it sets r0 to 0 and returns, which matches the 'does nothing' part
-    of the summary.
+  detail: The assembly calls object_getFlag, ANDs the result with the constant at dword_811509C (0x8000), and branches.
+    When the bit is set it sets r0 to 0 and returns, which matches the 'does nothing' part of the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8114CF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The version byte at oAIData_Version_16 is shifted left by 2 and used as an index into the table
-    at off_8114D14. The six table entries alternate between battle_stepCycleCounter3 and sub_8114D44,
-    so even versions use the counter and odd versions use sub_8114D44.
+  detail: The version byte at oAIData_Version_16 is shifted left by 2 and used as an index into the table at off_8114D14.
+    The six table entries alternate between battle_stepCycleCounter3 and sub_8114D44, so even versions use the counter
+    and odd versions use sub_8114D44.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The dispatch is done with mov lr, pc and bx r0, and the routine's return value is left in r0
-    when the function returns. The summary does not say this, but it does not change the meaning.
+  detail: The dispatch is done with mov lr, pc and bx r0, and the routine's return value is left in r0 when the
+    function returns. The summary does not say this, but it does not change the meaning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stepCycleCounter3 is described as a counter that resets after exceeding 3. That supports
-    the '4-step cycle counter' wording. sub_8114D44 has no entry, so its behaviour is not confirmed.
+  detail: battle_stepCycleCounter3 is described as a counter that resets after exceeding 3. That supports the '4-step
+    cycle counter' wording. sub_8114D44 has no entry, so its behaviour is not confirmed.
 open_questions:
 - What the 0x8000 flag means, what sub_8114D44 does, and what the version values stand for in game terms are not
   shown here.
@@ -57,3 +56,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

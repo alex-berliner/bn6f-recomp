@@ -2,24 +2,21 @@ name: sub_80FCF36
 address: '0x080FCF36'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_setSubStepVelocityAndTimer_80FCF36. Sets an attacking object''s X and
-  Y velocity from a direction table indexed by alliance and sub-step, then loads the step timer from a
-  second table.'
+summary: 'Proposed name: aiAttack_setSubStepVelocityAndTimer_80FCF36. Sets an attacking object''s X and Y velocity
+  from a direction table indexed by alliance and sub-step, then loads the step timer from a second table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Indexes a signed direction byte table by the object's alliance and the AI attack SubStepIndex,
-    multiplies two fixed-point constants by those signs, and writes the results to oBattleObject_XVelocity
-    and oBattleObject_YVelocity.
+  detail: Indexes a signed direction byte table by the object's alliance and the AI attack SubStepIndex, multiplies
+    two fixed-point constants by those signs, and writes the results to oBattleObject_XVelocity and oBattleObject_YVelocity.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads a 32-bit value from a second table indexed by SubStepIndex and stores its low halfword
-    in oAIAttackVars_StepTimer, so each sub-step gets a velocity and a duration.
+  detail: Reads a 32-bit value from a second table indexed by SubStepIndex and stores its low halfword in oAIAttackVars_StepTimer,
+    so each sub-step gets a velocity and a duration.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FCB64, which also calls the two illusion spawners sub_80FCFA8
-    and sub_80FCFD2, so it is part of the same AI attack routine. The caller's purpose is not described
-    in the context.
+  detail: Its only listed caller is sub_80FCB64, which also calls the two illusion spawners sub_80FCFA8 and sub_80FCFD2,
+    so it is part of the same AI attack routine. The caller's purpose is not described in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCF36|aiAttack_setSubStepVelocityAndTimer_80FCF36'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

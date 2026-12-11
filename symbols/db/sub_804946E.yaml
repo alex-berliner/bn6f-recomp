@@ -2,32 +2,36 @@ name: sub_804946E
 address: '0x0804946E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_beginLinkSessionStep_804946E. Starts a wireless link session when the chatbox
-  flag allows it, shows the success or failure network message, then redraws the connected player list.'
+summary: 'Proposed name: rfu_beginLinkSessionStep_804946E. Starts a wireless link session when the chatbox flag
+  allows it, shows the success or failure network message, then redraws the connected player list.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function tests the chatbox flag with chatbox_mask_eFlags2009F38 and returns early if it
-    is clear. It then calls rfu_initLinkSessionStateVars and rfu_initLinkSession, so it is setting up
-    the link session.
+  detail: The function tests the chatbox flag with chatbox_mask_eFlags2009F38 and returns early if it is clear.
+    It then calls rfu_initLinkSessionStateVars and rfu_initLinkSession, so it is setting up the link session.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On success it dispatches network script 0x13 and writes state 0x10 to [r5,#1]. On failure it
-    dispatches script 0x0a and writes state 0x18. So it reports the outcome of the connection attempt.
+  detail: On success it dispatches network script 0x13 and writes state 0x10 to [r5,#1]. On failure it dispatches
+    script 0x0a and writes state 0x18. So it reports the outcome of the connection attempt.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It always finishes by calling rfu_drawConnectedPlayerEntries and submenu_queueSlotIcons, which
-    redraw the player entries and slot icons.
+  detail: It always finishes by calling rfu_drawConnectedPlayerEntries and submenu_queueSlotIcons, which redraw
+    the player entries and slot icons.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8049080, which also calls the sibling redraw wrappers sub_80494CA
-    and sub_80494D6. That fits one step of a link-menu state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804946E|rfu_beginLinkSessionStep_804946E'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8049080, which also calls the sibling redraw wrappers sub_80494CA and sub_80494D6.
+    That fits one step of a link-menu state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804946E|rfu_beginLinkSessionStep_804946E' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 open_questions:
-- The exact meaning of script IDs 0x13 and 0x0a and of the state values 0x10 and 0x18 is not in the context.
-  The name of the caller sub_8049080 is also unknown.
+- The exact meaning of script IDs 0x13 and 0x0a and of the state values 0x10 and 0x18 is not in the context. The
+  name of the caller sub_8049080 is also unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

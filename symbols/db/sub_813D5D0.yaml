@@ -2,22 +2,27 @@ name: sub_813D5D0
 address: '0x0813D5D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getSessionStateByte_813D5D0. Returns one status byte from the shared session
-  state block at 0x200BC50, offset 6.'
+summary: 'Proposed name: rfu_getSessionStateByte_813D5D0. Returns one status byte from the shared session state
+  block at 0x200BC50, offset 6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address of eS200BC50 and returns the byte at offset 0x6 (byte_200BC56)
-    in r0. It does nothing else, so it is a simple getter.
+  detail: The function loads the address of eS200BC50 and returns the byte at offset 0x6 (byte_200BC56) in r0. It
+    does nothing else, so it is a simple getter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_initOrRestartSession tests flag bits in the same RFU session state, so this byte is plausibly
-    one of those status flags read by the RFU code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5D0|rfu_getSessionStateByte_813D5D0'
-    bn6f | grep -v '// symdb:'
+  detail: rfu_initOrRestartSession tests flag bits in the same RFU session state, so this byte is plausibly one
+    of those status flags read by the RFU code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5D0|rfu_getSessionStateByte_813D5D0' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 open_questions:
 - Which flag or state field the byte at offset 6 holds, and what sub_812A5F8 does with the value.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

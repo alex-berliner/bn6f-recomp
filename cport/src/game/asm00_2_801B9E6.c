@@ -4463,7 +4463,7 @@ Next battle_statusListClaimSlot_801DC7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DCCC ── */
+/* ── battle_setOwnedSlotValues_801DCCC ── */
 /* Table of 4 records at byte_203EB50, 0x14 bytes each. */
 #define OWNED_SLOT_COUNT   4
 #define OWNED_SLOT_SIZE    0x14
@@ -4506,9 +4506,9 @@ static SetSlotResult set_owned_slot_values(u32 value4, u32 value5, u32 owner) {
     return result;
 }
 
-/* sub_801DCCC(r0 = value4, r1 = value5, r5 = owner)
+/* battle_setOwnedSlotValues_801DCCC(r0 = value4, r1 = value5, r5 = owner)
  *   -> r0 = not found, r1 = 1, r2 = slot, r3 = slots left; flags as r0 - 0 */
-Next sub_801DCCC(void) {
+Next battle_setOwnedSlotValues_801DCCC(void) {
     SetSlotResult result = set_owned_slot_values(R0, R1, R5);
     R0 = result.notFound;
     R1 = result.activeMask;

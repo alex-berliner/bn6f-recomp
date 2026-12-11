@@ -2,22 +2,27 @@ name: sub_8118E1C
 address: '0x08118E1C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_makeSpriteUnscalable_8118E1C. Tail-calls the sprite routine that clears
-  its scale counter and makes it unscalable, used from the submenu GUI sprite state machine.'
+summary: 'Proposed name: submenu_makeSpriteUnscalable_8118E1C. Tail-calls the sprite routine that clears its scale
+  counter and makes it unscalable, used from the submenu GUI sprite state machine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole function is a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A wrapped
-    in push lr and pop pc, with no other logic.
+  detail: The whole function is a single call to sprite_clearScaleCounterAndMakeUnscalable_804668A wrapped in push
+    lr and pop pc, with no other logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_stepGuiSprite calls this from the sSubmenu GUI-sprite state machine, which fits a state
-    step that resets the sprite's scale behaviour.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E1C|submenu_makeSpriteUnscalable_8118E1C'
-    bn6f | grep -v '// symdb:'
+  detail: submenu_stepGuiSprite calls this from the sSubmenu GUI-sprite state machine, which fits a state step that
+    resets the sprite's scale behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E1C|submenu_makeSpriteUnscalable_8118E1C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Which state of the submenu state machine calls this step is not shown, so the exact trigger is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

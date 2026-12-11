@@ -2,24 +2,29 @@ name: sub_81290A4
 address: '0x081290A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: eventScene_refreshTextTileRow_81290A4. Looks up a tile entry for the current
-  text row and column; if it is the empty marker it clears the tile block, otherwise it renders text graphics
-  and copies the tile block to the background'
+summary: 'Proposed name: eventScene_refreshTextTileRow_81290A4. Looks up a tile entry for the current text row and
+  column; if it is the empty marker it clears the tile block, otherwise it renders text graphics and copies the
+  tile block to the background'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a halfword table at r0 using the sums of the fields at r5+0x20 and r5+0x24.
-    If the value equals 0xFFFF it calls call_sub_3005EBA with a 10 by 6 region at (0x10, 0x0C). Otherwise
-    it calls renderTextGfx_8045F8C and then CopyBackgroundTiles with a 10 by 3 region and a tile table.
+  detail: The function indexes a halfword table at r0 using the sums of the fields at r5+0x20 and r5+0x24. If the
+    value equals 0xFFFF it calls call_sub_3005EBA with a 10 by 6 region at (0x10, 0x0C). Otherwise it calls renderTextGfx_8045F8C
+    and then CopyBackgroundTiles with a 10 by 3 region and a tile table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: init_eventSceneState is a caller and sets up a story-event scene, which points to a scene text
-    display routine. The other caller, sub_8128E2C, is unnamed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81290A4|eventScene_refreshTextTileRow_81290A4'
-    bn6f | grep -v '// symdb:'
+  detail: init_eventSceneState is a caller and sets up a story-event scene, which points to a scene text display
+    routine. The other caller, sub_8128E2C, is unnamed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81290A4|eventScene_refreshTextTileRow_81290A4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
 - The meaning of the 0xFFFF marker and the exact layout of the table at r0 are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

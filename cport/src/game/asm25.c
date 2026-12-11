@@ -788,7 +788,7 @@ Next ow_setEventFlagForCurrentChapter(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808FCE4 ── */
+/* ── cutscene_endScenarioEffect_808FCE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_endScenarioEffectMaybe_8003940_result;
 /* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
@@ -813,7 +813,7 @@ static u32 end_scenario_effect(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u
     return 0;
 }
 
-Next sub_808FCE4(void) {
+Next cutscene_endScenarioEffect_808FCE4(void) {
     u32 result = end_scenario_effect(R2, R3, R4, R6, R8, R9, R11, R12);
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
@@ -1038,7 +1038,7 @@ static inline call_bbs_requestOnEventBE4_809003C_result call_bbs_requestOnEventB
 }
 
 typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; } call_sub_809032C_result;
-/* register form: generated wrapper: sub_809032C has no typed C interface yet */
+/* register form: generated wrapper: ow_endScenarioEffect1IfActive_809032C has no typed C interface yet */
 static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -1048,7 +1048,7 @@ static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_809032C);
+    GUEST_CALL(ow_endScenarioEffect1IfActive_809032C);
     return (call_sub_809032C_result){ R1, R2, R3, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -1057,7 +1057,7 @@ static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u
 
 /* Set up the overworld bus state and spawn its map objects.
  * The state block is cleared first unless event flag BFB is set.
- * r8, r9, r11 and r12 are only handed on to sub_809032C.
+ * r8, r9, r11 and r12 are only handed on to ow_endScenarioEffect1IfActive_809032C.
  * Returns caller_r5 unchanged: the original saves and restores r5 around the work. */
 static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 bus_state = LD32(A_off_808FDB8);
@@ -1074,7 +1074,7 @@ static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     return caller_r5;
 }
 
-/* ow_initBus(r8, r9, r11, r12 passed through) -> r5 preserved; other outputs come from sub_809032C */
+/* ow_initBus(r8, r9, r11, r12 passed through) -> r5 preserved; other outputs come from ow_endScenarioEffect1IfActive_809032C */
 Next ow_initBus(void) {
     R5 = init_overworld_bus(R5, R8, R9, R11, R12);
     RETURN_TO_CALLER();
@@ -1719,9 +1719,9 @@ static inline void call_sub_808FE64(void) {
 }
 
 typedef struct { u32 r4; bool z, n; } call_sub_8090308_result;
-/* register form: generated wrapper: sub_8090308 has no typed C interface yet */
+/* register form: generated wrapper: ow_checkPlayerPosChanged_8090308 has no typed C interface yet */
 static inline call_sub_8090308_result call_sub_8090308(void) {
-    GUEST_CALL(sub_8090308);
+    GUEST_CALL(ow_checkPlayerPosChanged_8090308);
     return (call_sub_8090308_result){ R4, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -1740,7 +1740,7 @@ static inline call_sub_8090308_result call_sub_8090308(void) {
  * Returns the value that becomes the caller's r0 / sets nz on return:
  *   0  = trail not completed (various early-exit conditions)
  *   1  = trail fully completed (all decrements used up)
- *   other = value returned by sub_8090308 on partial completion
+ *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
  */
 static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit) {
     /* Must have the BE4 "trail ready" event flag set */
@@ -1775,10 +1775,10 @@ static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit) {
     /* Button pressed while timer active → decrement the trail counter */
     call_sub_8090308_result sub_res = call_sub_8090308();
     if (sub_res.z)
-        return 0;                        /* sub_8090308 signalled failure */
+        return 0;                        /* ow_checkPlayerPosChanged_8090308 signalled failure */
 
     /* r4 is the original's result register (mov r4, #0 at entry, mov r4, #1 on completion);
-     * sub_8090308 restores it, so sub_res.r4 would be the caller's stale R4. */
+     * ow_checkPlayerPosChanged_8090308 restores it, so sub_res.r4 would be the caller's stale R4. */
     u32 result = 0;
 
     u32 decremented = LD8(battle_ptr + 8) - 1;
@@ -1997,7 +1997,7 @@ Next checkCurrentMapEventFlag_80902DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8090308 ── */
+/* ── ow_checkPlayerPosChanged_8090308 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_8090308;
 /* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
@@ -2029,8 +2029,8 @@ static PlayerCoordsCheck check_player_coords_differ(u32 toolkit_addr) {
     return check;
 }
 
-/* sub_8090308(r10 = toolkit) -> r0 = differs (also in NZ; C and V clear), r2/r3 = stored coords */
-Next sub_8090308(void) {
+/* ow_checkPlayerPosChanged_8090308(r10 = toolkit) -> r0 = differs (also in NZ; C and V clear), r2/r3 = stored coords */
+Next ow_checkPlayerPosChanged_8090308(void) {
     PlayerCoordsCheck check = check_player_coords_differ(R10);
     R0 = check.differs;
     R2 = check.storedX;
@@ -2039,7 +2039,7 @@ Next sub_8090308(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809032C ── */
+/* ── ow_endScenarioEffect1IfActive_809032C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r4, r6, r7; bool z, n; } call_e_scenarioEffectStateIdIs_result;
 /* register form: generated wrapper: e_scenarioEffectStateIdIs has no typed C interface yet */
@@ -2076,8 +2076,8 @@ static u32 end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 
     return 0;
 }
 
-/* sub_809032C() -> registers as left by the callees */
-Next sub_809032C(void) {
+/* ow_endScenarioEffect1IfActive_809032C() -> registers as left by the callees */
+Next ow_endScenarioEffect1IfActive_809032C(void) {
     R0 = end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }

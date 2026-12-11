@@ -71,16 +71,16 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The loop starts with r4 = 0x1D, passes r4 to the callee, increments it, and continues while
-    r4 <= 0x20. That gives four calls for 0x1D, 0x1E, 0x1F and 0x20.
+  detail: The loop starts with r4 = 0x1D, passes r4 to the callee, increments it, and continues while r4 <= 0x20.
+    That gives four calls for 0x1D, 0x1E, 0x1F and 0x20.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A764' bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The same callee is used by sub_803A752 with a different index range, so this function is a sibling
-    batch loader over a different range. sub_803A6E4 calls it during scene setup.
+  detail: The same callee is used by sub_803A752 with a different index range, so this function is a sibling batch
+    loader over a different range. sub_803A6E4 calls it during scene setup.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -104,6 +104,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - menus3

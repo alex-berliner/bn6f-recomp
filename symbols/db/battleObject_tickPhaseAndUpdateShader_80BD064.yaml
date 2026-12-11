@@ -1,0 +1,47 @@
+name: battleObject_tickPhaseAndUpdateShader_80BD064
+address: '0x080BD064'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current phase
+  handler, such as the blink out or the panel solid check, then updates the sprite color shader from its
+  facing direction.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BD064(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads CurPhase, looks up the handler in the table at off_80BD07C, calls it, and then calls
+    sprite_setShaderFromDirectionAngle on the same object.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The handler table holds battle_phaseBlinkOut and object_wait30ThenCheckPanelSolid, and the shader
+    callee sets a palette rotation from the facing angle. Its caller sub_80BCE4C is the action dispatcher.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD064|battleObject_tickPhaseAndUpdateShader_80BD064'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Why the shader update follows each phase run is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BD064 -> battleObject_tickPhaseAndUpdateShader_80BD064
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BD064

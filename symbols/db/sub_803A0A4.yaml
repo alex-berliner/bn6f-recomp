@@ -2,22 +2,27 @@ name: sub_803A0A4
 address: '0x0803A0A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_waitTaskThenStartFade_803A0A4. Waits for a background task to finish,
-  then starts screen fade 0x0C, sets a timer byte to 0x64, and ticks the battle frame.'
+summary: 'Proposed name: battle_waitTaskThenStartFade_803A0A4. Waits for a background task to finish, then starts
+  screen fade 0x0C, sets a timer byte to 0x64, and ticks the battle frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls t4_dispatchWaitStep, which is a polling step that returns 1 while busy. When it finishes,
-    it calls SetScreenFade with id 0x0C and stores 0x64 into [r5,#1]. It always ends with battle_stepFrame.
+  detail: Calls t4_dispatchWaitStep, which is a polling step that returns 1 while busy. When it finishes, it calls
+    SetScreenFade with id 0x0C and stores 0x64 into [r5,#1]. It always ends with battle_stepFrame.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Shares the caller sub_80399CE with the other wrappers in this group, which fits a sequenced
-    battle state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A0A4|battle_waitTaskThenStartFade_803A0A4'
-    bn6f | grep -v '// symdb:'
+  detail: Shares the caller sub_80399CE with the other wrappers in this group, which fits a sequenced battle state
+    handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A0A4|battle_waitTaskThenStartFade_803A0A4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
 - The exact meaning of fade id 0x0C and of the value 0x64 in the state byte is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A camera script of two simple scroll commands followed by end, run as a
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is two ccs_simple_scroll entries and a ccs_end, which is the camera-script macro set
-    and not cs_* cutscene commands.
+  detail: The body is two ccs_simple_scroll entries and a ccs_end, which is the camera-script macro set and not
+    cs_* cutscene commands.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8082B98::?' bn6f/data/dat21.s
@@ -25,3 +25,8 @@ open_questions:
 - The size field reads about 0 bytes, so the exact byte length is not confirmed here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -3,21 +3,19 @@ address: '0x02036720'
 kind: ram
 previous_names: []
 status: hypothesis
-summary: 'Proposed name: eBattleImpactSlots. Table of 0x10-byte battle entries, with impact slots, alliance
-  records and a handler pair table.'
+summary: 'Proposed name: eBattleImpactSlots. Table of 0x10-byte battle entries, with impact slots, alliance records
+  and a handler pair table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: unk_2036720 is typed as struct S2036720 (size from the largest offset and width the readable
-    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
-    the ROM is byte-identical.
+  detail: unk_2036720 is typed as struct S2036720 (size from the largest offset and width the readable C uses, placeholder
+    field names Unk_xx); the old placeholder labels inside the block stay as aliases, the ROM is byte-identical.
   refs:
   - bn6f/ewram.s
   - bn6f/include/structs/S2036720.inc
-  reproduce: grep -n -B1 -A3 -E '^unk_2036720::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
-    bn6f/include/structs/S2036720.inc
-  result: "2906-\t.space 16 / 2907:unk_2036720:: // 0x2036720 / 2908-\ts_2036720_struct unk_2036720 /\
-    \ 2909-\t.space 8 / 2910-\t.global dword_2036728 || 1:\t.macro s_2036720_struct, label:req, struct_entry=label_struct_entry\
+  reproduce: grep -n -B1 -A3 -E '^unk_2036720::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)' bn6f/include/structs/S2036720.inc
+  result: "2906-\t.space 16 / 2907:unk_2036720:: // 0x2036720 / 2908-\ts_2036720_struct unk_2036720 / 2909-\t.space\
+    \ 8 / 2910-\t.global dword_2036728 || 1:\t.macro s_2036720_struct, label:req, struct_entry=label_struct_entry\
     \ / 17:\tdef_struct_offsets s_2036720_struct, oS2036720"
 - method: caller-analysis
   date: '2026-12-11'
@@ -28,11 +26,15 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Haiku read the C lines of battle_clearImpactSlot, sub_802CE8A, battle_getStoryFlagFromBattleState_802CE60,
-    runPendingHandlerForEntryPair_802CEC8: Table of 0x10-byte battle entries, with impact slots, alliance
-    records and a handler pair table.'
+    runPendingHandlerForEntryPair_802CEC8: Table of 0x10-byte battle entries, with impact slots, alliance records
+    and a handler pair table.'
 open_questions:
-- Impact slots, alliance records and the handler table may be different arrays that share one address
-  range.
+- Impact slots, alliance records and the handler table may be different arrays that share one address range.
 sources:
-- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
-  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed by
+  claude haiku from the C uses, checked: unique identifier, cited functions use the block'
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

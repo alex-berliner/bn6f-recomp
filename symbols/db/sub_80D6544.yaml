@@ -2,17 +2,17 @@ name: sub_80D6544
 address: '0x080D6544'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnEffectAtPosition_80D6544. Spawns an effect object at this battle
-  object''s current X and Y position.'
+summary: 'Proposed name: battleObject_spawnEffectAtPosition_80D6544. Spawns an effect object at this battle object''s
+  current X and Y position.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the object's X and Y fields from r5, passes effect id 0x12 and a fixed value
-    0x100000 to spawn_t1_0x0_EffectObject, and returns. It is a short wrapper around one spawn call.
+  detail: The function loads the object's X and Y fields from r5, passes effect id 0x12 and a fixed value 0x100000
+    to spawn_t1_0x0_EffectObject, and returns. It is a short wrapper around one spawn call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_slideXUpdate is a per-frame battle object update that moves the object, so spawning an
-    effect at its position fits a movement-linked visual. The other caller, sub_80D62E8, is unnamed.
+  detail: battle_slideXUpdate is a per-frame battle object update that moves the object, so spawning an effect at
+    its position fits a movement-linked visual. The other caller, sub_80D62E8, is unnamed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6544|battleObject_spawnEffectAtPosition_80D6544'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

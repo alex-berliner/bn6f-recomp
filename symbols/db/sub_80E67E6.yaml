@@ -2,22 +2,22 @@ name: sub_80E67E6
 address: '0x080E67E6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedPanelObject_80E67E6. Spawns a linked type 0x52 battle
-  object on a panel, copying the parent''s alliance, direction flip and chip ID.'
+summary: 'Proposed name: battleObject_spawnLinkedPanelObject_80E67E6. Spawns a linked type 0x52 battle object on
+  a panel, copying the parent''s alliance, direction flip and chip ID.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType4 with type 0x52, then stores panel X, panel Y and element from the arguments
-    into the new object and sets its related-object pointer to the calling object (r5).
+  detail: Calls object_spawnType4 with type 0x52, then stores panel X, panel Y and element from the arguments into
+    the new object and sets its related-object pointer to the calling object (r5).
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies the AllianceAndDirectionFlip halfword from the source object and writes the damage/stamina
-    counter disabler and ChipID from the caller-supplied registers, so the new object inherits attack-related
-    state from its parent.
+  detail: Copies the AllianceAndDirectionFlip halfword from the source object and writes the damage/stamina counter
+    disabler and ChipID from the caller-supplied registers, so the new object inherits attack-related state from
+    its parent.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_802CCAE, whose meaning is not given in the context, so the exact
-    use of the spawned object is unclear.
+  detail: The only listed caller is sub_802CCAE, whose meaning is not given in the context, so the exact use of
+    the spawned object is unclear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E67E6|battleObject_spawnLinkedPanelObject_80E67E6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -26,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

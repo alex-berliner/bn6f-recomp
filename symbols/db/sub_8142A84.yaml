@@ -2,8 +2,8 @@ name: sub_8142A84
 address: '0x08142A84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_countPanelChipsAtPlayerPos_8142A84. Counts the overworld map objects that
-  have a panel chip at the player''s position and pass a further check.'
+summary: 'Proposed name: ow_countPanelChipsAtPlayerPos_8142A84. Counts the overworld map objects that have a panel
+  chip at the player''s position and pass a further check.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,18 @@ evidence:
     and then sub_81421E8, and increments a counter when both succeed. The count is returned in r0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is battleObject_scenarioEffectInputHandler_8089704, which runs the scenario-effect
-    (jack-in) selection menu, so the count likely tells the menu how many effects are usable.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142A84|ow_countPanelChipsAtPlayerPos_8142A84'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is battleObject_scenarioEffectInputHandler_8089704, which runs the scenario-effect (jack-in)
+    selection menu, so the count likely tells the menu how many effects are usable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142A84|ow_countPanelChipsAtPlayerPos_8142A84' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 open_questions:
-- The exact check made by sub_81421E8 is not known, so the meaning of the counted condition is only partly
-  established.
+- The exact check made by sub_81421E8 is not known, so the meaning of the counted condition is only partly established.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

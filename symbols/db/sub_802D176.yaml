@@ -2,17 +2,16 @@ name: sub_802D176
 address: '0x0802D176'
 kind: function
 status: hypothesis
-summary: 'Proposed name: bugFrag_subtractStoredValueFloorZero_802D176. Subtracts a given amount from the
-  shared counter at dword_2006740 and stops it at zero.'
+summary: 'Proposed name: bugFrag_subtractStoredValueFloorZero_802D176. Subtracts a given amount from the shared
+  counter at dword_2006740 and stops it at zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function subtracts r0 from the word at dword_2006740. If the result is negative (bge not
-    taken), it stores zero instead, then writes back. This is a clamped decrement.
+  detail: The function subtracts r0 from the word at dword_2006740. If the result is negative (bge not taken), it
+    stores zero instead, then writes back. This is a clamped decrement.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It shares the same global as sub_802D15E, so it is most likely the matching spend operation
-    on that counter.
+  detail: It shares the same global as sub_802D15E, so it is most likely the matching spend operation on that counter.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_802D176 and its callers and callees in bn6f.
@@ -24,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

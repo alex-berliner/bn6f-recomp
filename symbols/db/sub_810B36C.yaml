@@ -2,29 +2,32 @@ name: sub_810B36C
 address: '0x0810B36C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_swordyTickChipOrAttackDispatch_810B36C. Each tick, uses the selected chip
-  if possible, otherwise runs the attack handler picked by AI version, then sets the AI script to state
-  4 when a flag check passes.'
+summary: 'Proposed name: ai_swordyTickChipOrAttackDispatch_810B36C. Each tick, uses the selected chip if possible,
+  otherwise runs the attack handler picked by AI version, then sets the AI script to state 4 when a flag check passes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function first calls battle_tryUseSelectedChip and returns early if it reports success.
-    Otherwise it indexes a table by the AI data version byte and calls one of sub_810B3E4, ai_swordyTryStartAttack,
-    or sub_810B49C.
+  detail: The function first calls battle_tryUseSelectedChip and returns early if it reports success. Otherwise
+    it indexes a table by the AI data version byte and calls one of sub_810B3E4, ai_swordyTryStartAttack, or sub_810B49C.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the dispatched handler, it checks an extra variable and an object flag word. If both allow
-    it, it writes 4 to the AI state script id.
+  detail: After the dispatched handler, it checks an extra variable and an object flag word. If both allow it, it
+    writes 4 to the AI state script id.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, sub_810B350, is unnamed. The callees are all Swordy-family attack or step handlers,
-    which places this function in the Swordy AI attack logic.
+  detail: The only caller, sub_810B350, is unnamed. The callees are all Swordy-family attack or step handlers, which
+    places this function in the Swordy AI attack logic.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B36C|ai_swordyTickChipOrAttackDispatch_810B36C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the script id 4 transition and the exact role of the flag check are not clear from this
-  context. The caller sub_810B350 is unnamed.
+- The meaning of the script id 4 transition and the exact role of the flag check are not clear from this context.
+  The caller sub_810B350 is unnamed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

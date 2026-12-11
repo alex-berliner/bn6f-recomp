@@ -2,26 +2,31 @@ name: sub_80F0CB0
 address: '0x080F0CB0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runStepForHitElement_80F0CB0. Runs the attack step handler picked from
-  a jump table by the current hit element value.'
+summary: 'Proposed name: aiAttack_runStepForHitElement_80F0CB0. Runs the attack step handler picked from a jump
+  table by the current hit element value.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement, uses it as an index into a four-entry table of handler pointers, and calls
-    the chosen handler with bx r1.
+  detail: It loads HitElement, uses it as an index into a four-entry table of handler pointers, and calls the chosen
+    handler with bx r1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 is described as running the current attack action from a table,
-    and this routine is one of those dispatch points.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0CB0|aiAttack_runStepForHitElement_80F0CB0'
-    bn6f | grep -v '// symdb:'
+  detail: playerObject_update_80EA484 is described as running the current attack action from a table, and this routine
+    is one of those dispatch points.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0CB0|aiAttack_runStepForHitElement_80F0CB0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees include ai_attackStepChargeWindup, a charge-up step, and battle_moveObjectStep,
-    a movement step, which fits a per-element step table.
+  detail: The callees include ai_attackStepChargeWindup, a charge-up step, and battle_moveObjectStep, a movement
+    step, which fits a per-element step table.
 open_questions:
 - The handlers sub_80F0CD4 and sub_80F0DEC are unnamed, so the full set of steps in the table is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

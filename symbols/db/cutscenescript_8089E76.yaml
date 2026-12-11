@@ -2,27 +2,31 @@ name: cutscenescript_8089E76
 address: '0x08089E76'
 kind: data
 status: probable
-summary: A short child cutscene script that moves the player in its facing direction in three steps, adjusts
-  the player animation offset, and ends.
+summary: A short child cutscene script that moves the player in its facing direction in three steps, adjusts the
+  player animation offset, and ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_offset_ow_player_fixed_anim_select, three cs_move_player_in_facing_direction
-    steps, and cs_cutscene_end, so it is a cutscene script.
+  detail: The body is cs_offset_ow_player_fixed_anim_select, three cs_move_player_in_facing_direction steps, and
+    cs_cutscene_end, so it is a cutscene script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_8089E76::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_8089E76: / cs_offset_ow_player_fixed_anim_select_8037dac
-    byte2=0xFF byt / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig / cs_move_player_in_facing_direction
-    byte1=0xFF byte2=0x0A sig / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig'
+  result: 'definition and first lines: cutscenescript_8089E76: / cs_offset_ow_player_fixed_anim_select_8037dac byte2=0xFF
+    byt / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig / cs_move_player_in_facing_direction byte1=0xFF
+    byte2=0x0A sig / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: owBeastSpEncounterCutscene_8089E44 spawns it with cs_spawn_cutscene_process and then waits on
-    it with cs_wait_cutscene_process, so it runs as a child process of that cutscene.
+  detail: owBeastSpEncounterCutscene_8089E44 spawns it with cs_spawn_cutscene_process and then waits on it with
+    cs_wait_cutscene_process, so it runs as a child process of that cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8089E76' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8089E76' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from owBeastSpEncounterCutscene_8089E44'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

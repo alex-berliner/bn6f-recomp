@@ -2,23 +2,21 @@ name: sub_80F5F26
 address: '0x080F5F26'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickTargetPanelAndStartMove_80F5F26. Waits out a short timer, asks a
-  selector routine for a target panel, reserves that panel and the current one, blocks sliding, and starts
-  the move animation.'
+summary: 'Proposed name: aiAttack_pickTargetPanelAndStartMove_80F5F26. Waits out a short timer, asks a selector
+  routine for a target panel, reserves that panel and the current one, blocks sliding, and starts the move animation.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from sub_80F5DD2, which runs the per-step attack sequence, so this is one step of that
-    sequence rather than a standalone routine.
+  detail: Called from sub_80F5DD2, which runs the per-step attack sequence, so this is one step of that sequence
+    rather than a standalone routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5F26|aiAttack_pickTargetPanelAndStartMove_80F5F26'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first entry it sets the attack element to 4 and the timer to 20. Later it calls a selector
-    through a pointer table, stores the chosen X and Y into TargetPanelX and TargetPanelY, reserves the
-    current and future panels, sets the CANNOT_SLIDE flag, sets CurAnim to 4, and sets the hit element
-    to 0x18.
+  detail: On the first entry it sets the attack element to 4 and the timer to 20. Later it calls a selector through
+    a pointer table, stores the chosen X and Y into TargetPanelX and TargetPanelY, reserves the current and future
+    panels, sets the CANNOT_SLIDE flag, sets CurAnim to 4, and sets the hit element to 0x18.
 - method: assembly-reading
   date: '2026-12-11'
   detail: If the selector finds no panel or the object cannot move, it clears HasMoved and calls object_exitAttackState
@@ -28,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

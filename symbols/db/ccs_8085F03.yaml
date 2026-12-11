@@ -14,8 +14,8 @@ evidence:
     / ccs_end /  / end_ccs_8085F0B:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8085F0C runs this label with cs_run_cutscene_camera_script, after which it pauses
-    and disables the cutscene skip script.
+  detail: cutscenescript_8085F0C runs this label with cs_run_cutscene_camera_script, after which it pauses and disables
+    the cutscene skip script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8085F03' bn6f | grep -v '// symdb:'
@@ -24,3 +24,8 @@ open_questions:
 - The camera position values are not explained by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

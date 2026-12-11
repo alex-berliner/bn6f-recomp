@@ -2,24 +2,28 @@ name: sub_80A8980
 address: '0x080A8980'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_npcReleaseMapObjectSlot_80A8980. Releases the overworld map object slot for
-  an NPC by calling FreeOverworldMapObject.'
+summary: 'Proposed name: ow_npcReleaseMapObjectSlot_80A8980. Releases the overworld map object slot for an NPC by
+  calling FreeOverworldMapObject.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatchTableCall picks a handler from a table of four entries at off_80A8884 using the byte
-    at [r5,#8]. This function is a table entry in the same overworld object code, so it is likely a free
-    step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8980|ow_npcReleaseMapObjectSlot_80A8980'
-    bn6f | grep -v '// symdb:'
+  detail: dispatchTableCall picks a handler from a table of four entries at off_80A8884 using the byte at [r5,#8].
+    This function is a table entry in the same overworld object code, so it is likely a free step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8980|ow_npcReleaseMapObjectSlot_80A8980' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole body is a push, a call to FreeOverworldMapObject and a pop, so it only releases the
-    object slot and does nothing else.
+  detail: The whole body is a push, a call to FreeOverworldMapObject and a pop, so it only releases the object slot
+    and does nothing else.
 open_questions:
-- Dispatch through off_80A8884 is generic, so it is not confirmed that this entry is an NPC state. The
-  table contents are not given.
+- Dispatch through off_80A8884 is generic, so it is not confirmed that this entry is an NPC state. The table contents
+  are not given.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

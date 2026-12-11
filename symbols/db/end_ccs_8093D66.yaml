@@ -11,8 +11,7 @@ evidence:
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_8093D66::?' bn6f/data/dat26.s
-  result: 'definition and first lines: end_ccs_8093D66: / .byte 0x00 / .byte 0x00 / cutscenescript_8093D68:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_8093D66: / .byte 0x00 / .byte 0x00 / cutscenescript_8093D68: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: There are no references, so no code shows that the zero pair ends the script.
@@ -25,3 +24,8 @@ open_questions:
 - Does the camera script reader stop at these bytes, or are they padding?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

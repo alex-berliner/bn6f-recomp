@@ -2,29 +2,32 @@ name: sprite_83FA130
 address: '0x083FA130'
 kind: data
 status: probable
-summary: An NPC sprite data block with a count byte (0x13) followed by an offset table, the same layout
-  as sprite_83EEF14.
+summary: An NPC sprite data block with a count byte (0x13) followed by an offset table, the same layout as sprite_83EEF14.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the 0x12 entry of the npcSpritePtrs table of NPC sprite pointers, so the sprite name fits
-    its use in that table.
+  detail: It is the 0x12 entry of the npcSpritePtrs table of NPC sprite pointers, so the sprite name fits its use
+    in that table.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83FA130' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from npcSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block opens with a count byte of 0x13 and an ascending offset table (0x70, 0x84, 0x98, ...),
-    the same header as sprite_83EEF14. It is not made of script macros.
+  detail: The block opens with a count byte of 0x13 and an ascending offset table (0x70, 0x84, 0x98, ...), the same
+    header as sprite_83EEF14. It is not made of script macros.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_83FA130::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_83FA130:: / .byte 0x13, 0x0, 0x1, 0x1C, 0x70, 0x0, 0x0,
-    0x0, 0x84, 0x0,  / .byte 0x0, 0x0, 0x0, 0xAC, 0x0, 0x0, 0x0, 0xC0, 0x0, 0x0, 0x / .byte 0x0, 0x0,
-    0xE8, 0x0, 0x0, 0x0, 0xFC, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x88, 0x1, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0,
-    0x78, 0x'
+  result: 'definition and first lines: sprite_83FA130:: / .byte 0x13, 0x0, 0x1, 0x1C, 0x70, 0x0, 0x0, 0x0, 0x84,
+    0x0,  / .byte 0x0, 0x0, 0x0, 0xAC, 0x0, 0x0, 0x0, 0xC0, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xE8, 0x0, 0x0, 0x0,
+    0xFC, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x88, 0x1, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x78, 0x'
 open_questions:
 - The exact sprite format and the NPC index that selects it are not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

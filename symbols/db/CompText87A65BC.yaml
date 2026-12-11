@@ -6,8 +6,8 @@ summary: A compressed text archive, stored as a single LZ-compressed blob.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .incbin of data/textscript/compressed/CompText87A65BC.s.lz, so the label
-    marks compressed data, not script commands or code.
+  detail: The definition is one .incbin of data/textscript/compressed/CompText87A65BC.s.lz, so the label marks compressed
+    data, not script commands or code.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A65BC::?' bn6f/data/dat38_87.s
@@ -23,7 +23,12 @@ evidence:
   result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A65BC.s;
     referenced from CompText87A65BC, CutsceneScriptStory15AfterDefeatingVirus_80823B0'
 open_questions:
-- The label has 0 bytes of its own. Its exact extent is set by the incbin of the next file, so the true
-  boundary is not confirmed.
+- The label has 0 bytes of its own. Its exact extent is set by the incbin of the next file, so the true boundary
+  is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,7 @@ name: CompText8793DCC
 address: '0x08793DCC'
 kind: data
 status: probable
-summary: A compressed chatbox text script, stored as an .lz file and used as a pointer in a chatbox handler
-  table.
+summary: A compressed chatbox text script, stored as an .lz file and used as a pointer in a chatbox handler table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,8 +15,8 @@ evidence:
     / CompText8794604:: / .incbin "data/textscript/compressed/CompText8794604.s.lz" / CompText87948B8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label as a .word entry in the off_8045244 table, which holds pointers
-    to chatbox text scripts chosen by sub-type.
+  detail: chatbox_8043A5C uses this label as a .word entry in the off_8045244 table, which holds pointers to chatbox
+    text scripts chosen by sub-type.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8793DCC' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - The decompressed text is not shown, so the exact script content is unconfirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

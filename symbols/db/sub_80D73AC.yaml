@@ -2,16 +2,16 @@ name: sub_80D73AC
 address: '0x080D73AC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_stepForwardUntilOffEdge_80D73AC. Advances a battle object by its X velocity
-  each frame, refreshes its panel and collision position, and switches it to the destroy state once it
-  passes a horizontal edge threshold.'
+summary: 'Proposed name: battle_stepForwardUntilOffEdge_80D73AC. Advances a battle object by its X velocity each
+  frame, refreshes its panel and collision position, and switches it to the destroy state once it passes a horizontal
+  edge threshold.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateDestroyOnHit calls this routine as part of its per-frame update, so it is the movement
-    step for the object while it is alive.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D73AC|battle_stepForwardUntilOffEdge_80D73AC'
-    bn6f | grep -v '// symdb:'
+  detail: object_updateDestroyOnHit calls this routine as part of its per-frame update, so it is the movement step
+    for the object while it is alive.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D73AC|battle_stepForwardUntilOffEdge_80D73AC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

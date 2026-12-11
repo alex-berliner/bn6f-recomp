@@ -2,13 +2,12 @@ name: end_ccs_8082BCF
 address: '0x08082BCE'
 kind: data
 status: hypothesis
-summary: A single zero byte placed directly after the cutscene script at ccs_8082BC5, consistent with
-  a terminator.
+summary: A single zero byte placed directly after the cutscene script at ccs_8082BC5, consistent with a terminator.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .byte 0x00. The preceding label ccs_8082BC5 starts 10 bytes earlier, so
-    this byte directly follows that block, which fits an end marker for it.
+  detail: The definition is one .byte 0x00. The preceding label ccs_8082BC5 starts 10 bytes earlier, so this byte
+    directly follows that block, which fits an end marker for it.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8082BCF::?' bn6f/data/dat21.s
@@ -23,7 +22,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references exist, so it is unproven that this zero byte terminates ccs_8082BC5 rather than some other
-  stream.
+- No references exist, so it is unproven that this zero byte terminates ccs_8082BC5 rather than some other stream.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

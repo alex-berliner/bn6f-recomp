@@ -2,27 +2,27 @@ name: sub_802669E
 address: '0x0802669E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkFacingPanelAllianceAlt_802669E. Runs a second facing offset check,
-  then tests the actor''s alliance on the battle object itself.'
+summary: 'Proposed name: battle_checkFacingPanelAllianceAlt_802669E. Runs a second facing offset check, then tests
+  the actor''s alliance on the battle object itself.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_802669E(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine is structurally the same as sub_802667C but uses the table at byte_8026794 and passes
-    the battle object (r5) to sub_80265FE instead of the check's r5 result.
+  detail: The routine is structurally the same as sub_802667C but uses the table at byte_8026794 and passes the
+    battle object (r5) to sub_80265FE instead of the check's r5 result.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller battle_beastJumpLockOn_8026554 dispatches to several sibling facing check routines,
-    which suggests this is a variant with a different offset table.
+  detail: Its caller battle_beastJumpLockOn_8026554 dispatches to several sibling facing check routines, which suggests
+    this is a variant with a different offset table.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802669E|battle_checkFacingPanelAllianceAlt_802669E'
@@ -30,7 +30,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 readable_c: cport/src/game/asm03_0.c
 open_questions:
-- Why the object is passed as the third argument rather than the check's r5 result, and what the difference
-  in table contents means for the jump lock-on.
+- Why the object is passed as the third argument rather than the check's r5 result, and what the difference in table
+  contents means for the jump lock-on.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

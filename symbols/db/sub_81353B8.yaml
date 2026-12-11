@@ -2,14 +2,13 @@ name: sub_81353B8
 address: '0x081353B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnEStructRecordsAndPlace_81353B8. Spawns eStruct records from
-  a table and then places the resulting sprite entry with the placement helper.'
+summary: 'Proposed name: battleObject_spawnEStructRecordsAndPlace_81353B8. Spawns eStruct records from a table and
+  then places the resulting sprite entry with the placement helper.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls battle_spawnEStructRecordsFromTable_80465A0 on its first argument, which creates
-    eStruct records from a 0xFF-terminated table, then calls sub_81349B4 with the value 0x20 and the remaining
-    arguments.
+  detail: It first calls battle_spawnEStructRecordsFromTable_80465A0 on its first argument, which creates eStruct
+    records from a 0xFF-terminated table, then calls sub_81349B4 with the value 0x20 and the remaining arguments.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It has no listed callers, so its role is only inferred from the two callees it uses.
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

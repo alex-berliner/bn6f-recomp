@@ -2,23 +2,22 @@ name: comp_86D372C
 address: '0x086D372C'
 kind: data
 status: probable
-summary: Large LZ77-compressed asset block (starts with the 0x10 LZ77 header) used for the Navi Customizer
-  screen.
+summary: Large LZ77-compressed asset block (starts with the 0x10 LZ77 header) used for the Navi Customizer screen.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The bytes begin 0x10 0x64 0x19 0x00, a GBA LZ77 header with a size of 0x001964. The body is
-    compressed and not plain tile data.
+  detail: The bytes begin 0x10 0x64 0x19 0x00, a GBA LZ77 header with a size of 0x001964. The body is compressed
+    and not plain tile data.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86D372C::?' bn6f/data/dat38_73.s
-  result: 'definition and first lines: comp_86D372C:: / .byte 0x10, 0x64, 0x19, 0x0, 0x3, 0x0, 0x64, 0x19,
-    0x0, 0x33 / .byte 0x23, 0x22, 0x22, 0x22, 0x23, 0x11, 0x11, 0x11, 0x23,  / .byte 0x90, 0x3, 0x10,
-    0x1F, 0xA9, 0x0, 0x1E, 0x22, 0x0, 0x1 / .byte 0x1, 0xA1, 0x90, 0x1F, 0x12, 0x0, 0x7, 0x12, 0xB2, 0xB'
+  result: 'definition and first lines: comp_86D372C:: / .byte 0x10, 0x64, 0x19, 0x0, 0x3, 0x0, 0x64, 0x19, 0x0,
+    0x33 / .byte 0x23, 0x22, 0x22, 0x22, 0x23, 0x11, 0x11, 0x11, 0x23,  / .byte 0x90, 0x3, 0x10, 0x1F, 0xA9, 0x0,
+    0x1E, 0x22, 0x0, 0x1 / .byte 0x1, 0xA1, 0x90, 0x1F, 0x12, 0x0, 0x7, 0x12, 0xB2, 0xB'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviCustomizerGfx passes this label with COMPRESSED_PTR_FLAG and eDecompBuffer2013A00,
-    so the data is decompressed before the customizer background layers are drawn.
+  detail: battle_loadNaviCustomizerGfx passes this label with COMPRESSED_PTR_FLAG and eDecompBuffer2013A00, so the
+    data is decompressed before the customizer background layers are drawn.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D372C' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - The decompressed content (panel, Navi artwork, or button strip) is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

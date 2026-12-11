@@ -2,13 +2,13 @@ name: sub_80F3428
 address: '0x080F3428'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Looks up the current attack step
-  handler from a jump table indexed by the HitElement value and calls it.'
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80F3428. Looks up the current attack step handler from
+  a jump table indexed by the HitElement value and calls it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the attack vars, uses it to index a table of pointers, and calls the
-    selected entry with a blx-style call, then returns. This is a plain dispatcher.
+  detail: It loads HitElement from the attack vars, uses it to index a table of pointers, and calls the selected
+    entry with a blx-style call, then returns. This is a plain dispatcher.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table entries point to named attack step functions such as ai_attackStepTargetPanel, ai_attackCommitStepMove,
@@ -20,8 +20,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The byte-index into a word table looks odd, so the exact indexing scheme should be checked. The caller
-  sub_80F2A1E is not named in this context.
+- The byte-index into a word table looks odd, so the exact indexing scheme should be checked. The caller sub_80F2A1E
+  is not named in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

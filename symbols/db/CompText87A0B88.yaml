@@ -6,8 +6,8 @@ summary: An LZ77-compressed text script archive (TextScriptArchive), included fr
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87A0B88.s.lz, matching the
-    CompText name. It sits between CompText87A0B14/B20 and CompText87A0C18/C24, all compressed text includes.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A0B88.s.lz, matching the CompText
+    name. It sits between CompText87A0B14/B20 and CompText87A0C18/C24, all compressed text includes.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A0B88::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87A0C18:: / .incbin "data/textscript/compressed/CompText87A0C18.s.lz" / CompText87A0C24::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label appears in the LZ77Compressed<TextScriptArchive> pointer tables (off_8044E84 and nearby)
-    that chatbox_8043A5C uses for its NaviCust-side script handling.
+  detail: The label appears in the LZ77Compressed<TextScriptArchive> pointer tables (off_8044E84 and nearby) that
+    chatbox_8043A5C uses for its NaviCust-side script handling.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0B88' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The address in the name and the true byte size (shown as 0 here) are not verified by this context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

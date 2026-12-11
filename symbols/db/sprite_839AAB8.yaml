@@ -2,24 +2,23 @@ name: sprite_839AAB8
 address: '0x0839AAB8'
 kind: data
 status: hypothesis
-summary: Sprite data block with header 0x15 0x00 0x01 0x01, then offset words and runs of 0x11 and 0x40
-  bytes that look like pixel data.
+summary: Sprite data block with header 0x15 0x00 0x01 0x01, then offset words and runs of 0x11 and 0x40 bytes that
+  look like pixel data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block starts with a sprite-like header and has 32-bit offset words. Later bytes include
-    runs of 0x11 and 0x44, which look like 4bpp pixel data.
+  detail: The block starts with a sprite-like header and has 32-bit offset words. Later bytes include runs of 0x11
+    and 0x44, which look like 4bpp pixel data.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_839AAB8::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_839AAB8:: / .byte 0x15, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x7C, 0x0, 0x / .byte 0x0, 0x0, 0x18, 0xE, 0x0, 0x0, 0x60, 0xE, 0x0, 0x0, 0x / .byte 0x0, 0x1, 0x0,
-    0x0, 0x74, 0xD, 0x0, 0x0, 0x24, 0xE, 0x / .byte 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x24, 0x3, 0x0, 0x0,
-    0x7'
+  result: 'definition and first lines: sprite_839AAB8:: / .byte 0x15, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x7C, 0x0,
+    0x / .byte 0x0, 0x0, 0x18, 0xE, 0x0, 0x0, 0x60, 0xE, 0x0, 0x0, 0x / .byte 0x0, 0x1, 0x0, 0x0, 0x74, 0xD, 0x0,
+    0x0, 0x24, 0xE, 0x / .byte 0x0, 0x0, 0x3, 0x0, 0x0, 0x0, 0x24, 0x3, 0x0, 0x0, 0x7'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0x1 in the data table off_8032114, which is a table of sprite pointers. The table
-    is marked as unidentified, so it adds no detail about the sprite.
+  detail: It is entry 0x1 in the data table off_8032114, which is a table of sprite pointers. The table is marked
+    as unidentified, so it adds no detail about the sprite.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_839AAB8' bn6f | grep -v '// symdb:'
@@ -29,3 +28,8 @@ open_questions:
 - Which sprite this is and whether the header fields are counts, flags or offsets.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

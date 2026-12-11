@@ -6,8 +6,8 @@ summary: Compressed text script blob, stored as raw bytes from a .lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an incbin of data/textscript/compressed/CompText876B29C.s.lz, so the
-    name matches the file it loads.
+  detail: The definition is only an incbin of data/textscript/compressed/CompText876B29C.s.lz, so the name matches
+    the file it loads.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876B29C::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText876B5A4:: / .incbin "data/textscript/compressed/CompText876B5A4.s.lz" / CompText876B7C4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label is a pointer entry in a run of CompText pointers listed beside the chatbox_8043A5C
-    handler's table, consistent with text script pointers.
+  detail: The label is a pointer entry in a run of CompText pointers listed beside the chatbox_8043A5C handler's
+    table, consistent with text script pointers.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876B29C' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text was not inspected, and the exact indexing by the handler is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

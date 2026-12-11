@@ -1,20 +1,18 @@
 name: sub_8083DC4
 address: '0x08083DC4'
 kind: function
-status: probable
-summary: 'Proposed name: scenario_applyStateBlockAndFlags_8083DC4. Sets event flag 0x4FB, copies a packed
-  record into the buffer given by the scenario state block pointer, sets event flag 0xE17 bit 7 through
-  the BBS request handler, and starts the chatbox dispatch entry when event flag 0x4FE is set.'
+status: hypothesis
+summary: 'Proposed name: scenario_applyStateBlockAndFlags_8083DC4. Code label at the start of a routine; no meaning
+  recorded yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8083DC4 sits at 0x08083DC4 in bn6f/data/dat21.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8083DC4 sits at 0x08083DC4 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8083DC4::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: thumb_func_end clear_8083D7C /  / thumb_local_start / sub_8083DC4:
-    / push {r4-r7, lr} / movflag EVENT_4FB'
+  result: 'definition and lines around it: thumb_func_end clear_8083D7C /  / thumb_local_start / sub_8083DC4: /
+    push {r4-r7, lr} / movflag EVENT_4FB'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 7 reference lines name it, from loc_8083DE8, clear_8083D7C, apply_scenario_state_8083dc4.
@@ -23,45 +21,25 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The routine sets EVENT_4FB, loads the scenario state block pointer, and passes it to struct_copy_8084120
-    with r5 as the destination. It then calls reqBBS_setFlag_e17b0f7_8140A00 and tests EVENT_4FE, calling
-    chatbox_startDispatchEntry when that flag is set.
+    with r5 as the destination. It then calls reqBBS_setFlag_e17b0f7_8140A00 and tests EVENT_4FE, calling chatbox_startDispatchEntry
+    when that flag is set.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only referrer in the context is the local label loc_8083DE8, so no caller shows when this
-    routine runs. The name rests on the callees and the flag operations alone.
+  detail: The only referrer in the context is the local label loc_8083DE8, so no caller shows when this routine
+    runs. The name rests on the callees and the flag operations alone.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083DC4|scenario_applyStateBlockAndFlags_8083DC4'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The C and the assembly both start by calling SetEventFlagFromImmediate with EVENT_4FB, then
-    load scenarioStateBlockPtr into r5 and call struct_copy_8084120 (copy_packed_record in the C).
-  refs:
-  - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083DC4' bn6f | grep -v '// symdb:'
-  result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The routine then calls reqBBS_setFlag_e17b0f7_8140A00, which the neighbour status lists as confirmed,
-    and sets event flag 0x7 in byte 0x17.
-  refs:
-  - cport/src/game/dat21.c
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: It tests event 4FE with TestEventFlagFromImmediate and calls chatbox_startDispatchEntry only
-    when the Z flag is clear, which means the flag is set. The assembly matches this with its beq to loc_8083DE8.
-  refs:
-  - cport/src/game/dat21.c
-changes:
-- date: '2026-12-11'
-  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
-  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_8083DC4 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

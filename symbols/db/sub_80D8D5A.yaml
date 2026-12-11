@@ -2,25 +2,29 @@ name: sub_80D8D5A
 address: '0x080D8D5A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAtPanelWithHp_80D8D5A. Spawns a type 3 battle object and sets
-  its panel position, HP, max HP and alliance, then marks it with flags 0x14.'
+summary: 'Proposed name: battleObject_spawnAtPanelWithHp_80D8D5A. Spawns a type 3 battle object and sets its panel
+  position, HP, max HP and alliance, then marks it with flags 0x14.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType3 with type 0x9c and returns early if the spawn failed. On
-    success it stores PanelX, PanelY, HP, MaxHP and Alliance from its register arguments, then ORs 0x14
-    into the object header flags.
+  detail: The function calls object_spawnType3 with type 0x9c and returns early if the spawn failed. On success
+    it stores PanelX, PanelY, HP, MaxHP and Alliance from its register arguments, then ORs 0x14 into the object
+    header flags.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80074DE, which has no description. The callee object_spawnType3
-    is described as a spawner that runs an initializer, which fits a wrapper that adds panel, HP and alliance
-    setup after the spawn.
+  detail: Its only listed caller is sub_80074DE, which has no description. The callee object_spawnType3 is described
+    as a spawner that runs an initializer, which fits a wrapper that adds panel, HP and alliance setup after the
+    spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8D5A|battleObject_spawnAtPanelWithHp_80D8D5A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- The caller sub_80074DE is unnamed, so the exact kind of object spawned (attack, effect or actor) is
-  not known.
+- The caller sub_80074DE is unnamed, so the exact kind of object spawned (attack, effect or actor) is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

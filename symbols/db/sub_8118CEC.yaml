@@ -2,18 +2,18 @@ name: sub_8118CEC
 address: '0x08118CEC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_clearSpriteScaleState_8118CEC. Resets a battle object''s sprite
-  scale counter and makes it unscalable, used as one of the per-state update routines'
+summary: 'Proposed name: battleObject_clearSpriteScaleState_8118CEC. Resets a battle object''s sprite scale counter
+  and makes it unscalable, used as one of the per-state update routines'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a push lr, one call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and
-    a pop pc, so it only clears the sprite scale state.
+  detail: The function is a push lr, one call to sprite_clearScaleCounterAndMakeUnscalable_804668A, and a pop pc,
+    so it only clears the sprite scale state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_updateDispatcher_8118BA4 is a per-frame dispatcher that picks one of three update
-    routines by the object's CurState byte, so this function is one of those state routines that runs
-    for a battle object in a given state.
+  detail: battleObject_updateDispatcher_8118BA4 is a per-frame dispatcher that picks one of three update routines
+    by the object's CurState byte, so this function is one of those state routines that runs for a battle object
+    in a given state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118CEC|battleObject_clearSpriteScaleState_8118CEC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: MapScriptCmd_switch_case_from_navi_stats_4c
 address: '0x08035CA0'
 kind: function
 status: probable
-summary: 'Map script command: reads the navi script state byte of the first navi (index 0) and jumps to
-  destination5 if it is 1, destination9 if it is 2, or to the default destination1 otherwise.'
+summary: 'Map script command: reads the navi script state byte of the first navi (index 0) and jumps to destination5
+  if it is 1, destination9 if it is 2, or to the default destination1 otherwise.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -22,15 +22,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function calls GetNaviStatsByte with r0 = 0 (first navi) and r1 = oNaviStats_NaviScriptState,
-    then compares the result with 1 and 2.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_switch_case_from_navi_stats_4c'
-    bn6f | grep -v '// symdb:'
+  detail: The function calls GetNaviStatsByte with r0 = 0 (first navi) and r1 = oNaviStats_NaviScriptState, then
+    compares the result with 1 and 2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_switch_case_from_navi_stats_4c' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Each branch reads a word operand at a different offset (1, 5 or 9) with ReadMapScriptWord and
-    sets r7 to it, so the default, value 1 and value 2 destinations match the summary.
+  detail: Each branch reads a word operand at a different offset (1, 5 or 9) with ReadMapScriptWord and sets r7
+    to it, so the default, value 1 and value 2 destinations match the summary.
 open_questions:
 - No callers are known, so the scripts that use this switch are unidentified. The meaning of the state values 1
   and 2 is not given in the context.
@@ -45,3 +45,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

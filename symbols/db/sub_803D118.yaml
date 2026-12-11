@@ -2,8 +2,8 @@ name: sub_803D118
 address: '0x0803D118'
 kind: function
 status: hypothesis
-summary: 'Proposed name: keyItems_giveItemToAllianceSlot_803D118. Finds the battle object slot for an
-  alliance and passes a key item through the remove and give routine for that slot.'
+summary: 'Proposed name: keyItems_giveItemToAllianceSlot_803D118. Finds the battle object slot for an alliance and
+  passes a key item through the remove and give routine for that slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     with the item argument copied from r2.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C is a chatbox script handler that handles NaviCust program give and take sub-types,
-    which fits a key item transfer routed through an alliance slot.
+  detail: chatbox_8043A5C is a chatbox script handler that handles NaviCust program give and take sub-types, which
+    fits a key item transfer routed through an alliance slot.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803D118|keyItems_giveItemToAllianceSlot_803D118'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/chatbox.s'
 open_questions:
-- The callee name says remove and give while the caller has give and take sub-types, so the exact direction
-  of the transfer is not settled by the context.
+- The callee name says remove and give while the caller has give and take sub-types, so the exact direction of the
+  transfer is not settled by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

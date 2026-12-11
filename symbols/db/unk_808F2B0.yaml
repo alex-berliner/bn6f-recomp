@@ -6,9 +6,9 @@ summary: Unidentified 4-byte data block (1 x .word, 1 x .byte) read by byte_808F
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_808F2B0 sits at 0x0808F2B0 in bn6f/data/dat24.s, 4 bytes up to end_cutscenescript_808F2B5;
-    1 x .word, 1 x .byte. Neighbours: dword_808F2A8 (Proposed name: cutsceneSkipScriptB_808F2A8. Skip
-    script pointer block ) before, end_cutscenescript_808F2B5 after.'
+  detail: 'unk_808F2B0 sits at 0x0808F2B0 in bn6f/data/dat24.s, 4 bytes up to end_cutscenescript_808F2B5; 1 x .word,
+    1 x .byte. Neighbours: dword_808F2A8 (Proposed name: cutsceneSkipScriptB_808F2A8. Skip script pointer block
+    ) before, end_cutscenescript_808F2B5 after.'
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^unk_808F2B0::?' bn6f/data/dat24.s
@@ -20,7 +20,12 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_808F2B0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s'
 open_questions:
-- What byte_808F253 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What byte_808F253 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

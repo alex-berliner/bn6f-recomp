@@ -1,0 +1,48 @@
+name: submenu_clampListScrollWindow_804ADB0
+address: '0x0804ADB0'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_clampListScrollWindow_804ADB0. Pulls the visible scroll window of a menu
+  list back so it ends on the last entry, moving the cursor by the same amount.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804ADB0(' -- cport/src/game
+  result: ccf17f17d
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_stageEntry is the only caller, so the list state in r5 belongs to the same menu handler,
+    and the function operates on its list fields.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804ADB0|submenu_clampListScrollWindow_804ADB0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If the entry count is at least 7 and the scroll position plus 7 runs past the count, it subtracts
+    the overshoot from the scroll position and adds it to the cursor row. Lists shorter than 7 are left
+    alone.
+  refs:
+  - cport/src/game/asm03_2.c
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- The 7-row window size is inferred from the constant used in the code and is not confirmed by any other
+  source.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_804ADB0 -> submenu_clampListScrollWindow_804ADB0
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804ADB0

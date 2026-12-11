@@ -2,23 +2,28 @@ name: sub_8107994
 address: '0x08107994'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_checkClosestRowPanelValid_8107994. Finds the closest matching panel row behind
-  the enemy and clears the result when the panel fails a flag check.'
+summary: 'Proposed name: ai_checkClosestRowPanelValid_8107994. Finds the closest matching panel row behind the enemy
+  and clears the result when the panel fails a flag check.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_getClosestPanelMatchingRowFiltered with a table entry chosen by the object's
-    panel-related byte. If a row is found, it runs object_checkPanelParameters on the given coordinates
-    and returns 0 when that check passes, otherwise it returns the row.
+  detail: It calls object_getClosestPanelMatchingRowFiltered with a table entry chosen by the object's panel-related
+    byte. If a row is found, it runs object_checkPanelParameters on the given coordinates and returns 0 when that
+    check passes, otherwise it returns the row.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from sub_8106CAC and sub_8106D18, which are unnamed, so the role of the returned
-    value is only partly known.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107994|ai_checkClosestRowPanelValid_8107994'
-    bn6f | grep -v '// symdb:'
+  detail: It is referenced from sub_8106CAC and sub_8106D18, which are unnamed, so the role of the returned value
+    is only partly known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107994|ai_checkClosestRowPanelValid_8107994' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meaning of the returned value and the flag masks in the table at byte_81079CC are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

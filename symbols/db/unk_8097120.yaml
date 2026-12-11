@@ -7,21 +7,26 @@ evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: 'unk_8097120 sits at 0x08097120 in bn6f/data/dat27.s, 16 bytes up to cutsceneCameraSetPosScript_8097130;
-    1 x .word. Neighbours: cutscenescript_8097113 before, cutsceneCameraSetPosScript_8097130 (Proposed
-    name: cutsceneCameraSetPosScript_8097130. Camera script that ) after.'
+    1 x .word. Neighbours: cutscenescript_8097113 before, cutsceneCameraSetPosScript_8097130 (Proposed name: cutsceneCameraSetPosScript_8097130.
+    Camera script that ) after.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^unk_8097120::?' bn6f/data/dat27.s
-  result: 'definition and first lines: unk_8097120: / .word 0x04000100, 0x00000000, 0x00000000, 0x00000000
-    /  / // symdb: Proposed name: cutsceneCameraSetPosScript_8097130. / // symdb: probable; evidence and
-    how to reproduce it: recomp'
+  result: 'definition and first lines: unk_8097120: / .word 0x04000100, 0x00000000, 0x00000000, 0x00000000 /  /
+    // symdb: Proposed name: cutsceneCameraSetPosScript_8097130. / // symdb: probable; evidence and how to reproduce
+    it: recomp'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from cutscenescript_8097096.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8097120' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s'
 open_questions:
-- What cutscenescript_8097096 do with it (element size and count, what each field means); reading their
-  loops would settle it.
+- What cutscenescript_8097096 do with it (element size and count, what each field means); reading their loops would
+  settle it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,19 +1,18 @@
 name: sub_8092F64
 address: '0x08092F64'
 kind: function
-status: probable
-summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Resets the state fields, then sets the state
-  byte of the block that sub_8093212 leaves in r5 to 0x0C (state 0x0C). Returns 1.'
+status: hypothesis
+summary: 'Proposed name: e_resetAndEnterState0C_8092F64. Code label at the start of a routine; no meaning recorded
+  yet.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8092F64 sits at 0x08092F64 in bn6f/data/dat26.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8092F64 sits at 0x08092F64 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8092F64::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8092F1E /  / thumb_local_start / sub_8092F64::
-    / push {r4-r7,lr} / bl e_resetStateFields'
+  result: 'definition and lines around it: thumb_func_end sub_8092F1E /  / thumb_local_start / sub_8092F64:: / push
+    {r4-r7,lr} / bl e_resetStateFields'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 5 reference lines name it, from off_8092E90, sub_8092EC4, reset_and_enter_state_0c.
@@ -21,51 +20,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls e_resetStateFields, then sub_8093212 to get the state block in r5, then stores
-    0x0C at [r5] and returns 1.
+  detail: The routine calls e_resetStateFields, then sub_8093212 to get the state block in r5, then stores 0x0C
+    at [r5] and returns 1.
   refs:
   - cport/src/game/dat26.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only referrer is the data block off_8092E90, which suggests it is an entry in a state dispatch
-    table. The callee e_resetStateFields resets the state struct before entering state 0xC.
+  detail: Its only referrer is the data block off_8092E90, which suggests it is an entry in a state dispatch table.
+    The callee e_resetStateFields resets the state struct before entering state 0xC.
   refs:
   - cport/src/game/dat26.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64|e_resetAndEnterState0C_8092F64'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64|e_resetAndEnterState0C_8092F64' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: 'The assembly calls e_resetStateFields first, then sub_8093212, then writes mov r0, #0xc and
-    strb r0, [r5], which matches reset_and_enter_state_0c in the C.'
-  refs:
-  - cport/src/game/dat26.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F64' bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat26.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The C reads state_block from the r5 value returned by call_sub_8093212 and stores NEXT_STATE_sub_8092F64
-    (0x0C) there with ST8. This matches the assembly store through r5.
-  refs:
-  - cport/src/game/dat26.c
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: 'The routine ends with mov r0, #1, and the C returns 1, so the return value is confirmed by
-    both forms.'
-  refs:
-  - cport/src/game/dat26.c
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The state block identity depends on sub_8093212, which has no meaning recorded, so what that
-    block is remains unverified.
-  refs:
-  - cport/src/game/dat26.c
-changes:
-- date: '2026-12-11'
-  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
-  tool: tools/name_data.py promote-functions
 open_questions:
 - What sub_8092F64 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

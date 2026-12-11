@@ -2,13 +2,12 @@ name: CompText87A0434
 address: '0x087A0434'
 kind: data
 status: probable
-summary: A compressed text script archive (LZ77 compressed TextScriptArchive) stored as an incbin of its
-  .s.lz file.
+summary: A compressed text script archive (LZ77 compressed TextScriptArchive) stored as an incbin of its .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is placed directly before an .incbin of data/textscript/compressed/CompText87A0434.s.lz,
-    matching its name.
+  detail: The label is placed directly before an .incbin of data/textscript/compressed/CompText87A0434.s.lz, matching
+    its name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A0434::?' bn6f/data/dat38_87.s
@@ -16,15 +15,20 @@ evidence:
     / CompText87A0440:: / .incbin "data/textscript/compressed/CompText87A0440.s.lz" / CompText87A044C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C has this label in its pointer table of five compressed text archives, the same
-    table type used for the other CompText entries.
+  detail: chatbox_8043A5C has this label in its pointer table of five compressed text archives, the same table type
+    used for the other CompText entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0434' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A0434.s;
     referenced from CompText87A0434, chatbox_8043A5C'
 open_questions:
-- The table lists CompText87A00D8 twice, which does not affect the name but is not explained by the context.
-  The decompressed text was not inspected.
+- The table lists CompText87A00D8 twice, which does not affect the name but is not explained by the context. The
+  decompressed text was not inspected.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

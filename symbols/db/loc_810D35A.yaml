@@ -2,18 +2,18 @@ name: loc_810D35A
 address: '0x0810D35A'
 kind: data
 status: hypothesis
-summary: Code label inside the routine object_updateAttackStepTimer (starts at bn6f/data/dat31.s:1842);
-  no meaning recorded yet.
+summary: Code label inside the routine object_updateAttackStepTimer (starts at bn6f/data/dat31.s:1842); no meaning
+  recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_810D35A sits at 0x0810D35A in bn6f/data/dat31.s, inside the routine object_updateAttackStepTimer
-    (starts at bn6f/data/dat31.s:1842). It is a branch or entry label of that routine.
+  detail: loc_810D35A sits at 0x0810D35A in bn6f/data/dat31.s, inside the routine object_updateAttackStepTimer (starts
+    at bn6f/data/dat31.s:1842). It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810D35A::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: bne loc_810D35A / mov r0, #0x14 / bl object_setCounterTime
-    / loc_810D35A:: / ldrh r0, [r7,#oAIAttackVars_StepTimer] / sub r0, #1'
+  result: 'definition and lines around it: bne loc_810D35A / mov r0, #0x14 / bl object_setCounterTime / loc_810D35A::
+    / ldrh r0, [r7,#oAIAttackVars_StepTimer] / sub r0, #1'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from object_updateAttackStepTimer.
@@ -23,3 +23,8 @@ open_questions:
 - What object_updateAttackStepTimer does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

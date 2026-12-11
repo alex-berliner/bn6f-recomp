@@ -2,8 +2,8 @@ name: sub_8138570
 address: '0x08138570'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138570. Copies a halfword from the object
-  at offset 0x12 into the 0x200a220 animation struct, then advances the animation frame.'
+summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138570. Copies a halfword from the object at offset
+  0x12 into the 0x200a220 animation struct, then advances the animation frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,8 +11,8 @@ evidence:
     matching the other two wrappers exactly.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called by sub_813842C alongside sub_8138550 and sub_8138560, which suggests a sequence of field
-    loads feeding the same animation step.
+  detail: Called by sub_813842C alongside sub_8138550 and sub_8138560, which suggests a sequence of field loads
+    feeding the same animation step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138570|sprite_copyHalfwordAndAdvanceAnim_8138570'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

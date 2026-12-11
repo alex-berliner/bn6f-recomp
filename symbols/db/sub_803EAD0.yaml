@@ -2,8 +2,8 @@ name: sub_803EAD0
 address: '0x0803EAD0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_clearScratchAndSetFlag_803EAD0. Clears the battle scratch buffers and sets
-  the link state flag at byte 1 of the engine struct to 1.'
+summary: 'Proposed name: link_clearScratchAndSetFlag_803EAD0. Clears the battle scratch buffers and sets the link
+  state flag at byte 1 of the engine struct to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     set byte 1 to 1 through eStruct200BC30_setByte01, then return.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: link_dispatchModeHandlerByByte_803EA78 also dispatches to this function, so it is a parallel
-    mode handler with the same behaviour.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAD0|link_clearScratchAndSetFlag_803EAD0'
-    bn6f | grep -v '// symdb:'
+  detail: link_dispatchModeHandlerByByte_803EA78 also dispatches to this function, so it is a parallel mode handler
+    with the same behaviour.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAD0|link_clearScratchAndSetFlag_803EAD0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- This is a byte-identical copy of sub_803EABC. It is unclear why two copies exist, and the other dispatch
-  slot may need a different name.
+- This is a byte-identical copy of sub_803EABC. It is unclear why two copies exist, and the other dispatch slot
+  may need a different name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

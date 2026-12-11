@@ -2,22 +2,22 @@ name: sub_8102544
 address: '0x08102544'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_tickTimerThenExitState_8102544. On first entry copies the attack step
-  index into the step timer and marks the attack as running, then counts the timer down and ends the attack
-  state when it runs out.'
+summary: 'Proposed name: aiAttack_tickTimerThenExitState_8102544. On first entry copies the attack step index into
+  the step timer and marks the attack as running, then counts the timer down and ends the attack state when it runs
+  out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero, the routine loads AttackStepIndex into StepTimer and sets AttackElement
-    to 4. Otherwise it decrements StepTimer and returns while it stays positive.
+  detail: When AttackElement is zero, the routine loads AttackStepIndex into StepTimer and sets AttackElement to
+    4. Otherwise it decrements StepTimer and returns while it stays positive.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches zero, the routine calls object_exitAttackState, which the context describes
-    as ending the battle object's current AI attack and clearing its attack data.
+  detail: When the timer reaches zero, the routine calls object_exitAttackState, which the context describes as
+    ending the battle object's current AI attack and clearing its attack data.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_81024AA, which refers to this routine. The timer-then-exit shape
-    matches a wait phase inside an attack sequence.
+  detail: The only listed caller is sub_81024AA, which refers to this routine. The timer-then-exit shape matches
+    a wait phase inside an attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102544|aiAttack_tickTimerThenExitState_8102544'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -26,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

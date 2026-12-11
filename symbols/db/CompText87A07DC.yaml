@@ -6,8 +6,8 @@ summary: Start of an LZ77-compressed text script archive, stored as an incbin of
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A07DC.s.lz, so the
-    label marks a compressed text file, not code or plain text.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A07DC.s.lz, so the label marks
+    a compressed text file, not code or plain text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A07DC::?' bn6f/data/dat38_87.s
@@ -23,7 +23,12 @@ evidence:
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A07DC.s;
     referenced from CompText87A07DC, chatbox_8043A5C'
 open_questions:
-- The decompressed contents are not shown, so the exact text in the archive is unverified. chatbox_8043A5C's
-  NaviCust role does not show how it selects an entry from this table.
+- The decompressed contents are not shown, so the exact text in the archive is unverified. chatbox_8043A5C's NaviCust
+  role does not show how it selects an entry from this table.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

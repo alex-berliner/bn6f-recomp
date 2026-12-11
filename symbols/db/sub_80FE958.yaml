@@ -2,29 +2,34 @@ name: sub_80FE958
 address: '0x080FE958'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetCollisionAndStatusSlot_80FE958. Resets a battle object''s collision
-  record, claims a status list slot for it, and copies its damage disabler values into the collision data.'
+summary: 'Proposed name: battleObject_resetCollisionAndStatusSlot_80FE958. Resets a battle object''s collision record,
+  claims a status list slot for it, and copies its damage disabler values into the collision data.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function clears flag 0x40 with object_clearFlag, claims a status slot with battle_statusListClaimSlot_801DC7C,
-    refreshes collision data with object_updateCollisionData, and sets collision region 1. Together these
-    set up collision and status state for a battle object.
+    refreshes collision data with object_updateCollisionData, and sets collision region 1. Together these set up
+    collision and status state for a battle object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oBattleObject_DamageAndStaminaDamageCounterDisabler and stores its halfword and byte
-    parts into oCollisionData_SelfDamage and oCollisionData_StaminaDamageCounterDisabler, so it also syncs
-    damage fields into the collision record.
+  detail: It loads oBattleObject_DamageAndStaminaDamageCounterDisabler and stores its halfword and byte parts into
+    oCollisionData_SelfDamage and oCollisionData_StaminaDamageCounterDisabler, so it also syncs damage fields into
+    the collision record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is battleObject_runTableDrivenAiTick_80F2354, a navi battle object dispatch
-    routine. The caller's role suggests a per-object setup step, but the exact trigger is not shown.
+  detail: The only listed caller is battleObject_runTableDrivenAiTick_80F2354, a navi battle object dispatch routine.
+    The caller's role suggests a per-object setup step, but the exact trigger is not shown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE958|battleObject_resetCollisionAndStatusSlot_80FE958'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The label loc_80FE95A marks a loop-like point with no visible branch back, so it is unclear whether
-  this runs once per object or repeatedly.
+- The label loc_80FE95A marks a loop-like point with no visible branch back, so it is unclear whether this runs
+  once per object or repeatedly.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

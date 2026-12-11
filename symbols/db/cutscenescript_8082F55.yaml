@@ -7,8 +7,8 @@ summary: A cutscene script that fades the screen, sets event flags, pauses, and 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made only of cs_ macros (screen fade, event flag sets, pause, warp, unlock, end
-    for map reload), which matches the cutscene script name.
+  detail: The body is made only of cs_ macros (screen fade, event flag sets, pause, warp, unlock, end for map reload),
+    which matches the cutscene script name.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8082F55::?' bn6f/data/dat21.s
@@ -16,12 +16,16 @@ evidence:
     byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_453'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8082F77 reaches this label with cs_jump destination1=cutscenescript_8082F55,
-    so it is run as a cutscene script in the same way.
+  detail: cutscenescript_8082F77 reaches this label with cs_jump destination1=cutscenescript_8082F55, so it is run
+    as a cutscene script in the same way.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082F55' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082F55' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082F77'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

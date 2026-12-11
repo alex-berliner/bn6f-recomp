@@ -2,19 +2,19 @@ name: sub_80F4008
 address: '0x080F4008'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnMarkerAndWaitTick_80F4008. On its first call it spawns a linked
-  child object at the current panel and starts a short timer; on later calls it counts that timer down
-  and then sets the next hit element.'
+summary: 'Proposed name: aiAttack_spawnMarkerAndWaitTick_80F4008. On its first call it spawns a linked child object
+  at the current panel and starts a short timer; on later calls it counts that timer down and then sets the next
+  hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call with AttackElement at zero it sets the attack element to 4, sets the animation
-    to 0x14, converts the panel to coordinates, and spawns object 0x31 linked to the caller. It stores
-    the child pointer and sets a timer of 0x1e.
+  detail: On the first call with AttackElement at zero it sets the attack element to 4, sets the animation to 0x14,
+    converts the panel to coordinates, and spawns object 0x31 linked to the caller. It stores the child pointer
+    and sets a timer of 0x1e.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called only from sub_80F3EC6 alongside sub_80F40B4 and sub_80F3FB0, which look like the
-    phases of one attack state machine.
+  detail: It is called only from sub_80F3EC6 alongside sub_80F40B4 and sub_80F3FB0, which look like the phases of
+    one attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4008|aiAttack_spawnMarkerAndWaitTick_80F4008'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

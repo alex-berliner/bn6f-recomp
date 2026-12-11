@@ -2,24 +2,22 @@ name: sub_80F4384
 address: '0x080F4384'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384. Advances the object''s slide by its
-  velocity each frame, and when the timer runs out, commits the reserved panel and sets the next attack
-  state.'
+summary: 'Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384. Advances the object''s slide by its velocity
+  each frame, and when the timer runs out, commits the reserved panel and sets the next attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds XVelocity and YVelocity to the object's X and Y, refreshes panel and collision
-    data, and decrements StepTimer. When the timer goes below zero, it copies the future panel into the
-    current panel, releases the reservation, snaps the pixel position back to the panel grid, and clears
-    and sets movement flags.
+  detail: Each call adds XVelocity and YVelocity to the object's X and Y, refreshes panel and collision data, and
+    decrements StepTimer. When the timer goes below zero, it copies the future panel into the current panel, releases
+    the reservation, snaps the pixel position back to the panel grid, and clears and sets movement flags.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: At the end it compares PanelY with ScratchVar and sets HitElement to 0xC when the object is
-    on the target row, or 4 otherwise. This is the state change that follows a completed move.
+  detail: At the end it compares PanelY with ScratchVar and sets HitElement to 0xC when the object is on the target
+    row, or 4 otherwise. This is the state change that follows a completed move.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F42F6 sets up the velocity, timer and reserved future panel that this function consumes,
-    and it is called from there every frame, so the two form one move sequence.
+  detail: sub_80F42F6 sets up the velocity, timer and reserved future panel that this function consumes, and it
+    is called from there every frame, so the two form one move sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4384|aiAttack_advanceMoveAndCommitPanel_80F4384'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -29,3 +27,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

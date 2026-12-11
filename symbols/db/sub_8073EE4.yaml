@@ -2,23 +2,28 @@ name: sub_8073EE4
 address: '0x08073EE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: toolkit_setS2001c04Fields_8073EE4. Sets two fields of the S2001c04 work struct
-  to fixed values and clears the NPC flag byte.'
+summary: 'Proposed name: toolkit_setS2001c04Fields_8073EE4. Sets two fields of the S2001c04 work struct to fixed
+  values and clears the NPC flag byte.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_8072BA4 is described as resetting two fields of the S2001c04 work struct, which
-    matches the two stores at offsets 0x74 and 0x78 here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EE4|toolkit_setS2001c04Fields_8073EE4'
-    bn6f | grep -v '// symdb:'
+  detail: The caller sub_8072BA4 is described as resetting two fields of the S2001c04 work struct, which matches
+    the two stores at offsets 0x74 and 0x78 here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EE4|toolkit_setS2001c04Fields_8073EE4' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a struct pointer from r10 and writes 0x20000 to offset 0x74 and 0x2000 to
-    offset 0x78. It then calls sub_809F904 to clear the byte at offset 0x19 of the NPC object.
+  detail: The function loads a struct pointer from r10 and writes 0x20000 to offset 0x74 and 0x2000 to offset 0x78.
+    It then calls sub_809F904 to clear the byte at offset 0x19 of the NPC object.
 open_questions:
-- The caller description gives the values 0x10 and 0, which do not match the 0x20000 and 0x2000 written
-  here, so the exact role of these values is unknown.
+- The caller description gives the values 0x10 and 0, which do not match the 0x20000 and 0x2000 written here, so
+  the exact role of these values is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

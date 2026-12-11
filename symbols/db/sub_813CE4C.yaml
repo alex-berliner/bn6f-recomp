@@ -2,24 +2,29 @@ name: sub_813CE4C
 address: '0x0813CE4C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_applyBugCountTier3_813CE4C. Applies the third-tier bug count effect for a
-  NaviCust bug category by calling the shared bug handler with level 3'
+summary: 'Proposed name: pet_applyBugCountTier3_813CE4C. Applies the third-tier bug count effect for a NaviCust
+  bug category by calling the shared bug handler with level 3'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller pet_processPETNaviStatSlots_813CBCC indexes a table with 4 * min(count, 3), so the
-    count is capped at 3. This wrapper passes the constant 3 to the shared handler sub_813CE6A, which
-    matches the top tier of that cap.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE4C|pet_applyBugCountTier3_813CE4C'
-    bn6f | grep -v '// symdb:'
+  detail: The caller pet_processPETNaviStatSlots_813CBCC indexes a table with 4 * min(count, 3), so the count is
+    capped at 3. This wrapper passes the constant 3 to the shared handler sub_813CE6A, which matches the top tier
+    of that cap.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE4C|pet_applyBugCountTier3_813CE4C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only saves lr, loads 3 into r2, calls sub_813CE6A, and returns. It is a thin wrapper
-    that selects a fixed level for the shared handler.
+  detail: The function only saves lr, loads 3 into r2, calls sub_813CE6A, and returns. It is a thin wrapper that
+    selects a fixed level for the shared handler.
 open_questions:
-- What sub_813CE6A does with r2 is unknown, so the tier meaning of the constant is inferred from the caller,
-  not confirmed.
+- What sub_813CE6A does with r2 is unknown, so the tier meaning of the constant is inferred from the caller, not
+  confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

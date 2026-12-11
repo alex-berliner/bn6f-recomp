@@ -1,0 +1,48 @@
+name: chipTrader_gatherFlaggedChips_804BDB4
+address: '0x0804BDB4'
+kind: function
+status: probable
+summary: 'Proposed name: chipTrader_gatherFlaggedChips_804BDB4. Walks a chip list, collects the chips
+  whose event flag is set into a buffer, tallies them by rarity, and stores the count in the work struct.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804BDB4(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function zeroes the rarity counters and a buffer, loops over a 0-terminated list of chip
+    IDs, tests each chip's event flag at base 0x1E20 plus the chip ID, and for set flags writes a 4-byte
+    entry and increments a rarity counter from the chip data.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chipTraderRollReward picks the reward chip and calls this function, so the gathered list is
+    used to choose what the trader awards.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804BDB4|chipTrader_gatherFlaggedChips_804BDB4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- It is not confirmed whether a set event flag means the chip is owned, unlocked, or found. The name uses
+  the neutral word flagged.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_804BDB4 -> chipTrader_gatherFlaggedChips_804BDB4
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804BDB4

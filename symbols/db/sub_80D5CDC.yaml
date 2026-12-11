@@ -2,17 +2,17 @@ name: sub_80D5CDC
 address: '0x080D5CDC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_highlightFrontPanelAndSpawnHit_80D5CDC. Highlights the panel in
-  front of the object and spawns a collision region there with the object''s element and damage'
+summary: 'Proposed name: battleObject_highlightFrontPanelAndSpawnHit_80D5CDC. Highlights the panel in front of the
+  object and spawns a collision region there with the object''s element and damage'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's
-    panel X and Y, and calls object_highlightPanel on that panel.
+  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's panel
+    X and Y, and calls object_highlightPanel on that panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then loads the object's element and damage counter disabler, chooses a collision region type
-    value, and calls object_spawnCollisionRegion.
+  detail: It then loads the object's element and damage counter disabler, chooses a collision region type value,
+    and calls object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80D5C9A, which calls it on each early frame of the highlight phase.
@@ -24,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

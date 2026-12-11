@@ -2,28 +2,33 @@ name: sub_80EB234
 address: '0x080EB234'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchDashAndDelayStep_80EB234. Jump-table dispatcher that runs the
-  current step of a Navi dash attack: setup, dash to the target panel, or the delay wait.'
+summary: 'Proposed name: aiAttack_dispatchDashAndDelayStep_80EB234. Jump-table dispatcher that runs the current
+  step of a Navi dash attack: setup, dash to the target panel, or the delay wait.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a state byte from [r7] and uses it as an index into a three-entry table of
-    handlers, then calls the selected handler. The table holds sub_80EB254, naviAi_dashToPanel and ai_attackDelayStep.
+  detail: The function reads a state byte from [r7] and uses it as an index into a three-entry table of handlers,
+    then calls the selected handler. The table holds sub_80EB254, naviAi_dashToPanel and ai_attackDelayStep.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_initVarsAndStart_80116AE and aiAttack_startStatsAttack start attack 0x10 and step the
-    AI attack state machine, which matches a dispatcher for this attack's sub-states.
+  detail: aiAttack_initVarsAndStart_80116AE and aiAttack_startStatsAttack start attack 0x10 and step the AI attack
+    state machine, which matches a dispatcher for this attack's sub-states.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EB234|aiAttack_dispatchDashAndDelayStep_80EB234'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first handler, sub_80EB254, picks a target panel, reserves it, sets the dash animation and
-    can-not-slide flag, and sets up the dash velocity. The second handler is named naviAi_dashToPanel,
-    and the third is ai_attackDelayStep, which waits a few frames.
+  detail: The first handler, sub_80EB254, picks a target panel, reserves it, sets the dash animation and can-not-slide
+    flag, and sets up the dash velocity. The second handler is named naviAi_dashToPanel, and the third is ai_attackDelayStep,
+    which waits a few frames.
 open_questions:
-- The exact meaning of state index 0 through 2 is inferred from the handler names. The attack number this
-  belongs to is not shown.
+- The exact meaning of state index 0 through 2 is inferred from the handler names. The attack number this belongs
+  to is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

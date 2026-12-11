@@ -2,23 +2,22 @@ name: comp_86D8E94
 address: '0x086D8E94'
 kind: data
 status: probable
-summary: LZ77-compressed per-navi background asset, decompressed into VRAM and tile grid data for a navi
-  background scene.
+summary: LZ77-compressed per-navi background asset, decompressed into VRAM and tile grid data for a navi background
+  scene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The data starts with the LZ77 header byte 0x10 followed by a 3-byte size of 0x0004B4, so it
-    is compressed.
+  detail: The data starts with the LZ77 header byte 0x10 followed by a 3-byte size of 0x0004B4, so it is compressed.
   refs:
   - bn6f/data/dat38_76.s
   reproduce: grep -n -A8 -E '^comp_86D8E94::?' bn6f/data/dat38_76.s
-  result: 'definition and first lines: comp_86D8E94:: / .byte 0x10 / .byte 0xB4, 0x4, 0x0, 0x0, 0x0, 0xB4,
-    0x4, 0x0, 0x1, 0x0, 0x / .byte 0x0, 0x51, 0x0, 0x55, 0x0, 0x3, 0x7B, 0x0, 0x3, 0x46,  / .byte 0x0,
-    0x53, 0x20, 0x9, 0x50, 0x1, 0xA, 0x21, 0x0, 0xB, '
+  result: 'definition and first lines: comp_86D8E94:: / .byte 0x10 / .byte 0xB4, 0x4, 0x0, 0x0, 0x0, 0xB4, 0x4,
+    0x0, 0x1, 0x0, 0x / .byte 0x0, 0x51, 0x0, 0x55, 0x0, 0x3, 0x7B, 0x0, 0x3, 0x46,  / .byte 0x0, 0x53, 0x20, 0x9,
+    0x50, 0x1, 0xA, 0x21, 0x0, 0xB, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviBackground passes comp_86D8E94 with COMPRESSED_PTR_FLAG and uses the result for
-    tiles, palettes and the tile grid.
+  detail: battle_loadNaviBackground passes comp_86D8E94 with COMPRESSED_PTR_FLAG and uses the result for tiles,
+    palettes and the tile grid.
   refs:
   - bn6f/data/dat38_76.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D8E94' bn6f | grep -v '// symdb:'
@@ -27,3 +26,8 @@ open_questions:
 - Which navi ID uses this asset is not shown. The name says only compressed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

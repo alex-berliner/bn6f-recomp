@@ -2,25 +2,30 @@ name: sub_80DB198
 address: '0x080DB198'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_checkPanelThenArm_80DB198. Checks the panel under a battle object;
-  if the panel is valid it plays a sound and counts down, then sets the object''s collision region and
-  moves it to the next action.'
+summary: 'Proposed name: battleObject_checkPanelThenArm_80DB198. Checks the panel under a battle object; if the
+  panel is valid it plays a sound and counts down, then sets the object''s collision region and moves it to the
+  next action.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first run it calls object_checkPanelParameters with the object's panel X and Y. If the check
-    fails it sets CurAction to 2 and resets the phase. If it passes it sets Timer2 to 5, plays sound 0x94,
-    and sets PhaseInitialized to 4.
+  detail: On first run it calls object_checkPanelParameters with the object's panel X and Y. If the check fails
+    it sets CurAction to 2 and resets the phase. If it passes it sets Timer2 to 5, plays sound 0x94, and sets PhaseInitialized
+    to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80DB148 dispatches to this handler through the state table at off_80DB174, which fits a
-    per-object state that waits on a panel before becoming active.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB198|battleObject_checkPanelThenArm_80DB198'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80DB148 dispatches to this handler through the state table at off_80DB174, which fits a per-object
+    state that waits on a panel before becoming active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB198|battleObject_checkPanelThenArm_80DB198' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact game meaning of the panel check (flag masks 0x10 and 0xf800000) and of the action 8 it switches
-  to is not known from this context.
+- The exact game meaning of the panel check (flag masks 0x10 and 0xf800000) and of the action 8 it switches to is
+  not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

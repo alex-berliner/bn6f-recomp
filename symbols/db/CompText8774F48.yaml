@@ -6,8 +6,8 @@ summary: Compressed text script blob, stored as an .lz file and included as raw 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText8774F48.s.lz, so the
-    path shows it is compressed text script data.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText8774F48.s.lz, so the path shows
+    it is compressed text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8774F48::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText8775208:: / .incbin "data/textscript/compressed/CompText8775208.s.lz" / CompText877567C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from a script pointer table, and a second pointer table at
-    off_8044800 also lists it, which fits text script data.
+  detail: chatbox_8043A5C reads this label from a script pointer table, and a second pointer table at off_8044800
+    also lists it, which fits text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8774F48' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed contents were not inspected, and the size shown as about 0 bytes gives no information.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,9 +2,8 @@ name: sub_812BD60
 address: '0x0812BD60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_handleAbPressFadeAndStopRfu_812BD60. When the A or B button is newly pressed,
-  it starts a screen fade, stops the wireless mode and waits for the request to finish, or else calls
-  a menu handler.'
+summary: 'Proposed name: link_handleAbPressFadeAndStopRfu_812BD60. When the A or B button is newly pressed, it starts
+  a screen fade, stops the wireless mode and waits for the request to finish, or else calls a menu handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,14 +14,19 @@ evidence:
     and rfu_waitREQComplete, or calls sub_8132614 when the state is not 0x11 or 0x0F.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the 0x0C-indexed entry for this table reached through sub_812BC14, so it is one state
-    of the same link screen.
+  detail: It is the 0x0C-indexed entry for this table reached through sub_812BC14, so it is one state of the same
+    link screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BD60|link_handleAbPressFadeAndStopRfu_812BD60'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- The exact meaning of states 0x0F, 0x11, 0x14 and 0x18 is not known, and the names of the screen fade
-  and wireless stop are taken from the callee names only.
+- The exact meaning of states 0x0F, 0x11, 0x14 and 0x18 is not known, and the names of the screen fade and wireless
+  stop are taken from the callee names only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

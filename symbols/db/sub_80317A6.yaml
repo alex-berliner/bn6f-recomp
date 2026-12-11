@@ -2,24 +2,28 @@ name: sub_80317A6
 address: '0x080317A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_computeZModifierCursorStep_80317A6. Computes a Z-depth modifier for an overworld
-  object using a blink-style step value and the matching table entry.'
+summary: 'Proposed name: ow_computeZModifierCursorStep_80317A6. Computes a Z-depth modifier for an overworld object
+  using a blink-style step value and the matching table entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: checkZCoordModifiers_8031612 calls this function as one of its Z modifier handlers, and it has
-    the same shape as sub_803178A and sub_8031808.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317A6|ow_computeZModifierCursorStep_80317A6'
-    bn6f | grep -v '// symdb:'
+  detail: checkZCoordModifiers_8031612 calls this function as one of its Z modifier handlers, and it has the same
+    shape as sub_803178A and sub_8031808.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317A6|ow_computeZModifierCursorStep_80317A6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes relative position to a target, calls a step routine with fixed arguments (r2=8,
-    r3=8, r5=0x10), then adds the current table entry header byte to the result.
+  detail: It computes relative position to a target, calls a step routine with fixed arguments (r2=8, r3=8, r5=0x10),
+    then adds the current table entry header byte to the result.
 open_questions:
-- The callee is named as a textbox cursor blink routine, which does not fit an overworld Z calculation,
-  so the callee name may be wrong or the step is reused for another purpose. The real role of the step
-  value is unclear.
+- The callee is named as a textbox cursor blink routine, which does not fit an overworld Z calculation, so the callee
+  name may be wrong or the step is reused for another purpose. The real role of the step value is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

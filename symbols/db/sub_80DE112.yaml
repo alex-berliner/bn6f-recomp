@@ -2,22 +2,21 @@ name: sub_80DE112
 address: '0x080DE112'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAllianceChild_80DE112. Spawns a child battle object on the
-  parent''s alliance side and links it back to the parent.'
+summary: 'Proposed name: battleObject_spawnAllianceChild_80DE112. Spawns a child battle object on the parent''s
+  alliance side and links it back to the parent.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType3 with a fixed type id (0xC7). On success it copies the alliance byte
-    from the parent object (r5) to the new object and stores the parent pointer in the new object's RelatedObject1Ptr
-    field.
+  detail: Calls object_spawnType3 with a fixed type id (0xC7). On success it copies the alliance byte from the parent
+    object (r5) to the new object and stores the parent pointer in the new object's RelatedObject1Ptr field.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Sets a flag byte on the parent (r7) to 1 and sets bit 0x10 in the new object's header flags,
-    so the child is marked as attached to its owner.
+  detail: Sets a flag byte on the parent (r7) to 1 and sets bit 0x10 in the new object's header flags, so the child
+    is marked as attached to its owner.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller, sub_80C3852, is a battle object routine, which fits a helper that creates
-    a companion object for an existing one.
+  detail: Its only listed caller, sub_80C3852, is a battle object routine, which fits a helper that creates a companion
+    object for an existing one.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE112|battleObject_spawnAllianceChild_80DE112'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

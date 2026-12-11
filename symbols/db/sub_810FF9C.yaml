@@ -2,24 +2,29 @@ name: sub_810FF9C
 address: '0x0810FF9C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickRandomPanelAroundEnemy_810FF9C. Finds the closest enemy, looks up
-  an alliance-dependent panel offset list, and returns a random panel from that list as the attack destination.'
+summary: 'Proposed name: aiAttack_pickRandomPanelAroundEnemy_810FF9C. Finds the closest enemy, looks up an alliance-dependent
+  panel offset list, and returns a random panel from that list as the attack destination.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It finds the closest enemy and returns early if none is found. Otherwise it fetches an alliance-dependent
-    panel parameter entry and calls battle_pickRandomPanelFromOffsetListByIndex, which returns a random
-    matching panel.
+    panel parameter entry and calls battle_pickRandomPanelFromOffsetListByIndex, which returns a random matching
+    panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_planPanelMove calls it as one of its three movement or validity checks that may yield
-    new panel coordinates, so it chooses a panel destination.
+  detail: object_planPanelMove calls it as one of its three movement or validity checks that may yield new panel
+    coordinates, so it chooses a panel destination.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF9C|aiAttack_pickRandomPanelAroundEnemy_810FF9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- It is not fully clear whether the offsets are applied around the enemy or around the attacker, since
-  the enemy pointer is moved into r5 before the random pick. The exact role of r4 = 0x2c is unknown.
+- It is not fully clear whether the offsets are applied around the enemy or around the attacker, since the enemy
+  pointer is moved into r5 before the random pick. The exact role of r4 = 0x2c is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

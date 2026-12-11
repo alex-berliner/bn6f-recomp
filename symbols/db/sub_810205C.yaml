@@ -2,25 +2,29 @@ name: sub_810205C
 address: '0x0810205C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_loadStepParamsAndStart_810205C. Loads AI attack parameters and sets
-  the sub-step and attack-step indices to 1 with difficulty tier 3, then starts the attack in action state
-  0xC.'
+summary: 'Proposed name: aiAttack_loadStepParamsAndStart_810205C. Loads AI attack parameters and sets the sub-step
+  and attack-step indices to 1 with difficulty tier 3, then starts the attack in action state 0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads two table bytes and two versioned halfwords into the AI attack vars, then
-    sets SubStepIndex and AttackStepIndex to 1, InitFlag to 0x10, the difficulty tier to 3, and calls
-    object_setAttack0 with 0xC. The extra step indices suggest a multi-step attack.
+  detail: The function loads two table bytes and two versioned halfwords into the AI attack vars, then sets SubStepIndex
+    and AttackStepIndex to 1, InitFlag to 0x10, the difficulty tier to 3, and calls object_setAttack0 with 0xC.
+    The extra step indices suggest a multi-step attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_chooseActionScript is the enemy AI decision routine that picks actions or queues an attack,
-    which matches this function starting an attack from the decision code.
+  detail: ai_chooseActionScript is the enemy AI decision routine that picks actions or queues an attack, which matches
+    this function starting an attack from the decision code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810205C|aiAttack_loadStepParamsAndStart_810205C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The attack identity and the meaning of the step indices and InitFlag 0x10 are not given. The 0xC action
-  state is shared with the sibling functions.
+- The attack identity and the meaning of the step indices and InitFlag 0x10 are not given. The 0xC action state
+  is shared with the sibling functions.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

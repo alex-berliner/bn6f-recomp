@@ -2,29 +2,32 @@ name: sub_811C2A8
 address: '0x0811C2A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_initGuiSpriteByIndex_811C2A8. Sets up a GUI sprite for a given table index,
-  loading its graphics, animation, palette, priority and position.'
+summary: 'Proposed name: sprite_initGuiSpriteByIndex_811C2A8. Sets up a GUI sprite for a given table index, loading
+  its graphics, animation, palette, priority and position.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It fetches the object struct with getStructFrom2008450, sets its status byte to 0x23, then picks
-    a sprite pointer from SpritePointerArr811C3A4 by the index in r0. It LZ77-decompresses the data if
-    the high bit is set, then calls initGuiSprite_8002770.
+  detail: It fetches the object struct with getStructFrom2008450, sets its status byte to 0x23, then picks a sprite
+    pointer from SpritePointerArr811C3A4 by the index in r0. It LZ77-decompresses the data if the high bit is set,
+    then calls initGuiSprite_8002770.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After init it sets the animation, loads animation data, disables the shadow, sets palette 0
-    and priority 0, then calls sprite_setCoordinatesFromTable with the index. This is a standard sprite
-    setup sequence.
+  detail: After init it sets the animation, loads animation data, disables the shadow, sets palette 0 and priority
+    0, then calls sprite_setCoordinatesFromTable with the index. This is a standard sprite setup sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_8128DF4 and sub_8128E2C call it, so it is a shared setup routine for choosing a sprite
-    by index.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C2A8|sprite_initGuiSpriteByIndex_811C2A8'
-    bn6f | grep -v '// symdb:'
+  detail: Both sub_8128DF4 and sub_8128E2C call it, so it is a shared setup routine for choosing a sprite by index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C2A8|sprite_initGuiSpriteByIndex_811C2A8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 open_questions:
-- The meaning of the sprite table entries and what kind of object is set up (battle GUI, virus or other)
-  is not stated in the context.
+- The meaning of the sprite table entries and what kind of object is set up (battle GUI, virus or other) is not
+  stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

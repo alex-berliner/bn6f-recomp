@@ -2,8 +2,8 @@ name: cutscenescript_8088C82
 address: '0x08088C82'
 kind: data
 status: probable
-summary: A looping cutscene script that shakes the camera, pauses, and jumps back to itself, ending with
-  map-reload markers.
+summary: A looping cutscene script that shakes the camera, pauses, and jumps back to itself, ending with map-reload
+  markers.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,16 +12,20 @@ evidence:
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_8088C82::?' bn6f/data/dat22.s
-  result: 'definition and first lines: cutscenescript_8088C82: / cs_do_camera_shake byte1=0x01 byte2=0x06
-    byte3=0x00 / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_8088C82 / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: cutscenescript_8088C82: / cs_do_camera_shake byte1=0x01 byte2=0x06 byte3=0x00
+    / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_8088C82 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8088B40 spawns it with cs_spawn_cutscene_process after cs_wait_var_equal, so
-    it runs as a separate cutscene process.
+  detail: cutscenescript_8088B40 spawns it with cs_spawn_cutscene_process after cs_wait_var_equal, so it runs as
+    a separate cutscene process.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088C82' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088C82' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8088B40, cutscenescript_8088C82'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

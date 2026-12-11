@@ -2,26 +2,30 @@ name: sub_80D8B52
 address: '0x080D8B52'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runDestroySequence_80D8B52. Runs the destroy sequence for a battle
-  object: it spawns a hit effect or blink-out effect, then fires destroy events, releases its list entry
-  and collision region, and sets its state to destroy.'
+summary: 'Proposed name: battleObject_runDestroySequence_80D8B52. Runs the destroy sequence for a battle object:
+  it spawns a hit effect or blink-out effect, then fires destroy events, releases its list entry and collision region,
+  and sets its state to destroy.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller airspinObject_update_80D8988 is described as destroying the object with a hit effect
-    and sound when it takes damage or its panel is no longer solid, which matches the spawn and destroy
-    steps here.
+  detail: The caller airspinObject_update_80D8988 is described as destroying the object with a hit effect and sound
+    when it takes damage or its panel is no longer solid, which matches the spawn and destroy steps here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8B52|battleObject_runDestroySequence_80D8B52'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function either spawns effect attributes through battle_buildSpawnAttrsFromObject or steps
-    a blink timer, then spawns a type-4 effect, dispatches destroy events, clears the list entry and collision
-    region, and writes CUR_STATE_DESTROY into the state word.
+  detail: The function either spawns effect attributes through battle_buildSpawnAttrsFromObject or steps a blink
+    timer, then spawns a type-4 effect, dispatches destroy events, clears the list entry and collision region, and
+    writes CUR_STATE_DESTROY into the state word.
 open_questions:
-- The exact meaning of the 0x300000 flag test and the return values of battle_objectDestroyBlinkStep are
-  not shown in the context.
+- The exact meaning of the 0x300000 flag test and the return values of battle_objectDestroyBlinkStep are not shown
+  in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

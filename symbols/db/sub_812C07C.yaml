@@ -2,24 +2,28 @@ name: sub_812C07C
 address: '0x0812C07C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: screens3_dispatchInitSceneState_812C07C. Calls the screens3 init scene state
-  handler for the current custom screen state byte'
+summary: 'Proposed name: screens3_dispatchInitSceneState_812C07C. Calls the screens3 init scene state handler for
+  the current custom screen state byte'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine uses the byte at [r5,#3] as an index into a function table, the same mechanism as
-    sub_812BFF4. Its only table entry is screens3_initSceneState.
+  detail: The routine uses the byte at [r5,#3] as an index into a function table, the same mechanism as sub_812BFF4.
+    Its only table entry is screens3_initSceneState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The routine is called from battle_runCustomScreenFrame, the per-frame custom screen state machine,
-    and from sub_812B80C. Its single target, screens3_initSceneState, performs one-time setup for a screens3
-    menu state.
+  detail: The routine is called from battle_runCustomScreenFrame, the per-frame custom screen state machine, and
+    from sub_812B80C. Its single target, screens3_initSceneState, performs one-time setup for a screens3 menu state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C07C|screens3_dispatchInitSceneState_812C07C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- Since the table has only one entry, it is unclear whether other states are added elsewhere or whether
-  this is a dispatch stub. sub_812B80C is not named in the context.
+- Since the table has only one entry, it is unclear whether other states are added elsewhere or whether this is
+  a dispatch stub. sub_812B80C is not named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

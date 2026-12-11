@@ -13,12 +13,17 @@ evidence:
   date: '2026-12-11'
   detail: It shares the same caller, checkCollision_8030b6a, and the same sub_8031122 setup call as sub_8031302,
     so it belongs to the same camera step family.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031330|camera_scrollHalfDeltaStepAlt_8031330'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031330|camera_scrollHalfDeltaStepAlt_8031330' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
-- The textbox helper name suggests a battle-side use, but the only caller is overworld collision, so the
-  real context of the delta source is unclear.
+- The textbox helper name suggests a battle-side use, but the only caller is overworld collision, so the real context
+  of the delta source is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

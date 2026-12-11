@@ -2,30 +2,33 @@ name: TextScriptNetworkEnterFolderName1_inc
 address: '0x087F2654'
 kind: data
 status: hypothesis
-summary: Named TextScriptNetworkEnterFolderName1_inc; the check found no support for the name. An include
-  wrapper for data/textscript/TextScriptNetworkEnterFolderName1.s, with no bytes counted in this file.
+summary: Named TextScriptNetworkEnterFolderName1_inc; the check found no support for the name. An include wrapper
+  for data/textscript/TextScriptNetworkEnterFolderName1.s, with no bytes counted in this file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an include of TextScriptNetworkEnterFolderName1.s. The name repeats the
-    file name and the included contents are not shown.
+  detail: The definition is only an include of TextScriptNetworkEnterFolderName1.s. The name repeats the file name
+    and the included contents are not shown.
   refs:
   - bn6f/data/dat38_96.s
   reproduce: grep -n -A8 -E '^TextScriptNetworkEnterFolderName1_inc::?' bn6f/data/dat38_96.s
   result: 'definition and first lines: TextScriptNetworkEnterFolderName1_inc: / .include "data/textscript/TextScriptNetworkEnterFolderName1.
-    / TextScriptNetworkEnterFolderName0_inc: / .include "data/textscript/TextScriptNetworkEnterFolderName0.
-    / '
+    / TextScriptNetworkEnterFolderName0_inc: / .include "data/textscript/TextScriptNetworkEnterFolderName0. / '
 - method: caller-analysis
   date: '2026-12-11'
   detail: There are no reference lines, so no using function shows how this data is read.
   refs:
   - bn6f/data/dat38_96.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkEnterFolderName1_inc' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNetworkEnterFolderName1_inc' bn6f | grep -v
+    '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_96.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The contents of the included file, and whether the _inc suffix names a data label or only a source file
-  wrapper.
+- The contents of the included file, and whether the _inc suffix names a data label or only a source file wrapper.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

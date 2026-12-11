@@ -1,0 +1,48 @@
+name: battleObject_updateSpriteThenPartnerDeath_80BC284
+address: '0x080BC284'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_updateSpriteThenPartnerDeath_80BC284. Advances the object''s sprite,
+  and if that runs, checks for a partner death spawn, and if that also runs, copies the related object''s
+  field block.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BC284(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_tryUpdateObjectSprite and returns early if it reports 0, then calls battle_spawnOnPartnerDeath
+    and returns early on 0, and only then calls battle_copyRelatedObjectField34.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnOnPartnerDeath is described as spawning a cross-linked object when the linked partner
+    has HP 0, and sub_80BC268 calls this function right after setting action 4, which fits a sprite and
+    partner-link update step.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC284|battleObject_updateSpriteThenPartnerDeath_80BC284'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact game effect of the copied 12 bytes at offset 0x34 is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BC284 -> battleObject_updateSpriteThenPartnerDeath_80BC284
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BC284

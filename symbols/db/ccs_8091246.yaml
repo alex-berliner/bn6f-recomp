@@ -6,8 +6,8 @@ summary: A camera script with one simple scroll step (hword values 0x0024, 0xFFC
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only a ccs_simple_scroll command followed by ccs_end, so it is camera-script data
-    as the ccs_ prefix says.
+  detail: The body is only a ccs_simple_scroll command followed by ccs_end, so it is camera-script data as the ccs_
+    prefix says.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^ccs_8091246::?' bn6f/data/dat25.s
@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / ccs_8091250:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809125C passes it to cs_run_cutscene_camera_script, which is the command that
-    runs a camera script, and then waits with cs_wait_camera_script.
+  detail: cutscenescript_809125C passes it to cs_run_cutscene_camera_script, which is the command that runs a camera
+    script, and then waits with cs_wait_camera_script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8091246' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - What the scroll values mean in game terms is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

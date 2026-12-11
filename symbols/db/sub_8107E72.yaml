@@ -2,24 +2,29 @@ name: sub_8107E72
 address: '0x08107E72'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_releaseAttackPanelAndCollision_8107E72. Resets a battle object''s
-  collision and damage state after an attack and releases the panel it had reserved as its target.'
+summary: 'Proposed name: battleObject_releaseAttackPanelAndCollision_8107E72. Resets a battle object''s collision
+  and damage state after an attack and releases the panel it had reserved as its target.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from the table-driven AI tick in battleObject_runTableDrivenAiTick_80F2354, which
-    runs it as one AI table action, so it is a per-object state step rather than setup.
+  detail: It is reached from the table-driven AI tick in battleObject_runTableDrivenAiTick_80F2354, which runs it
+    as one AI table action, so it is a per-object state step rather than setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107E72|battleObject_releaseAttackPanelAndCollision_8107E72'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears flag 0x40, claims a status list slot, refreshes collision data, sets collision region
-    1, zeroes the self damage and stamina damage fields, then calls object_removePanelReserve on the target
-    panel coordinates taken from the AI attack vars.
+  detail: It clears flag 0x40, claims a status list slot, refreshes collision data, sets collision region 1, zeroes
+    the self damage and stamina damage fields, then calls object_removePanelReserve on the target panel coordinates
+    taken from the AI attack vars.
 open_questions:
-- The exact trigger for this reset (end of attack, hit, or interruption) is not visible in the context.
-  The status slot claim with slot 0 is not fully explained.
+- The exact trigger for this reset (end of attack, hit, or interruption) is not visible in the context. The status
+  slot claim with slot 0 is not fully explained.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

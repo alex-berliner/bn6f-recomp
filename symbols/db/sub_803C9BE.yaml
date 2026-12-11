@@ -2,22 +2,27 @@ name: sub_803C9BE
 address: '0x0803C9BE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_dispatchLinkStepByIndex_803C9BE. Reads the link step index from the shared
-  RFU state and calls the matching step handler from a jump table.'
+summary: 'Proposed name: rfu_dispatchLinkStepByIndex_803C9BE. Reads the link step index from the shared RFU state
+  and calls the matching step handler from a jump table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_803C620 is described as the wireless link state dispatcher that calls the handler picked
-    by the link step index. This function does exactly that step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9BE|rfu_dispatchLinkStepByIndex_803C9BE'
-    bn6f | grep -v '// symdb:'
+  detail: dispatch_803C620 is described as the wireless link state dispatcher that calls the handler picked by the
+    link step index. This function does exactly that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9BE|rfu_dispatchLinkStepByIndex_803C9BE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a byte at offset 3 of the state pointer in r7, uses it to index a two-entry table at
-    off_803C9D4, and calls the selected handler, then returns zero in both result registers.
+  detail: It loads a byte at offset 3 of the state pointer in r7, uses it to index a two-entry table at off_803C9D4,
+    and calls the selected handler, then returns zero in both result registers.
 open_questions:
 - Whether the table has more entries than the two shown here and what the full set of link steps is.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

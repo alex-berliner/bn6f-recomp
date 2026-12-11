@@ -2,24 +2,28 @@ name: sub_812377C
 address: '0x0812377C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_hideWhenEventFlag8Set_812377C. Hides the chatbox and sets the object
-  state byte to 4 when event flag bit 8 is set.'
+summary: 'Proposed name: chatbox_hideWhenEventFlag8Set_812377C. Hides the chatbox and sets the object state byte
+  to 4 when event flag bit 8 is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Tests mask 8 with chatbox_mask_eFlags2009F38. If the bit is set, it stores 4 into byte offset
-    2 of the object in r5 and then calls chatbox_8040818, which hides the chatbox. Otherwise it returns
-    without change.
+  detail: Tests mask 8 with chatbox_mask_eFlags2009F38. If the bit is set, it stores 4 into byte offset 2 of the
+    object in r5 and then calls chatbox_8040818, which hides the chatbox. Otherwise it returns without change.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is called from battleObject_runUpdateHandlerByType_8123514, the per-frame object update dispatcher,
     so it runs as one tick step for a battle object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812377C|chatbox_hideWhenEventFlag8Set_812377C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812377C|chatbox_hideWhenEventFlag8Set_812377C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
-- The exact meaning of event flag bit 8 and of the value 4 written to the object state byte is not shown
-  in the context.
+- The exact meaning of event flag bit 8 and of the value 4 written to the object state byte is not shown in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

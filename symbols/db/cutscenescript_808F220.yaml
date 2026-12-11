@@ -2,8 +2,8 @@ name: cutscenescript_808F220
 address: '0x0808F220'
 kind: data
 status: probable
-summary: 'A cutscene script: a sequence of cs_ macros that locks the player, shows text, runs a camera
-  script, spawns NPCs, fades the screen and sets a skip script.'
+summary: 'A cutscene script: a sequence of cs_ macros that locks the player, shows text, runs a camera script, spawns
+  NPCs, fades the screen and sets a skip script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,18 +12,21 @@ evidence:
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808F220::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808F220: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87C13B4 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: cutscenescript_808F220: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87C13B4 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The SkyTown top-level data passes it to ms_start_cutscene, which starts it as a cutscene.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808F220' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808F220' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/SkyTown/data.s; line 1 is the definition'
 open_questions:
 - The last 5 body lines are not shown, so the full command set is unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,30 +2,31 @@ name: cutscenescript_808E298
 address: '0x0808E298'
 kind: data
 status: hypothesis
-summary: A main cutscene script for SkyTown that locks the player, loads text, runs the camera script,
-  spawns NPCs, fades and sets up a skip script.
+summary: A main cutscene script for SkyTown that locks the player, loads text, runs the camera script, spawns NPCs,
+  fades and sets up a skip script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ cutscene macros for player lock, text, camera, NPC spawn, fades
-    and events.
+  detail: The body is a long list of cs_ cutscene macros for player lock, text, camera, NPC spawn, fades and events.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E298::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808E298: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87BF404 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: cutscenescript_808E298: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87BF404 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The SkyTown map data calls it with ms_start_cutscene after setting EVENT_A20, so it is started
-    as a cutscene.
+  detail: The SkyTown map data calls it with ms_start_cutscene after setting EVENT_A20, so it is started as a cutscene.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E298' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E298' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/SkyTown/data.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The body is cut off after 9 more lines, so the full sequence is not visible.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A compressed text script blob, included from its .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText879073C.s.lz, so the
-    data is a compressed text script stored in a text script folder.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText879073C.s.lz, so the data is a
+    compressed text script stored in a text script folder.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879073C::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87913C8:: / .incbin "data/textscript/compressed/CompText87913C8.s.lz" / CompText8791604::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label as a .word entry in its pointer table of CompText labels, which
-    the chatbox handler reads as text.
+  detail: chatbox_8043A5C uses this label as a .word entry in its pointer table of CompText labels, which the chatbox
+    handler reads as text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879073C' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text and the exact NaviCust action that shows each string are not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,26 +2,30 @@ name: sub_8102A6E
 address: '0x08102A6E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnFrontPanelWithShakeTick_8102A6E. Runs the panel attack phase of
-  an enemy attack: starts the attack animation, spawns an attack object on the panel in front of the enemy,
-  shakes the camera, and ticks a timer before marking the hit element.'
+summary: 'Proposed name: aiAttack_spawnFrontPanelWithShakeTick_8102A6E. Runs the panel attack phase of an enemy
+  attack: starts the attack animation, spawns an attack object on the panel in front of the enemy, shakes the camera,
+  and ticks a timer before marking the hit element.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from the unnamed dispatcher sub_8102962, the same caller as the two sibling attack step
-    functions in this block.
+  detail: Called from the unnamed dispatcher sub_8102962, the same caller as the two sibling attack step functions
+    in this block.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102A6E|aiAttack_spawnFrontPanelWithShakeTick_8102A6E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets animation 0x11, calls ai_spawnFrontPanelAttack, resets the timer, and
-    calls object_setCounterTime with 8. Every call it also calls camera_initShakeEffect_80302a8 with arguments
-    2 and 3. At difficulty tier 0 it plays a sound every 16 frames, and it sets HitElement 0x14 once the
-    timer passes PanelParamFlags2 plus 0x10.
+  detail: On first entry it sets animation 0x11, calls ai_spawnFrontPanelAttack, resets the timer, and calls object_setCounterTime
+    with 8. Every call it also calls camera_initShakeEffect_80302a8 with arguments 2 and 3. At difficulty tier 0
+    it plays a sound every 16 frames, and it sets HitElement 0x14 once the timer passes PanelParamFlags2 plus 0x10.
 open_questions:
-- The exact role of sub_8102B84 and the sound 0x2B is not known; the name relies on the front panel spawn
-  callee described in the context.
+- The exact role of sub_8102B84 and the sound 0x2B is not known; the name relies on the front panel spawn callee
+  described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

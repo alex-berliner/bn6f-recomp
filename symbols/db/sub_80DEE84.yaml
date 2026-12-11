@@ -2,22 +2,26 @@ name: sub_80DEE84
 address: '0x080DEE84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_destroyInstance_80DEE84. Destroys the battle object by calling the
-  generic destructor, which frees its panel reserves, collision data, and memory.'
+summary: 'Proposed name: battleObject_destroyInstance_80DEE84. Destroys the battle object by calling the generic
+  destructor, which frees its panel reserves, collision data, and memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing except call object_genericDestroy and return, so it acts as a thin
-    destroy wrapper.
+  detail: The function does nothing except call object_genericDestroy and return, so it acts as a thin destroy wrapper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is invoked from t3_0xcc_80DEE60, the per-frame state dispatcher for a battle object, which
-    suggests it is the destroy action for one of its states.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEE84|battleObject_destroyInstance_80DEE84'
-    bn6f | grep -v '// symdb:'
+  detail: It is invoked from t3_0xcc_80DEE60, the per-frame state dispatcher for a battle object, which suggests
+    it is the destroy action for one of its states.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DEE84|battleObject_destroyInstance_80DEE84' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The context does not show which state or event triggers this destroy path.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

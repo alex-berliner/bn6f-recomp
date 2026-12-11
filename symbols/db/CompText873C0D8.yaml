@@ -6,8 +6,8 @@ summary: A compressed text archive (.lz blob) that the cutscene script decompres
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a raw .incbin of compressed/CompText873C0D8.s.lz, so the data is stored compressed
-    and has no readable text in the definition itself.
+  detail: The label is a raw .incbin of compressed/CompText873C0D8.s.lz, so the data is stored compressed and has
+    no readable text in the definition itself.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText873C0D8::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText873C5A4:: / .incbin "data/textscript/compressed/CompText873C5A4.s.lz" / text_873D108:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both users pass the label with COMPRESSED_PTR_FLAG to cs_decomp_text_archive, and then run it
-    with cs_run_text_script_from_mem in sub_809B130. This matches a compressed text archive.
+  detail: Both users pass the label with COMPRESSED_PTR_FLAG to cs_decomp_text_archive, and then run it with cs_run_text_script_from_mem
+    in sub_809B130. This matches a compressed text archive.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873C0D8' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
   use is unexplained by its name.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

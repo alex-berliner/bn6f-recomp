@@ -2,8 +2,8 @@ name: sub_801E748
 address: '0x0801E748'
 kind: function
 status: probable
-summary: 'Proposed name: flags_setBit15_801E748. Sets flag bit 15 (0x8000) in the flag word of eStruct2035280
-  by tail-calling flagSetBits_eStruct2035280_801BEB8, and passes its results back.'
+summary: 'Proposed name: flags_setBit15_801E748. Sets flag bit 15 (0x8000) in the flag word of eStruct2035280 by
+  tail-calling flagSetBits_eStruct2035280_801BEB8, and passes its results back.'
 interface: void sub_801E748(void); /* tail-calls sub_801BEB8(0x8000); r0-r2, NZC and LR returned through from the
   callee */
 details: 'Sets r0 = 1 << 15 = 0x8000 (via "mov r0,#1; lsl r0,r0,#15") and immediately tail-calls
@@ -74,22 +74,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads r0 with 1 shifted left by 15 (0x8000), calls flagSetBits_eStruct2035280_801BEB8,
-    and returns with pop {pc}.
+  detail: The assembly loads r0 with 1 shifted left by 15 (0x8000), calls flagSetBits_eStruct2035280_801BEB8, and
+    returns with pop {pc}.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E748' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed callee ORs r0 into the flag word at eStruct2035280+0x44, so this routine sets
-    bit 15 in that word.
+  detail: The confirmed callee ORs r0 into the flag word at eStruct2035280+0x44, so this routine sets bit 15 in
+    that word.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C version discards the callee's r1 and r2 results, but the assembly leaves them as the callee
-    sets them, so the pass-through meaning still holds.
+  detail: The C version discards the callee's r1 and r2 results, but the assembly leaves them as the callee sets
+    them, so the pass-through meaning still holds.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
@@ -120,6 +120,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

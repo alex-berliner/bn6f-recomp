@@ -2,30 +2,34 @@ name: sub_80F2FE4
 address: '0x080F2FE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chooseFuturePanelOrExitStep_80F2FE4. AI attack step that picks and reserves
-  a future panel through the alliance panel callback, or clears the moved flag and ends the attack when
-  no panel is found.'
+summary: 'Proposed name: aiAttack_chooseFuturePanelOrExitStep_80F2FE4. AI attack step that picks and reserves a
+  future panel through the alliance panel callback, or clears the moved flag and ends the attack when no panel is
+  found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_canMove and then the PanelChooseCallback from the AI attack vars.
-    On success it stores FuturePanelX and FuturePanelY, calls object_reservePanel and sets the cannot-slide
-    flag, the same pattern as sub_80F2EF4.
+  detail: The function calls object_canMove and then the PanelChooseCallback from the AI attack vars. On success
+    it stores FuturePanelX and FuturePanelY, calls object_reservePanel and sets the cannot-slide flag, the same
+    pattern as sub_80F2EF4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On failure it clears HasMoved and calls object_exitAttackState, so this is the variant that
-    ends the attack instead of falling back to a timer. On success it sets CurAnim 4, StepTimer 4, HasMoved
-    1 and HitElement 4.
+  detail: On failure it clears HasMoved and calls object_exitAttackState, so this is the variant that ends the attack
+    instead of falling back to a timer. On success it sets CurAnim 4, StepTimer 4, HasMoved 1 and HitElement 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from sub_80F2FBA, a dispatcher on HitElement whose table entries are AI attack
-    step functions, so it is one of those steps.
+  detail: It is reached from sub_80F2FBA, a dispatcher on HitElement whose table entries are AI attack step functions,
+    so it is one of those steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2FE4|aiAttack_chooseFuturePanelOrExitStep_80F2FE4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller sub_80F2FBA is unnamed, and the exact role of HasMoved and hit element 4 in the wider attack
-  sequence is not in the context.
+- The caller sub_80F2FBA is unnamed, and the exact role of HasMoved and hit element 4 in the wider attack sequence
+  is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

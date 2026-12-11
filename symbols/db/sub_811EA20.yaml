@@ -2,22 +2,27 @@ name: sub_811EA20
 address: '0x0811EA20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_clearSpriteScaleStep_811EA20. Clears the scale of the object''s sprite
-  and makes it unscalable, as one step of the kind-0x23 object''s state machine.'
+summary: 'Proposed name: object_clearSpriteScaleStep_811EA20. Clears the scale of the object''s sprite and makes
+  it unscalable, as one step of the kind-0x23 object''s state machine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_dispatchKind23Sprite67_811E9A0 picks this function as the scale-clear handler from the
-    state byte at +8, so it is one state of that object's dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811EA20|object_clearSpriteScaleStep_811EA20'
-    bn6f | grep -v '// symdb:'
+  detail: object_dispatchKind23Sprite67_811E9A0 picks this function as the scale-clear handler from the state byte
+    at +8, so it is one state of that object's dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811EA20|object_clearSpriteScaleStep_811EA20' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but call sprite_clearScaleAndMakeUnscalable_80468E0, which zeroes
-    a sprite byte and marks the sprite unscalable.
+  detail: The function does nothing but call sprite_clearScaleAndMakeUnscalable_80468E0, which zeroes a sprite byte
+    and marks the sprite unscalable.
 open_questions:
 - Which game event moves the kind-0x23 object into this state is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

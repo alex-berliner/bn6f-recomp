@@ -2,23 +2,28 @@ name: sub_81365F0
 address: '0x081365F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: e_lookupSelectionItemFlag_81365F0. Looks up the item flag and entry pointer for
-  the current menu selection.'
+summary: 'Proposed name: e_lookupSelectionItemFlag_81365F0. Looks up the item flag and entry pointer for the current
+  menu selection.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from e_confirmSelection, which uses the selection index to decide what to do next, so
-    this helper likely checks the selected entry's flag before that decision.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81365F0|e_lookupSelectionItemFlag_81365F0'
-    bn6f | grep -v '// symdb:'
+  detail: Called from e_confirmSelection, which uses the selection index to decide what to do next, so this helper
+    likely checks the selected entry's flag before that decision.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81365F0|e_lookupSelectionItemFlag_81365F0' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: Reads two halfwords from the object at r5+0x28 and r5+0x2c, passes them to battle_checkItemFlagFor_813B9B4,
     subtracts 1 from the result, and then fetches a toolkit entry pointer for that index.
 open_questions:
-- The return value is always zero because r6 is cleared before the final test, so the intended result
-  is unclear. The meaning of the two halfwords at r5+0x28 and r5+0x2c is not known.
+- The return value is always zero because r6 is cleared before the final test, so the intended result is unclear.
+  The meaning of the two halfwords at r5+0x28 and r5+0x2c is not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

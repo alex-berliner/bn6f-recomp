@@ -6,8 +6,8 @@ summary: An LZ-compressed chatbox script blob, included as a raw binary file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of data/textscript/compressed/CompText877DAB4.s.lz, so the bytes
-    are a compressed file and the name's 'Comp' part fits.
+  detail: The label is a single .incbin of data/textscript/compressed/CompText877DAB4.s.lz, so the bytes are a compressed
+    file and the name's 'Comp' part fits.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText877DAB4::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText877DF6C:: / .incbin "data/textscript/compressed/CompText877DF6C.s.lz" / CompText877E03C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses the label's address as an entry in a word table, so the handler runs it
-    as a script with a cursor. It is more than plain text, which makes 'Text' only partly right.
+  detail: chatbox_8043A5C uses the label's address as an entry in a word table, so the handler runs it as a script
+    with a cursor. It is more than plain text, which makes 'Text' only partly right.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877DAB4' bn6f | grep -v '// symdb:'
@@ -24,7 +24,12 @@ evidence:
     referenced from CompText877DAB4, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The decompressed contents are not shown, so it is unclear whether the data is only text or also contains
-  script opcodes.
+- The decompressed contents are not shown, so it is unclear whether the data is only text or also contains script
+  opcodes.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

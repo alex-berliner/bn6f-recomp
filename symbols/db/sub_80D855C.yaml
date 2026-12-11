@@ -2,14 +2,13 @@ name: sub_80D855C
 address: '0x080D855C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_destroyAndSpawnEffects_80D855C. Tears down a battle object when
-  it is destroyed: clears its collision and panel reservation, then spawns death or blink effects and
-  sets its state to destroy.'
+summary: 'Proposed name: battleObject_destroyAndSpawnEffects_80D855C. Tears down a battle object when it is destroyed:
+  clears its collision and panel reservation, then spawns death or blink effects and sets its state to destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Runs the destroy event dispatcher, clears the collision region, releases the panel reserved
-    at FuturePanelX and FuturePanelY, and clears the extra vars pointer before anything else.
+  detail: Runs the destroy event dispatcher, clears the collision region, releases the panel reserved at FuturePanelX
+    and FuturePanelY, and clears the extra vars pointer before anything else.
 - method: assembly-reading
   date: '2026-12-11'
   detail: 'Branches on object flags: with flag 0x8000 set it either builds spawn attributes or runs battle_objectDestroyBlinkStep,
@@ -28,3 +27,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

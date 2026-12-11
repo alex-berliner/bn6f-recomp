@@ -2,28 +2,32 @@ name: cutscenescript_80889CB
 address: '0x080889CA'
 kind: data
 status: probable
-summary: A full cutscene script of cs_ commands that sets event flags, adds mail, plays a pet effect,
-  starts a fixed battle, and then ends for a map reload.
+summary: A full cutscene script of cs_ commands that sets event flags, adds mail, plays a pet effect, starts a fixed
+  battle, and then ends for a map reload.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The body is made only of cutscene-script commands (cs_set_event_flag, cs_add_mail_range, cs_do_pet_effect,
-    cs_pause, cs_start_fixed_battle, cs_end_for_map_reload_maybe_8037c64), so it is a cutscene script
-    in form and content.
+    cs_pause, cs_start_fixed_battle, cs_end_for_map_reload_maybe_8037c64), so it is a cutscene script in form and
+    content.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_80889CB::?' bn6f/data/dat22.s
   result: 'definition and first lines: cutscenescript_80889CB: / cs_disable_cutscene_skip_script / cs_set_event_flag
-    byte1=0xFF event16_2=EVENT_625 / cs_set_event_flag byte1=0xFF event16_2=EVENT_E0 / cs_add_mail_range
-    hword1=0x1CA3 byte3=0x01'
+    byte1=0xFF event16_2=EVENT_625 / cs_set_event_flag byte1=0xFF event16_2=EVENT_E0 / cs_add_mail_range hword1=0x1CA3
+    byte3=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80889F5 sets chatbox flags and jumps to this label, and cutscenescript_80889FD
-    fades the screen and jumps here, so it is the shared skip target of both handlers.
+  detail: cutscenescript_80889F5 sets chatbox flags and jumps to this label, and cutscenescript_80889FD fades the
+    screen and jumps here, so it is the shared skip target of both handlers.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80889CB' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80889CB' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_80889F5, cutscenescript_80889FD'
 sources:
 - tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

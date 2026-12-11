@@ -2,23 +2,27 @@ name: sub_810E386
 address: '0x0810E386'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_clearExtraVarsAndLoadTimer_810E386. Clears four extra variable slots on a
-  battle object and loads a per-AI-version value into its 0x7c slot.'
+summary: 'Proposed name: ai_clearExtraVarsAndLoadTimer_810E386. Clears four extra variable slots on a battle object
+  and loads a per-AI-version value into its 0x7c slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Zeroes four words at ExtraVars+8 to ExtraVars+0x14, then reads a byte from a table indexed by
-    AIData version and stores it at offset 0x7c. This is the same 0x7c slot that sub_810E1F0 fills.
+  detail: Zeroes four words at ExtraVars+8 to ExtraVars+0x14, then reads a byte from a table indexed by AIData version
+    and stores it at offset 0x7c. This is the same 0x7c slot that sub_810E1F0 fills.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from battle_8108F74, the virus per-frame update that indexes the AI tables, so it is
-    likely an init or reset step for an AI actor.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E386|ai_clearExtraVarsAndLoadTimer_810E386'
-    bn6f | grep -v '// symdb:'
+  detail: Called from battle_8108F74, the virus per-frame update that indexes the AI tables, so it is likely an
+    init or reset step for an AI actor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E386|ai_clearExtraVarsAndLoadTimer_810E386' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 open_questions:
-- Whether this is a one-time init or a reset on a state change, and what the 0x7c value controls, are
-  not shown.
+- Whether this is a one-time init or a reset on a state change, and what the 0x7c value controls, are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

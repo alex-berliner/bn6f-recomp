@@ -6,24 +6,29 @@ summary: Mugshot sprite data for Dex, a header followed by nibble-packed tile pi
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0x2 in mugshotSpritePtrs, and the table comment lists index 0x2 as the Dex mugshot.
-    The name matches the table's indexing.
+  detail: It is entry 0x2 in mugshotSpritePtrs, and the table comment lists index 0x2 as the Dex mugshot. The name
+    matches the table's indexing.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'mugshotDex' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is nibble-packed pixel data with header-like bytes at the start, similar to the other
-    mugshot blocks.
+  detail: The body is nibble-packed pixel data with header-like bytes at the start, similar to the other mugshot
+    blocks.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^mugshotDex::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: mugshotDex:: / .byte 0x35, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18,
-    0x0, 0x / .byte 0x0, 0x0, 0x0, 0x7, 0x0, 0x0, 0x4C, 0x7, 0x0, 0x0, 0x1 / .byte 0xA0, 0x6, 0x0, 0x0,
-    0xD0, 0xDD, 0xDD, 0xDD, 0xDD, 0xD / .byte 0xDD, 0x2D, 0xDD, 0xDD, 0x2D, 0x42, 0xDD, 0xCD, 0x42, '
+  result: 'definition and first lines: mugshotDex:: / .byte 0x35, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x7, 0x0, 0x0, 0x4C, 0x7, 0x0, 0x0, 0x1 / .byte 0xA0, 0x6, 0x0, 0x0, 0xD0, 0xDD, 0xDD,
+    0xDD, 0xDD, 0xD / .byte 0xDD, 0x2D, 0xDD, 0xDD, 0x2D, 0x42, 0xDD, 0xCD, 0x42, '
 open_questions:
-- The table comment confirms the slot, but the mapping from index to character is not verified by any
-  code shown here.
+- The table comment confirms the slot, but the mapping from index to character is not verified by any code shown
+  here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

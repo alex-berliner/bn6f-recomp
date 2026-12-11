@@ -2,24 +2,27 @@ name: sub_80F9D74
 address: '0x080F9D74'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_dispatchScriptStateTick_80F9D74. Runs the AI script tick for the object''s
-  current AI state by indexing a handler table with the script id.'
+summary: 'Proposed name: ai_dispatchScriptStateTick_80F9D74. Runs the AI script tick for the object''s current AI
+  state by indexing a handler table with the script id.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the object's AIDataPtr, forms a pointer to the AI state at offset 0x80, reads
-    oAIState_ScriptId from it, and calls through a table (off_80F9D90) indexed by that id. The only table
-    entry shown is ai_attackCycleTick.
+  detail: The function loads the object's AIDataPtr, forms a pointer to the AI state at offset 0x80, reads oAIState_ScriptId
+    from it, and calls through a table (off_80F9D90) indexed by that id. The only table entry shown is ai_attackCycleTick.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_illusionObject refers to this function, which fits a generic per-object AI tick dispatch,
-    but the context does not show a direct call from it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9D74|ai_dispatchScriptStateTick_80F9D74'
-    bn6f | grep -v '// symdb:'
+  detail: spawn_illusionObject refers to this function, which fits a generic per-object AI tick dispatch, but the
+    context does not show a direct call from it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9D74|ai_dispatchScriptStateTick_80F9D74' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The table lists only one handler at index 0, so it is unclear whether other script ids dispatch to other
-  handlers.
+- The table lists only one handler at index 0, so it is unclear whether other script ids dispatch to other handlers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_80F070E
 address: '0x080F070E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementPhase_80F070E. Runs the current phase of a player
-  attack by looking up a handler from the attack''s hit element value.'
+summary: 'Proposed name: aiAttack_dispatchHitElementPhase_80F070E. Runs the current phase of a player attack by
+  looking up a handler from the attack''s hit element value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 runs each frame for the MegaMan battle object and looks up the current
-    attack action in a table, which matches this dispatcher being one step of that attack flow.
+  detail: playerObject_update_80EA484 runs each frame for the MegaMan battle object and looks up the current attack
+    action in a table, which matches this dispatcher being one step of that attack flow.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F070E|aiAttack_dispatchHitElementPhase_80F070E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a two-entry pointer table,
-    and calls the selected routine, so it is a simple jump-table dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a two-entry pointer table, and calls
+    the selected routine, so it is a simple jump-table dispatcher.
 open_questions:
 - The exact meaning of each hit element value is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

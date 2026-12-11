@@ -2,26 +2,30 @@ name: sub_80F6724
 address: '0x080F6724'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackDispatchMoveStep_80F6724. Runs the current movement step of an AI attack
-  by looking up its handler from the attack''s hit element value.'
+summary: 'Proposed name: ai_attackDispatchMoveStep_80F6724. Runs the current movement step of an AI attack by looking
+  up its handler from the attack''s hit element value.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads oAIAttackVars_HitElement, indexes a four-entry jump table of Thumb function
-    pointers, and calls the selected routine through a blr-style indirect call. It has no logic of its
-    own beyond this dispatch.
+  detail: The function reads oAIAttackVars_HitElement, indexes a four-entry jump table of Thumb function pointers,
+    and calls the selected routine through a blr-style indirect call. It has no logic of its own beyond this dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The four targets are start moving to a target panel, arrive at the target panel, slide and expire,
-    and finish and deactivate. Together they form a move, land, and clean-up sequence, which fits a dispatcher
-    for the movement phase of an AI attack. Its caller ai_attackSpawnPanelLine places attack effects on
-    panels, so this is the stepper for those effects.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6724|ai_attackDispatchMoveStep_80F6724'
-    bn6f | grep -v '// symdb:'
+  detail: The four targets are start moving to a target panel, arrive at the target panel, slide and expire, and
+    finish and deactivate. Together they form a move, land, and clean-up sequence, which fits a dispatcher for the
+    movement phase of an AI attack. Its caller ai_attackSpawnPanelLine places attack effects on panels, so this
+    is the stepper for those effects.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6724|ai_attackDispatchMoveStep_80F6724' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of the hit element index values 0 to 3 in this table is not stated in the context,
-  so the grouping as a movement phase is inferred from the callee names.
+- The exact meaning of the hit element index values 0 to 3 in this table is not stated in the context, so the grouping
+  as a movement phase is inferred from the callee names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

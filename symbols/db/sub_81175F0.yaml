@@ -2,28 +2,33 @@ name: sub_81175F0
 address: '0x081175F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setupSpriteAndCoords_81175F0. Sets up a battle object''s GUI sprite,
-  animation, palette, priority and screen position, then advances its state byte to 4.'
+summary: 'Proposed name: battleObject_setupSpriteAndCoords_81175F0. Sets up a battle object''s GUI sprite, animation,
+  palette, priority and screen position, then advances its state byte to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets the object type byte to 0x23, calls initGuiSprite_8002770, then applies animation,
-    animation data load, no-shadow, palette bank 0, priority 2 and coordinates taken from the object's
-    own fields at +5 and +6.
+  detail: The function sets the object type byte to 0x23, calls initGuiSprite_8002770, then applies animation, animation
+    data load, no-shadow, palette bank 0, priority 2 and coordinates taken from the object's own fields at +5 and
+    +6.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes 4 into the object's state byte at +8 and ends by calling sub_8117680, which refreshes
-    the sprite, so the function is a one-time setup step for a state.
+  detail: It writes 4 into the object's state byte at +8 and ends by calling sub_8117680, which refreshes the sprite,
+    so the function is a one-time setup step for a state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from object_scaleStateStep, a state dispatcher that selects handlers by the state
-    byte at +8, which fits a setup handler for one state.
+  detail: It is reached from object_scaleStateStep, a state dispatcher that selects handlers by the state byte at
+    +8, which fits a setup handler for one state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81175F0|battleObject_setupSpriteAndCoords_81175F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact battle state this setup belongs to, and the meaning of the table at byte_8117640 used for
-  the halfword value, are not known.
+- The exact battle state this setup belongs to, and the meaning of the table at byte_8117640 used for the halfword
+  value, are not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

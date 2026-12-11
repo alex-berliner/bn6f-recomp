@@ -2,33 +2,38 @@ name: sub_80F09DC
 address: '0x080F09DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dashToRandomPanelStep_80F09DC. Starts a forward dash that reserves a
-  random panel two tiles ahead, then slides the attacker toward it each frame until it reaches the panel.'
+summary: 'Proposed name: aiAttack_dashToRandomPanelStep_80F09DC. Starts a forward dash that reserves a random panel
+  two tiles ahead, then slides the attacker toward it each frame until it reaches the panel.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first step, when AttackElement is zero, it sets the element to 4, adds the boost to the
-    damage, sets the animation to 0x10, copies the current panel into the future panel, and reserves that
-    panel. It then sets the X velocity to 0x50000 times the facing direction, which is a forward slide.
+  detail: On the first step, when AttackElement is zero, it sets the element to 4, adds the boost to the damage,
+    sets the animation to 0x10, copies the current panel into the future panel, and reserves that panel. It then
+    sets the X velocity to 0x50000 times the facing direction, which is a forward slide.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later steps it adds the X velocity to X and checks whether X has reached the target panel's
-    coordinate with e_isValueInRangeInclusive. When it arrives it calls object_setPanelsFromCoordinates
-    and sets the hit element to 4.
+  detail: On later steps it adds the X velocity to X and checks whether X has reached the target panel's coordinate
+    with e_isValueInRangeInclusive. When it arrives it calls object_setPanelsFromCoordinates and sets the hit element
+    to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80F09B8, the hit element dispatcher, and it is one of the table
-    targets there, so it is one step of the attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F09DC|aiAttack_dashToRandomPanelStep_80F09DC'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80F09B8, the hit element dispatcher, and it is one of the table targets
+    there, so it is one step of the attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F09DC|aiAttack_dashToRandomPanelStep_80F09DC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: ai_pickRandomPanelFromTwoAhead is called to choose the destination, and battle_spawnLinkedObject31
-    creates a linked child object during the first step.
+  detail: ai_pickRandomPanelFromTwoAhead is called to choose the destination, and battle_spawnLinkedObject31 creates
+    a linked child object during the first step.
 open_questions:
-- The exact function of the linked 0x31 object and the role of the flags set with OBJECT_FLAGS_CANNOT_SLIDE
-  are not in the context. The name covers the movement, not the visual effect.
+- The exact function of the linked 0x31 object and the role of the flags set with OBJECT_FLAGS_CANNOT_SLIDE are
+  not in the context. The name covers the movement, not the visual effect.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

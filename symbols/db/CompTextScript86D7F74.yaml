@@ -6,8 +6,8 @@ summary: An LZ-compressed text script blob for the title screens, stored as a ra
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a plain .incbin of data/textscript/compressed/CompTextScript86D7F74.s.lz,
-    so the body is compressed binary. The path says text script.
+  detail: The definition is a plain .incbin of data/textscript/compressed/CompTextScript86D7F74.s.lz, so the body
+    is compressed binary. The path says text script.
   refs:
   - bn6f/data/dat38_75.s
   reproduce: grep -n -A8 -E '^CompTextScript86D7F74::?' bn6f/data/dat38_75.s
@@ -15,8 +15,8 @@ evidence:
     / .balign 4, 0x0 / CompTextScriptNaviCustAndFolders86D82C4:: / .incbin "data/textscript/compressed/CompTextScriptNaviCustAn'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initTitleScreens_81270D0 lists this label among its .word entries in the text-script/decompression
-    tables, alongside other CompTextScript labels.
+  detail: initTitleScreens_81270D0 lists this label among its .word entries in the text-script/decompression tables,
+    alongside other CompTextScript labels.
   refs:
   - bn6f/data/dat38_75.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompTextScript86D7F74' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed contents are not shown, so the script format itself is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

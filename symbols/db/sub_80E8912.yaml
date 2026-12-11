@@ -2,17 +2,17 @@ name: sub_80E8912
 address: '0x080E8912'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnHitEffectLinked_80E8912. Spawns a type 0x73 hit effect object
-  linked to the calling object, copies its alliance flags, and clears flag bit 0x10 on the new object.'
+summary: 'Proposed name: battleObject_spawnHitEffectLinked_80E8912. Spawns a type 0x73 hit effect object linked
+  to the calling object, copies its alliance flags, and clears flag bit 0x10 on the new object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Same pattern as sub_80E887C but spawns type 0x73, then clears bit 0x10 in the new object's header
-    flags with bic before returning.
+  detail: Same pattern as sub_80E887C but spawns type 0x73, then clears bit 0x10 in the new object's header flags
+    with bic before returning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_killObjectOnCollision tears down an object after a hit and spawns its hit effect, which
-    matches a linked hit-effect spawn.
+  detail: battle_killObjectOnCollision tears down an object after a hit and spawns its hit effect, which matches
+    a linked hit-effect spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8912|battleObject_spawnHitEffectLinked_80E8912'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

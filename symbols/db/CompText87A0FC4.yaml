@@ -6,8 +6,8 @@ summary: A compressed (LZ77) text script archive stored as a raw .incbin blob.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A0FC4.s.lz, so the
-    body is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A0FC4.s.lz, so the body is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A0FC4::?' bn6f/data/dat38_87.s
@@ -15,16 +15,21 @@ evidence:
     / CompText87A0FD0:: / .incbin "data/textscript/compressed/CompText87A0FD0.s.lz" / CompText87A1078::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in the pointer table off_8044F50 next to other CompText entries.
-    The table is used as a set of script archive pointers, which fits the compressed text script name.
-    The table type is not stated in the context, so this is weaker evidence than for the other entries.
+  detail: chatbox_8043A5C references it in the pointer table off_8044F50 next to other CompText entries. The table
+    is used as a set of script archive pointers, which fits the compressed text script name. The table type is not
+    stated in the context, so this is weaker evidence than for the other entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A0FC4' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A0FC4.s;
     referenced from CompText87A0FC4, chatbox_8043A5C'
 open_questions:
-- The 87A0FC4 suffix is only the address. The table off_8044F50 has no stated type in the context, so
-  the link to TextScriptArchive is not confirmed.
+- The 87A0FC4 suffix is only the address. The table off_8044F50 has no stated type in the context, so the link to
+  TextScriptArchive is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

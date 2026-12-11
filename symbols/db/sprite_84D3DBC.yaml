@@ -2,29 +2,32 @@ name: sprite_84D3DBC
 address: '0x084D3DBC'
 kind: data
 status: probable
-summary: Raw sprite data block for an obj sprite, reached by a plain pointer in the obj sprite pointer
-  table.
+summary: Raw sprite data block for an obj sprite, reached by a plain pointer in the obj sprite pointer table.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objSpritePtrs lists it as a plain word pointer at index 0x75, with no COMPRESSED_PTR_FLAG, so
-    it is used directly as sprite data.
+  detail: objSpritePtrs lists it as a plain word pointer at index 0x75, with no COMPRESSED_PTR_FLAG, so it is used
+    directly as sprite data.
   refs:
   - bn6f/data/dat38_57.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84D3DBC' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_57.s; referenced from objSpritePtrs'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is raw .byte data with a small header and a repeating 4-byte word pattern, consistent
-    with a table and not with compressed data.
+  detail: The body is raw .byte data with a small header and a repeating 4-byte word pattern, consistent with a
+    table and not with compressed data.
   refs:
   - bn6f/data/dat38_57.s
   reproduce: grep -n -A8 -E '^sprite_84D3DBC::?' bn6f/data/dat38_57.s
-  result: 'definition and first lines: sprite_84D3DBC:: / .byte 0x18, 0x0, 0x1, 0x8, 0x20, 0x0, 0x0, 0x0,
-    0x34, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x5C, 0x0, 0x0, 0x0, 0x70, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x98,
-    0x0, 0x0, 0x0, 0xAC, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x30, 0xB, 0x0, 0x0, 0xD4, 0xB, 0x0, 0x0, 0x34,
-    0'
+  result: 'definition and first lines: sprite_84D3DBC:: / .byte 0x18, 0x0, 0x1, 0x8, 0x20, 0x0, 0x0, 0x0, 0x34,
+    0x0, 0 / .byte 0x0, 0x0, 0x0, 0x5C, 0x0, 0x0, 0x0, 0x70, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x98, 0x0, 0x0, 0x0,
+    0xAC, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x30, 0xB, 0x0, 0x0, 0xD4, 0xB, 0x0, 0x0, 0x34, 0'
 open_questions:
 - The exact sprite format and the field meanings are not shown from the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

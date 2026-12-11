@@ -2,24 +2,28 @@ name: sub_80C06BC
 address: '0x080C06BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchSinkLeavePhase_80C06BC. Runs the handler for the current
-  phase of a sinking and leaving battle object by looking up the phase in a small table.'
+summary: 'Proposed name: battleObject_dispatchSinkLeavePhase_80C06BC. Runs the handler for the current phase of
+  a sinking and leaving battle object by looking up the phase in a small table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t1_0x2b_80C065C is the state dispatcher for a sinking and leaving object and uses this function
-    as its second state, so this function is the phase dispatcher for that state.
+  detail: t1_0x2b_80C065C is the state dispatcher for a sinking and leaving object and uses this function as its
+    second state, so this function is the phase dispatcher for that state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C06BC|battleObject_dispatchSinkLeavePhase_80C06BC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the current phase byte, indexes a three-entry pointer table, and calls the
-    matching handler. The handlers are a slide step, a 30-frame wait that advances to phase 8, and a countdown
-    to self-destruct.
+  detail: The function reads the current phase byte, indexes a three-entry pointer table, and calls the matching
+    handler. The handlers are a slide step, a 30-frame wait that advances to phase 8, and a countdown to self-destruct.
 open_questions:
-- Whether the slide, wait and self-destruct phases are the exact sequence for leaving the ground, since
-  the callers are only partly named.
+- Whether the slide, wait and self-destruct phases are the exact sequence for leaving the ground, since the callers
+  are only partly named.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,27 @@ name: sub_3006F20
 address: '0x03006F20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_skipDescriptorHeader_3006F20. Advances a descriptor pointer past a 4-byte
-  header and returns the new pointer.'
+summary: 'Proposed name: sprite_skipDescriptorHeader_3006F20. Advances a descriptor pointer past a 4-byte header
+  and returns the new pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The whole routine is add r0, #4 followed by a return, so it only offsets its pointer argument
-    by four bytes.'
+  detail: 'The whole routine is add r0, #4 followed by a return, so it only offsets its pointer argument by four
+    bytes.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sprite_queueTileGrid, which draws a grid from static tile descriptors, and
-    from sub_3006A5E. This suggests it steps past a header in a descriptor structure.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F20|sprite_skipDescriptorHeader_3006F20'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sprite_queueTileGrid, which draws a grid from static tile descriptors, and from sub_3006A5E.
+    This suggests it steps past a header in a descriptor structure.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F20|sprite_skipDescriptorHeader_3006F20' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 open_questions:
-- Whether the four-byte header is the layout described in the caller, and what sub_3006A5E does with the
-  pointer.
+- Whether the four-byte header is the layout described in the caller, and what sub_3006A5E does with the pointer.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

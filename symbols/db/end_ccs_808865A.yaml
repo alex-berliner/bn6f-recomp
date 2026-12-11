@@ -6,8 +6,8 @@ summary: Two zero bytes placed right after a cutscene script, which fits an end 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only .byte 0x00 twice, and it sits directly after ccs_8088648 and ccs_8088650 in
-    dat22.s. A two-byte zero terminator fits the name.
+  detail: The body is only .byte 0x00 twice, and it sits directly after ccs_8088648 and ccs_8088650 in dat22.s.
+    A two-byte zero terminator fits the name.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_808865A::?' bn6f/data/dat22.s
@@ -21,7 +21,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- There are no references, so it is unknown whether the script reader treats 0x00 0x00 as an end command
-  or whether these bytes are only padding.
+- There are no references, so it is unknown whether the script reader treats 0x00 0x00 as an end command or whether
+  these bytes are only padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

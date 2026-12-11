@@ -2,19 +2,19 @@ name: end_ccs_8094CC7
 address: '0x08094CC6'
 kind: data
 status: hypothesis
-summary: A single zero byte between ccs_8094CC6 and byte_8094CC8. It may be a terminator, but the symdb
-  note calls the nearby data a second cutscene command script.
+summary: A single zero byte between ccs_8094CC6 and byte_8094CC8. It may be a terminator, but the symdb note calls
+  the nearby data a second cutscene command script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one 0x00 byte, which fits an end marker. However, the symdb comment says the
-    data here is a second cutscene command script that starts once, which conflicts with the 'end' prefix
-    if this byte is the script itself.
+  detail: The definition is one 0x00 byte, which fits an end marker. However, the symdb comment says the data here
+    is a second cutscene command script that starts once, which conflicts with the 'end' prefix if this byte is
+    the script itself.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_8094CC7::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_ccs_8094CC7: / .byte 0x00 /  / // symdb: Unidentified data:
-    Second cutscene command script  / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: end_ccs_8094CC7: / .byte 0x00 /  / // symdb: Unidentified data: Second cutscene
+    command script  / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_8094CC7: only its definition and pointer tables name it.'
@@ -24,7 +24,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The symdb note is only a hypothesis and points to recomp symbols/db/byte_8094CC8.yaml, which is not
-  shown. It is unclear whether this byte is an end marker or the script start.
+- The symdb note is only a hypothesis and points to recomp symbols/db/byte_8094CC8.yaml, which is not shown. It
+  is unclear whether this byte is an end marker or the script start.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

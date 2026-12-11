@@ -2,24 +2,29 @@ name: sub_80F87FE
 address: '0x080F87FE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchPhaseHandler_80F87FE. Runs the current phase handler of an enemy
-  attack by picking a function from a jump table with the attack''s stage byte.'
+summary: 'Proposed name: aiAttack_dispatchPhaseHandler_80F87FE. Runs the current phase handler of an enemy attack
+  by picking a function from a jump table with the attack''s stage byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a byte from the attack variables, indexes a table of seven handler addresses,
-    and calls the selected handler with a call through lr.
+  detail: The function reads a byte from the attack variables, indexes a table of seven handler addresses, and calls
+    the selected handler with a call through lr.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table holds the attack state handlers ai_attackHighlightTargetPanels, ai_attackLaunch, ai_attackCommitMoveStep,
-    ai_setHitElementIfScratchClear and ai_attackCooldownTick, which are the attack phases named in the
-    context. aiAttack_pickTargetPanelValue_80F82E2 is in the same attack logic and refers to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F87FE|aiAttack_dispatchPhaseHandler_80F87FE'
-    bn6f | grep -v '// symdb:'
+    ai_setHitElementIfScratchClear and ai_attackCooldownTick, which are the attack phases named in the context.
+    aiAttack_pickTargetPanelValue_80F82E2 is in the same attack logic and refers to it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F87FE|aiAttack_dispatchPhaseHandler_80F87FE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The byte is labelled HitElement in the offset name, but it is used as a phase index here, so the label
-  may be misleading.
+- The byte is labelled HitElement in the offset name, but it is used as a phase index here, so the label may be
+  misleading.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

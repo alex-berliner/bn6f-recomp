@@ -2,23 +2,27 @@ name: sub_813CDA0
 address: '0x0813CDA0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_setCurNaviStatFlagOn_813CDA0. Sets one stat byte at offset 0x26 to 1 in the
-  NaviStats record of the navi currently selected in the PET.'
+summary: 'Proposed name: pet_setCurNaviStatFlagOn_813CDA0. Sets one stat byte at offset 0x26 to 1 in the NaviStats
+  record of the navi currently selected in the PET.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls SetCurPETNaviStatsByte with arguments 0, 0x26 and 1. That writes the value
-    1 to offset 0x26 of the selected navi's stats record, so it sets a flag.
+  detail: The function calls SetCurPETNaviStatsByte with arguments 0, 0x26 and 1. That writes the value 1 to offset
+    0x26 of the selected navi's stats record, so it sets a flag.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_processPETNaviStatSlots_813CBCC dispatches NaviCust bug categories to this function, so
-    it likely marks a bug-related state on the selected navi.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDA0|pet_setCurNaviStatFlagOn_813CDA0'
-    bn6f | grep -v '// symdb:'
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches NaviCust bug categories to this function, so it likely
+    marks a bug-related state on the selected navi.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDA0|pet_setCurNaviStatFlagOn_813CDA0' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm37_0.s'
 open_questions:
-- What the byte at offset 0x26 means in the NaviStats record, and which bug category this flag belongs
-  to.
+- What the byte at offset 0x26 means in the NaviStats record, and which bug category this flag belongs to.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

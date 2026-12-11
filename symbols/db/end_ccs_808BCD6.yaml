@@ -11,8 +11,7 @@ evidence:
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_ccs_808BCD6::?' bn6f/data/dat23.s
-  result: 'definition and first lines: end_ccs_808BCD6: / .byte 0x00 / .byte 0x00 / cutscenescript_808BCD8:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_808BCD6: / .byte 0x00 / .byte 0x00 / cutscenescript_808BCD8: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: No references are listed, so nothing shows how the zero bytes are read.
@@ -25,3 +24,8 @@ open_questions:
 - Is this a script terminator read by the cutscene parser, or only alignment before the next script?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

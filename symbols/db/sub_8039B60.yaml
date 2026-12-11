@@ -2,13 +2,13 @@ name: sub_8039B60
 address: '0x08039B60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_fadeOutAndAdvanceStateTick_8039B60. Per-frame battle step that starts
-  a screen fade out when a flag is set, then moves the state byte to 0x14 and runs the battle frame.'
+summary: 'Proposed name: battle_fadeOutAndAdvanceStateTick_8039B60. Per-frame battle step that starts a screen fade
+  out when a flag is set, then moves the state byte to 0x14 and runs the battle frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If no fade is active and the eFlags2009F38 bit 8 test passes, it calls SetScreenFade with ids
-    0xc and 0x10 and writes 0x14 to the state byte at [r5,#1]. It always ends by calling battle_stepFrame.
+  detail: If no fade is active and the eFlags2009F38 bit 8 test passes, it calls SetScreenFade with ids 0xc and
+    0x10 and writes 0x14 to the state byte at [r5,#1]. It always ends by calling battle_stepFrame.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Sibling handlers sub_8039B82 and sub_8039B98 share the same shape and are all called from sub_80399CE,
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

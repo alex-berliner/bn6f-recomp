@@ -1,0 +1,52 @@
+name: battleObject_attachToParentPosition_80C10FE
+address: '0x080C10FE'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_attachToParentPosition_80C10FE. Keeps an object placed just behind
+  its related parent object, following the parent until a stored position is set and then holding that
+  position.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C10FE(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: While the parent's ExtraVars+0x10 word is zero, the function copies the parent's X, Y and Z
+    into the object and saves them in ExtraVars. Otherwise it restores the saved X, Y and Z from ExtraVars.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: In both branches it lowers the object's Y16 and Z16 by 1, which places it just off the parent.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80C1078 and sub_80C1094, which are part of the same object update chain,
+    so the attach role fits these callers.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C10FE|battleObject_attachToParentPosition_80C10FE'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Which object type this is, and what the parent's ExtraVars+0x10 flag means in game terms.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80C10FE -> battleObject_attachToParentPosition_80C10FE
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C10FE

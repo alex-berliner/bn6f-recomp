@@ -17,8 +17,8 @@ evidence:
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls libStopAndReloadTimer3If_eTimerEnable200F460 first and libSIOControlStart
-    second, then returns through the saved lr. It does nothing else, so it is a plain two-step wrapper.
+  detail: The assembly calls libStopAndReloadTimer3If_eTimerEnable200F460 first and libSIOControlStart second, then
+    returns through the saved lr. It does nothing else, so it is a plain two-step wrapper.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'libSIO814469C' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/libs.s'
 open_questions:
@@ -35,3 +35,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

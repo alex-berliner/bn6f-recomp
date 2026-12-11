@@ -2,31 +2,33 @@ name: end_cutscenescript_809894F
 address: '0x0809894E'
 kind: data
 status: hypothesis
-summary: A zero-length alignment point between cutscene script data and the code at sub_8098950. It marks
-  a boundary, not any data.
+summary: A zero-length alignment point between cutscene script data and the code at sub_8098950. It marks a boundary,
+  not any data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a 4-byte alignment directive with no data bytes. The label sits after
-    cutscenescript_809894C and before sub_8098950, so it is a position marker at the end of a cutscene
-    block, but nothing in the body shows it is an end marker.
+  detail: The definition is only a 4-byte alignment directive with no data bytes. The label sits after cutscenescript_809894C
+    and before sub_8098950, so it is a position marker at the end of a cutscene block, but nothing in the body shows
+    it is an end marker.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_809894F::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_cutscenescript_809894F: / .balign 4, 0 /  / // symdb: Proposed
-    name: cutsceneScript_copyLinkedStateToObj / // symdb: hypothesis; evidence and how to reproduce it:
-    reco'
+  result: 'definition and first lines: end_cutscenescript_809894F: / .balign 4, 0 /  / // symdb: Proposed name:
+    cutsceneScript_copyLinkedStateToObj / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_809894F: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_809894F' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_809894F' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the cutscene data really ends here, and whether any reader treats this address as an end-of-script
-  marker.
+- Whether the cutscene data really ends here, and whether any reader treats this address as an end-of-script marker.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

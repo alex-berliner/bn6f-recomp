@@ -2,22 +2,27 @@ name: sub_8039C9C
 address: '0x08039C9C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_checkRfuFlagSetState_8039C9C. Checks the link (RFU) status flag 2 and,
-  when it is clear, sends a 0x68 request and sets the object state to 0x60'
+summary: 'Proposed name: object_checkRfuFlagSetState_8039C9C. Checks the link (RFU) status flag 2 and, when it is
+  clear, sends a 0x68 request and sets the object state to 0x60'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls rfu_testStatusFlags with mask 2. If the flag is clear, it calls sub_803C28A with argument
-    0x68, then writes 0x60 to the object byte at r5+1. It always returns 0.
+  detail: Calls rfu_testStatusFlags with mask 2. If the flag is clear, it calls sub_803C28A with argument 0x68,
+    then writes 0x60 to the object byte at r5+1. It always returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from object_advanceNetDialogue, an advance-phase routine that runs net text scripts.
-    This fits a step in the network dialogue sequence that waits on link status.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039C9C|object_checkRfuFlagSetState_8039C9C'
-    bn6f | grep -v '// symdb:'
+  detail: Called from object_advanceNetDialogue, an advance-phase routine that runs net text scripts. This fits
+    a step in the network dialogue sequence that waits on link status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039C9C|object_checkRfuFlagSetState_8039C9C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
 - What sub_803C28A does with argument 0x68, and what state 0x60 represents in the network dialogue sequence.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

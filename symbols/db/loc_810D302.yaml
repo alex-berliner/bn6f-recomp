@@ -2,18 +2,17 @@ name: loc_810D302
 address: '0x0810D302'
 kind: data
 status: hypothesis
-summary: Code label inside the routine sub_810D2E4 (starts at bn6f/data/dat31.s:1789); no meaning recorded
-  yet.
+summary: Code label inside the routine sub_810D2E4 (starts at bn6f/data/dat31.s:1789); no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_810D302 sits at 0x0810D302 in bn6f/data/dat31.s, inside the routine sub_810D2E4 (starts
-    at bn6f/data/dat31.s:1789). It is a branch or entry label of that routine.
+  detail: loc_810D302 sits at 0x0810D302 in bn6f/data/dat31.s, inside the routine sub_810D2E4 (starts at bn6f/data/dat31.s:1789).
+    It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810D302::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: lsl r3, r3, #0x10 / mov r4, #0x15 / bl spawn_t1_0x0_EffectObject
-    / loc_810D302:: / ldrh r0, [r7,#oAIAttackVars_StepTimer] / sub r0, #1'
+  result: 'definition and lines around it: lsl r3, r3, #0x10 / mov r4, #0x15 / bl spawn_t1_0x0_EffectObject / loc_810D302::
+    / ldrh r0, [r7,#oAIAttackVars_StepTimer] / sub r0, #1'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from sub_810D2E4.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_810D2E4 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

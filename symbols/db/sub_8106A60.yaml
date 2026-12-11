@@ -2,24 +2,27 @@ name: sub_8106A60
 address: '0x08106A60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkOpponentPlayerFlagSet_8106A60. Checks whether the player on the opposing
-  alliance has object flag 0x800 set and returns 1 or 0.'
+summary: 'Proposed name: battle_checkOpponentPlayerFlagSet_8106A60. Checks whether the player on the opposing alliance
+  has object flag 0x800 set and returns 1 or 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code flips the caller's alliance bit with eor 1, passes it to battle_findPlayer to get the
-    opposing player object, then tests the flag word from object_getFlag against 0x800 and returns 1 if
-    it is set and 0 otherwise.
+  detail: The code flips the caller's alliance bit with eor 1, passes it to battle_findPlayer to get the opposing
+    player object, then tests the flag word from object_getFlag against 0x800 and returns 1 if it is set and 0 otherwise.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers sub_8106964 and sub_81069B4 are in the same code area, which suggests a boolean
-    check used during AI decisions about the opponent.
+  detail: Its callers sub_8106964 and sub_81069B4 are in the same code area, which suggests a boolean check used
+    during AI decisions about the opponent.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106A60|battle_checkOpponentPlayerFlagSet_8106A60'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of flag 0x800 is not known from this context, so the game-level purpose of the check is
-  uncertain.
+- The meaning of flag 0x800 is not known from this context, so the game-level purpose of the check is uncertain.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: sub_8103F80
 address: '0x08103F80'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_setupTargetedAttack_8103F80. Initialises the AI attack variables for
-  an attack: difficulty tier, parameters, timings, panel callback and the opposing player as target, then
-  starts attack state 0xA.'
+summary: 'Proposed name: aiAttack_setupTargetedAttack_8103F80. Initialises the AI attack variables for an attack:
+  difficulty tier, parameters, timings, panel callback and the opposing player as target, then starts attack state
+  0xA.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The Gregar AI step sub_8103CD0 calls this function when a random roll passes. It is one of two
-    sibling attack setups, the other being sub_810401C.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103F80|aiAttack_setupTargetedAttack_8103F80'
-    bn6f | grep -v '// symdb:'
+  detail: The Gregar AI step sub_8103CD0 calls this function when a random roll passes. It is one of two sibling
+    attack setups, the other being sub_810401C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103F80|aiAttack_setupTargetedAttack_8103F80' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores the difficulty tier, sets InitFlag to 1, loads the attack param pair and timings,
-    and writes a panel choose callback. It then finds the player on the opposite alliance with battle_findPlayer,
-    stores that as TargetObjectPtr, and calls object_setAttack0 with 0xA.
+  detail: It stores the difficulty tier, sets InitFlag to 1, loads the attack param pair and timings, and writes
+    a panel choose callback. It then finds the player on the opposite alliance with battle_findPlayer, stores that
+    as TargetObjectPtr, and calls object_setAttack0 with 0xA.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The callees are all AI attack helpers: tier lookup, param and timing loaders, the player finder
-    and the attack state setter. Together they form a standard attack setup routine.'
+  detail: 'The callees are all AI attack helpers: tier lookup, param and timing loaders, the player finder and the
+    attack state setter. Together they form a standard attack setup routine.'
 open_questions:
 - The meaning of attack state 0xA and of the panel choose callback is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

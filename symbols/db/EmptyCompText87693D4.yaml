@@ -2,13 +2,13 @@ name: EmptyCompText87693D4
 address: '0x087693D4'
 kind: data
 status: hypothesis
-summary: A compressed text script blob (.lz) that is one entry in a pointer table read by chatbox_8043A5C;
-  the name says empty, but its content is not shown.
+summary: A compressed text script blob (.lz) that is one entry in a pointer table read by chatbox_8043A5C; the name
+  says empty, but its content is not shown.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of EmptyCompText87693D4.s.lz with about 0 bytes shown. The name
-    indicates an empty text script, but the decompressed content is not in the listing.
+  detail: The label is a single .incbin of EmptyCompText87693D4.s.lz with about 0 bytes shown. The name indicates
+    an empty text script, but the decompressed content is not in the listing.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87693D4::?' bn6f/data/dat38_87.s
@@ -28,3 +28,8 @@ open_questions:
 - Whether the decompressed script is empty, and what selects this entry.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

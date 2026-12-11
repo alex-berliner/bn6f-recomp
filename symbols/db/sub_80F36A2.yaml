@@ -2,26 +2,29 @@ name: sub_80F36A2
 address: '0x080F36A2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickRandomTargetPanel_80F36A2. Picks one random battle panel for an
-  attack target, preferring panels outside an ignored row or column, and returns its packed column and
-  row.'
+summary: 'Proposed name: aiAttack_pickRandomTargetPanel_80F36A2. Picks one random battle panel for an attack target,
+  preferring panels outside an ignored row or column, and returns its packed column and row.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reserves a panel for the object, collects candidate panels with the ignore-column
-    filter and falls back to the in-row filter if that finds none. It then uses the RNG to index one candidate,
-    returns its packed column and row, and releases the reservation.
+  detail: The function reserves a panel for the object, collects candidate panels with the ignore-column filter
+    and falls back to the in-row filter if that finds none. It then uses the RNG to index one candidate, returns
+    its packed column and row, and releases the reservation.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_selectTurnPhaseAttack passes this function as a callback when it sets a basic attack on a
-    player, so the returned panel acts as the attack target. The callers list also shows battle_aiGetParamPair
-    referring to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F36A2|aiAttack_pickRandomTargetPanel_80F36A2'
-    bn6f | grep -v '// symdb:'
+  detail: ai_selectTurnPhaseAttack passes this function as a callback when it sets a basic attack on a player, so
+    the returned panel acts as the attack target. The callers list also shows battle_aiGetParamPair referring to
+    it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F36A2|aiAttack_pickRandomTargetPanel_80F36A2' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact meaning of the ignore parameter and of the upper bits of the returned value is not shown in
-  the context.
+- The exact meaning of the ignore parameter and of the upper bits of the returned value is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

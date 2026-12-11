@@ -2,17 +2,17 @@ name: sub_80E887C
 address: '0x080E887C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAllianceLinkedEffect_80E887C. Spawns a type 0x72 battle object,
-  links it to the calling object and copies that object''s alliance and direction flags.'
+summary: 'Proposed name: battleObject_spawnAllianceLinkedEffect_80E887C. Spawns a type 0x72 battle object, links
+  it to the calling object and copies that object''s alliance and direction flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType4 with type 0x72, stores r5 into the new object's RelatedObject1Ptr, and
-    copies AllianceAndDirectionFlip from r5 to the new object. Returns early if the spawn fails (beq).
+  detail: Calls object_spawnType4 with type 0x72, stores r5 into the new object's RelatedObject1Ptr, and copies
+    AllianceAndDirectionFlip from r5 to the new object. Returns early if the spawn fails (beq).
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiWoodChargeAttack and ai_attackCountdownTick are both AI attack per-frame routines,
-    so this is a helper that attaches an attack-related effect to the attacking object.
+  detail: battle_aiWoodChargeAttack and ai_attackCountdownTick are both AI attack per-frame routines, so this is
+    a helper that attaches an attack-related effect to the attacking object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E887C|battleObject_spawnAllianceLinkedEffect_80E887C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

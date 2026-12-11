@@ -6,8 +6,8 @@ summary: A compressed text script blob, included from a .s.lz file in the textsc
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single .incbin of data/textscript/compressed/CompText8769270.s.lz, so the data
-    is compressed text as the name says.
+  detail: The body is a single .incbin of data/textscript/compressed/CompText8769270.s.lz, so the data is compressed
+    text as the name says.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8769270::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText876927C:: / .incbin "data/textscript/compressed/CompText876927C.s.lz" / CompText87692AC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C lists this label in its word table of CompText entries, which fits a table of
-    text pointers selected by the handler.
+  detail: chatbox_8043A5C lists this label in its word table of CompText entries, which fits a table of text pointers
+    selected by the handler.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8769270' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - Which text this blob holds, and which NaviCust action selects it.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

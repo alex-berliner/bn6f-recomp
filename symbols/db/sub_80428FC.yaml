@@ -2,9 +2,8 @@ name: sub_80428FC
 address: '0x080428FC'
 kind: function
 status: probable
-summary: 'Proposed name: chatbox_copyRecordPairAndAdvance_80428FC. Copies record bytes 2 and 3 into two
-  32-bit fields at offsets 0x84 and 0x88 of the target struct, advances the record pointer in r4 by 4,
-  and returns 1.'
+summary: 'Proposed name: chatbox_copyRecordPairAndAdvance_80428FC. Copies record bytes 2 and 3 into two 32-bit fields
+  at offsets 0x84 and 0x88 of the target struct, advances the record pointer in r4 by 4, and returns 1.'
 interface: void* sub_80428FC(void* r4, void* r5) -> int r0 (r4 preserved/incremented; nz/c/v clobbered)
 details: 'Reads byte at [r4+2] and [r4+3], writes them as 32-bit stores to [r5+0x84] and [r5+0x88]
 
@@ -72,25 +71,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads [r4+2] and stores it to [r5+0x84], then loads [r4+3] and stores it to [r5+0x88].
-    It then adds 4 to r4 and sets r0 to 1. This is exactly the copy, advance and return described.
+  detail: The assembly loads [r4+2] and stores it to [r5+0x84], then loads [r4+3] and stores it to [r5+0x88]. It
+    then adds 4 to r4 and sets r0 to 1. This is exactly the copy, advance and return described.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80428FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The readable C matches the assembly: it reads CurrLine and SubState from the record and writes
-    them to the target, then sets the cursor to record_addr + 4. Only bytes 2 and 3 are read, so the C
-    comment about skipping ''the 4 bytes just consumed'' overstates it. Bytes 0 and 1 are skipped, not
-    read.'
+  detail: 'The readable C matches the assembly: it reads CurrLine and SubState from the record and writes them to
+    the target, then sets the cursor to record_addr + 4. Only bytes 2 and 3 are read, so the C comment about skipping
+    ''the 4 bytes just consumed'' overstates it. Bytes 0 and 1 are skipped, not read.'
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The struct types (Chatbox for the source, CollisionData for the target) and the field names
-    are labelled in the C as inferred and unconfirmed. The function's mechanics are supported; the destination's
-    identity is not, so the meaning should not name it.
+  detail: The struct types (Chatbox for the source, CollisionData for the target) and the field names are labelled
+    in the C as inferred and unconfirmed. The function's mechanics are supported; the destination's identity is
+    not, so the meaning should not name it.
   refs:
   - cport/src/game/chatbox.c
 changes:
@@ -110,6 +108,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
 readable_c: cport/src/game/chatbox.c
 coverage:
 - maps

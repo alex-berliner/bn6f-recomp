@@ -6,19 +6,18 @@ summary: Binary sprite data block of about 29 KB, referenced as an NPC sprite po
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is raw .byte data with repeated 32-bit offset-like words that look like a sprite index
-    table. It is not made of sprite macros.
+  detail: The body is raw .byte data with repeated 32-bit offset-like words that look like a sprite index table.
+    It is not made of sprite macros.
   refs:
   - bn6f/data/dat38_37.s
   reproduce: grep -n -A8 -E '^sprite_8468940::?' bn6f/data/dat38_37.s
-  result: 'definition and first lines: sprite_8468940:: / .byte 0x2A, 0x0, 0x1, 0x33, 0xCC, 0x0, 0x0,
-    0x0, 0x1C, 0x1,  / .byte 0x1, 0x0, 0x0, 0xBC, 0x1, 0x0, 0x0, 0xC, 0x2, 0x0, 0x0 / .byte 0x0, 0x0,
-    0xAC, 0x2, 0x0, 0x0, 0xFC, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x9C, 0x3, 0x0, 0x0, 0xEC, 0x3, 0x0, 0x0,
-    0x3C, 0'
+  result: 'definition and first lines: sprite_8468940:: / .byte 0x2A, 0x0, 0x1, 0x33, 0xCC, 0x0, 0x0, 0x0, 0x1C,
+    0x1,  / .byte 0x1, 0x0, 0x0, 0xBC, 0x1, 0x0, 0x0, 0xC, 0x2, 0x0, 0x0 / .byte 0x0, 0x0, 0xAC, 0x2, 0x0, 0x0,
+    0xFC, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x9C, 0x3, 0x0, 0x0, 0xEC, 0x3, 0x0, 0x0, 0x3C, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from npcSpritePtrs at index 0x4c, between npcSpriteHawkMan and npcSpriteDrillMan.
-    The name says only sprite, so it does not show the NPC role.
+  detail: It is referenced from npcSpritePtrs at index 0x4c, between npcSpriteHawkMan and npcSpriteDrillMan. The
+    name says only sprite, so it does not show the NPC role.
   refs:
   - bn6f/data/dat38_37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8468940' bn6f | grep -v '// symdb:'
@@ -28,3 +27,8 @@ open_questions:
 - Whether this block is a single NPC sprite or a shared sprite set, and what the offset words index.
 sources:
 - tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,26 @@ name: sub_802EB5C
 address: '0x0802EB5C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_noOpReturnZero_802EB5C. A do-nothing handler that returns 0, used as a
-  placeholder entry in action dispatch tables.'
+summary: 'Proposed name: battle_noOpReturnZero_802EB5C. A do-nothing handler that returns 0, used as a placeholder
+  entry in action dispatch tables.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The whole body is mov r0, #0 followed by a return, so it has no effect apart from its return
-    value.'
+  detail: 'The whole body is mov r0, #0 followed by a return, so it has no effect apart from its return value.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_802E95C refers to this address many times inside its handler jump tables, so it fills empty
-    slots for actions with no effect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EB5C|battle_noOpReturnZero_802EB5C'
-    bn6f | grep -v '// symdb:'
+  detail: sub_802E95C refers to this address many times inside its handler jump tables, so it fills empty slots
+    for actions with no effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802EB5C|battle_noOpReturnZero_802EB5C' bn6f | grep
+    -v '// symdb:'
   result: '28 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
 - Whether other tables use it as a true empty slot or as a deliberate zero result is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

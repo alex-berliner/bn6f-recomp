@@ -7,9 +7,8 @@ summary: Named CompText86D0544; the check found no support for the name. A compr
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_setupSceneTiles_8127CB8 lists this label in its table of compressed sources. The caller
-    builds tile-descriptor arrays, decompresses scene graphics, and blits a 30x20 background grid into
-    VRAM.
+  detail: battle_setupSceneTiles_8127CB8 lists this label in its table of compressed sources. The caller builds
+    tile-descriptor arrays, decompresses scene graphics, and blits a 30x20 background grid into VRAM.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D0544' bn6f | grep -v '// symdb:'
@@ -17,8 +16,8 @@ evidence:
     referenced from CompText86D0544, battle_setupSceneTiles_8127CB8'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an incbin of data/textscript/compressed/CompText86D0544.s.lz. Only the folder
-    name suggests text, and the caller treats the data as graphics.
+  detail: The definition is an incbin of data/textscript/compressed/CompText86D0544.s.lz. Only the folder name suggests
+    text, and the caller treats the data as graphics.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^CompText86D0544::?' bn6f/data/dat38_73.s
@@ -29,3 +28,8 @@ open_questions:
 - Why a scene graphics blob is stored in the textscript folder. The decompressed contents are not shown.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

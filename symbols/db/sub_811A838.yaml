@@ -2,22 +2,27 @@ name: sub_811A838
 address: '0x0811A838'
 kind: function
 status: hypothesis
-summary: 'Proposed name: guiSprite_setPosIfSlotActive_811A838. Places a GUI sprite at the given coordinates
-  only when its table slot is marked in use.'
+summary: 'Proposed name: guiSprite_setPosIfSlotActive_811A838. Places a GUI sprite at the given coordinates only
+  when its table slot is marked in use.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls getStructFrom2008450 with the index in r2, and branches past the update when the returned
-    in-use flag is zero. Otherwise it calls sprite_setCoordinates with the saved x and y arguments.
+  detail: It calls getStructFrom2008450 with the index in r2, and branches past the update when the returned in-use
+    flag is zero. Otherwise it calls sprite_setCoordinates with the saved x and y arguments.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initGuiSpriteObject calls it while setting up a GUI sprite, and the callee names show it reads
-    a status flag and then sets position.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A838|guiSprite_setPosIfSlotActive_811A838'
-    bn6f | grep -v '// symdb:'
+  detail: initGuiSpriteObject calls it while setting up a GUI sprite, and the callee names show it reads a status
+    flag and then sets position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A838|guiSprite_setPosIfSlotActive_811A838' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - The exact meaning of the three preset positions chosen by initGuiSpriteObject is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

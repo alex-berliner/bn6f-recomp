@@ -2,23 +2,27 @@ name: sub_80DDDCC
 address: '0x080DDDCC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spawnPanelStrikeObject_80DDDCC. Spawns a strike object on a given panel, copying
-  the attacker''s alliance and facing and setting its damage counter flag.'
+summary: 'Proposed name: ai_spawnPanelStrikeObject_80DDDCC. Spawns a strike object on a given panel, copying the
+  attacker''s alliance and facing and setting its damage counter flag.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackPanelStrikes is an enemy attack state machine that repeatedly strikes the target's
-    current panel on a timed table, which matches a helper that spawns an object at a panel position.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDDCC|ai_spawnPanelStrikeObject_80DDDCC'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackPanelStrikes is an enemy attack state machine that repeatedly strikes the target's current panel
+    on a timed table, which matches a helper that spawns an object at a panel position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDDCC|ai_spawnPanelStrikeObject_80DDDCC' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function spawns a type 3 object with ID 0xC5, stores panel X, panel Y and element from r1
-    to r3 into it, writes a damage counter disabler from r6, and copies the source object's AllianceAndDirectionFlip
-    value.
+  detail: The function spawns a type 3 object with ID 0xC5, stores panel X, panel Y and element from r1 to r3 into
+    it, writes a damage counter disabler from r6, and copies the source object's AllianceAndDirectionFlip value.
 open_questions:
 - The exact meaning of object type 0xC5 and the damage counter disabler value are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

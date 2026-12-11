@@ -2,22 +2,27 @@ name: sub_811B3CC
 address: '0x0811B3CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_refreshSpriteFieldByType_811B3CC. Writes a per-type value from a small
-  table into the object''s sprite field 0x2c to refresh its sprite'
+summary: 'Proposed name: object_refreshSpriteFieldByType_811B3CC. Writes a per-type value from a small table into
+  the object''s sprite field 0x2c to refresh its sprite'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_dispatchTypeUpdate calls this after its per-type behavior handler and the caller describes
-    the step as refreshing the sprite.
+  detail: object_dispatchTypeUpdate calls this after its per-type behavior handler and the caller describes the
+    step as refreshing the sprite.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B3CC|object_refreshSpriteFieldByType_811B3CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a halfword at object offset 0x26, uses it as an index into a 4-byte-entry table at
-    byte_811B3E0, and passes the looked-up word to sprite_setUnk0x2c.
+  detail: It reads a halfword at object offset 0x26, uses it as an index into a 4-byte-entry table at byte_811B3E0,
+    and passes the looked-up word to sprite_setUnk0x2c.
 open_questions:
 - The meaning of the field at object offset 0x26 and of the table values 6, 12 and 10 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A compressed text archive blob (.lz) from the textscript data, placed b
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText87A3B08.s.lz, so the bytes
-    are a compressed text archive, which matches the name.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText87A3B08.s.lz, so the bytes are a compressed
+    text archive, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A3B08::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     /  / CompText87A3B84:: / .incbin "data/textscript/compressed/CompText87A3B84.s.lz"'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C has this label in a word table of pointers to CompText blobs, so the chatbox
-    script handler refers to it as a text pointer.
+  detail: chatbox_8043A5C has this label in a word table of pointers to CompText blobs, so the chatbox script handler
+    refers to it as a text pointer.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A3B08' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A3B08.s;
     referenced from CompText87A3B08, chatbox_8043A5C'
 open_questions:
-- The handler only shows the label as a pointer entry. The context does not show that it is decompressed
-  as text, and the reported size of about 0 bytes was not measured.
+- The handler only shows the label as a pointer entry. The context does not show that it is decompressed as text,
+  and the reported size of about 0 bytes was not measured.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

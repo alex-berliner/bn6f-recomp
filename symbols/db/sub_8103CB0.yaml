@@ -2,25 +2,30 @@ name: sub_8103CB0
 address: '0x08103CB0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_dispatchScriptStateStep_8103CB0. Reads the AI state script id from the object''s
-  AI data and calls the matching state handler from a jump table.'
+summary: 'Proposed name: ai_dispatchScriptStateStep_8103CB0. Reads the AI state script id from the object''s AI
+  data and calls the matching state handler from a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads oBattleObject_AIDataPtr, reads oAIState_ScriptId, indexes off_8103CCC with
-    it, and calls the handler with a blx-style call.
+  detail: The routine loads oBattleObject_AIDataPtr, reads oAIState_ScriptId, indexes off_8103CCC with it, and calls
+    the handler with a blx-style call.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The only table entry points to sub_8103CD0, which the context describes as a Gregar AI step.
-    This makes the routine a state dispatcher.
+  detail: The only table entry points to sub_8103CD0, which the context describes as a Gregar AI step. This makes
+    the routine a state dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8103B20 refers to this routine, which fits a dispatch step in the same AI sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103CB0|ai_dispatchScriptStateStep_8103CB0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103CB0|ai_dispatchScriptStateStep_8103CB0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The table has only one entry, so the other script ids are not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

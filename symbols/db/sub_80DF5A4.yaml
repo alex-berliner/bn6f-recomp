@@ -2,23 +2,27 @@ name: sub_80DF5A4
 address: '0x080DF5A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80DF5A4. Runs the handler for the object''s
-  current phase, choosing a hop-throw update or a forward dash update from a small table'
+summary: 'Proposed name: battleObject_dispatchCurPhaseHandler_80DF5A4. Runs the handler for the object''s current
+  phase, choosing a hop-throw update or a forward dash update from a small table'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads oBattleObject_CurPhase, indexes a two-entry function pointer table, and calls the selected
-    handler, then returns. This is a plain phase dispatcher.
+  detail: Reads oBattleObject_CurPhase, indexes a two-entry function pointer table, and calls the selected handler,
+    then returns. This is a plain phase dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The two callees are phase handlers: battle_throwHopUpdate launches the object toward an adjacent
-    panel, and object_phaseDashForward dashes it forward. Both fit the phase numbers used as table indices.'
+  detail: 'The two callees are phase handlers: battle_throwHopUpdate launches the object toward an adjacent panel,
+    and object_phaseDashForward dashes it forward. Both fit the phase numbers used as table indices.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF5A4|battleObject_dispatchCurPhaseHandler_80DF5A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of sub_80DF574, the caller, is not given, so the exact game context of the phase table is
-  unknown.
+- The meaning of sub_80DF574, the caller, is not given, so the exact game context of the phase table is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

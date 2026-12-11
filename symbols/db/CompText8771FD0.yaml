@@ -7,8 +7,8 @@ summary: A compressed text script blob, stored as an LZ-compressed binary includ
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText8771FD0.s.lz, so the
-    body is compressed binary from the text script folder, which matches the name.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8771FD0.s.lz, so the body is
+    compressed binary from the text script folder, which matches the name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8771FD0::?' bn6f/data/dat38_87.s
@@ -16,15 +16,20 @@ evidence:
     / CompText8772974:: / .incbin "data/textscript/compressed/CompText8772974.s.lz" / CompText8773068::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from a .word pointer table with other CompText labels, which
-    fits a table of text script entries.
+  detail: chatbox_8043A5C reads this label from a .word pointer table with other CompText labels, which fits a table
+    of text script entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8771FD0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8771FD0.s;
     referenced from CompText8771FD0, chatbox_8043A5C'
 open_questions:
-- The decompressed content and the exact size are not shown, so it is not confirmed that the decoded bytes
-  are chatbox text.
+- The decompressed content and the exact size are not shown, so it is not confirmed that the decoded bytes are chatbox
+  text.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

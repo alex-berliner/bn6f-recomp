@@ -2,14 +2,14 @@ name: TextScript86F0300
 address: '0x086F0300'
 kind: data
 status: hypothesis
-summary: A small text archive of short single-letter strings (A, B, C, D and others) used as script entries
-  for chip-related UI.
+summary: A small text archive of short single-letter strings (A, B, C, D and others) used as script entries for
+  chip-related UI.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is text_archive_start with def_text_script entries whose strings are placeholder-like
-    ("A@", "B@", "C@", "D@") and names like TextScript86F0300_unk0. The name does not describe the content
-    beyond being a text script.
+  detail: The definition is text_archive_start with def_text_script entries whose strings are placeholder-like ("A@",
+    "B@", "C@", "D@") and names like TextScript86F0300_unk0. The name does not describe the content beyond being
+    a text script.
   refs:
   - bn6f/data/textscript/TextScript86F0300.s
   reproduce: grep -n -A8 -E '^TextScript86F0300::?' bn6f/data/textscript/TextScript86F0300.s
@@ -18,8 +18,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Three functions use it: sub_801D344 loads it with chip-id style arguments, chip_previewShowSelectedChip
-    uses it while drawing the selected chip name, and chip_anim_folder_cycle draws the chip name with
-    it. Chip names fit the chip context, but the archive holds more than chip names.'
+    uses it while drawing the selected chip name, and chip_anim_folder_cycle draws the chip name with it. Chip names
+    fit the chip context, but the archive holds more than chip names.'
   refs:
   - bn6f/data/textscript/TextScript86F0300.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript86F0300' bn6f | grep -v '// symdb:'
@@ -27,7 +27,12 @@ evidence:
     referenced from chip_anim_folder_cycle, chip_previewShowSelectedChip, sub_801D344, text_archives_86ea94c'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the whole archive holds chip names or other UI strings. The name is a bare address, and the
-  callers only show chip name drawing.
+- Whether the whole archive holds chip names or other UI strings. The name is a bare address, and the callers only
+  show chip name drawing.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

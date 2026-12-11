@@ -2,27 +2,32 @@ name: sub_80EE634
 address: '0x080EE634'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runElementStateHandler_80EE634. Runs the AI attack handler that matches
-  the current hit element, covering init, launch and backstep phases.'
+summary: 'Proposed name: aiAttack_runElementStateHandler_80EE634. Runs the AI attack handler that matches the current
+  hit element, covering init, launch and backstep phases.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads oAIAttackVars_HitElement and uses it as an index into a three-entry pointer
-    table, then calls the selected handler. This is a standard per-state jump dispatch.
+  detail: The routine loads oAIAttackVars_HitElement and uses it as an index into a three-entry pointer table, then
+    calls the selected handler. This is a standard per-state jump dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are an initializer (ai_initAttackAnim14), a setup routine (sub_80EE66E) and a backstep
-    tick (ai_attackBackstepTick). Together they describe one attack lifecycle selected by element.
+  detail: The callees are an initializer (ai_initAttackAnim14), a setup routine (sub_80EE66E) and a backstep tick
+    (ai_attackBackstepTick). Together they describe one attack lifecycle selected by element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE634|aiAttack_runElementStateHandler_80EE634'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is nullsub_105, an empty stub. It gives no extra evidence about purpose,
-    so the status stays at hypothesis.
+  detail: The only listed caller is nullsub_105, an empty stub. It gives no extra evidence about purpose, so the
+    status stays at hypothesis.
 open_questions:
-- Whether the element index selects only attack phases or also a whole attack variant. The exact meaning
-  of element values 0, 1 and 2 is not shown.
+- Whether the element index selects only attack phases or also a whole attack variant. The exact meaning of element
+  values 0, 1 and 2 is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

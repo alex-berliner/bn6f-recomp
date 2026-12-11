@@ -2,24 +2,29 @@ name: sub_802759E
 address: '0x0802759E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_confirmChipSelectFade_802759E. Confirms a chip selection once the
-  screen fade is idle: starts a fade out, marks the chosen slot in the selection bitmask, plays the select
-  sound and moves the object to its next state.'
+summary: 'Proposed name: battleObject_confirmChipSelectFade_802759E. Confirms a chip selection once the screen fade
+  is idle: starts a fade out, marks the chosen slot in the selection bitmask, plays the select sound and moves the
+  object to its next state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_chipSelectUpdate is a per-frame state machine for the chip-select object and dispatches
-    this as one of its state handlers, so this is a chip-select state step.
+  detail: battleObject_chipSelectUpdate is a per-frame state machine for the chip-select object and dispatches this
+    as one of its state handlers, so this is a chip-select state step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802759E|battleObject_confirmChipSelectFade_802759E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early if IsScreenFadeActive is nonzero, then calls SetScreenFade with a fade id of
-    0. It copies the slot index from r5+0x38 to r5+0x3a, sets the matching bit in a halfword at dword_20349A0+0xe,
-    plays sound effect 0x92, and writes state 0xC to r5+2.
+  detail: It returns early if IsScreenFadeActive is nonzero, then calls SetScreenFade with a fade id of 0. It copies
+    the slot index from r5+0x38 to r5+0x3a, sets the matching bit in a halfword at dword_20349A0+0xe, plays sound
+    effect 0x92, and writes state 0xC to r5+2.
 open_questions:
 - The exact meaning of the bitmask at dword_20349A0+0xe and of sub_802A0C8 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_8105828
 address: '0x08105828'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_startTimingAttack_8105828. Starts Falzar''s attack variant 0xD: sets
-  the AI difficulty tier, loads attack parameters, reads the attack timings table, targets the opposing
-  player, and enters the attack state.'
+summary: 'Proposed name: aiAttack_startTimingAttack_8105828. Starts Falzar''s attack variant 0xD: sets the AI difficulty
+  tier, loads attack parameters, reads the attack timings table, targets the opposing player, and enters the attack
+  state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_81054D8 calls this routine under the same RNG gate as the other Falzar attack starters.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105828|aiAttack_startTimingAttack_8105828'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105828|aiAttack_startTimingAttack_8105828' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads timings with battle_aiGetAttackTimings, sets the panel callback to sub_81064DC+1, and
-    calls object_setAttack0 with id 0xD, the same pattern used by the 0xB and 0xC variants.
+  detail: It loads timings with battle_aiGetAttackTimings, sets the panel callback to sub_81064DC+1, and calls object_setAttack0
+    with id 0xD, the same pattern used by the 0xB and 0xC variants.
 open_questions:
 - The attack that id 0xD produces, and what sub_81064DC does, are not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

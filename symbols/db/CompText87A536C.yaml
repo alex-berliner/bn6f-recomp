@@ -6,8 +6,8 @@ summary: A compressed text archive (LZ-compressed text script) included as a sin
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .incbin of a compressed .s.lz text file, which matches the CompText prefix
-    for compressed text.
+  detail: The definition is one .incbin of a compressed .s.lz text file, which matches the CompText prefix for compressed
+    text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A536C::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87A54E4:: / .incbin "data/textscript/compressed/CompText87A54E4.s.lz" / CompText87A5A60::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory10FirstDayOfSchoolWakeUp_8081DBC passes it to cs_decomp_text_archive with
-    COMPRESSED_PTR_FLAG, so it is decompressed as text in that cutscene.
+  detail: CutsceneScriptStory10FirstDayOfSchoolWakeUp_8081DBC passes it to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    so it is decompressed as text in that cutscene.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A536C' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The name only says compressed text. The dialogue content is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

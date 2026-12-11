@@ -2,25 +2,29 @@ name: sub_803A25C
 address: '0x0803A25C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_transitionResetScreenLayers_803A25C. Resets the screen for a transition:
-  clears the phase byte, sets the LCD control, stops two GFX animations, blits two BG tile entries and
-  clears the render offsets.'
+summary: 'Proposed name: battle_transitionResetScreenLayers_803A25C. Resets the screen for a transition: clears
+  the phase byte, sets the LCD control, stops two GFX animations, blits two BG tile entries and clears the render
+  offsets.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_transitionToStart is a state handler for the transition phase and sub_8039F78 also calls
-    this function, so it runs as part of a transition setup or teardown.
+  detail: battle_transitionToStart is a state handler for the transition phase and sub_8039F78 also calls this function,
+    so it runs as part of a transition setup or teardown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A25C|battle_transitionResetScreenLayers_803A25C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stops GFX animation slots 0 and 1, blits BG tile entries 4 and 5, zeroes render info fields
-    at offsets 0x14 and 0x18, and copies 0x20 words of palette data into a work buffer. Together these
-    reset the screen layers and palette.
+  detail: It stops GFX animation slots 0 and 1, blits BG tile entries 4 and 5, zeroes render info fields at offsets
+    0x14 and 0x18, and copies 0x20 words of palette data into a work buffer. Together these reset the screen layers
+    and palette.
 open_questions:
-- Which transition ends with this reset, and what the copied palette data contains, is not shown in the
-  context.
+- Which transition ends with this reset, and what the copied palette data contains, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,30 +2,34 @@ name: sub_811239A
 address: '0x0811239A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_loadVersionParamsAndStart_811239A. If the attacker has moved, loads
-  the attack timing, damage and sub-step values for its version, aims at the closest enemy and starts
-  attack 10; otherwise clears the extra variable and ends the state.'
+summary: 'Proposed name: aiAttack_loadVersionParamsAndStart_811239A. If the attacker has moved, loads the attack
+  timing, damage and sub-step values for its version, aims at the closest enemy and starts attack 10; otherwise
+  clears the extra variable and ends the state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When oAIAttackVars_HasMoved is set, the code reads several byte tables indexed by oAIData_Version_16
-    and stores them into the AI attack vars (StepTimer, AttackDuration, TimerOrCycles, SubStepIndex, Damage).
-    It also stores a panel choose callback and a target object pointer.
+  detail: When oAIAttackVars_HasMoved is set, the code reads several byte tables indexed by oAIData_Version_16 and
+    stores them into the AI attack vars (StepTimer, AttackDuration, TimerOrCycles, SubStepIndex, Damage). It also
+    stores a panel choose callback and a target object pointer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The target is chosen with battleObject_findClosestEnemyBattleObject_80103F8 using the opposite
-    alliance, and the function then calls object_setAttack0 with attack 10. The final step writes 0 to
-    oAIState_ScriptId, which ends this AI state.
+  detail: The target is chosen with battleObject_findClosestEnemyBattleObject_80103F8 using the opposite alliance,
+    and the function then calls object_setAttack0 with attack 10. The final step writes 0 to oAIState_ScriptId,
+    which ends this AI state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_runStateDispatch calls this routine as one of the AI state handlers selected by script id,
-    which matches a one-shot attack setup step.
+  detail: ai_runStateDispatch calls this routine as one of the AI state handlers selected by script id, which matches
+    a one-shot attack setup step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811239A|aiAttack_loadVersionParamsAndStart_811239A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The meaning of the table contents and the exact attack 10 behaviour are not known from this context
-  alone.
+- The meaning of the table contents and the exact attack 10 behaviour are not known from this context alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

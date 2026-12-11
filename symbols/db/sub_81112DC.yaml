@@ -2,24 +2,27 @@ name: sub_81112DC
 address: '0x081112DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_sweepAttackSpawnHitObject_81112DC. Builds the sweep attack parameter word
-  from damage, boost and timer fields, then spawns the attack object one step in front of the battle object.'
+summary: 'Proposed name: ai_sweepAttackSpawnHitObject_81112DC. Builds the sweep attack parameter word from damage,
+  boost and timer fields, then spawns the attack object one step in front of the battle object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811128C calls this routine at the moment its timer expires, so it is the fire part of the
-    sweep attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81112DC|ai_sweepAttackSpawnHitObject_81112DC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_811128C calls this routine at the moment its timer expires, so it is the fire part of the sweep attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81112DC|ai_sweepAttackSpawnHitObject_81112DC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It packs the Damage, ExtraDamage, AttackBoost2 and TimerOrCycles fields into one parameter word.
-    It offsets X by 0x10 times the front direction, keeps Y and Z, and calls sub_80D9CA4 to create the
-    object at that position.
+  detail: It packs the Damage, ExtraDamage, AttackBoost2 and TimerOrCycles fields into one parameter word. It offsets
+    X by 0x10 times the front direction, keeps Y and Z, and calls sub_80D9CA4 to create the object at that position.
 open_questions:
-- The role of sub_80D9CA4 and of the 8-entry tables at byte_8111328 and byte_8111364 is not stated, so
-  the spawned object's exact kind is a guess.
+- The role of sub_80D9CA4 and of the 8-entry tables at byte_8111328 and byte_8111364 is not stated, so the spawned
+  object's exact kind is a guess.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

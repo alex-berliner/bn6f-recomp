@@ -2,8 +2,8 @@ name: sub_80FF3C4
 address: '0x080FF3C4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_waitAndRetargetPanelTick_80FF3C4. Counts down a step timer and, when
-  it runs out, moves the attack to the next valid target panel or ends the step.'
+summary: 'Proposed name: aiAttack_waitAndRetargetPanelTick_80FF3C4. Counts down a step timer and, when it runs out,
+  moves the attack to the next valid target panel or ends the step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -13,15 +13,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements StepTimer each frame and, when the timer expires, decrements TimerOrCycles and
-    calls object_isValidPanel on the target panel before storing new target panel coordinates.
+  detail: It decrements StepTimer each frame and, when the timer expires, decrements TimerOrCycles and calls object_isValidPanel
+    on the target panel before storing new target panel coordinates.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the target panel is not valid or the cycle count reaches zero, it sets AttackStepIndex to
-    1, which reads as ending the step.
+  detail: If the target panel is not valid or the cycle count reaches zero, it sets AttackStepIndex to 1, which
+    reads as ending the step.
 open_questions:
-- Whether the target is re-aimed at a new panel each cycle or the step just waits is not fully clear from
-  the context.
+- Whether the target is re-aimed at a new panel each cycle or the step just waits is not fully clear from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,29 @@ name: sub_81444E4
 address: '0x081444E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_prepareSendSlotBuffers_81444E4. Clears or refills the eight outgoing link
-  slot buffers from a source table and advances a frame counter that wraps at 30.'
+summary: 'Proposed name: link_prepareSendSlotBuffers_81444E4. Clears or refills the eight outgoing link slot buffers
+  from a source table and advances a frame counter that wraps at 30.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: link_stateMachineRunStep_8144250 calls this function during its per-tick action, which fits
-    a step that prepares data for the next link transfer.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81444E4|link_prepareSendSlotBuffers_81444E4'
-    bn6f | grep -v '// symdb:'
+  detail: link_stateMachineRunStep_8144250 calls this function during its per-tick action, which fits a step that
+    prepares data for the next link transfer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81444E4|link_prepareSendSlotBuffers_81444E4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the byte at eTimerEnable200F460+0x995 is zero, the function zeroes eight slot buffers and
-    sets a flag at +0xC. Otherwise it copies halfwords from a table indexed by byte_200FDF4 into the slots,
-    decrements the byte at +0x995, and increments the byte at +0x994 with a wrap at 0x1E.
+  detail: When the byte at eTimerEnable200F460+0x995 is zero, the function zeroes eight slot buffers and sets a
+    flag at +0xC. Otherwise it copies halfwords from a table indexed by byte_200FDF4 into the slots, decrements
+    the byte at +0x995, and increments the byte at +0x994 with a wrap at 0x1E.
 open_questions:
-- The meaning of the source table at byte_200FDF4 and the purpose of the wrapping counter at +0x994 are
-  not known from this code.
+- The meaning of the source table at byte_200FDF4 and the purpose of the wrapping counter at +0x994 are not known
+  from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

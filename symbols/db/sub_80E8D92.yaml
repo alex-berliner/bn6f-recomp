@@ -2,28 +2,32 @@ name: sub_80E8D92
 address: '0x080E8D92'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_pickRandomPanelForEffect_80E8D92. Scans the panel grid for panels that
-  pass the flag and ownership checks, then picks one at random and returns its row and column.'
+summary: 'Proposed name: battle_pickRandomPanelForEffect_80E8D92. Scans the panel grid for panels that pass the
+  flag and ownership checks, then picks one at random and returns its row and column.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stepPanelEffectSpread clears one marked panel and then needs the next panel position
-    to process. This function returns that position through r0 and r1.
+  detail: battle_stepPanelEffectSpread clears one marked panel and then needs the next panel position to process.
+    This function returns that position through r0 and r1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8D92|battle_pickRandomPanelForEffect_80E8D92'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops over panel coordinates, calls object_getPanelParameters for each one, and
-    tests the flag masks in r3 and r2. It packs each qualifying row and column into a byte list on the
-    stack.
+  detail: The function loops over panel coordinates, calls object_getPanelParameters for each one, and tests the
+    flag masks in r3 and r2. It packs each qualifying row and column into a byte list on the stack.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetPositiveSignedRNG and takes a modulo by the count of candidates (svc 6), then reads
-    one packed entry. This is a random choice among eligible panels.
+  detail: It calls GetPositiveSignedRNG and takes a modulo by the count of candidates (svc 6), then reads one packed
+    entry. This is a random choice among eligible panels.
 open_questions:
-- The caller describes a 6x6 flag map, but the loop counts look like 4 rows by 6 columns. The table checked
-  at r5 plus an offset is not identified, and the exact meaning of the flag masks is unknown.
+- The caller describes a 6x6 flag map, but the loop counts look like 4 rows by 6 columns. The table checked at r5
+  plus an offset is not identified, and the exact meaning of the flag masks is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

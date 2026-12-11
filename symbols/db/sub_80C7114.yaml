@@ -2,18 +2,17 @@ name: sub_80C7114
 address: '0x080C7114'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnPanelShapeChild_80C7114. Spawns a type 3 child object on one
-  shape panel and copies the parent''s parameters into it.'
+summary: 'Proposed name: battleObject_spawnPanelShapeChild_80C7114. Spawns a type 3 child object on one shape panel
+  and copies the parent''s parameters into it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0x18, and only if the spawn succeeds does it copy r1, r2,
-    and r3 into the new object at offsets 0x12, 0x13, and 0xe, plus the parent's field at 0x16 and r6
-    at 0x2c.
+  detail: It calls object_spawnType3 with type 0x18, and only if the spawn succeeds does it copy r1, r2, and r3
+    into the new object at offsets 0x12, 0x13, and 0xe, plus the parent's field at 0x16 and r6 at 0x2c.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_forEachShapePanel calls it once for every shape offset that lands on a valid grid panel,
-    so it creates one child per panel in the shape.
+  detail: battle_forEachShapePanel calls it once for every shape offset that lands on a valid grid panel, so it
+    creates one child per panel in the shape.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7114|battleObject_spawnPanelShapeChild_80C7114'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

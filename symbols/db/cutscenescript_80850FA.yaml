@@ -2,8 +2,8 @@ name: cutscenescript_80850FA
 address: '0x080850FA'
 kind: data
 status: probable
-summary: A 26-byte cutscene script block used as a skip script for a Seaside Town scene, stored as raw
-  words and bytes.
+summary: A 26-byte cutscene script block used as a skip script for a Seaside Town scene, stored as raw words and
+  bytes.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -11,19 +11,22 @@ evidence:
     and cs_do_pet_effect commands, so it is run as cutscene script.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80850FA' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80850FA' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat21.s; referenced from byte_8084F10'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is raw .word and .byte data, not decoded macros, so its bytecode layout is not
-    shown here.
+  detail: The definition is raw .word and .byte data, not decoded macros, so its bytecode layout is not shown here.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_80850FA::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_80850FA: / .word 0x3740003C, off_80348FC, 0xFF18FF27,
-    0x01FF0207, 0x080 / .byte 0x08 / .byte 0x08 / '
+  result: 'definition and first lines: cutscenescript_80850FA: / .word 0x3740003C, off_80348FC, 0xFF18FF27, 0x01FF0207,
+    0x080 / .byte 0x08 / .byte 0x08 / '
 open_questions:
 - The raw words are not decoded into cutscene macros, so the exact commands it runs are unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,27 @@ name: sub_810EB86
 address: '0x0810EB86'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_pickRandomPanelForObject_810EB86. Chooses a random panel for the object
-  by picking an alliance-dependent parameter set and then running the random panel picker.'
+summary: 'Proposed name: battle_pickRandomPanelForObject_810EB86. Chooses a random panel for the object by picking
+  an alliance-dependent parameter set and then running the random panel picker.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a parameter table pointer, calls GetAllianceDependentPanelParamArgs to select
-    an entry by the objects alliance, and then calls sub_8015C94.
+  detail: The function loads a parameter table pointer, calls GetAllianceDependentPanelParamArgs to select an entry
+    by the objects alliance, and then calls sub_8015C94.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8015C94 is described as a random panel picker that returns a panel coordinate. battle_getObjPanelXy
-    returns panel coordinates and lets a callee override them, so this function likely supplies a random
-    panel override.
+    returns panel coordinates and lets a callee override them, so this function likely supplies a random panel override.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EB86|battle_pickRandomPanelForObject_810EB86'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- What the selected parameter entry contains beyond the panel data, and which action uses the random panel
-  pick.
+- What the selected parameter entry contains beyond the panel data, and which action uses the random panel pick.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

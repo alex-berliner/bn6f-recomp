@@ -2,18 +2,17 @@ name: sub_80EF282
 address: '0x080EF282'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF282. Runs the attack state handler picked
-  by the current hit element value, using a small jump table.'
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF282. Runs the attack state handler picked by the
+  current hit element value, using a small jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement from the AI attack variables, uses it as an index
-    into a two-entry pointer table, and calls the selected handler with a blx-style call. It is a plain
-    state dispatcher.
+  detail: The function loads oAIAttackVars_HitElement from the AI attack variables, uses it as an index into a two-entry
+    pointer table, and calls the selected handler with a blx-style call. It is a plain state dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The handler table points at sub_80EF29C and sub_80ED998. nullsub_105 sits just before the attack
-    jump table region, so it is probably a neighbouring state entry rather than a caller of this dispatcher.
+  detail: The handler table points at sub_80EF29C and sub_80ED998. nullsub_105 sits just before the attack jump
+    table region, so it is probably a neighbouring state entry rather than a caller of this dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF282|aiAttack_runHitElementStateHandler_80EF282'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

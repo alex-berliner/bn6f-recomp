@@ -6,25 +6,29 @@ summary: A 7x7 shape mask of 49 bytes, each 0 or 1, used as the shape field of a
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is 49 bytes of only 0x0 and 0x1 values, arranged as 7 rows of 7. That is a flag grid
-    in form.
+  detail: The body is 49 bytes of only 0x0 and 0x1 values, arranged as 7 rows of 7. That is a flag grid in form.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^FlagArr_813A299::?' bn6f/data/dat36.s
-  result: 'definition and first lines: FlagArr_813A299:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / FlagArr_813A2CA::'
+  result: 'definition and first lines: FlagArr_813A299:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x1, 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / FlagArr_813A2CA::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Two entries in StructArr_813944C point to this label at the +8 position of the 16-byte entry,
-    where the comment says the 7x7 shape lives.
+  detail: Two entries in StructArr_813944C point to this label at the +8 position of the 16-byte entry, where the
+    comment says the 7x7 shape lives.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'FlagArr_813A299' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat36.s; referenced from StructArr_813944C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The context does not show what the 1 cells mean in game, so the name could be narrowed to shape but
-  cannot be confirmed as a specific meaning.
+- The context does not show what the 1 cells mean in game, so the name could be narrowed to shape but cannot be
+  confirmed as a specific meaning.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

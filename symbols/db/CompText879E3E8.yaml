@@ -6,8 +6,8 @@ summary: Start of an LZ77-compressed text script archive (TextScriptArchive), st
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label sits directly before .incbin of CompText879E3E8.s.lz, so it marks the start of that
-    compressed blob.
+  detail: The label sits directly before .incbin of CompText879E3E8.s.lz, so it marks the start of that compressed
+    blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879E3E8::?' bn6f/data/dat38_87.s
@@ -25,3 +25,8 @@ open_questions:
 - The name does not say what the text is. The handler's NaviCust role is from a summary only.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,27 +2,31 @@ name: sub_80E7588
 address: '0x080E7588'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchTimeFreezeStep_80E7588. Runs the current step of a time-freeze
-  sequence by calling the matching screen dim, chip-name, panel attack or screen undim routine for the
-  object''s action state.'
+summary: 'Proposed name: battleObject_dispatchTimeFreezeStep_80E7588. Runs the current step of a time-freeze sequence
+  by calling the matching screen dim, chip-name, panel attack or screen undim routine for the object''s action state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'Its caller t4_0x5e_80E7568 is described as running a time-freeze sequence: start the freeze,
-    run a middle step, then end the freeze. The dispatch table here maps onto those steps.'
+  detail: 'Its caller t4_0x5e_80E7568 is described as running a time-freeze sequence: start the freeze, run a middle
+    step, then end the freeze. The dispatch table here maps onto those steps.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7588|battleObject_dispatchTimeFreezeStep_80E7588'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Indexes a four-entry jump table by oBattleObject_CurAction and calls each entry through a register
-    branch, returning after one step.
+  detail: Indexes a four-entry jump table by oBattleObject_CurAction and calls each entry through a register branch,
+    returning after one step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The first entry is object_dimScreen, which fades to dark, and the last is object_undimScreen,
-    which ends the fade, matching the start and end of a freeze.
+  detail: The first entry is object_dimScreen, which fades to dark, and the last is object_undimScreen, which ends
+    the fade, matching the start and end of a freeze.
 open_questions:
 - The middle entries (chip name and panel attack) are not explicitly tied to freezing time in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

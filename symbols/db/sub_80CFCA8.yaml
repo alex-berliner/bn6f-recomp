@@ -2,23 +2,27 @@ name: sub_80CFCA8
 address: '0x080CFCA8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnRandomOffsetEffect_80CFCA8. Picks a random horizontal offset
-  from the RNG, mirrors it by facing, and spawns an effect at that point near the object'
+summary: 'Proposed name: battleObject_spawnRandomOffsetEffect_80CFCA8. Picks a random horizontal offset from the
+  RNG, mirrors it by facing, and spawns an effect at that point near the object'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectTimedDestroyHandler runs this every 8 frames through oBattleObject_Timer2 while
-    an object is expiring, so it is a periodic visual or effect spawn during the destroy phase.
+  detail: battle_objectTimedDestroyHandler runs this every 8 frames through oBattleObject_Timer2 while an object
+    is expiring, so it is a periodic visual or effect spawn during the destroy phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFCA8|battleObject_spawnRandomOffsetEffect_80CFCA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetRNG, masks the low 5 bits into a horizontal offset, and flips that offset when alliance
-    XOR direction flip is set. It then passes the result as a position with a fixed Y value of 0x28 to
-    sub_80E48F8.
+  detail: It calls GetRNG, masks the low 5 bits into a horizontal offset, and flips that offset when alliance XOR
+    direction flip is set. It then passes the result as a position with a fixed Y value of 0x28 to sub_80E48F8.
 open_questions:
 - What sub_80E48F8 does with the position arguments, so the effect type is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,47 @@
+name: battleObject_dispatchActionTable_80BBC04
+address: '0x080BBC04'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchActionTable_80BBC04. Runs the battle object''s current action
+  by looking up its handler in a table indexed by CurAction.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BBC04(' -- cport/src/game
+  result: 5d3abded4
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x17_80BBB98 calls sub_80BBC04 on state 1 of its per-frame dispatcher, so this is the action
+    step of that object type.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBC04|battleObject_dispatchActionTable_80BBC04'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The code loads CurAction as a byte offset, reads the handler address from the table at off_80BBC18,
+    and calls it. The table holds five handlers: hover, step back, slide to own panel, earthquake attack,
+    and timed self-destruct.'
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact object type that owns this table is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BBC04 -> battleObject_dispatchActionTable_80BBC04
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BBC04

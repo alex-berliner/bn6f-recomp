@@ -2,24 +2,29 @@ name: sub_80F4A8C
 address: '0x080F4A8C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickThreeDistinctIndices_80F4A8C. Fills an 8-entry byte list with 0
-  to 7, shuffles it with the primary RNG, and returns the first three values as random picks.'
+summary: 'Proposed name: aiAttack_pickThreeDistinctIndices_80F4A8C. Fills an 8-entry byte list with 0 to 7, shuffles
+  it with the primary RNG, and returns the first three values as random picks.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes the values 0 to 7 into a stack array, calls ShuffleByteList_PrimaryRNG with
-    count 8, then loads the first three bytes into r0, r1 and r2 as the return values.
+  detail: The function writes the values 0 to 7 into a stack array, calls ShuffleByteList_PrimaryRNG with count
+    8, then loads the first three bytes into r0, r1 and r2 as the return values.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_initAiAttack initializes the AI attack variables for an enemy attack, so these
-    three shuffled values are probably random choices made during attack setup. The exact use of the values
-    is not shown in the context.
+  detail: The caller battle_initAiAttack initializes the AI attack variables for an enemy attack, so these three
+    shuffled values are probably random choices made during attack setup. The exact use of the values is not shown
+    in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A8C|aiAttack_pickThreeDistinctIndices_80F4A8C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Which game values the three indices represent, such as panels, columns or attack parameters, is not
-  visible from this function alone.
+- Which game values the three indices represent, such as panels, columns or attack parameters, is not visible from
+  this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

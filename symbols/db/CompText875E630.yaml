@@ -6,8 +6,8 @@ summary: A compressed text script blob, stored as an incbin of its own .s.lz fil
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText875E630.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText875E630.s.lz, so the data is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875E630::?' bn6f/data/dat38_87.s
@@ -15,16 +15,20 @@ evidence:
     / CompText875E63C:: / .incbin "data/textscript/compressed/CompText875E63C.s.lz" / CompText875E648::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C lists this label in a .word table with its neighbouring text labels, so the
-    chatbox code refers to it as a pointer entry. The function's summary covers NaviCust actions, so the
-    context does not show the text content directly.
+  detail: chatbox_8043A5C lists this label in a .word table with its neighbouring text labels, so the chatbox code
+    refers to it as a pointer entry. The function's summary covers NaviCust actions, so the context does not show
+    the text content directly.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875E630' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875E630.s;
     referenced from CompText875E630, chatbox_8043A5C'
 open_questions:
-- The decompressed text and the exact size of the blob are not shown. The reported size of about 0 bytes
-  is unresolved.
+- The decompressed text and the exact size of the blob are not shown. The reported size of about 0 bytes is unresolved.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

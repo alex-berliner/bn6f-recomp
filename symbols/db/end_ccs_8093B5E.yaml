@@ -2,8 +2,8 @@ name: end_ccs_8093B5E
 address: '0x08093B5E'
 kind: data
 status: hypothesis
-summary: Two zero bytes after a Central Town cutscene script guarded by event flag EVENT_E0C, most likely
-  a terminator or padding.
+summary: Two zero bytes after a Central Town cutscene script guarded by event flag EVENT_E0C, most likely a terminator
+  or padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -11,12 +11,12 @@ evidence:
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_8093B5E::?' bn6f/data/dat26.s
-  result: 'definition and first lines: end_ccs_8093B5E: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
-    data: Cutscene script for the Central / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: end_ccs_8093B5E: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified data:
+    Cutscene script for the Central / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The symdb comment covers the script's event flag guard, not the zero bytes, so it does not show
-    that these bytes end the script.
+  detail: The symdb comment covers the script's event flag guard, not the zero bytes, so it does not show that these
+    bytes end the script.
   refs:
   - bn6f/data/dat26.s
 - method: caller-analysis
@@ -31,3 +31,8 @@ open_questions:
 - Is there a reader that stops at this zero pair, or is it padding before byte_8093B60?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

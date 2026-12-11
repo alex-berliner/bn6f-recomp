@@ -2,24 +2,28 @@ name: sub_814DE20
 address: '0x0814DE20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: audio_mixSampleIntoStereoBuffer_814DE20. Reads signed 8-bit samples and adds
-  them scaled by left and right volume into the two stereo mix buffers.'
+summary: 'Proposed name: audio_mixSampleIntoStereoBuffer_814DE20. Reads signed 8-bit samples and adds them scaled
+  by left and right volume into the two stereo mix buffers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_814DCE8 is the only listed referrer, and it is the voice mixer that would call a sample-mixing
-    inner loop.
+  detail: sub_814DCE8 is the only listed referrer, and it is the voice mixer that would call a sample-mixing inner
+    loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814DE20|audio_mixSampleIntoStereoBuffer_814DE20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop reads signed bytes with ldrsb from the sample pointer, multiplies them by two volume
-    values (r10 and r11), masks the products, and accumulates them into two buffers offset by 0x630 bytes.
-    The buffer offset suggests a left and right pair. There is also a separate path that handles a per-sample
-    volume ramp.
+  detail: The loop reads signed bytes with ldrsb from the sample pointer, multiplies them by two volume values (r10
+    and r11), masks the products, and accumulates them into two buffers offset by 0x630 bytes. The buffer offset
+    suggests a left and right pair. There is also a separate path that handles a per-sample volume ramp.
 open_questions:
 - The buffer layout and the exact role of the ramp path are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,30 +2,33 @@ name: sub_80FC86C
 address: '0x080FC86C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_commitFuturePanelMove_80FC86C. Counts down the attack step timer and,
-  when it runs out, moves the attacker onto its future panel, releases the old panel reservation, refreshes
-  its position and collision, and arms the next hit element.'
+summary: 'Proposed name: aiAttack_commitFuturePanelMove_80FC86C. Counts down the attack step timer and, when it
+  runs out, moves the attacker onto its future panel, releases the old panel reservation, refreshes its position
+  and collision, and arms the next hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine decrements oAIAttackVars_StepTimer and returns early while it is still positive.
-    When it expires, it copies FuturePanelX and FuturePanelY into PanelX and PanelY, which is a panel
-    commit.
+  detail: The routine decrements oAIAttackVars_StepTimer and returns early while it is still positive. When it expires,
+    it copies FuturePanelX and FuturePanelY into PanelX and PanelY, which is a panel commit.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels
-    in that order, then sets CurAnim to 3 and resets StepTimer to 3 and HitElement to 8. This is the standard
-    sequence for moving an object to a new panel.
+  detail: It calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels in
+    that order, then sets CurAnim to 3 and resets StepTimer to 3 and HitElement to 8. This is the standard sequence
+    for moving an object to a new panel.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_80FC7E6 is a sibling AI attack routine. The existing aiAttack_stepTickAndMoveToFuturePanel_80F7B70
     name suggests the same move-to-future-panel pattern in this subsystem.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC86C|aiAttack_commitFuturePanelMove_80FC86C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC86C|aiAttack_commitFuturePanelMove_80FC86C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact trigger for sub_80FC7E6 and the meaning of the value 8 for HitElement are not shown in this
-  context.
+- The exact trigger for sub_80FC7E6 and the meaning of the value 8 for HitElement are not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

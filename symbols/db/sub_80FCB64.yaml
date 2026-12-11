@@ -2,33 +2,37 @@ name: sub_80FCB64
 address: '0x080FCB64'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveAndFireVolleyStep_80FCB64. Runs one step of an attack that spawns
-  a temporary attack object and sound effect, then moves the battle object by its velocity and fires repeated
-  hits until the set count is reached.'
+summary: 'Proposed name: aiAttack_moveAndFireVolleyStep_80FCB64. Runs one step of an attack that spawns a temporary
+  attack object and sound effect, then moves the battle object by its velocity and fires repeated hits until the
+  set count is reached.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first call spawns a temp attack object through battle_spawnTempAttackB11, plays sound 0xb0
-    through PlaySoundEffect and sets a counter time, which points to an attack that fires a visible hit.
+  detail: The first call spawns a temp attack object through battle_spawnTempAttackB11, plays sound 0xb0 through
+    PlaySoundEffect and sets a counter time, which points to an attack that fires a visible hit.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Every call adds the X and Y velocities to the object position, then refreshes panels and collision.
-    The position change is the movement part of the attack.
+  detail: Every call adds the X and Y velocities to the object position, then refreshes panels and collision. The
+    position change is the movement part of the attack.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the step timer expires it increments SubStepIndex and compares it with TimerOrCycles. Below
-    the limit it sets HitElement to 8 to repeat, and at the limit it sets HitElement to 0x10 to finish,
-    so it is a repeated multi-hit sequence.
+  detail: When the step timer expires it increments SubStepIndex and compares it with TimerOrCycles. Below the limit
+    it sets HitElement to 8 to repeat, and at the limit it sets HitElement to 0x10 to finish, so it is a repeated
+    multi-hit sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FC9C8, which is unnamed, so the purpose is inferred from the
-    callees.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCB64|aiAttack_moveAndFireVolleyStep_80FCB64'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80FC9C8, which is unnamed, so the purpose is inferred from the callees.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCB64|aiAttack_moveAndFireVolleyStep_80FCB64' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the unnamed callees sub_80FCFD2, sub_80FCF36, sub_80D4C0A and sub_80D4C34 is not known,
-  so the exact projectile or hit form is unclear.
+- The meaning of the unnamed callees sub_80FCFD2, sub_80FCF36, sub_80D4C0A and sub_80D4C34 is not known, so the
+  exact projectile or hit form is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,28 @@ name: sub_803E1AC
 address: '0x0803E1AC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ho_copy16ByteBlockSecond_803E1AC. Copies a second 16-byte block from the source
-  pointer at r7 offset 0x34 into the buffer at r5, a duplicate of sub_803E198.'
+summary: 'Proposed name: ho_copy16ByteBlockSecond_803E1AC. Copies a second 16-byte block from the source pointer
+  at r7 offset 0x34 into the buffer at r5, a duplicate of sub_803E198.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code is the same as sub_803E198 apart from the loop label. It copies 16 bytes from [r7,#0x34]
-    to [r5] one halfword at a time.
+  detail: The code is the same as sub_803E198 apart from the loop label. It copies 16 bytes from [r7,#0x34] to [r5]
+    one halfword at a time.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The same caller, sub_803E16C, calls both copy routines, which suggests two copies made in sequence
-    or for two branches.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1AC|ho_copy16ByteBlockSecond_803E1AC'
-    bn6f | grep -v '// symdb:'
+  detail: The same caller, sub_803E16C, calls both copy routines, which suggests two copies made in sequence or
+    for two branches.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E1AC|ho_copy16ByteBlockSecond_803E1AC' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- Whether the two copies use different source or destination buffers, and what the caller does with them.
-  The name is a placeholder until sub_803E16C is understood.
+- Whether the two copies use different source or destination buffers, and what the caller does with them. The name
+  is a placeholder until sub_803E16C is understood.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

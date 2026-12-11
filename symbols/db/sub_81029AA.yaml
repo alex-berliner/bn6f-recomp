@@ -2,24 +2,28 @@ name: sub_81029AA
 address: '0x081029AA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeWindupStepTick_81029AA. Runs one frame of an enemy attack windup:
-  sets the charge animation on first entry, counts the step timer, and marks the hit element once seven
-  frames have passed.'
+summary: 'Proposed name: aiAttack_chargeWindupStepTick_81029AA. Runs one frame of an enemy attack windup: sets the
+  charge animation on first entry, counts the step timer, and marks the hit element once seven frames have passed.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only caller is sub_8102962, an unnamed AI attack dispatcher that also calls the sibling step
-    functions sub_8102A1C and sub_8102A6E, so this is one phase of a multi-step enemy attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81029AA|aiAttack_chargeWindupStepTick_81029AA'
-    bn6f | grep -v '// symdb:'
+  detail: Only caller is sub_8102962, an unnamed AI attack dispatcher that also calls the sibling step functions
+    sub_8102A1C and sub_8102A6E, so this is one phase of a multi-step enemy attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81029AA|aiAttack_chargeWindupStepTick_81029AA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first call (AttackElement is 0) it writes animation 0x0E, clears StepTimer and sets AttackElement
-    to 4. Each call then increments StepTimer, and at 7 it writes 8 to HitElement, which looks like a
-    windup that ends in a hit state.
+    to 4. Each call then increments StepTimer, and at 7 it writes 8 to HitElement, which looks like a windup that
+    ends in a hit state.
 open_questions:
 - The exact meaning of animation 0x0E and hit element 8 is not known from this code alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

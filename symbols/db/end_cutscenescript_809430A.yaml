@@ -6,8 +6,8 @@ summary: A two-byte zero terminator, probably the end marker of a cutscene scrip
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes, which fits an end-of-script terminator. The labels before
-    it are cutscenescript_80942F3 and unk_80942FC, so the closed script is not clearly the one named.
+  detail: The definition is two 0x00 bytes, which fits an end-of-script terminator. The labels before it are cutscenescript_80942F3
+    and unk_80942FC, so the closed script is not clearly the one named.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_809430A::?' bn6f/data/dat26.s
@@ -17,11 +17,15 @@ evidence:
   detail: 'Uses of end_cutscenescript_809430A: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_809430A' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_809430A' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Which script this terminator closes. There are no references.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

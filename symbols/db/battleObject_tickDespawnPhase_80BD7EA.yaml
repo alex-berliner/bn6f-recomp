@@ -1,0 +1,53 @@
+name: battleObject_tickDespawnPhase_80BD7EA
+address: '0x080BD7EA'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickDespawnPhase_80BD7EA. Final phase of a battle object: plays
+  the despawn animation, counts a timer down, and destroys the object when the timer runs out.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BD7EA(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry the code sets CurAnim to 4 and calls battle_resetObjectPhaseCounter_80B8E58,
+    then sets a countdown timer and marks the phase initialized.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Each later call decrements the timer, and when it goes negative the code clears flag 0x02 and
+    sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchCurPhaseByParam1 dispatches the current phase and refers to this function, which
+    fits a last phase in the phase chain.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD7EA|battleObject_tickDespawnPhase_80BD7EA'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meaning of the 4 used as animation and timer value is taken from the code only, and it is not confirmed
+  which animation index 4 is.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BD7EA -> battleObject_tickDespawnPhase_80BD7EA
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BD7EA

@@ -6,8 +6,8 @@ summary: A camera cutscene script that sets the camera position and ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is made of ccs_ macros: ccs_set_camera_pos with fixed coordinates, then ccs_end. The
-    ccs prefix matches the camera-script macro family.'
+  detail: 'The body is made of ccs_ macros: ccs_set_camera_pos with fixed coordinates, then ccs_end. The ccs prefix
+    matches the camera-script macro family.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8081A80::?' bn6f/data/dat21.s
@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / CutsceneScriptStory6TutThirdBattle:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory6TutThirdBattle passes this label to cs_run_cutscene_camera_script, so it
-    runs as a camera script during the map cutscene.
+  detail: CutsceneScriptStory6TutThirdBattle passes this label to cs_run_cutscene_camera_script, so it runs as a
+    camera script during the map cutscene.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8081A80' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
   call.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

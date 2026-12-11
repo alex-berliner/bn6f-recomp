@@ -6,8 +6,8 @@ summary: LZ-compressed text script blob, included from data/textscript/compresse
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed text script file, which matches the name's
-    compressed text meaning.
+  detail: The definition is a single .incbin of a compressed text script file, which matches the name's compressed
+    text meaning.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8759C10::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText8759EF8:: / .incbin "data/textscript/compressed/CompText8759EF8.s.lz" / CompText875A2C4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from a word table of pointers to script blobs, so it is used
-    as chatbox script text.
+  detail: chatbox_8043A5C reads this label from a word table of pointers to script blobs, so it is used as chatbox
+    script text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8759C10' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8759C10.s;
     referenced from CompText8759C10, chatbox_8043A5C'
 open_questions:
-- The decompressed contents were not inspected, and the listed size of about 0 bytes was not measured.
-  The handler's use is described as NaviCust actions, which is a narrower use than plain text.
+- The decompressed contents were not inspected, and the listed size of about 0 bytes was not measured. The handler's
+  use is described as NaviCust actions, which is a narrower use than plain text.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

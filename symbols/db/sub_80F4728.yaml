@@ -2,24 +2,29 @@ name: sub_80F4728
 address: '0x080F4728'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_pickRandomOccupiedRow_80F4728. Collects the rows 1 to 3 that are occupied
-  by any of three battle objects and returns one of them at random, or 0 if none.'
+summary: 'Proposed name: battle_pickRandomOccupiedRow_80F4728. Collects the rows 1 to 3 that are occupied by any
+  of three battle objects and returns one of them at random, or 0 if none.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops the row value r4 from 1 to 3 and checks the byte at +0x13 of each of the
-    three object pointers in the array. Any row that matches is stored in a local list. If the list is
-    not empty, GetPositiveSignedRNG picks one entry, otherwise 0 is returned.
+  detail: The function loops the row value r4 from 1 to 3 and checks the byte at +0x13 of each of the three object
+    pointers in the array. Any row that matches is stored in a local list. If the list is not empty, GetPositiveSignedRNG
+    picks one entry, otherwise 0 is returned.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller sub_80F4658 uses the returned value as a target choice when the random roll
-    is in range, which fits a random pick among occupied rows.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4728|battle_pickRandomOccupiedRow_80F4728'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller sub_80F4658 uses the returned value as a target choice when the random roll is in range,
+    which fits a random pick among occupied rows.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4728|battle_pickRandomOccupiedRow_80F4728' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- It is not confirmed that +0x13 is a row number, though sub_80F45B8 compares the same field with a Y
-  coordinate, which supports that reading.
+- It is not confirmed that +0x13 is a row number, though sub_80F45B8 compares the same field with a Y coordinate,
+  which supports that reading.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

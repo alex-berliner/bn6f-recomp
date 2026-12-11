@@ -2,8 +2,8 @@ name: ACDCTown_Map0_Tileset
 address: '0x084FAFCC'
 kind: data
 status: probable
-summary: 'Background tileset for ACDC Town map 0: header structs giving word counts, compressed data offsets
-  and VRAM offsets, followed by compressed tile data.'
+summary: 'Background tileset for ACDC Town map 0: header structs giving word counts, compressed data offsets and
+  VRAM offsets, followed by compressed tile data.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^ACDCTown_Map0_Tileset::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: ACDCTown_Map0_Tileset:: / map_bg_tileset_header_struct [ / word_count:
-    0x1330, / compressed_data_offset: 0x18, / vram_offset: 0x00000000,'
+  result: 'definition and first lines: ACDCTown_Map0_Tileset:: / map_bg_tileset_header_struct [ / word_count: 0x1330,
+    / compressed_data_offset: 0x18, / vram_offset: 0x00000000,'
 - method: caller-analysis
   date: '2026-12-11'
   detail: acdcTownMapBgDescriptors (SpritePointersList.s:884) stores this label as tileset_ptr in a map_bg_descriptor_struct,
@@ -26,3 +26,8 @@ open_questions:
 - The tile graphics are compressed and not decoded here, so the exact tile content is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

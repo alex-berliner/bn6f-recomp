@@ -2,18 +2,17 @@ name: loc_810D54A
 address: '0x0810D54A'
 kind: data
 status: hypothesis
-summary: Code label inside the routine sub_810D516 (starts at bn6f/data/dat31.s:2132); no meaning recorded
-  yet.
+summary: Code label inside the routine sub_810D516 (starts at bn6f/data/dat31.s:2132); no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_810D54A sits at 0x0810D54A in bn6f/data/dat31.s, inside the routine sub_810D516 (starts
-    at bn6f/data/dat31.s:2132). It is a branch or entry label of that routine.
+  detail: loc_810D54A sits at 0x0810D54A in bn6f/data/dat31.s, inside the routine sub_810D516 (starts at bn6f/data/dat31.s:2132).
+    It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810D54A::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: bne loc_810D526 / mov r0, #SOUND_UNK_8A / bl PlaySoundEffect
-    / loc_810D54A:: / add sp, sp, #0x10 / pop {pc}'
+  result: 'definition and lines around it: bne loc_810D526 / mov r0, #SOUND_UNK_8A / bl PlaySoundEffect / loc_810D54A::
+    / add sp, sp, #0x10 / pop {pc}'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from sub_810D516.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_810D516 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

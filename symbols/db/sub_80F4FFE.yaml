@@ -2,18 +2,17 @@ name: sub_80F4FFE
 address: '0x080F4FFE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Runs the AI attack step handler that
-  matches the attack''s current hit element stage, looked up in a six-entry table.'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Runs the AI attack step handler that matches
+  the attack''s current hit element stage, looked up in a six-entry table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of Thumb function
-    pointers, and calls the selected entry, then returns. It is a pure state dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of Thumb function pointers,
+    and calls the selected entry, then returns. It is a pure state dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Every table target (ai_panelStep, ai_attackAdvancePanelStep, ai_dashAttack, ai_woodAttackStep,
-    ai_attackWaitTimer) is an AI attack step, so this dispatcher drives the attack state machine. Its
-    caller sub_80F4778 has no description.
+  detail: Every table target (ai_panelStep, ai_attackAdvancePanelStep, ai_dashAttack, ai_woodAttackStep, ai_attackWaitTimer)
+    is an AI attack step, so this dispatcher drives the attack state machine. Its caller sub_80F4778 has no description.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FFE|aiAttack_dispatchStepByHitElement_80F4FFE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,48 @@
+name: battle_beastPwrAtk_initAllianceBoostVars_8011E78
+address: '0x08011E78'
+kind: function
+status: probable
+summary: 'Proposed name: battle_beastPwrAtk_initAllianceBoostVars_8011E78. Resets the B+power attack variables,
+  then sets its damage and boost word from whether the object''s alliance list is non-empty.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8011E78(' -- cport/src/game
+  result: 99d6513c1
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchBPwrAtkHandler calls this function as another B+power attack setup step, alongside
+    sub_8011E40, which has the same alliance check.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011E78|battle_beastPwrAtk_initAllianceBoostVars_8011E78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_getAllianceList and branches on whether the result is at least 1. The non-empty
+    branch sets damage to 200, calls sub_800F4B2, and stores AttackBoost2 as 0x100C02. The other branch
+    sets damage to 40 and AttackBoost2 to 0x100501. It also sets InitFlag to 3 and returns 0x1F in r0.
+  refs:
+  - cport/src/game/asm00_2.c
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- The meaning of the 0x100C02 and 0x100501 boost words and the role of sub_800F4B2 are not known from
+  this context.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8011E78 -> battle_beastPwrAtk_initAllianceBoostVars_8011E78
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8011E78

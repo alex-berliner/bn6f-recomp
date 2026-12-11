@@ -2,22 +2,21 @@ name: sub_81168B4
 address: '0x081168B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initGuiSpriteAtPos_81168B4. Sets up the object''s GUI sprite with
-  its animation, palette and priority, places it at a fixed position, and moves it to the next sub-state.'
+summary: 'Proposed name: battleObject_initGuiSpriteAtPos_81168B4. Sets up the object''s GUI sprite with its animation,
+  palette and priority, places it at a fixed position, and moves it to the next sub-state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls initGuiSprite_8002770 with sprite 0x3e, then sprite_setAnimation, sprite_loadAnimationData,
-    sprite_noShadow, sprite_setPalette and sprite_setPriority_8002E14. This is the standard sprite setup
-    sequence.
+  detail: It calls initGuiSprite_8002770 with sprite 0x3e, then sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow,
+    sprite_setPalette and sprite_setPriority_8002E14. This is the standard sprite setup sequence.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the object state byte to 0x23, sets sub-state byte at offset 8 to 4, sets coordinates
-    to (0xc8, 7), and then calls sub_8116904 to continue.
+  detail: It sets the object state byte to 0x23, sets sub-state byte at offset 8 to 4, sets coordinates to (0xc8,
+    7), and then calls sub_8116904 to continue.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the first entry of the three-entry table in sub_8116894, so it is the initial sub-state
-    handler that runs when the sub-state is first selected.
+  detail: It is the first entry of the three-entry table in sub_8116894, so it is the initial sub-state handler
+    that runs when the sub-state is first selected.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81168B4|battleObject_initGuiSpriteAtPos_81168B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -26,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

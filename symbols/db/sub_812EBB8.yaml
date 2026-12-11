@@ -2,18 +2,17 @@ name: sub_812EBB8
 address: '0x0812EBB8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_spawnTableEntryIfSlotFree_812EBB8. Spawns a table-driven entity into the
-  battle scene only when a particular record slot is not already in use'
+summary: 'Proposed name: battle_spawnTableEntryIfSlotFree_812EBB8. Spawns a table-driven entity into the battle
+  scene only when a particular record slot is not already in use'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls getStructFrom2008450 with index 1 and returns early if the in-use flag is set. Otherwise
-    it calls e_spawnFromTableAndPlaceByAltY with the table byte_812DACC and r2 = 0xB4, so it spawns only
-    into a free slot.
+  detail: It calls getStructFrom2008450 with index 1 and returns early if the in-use flag is set. Otherwise it calls
+    e_spawnFromTableAndPlaceByAltY with the table byte_812DACC and r2 = 0xB4, so it spawns only into a free slot.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller, battle_restoreMapBackground, rebuilds the battle map background and
-    scene records, which fits a one-time setup spawn guarded by a slot check.
+  detail: Its only listed caller, battle_restoreMapBackground, rebuilds the battle map background and scene records,
+    which fits a one-time setup spawn guarded by a slot check.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812EBB8|battle_spawnTableEntryIfSlotFree_812EBB8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm35.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

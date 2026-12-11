@@ -1,0 +1,47 @@
+name: battleObject_tickPhaseTimerToPhase4_80CDAFC
+address: '0x080CDAFC'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickPhaseTimerToPhase4_80CDAFC. Counts down the object''s timer
+  and, when it runs out, updates the sprite, restarts the timer, plays a sound and moves the object to
+  phase 4.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CDAFC(' -- cport/src/game
+  result: 6acee8792
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function decrements the 16-bit oBattleObject_Timer, and on reaching zero calls sprite_setUnk0x2c,
+    reloads the timer with 0x3C, calls PlaySoundEffect with 0xC1, and stores 4 into oBattleObject_CurPhase.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, sub_80CDAD8, is a sibling that uses the same timer-and-phase pattern
+    (sub_80CDB50 and sub_80CDB80 are also called from it).
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDAFC|battleObject_tickPhaseTimerToPhase4_80CDAFC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The game meaning of phase 4 and of the 0xC1 sound is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80CDAFC -> battleObject_tickPhaseTimerToPhase4_80CDAFC
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CDAFC

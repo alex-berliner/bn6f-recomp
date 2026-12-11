@@ -2,24 +2,28 @@ name: sub_80E5B6E
 address: '0x080E5B6E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_freeSlotIfZeroFlag_80E5B6E. Frees a battle object slot when the
-  caller''s condition flag says so, then returns.'
+summary: 'Proposed name: battleObject_freeSlotIfZeroFlag_80E5B6E. Frees a battle object slot when the caller''s
+  condition flag says so, then returns.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectUpdateFreeOwnedPtrs calls this routine on its cleanup phase, and the sibling caller
-    sub_80D2A68 also calls it, so it is a cleanup step in the battle object lifecycle.
+  detail: battle_objectUpdateFreeOwnedPtrs calls this routine on its cleanup phase, and the sibling caller sub_80D2A68
+    also calls it, so it is a cleanup step in the battle object lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5B6E|battleObject_freeSlotIfZeroFlag_80E5B6E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine saves r5 and lr, copies r0 into r5, and calls object_freeMemory only when the preceding
-    condition is not set. object_freeMemory releases a battle object slot, so the routine conditionally
-    frees that slot.
+  detail: The routine saves r5 and lr, copies r0 into r5, and calls object_freeMemory only when the preceding condition
+    is not set. object_freeMemory releases a battle object slot, so the routine conditionally frees that slot.
 open_questions:
-- The condition comes from flags set before the call, which are not in this context, so it is unclear
-  which state triggers the free.
+- The condition comes from flags set before the call, which are not in this context, so it is unclear which state
+  triggers the free.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

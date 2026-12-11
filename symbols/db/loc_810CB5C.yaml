@@ -2,18 +2,17 @@ name: loc_810CB5C
 address: '0x0810CB5C'
 kind: data
 status: hypothesis
-summary: Code label inside the routine sub_810CB2A (starts at bn6f/data/dat31.s:905); no meaning recorded
-  yet.
+summary: Code label inside the routine sub_810CB2A (starts at bn6f/data/dat31.s:905); no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_810CB5C sits at 0x0810CB5C in bn6f/data/dat31.s, inside the routine sub_810CB2A (starts
-    at bn6f/data/dat31.s:905). It is a branch or entry label of that routine.
+  detail: loc_810CB5C sits at 0x0810CB5C in bn6f/data/dat31.s, inside the routine sub_810CB2A (starts at bn6f/data/dat31.s:905).
+    It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810CB5C::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: bl aiAttack_spawnFrontPanelRegion_810CD38 / mov r0, #0xed /
-    bl PlaySoundEffect / loc_810CB5C:: / bl sprite_getFrameParameters / mov r1, #0x80'
+  result: 'definition and lines around it: bl aiAttack_spawnFrontPanelRegion_810CD38 / mov r0, #0xed / bl PlaySoundEffect
+    / loc_810CB5C:: / bl sprite_getFrameParameters / mov r1, #0x80'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from loc_810CB3E.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_810CB2A does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

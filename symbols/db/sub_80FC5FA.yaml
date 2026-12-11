@@ -2,24 +2,27 @@ name: sub_80FC5FA
 address: '0x080FC5FA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackRunHitElementStep_80FC5FA. Runs the current step of an AI attack by
-  indexing a handler table with the attack''s hit element byte.'
+summary: 'Proposed name: ai_attackRunHitElementStep_80FC5FA. Runs the current step of an AI attack by indexing a
+  handler table with the attack''s hit element byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIAttackVars_HitElement and uses it as a byte offset into a 4-byte-per-entry pointer
-    table, then calls the selected handler with a bl-style call through lr. Each table entry is a different
-    attack step.
+  detail: Loads oAIAttackVars_HitElement and uses it as a byte offset into a 4-byte-per-entry pointer table, then
+    calls the selected handler with a bl-style call through lr. Each table entry is a different attack step.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table entries are the step functions named in the callee list (ai_attackMoveStep, ai_attackWaitSetHitElement,
-    ai_attackStrikeAheadStep, ai_attackWoodCountdownHit), so this is the per-frame dispatcher for those
-    steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC5FA|ai_attackRunHitElementStep_80FC5FA'
-    bn6f | grep -v '// symdb:'
+    ai_attackStrikeAheadStep, ai_attackWoodCountdownHit), so this is the per-frame dispatcher for those steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC5FA|ai_attackRunHitElementStep_80FC5FA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact caller sub_80FB886 and what triggers it per frame are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,25 +2,28 @@ name: sub_80E47F8
 address: '0x080E47F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_customScreenChipHoldTick_80E47F8. Runs one frame of the custom screen
-  chip display: on first entry it starts a 60 frame hold timer, then ends the action once the param flag
-  clears.'
+summary: 'Proposed name: object_customScreenChipHoldTick_80E47F8. Runs one frame of the custom screen chip display:
+  on first entry it starts a 60 frame hold timer, then ends the action once the param flag clears.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_customScreenRunAction is described as the per-frame action dispatcher that dims the screen
-    and draws the chip name during the custom screen sequence, and this function is one of its action
-    steps.
+  detail: object_customScreenRunAction is described as the per-frame action dispatcher that dims the screen and
+    draws the chip name during the custom screen sequence, and this function is one of its action steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E47F8|object_customScreenChipHoldTick_80E47F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first run it sets PhaseInitialized to 4 and Timer to 0x3c (60 frames), and sets a flag byte
-    at offset 5. When Param2 is zero it switches CurAction to 0xc and resets the phase, which looks like
-    a timed hold that then hands off to the next action.
+  detail: On first run it sets PhaseInitialized to 4 and Timer to 0x3c (60 frames), and sets a flag byte at offset
+    5. When Param2 is zero it switches CurAction to 0xc and resets the phase, which looks like a timed hold that
+    then hands off to the next action.
 open_questions:
 - The meaning of sub_80CFCD6 and the exact role of action 0xc are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

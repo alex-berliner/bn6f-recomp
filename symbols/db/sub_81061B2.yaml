@@ -2,24 +2,29 @@ name: sub_81061B2
 address: '0x081061B2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_holdForDurationThenExit_81061B2. On its first tick, loads the attack
-  duration into the step timer. Later ticks count it down, and when it expires the function sets the animation
-  and ends the attack.'
+summary: 'Proposed name: aiAttack_holdForDurationThenExit_81061B2. On its first tick, loads the attack duration
+  into the step timer. Later ticks count it down, and when it expires the function sets the animation and ends the
+  attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8105FE6 calls this function as one step of an AI attack state machine, next to the panel
-    and charge steps.
+  detail: sub_8105FE6 calls this function as one step of an AI attack state machine, next to the panel and charge
+    steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81061B2|aiAttack_holdForDurationThenExit_81061B2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first tick copies AttackDuration into StepTimer. Later ticks decrement it and, once it expires,
-    set animation 0x14 and call object_exitAttackState_801171C, which tears down the current attack.
+  detail: The first tick copies AttackDuration into StepTimer. Later ticks decrement it and, once it expires, set
+    animation 0x14 and call object_exitAttackState_801171C, which tears down the current attack.
 open_questions:
-- What the attack does during the hold is not in this function. The context does not say which attack
-  uses this step.
+- What the attack does during the hold is not in this function. The context does not say which attack uses this
+  step.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

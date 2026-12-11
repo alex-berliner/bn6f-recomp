@@ -2,25 +2,29 @@ name: sub_813BAA8
 address: '0x0813BAA8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: navicust_copyAltStateBuffers_813BAA8. Copies a second pair of Navi Customizer
-  state blocks from other work buffers into the toolkit storage pointers.'
+summary: 'Proposed name: navicust_copyAltStateBuffers_813BAA8. Copies a second pair of Navi Customizer state blocks
+  from other work buffers into the toolkit storage pointers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function has the same shape as sub_813BA80. It copies 0x40 bytes from byte_201BC40 into
-    oToolkit_Unk200414c_Ptr and 0x188 bytes from byte_201BC80 into oToolkit_Unk2004190_Ptr, using CopyWords
-    both times.
+  detail: The function has the same shape as sub_813BA80. It copies 0x40 bytes from byte_201BC40 into oToolkit_Unk200414c_Ptr
+    and 0x188 bytes from byte_201BC80 into oToolkit_Unk2004190_Ptr, using CopyWords both times.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_initNaviCustomizerScene_81356F4 sets up the in-battle Navi Customizer overlay, which
-    makes it a plausible user of this copy. The second caller, e_waitChatboxThenFadeOut, is an unrelated
-    cutscene step, so the link to the customizer is weak.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BAA8|navicust_copyAltStateBuffers_813BAA8'
-    bn6f | grep -v '// symdb:'
+  detail: battle_initNaviCustomizerScene_81356F4 sets up the in-battle Navi Customizer overlay, which makes it a
+    plausible user of this copy. The second caller, e_waitChatboxThenFadeOut, is an unrelated cutscene step, so
+    the link to the customizer is weak.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BAA8|navicust_copyAltStateBuffers_813BAA8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 open_questions:
-- The second caller is unrelated to the customizer, so it is unclear whether this copy belongs to the
-  customizer or is shared. The purpose of the 201BC40 and 201BC80 buffers is unknown.
+- The second caller is unrelated to the customizer, so it is unclear whether this copy belongs to the customizer
+  or is shared. The purpose of the 201BC40 and 201BC80 buffers is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

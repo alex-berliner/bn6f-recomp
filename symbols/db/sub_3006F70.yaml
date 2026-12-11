@@ -2,22 +2,26 @@ name: sub_3006F70
 address: '0x03006F70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_skipTileDescriptor3_3006F70. Moves the tile descriptor pointer forward
-  by 3 bytes while a sprite tile grid is being walked.'
+summary: 'Proposed name: sprite_skipTileDescriptor3_3006F70. Moves the tile descriptor pointer forward by 3 bytes
+  while a sprite tile grid is being walked.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only adds 3 to r0 and returns, the same pattern as sub_3006F42 with a different
-    step size.
+  detail: The function only adds 3 to r0 and returns, the same pattern as sub_3006F42 with a different step size.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sprite_queueTileGrid and sub_3006A5E both reference this helper alongside the 2-byte and table-driven
     variants, so it is one of a set of descriptor steppers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F70|sprite_skipTileDescriptor3_3006F70'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F70|sprite_skipTileDescriptor3_3006F70' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 open_questions:
 - The reason for the 3-byte step and the layout of the descriptor are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,17 +6,17 @@ summary: Three zero bytes that end the cutscene script ccs_808DD54 and sit just 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The three 0x00 bytes start at 808DD5D and end at 808DD60, which is where the next label begins.
-    They come directly after ccs_808DD54, so they close that block as a terminator would.
+  detail: The three 0x00 bytes start at 808DD5D and end at 808DD60, which is where the next label begins. They come
+    directly after ccs_808DD54, so they close that block as a terminator would.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_ccs_808DD5D::?' bn6f/data/dat24.s
-  result: 'definition and first lines: end_ccs_808DD5D: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
-    Unidentified 280-byte data block (15 x macro cs_pa'
+  result: 'definition and first lines: end_ccs_808DD5D: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
+    280-byte data block (15 x macro cs_pa'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The symdb note says the 280-byte block before this marker is made of cutscene macros (cs_pause,
-    cs_set_screen_fade and others). That supports reading the zeros as the end of a cutscene script.
+  detail: The symdb note says the 280-byte block before this marker is made of cutscene macros (cs_pause, cs_set_screen_fade
+    and others). That supports reading the zeros as the end of a cutscene script.
   refs:
   - bn6f/data/dat24.s
 - method: caller-analysis
@@ -28,7 +28,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- The symdb note is a hypothesis. No using function was found, so the terminator role is not confirmed
-  by a caller.
+- The symdb note is a hypothesis. No using function was found, so the terminator role is not confirmed by a caller.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

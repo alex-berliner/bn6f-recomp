@@ -6,8 +6,8 @@ summary: A camera cutscene script made of two simple scroll moves, then end. Pro
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body holds two ccs_simple_scroll entries followed by ccs_end, so it is a camera script with
-    two scroll steps.
+  detail: The body holds two ccs_simple_scroll entries followed by ccs_end, so it is a camera script with two scroll
+    steps.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095649::?' bn6f/data/dat27.s
@@ -15,8 +15,8 @@ evidence:
     ccs_simple_scroll hword1=0x0010 hword3=0xFFC0 hword5=0xFFC0  / ccs_end / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8095678 runs it with cs_run_cutscene_camera_script, waits with cs_wait_camera_script,
-    and sets and checks a cutscene variable around the call.
+  detail: cutscenescript_8095678 runs it with cs_run_cutscene_camera_script, waits with cs_wait_camera_script, and
+    sets and checks a cutscene variable around the call.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8095649' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The purpose of the two scroll moves and what the variable checks mean are not shown here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

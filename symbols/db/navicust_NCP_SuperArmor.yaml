@@ -2,8 +2,8 @@ name: navicust_NCP_SuperArmor
 address: '0x0813C80C'
 kind: function
 status: probable
-summary: When applied, it sets stats byte 0x23 of the current PET navi to 1 through SetCurPETNaviStatsByte,
-  which is the flag that turns on Super Armor.
+summary: When applied, it sets stats byte 0x23 of the current PET navi to 1 through SetCurPETNaviStatsByte, which
+  is the flag that turns on Super Armor.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,30 +17,28 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly sets r0=0, r1=0x23 and r2=1, then calls SetCurPETNaviStatsByte. That is a write
-    of 1 to offset 0x23 in the current navi's stats, as the summary says.
+  detail: The assembly sets r0=0, r1=0x23 and r2=1, then calls SetCurPETNaviStatsByte. That is a write of 1 to offset
+    0x23 in the current navi's stats, as the summary says.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SuperArmor' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SuperArmor' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: SetCurPETNaviStatsByte is confirmed as the write of one byte into the selected navi's NaviStats
-    record, so the effect lands on the current PET navi.
+  detail: SetCurPETNaviStatsByte is confirmed as the write of one byte into the selected navi's NaviStats record,
+    so the effect lands on the current PET navi.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The handler is run by applyNavicustPrograms_813C684, which is confirmed, so it runs when its
-    program is active.
+  detail: The handler is run by applyNavicustPrograms_813C684, which is confirmed, so it runs when its program is
+    active.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: navicust_NCP_BodyPack is a probable grouping handler that calls this function, which fits a
-    body-and-shoe effect group. The Super Armor reading of offset 0x23 is still an interpretation from
-    the name.
+  detail: navicust_NCP_BodyPack is a probable grouping handler that calls this function, which fits a body-and-shoe
+    effect group. The Super Armor reading of offset 0x23 is still an interpretation from the name.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
@@ -57,3 +55,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

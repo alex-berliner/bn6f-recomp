@@ -2,28 +2,32 @@ name: cutscenescript_8091EFB
 address: '0x08091EFA'
 kind: data
 status: probable
-summary: 'A cutscene script: a looping command list with camera shake, a different sound, pause, and a
-  jump back to its own start, followed by end commands.'
+summary: 'A cutscene script: a looping command list with camera shake, a different sound, pause, and a jump back
+  to its own start, followed by end commands.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cutscene macros (cs_do_camera_shake, cs_play_sound 0x00E4, cs_pause, cs_jump) and
-    it ends with two cs_end_for_map_reload_maybe_8037c64 commands after the jump.
+  detail: The body is cutscene macros (cs_do_camera_shake, cs_play_sound 0x00E4, cs_pause, cs_jump) and it ends
+    with two cs_end_for_map_reload_maybe_8037c64 commands after the jump.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8091EFB::?' bn6f/data/dat25.s
-  result: 'definition and first lines: cutscenescript_8091EFB: / cs_do_camera_shake byte1=0x01 byte2=0x20
-    byte3=0x00 / cs_play_sound hword1=0x00E4 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8091EFB'
+  result: 'definition and first lines: cutscenescript_8091EFB: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E4 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8091EFB'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8091E34 spawns it with cs_spawn_cutscene_process and then waits on a variable,
-    so it runs as a separate cutscene process. That matches the name.
+  detail: cutscenescript_8091E34 spawns it with cs_spawn_cutscene_process and then waits on a variable, so it runs
+    as a separate cutscene process. That matches the name.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8091EFB' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8091EFB' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8091E34, cutscenescript_8091EFB'
 open_questions:
 - The second end command after the jump is never reached, so its purpose is unclear.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

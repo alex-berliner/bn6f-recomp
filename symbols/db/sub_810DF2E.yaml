@@ -2,23 +2,26 @@ name: sub_810DF2E
 address: '0x0810DF2E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnFourHitboxes_810DF2E. Loops four times and spawns a hit effect
-  at each offset in a table chosen by the object''s stored index bytes'
+summary: 'Proposed name: aiAttack_spawnFourHitboxes_810DF2E. Loops four times and spawns a hit effect at each offset
+  in a table chosen by the object''s stored index bytes'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackUpdate calls this per frame during an enemy attack, so it is part of the attack's active
-    phase.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DF2E|aiAttack_spawnFourHitboxes_810DF2E'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackUpdate calls this per frame during an enemy attack, so it is part of the attack's active phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DF2E|aiAttack_spawnFourHitboxes_810DF2E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs over r3 from 0 to 3. Each pass reads an (x, y) offset pair from a table selected
-    by the object's stored bytes, combines it with the attack damage and the object's element, and calls
-    sub_80D8400.
+  detail: The loop runs over r3 from 0 to 3. Each pass reads an (x, y) offset pair from a table selected by the
+    object's stored bytes, combines it with the attack damage and the object's element, and calls sub_80D8400.
 open_questions:
 - sub_80D8400 has no description, so it is not certain that it spawns a hitbox or an effect.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

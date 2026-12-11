@@ -2,22 +2,27 @@ name: sub_801092C
 address: '0x0801092C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_handShiftSlotsFrom_801092C. Shifts the battle hand card slots down by
-  one, copying each slot from the next one, starting at a given slot index and running through slot 4.'
+summary: 'Proposed name: battle_handShiftSlotsFrom_801092C. Shifts the battle hand card slots down by one, copying
+  each slot from the next one, starting at a given slot index and running through slot 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_processChipRangeInHand calls this with a hand slot index when a card in the 0x190 to
-    0x19A range is found, so it removes or compacts that card out of the hand.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801092C|battle_handShiftSlotsFrom_801092C'
-    bn6f | grep -v '// symdb:'
+  detail: battle_processChipRangeInHand calls this with a hand slot index when a card in the 0x190 to 0x19A range
+    is found, so it removes or compacts that card out of the hand.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801092C|battle_handShiftSlotsFrom_801092C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop calls sub_8010940 with (i, i+1) for i from the start index up to 4, which copies entry
-    i+1 over entry i, one slot at a time.
+  detail: The loop calls sub_8010940 with (i, i+1) for i from the start index up to 4, which copies entry i+1 over
+    entry i, one slot at a time.
 open_questions:
 - Whether the card is being removed or only moved is not confirmed from the context alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

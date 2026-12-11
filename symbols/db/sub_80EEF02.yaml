@@ -2,28 +2,33 @@ name: sub_80EEF02
 address: '0x080EEF02'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnFrontHitboxTick_80EEF02. Per-frame attack step that, on its first
-  tick, spawns the effect and damage hitbox on the panel in front of the actor, plays a sound, and then
-  counts down to the next attack phase.'
+summary: 'Proposed name: aiAttack_spawnFrontHitboxTick_80EEF02. Per-frame attack step that, on its first tick, spawns
+  the effect and damage hitbox on the panel in front of the actor, plays a sound, and then counts down to the next
+  attack phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the step timer equals 0x14 it reads the facing direction and panel position, computes the
-    front panel, and spawns an effect object there. It then spawns a type 3 collision region with the
-    damage value from AIAttackVars and plays a sound effect.
+  detail: When the step timer equals 0x14 it reads the facing direction and panel position, computes the front panel,
+    and spawns an effect object there. It then spawns a type 3 collision region with the damage value from AIAttackVars
+    and plays a sound effect.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out, it sets animation 4, resets the timer to 3, and sets the hit element
-    to 0xC, which advances the attack state machine to its next phase.
+  detail: When the timer runs out, it sets animation 4, resets the timer to 3, and sets the hit element to 0xC,
+    which advances the attack state machine to its next phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one of the two per-phase steps referenced by sub_80EEE60, alongside sub_80EEF70, so it
-    sits in the same attack state sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF02|aiAttack_spawnFrontHitboxTick_80EEF02'
-    bn6f | grep -v '// symdb:'
+  detail: It is one of the two per-phase steps referenced by sub_80EEE60, alongside sub_80EEF70, so it sits in the
+    same attack state sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEF02|aiAttack_spawnFrontHitboxTick_80EEF02' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The caller sub_80EEE60 is unnamed, so the exact attack this belongs to is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

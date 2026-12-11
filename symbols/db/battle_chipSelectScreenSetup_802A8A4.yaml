@@ -1,0 +1,49 @@
+name: battle_chipSelectScreenSetup_802A8A4
+address: '0x0802A8A4'
+kind: function
+status: probable
+summary: 'Proposed name: battle_chipSelectScreenSetup_802A8A4. Sets up the chip selection screen by setting
+  event flags, loading sprite and graphics data, drawing chip names and digit tiles, and moving the state
+  to its next step'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: git log -1 --format=%h -S'Next sub_802A8A4(' -- cport/src/game
+  result: 0cfcd2565
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets two event flags, calls decomp_802B060 and sprite_initSequentialIndices to load assets,
+    builds an event flag list, initializes several state bytes to 0 or -1, and then writes state value
+    4 to BattleState.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It calls battle_renderChipSelectNames, whose context describes drawing the chip names for the
+    in-battle chip-selection screen, and it is the first entry in the handler table read by sub_802A87C.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A8A4|battle_chipSelectScreenSetup_802A8A4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+readable_c: cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The exact meaning of the event flags and the 0x20000 mask passed to dispatch_801DACC is not given in
+  the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_802A8A4 -> battle_chipSelectScreenSetup_802A8A4
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_802A8A4

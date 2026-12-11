@@ -2,22 +2,27 @@ name: sub_813D87C
 address: '0x0813D87C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t1_setStatusFlag0x20_813D87C. Sets bit 0x20 in the status word at offset 0x1c
-  of the object in r5, one step of the t1 sequence.'
+summary: 'Proposed name: t1_setStatusFlag0x20_813D87C. Sets bit 0x20 in the status word at offset 0x1c of the object
+  in r5, one step of the t1 sequence.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from t1StepSequence, which runs the 21-state sequence and calls per-state handlers. This
-    is a single-purpose flag setter in the same group as sub_813D838.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D87C|t1_setStatusFlag0x20_813D87C' bn6f
-    | grep -v '// symdb:'
+  detail: Called from t1StepSequence, which runs the 21-state sequence and calls per-state handlers. This is a single-purpose
+    flag setter in the same group as sub_813D838.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D87C|t1_setStatusFlag0x20_813D87C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the constant 0x20, ORs it into the word at [r5,#0x1c], and stores it back. It has no other
-    side effects.
+  detail: Loads the constant 0x20, ORs it into the word at [r5,#0x1c], and stores it back. It has no other side
+    effects.
 open_questions:
 - The game meaning of the 0x20 status bit is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,22 @@ name: sub_80E362C
 address: '0x080E362C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnDimmingOnAlliancePanels_80E362C. Finds the battle panels owned
-  by the object''s alliance, plays a sound for its element, and spawns a dimming collision region on each
-  matching panel.'
+summary: 'Proposed name: battleObject_spawnDimmingOnAlliancePanels_80E362C. Finds the battle panels owned by the
+  object''s alliance, plays a sound for its element, and spawns a dimming collision region on each matching panel.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops over a 7 by 4 panel grid, calls object_getPanelDataOffset for each cell and
-    tests its flags against a mask taken from a table indexed by the object's Alliance. Matching cells
-    are packed into a stack list.
+  detail: The function loops over a 7 by 4 panel grid, calls object_getPanelDataOffset for each cell and tests its
+    flags against a mask taken from a table indexed by the object's Alliance. Matching cells are packed into a stack
+    list.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: For each stored panel it calls object_spawnDimmingCollisionRegion with element-specific values
-    from byte_80E36EC. Before that it may call PlaySoundEffect, and at the end it calls sub_80E2FE8 with
-    fixed arguments.
+  detail: For each stored panel it calls object_spawnDimmingCollisionRegion with element-specific values from byte_80E36EC.
+    Before that it may call PlaySoundEffect, and at the end it calls sub_80E2FE8 with fixed arguments.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E35E8 calls this routine once, on the first visit of its timed wait, which fits a panel
-    dimming effect at the start of the sequence.
+  detail: sub_80E35E8 calls this routine once, on the first visit of its timed wait, which fits a panel dimming
+    effect at the start of the sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E362C|battleObject_spawnDimmingOnAlliancePanels_80E362C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -28,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

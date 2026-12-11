@@ -2,25 +2,29 @@ name: sub_80DDE14
 address: '0x080DDE14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initPanelSpriteCollision_80DDE14. Initializes a newly placed battle
-  object on its panel with a sprite, an animation picked from a table, a flip and a collision box that
-  shows a hit effect.'
+summary: 'Proposed name: battleObject_initPanelSpriteCollision_80DDE14. Initializes a newly placed battle object
+  on its panel with a sprite, an animation picked from a table, a flip and a collision box that shows a hit effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller t3_0xc6_80DDDF0 is a per-frame state dispatcher for a third object type, so this
-    routine looks like the one-time setup that runs before the update state is entered.
+  detail: Its caller t3_0xc6_80DDDF0 is a per-frame state dispatcher for a third object type, so this routine looks
+    like the one-time setup that runs before the update state is entered.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDE14|battleObject_initPanelSpriteCollision_80DDE14'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It positions the object, loads a sprite, sets the animation from a byte table indexed by Param1,
-    sets flip and shadow, creates and sets up collision data with a hit effect, then sets the state to
-    CUR_STATE_UPDATE. If collision allocation fails it frees the object instead.
+  detail: It positions the object, loads a sprite, sets the animation from a byte table indexed by Param1, sets
+    flip and shadow, creates and sets up collision data with a hit effect, then sets the state to CUR_STATE_UPDATE.
+    If collision allocation fails it frees the object instead.
 open_questions:
-- Whether this is only used for object type 0xC6 and the meaning of the animation table values 0x15 and
-  0x17 are unknown.
+- Whether this is only used for object type 0xC6 and the meaning of the animation table values 0x15 and 0x17 are
+  unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

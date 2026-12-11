@@ -2,28 +2,32 @@ name: sub_810EB5C
 address: '0x0810EB5C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_flashChargePanelTick_810EB5C. Per-frame tick that flashes the highlight on
-  the objects panel by drawing it every other 4-frame window while a charge runs.'
+summary: 'Proposed name: ai_flashChargePanelTick_810EB5C. Per-frame tick that flashes the highlight on the objects
+  panel by drawing it every other 4-frame window while a charge runs.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function increments the objects Timer2 each call and shifts it right by 3. The carry is
-    bit 2 of the timer, so the highlight call is skipped during alternate 4-frame windows. That produces
-    a blink.
+  detail: The function increments the objects Timer2 each call and shifts it right by 3. The carry is bit 2 of the
+    timer, so the highlight call is skipped during alternate 4-frame windows. That produces a blink.
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the highlight is drawn, the function passes the objects PanelX and PanelY to highlightPanelIfSomeCondition_8109660
     with fixed arguments 0x10 and 0, which highlights the panel on the battle grid.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_chargedPanelStrikeUpdate calls this function during the charge phase before the final strike,
-    which fits a flashing panel warning of an incoming attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EB5C|ai_flashChargePanelTick_810EB5C'
-    bn6f | grep -v '// symdb:'
+  detail: ai_chargedPanelStrikeUpdate calls this function during the charge phase before the final strike, which
+    fits a flashing panel warning of an incoming attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EB5C|ai_flashChargePanelTick_810EB5C' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact meaning of the 0x10 and 0 arguments to the highlight routine, and whether the caller always
-  runs this during the charge.
+- The exact meaning of the 0x10 and 0 arguments to the highlight routine, and whether the caller always runs this
+  during the charge.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

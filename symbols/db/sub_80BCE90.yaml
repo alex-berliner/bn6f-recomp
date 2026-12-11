@@ -2,34 +2,32 @@ name: sub_80BCE90
 address: '0x080BCE90'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_syncActionFromLinkedState_80BCE90. Reads a state byte from the object''s
-  linked block and sets the object''s action to match: state 4 starts action 4, state 0xC starts action
-  8.'
+summary: 'Proposed name: battleObject_syncActionFromLinkedState_80BCE90. Reads a state byte from the object''s linked
+  block and sets the object''s action to match: state 4 starts action 4, state 0xC starts action 8.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCE90(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads a linked pointer from ExtraVars plus 0x10, reads byte 9 of that block, and compares it
-    with 4 and 0xC to choose the new CurAction (4 or 8).
+  detail: Loads a linked pointer from ExtraVars plus 0x10, reads byte 9 of that block, and compares it with 4 and
+    0xC to choose the new CurAction (4 or 8).
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On state 0xC it also resets the phase bytes of CurPhaseAndPhaseInitialized to 8, and on state
-    4 it calls sub_80BCEB2 right away.
+  detail: On state 0xC it also resets the phase bytes of CurPhaseAndPhaseInitialized to 8, and on state 4 it calls
+    sub_80BCEB2 right away.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0 of the Param1 == 0 handler table in sub_80BCE4C, so it runs as an action handler
-    each frame.
+  detail: It is entry 0 of the Param1 == 0 handler table in sub_80BCE4C, so it runs as an action handler each frame.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCE90|battleObject_syncActionFromLinkedState_80BCE90'
@@ -37,7 +35,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 readable_c: cport/src/game/asm31.c
 open_questions:
-- What the linked state block is and what its state values 4 and 0xC mean in the game is not shown, and
-  sub_80BCEB2 is unknown.
+- What the linked state block is and what its state values 4 and 0xC mean in the game is not shown, and sub_80BCEB2
+  is unknown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

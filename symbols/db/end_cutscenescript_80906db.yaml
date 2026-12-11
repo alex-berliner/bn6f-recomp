@@ -2,13 +2,12 @@ name: end_cutscenescript_80906db
 address: '0x080906DA'
 kind: data
 status: probable
-summary: A single 0x00 terminator byte that closes the cutscene script cutscenescript_80906C1 just before
-  it.
+summary: A single 0x00 terminator byte that closes the cutscene script cutscenescript_80906C1 just before it.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one zero byte placed right after cutscenescript_80906C1 and before ccs_80906DC,
-    which matches a script end marker.
+  detail: The definition is one zero byte placed right after cutscenescript_80906C1 and before ccs_80906DC, which
+    matches a script end marker.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_80906db::?' bn6f/data/dat25.s
@@ -19,10 +18,14 @@ evidence:
   detail: 'Uses of end_cutscenescript_80906db: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80906db' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_80906db' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - No references exist, so the reader that stops at this byte is not known.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

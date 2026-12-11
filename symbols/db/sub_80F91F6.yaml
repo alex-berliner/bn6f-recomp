@@ -2,25 +2,30 @@ name: sub_80F91F6
 address: '0x080F91F6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_tenguSetupAttackAndTarget_80F91F6. Sets up a TenguMan attack by storing difficulty
-  tier, damage, duration and target, then starts the attack state.'
+summary: 'Proposed name: ai_tenguSetupAttackAndTarget_80F91F6. Sets up a TenguMan attack by storing difficulty tier,
+  damage, duration and target, then starts the attack state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_80F9000 is the TenguMan AI step, and this function runs as one branch of it,
-    so it is part of TenguMan's attack selection.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F91F6|ai_tenguSetupAttackAndTarget_80F91F6'
-    bn6f | grep -v '// symdb:'
+  detail: The caller sub_80F9000 is the TenguMan AI step, and this function runs as one branch of it, so it is part
+    of TenguMan's attack selection.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F91F6|ai_tenguSetupAttackAndTarget_80F91F6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the difficulty tier and stores it in the AI attack vars. It clears the init
-    flag, loads the attack damage through ai_tenguLoadAttackDamage, and stores the duration from sub_80F9140.
-    It then finds the opposing player with battle_findPlayer, stores that pointer as the target, and calls
-    object_setAttack0 with state 0xC.
+  detail: The function reads the difficulty tier and stores it in the AI attack vars. It clears the init flag, loads
+    the attack damage through ai_tenguLoadAttackDamage, and stores the duration from sub_80F9140. It then finds
+    the opposing player with battle_findPlayer, stores that pointer as the target, and calls object_setAttack0 with
+    state 0xC.
 open_questions:
-- The meaning of attack state 0xC and of the tier value passed to ai_tenguLoadAttackDamage are not stated
-  in the context.
+- The meaning of attack state 0xC and of the tier value passed to ai_tenguLoadAttackDamage are not stated in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

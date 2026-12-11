@@ -2,21 +2,21 @@ name: sub_80E8396
 address: '0x080E8396'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnElementChildObject_80E8396. Spawns a type-4 child battle object
-  that copies the element and alliance of the calling object and registers it in the battle state list.'
+summary: 'Proposed name: battleObject_spawnElementChildObject_80E8396. Spawns a type-4 child battle object that
+  copies the element and alliance of the calling object and registers it in the battle state list.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function spawns an object of type 0x6e through object_spawnType4, then copies the element
-    byte and alliance byte from the caller's object (r5) into the new object.
+  detail: The function spawns an object of type 0x6e through object_spawnType4, then copies the element byte and
+    alliance byte from the caller's object (r5) into the new object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets the damage-counter disabler field and then calls setFieldBattleObject_800F614 with r2
-    set to 1, which registers the new object in the battle state list.
+  detail: It sets the damage-counter disabler field and then calls setFieldBattleObject_800F614 with r2 set to 1,
+    which registers the new object in the battle state list.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two callers, sub_80E821C and sub_80EEDDE, are not described, so the exact game-level purpose
-    of the spawned child is not confirmed.
+  detail: Its two callers, sub_80E821C and sub_80EEDDE, are not described, so the exact game-level purpose of the
+    spawned child is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8396|battleObject_spawnElementChildObject_80E8396'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

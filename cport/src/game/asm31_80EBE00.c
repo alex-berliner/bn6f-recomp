@@ -27321,10 +27321,10 @@ static inline call_object_getPanelsInRowFiltered_result_sub_810C2B2 call_object_
 }
 
 typedef struct { u32 r0, r1, r2, r3, r6; bool z, n, c, v; } call_sub_8015C48_result;
-/* register form: generated wrapper: sub_8015C48 has no typed C interface yet */
+/* register form: generated wrapper: battle_pickRandomAllianceFilteredPanel_8015C48 has no typed C interface yet */
 static inline call_sub_8015C48_result call_sub_8015C48(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8015C48);
+    GUEST_CALL(battle_pickRandomAllianceFilteredPanel_8015C48);
     return (call_sub_8015C48_result){ R0, R1, R2, R3, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -27340,14 +27340,14 @@ static inline call_GetPositiveSignedRNG_result_sub_810C2B2 call_GetPositiveSigne
 #define SAVED_REGS_BYTES 12   /* the original's push {r4,r7,lr}, kept so the list sits at the same guest address */
 
 typedef struct {
-    u32 x;        /* r0: column, or sub_8015C48's r0 */
-    u32 y;        /* r1: row, or sub_8015C48's r1 */
+    u32 x;        /* r0: column, or battle_pickRandomAllianceFilteredPanel_8015C48's r0 */
+    u32 y;        /* r1: row, or battle_pickRandomAllianceFilteredPanel_8015C48's r1 */
     u32 saved_r7; /* r7: restored by the original's pop */
 } PanelPick_sub_810C2B2;
 
 /* Collect the matching panels in the object's row; if there are none, try the rows
  * above and below it. Pick one of them at random and return its coordinates. If no
- * row has a match, fall back to sub_8015C48. */
+ * row has a match, fall back to battle_pickRandomAllianceFilteredPanel_8015C48. */
 static PanelPick_sub_810C2B2 pick_random_panel_near_row(u32 obj, u32 actor, u32 entry_r7) {
     PanelPick_sub_810C2B2 out;
     out.saved_r7 = entry_r7;

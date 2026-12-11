@@ -2,22 +2,27 @@ name: sub_812A134
 address: '0x0812A134'
 kind: function
 status: hypothesis
-summary: 'Proposed name: eSave_tickSubsystemCallback_812A134. Runs the E-Save subsystem tick callback
-  and then the follow-up update routine.'
+summary: 'Proposed name: eSave_tickSubsystemCallback_812A134. Runs the E-Save subsystem tick callback and then the
+  follow-up update routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the eS200A290 state block into r5, calls cb_8048FD4 and then calls sub_812A1D4.
-    It does nothing else, so it is a thin per-frame tick wrapper.
+  detail: The function loads the eS200A290 state block into r5, calls cb_8048FD4 and then calls sub_812A1D4. It
+    does nothing else, so it is a thin per-frame tick wrapper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_8048FD4 is described as the subsystem tick callback for eS200A290, and sub_812A0CC refers
-    to this function, which matches a tick entry point.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A134|eSave_tickSubsystemCallback_812A134'
-    bn6f | grep -v '// symdb:'
+  detail: cb_8048FD4 is described as the subsystem tick callback for eS200A290, and sub_812A0CC refers to this function,
+    which matches a tick entry point.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A134|eSave_tickSubsystemCallback_812A134' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
 - What sub_812A1D4 does is not known from the context, so the second step of the tick is unnamed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

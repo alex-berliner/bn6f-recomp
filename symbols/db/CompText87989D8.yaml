@@ -6,8 +6,8 @@ summary: Compressed chatbox text script data, included from a .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87989D8.s.lz, so the
-    label marks compressed text script data.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87989D8.s.lz, so the label marks
+    compressed text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87989D8::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText87989E4:: / .incbin "data/textscript/compressed/CompText87989E4.s.lz" / CompText8798B28::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C refers to this label as a .word entry in a pointer table (off_8044B64), which
-    fits text script pointers used by the chatbox handler.
+  detail: chatbox_8043A5C refers to this label as a .word entry in a pointer table (off_8044B64), which fits text
+    script pointers used by the chatbox handler.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87989D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87989D8.s;
     referenced from CompText87989D8, chatbox_8043A5C'
 open_questions:
-- The reported size is about 0 bytes, so the compressed length is not confirmed. The text content itself
-  is not shown.
+- The reported size is about 0 bytes, so the compressed length is not confirmed. The text content itself is not
+  shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

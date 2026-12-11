@@ -2,28 +2,31 @@ name: sub_8148884
 address: '0x08148884'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_linkStateMachineTick_8148884. Runs one update of the wireless link state
-  machine, handling parent ready flags, state sends, and reset or disconnect cases'
+summary: 'Proposed name: rfu_linkStateMachineTick_8148884. Runs one update of the wireless link state machine, handling
+  parent ready flags, state sends, and reset or disconnect cases'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function waits on a link state change flag, then reads parent ready and connection flags,
-    and sends link state through rfu_sendLinkState and rfu_UNI_changeAndReadySendData.
+  detail: The function waits on a link state change flag, then reads parent ready and connection flags, and sends
+    link state through rfu_sendLinkState and rfu_UNI_changeAndReadySendData.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A 64-entry jump table on the link state word (eS200BC50) dispatches cases that clear slots,
-    soft reset the link, and clear the connection flag, which looks like a state machine with reset and
-    disconnect states.
+  detail: A 64-entry jump table on the link state word (eS200BC50) dispatches cases that clear slots, soft reset
+    the link, and clear the connection flag, which looks like a state machine with reset and disconnect states.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_803EB14 and sub_813D9DC, which are not yet named, so the surrounding game
-    flow is unclear.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148884|rfu_linkStateMachineTick_8148884'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_803EB14 and sub_813D9DC, which are not yet named, so the surrounding game flow is
+    unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148884|rfu_linkStateMachineTick_8148884' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 open_questions:
-- The exact game-level meaning of each jump table case, and what sub_803EB14 and sub_813D9DC do with this
-  tick.
+- The exact game-level meaning of each jump table case, and what sub_803EB14 and sub_813D9DC do with this tick.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

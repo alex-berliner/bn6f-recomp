@@ -2,31 +2,33 @@ name: sub_811B6E0
 address: '0x0811B6E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_checkVisibleAndSetState_811B6E0. Checks an object''s screen position
-  and a shared slot range, then sets the object''s state byte to 0x23 when it is in range or to 1 when
-  it is not'
+summary: 'Proposed name: battleObject_checkVisibleAndSetState_811B6E0. Checks an object''s screen position and a
+  shared slot range, then sets the object''s state byte to 0x23 when it is in range or to 1 when it is not'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a signed halfword at object offset 0x14 and returns early unless it lies
-    between 0x14 and 0x80, which looks like a horizontal on-screen window. Both branches end by storing
-    a new value into the object's state byte at [r5], with 0x23 on success and 1 on failure.
+  detail: The function reads a signed halfword at object offset 0x14 and returns early unless it lies between 0x14
+    and 0x80, which looks like a horizontal on-screen window. Both branches end by storing a new value into the
+    object's state byte at [r5], with 0x23 on success and 1 on failure.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function also compares values from the shared block unk_2037780 (offsets 0x24 and 0x1e)
-    with an offset from the object's byte at +4. This suggests a slot or count check that gates the state
-    change.
+  detail: The function also compares values from the shared block unk_2037780 (offsets 0x24 and 0x1e) with an offset
+    from the object's byte at +4. This suggests a slot or count check that gates the state change.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stateSpriteSetupHandler runs it as a step of a state handler, and battle_updatePopupDelay
-    and object_scaleGrowStep also call it. It works as a shared state-gating step for battle object sprites
-    and popups.
+  detail: battle_stateSpriteSetupHandler runs it as a step of a state handler, and battle_updatePopupDelay and object_scaleGrowStep
+    also call it. It works as a shared state-gating step for battle object sprites and popups.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6E0|battleObject_checkVisibleAndSetState_811B6E0'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact meaning of the shared block fields at 0x24 and 0x1e and of the 0x14 to 0x80 window is not
-  clear from this code alone. The screen interpretation is a guess.
+- The exact meaning of the shared block fields at 0x24 and 0x1e and of the 0x14 to 0x80 window is not clear from
+  this code alone. The screen interpretation is a guess.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

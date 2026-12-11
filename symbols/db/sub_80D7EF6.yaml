@@ -2,28 +2,32 @@ name: sub_80D7EF6
 address: '0x080D7EF6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnCollisionRegionsAhead_80D7EF6. Walks three panels forward from
-  a start panel and spawns a collision region on each panel whose status flags match the object''s alliance.'
+summary: 'Proposed name: battleObject_spawnCollisionRegionsAhead_80D7EF6. Walks three panels forward from a start
+  panel and spawns a collision region on each panel whose status flags match the object''s alliance.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loops three times. Each pass adds the front direction multiplier to the first panel coordinate,
-    so it walks along one row in the facing direction.
+  detail: Loops three times. Each pass adds the front direction multiplier to the first panel coordinate, so it
+    walks along one row in the facing direction.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads panel parameters and tests bit 0x4000000 or 0x8000000 depending on alliance. When the
-    bit is set, it calls object_spawnCollisionRegion with a fixed template value 0x3205FF01.
+  detail: Reads panel parameters and tests bit 0x4000000 or 0x8000000 depending on alliance. When the bit is set,
+    it calls object_spawnCollisionRegion with a fixed template value 0x3205FF01.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_armAttachmentSpawnFlankEffects calls this function as part of a timed effect cycle, which
-    fits a spawn helper.
+  detail: battle_armAttachmentSpawnFlankEffects calls this function as part of a timed effect cycle, which fits
+    a spawn helper.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7EF6|battleObject_spawnCollisionRegionsAhead_80D7EF6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller description says the effects go above and below the object's panel, but this loop steps the
-  first coordinate, so the axis or the description may be off. The meaning of the panel flag bits is not
-  confirmed.
+- The caller description says the effects go above and below the object's panel, but this loop steps the first coordinate,
+  so the axis or the description may be off. The meaning of the panel flag bits is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -13,15 +13,19 @@ evidence:
   result: 'definition and first lines: end_ccs_809370E: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8093710:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No references are listed. The neighbours ccs_80936FC and ccs_8093706 are named as scripts, and
-    the next label is cutscenescript_8093710, which supports the end-marker reading.
+  detail: No references are listed. The neighbours ccs_80936FC and ccs_8093706 are named as scripts, and the next
+    label is cutscenescript_8093710, which supports the end-marker reading.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_809370E' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat26.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the scripts before this label end exactly here, and whether the trailing zeros are a terminator
-  or padding.
+- Whether the scripts before this label end exactly here, and whether the trailing zeros are a terminator or padding.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

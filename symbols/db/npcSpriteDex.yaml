@@ -6,9 +6,8 @@ summary: NPC sprite data block, the entry at index 0x2 of the npc sprite pointer
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from npcSpritePtrs at index 0x2 in SpritePointersList.s, which is the third
-    entry, so it is an NPC sprite. The name Dex comes only from the table comment ordering (Lan, Mayl,
-    Dex, Yai, Chaud).
+  detail: It is referenced from npcSpritePtrs at index 0x2 in SpritePointersList.s, which is the third entry, so
+    it is an NPC sprite. The name Dex comes only from the table comment ordering (Lan, Mayl, Dex, Yai, Chaud).
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteDex' bn6f | grep -v '// symdb:'
@@ -16,17 +15,21 @@ evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The header (0xD, 0x0, 0x1, 0x1A) and the offset run (0x68, 0x7C, 0x90 and so on) match npcSpriteMayl.
-    The first 0x40 bytes or so are identical to npcSpriteMayl, and the data then diverges. This fits a
-    sibling sprite but does not show the character identity.
+    The first 0x40 bytes or so are identical to npcSpriteMayl, and the data then diverges. This fits a sibling sprite
+    but does not show the character identity.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^npcSpriteDex::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: npcSpriteDex:: / .byte 0xD, 0x0, 0x1, 0x1A, 0x68, 0x0, 0x0, 0x0,
-    0x7C, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0xA4, 0x0, 0x0, 0x0, 0xB8, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xE0,
-    0x0, 0x0, 0x0, 0xF4, 0x0, 0x0, 0x0, 0x / .byte 0x0, 0x80, 0x1, 0x0, 0x0, 0xF8, 0x1, 0x0, 0x0, 0x70,
-    0'
+  result: 'definition and first lines: npcSpriteDex:: / .byte 0xD, 0x0, 0x1, 0x1A, 0x68, 0x0, 0x0, 0x0, 0x7C, 0x0,
+    0 / .byte 0x0, 0x0, 0x0, 0xA4, 0x0, 0x0, 0x0, 0xB8, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xE0, 0x0, 0x0, 0x0, 0xF4,
+    0x0, 0x0, 0x0, 0x / .byte 0x0, 0x80, 0x1, 0x0, 0x0, 0xF8, 0x1, 0x0, 0x0, 0x70, 0'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Whether the character is really Dex, and why the start of the block is shared with npcSpriteMayl.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

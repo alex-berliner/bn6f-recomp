@@ -2,8 +2,8 @@ name: sub_80F4A78
 address: '0x080F4A78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_loadDifficultyTierByte_80F4A78. Loads a difficulty tier parameter for
-  an enemy attack during attack setup.'
+summary: 'Proposed name: aiAttack_loadDifficultyTierByte_80F4A78. Loads a difficulty tier parameter for an enemy
+  attack during attack setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,11 +14,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'It is a thin wrapper: it loads a fixed table pointer (0x1212181E), calls sub_800FE28, and returns
-    the byte.'
+  detail: 'It is a thin wrapper: it loads a fixed table pointer (0x1212181E), calls sub_800FE28, and returns the
+    byte.'
 open_questions:
-- Which attack parameter the returned byte sets, and whether the table is the same as the one used by
-  sub_80F4A30.
+- Which attack parameter the returned byte sets, and whether the table is the same as the one used by sub_80F4A30.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

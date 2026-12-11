@@ -2,27 +2,32 @@ name: sub_803ADDA
 address: '0x0803ADDA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chipSelect_togglePageLayout_803ADDA. Plays a sound, flips a page flag at r5+0x12,
-  and runs one of two layout setup routines depending on the new value.'
+summary: 'Proposed name: chipSelect_togglePageLayout_803ADDA. Plays a sound, flips a page flag at r5+0x12, and runs
+  one of two layout setup routines depending on the new value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is chipSelect_dispatchState_803AD20, which dispatches chip-select screen handlers,
-    so this is one state handler of that screen.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ADDA|chipSelect_togglePageLayout_803ADDA'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is chipSelect_dispatchState_803AD20, which dispatches chip-select screen handlers, so
+    this is one state handler of that screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803ADDA|chipSelect_togglePageLayout_803ADDA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It plays SOUND_CUR_MOVE, XORs the byte at r5+0x12 with 1, and then branches to one of two groups
-    of setup calls. The toggle pattern suggests switching between two screen pages or layouts.
+  detail: It plays SOUND_CUR_MOVE, XORs the byte at r5+0x12 with 1, and then branches to one of two groups of setup
+    calls. The toggle pattern suggests switching between two screen pages or layouts.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The sub_803A752 and sub_803A764 branch loads background tile ranges according to the proposed
-    names of those callees, which fits a page or layout switch.
+  detail: The sub_803A752 and sub_803A764 branch loads background tile ranges according to the proposed names of
+    those callees, which fits a page or layout switch.
 open_questions:
-- The exact meaning of the flag at r5+0x12 and whether the two branches are really two pages or two modes
-  is not shown in this context.
+- The exact meaning of the flag at r5+0x12 and whether the two branches are really two pages or two modes is not
+  shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

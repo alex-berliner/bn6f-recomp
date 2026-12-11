@@ -2,25 +2,30 @@ name: sub_811CD60
 address: '0x0811CD60'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_flashToggleStep_811CD60. Runs a short timed flash: on first call it loads
-  a frame count, then each call flips a visibility-style flag bit and counts down, moving the object to
-  its next state when the count ends.'
+summary: 'Proposed name: object_flashToggleStep_811CD60. Runs a short timed flash: on first call it loads a frame
+  count, then each call flips a visibility-style flag bit and counts down, moving the object to its next state when
+  the count ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one of the 14 state handlers that object_runStateHandler dispatches to by the byte at
-    [r5,#4], so it is a per-object state step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CD60|object_flashToggleStep_811CD60'
-    bn6f | grep -v '// symdb:'
+  detail: It is one of the 14 state handlers that object_runStateHandler dispatches to by the byte at [r5,#4], so
+    it is a per-object state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CD60|object_flashToggleStep_811CD60' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the mode byte at [r5,#9] is zero, it copies the countdown from [r5,#0xc] into a counter
-    at [r5,#0x12] and sets the mode to 1. In mode 1 it XORs bit 1 of [r5] each call, decrements the counter,
-    and when the counter hits zero it sets [r5,#8] to 8, which looks like a state change.
+  detail: When the mode byte at [r5,#9] is zero, it copies the countdown from [r5,#0xc] into a counter at [r5,#0x12]
+    and sets the mode to 1. In mode 1 it XORs bit 1 of [r5] each call, decrements the counter, and when the counter
+    hits zero it sets [r5,#8] to 8, which looks like a state change.
 open_questions:
 - The meaning of bit 1 in [r5] and of state value 8 is not known from this function alone. The flash interpretation
   is a guess.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,13 +2,13 @@ name: EmptyCompText87643CC
 address: '0x087643CC'
 kind: data
 status: hypothesis
-summary: Named EmptyCompText87643CC; the check found no support for the name. Compressed text script data,
-  included from a .s.lz file in the textscript/compressed folder.
+summary: Named EmptyCompText87643CC; the check found no support for the name. Compressed text script data, included
+  from a .s.lz file in the textscript/compressed folder.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText87643CC.s.lz, which
-    is a compressed text file, but nothing shown proves it decodes to empty text.
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText87643CC.s.lz, which is a compressed
+    text file, but nothing shown proves it decodes to empty text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87643CC::?' bn6f/data/dat38_87.s
@@ -16,8 +16,8 @@ evidence:
     / EmptyCompText87643D8:: / .incbin "data/textscript/compressed/EmptyCompText87643D8.s.l / CompText87643E4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C's pointer table lists this label as an entry, and the handler's use does not
-    show that the entry is empty.
+  detail: chatbox_8043A5C's pointer table lists this label as an entry, and the handler's use does not show that
+    the entry is empty.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87643CC' bn6f | grep -v '// symdb:'
@@ -25,7 +25,12 @@ evidence:
     referenced from EmptyCompText87643CC, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- Whether the decompressed script is actually empty, or only a placeholder with some content, is not shown.
-  The size reported as about 0 bytes is the incbin size, not the decompressed size.
+- Whether the decompressed script is actually empty, or only a placeholder with some content, is not shown. The
+  size reported as about 0 bytes is the incbin size, not the decompressed size.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,22 @@ name: sub_80D0E9E
 address: '0x080D0E9E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickPanelAttackCountdown_80D0E9E. Runs a panel attack object: on
-  its first tick it sets a collision region, plays a sound, cracks the panel under it, optionally spawns
-  the surrounding ring of panel hits, then counts down two timers and destroys the object when they expire.'
+summary: 'Proposed name: battleObject_tickPanelAttackCountdown_80D0E9E. Runs a panel attack object: on its first
+  tick it sets a collision region, plays a sound, cracks the panel under it, optionally spawns the surrounding ring
+  of panel hits, then counts down two timers and destroys the object when they expire.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick (CurPhase 0) it sets CurPhase to 4, sets a collision region, plays a sound,
-    and sets Timer and Timer2. It calls object_crackPanel on its own panel when Param1 is 0, and calls
-    sub_80D0F32 when Param1 is 2.
+  detail: On the first tick (CurPhase 0) it sets CurPhase to 4, sets a collision region, plays a sound, and sets
+    Timer and Timer2. It calls object_crackPanel on its own panel when Param1 is 0, and calls sub_80D0F32 when Param1
+    is 2.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later ticks decrement Timer2 and Timer, clear the collision region as each runs out, and when
-    Timer reaches zero it writes CUR_STATE_DESTROY to the current state field.
+  detail: Later ticks decrement Timer2 and Timer, clear the collision region as each runs out, and when Timer reaches
+    zero it writes CUR_STATE_DESTROY to the current state field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is the unnamed sub_80D0E14, so the wider role is not confirmed by the
-    context.
+  detail: Its only listed caller is the unnamed sub_80D0E14, so the wider role is not confirmed by the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0E9E|battleObject_tickPanelAttackCountdown_80D0E9E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,28 @@ name: sub_80F8FE0
 address: '0x080F8FE0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_tenguRunScriptStateStep_80F8FE0. Reads the AI script state ID and calls the
-  matching state handler for the TenguMan AI.'
+summary: 'Proposed name: ai_tenguRunScriptStateStep_80F8FE0. Reads the AI script state ID and calls the matching
+  state handler for the TenguMan AI.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the AI data pointer from the battle object, reads the byte at AIState ScriptId, and indexes
-    a pointer table to call a handler. This is a single-entry state dispatcher.
+  detail: Loads the AI data pointer from the battle object, reads the byte at AIState ScriptId, and indexes a pointer
+    table to call a handler. This is a single-entry state dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only callee in the context is sub_80F9000, which is described as a TenguMan AI step, so
-    the dispatched handler is a TenguMan AI step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8FE0|ai_tenguRunScriptStateStep_80F8FE0'
-    bn6f | grep -v '// symdb:'
+  detail: The only callee in the context is sub_80F9000, which is described as a TenguMan AI step, so the dispatched
+    handler is a TenguMan AI step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8FE0|ai_tenguRunScriptStateStep_80F8FE0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The listed caller battle_highlightFrontPanel does not look like an AI routine, so the real caller may
-  be different. The table has only one entry in this excerpt.
+- The listed caller battle_highlightFrontPanel does not look like an AI routine, so the real caller may be different.
+  The table has only one entry in this excerpt.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

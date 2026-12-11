@@ -2,30 +2,34 @@ name: sub_80F8C7A
 address: '0x080F8C7A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_tickPanelStrikeWindup_80F8C7A. Runs one tick of a timed panel strike
-  windup: sets up the attack on the first tick, counts down the timer, then shakes the camera and launches
-  the panel strikes before ending the attack.'
+summary: 'Proposed name: aiAttack_tickPanelStrikeWindup_80F8C7A. Runs one tick of a timed panel strike windup: sets
+  up the attack on the first tick, counts down the timer, then shakes the camera and launches the panel strikes
+  before ending the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick (attack element zero) it sets the element to 4, the animation to 0x12, the
-    counter time to 8, plays a sound effect and sets a 30 frame step timer. Later ticks decrement the
-    timer and do nothing until it reaches 0x14.
+  detail: On the first tick (attack element zero) it sets the element to 4, the animation to 0x12, the counter time
+    to 8, plays a sound effect and sets a 30 frame step timer. Later ticks decrement the timer and do nothing until
+    it reaches 0x14.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer hits 0x14 it calls camera_initShakeEffect_80302a8 and then sub_80F8E48, which
-    spawns the panel strike objects. When the timer runs out it sets the hit element to 0x18, which ends
-    the attack.
+  detail: When the timer hits 0x14 it calls camera_initShakeEffect_80302a8 and then sub_80F8E48, which spawns the
+    panel strike objects. When the timer runs out it sets the hit element to 0x18, which ends the attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80F8B44, is an AI attack routine, so this is one phase of an attack script
-    step rather than a general helper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C7A|aiAttack_tickPanelStrikeWindup_80F8C7A'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80F8B44, is an AI attack routine, so this is one phase of an attack script step rather
+    than a general helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8C7A|aiAttack_tickPanelStrikeWindup_80F8C7A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact attack it belongs to is not known from this context, and the meaning of the 0x18 hit element
-  value is not confirmed.
+- The exact attack it belongs to is not known from this context, and the meaning of the 0x18 hit element value is
+  not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

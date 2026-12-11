@@ -2,25 +2,30 @@ name: sub_80F96EC
 address: '0x080F96EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_windupCountdownTick_80F96EC. Runs one tick of an AI attack wind-up:
-  on first entry it sets the attack element phase, plays animation 0x11 and loads the attack duration,
-  then counts the timer down and advances the hit element when it expires.'
+summary: 'Proposed name: aiAttack_windupCountdownTick_80F96EC. Runs one tick of an AI attack wind-up: on first entry
+  it sets the attack element phase, plays animation 0x11 and loads the attack duration, then counts the timer down
+  and advances the hit element when it expires.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F96C2 is the only listed caller and shares the same oAIAttackVars phase pattern, so this
-    function is one step of that attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F96EC|aiAttack_windupCountdownTick_80F96EC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80F96C2 is the only listed caller and shares the same oAIAttackVars phase pattern, so this function
+    is one step of that attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F96EC|aiAttack_windupCountdownTick_80F96EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it writes AttackElement 4, sets CurAnim 0x11, calls object_setCounterTime with
-    6, and copies AttackDuration into StepTimer. On later entries it decrements StepTimer and writes HitElement
-    4 when the timer runs out.
+  detail: On first entry it writes AttackElement 4, sets CurAnim 0x11, calls object_setCounterTime with 6, and copies
+    AttackDuration into StepTimer. On later entries it decrements StepTimer and writes HitElement 4 when the timer
+    runs out.
 open_questions:
-- The exact meaning of animation 0x11 and the attack duration value is not given in the context, so the
-  wind-up label is a guess from the timer structure.
+- The exact meaning of animation 0x11 and the attack duration value is not given in the context, so the wind-up
+  label is a guess from the timer structure.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

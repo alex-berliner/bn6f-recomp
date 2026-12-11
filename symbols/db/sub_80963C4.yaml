@@ -6,13 +6,12 @@ summary: Code label at the start of a routine; no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_80963C4 sits at 0x080963C4 in bn6f/data/dat27.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80963C4 sits at 0x080963C4 in bn6f/data/dat27.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -B3 -A6 -E '^sub_80963C4::?' bn6f/data/dat27.s
-  result: 'definition and lines around it: cs_end_for_map_reload_maybe_8037c64 /  / thumb_local_start
-    / sub_80963C4: / push {lr} / mov r0, #1'
+  result: 'definition and lines around it: cs_end_for_map_reload_maybe_8037c64 /  / thumb_local_start / sub_80963C4:
+    / push {lr} / mov r0, #1'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 5 reference lines name it, from byte_809634C, loc_80963E4, sub_8095C58, update_event_flags_for_byte200AD04.
@@ -22,3 +21,8 @@ open_questions:
 - What sub_80963C4 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,26 +2,31 @@ name: sub_812B8DC
 address: '0x0812B8DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_scanRecordsAndStartMessage_812B8DC. Link state handler that checks the link
-  records against the eLinkState data and, when they match, starts a message script and clears a buffer.'
+summary: 'Proposed name: link_scanRecordsAndStartMessage_812B8DC. Link state handler that checks the link records
+  against the eLinkState data and, when they match, starts a message script and clears a buffer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812B80C, and it first calls link_dispatchModeHandler_803EAE4,
-    which suggests it is one step of a link mode state machine.
+  detail: Its only listed caller is sub_812B80C, and it first calls link_dispatchModeHandler_803EAE4, which suggests
+    it is one step of a link mode state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B8DC|link_scanRecordsAndStartMessage_812B8DC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the eLinkState address and walks a list of 0x10-byte records, comparing fields against
-    eLinkState values and a 0x4321 marker, then stores a found value and sets state bytes.
+  detail: It loads the eLinkState address and walks a list of 0x10-byte records, comparing fields against eLinkState
+    values and a 0x4321 marker, then stores a found value and sets state bytes.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On a successful match it runs a text script (0x32 or 0x35 chosen by a state byte) and zero fills
-    a 0x800-byte work buffer, then returns.
+  detail: On a successful match it runs a text script (0x32 or 0x35 chosen by a state byte) and zero fills a 0x800-byte
+    work buffer, then returns.
 open_questions:
 - The exact meaning of the record fields and of the 0x4321 marker is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

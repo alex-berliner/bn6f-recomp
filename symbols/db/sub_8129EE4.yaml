@@ -2,13 +2,13 @@ name: sub_8129EE4
 address: '0x08129EE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: menu_screens3TickSpritesAndFade_8129EE4. Runs one frame of sprite and entity
-  updates for the menus3 screen and sets the screen state when the fade check passes.'
+summary: 'Proposed name: menu_screens3TickSpritesAndFade_8129EE4. Runs one frame of sprite and entity updates for
+  the menus3 screen and sets the screen state when the fade check passes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller menu_screens3Dispatch drives the menus3 screen state machine and jumps to a step
-    handler chosen by the state byte, which matches this per-frame step.
+  detail: Its caller menu_screens3Dispatch drives the menus3 screen state machine and jumps to a step handler chosen
+    by the state byte, which matches this per-frame step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129EE4|menu_screens3TickSpritesAndFade_8129EE4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -17,8 +17,12 @@ evidence:
   detail: It calls sprite_drawIfFlagSet_812B504, entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8
     in turn, then on the fade check writes 4 to the byte at [r5+1] and 0 to the byte at [r5+2].
 open_questions:
-- The exact meaning of states 4 and 0 for the menus3 screen, and which fade outcome triggers the state
-  change.
+- The exact meaning of states 4 and 0 for the menus3 screen, and which fade outcome triggers the state change.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

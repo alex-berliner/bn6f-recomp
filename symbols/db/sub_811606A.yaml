@@ -2,24 +2,29 @@ name: sub_811606A
 address: '0x0811606A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_pickFilteredPanelNearEnemy_811606A. Finds the closest enemy to the object,
-  then picks a filtered random target panel near that enemy using alliance-dependent panel parameters.'
+summary: 'Proposed name: battle_pickFilteredPanelNearEnemy_811606A. Finds the closest enemy to the object, then
+  picks a filtered random target panel near that enemy using alliance-dependent panel parameters.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_pickMoveTarget uses this routine to choose the object's next movement target panel, and
-    this routine is one of its direct callees.
+  detail: battle_pickMoveTarget uses this routine to choose the object's next movement target panel, and this routine
+    is one of its direct callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811606A|battle_pickFilteredPanelNearEnemy_811606A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battleObject_findClosestEnemyBattleObject_80103F8 on the opposing alliance, looks up
-    a panel parameter entry by alliance and a state byte at offset 0x68, then calls panelFlagCheck_8015D80,
-    which is a filtered random panel picker.
+  detail: It calls battleObject_findClosestEnemyBattleObject_80103F8 on the opposing alliance, looks up a panel
+    parameter entry by alliance and a state byte at offset 0x68, then calls panelFlagCheck_8015D80, which is a filtered
+    random panel picker.
 open_questions:
-- The exact meaning of the state byte at offset 0x68 and the flag test inside panelFlagCheck_8015D80 are
-  not known from this context.
+- The exact meaning of the state byte at offset 0x68 and the flag test inside panelFlagCheck_8015D80 are not known
+  from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

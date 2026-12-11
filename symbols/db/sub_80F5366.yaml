@@ -2,26 +2,31 @@ name: sub_80F5366
 address: '0x080F5366'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366. Launches a two-panel attack from the
-  hit reaction, then waits for a timer before advancing the element state.'
+summary: 'Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366. Launches a two-panel attack from the hit reaction,
+  then waits for a timer before advancing the element state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the animation to 0x14 and calls ai_attackTwoPatternPanels, then loads
-    StepTimer from ScratchVar plus 1.
+  detail: On first entry it sets the animation to 0x14 and calls ai_attackTwoPatternPanels, then loads StepTimer
+    from ScratchVar plus 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee ai_attackTwoPatternPanels picks two attack panels from a pattern table and launches
-    an attack on them, so this step is an attack launch.
+  detail: The callee ai_attackTwoPatternPanels picks two attack panels from a pattern table and launches an attack
+    on them, so this step is an attack launch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5366|ai_hitElementAttackTwoPanelsStep_80F5366'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The countdown branch sets HitElement to 0xC when the timer runs out, which moves the state machine
-    on to the next element step.
+  detail: The countdown branch sets HitElement to 0xC when the timer runs out, which moves the state machine on
+    to the next element step.
 open_questions:
 - The meaning of ScratchVar as the timer value is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

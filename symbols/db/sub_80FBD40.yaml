@@ -2,8 +2,8 @@ name: sub_80FBD40
 address: '0x080FBD40'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_protoManReadDifficultyParamA_80FBD40. Reads one difficulty-scaled value for
-  a ProtoMan attack, using a fixed table entry, while ProtoMan''s attack parameters are being rolled.'
+summary: 'Proposed name: ai_protoManReadDifficultyParamA_80FBD40. Reads one difficulty-scaled value for a ProtoMan
+  attack, using a fixed table entry, while ProtoMan''s attack parameters are being rolled.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,8 +11,8 @@ evidence:
     value 0x6080A0C) and tail-calls sub_800FE28 with it.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initProtoManPanelAttack calls it while it rolls difficulty-scaled attack parameters for a
-    ProtoMan attack. sub_800FE28 is the difficulty tier table lookup.
+  detail: ai_initProtoManPanelAttack calls it while it rolls difficulty-scaled attack parameters for a ProtoMan
+    attack. sub_800FE28 is the difficulty tier table lookup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD40|ai_protoManReadDifficultyParamA_80FBD40'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

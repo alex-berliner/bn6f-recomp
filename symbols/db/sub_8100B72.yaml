@@ -2,25 +2,29 @@ name: sub_8100B72
 address: '0x08100B72'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_hitTwoPanelsAheadStep_8100B72. Runs one attack step that strikes the
-  panel in front of the target and the one above it, plays a sound, and then sets the hit element after
-  a short timer.'
+summary: 'Proposed name: aiAttack_hitTwoPanelsAheadStep_8100B72. Runs one attack step that strikes the panel in
+  front of the target and the one above it, plays a sound, and then sets the hit element after a short timer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the step to 4, sets CurAnim to 7, calls object_setCounterTime with
-    0x12, calls ai_attackTwoPanelsAheadOfTarget, plays sound effect 0x99 and loads StepTimer with 0x1E.
-    Later calls count the timer down and then set HitElement to 0x14.
+  detail: On the first call it sets the step to 4, sets CurAnim to 7, calls object_setCounterTime with 0x12, calls
+    ai_attackTwoPanelsAheadOfTarget, plays sound effect 0x99 and loads StepTimer with 0x1E. Later calls count the
+    timer down and then set HitElement to 0x14.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee ai_attackTwoPanelsAheadOfTarget hits the panel in front of the target and the one
-    above it, which matches this step's action. The routine sits in the same sub_8100A2C dispatch group
-    as the other step routines.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100B72|aiAttack_hitTwoPanelsAheadStep_8100B72'
-    bn6f | grep -v '// symdb:'
+  detail: The callee ai_attackTwoPanelsAheadOfTarget hits the panel in front of the target and the one above it,
+    which matches this step's action. The routine sits in the same sub_8100A2C dispatch group as the other step
+    routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100B72|aiAttack_hitTwoPanelsAheadStep_8100B72' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact role of the counter time 0x12 and the meaning of animation 7 are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

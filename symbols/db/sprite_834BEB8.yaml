@@ -6,18 +6,18 @@ summary: 'A battle sprite data block: a header of word offsets followed by sprit
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block opens with a small header of little-endian words that look like offsets into the same
-    block, such as 0x18, 0x7DC, 0x800 and 0x80C. The rest of the visible bytes are mostly zero.
+  detail: The block opens with a small header of little-endian words that look like offsets into the same block,
+    such as 0x18, 0x7DC, 0x800 and 0x80C. The rest of the visible bytes are mostly zero.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -n -A8 -E '^sprite_834BEB8::?' bn6f/data/dat38_31.s
-  result: 'definition and first lines: sprite_834BEB8:: / .byte 0x3E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x8, 0x0, 0x0, 0xC, 0x8, 0x0, 0x0, 0x2, / .byte 0xC0, 0x7, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: sprite_834BEB8:: / .byte 0x3E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0x0, 0x8, 0x0, 0x0, 0xC, 0x8, 0x0, 0x0, 0x2, / .byte 0xC0, 0x7, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the entry at index 0x62 of the sprite pointer table off_8031E00, which sits among the
-    battle sprite pointer tables.
+  detail: It is the entry at index 0x62 of the sprite pointer table off_8031E00, which sits among the battle sprite
+    pointer tables.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_834BEB8' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - Which part of the block is graphics, palette, OAM or animation data is not shown by the visible bytes.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

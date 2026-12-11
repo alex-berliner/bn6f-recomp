@@ -2,17 +2,17 @@ name: sub_80F4A30
 address: '0x080F4A30'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_getDifficultyTierByteBonusFlag_80F4A30. Returns a difficulty tier value, adding
-  30 when a certain object flag bit is set.'
+summary: 'Proposed name: ai_getDifficultyTierByteBonusFlag_80F4A30. Returns a difficulty tier value, adding 30 when
+  a certain object flag bit is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a tier byte from table 0x1212181E, calls object_getFlag, tests the result against mask
-    0xA000, and adds 0x1E (30) to the value when the bit is set.
+  detail: It reads a tier byte from table 0x1212181E, calls object_getFlag, tests the result against mask 0xA000,
+    and adds 0x1E (30) to the value when the bit is set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_getFlag returns the first object-flag word of a battle object, so the function adjusts
-    a tier value depending on the state of a battle object flag. sub_80F4AFE calls it alongside sub_80F4A1C.
+  detail: object_getFlag returns the first object-flag word of a battle object, so the function adjusts a tier value
+    depending on the state of a battle object flag. sub_80F4AFE calls it alongside sub_80F4A1C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4A30|ai_getDifficultyTierByteBonusFlag_80F4A30'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

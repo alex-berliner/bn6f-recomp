@@ -6,8 +6,8 @@ summary: A compressed (LZ) text script blob, included from a textscript/compress
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText8786EA0.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText8786EA0.s.lz, so the data is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8786EA0::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText87876E4:: / .incbin "data/textscript/compressed/CompText87876E4.s.lz" / CompText8787C6C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads a pointer table (off_8045100) that lists this label among other CompText
-    entries, so the label is used as chatbox script text.
+  detail: chatbox_8043A5C reads a pointer table (off_8045100) that lists this label among other CompText entries,
+    so the label is used as chatbox script text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8786EA0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8786EA0.s;
     referenced from CompText8786EA0, chatbox_8043A5C'
 open_questions:
-- The reported size of about 0 bytes looks wrong for a non-empty .incbin. The decompressed contents were
-  not checked.
+- The reported size of about 0 bytes looks wrong for a non-empty .incbin. The decompressed contents were not checked.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

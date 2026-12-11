@@ -1,0 +1,47 @@
+name: battleObject_initSpriteAndCollision_80CCD94
+address: '0x080CCD94'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80CCD94. Sets up a battle object''s position,
+  sprite, animation, palette, flip and collision data when it first appears.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: git log -1 --format=%h -S'Next sub_80CCD94(' -- cport/src/game
+  result: 6acee8792
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from t3_0x47_80CCD70, a per-frame state dispatcher, and the set-up code runs once
+    before the object moves on to its update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCD94|battleObject_initSpriteAndCollision_80CCD94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sprite_load, sprite_noShadow, sprite_setAnimation, sprite_setPalette and sprite_setFlip,
+    then allocates collision data and presents it. If no collision slot is free it calls object_freeMemory
+    and exits. It finally sets CurState to the update state.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+readable_c: cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The exact state number that calls it through t3_0x47_80CCD70 is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80CCD94 -> battleObject_initSpriteAndCollision_80CCD94
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CCD94

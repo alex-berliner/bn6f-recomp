@@ -2,23 +2,28 @@ name: sub_80C2FBC
 address: '0x080C2FBC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAheadPanelEffect_80C2FBC. Spawns a linked effect object one
-  panel ahead of the caller, sets its 60-frame timer and plays a sound effect.'
+summary: 'Proposed name: battleObject_spawnAheadPanelEffect_80C2FBC. Spawns a linked effect object one panel ahead
+  of the caller, sets its 60-frame timer and plays a sound effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_phaseDelayThenNextAction calls it once as part of its one-time setup, before its countdown
-    starts, which matches a one-shot spawn step.
+  detail: object_phaseDelayThenNextAction calls it once as part of its one-time setup, before its countdown starts,
+    which matches a one-shot spawn step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2FBC|battleObject_spawnAheadPanelEffect_80C2FBC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It converts a panel position with object_getCoordinatesForPanels, spawns a child object via
-    battle_spawnLinkedObject31, writes 0x3C to its Timer, plays sound 0x92, and then calls battle_spawnExtraVarsObject.
+  detail: It converts a panel position with object_getCoordinatesForPanels, spawns a child object via battle_spawnLinkedObject31,
+    writes 0x3C to its Timer, plays sound 0x92, and then calls battle_spawnExtraVarsObject.
 open_questions:
-- The exact effect type spawned (object type 0x31 and extra object 0x11400) is not identified, so the
-  effect's visual role is unclear.
+- The exact effect type spawned (object type 0x31 and extra object 0x11400) is not identified, so the effect's visual
+  role is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

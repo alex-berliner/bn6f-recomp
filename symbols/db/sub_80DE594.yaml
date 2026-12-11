@@ -2,31 +2,34 @@ name: sub_80DE594
 address: '0x080DE594'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickBobbingPanelMove_80DE594. Per-frame update that moves a battle
-  object across panels with a sine bobbing motion, and when its move ends it reverses direction and snaps
-  back to the panel.'
+summary: 'Proposed name: battleObject_tickBobbingPanelMove_80DE594. Per-frame update that moves a battle object
+  across panels with a sine bobbing motion, and when its move ends it reverses direction and snaps back to the panel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateCollisions dispatches by the object's current action each frame, and this routine
-    is one such per-frame action handler for a moving battle object.
+  detail: object_updateCollisions dispatches by the object's current action each frame, and this routine is one
+    such per-frame action handler for a moving battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE594|battleObject_tickBobbingPanelMove_80DE594'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it advances a counter at +0x62 toward a limit at +0x65. While the counter is still
-    running it adds XVelocity to X, applies the sine-wave Y bob, and refreshes panel and collision state.
-    When the counter reaches the limit it flips the +0x64 flag, negates YVelocity, snaps X back to the
-    panel's pixel coordinates, and clears the current action.
+  detail: Each frame it advances a counter at +0x62 toward a limit at +0x65. While the counter is still running
+    it adds XVelocity to X, applies the sine-wave Y bob, and refreshes panel and collision state. When the counter
+    reaches the limit it flips the +0x64 flag, negates YVelocity, snaps X back to the panel's pixel coordinates,
+    and clears the current action.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callees object_sineWaveYMotion, object_setPanelsFromCoordinates, object_updateOccupiedPanel
-    and object_getCoordinatesForPanels all concern bobbing and panel position, which fits a panel-to-panel
-    movement.
+  detail: The callees object_sineWaveYMotion, object_setPanelsFromCoordinates, object_updateOccupiedPanel and object_getCoordinatesForPanels
+    all concern bobbing and panel position, which fits a panel-to-panel movement.
 open_questions:
-- The exact attack or object type that uses this movement, and what the counter limit at +0x65 represents
-  in game terms, are not shown.
+- The exact attack or object type that uses this movement, and what the counter limit at +0x65 represents in game
+  terms, are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,52 @@
+name: battleObject_runCurActionAndTickSprite_80C2AF8
+address: '0x080C2AF8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runCurActionAndTickSprite_80C2AF8. Runs the handler for the battle
+  object''s current action, then advances its sprite unless time stop freezes it, then runs sub_80C2F84.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C2AF8(' -- cport/src/game
+  result: 86fb34c85
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It indexes a three-entry handler table by oBattleObject_CurAction and calls it through a register
+    jump, then calls object_updateSpriteTimestop and sub_80C2F84 in order.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80C2A9C tail-calls it after setup, and the per-frame router t1_0x3d_80C2A78 refers to it,
+    which fits a per-frame update.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2AF8|battleObject_runCurActionAndTickSprite_80C2AF8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table holds object_dispatchPhaseAction, sub_80C2BE6 and battleObjectStartSelfDestruct, so
+    each entry is an action-level handler and the function is a generic per-frame tick.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- What sub_80C2F84 does beyond the shader colour and timer is not described in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80C2AF8 -> battleObject_runCurActionAndTickSprite_80C2AF8
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C2AF8

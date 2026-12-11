@@ -6,8 +6,8 @@ summary: Include wrapper for the folder names text script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single include of data/textscript/TextScriptFolderNames.s, and the name
-    matches that file name.
+  detail: The definition is a single include of data/textscript/TextScriptFolderNames.s, and the name matches that
+    file name.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -n -A8 -E '^TextScriptFolderNames_inc::?' bn6f/data/dat38_71.s
@@ -18,11 +18,14 @@ evidence:
   detail: 'Uses of TextScriptFolderNames_inc: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat38_71.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptFolderNames_inc' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptFolderNames_inc' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_71.s; line 1 is the definition'
 open_questions:
-- The included file's contents are not shown, and no references are given to confirm how the folder names
-  are used.
+- The included file's contents are not shown, and no references are given to confirm how the folder names are used.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

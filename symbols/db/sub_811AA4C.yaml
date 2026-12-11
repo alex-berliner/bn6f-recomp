@@ -2,22 +2,20 @@ name: sub_811AA4C
 address: '0x0811AA4C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_showPlayerStateTextScript_811AA4C. Looks up the current state of a player
-  slot, picks the matching text script, and renders it into a text buffer.'
+summary: 'Proposed name: battle_showPlayerStateTextScript_811AA4C. Looks up the current state of a player slot,
+  picks the matching text script, and renders it into a text buffer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the slot index from [r5,#3], calls battle_getPlayerCurState_8137884 for that
-    slot, shifts the result right by 4, and passes it to chatbox_getTextScriptPointerByIndex_804A24C to
-    get a script pointer.
+  detail: The function reads the slot index from [r5,#3], calls battle_getPlayerCurState_8137884 for that slot,
+    shifts the result right by 4, and passes it to chatbox_getTextScriptPointerByIndex_804A24C to get a script pointer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then calls the text renderer sub_3006B94 with a set of buffer and folder pointers, so the
-    final step is drawing the script.
+  detail: It then calls the text renderer sub_3006B94 with a set of buffer and folder pointers, so the final step
+    is drawing the script.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_811AA14, is in the same area and refers to it, which fits a battle display
-    routine.
+  detail: Its only caller, sub_811AA14, is in the same area and refers to it, which fits a battle display routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AA4C|battle_showPlayerStateTextScript_811AA4C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -26,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

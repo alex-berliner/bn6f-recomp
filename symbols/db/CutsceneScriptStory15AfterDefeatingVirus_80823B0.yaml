@@ -2,32 +2,35 @@ name: CutsceneScriptStory15AfterDefeatingVirus_80823B0
 address: '0x080823B0'
 kind: data
 status: hypothesis
-summary: A cutscene script that runs on the Comps1 map. It loads text, runs camera scripts, spawns NPCs
-  and hides the player.
+summary: A cutscene script that runs on the Comps1 map. It loads text, runs camera scripts, spawns NPCs and hides
+  the player.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ cutscene macros (text decompression, camera scripts, NPC spawning,
-    screen fade, skip script), so it is a cutscene script.
+  detail: The body is a long list of cs_ cutscene macros (text decompression, camera scripts, NPC spawning, screen
+    fade, skip script), so it is a cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^CutsceneScriptStory15AfterDefeatingVirus_80823B0::?' bn6f/data/dat21.s
   result: 'definition and first lines: CutsceneScriptStory15AfterDefeatingVirus_80823B0: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87A65BC + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87A65BC + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The Comps1 map script sets EVENT_426 and then calls ms_start_cutscene on this label, so it is
-    a cutscene started on that map, with an event flag set just before.
+  detail: The Comps1 map script sets EVENT_426 and then calls ms_start_cutscene on this label, so it is a cutscene
+    started on that map, with an event flag set just before.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptStory15AfterDefeatingVirus_80823B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptStory15AfterDefeatingVirus_80823B0' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat21.s, bn6f/maps/Comps1/data.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The context does not show what the cutscene is about. Nothing confirms the story stage or that it follows
-  a virus defeat, so the 'Story15' and 'AfterDefeatingVirus' parts are unverified. The meaning of EVENT_426
-  is also unknown.
+- The context does not show what the cutscene is about. Nothing confirms the story stage or that it follows a virus
+  defeat, so the 'Story15' and 'AfterDefeatingVirus' parts are unverified. The meaning of EVENT_426 is also unknown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

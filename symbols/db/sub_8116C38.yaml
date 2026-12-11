@@ -2,22 +2,27 @@ name: sub_8116C38
 address: '0x08116C38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: epetMenu_resetSpriteUnscalable_8116C38. Resets a menu sprite to unscalable by
-  clearing its scale counter, used by the ePET menu variant dispatch.'
+summary: 'Proposed name: epetMenu_resetSpriteUnscalable_8116C38. Resets a menu sprite to unscalable by clearing
+  its scale counter, used by the ePET menu variant dispatch.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only calls sprite_clearScaleCounterAndMakeUnscalable_804668A and returns, which
-    makes it a one-call wrapper.
+  detail: The function only calls sprite_clearScaleCounterAndMakeUnscalable_804668A and returns, which makes it
+    a one-call wrapper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is epetMenuVariantDispatch_8116ADC, which dispatches ePET menu variants, so
-    it runs as one of the variant reset steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C38|epetMenu_resetSpriteUnscalable_8116C38'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is epetMenuVariantDispatch_8116ADC, which dispatches ePET menu variants, so it runs as
+    one of the variant reset steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8116C38|epetMenu_resetSpriteUnscalable_8116C38' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Which ePET menu variant triggers this reset is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

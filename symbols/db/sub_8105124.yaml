@@ -2,28 +2,31 @@ name: sub_8105124
 address: '0x08105124'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_stepTargetPanelColumn_8105124. Picks the panel column an AI attack should
-  aim at, moving one column toward the current column on higher difficulty tiers and falling back to the
-  stored target column otherwise.'
+summary: 'Proposed name: aiAttack_stepTargetPanelColumn_8105124. Picks the panel column an AI attack should aim
+  at, moving one column toward the current column on higher difficulty tiers and falling back to the stored target
+  column otherwise.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the target panel coordinates from the AI attack vars and calls object_isValidPanel
-    on them. If the panel is invalid, it returns the stored TargetPanelX unchanged.
+  detail: It reads the target panel coordinates from the AI attack vars and calls object_isValidPanel on them. If
+    the panel is invalid, it returns the stored TargetPanelX unchanged.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When SubStepIndex and AiDifficultyTier are both nonzero, it compares the stored column with
-    the target column and returns a value one step closer, using a +1 or -1 offset from the sign of the
-    difference.
+  detail: When SubStepIndex and AiDifficultyTier are both nonzero, it compares the stored column with the target
+    column and returns a value one step closer, using a +1 or -1 offset from the sign of the difference.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8104B04, which is unnamed, so the role is inferred from the code
-    alone.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105124|aiAttack_stepTargetPanelColumn_8105124'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8104B04, which is unnamed, so the role is inferred from the code alone.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105124|aiAttack_stepTargetPanelColumn_8105124' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact meaning of SubStepIndex and the caller's use of the returned column are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

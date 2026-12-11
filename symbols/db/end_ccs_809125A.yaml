@@ -2,18 +2,17 @@ name: end_ccs_809125A
 address: '0x0809125A'
 kind: data
 status: hypothesis
-summary: Named end_ccs_809125A; the check found no support for the name. Two zero bytes between two cutscene
-  script labels, most likely a terminator or padding.
+summary: Named end_ccs_809125A; the check found no support for the name. Two zero bytes between two cutscene script
+  labels, most likely a terminator or padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only two 0x00 bytes. Two zero bytes could end a script, but they could also be padding
-    before cutscenescript_809125C.
+  detail: The body is only two 0x00 bytes. Two zero bytes could end a script, but they could also be padding before
+    cutscenescript_809125C.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_809125A::?' bn6f/data/dat25.s
-  result: 'definition and first lines: end_ccs_809125A: / .byte 0x00 / .byte 0x00 / cutscenescript_809125C:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_809125A: / .byte 0x00 / .byte 0x00 / cutscenescript_809125C: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_809125A: only its definition and pointer tables name it.'
@@ -23,7 +22,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- No reference shows that a script stops at this address. Whether these bytes are a terminator or alignment
-  padding is unknown.
+- No reference shows that a script stops at this address. Whether these bytes are a terminator or alignment padding
+  is unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

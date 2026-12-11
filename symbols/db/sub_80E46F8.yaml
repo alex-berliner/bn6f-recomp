@@ -2,24 +2,28 @@ name: sub_80E46F8
 address: '0x080E46F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_launchRandomDebrisFall_80E46F8. Sets up a debris-like sprite with
-  random animation, palette and launch velocity, then lets it fall to the ground and free itself.'
+summary: 'Proposed name: battleObject_launchRandomDebrisFall_80E46F8. Sets up a debris-like sprite with random animation,
+  palette and launch velocity, then lets it fall to the ground and free itself.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x38_80E46D8 runs this as the state 0 removal step, and the context says the object then
-    falls to the ground and frees itself, which matches the code.
+  detail: t4_0x38_80E46D8 runs this as the state 0 removal step, and the context says the object then falls to the
+    ground and frees itself, which matches the code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E46F8|battleObject_launchRandomDebrisFall_80E46F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads sprite 0x80, sets a random animation from the RNG, sets the palette from Param1, and
-    gives the object random X and Y velocities in a small range plus a random positive Z velocity. It
-    then sets CurState to UPDATE and calls object_fallToGroundAndFreeSelf, which applies gravity and frees
-    the object.
+  detail: It loads sprite 0x80, sets a random animation from the RNG, sets the palette from Param1, and gives the
+    object random X and Y velocities in a small range plus a random positive Z velocity. It then sets CurState to
+    UPDATE and calls object_fallToGroundAndFreeSelf, which applies gravity and frees the object.
 open_questions:
 - Whether the debris represents a destroyed object or a chip effect is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

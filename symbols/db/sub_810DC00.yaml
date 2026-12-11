@@ -2,18 +2,18 @@ name: sub_810DC00
 address: '0x0810DC00'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_setTargetPanelAndAttack_810DC00. Stores a target panel position, sets
-  up attack parameters from AI data and alliance tables, and starts the attack handler.'
+summary: 'Proposed name: aiAttack_setTargetPanelAndAttack_810DC00. Stores a target panel position, sets up attack
+  parameters from AI data and alliance tables, and starts the attack handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes the target panel X and Y into the AI attack vars, sets the difficulty tier to 1, loads
-    a scratch value from a table indexed by the AI version, and reads panel parameters through GetAllianceDependentPanelParamArgs.
+  detail: It writes the target panel X and Y into the AI attack vars, sets the difficulty tier to 1, loads a scratch
+    value from a table indexed by the AI version, and reads panel parameters through GetAllianceDependentPanelParamArgs.
     It then calls object_setAttack0 with attack 0xA and dispatches to aiAttack_dispatchAttackHandler_8109804.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_810D9C4 and ai_targetOrApproach call it right after choosing a panel, so it is the
-    shared step that commits a chosen panel to an attack.
+  detail: Both sub_810D9C4 and ai_targetOrApproach call it right after choosing a panel, so it is the shared step
+    that commits a chosen panel to an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DC00|aiAttack_setTargetPanelAndAttack_810DC00'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

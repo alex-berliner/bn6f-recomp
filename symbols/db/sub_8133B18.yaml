@@ -2,24 +2,28 @@ name: sub_8133B18
 address: '0x08133B18'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_beastSpTextStateTick_8133B18. Per-frame tick for a beast-SP submenu state:
-  advances the text state on the 0x30 step or cancels the sequence on B, then runs the shared submenu
-  update chain.'
+summary: 'Proposed name: submenu_beastSpTextStateTick_8133B18. Per-frame tick for a beast-SP submenu state: advances
+  the text state on the 0x30 step or cancels the sequence on B, then runs the shared submenu update chain.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_dispatchStateDraw calls it as one of the per-state handlers for the submenu (r5+2 is
-    the state), so it is a submenu state tick.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133B18|submenu_beastSpTextStateTick_8133B18'
-    bn6f | grep -v '// symdb:'
+  detail: submenu_dispatchStateDraw calls it as one of the per-state handlers for the submenu (r5+2 is the state),
+    so it is a submenu state tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133B18|submenu_beastSpTextStateTick_8133B18' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads submenu_getUnk02 and branches on 0x30. On B press (IsButtonPressed with JOYPAD_B) it
-    runs a text script, sets state 4 and clears a field via submenu_setUnk26. It ends with the same update
-    chain used by the sibling state handler.
+  detail: It reads submenu_getUnk02 and branches on 0x30. On B press (IsButtonPressed with JOYPAD_B) it runs a text
+    script, sets state 4 and clears a field via submenu_setUnk26. It ends with the same update chain used by the
+    sibling state handler.
 open_questions:
 - The exact meaning of state 0x30 and of the text script index 0xB is not visible in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

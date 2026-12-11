@@ -2,18 +2,17 @@ name: sub_80FB3F8
 address: '0x080FB3F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementState_80FB3F8. Dispatches the AI attack to the state
-  handler selected by its current hit element value, running one attack phase per frame.'
+summary: 'Proposed name: aiAttack_dispatchHitElementState_80FB3F8. Dispatches the AI attack to the state handler
+  selected by its current hit element value, running one attack phase per frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of six handler
-    pointers, and calls the selected handler with a bx through lr. The body is only this table dispatch.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of six handler pointers,
+    and calls the selected handler with a bx through lr. The body is only this table dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnAttackFromVars packages the attack variables that this dispatcher later reads, and the
-    callees are the phase handlers (commit move, charge, init wait, wait state) that the table selects
-    between.
+  detail: ai_spawnAttackFromVars packages the attack variables that this dispatcher later reads, and the callees
+    are the phase handlers (commit move, charge, init wait, wait state) that the table selects between.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB3F8|aiAttack_dispatchHitElementState_80FB3F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

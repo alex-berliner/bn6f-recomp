@@ -6,8 +6,8 @@ summary: An include wrapper for the text script in data/textscript/TextScriptYou
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .include of a file with the same base name. That matches the label,
-    but the included file's contents are not shown, so the 'you got new virus data' message is not confirmed.
+  detail: The definition is only an .include of a file with the same base name. That matches the label, but the
+    included file's contents are not shown, so the 'you got new virus data' message is not confirmed.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^TextScriptYouGotNewVirusData_inc::?' bn6f/data/dat38_87.s
@@ -18,12 +18,17 @@ evidence:
   detail: 'Uses of TextScriptYouGotNewVirusData_inc: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat38_87.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptYouGotNewVirusData_inc' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptYouGotNewVirusData_inc' bn6f | grep -v '//
+    symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the included script really shows a new virus data message, and what the _inc suffix stands for
-  in this project.
+- Whether the included script really shows a new virus data message, and what the _inc suffix stands for in this
+  project.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

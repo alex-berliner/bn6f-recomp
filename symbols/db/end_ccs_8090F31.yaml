@@ -7,8 +7,7 @@ summary: Named end_ccs_8090F31; the check found no support for the name. Three z
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only three 0x00 bytes. Nothing in it shows a cutscene script end rather than
-    padding.
+  detail: The definition is only three 0x00 bytes. Nothing in it shows a cutscene script end rather than padding.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_8090F31::?' bn6f/data/dat25.s
@@ -25,3 +24,8 @@ open_questions:
 - Does cutsceneCamScrollScriptTwoStep_8090F1E end here, or are these three bytes padding before cutscenescript_8090F34?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

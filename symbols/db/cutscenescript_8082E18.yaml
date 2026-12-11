@@ -2,8 +2,8 @@ name: cutscenescript_8082E18
 address: '0x08082E18'
 kind: data
 status: probable
-summary: A cutscene script that checks an event flag range, pauses, runs two camera scripts, clears an
-  event flag and pauses again.
+summary: A cutscene script that checks an event flag range, pauses, runs two camera scripts, clears an event flag
+  and pauses again.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,20 +12,23 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8082E18::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8082E18: / cs_jump_if_flag_range_clear byte1=0x04
-    event16_2=EVENT_4E3 d / cs_pause byte1=0xFF byte2=0x28 / cs_run_cutscene_camera_script ptr1=ccs_8082DA0
-    / cs_pause byte1=0xFF byte2=0x1E'
+  result: 'definition and first lines: cutscenescript_8082E18: / cs_jump_if_flag_range_clear byte1=0x04 event16_2=EVENT_4E3
+    d / cs_pause byte1=0xFF byte2=0x28 / cs_run_cutscene_camera_script ptr1=ccs_8082DA0 / cs_pause byte1=0xFF byte2=0x1E'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Four cutscene scripts each set an event flag and then call cs_spawn_cutscene_process with ptr2=cutscenescript_8082E18
     followed by cs_wait_cutscene_process. So it is run as a child cutscene process.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082E18' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082E18' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80835B8, cutscenescript_8083688,
     cutscenescript_8083758, cutscenescript_8083828'
 open_questions:
 - The name is generic. Its specific purpose is not shown beyond the camera and flag steps.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

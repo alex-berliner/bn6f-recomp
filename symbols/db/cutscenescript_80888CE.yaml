@@ -2,27 +2,26 @@ name: cutscenescript_80888CE
 address: '0x080888CE'
 kind: data
 status: hypothesis
-summary: A short looping cutscene script that shakes the camera, plays sound 0xE3, pauses, and jumps back
-  to itself forever. It is a tiny background loop script, not a full cutscene.
+summary: A short looping cutscene script that shakes the camera, plays sound 0xE3, pauses, and jumps back to itself
+  forever. It is a tiny background loop script, not a full cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is a 4-command loop: camera shake, play sound, pause, then cs_jump back to its own
-    start. It has no text, fades, or flag checks, so it runs indefinitely until killed.'
+  detail: 'The body is a 4-command loop: camera shake, play sound, pause, then cs_jump back to its own start. It
+    has no text, fades, or flag checks, so it runs indefinitely until killed.'
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_80888CE::?' bn6f/data/dat22.s
-  result: 'definition and first lines: cutscenescript_80888CE: / cs_do_camera_shake byte1=0x01 byte2=0x20
-    byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_80888CE'
+  result: 'definition and first lines: cutscenescript_80888CE: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_80888CE'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: homePagesFirstVisitCutsceneScript_8088708 spawns this script with cs_spawn_cutscene_process
-    and kills it later with cs_kill_cutscene_process, between text and wait steps. It is a looping ambient
-    process spawned by the parent script.
+  detail: homePagesFirstVisitCutsceneScript_8088708 spawns this script with cs_spawn_cutscene_process and kills
+    it later with cs_kill_cutscene_process, between text and wait steps. It is a looping ambient process spawned
+    by the parent script.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80888CE' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80888CE' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_80888CE, homePagesFirstVisitCutsceneScript_8088708'
 open_questions:
 - 'Whether the name fits: the check said partly.'
@@ -30,3 +29,8 @@ open_questions:
   process name. Whether the 0xE3 sound is a rumble or other effect is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

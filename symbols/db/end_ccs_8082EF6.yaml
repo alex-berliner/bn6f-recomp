@@ -2,18 +2,16 @@ name: end_ccs_8082EF6
 address: '0x08082EF6'
 kind: data
 status: hypothesis
-summary: A zero-size marker at the end of the block that starts at ccs_8082EF0, followed by 4-byte alignment
-  padding.
+summary: A zero-size marker at the end of the block that starts at ccs_8082EF0, followed by 4-byte alignment padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only .balign 4, 0 and adds no bytes. It sits 6 bytes after ccs_8082EF0, which
-    is where that block ends, and the next label is aligned to the following 4-byte boundary.
+  detail: The definition is only .balign 4, 0 and adds no bytes. It sits 6 bytes after ccs_8082EF0, which is where
+    that block ends, and the next label is aligned to the following 4-byte boundary.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8082EF6::?' bn6f/data/dat21.s
-  result: 'definition and first lines: end_ccs_8082EF6: / .balign 4, 0 /  / cutscenescript_8082EF8: /
-    cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_8082EF6: / .balign 4, 0 /  / cutscenescript_8082EF8: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_8082EF6: only its definition and pointer tables name it.'
@@ -26,3 +24,8 @@ open_questions:
 - The label marks a position only. It is unclear whether any end code exists, and there are no references.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

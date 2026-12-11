@@ -2,8 +2,8 @@ name: end_ccs_808E056
 address: '0x0808E056'
 kind: data
 status: hypothesis
-summary: Two zero bytes right after the cutscene camera position script, probably a terminator for the
-  script before them.
+summary: Two zero bytes right after the cutscene camera position script, probably a terminator for the script before
+  them.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -22,7 +22,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Two zero bytes could also be padding. The neighbour names are the only sign of a cutscene script, and
-  no symdb note or caller confirms the end-of-script role.
+- Two zero bytes could also be padding. The neighbour names are the only sign of a cutscene script, and no symdb
+  note or caller confirms the end-of-script role.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

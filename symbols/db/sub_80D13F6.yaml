@@ -2,8 +2,8 @@ name: sub_80D13F6
 address: '0x080D13F6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_stepXByVelocityDestroyOffPanel_80D13F6. Moves a battle object by its X
-  velocity, refreshes its panel and collision data, and destroys it if it lands on an invalid panel.'
+summary: 'Proposed name: object_stepXByVelocityDestroyOffPanel_80D13F6. Moves a battle object by its X velocity,
+  refreshes its panel and collision data, and destroys it if it lands on an invalid panel.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,18 +11,23 @@ evidence:
     to resync the panel position.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If object_isCurrentPanelValid returns false, it calls object_clearCollisionRegion and sets CurState
-    to CUR_STATE_DESTROY, so the object is removed when it leaves a valid panel.
+  detail: If object_isCurrentPanelValid returns false, it calls object_clearCollisionRegion and sets CurState to
+    CUR_STATE_DESTROY, so the object is removed when it leaves a valid panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, object_bombUpdate_80D12CA, is the per-frame update for the bomb object, which
-    fits a projectile that moves along X and is destroyed when it misses.
+  detail: Its only caller, object_bombUpdate_80D12CA, is the per-frame update for the bomb object, which fits a
+    projectile that moves along X and is destroyed when it misses.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D13F6|object_stepXByVelocityDestroyOffPanel_80D13F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact game-side role of the velocity is not stated in the context. It could be a thrown or sliding
-  object, and the caller's full logic is not shown.
+- The exact game-side role of the velocity is not stated in the context. It could be a thrown or sliding object,
+  and the caller's full logic is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_81004A4
 address: '0x081004A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readDifficultyTierPair_81004A4. Reads two consecutive AI difficulty tier bytes
-  and returns both, the second in r1.'
+summary: 'Proposed name: ai_readDifficultyTierPair_81004A4. Reads two consecutive AI difficulty tier bytes and returns
+  both, the second in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_800FE28 once with the table base, saves the result, then calls it again
-    with the table pointer advanced by 4 and returns the second result in r1 and the first in r0.
+  detail: The function calls sub_800FE28 once with the table base, saves the result, then calls it again with the
+    table pointer advanced by 4 and returns the second result in r1 and the first in r0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100614, which is unnamed, so the use of the two returned values
-    is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4|ai_readDifficultyTierPair_81004A4'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8100614, which is unnamed, so the use of the two returned values is not
+    confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4|ai_readDifficultyTierPair_81004A4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - What the two returned tier values control, and what sub_8100614 does with them.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

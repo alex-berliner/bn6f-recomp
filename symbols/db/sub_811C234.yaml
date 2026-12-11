@@ -2,22 +2,27 @@ name: sub_811C234
 address: '0x0811C234'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_objectClearSpriteScale_811C234. Clears the scale counter of the object''s
-  sprite so it is drawn unscaled.'
+summary: 'Proposed name: battle_objectClearSpriteScale_811C234. Clears the scale counter of the object''s sprite
+  so it is drawn unscaled.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return,
-    so its purpose is the same as that callee.
+  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return, so its
+    purpose is the same as that callee.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchByClass_811C1AC calls it as one of three class-based handlers for a battle object,
-    so it is a per-object reset step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C234|battle_objectClearSpriteScale_811C234'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchByClass_811C1AC calls it as one of three class-based handlers for a battle object, so it
+    is a per-object reset step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C234|battle_objectClearSpriteScale_811C234' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Which object class uses this reset and why it is needed at that point is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

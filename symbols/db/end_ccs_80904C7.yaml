@@ -2,13 +2,12 @@ name: end_ccs_80904C7
 address: '0x080904C6'
 kind: data
 status: hypothesis
-summary: A single 0x00 terminator byte that closes the cutscene camera scroll script ccs_80904BD just
-  before it.
+summary: A single 0x00 terminator byte that closes the cutscene camera scroll script ccs_80904BD just before it.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one zero byte. It sits directly after ccs_80904BD, so it works as the end
-    marker of that script block.
+  detail: The definition is one zero byte. It sits directly after ccs_80904BD, so it works as the end marker of
+    that script block.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_80904C7::?' bn6f/data/dat25.s
@@ -25,3 +24,8 @@ open_questions:
 - No references exist, so it is not confirmed by any function that reads this script.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

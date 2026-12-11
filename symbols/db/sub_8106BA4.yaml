@@ -2,22 +2,27 @@ name: sub_8106BA4
 address: '0x08106BA4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_lookupDifficultyTierParamB_8106BA4. Returns one AI tuning byte from a fixed
-  four-entry table, chosen by the enemy''s difficulty tier.'
+summary: 'Proposed name: ai_lookupDifficultyTierParamB_8106BA4. Returns one AI tuning byte from a fixed four-entry
+  table, chosen by the enemy''s difficulty tier.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a twin of sub_8106B7C. It loads a pointer to a table of four 0x50 bytes and
-    passes it to sub_800FE28 as the lookup base.
+  detail: The function is a twin of sub_8106B7C. It loads a pointer to a table of four 0x50 bytes and passes it
+    to sub_800FE28 as the lookup base.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_800FE28 is the difficulty tier table byte lookup. sub_8106CAC calls this function and sub_8106B7C,
     which suggests two tuning values are read together.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106BA4|ai_lookupDifficultyTierParamB_8106BA4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106BA4|ai_lookupDifficultyTierParamB_8106BA4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meaning of the 0x50 value (80) and which attack parameter it feeds are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

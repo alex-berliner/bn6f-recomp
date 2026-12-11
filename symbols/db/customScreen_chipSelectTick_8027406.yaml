@@ -1,0 +1,47 @@
+name: customScreen_chipSelectTick_8027406
+address: '0x08027406'
+kind: function
+status: probable
+summary: 'Proposed name: customScreen_chipSelectTick_8027406. Runs one frame of chip selection on the
+  custom screen: the current step handler, the chip pulse animation and the graphics stream.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: git log -1 --format=%h -S'Next sub_8027406(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller custMenuMainMaybe_8026A88 runs this as the per-frame step of the custom menu state
+    machine, and the callees are chip select handlers.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027406|customScreen_chipSelectTick_8027406'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the active chips pointer, indexes a jump table by the state byte at +2, then calls
+    the chip-select pulse animation and the graphics transfer.
+  refs:
+  - cport/src/game/asm03_0.c
+readable_c: cport/src/game/asm03_0.c
+open_questions:
+- The exact frame order of the animation and graphics transfer is taken from the callee names, not verified
+  in detail.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8027406 -> customScreen_chipSelectTick_8027406
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8027406

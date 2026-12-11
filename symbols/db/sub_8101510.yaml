@@ -2,22 +2,27 @@ name: sub_8101510
 address: '0x08101510'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_lookupDifficultyTierByteB_8101510. Looks up one tier byte from the AI difficulty
-  table using a second fixed preset constant.'
+summary: 'Proposed name: ai_lookupDifficultyTierByteB_8101510. Looks up one tier byte from the AI difficulty table
+  using a second fixed preset constant.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The body is identical in shape to sub_81014E8: push lr, load a pointer to a different constant
-    word (0x12161A1E), call sub_800FE28, pop pc.'
+  detail: 'The body is identical in shape to sub_81014E8: push lr, load a pointer to a different constant word (0x12161A1E),
+    call sub_800FE28, pop pc.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810168C calls this function, and it also calls sub_81014E8, so both are selected from the
-    same caller and differ only by the table they pass.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101510|ai_lookupDifficultyTierByteB_8101510'
-    bn6f | grep -v '// symdb:'
+  detail: sub_810168C calls this function, and it also calls sub_81014E8, so both are selected from the same caller
+    and differ only by the table they pass.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101510|ai_lookupDifficultyTierByteB_8101510' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meaning of the 0x12161A1E table values and which attack or difficulty case uses them is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,24 +2,28 @@ name: sub_8131F20
 address: '0x08131F20'
 kind: function
 status: hypothesis
-summary: 'Proposed name: linkScene_dispatchStateHandler_8131F20. Runs the link scene handler selected
-  by the state halfword at offset 0x24 of the current object, either the scene setup or the record-based
-  dispatcher.'
+summary: 'Proposed name: linkScene_dispatchStateHandler_8131F20. Runs the link scene handler selected by the state
+  halfword at offset 0x24 of the current object, either the scene setup or the record-based dispatcher.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a halfword from [r5,#0x24], uses it as an offset into a two-entry pointer
-    table, and calls the selected handler. The table holds startLinkSceneSetup at offset 0 and eStruct200BC30_dispatchByFirstByte
+  detail: The function loads a halfword from [r5,#0x24], uses it as an offset into a two-entry pointer table, and
+    calls the selected handler. The table holds startLinkSceneSetup at offset 0 and eStruct200BC30_dispatchByFirstByte
     at offset 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No callers are listed. The only known callee purposes are the link scene setup step and a record
-    dispatcher, which together suggest a link scene state switch.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131F20|linkScene_dispatchStateHandler_8131F20'
-    bn6f | grep -v '// symdb:'
+  detail: No callers are listed. The only known callee purposes are the link scene setup step and a record dispatcher,
+    which together suggest a link scene state switch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131F20|linkScene_dispatchStateHandler_8131F20' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
 - Which object owns the state at r5+0x24, and what the second handler does on its own.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

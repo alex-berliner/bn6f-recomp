@@ -2,24 +2,29 @@ name: sub_80303FC
 address: '0x080303FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mapTiles_isPosOutOfBounds_80303FC. Converts an object position to tile coordinates
-  and reports whether it lies outside the map, returning 1 if outside and 0 if inside'
+summary: 'Proposed name: mapTiles_isPosOutOfBounds_80303FC. Converts an object position to tile coordinates and
+  reports whether it lies outside the map, returning 1 if outside and 0 if inside'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads three position words from the struct in r0, negates them, shifts right by
-    0x10 and then by 3 to get tile indices. It offsets them by half of MapWidth and MapHeight from eMapTilesState200be70,
+  detail: The function reads three position words from the struct in r0, negates them, shifts right by 0x10 and
+    then by 3 to get tile indices. It offsets them by half of MapWidth and MapHeight from eMapTilesState200be70,
     then compares against 0 and the map dimensions. It returns 0 when the point is inside and 1 otherwise.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_808917C calls it, and camera_runScriptedMove is listed as a referrer in the same camera
-    scrolling area, which fits a check that keeps a camera or object target within the map.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80303FC|mapTiles_isPosOutOfBounds_80303FC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_808917C calls it, and camera_runScriptedMove is listed as a referrer in the same camera scrolling
+    area, which fits a check that keeps a camera or object target within the map.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80303FC|mapTiles_isPosOutOfBounds_80303FC' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm23.s, bn6f/asm/asm24.s'
 open_questions:
-- The exact struct and the meaning of the third position word are not shown, and the callers were not
-  read in full to confirm the use.
+- The exact struct and the meaning of the third position word are not shown, and the callers were not read in full
+  to confirm the use.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

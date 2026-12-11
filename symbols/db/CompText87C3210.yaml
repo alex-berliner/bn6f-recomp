@@ -6,8 +6,8 @@ summary: LZ-compressed text script data, loaded as a compressed text archive by 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C3210.s.lz, so the
-    bytes are a compressed text script blob.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87C3210.s.lz, so the bytes are
+    a compressed text script blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87C3210::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87C3638:: / .incbin "data/textscript/compressed/CompText87C3638.s.lz" / CompText87C393C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: byte_80908CC calls cs_decomp_text_archive with ptr1=CompText87C3210 and the COMPRESSED_PTR_FLAG,
-    so the game decompresses this label as text. The flag shows the data is stored compressed.
+  detail: byte_80908CC calls cs_decomp_text_archive with ptr1=CompText87C3210 and the COMPRESSED_PTR_FLAG, so the
+    game decompresses this label as text. The flag shows the data is stored compressed.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87C3210' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed text itself was not inspected, and the compressed size is not known from the context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

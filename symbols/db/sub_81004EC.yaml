@@ -2,22 +2,27 @@ name: sub_81004EC
 address: '0x081004EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readBossAttackTierValue_81004EC. Returns one difficulty tier value from a
-  small constant table for boss attack setup.'
+summary: 'Proposed name: ai_readBossAttackTierValue_81004EC. Returns one difficulty tier value from a small constant
+  table for boss attack setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: The caller ai_bossAttackInit reads the difficulty tier and sets up attack timing and boost parameters,
     which matches a single tier lookup feeding those values.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004EC|ai_readBossAttackTierValue_81004EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004EC|ai_readBossAttackTierValue_81004EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function passes a pointer to a constant word of four 0x0A bytes to sub_800FE28 and returns
-    the result unchanged.
+  detail: The function passes a pointer to a constant word of four 0x0A bytes to sub_800FE28 and returns the result
+    unchanged.
 open_questions:
 - Which attack parameter (timing or boost) this value feeds, since the table contents are all 0x0A here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

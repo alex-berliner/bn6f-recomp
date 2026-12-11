@@ -2,25 +2,29 @@ name: sub_80E87B8
 address: '0x080E87B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initLinkedSpriteState_80E87B8. Initial state for a linked battle
-  object: copies the related object''s 0x34 block, loads sprite 0x59 with an animation, sets the animation
-  from Param1, clears the palette, applies the facing, then moves the object to its update state.'
+summary: 'Proposed name: battleObject_initLinkedSpriteState_80E87B8. Initial state for a linked battle object: copies
+  the related object''s 0x34 block, loads sprite 0x59 with an animation, sets the animation from Param1, clears
+  the palette, applies the facing, then moves the object to its update state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sprite_load with a fixed sprite ID, then sprite_loadAnimationData, sprite_noShadow,
-    and sprite_setAnimation with the value from Param1. It writes CUR_STATE_UPDATE to the state field
-    at the end, which marks it as a setup step that hands over to the update step.
+  detail: It calls sprite_load with a fixed sprite ID, then sprite_loadAnimationData, sprite_noShadow, and sprite_setAnimation
+    with the value from Param1. It writes CUR_STATE_UPDATE to the state field at the end, which marks it as a setup
+    step that hands over to the update step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x72_80E8794 dispatches on the object's current state, and this function is one of the handlers
-    it can reach, which fits an init state before the update state.
+  detail: t4_0x72_80E8794 dispatches on the object's current state, and this function is one of the handlers it
+    can reach, which fits an init state before the update state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E87B8|battleObject_initLinkedSpriteState_80E87B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Which state number this is in t4_0x72_80E8794 and the meaning of sprite ID 0x59 are not confirmed by
-  the context.
+- Which state number this is in t4_0x72_80E8794 and the meaning of sprite ID 0x59 are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,32 @@ name: cutscenescript_808EC33
 address: '0x0808EC32'
 kind: data
 status: probable
-summary: A looping cutscene script that shakes the camera, waits, and jumps back to itself, then ends
-  for a map reload.
+summary: A looping cutscene script that shakes the camera, waits, and jumps back to itself, then ends for a map
+  reload.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of cs_ commands (camera shake, pause, jump, end for map reload), which matches
-    a cutscene script.
+  detail: The body is made of cs_ commands (camera shake, pause, jump, end for map reload), which matches a cutscene
+    script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808EC33::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808EC33: / cs_do_camera_shake byte1=0x01 byte2=0x06
-    byte3=0x00 / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_808EC33 / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: cutscenescript_808EC33: / cs_do_camera_shake byte1=0x01 byte2=0x06 byte3=0x00
+    / cs_pause byte1=0xFF byte2=0x06 / cs_jump destination1=cutscenescript_808EC33 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808EB60 uses this label as ptr2 of cs_spawn_cutscene_process, so it runs as a
-    spawned cutscene process.
+  detail: cutscenescript_808EB60 uses this label as ptr2 of cs_spawn_cutscene_process, so it runs as a spawned cutscene
+    process.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808EC33' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808EC33' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808EB60, cutscenescript_808EC33'
 open_questions:
 - Whether the camera shake is meant to run until the map reload is not confirmed by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,18 +2,18 @@ name: loc_810D5E0
 address: '0x0810D5E0'
 kind: data
 status: hypothesis
-summary: Code label inside the routine battle_objThinkCustom (starts at bn6f/data/dat31.s:2230); no meaning
-  recorded yet.
+summary: Code label inside the routine battle_objThinkCustom (starts at bn6f/data/dat31.s:2230); no meaning recorded
+  yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_810D5E0 sits at 0x0810D5E0 in bn6f/data/dat31.s, inside the routine battle_objThinkCustom
-    (starts at bn6f/data/dat31.s:2230). It is a branch or entry label of that routine.
+  detail: loc_810D5E0 sits at 0x0810D5E0 in bn6f/data/dat31.s, inside the routine battle_objThinkCustom (starts
+    at bn6f/data/dat31.s:2230). It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810D5E0::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: cmp r0, #0 / beq loc_810D5E0 / bl object_clearAiAttackInvulnerables
-    / loc_810D5E0:: / bl battle_objectStatePendingCommit / ldrb r0, [r5,#oBattleObject_CurAction]'
+  result: 'definition and lines around it: cmp r0, #0 / beq loc_810D5E0 / bl object_clearAiAttackInvulnerables /
+    loc_810D5E0:: / bl battle_objectStatePendingCommit / ldrb r0, [r5,#oBattleObject_CurAction]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from battle_objThinkCustom.
@@ -23,3 +23,8 @@ open_questions:
 - What battle_objThinkCustom does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

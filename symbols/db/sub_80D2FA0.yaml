@@ -2,21 +2,20 @@ name: sub_80D2FA0
 address: '0x080D2FA0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_waitTimerThenAdvanceState_80D2FA0. State step that, on first entry,
-  loads a 20-frame countdown, counts it down each frame, and advances the object state when it hits zero.'
+summary: 'Proposed name: battleObject_waitTimerThenAdvanceState_80D2FA0. State step that, on first entry, loads
+  a 20-frame countdown, counts it down each frame, and advances the object state when it hits zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (phase byte at 0xa is zero) it stores 0x14 (20) into the halfword at 0x20 and
-    sets the phase to 4. Each frame it decrements that halfword.
+  detail: On first entry (phase byte at 0xa is zero) it stores 0x14 (20) into the halfword at 0x20 and sets the
+    phase to 4. Each frame it decrements that halfword.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the counter reaches zero it writes state 8 to offset 9 and clears the phase halfword, so
-    it is a timed state exit.
+  detail: When the counter reaches zero it writes state 8 to offset 9 and clears the phase halfword, so it is a
+    timed state exit.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D2F3C dispatches to this routine through the state jump table in the same per-frame state
-    machine.
+  detail: sub_80D2F3C dispatches to this routine through the state jump table in the same per-frame state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2FA0|battleObject_waitTimerThenAdvanceState_80D2FA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

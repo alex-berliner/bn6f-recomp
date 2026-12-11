@@ -2,13 +2,13 @@ name: cutscenescript_808625B
 address: '0x0808625A'
 kind: data
 status: probable
-summary: A long cutscene script body that disables skip, fades the screen, spawns OW NPCs, sets the player
-  sprite and position, and ends the cutscene. Skip scripts jump into it.
+summary: A long cutscene script body that disables skip, fades the screen, spawns OW NPCs, sets the player sprite
+  and position, and ends the cutscene. Skip scripts jump into it.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is made of cs_ commands such as cs_disable_cutscene_skip_script, cs_set_screen_fade,
-    cs_spawn_ow_npc_objects_from_map and cs_make_ow_player_visible.
+  detail: The definition is made of cs_ commands such as cs_disable_cutscene_skip_script, cs_set_screen_fade, cs_spawn_ow_npc_objects_from_map
+    and cs_make_ow_player_visible.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_808625B::?' bn6f/data/dat21.s
@@ -20,8 +20,12 @@ evidence:
     so it is the shared cutscene body they jump to.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808625B' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808625B' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutsceneSkipScript_80862A1, cutscenescript_8086299'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

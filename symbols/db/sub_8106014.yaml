@@ -2,26 +2,30 @@ name: sub_8106014
 address: '0x08106014'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_telegraphWindupThenArmHit_8106014. Opening step of an AI attack: starts
-  a windup animation and sound, clears the target panel, sets a 30 frame timer, then arms the hit element
-  when the timer ends.'
+summary: 'Proposed name: aiAttack_telegraphWindupThenArmHit_8106014. Opening step of an AI attack: starts a windup
+  animation and sound, clears the target panel, sets a 30 frame timer, then arms the hit element when the timer
+  ends.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4, sets the current anim to 0x19, plays sound effect
-    0x193 through PlaySoundEffect, zeroes the target panel X and Y, copies TimersOrCycles into SubStepIndex,
-    and loads StepTimer with 0x1E. On later calls it counts StepTimer down and, when it expires, sets
-    HitElement to 4.
+  detail: On first entry it sets AttackElement to 4, sets the current anim to 0x19, plays sound effect 0x193 through
+    PlaySoundEffect, zeroes the target panel X and Y, copies TimersOrCycles into SubStepIndex, and loads StepTimer
+    with 0x1E. On later calls it counts StepTimer down and, when it expires, sets HitElement to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8105FE6 dispatches to this function through the HitElement table, so it is one of the attack
-    steps. The windup and hit-arming pattern matches the other steps in the table.
+  detail: sub_8105FE6 dispatches to this function through the HitElement table, so it is one of the attack steps.
+    The windup and hit-arming pattern matches the other steps in the table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106014|aiAttack_telegraphWindupThenArmHit_8106014'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The anim 0x19 and sound 0x193 are not identified in the context, so the windup interpretation is a guess
-  from the flow.
+- The anim 0x19 and sound 0x193 are not identified in the context, so the windup interpretation is a guess from
+  the flow.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

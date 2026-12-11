@@ -2,22 +2,26 @@ name: sub_8011308
 address: '0x08011308'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_spawnRelatedObject111_8011308. Spawns battle object 0x111 linked to the
-  owner and stores it in the owner''s related object slot.'
+summary: 'Proposed name: battle_spawnRelatedObject111_8011308. Spawns battle object 0x111 linked to the owner and
+  stores it in the owner''s related object slot.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a copy of sub_80112FE with the constant 0x111 in place of 0x10c, and it tail-calls
-    battle_spawnObj56StoreRelatedObject2.
+  detail: The function is a copy of sub_80112FE with the constant 0x111 in place of 0x10c, and it tail-calls battle_spawnObj56StoreRelatedObject2.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_8010DF6 and dispatchMode_8011268 call it next to sub_80112FE, so it is one of a family
-    of spawn wrappers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011308|battle_spawnRelatedObject111_8011308'
-    bn6f | grep -v '// symdb:'
+  detail: Both sub_8010DF6 and dispatchMode_8011268 call it next to sub_80112FE, so it is one of a family of spawn
+    wrappers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011308|battle_spawnRelatedObject111_8011308' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
 - What object 0x111 represents in game terms is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

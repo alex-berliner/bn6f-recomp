@@ -6,8 +6,8 @@ summary: A compressed text script blob, stored as a raw .lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87605E0.s.lz, so the
-    block is compressed text script data.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87605E0.s.lz, so the block is
+    compressed text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87605E0::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText8760910:: / .incbin "data/textscript/compressed/CompText8760910.s.lz" / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this address in the same offset table as the other text pointers
-    (off_804520C), next to CompText87601FC.
+  detail: chatbox_8043A5C references this address in the same offset table as the other text pointers (off_804520C),
+    next to CompText87601FC.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87605E0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87605E0.s;
     referenced from CompText87605E0, chatbox_8043A5C'
 open_questions:
-- The decompressed content and the exact size are not shown. The reported size of 0 bytes is not reliable
-  for an incbin.
+- The decompressed content and the exact size are not shown. The reported size of 0 bytes is not reliable for an
+  incbin.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

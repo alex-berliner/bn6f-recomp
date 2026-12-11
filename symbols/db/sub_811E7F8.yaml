@@ -2,22 +2,21 @@ name: sub_811E7F8
 address: '0x0811E7F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initType23CenteredSprite_811E7F8. Sets up a type 0x23 object with
-  its sprite, palette and priority, and switches it to the centered update mode.'
+summary: 'Proposed name: battleObject_initType23CenteredSprite_811E7F8. Sets up a type 0x23 object with its sprite,
+  palette and priority, and switches it to the centered update mode.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes 0x23 to the object's type byte, sets animation 0, loads animation data,
-    disables the shadow, sets palette bank 0xB, sets priority 0 and palette 0, then writes 4 to the mode
-    byte at +8.
+  detail: The function writes 0x23 to the object's type byte, sets animation 0, loads animation data, disables the
+    shadow, sets palette bank 0xB, sets priority 0 and palette 0, then writes 4 to the mode byte at +8.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its final call is sprite_updateAtCenter, which pins the sprite at fixed coordinates (120, 120).
-    Writing mode 4 at +8 matches a centered per-frame update.
+  detail: Its final call is sprite_updateAtCenter, which pins the sprite at fixed coordinates (120, 120). Writing
+    mode 4 at +8 matches a centered per-frame update.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sprite_dispatchUpdate, which dispatches per-mode update routines using the
-    entity's mode byte. That fits this function being one of those mode handlers.
+  detail: It is called from sprite_dispatchUpdate, which dispatches per-mode update routines using the entity's
+    mode byte. That fits this function being one of those mode handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E7F8|battleObject_initType23CenteredSprite_811E7F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -27,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

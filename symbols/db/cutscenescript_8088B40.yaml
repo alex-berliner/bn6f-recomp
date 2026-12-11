@@ -2,32 +2,33 @@ name: cutscenescript_8088B40
 address: '0x08088B40'
 kind: data
 status: probable
-summary: The main cutscene script body for the CentralArea map, made of cs_ macros that lock the player,
-  load text, run camera scripts, spawn NPCs and objects, fade the screen and set a skip script.
+summary: The main cutscene script body for the CentralArea map, made of cs_ macros that lock the player, load text,
+  run camera scripts, spawn NPCs and objects, fade the screen and set a skip script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: 'The definition is a long run of cs_ macros: cs_lock_player_for_non_npc_dialogue, cs_decomp_text_archive,
     cs_run_cutscene_camera_script, cs_spawn_ow_npc_objects_from_list, cs_make_ow_player_invisible, cs_spawn_ow_map_object,
-    cs_set_screen_fade, cs_set_cutscene_skip_script and cs_pause. This is the cutscene-script form the
-    name describes.'
+    cs_set_screen_fade, cs_set_cutscene_skip_script and cs_pause. This is the cutscene-script form the name describes.'
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_8088B40::?' bn6f/data/dat22.s
-  result: 'definition and first lines: cutscenescript_8088B40: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87B2FD8 + COMPRESSED_PTR / cs_pause byte1=0xFF
-    byte2=0x01'
+  result: 'definition and first lines: cutscenescript_8088B40: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_decomp_text_archive ptr1=CompText87B2FD8 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The top-level reference in bn6f/maps/CentralArea/data.s uses ms_start_cutscene ptr1=cutscenescript_8088B40,
     so the map script starts it as a cutscene.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088B40' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088B40' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat22.s, bn6f/maps/CentralArea/data.s; line 1 is the definition'
 open_questions:
-- The body continues for 56 more lines that were not shown, so the full set of macros is not confirmed
-  here.
+- The body continues for 56 more lines that were not shown, so the full set of macros is not confirmed here.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

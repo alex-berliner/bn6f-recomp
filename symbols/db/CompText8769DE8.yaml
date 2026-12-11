@@ -6,8 +6,8 @@ summary: Compressed text script blob, stored as raw bytes from a .lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an incbin of data/textscript/compressed/CompText8769DE8.s.lz, so the
-    name matches the file it loads.
+  detail: The definition is only an incbin of data/textscript/compressed/CompText8769DE8.s.lz, so the name matches
+    the file it loads.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8769DE8::?' bn6f/data/dat38_87.s
@@ -15,16 +15,20 @@ evidence:
     / CompText876A5B4:: / .incbin "data/textscript/compressed/CompText876A5B4.s.lz" / CompText876B0DC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label is one entry in a pointer table (off_8044698) that sits next to other CompText pointers,
-    and that table is used by chatbox_8043A5C, a chatbox script handler. This fits a table of text script
-    pointers.
+  detail: The label is one entry in a pointer table (off_8044698) that sits next to other CompText pointers, and
+    that table is used by chatbox_8043A5C, a chatbox script handler. This fits a table of text script pointers.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8769DE8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8769DE8.s;
     referenced from CompText8769DE8, chatbox_8043A5C'
 open_questions:
-- The decompressed text itself was not inspected, and it is not shown that the handler indexes this table
-  by text lookup.
+- The decompressed text itself was not inspected, and it is not shown that the handler indexes this table by text
+  lookup.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

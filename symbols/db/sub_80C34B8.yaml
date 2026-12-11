@@ -2,28 +2,32 @@ name: sub_80C34B8
 address: '0x080C34B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnAlliedLinkedChild_80C34B8. Spawns a type 1 child object that
-  inherits this object''s alliance, links back to a pointer passed in r7, and sets a flag on that linked
-  object.'
+summary: 'Proposed name: battleObject_spawnAlliedLinkedChild_80C34B8. Spawns a type 1 child object that inherits
+  this object''s alliance, links back to a pointer passed in r7, and sets a flag on that linked object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType1 with object index 0x4b. On success it copies the alliance byte from
-    the current object to the new object.
+  detail: It calls object_spawnType1 with object index 0x4b. On success it copies the alliance byte from the current
+    object to the new object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores r7 into the new object's RelatedObject1Ptr and writes 1 to the byte at r7. It also
-    sets bit 0x10 in the new object's header flags.
+  detail: It stores r7 into the new object's RelatedObject1Ptr and writes 1 to the byte at r7. It also sets bit
+    0x10 in the new object's header flags.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E9074, which has no description, so the calling context that
-    supplies r7 is not known.
+  detail: Its only listed caller is sub_80E9074, which has no description, so the calling context that supplies
+    r7 is not known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C34B8|battleObject_spawnAlliedLinkedChild_80C34B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What r7 points to and what the spawned object 0x4b does are not stated in the context. The name is based
-  only on the alliance copy and the link setup.
+- What r7 points to and what the spawned object 0x4b does are not stated in the context. The name is based only
+  on the alliance copy and the link setup.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

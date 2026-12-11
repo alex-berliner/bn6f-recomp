@@ -1,0 +1,49 @@
+name: battleObject_tickFieldBreakWindup_80BB42E
+address: '0x080BB42E'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_tickFieldBreakWindup_80BB42E. Counts down a wind-up timer before
+  a field-breaking attack, switches animation near the end, then plays the sound, breaks the field and
+  moves the object to its next phase.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BB42E(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine sets Timer to 0x10 and PhaseInitialized to 4 on first entry, decrements Timer each
+    frame, and sets CurAnim to 0xC when Timer equals 4. When Timer goes negative it calls PlaySoundEffect
+    with 0xB4 and then battle_fieldBreakAttack, and then sets Timer to 0x3C and the phase to 0xC.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_fieldBreakAttack is documented as breaking a group of panels around the object, so the
+    callee confirms the field-break purpose. The caller sub_80BB35C is a phase handler that dispatches
+    this step, which matches the phase-based design.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB42E|battleObject_tickFieldBreakWindup_80BB42E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The name of the caller sub_80BB35C is not known, so the exact attack that uses this wind-up is not confirmed.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BB42E -> battleObject_tickFieldBreakWindup_80BB42E
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BB42E

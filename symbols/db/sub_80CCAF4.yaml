@@ -2,26 +2,24 @@ name: sub_80CCAF4
 address: '0x080CCAF4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_landOnPanelAndClaim_80CCAF4. Lands a falling battle object on its
-  panel, claiming the panel for its alliance when the panel allows it, or otherwise spawning an effect
-  and freeing the object'
+summary: 'Proposed name: battleObject_landOnPanelAndClaim_80CCAF4. Lands a falling battle object on its panel, claiming
+  the panel for its alliance when the panel allows it, or otherwise spawning an effect and freeing the object'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function subtracts ZVelocity from Z each frame. When Z drops to zero or below, it sets CurAction
-    to 4 and plays a sound, which describes a landing.
+  detail: The function subtracts ZVelocity from Z each frame. When Z drops to zero or below, it sets CurAction to
+    4 and plays a sound, which describes a landing.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On landing it checks panel parameters for the object's alliance and, when they match and sub_800D668
-    succeeds, calls object_setPanelAlliance and object_setPanelAllianceTimerLong. This is a panel claim.
+  detail: On landing it checks panel parameters for the object's alliance and, when they match and sub_800D668 succeeds,
+    calls object_setPanelAlliance and object_setPanelAllianceTimerLong. This is a panel claim.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the panel check fails, it spawns an effect and calls object_freeMemory, so the object is
-    removed.
+  detail: When the panel check fails, it spawns an effect and calls object_freeMemory, so the object is removed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectActionTick is a per-frame tick that dispatches CurAction handlers, which fits this
-    routine being one of those handlers.
+  detail: battle_objectActionTick is a per-frame tick that dispatches CurAction handlers, which fits this routine
+    being one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCAF4|battleObject_landOnPanelAndClaim_80CCAF4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -30,3 +28,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

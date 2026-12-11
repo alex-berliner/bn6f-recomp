@@ -2,13 +2,13 @@ name: sub_809E08A
 address: '0x0809E08A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_player_releaseCurrentPlayerObject_809E08A. Fetches the current overworld player
-  object from the game state and frees it.'
+summary: 'Proposed name: ow_player_releaseCurrentPlayerObject_809E08A. Fetches the current overworld player object
+  from the game state and frees it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the game state pointer, reads the overworld player object pointer from it, and calls
-    FreeOWPlayerObject with that pointer.
+  detail: It loads the game state pointer, reads the overworld player object pointer from it, and calls FreeOWPlayerObject
+    with that pointer.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function does nothing else, so its purpose is the release step alone.
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

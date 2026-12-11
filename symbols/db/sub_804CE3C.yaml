@@ -2,30 +2,30 @@ name: sub_804CE3C
 address: '0x0804CE3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_stepBgBlendCounters_804CE3C. Counts down a step timer and, when it runs
-  out, raises one counter toward a cap and lowers another toward zero.'
+summary: 'Proposed name: battle_stepBgBlendCounters_804CE3C. Counts down a step timer and, when it runs out, raises
+  one counter toward a cap and lowers another toward zero.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_2.c
   reproduce: git log -1 --format=%h -S'Next sub_804CE3C(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, battle_renderBgLayer3TilesAndHandleEvent_804CDD4, sets up BG layer 3 and copies
-    tile data, so this timed counter step likely belongs to the same background drawing code.
+  detail: Its only caller, battle_renderBgLayer3TilesAndHandleEvent_804CDD4, sets up BG layer 3 and copies tile
+    data, so this timed counter step likely belongs to the same background drawing code.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CE3C|battle_stepBgBlendCounters_804CE3C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CE3C|battle_stepBgBlendCounters_804CE3C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine decrements the object byte at +0x15, reloads it with 2 when it reaches zero, then
-    raises the Unk2009740 byte at +3 up to 0x10 and lowers the byte at +2 toward 0, which is a timed ramp.
+  detail: The routine decrements the object byte at +0x15, reloads it with 2 when it reaches zero, then raises the
+    Unk2009740 byte at +3 up to 0x10 and lowers the byte at +2 toward 0, which is a timed ramp.
   refs:
   - cport/src/game/asm03_2.c
 readable_c: cport/src/game/asm03_2.c
@@ -33,3 +33,8 @@ open_questions:
 - What the two counters control on screen, such as a blend or fade level, is not shown in this context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

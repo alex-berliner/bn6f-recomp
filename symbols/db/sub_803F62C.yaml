@@ -2,13 +2,13 @@ name: sub_803F62C
 address: '0x0803F62C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: startScreen_countFlagBytesSet_803F62C. Counts how many bytes in a fixed range
-  of an object''s state block equal 1 and returns that count.'
+summary: 'Proposed name: startScreen_countFlagBytesSet_803F62C. Counts how many bytes in a fixed range of an object''s
+  state block equal 1 and returns that count.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop walks bytes at offsets 0x0d through 0x10 relative to r5, increments a counter in r0
-    for each byte equal to 1, and returns that counter.
+  detail: The loop walks bytes at offsets 0x0d through 0x10 relative to r5, increments a counter in r0 for each
+    byte equal to 1, and returns that counter.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The only callees are the loop labels loc_803F632 and loc_803F63A, so the function is a self-contained
@@ -16,11 +16,16 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803F62C and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F62C|startScreen_countFlagBytesSet_803F62C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F62C|startScreen_countFlagBytesSet_803F62C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
 - No callers are listed, so what the flag bytes mean and which object owns them is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

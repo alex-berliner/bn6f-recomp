@@ -805,13 +805,13 @@ Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
 /* ── sub_809A02C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; } call_sub_809A2DC_result;
-/* register form: generated wrapper: sub_809A2DC has no typed C interface yet */
+/* register form: generated wrapper: screen_loadInitGraphics_809A2DC has no typed C interface yet */
 static inline call_sub_809A2DC_result call_sub_809A2DC(void) {
-    GUEST_CALL(sub_809A2DC);
+    GUEST_CALL(screen_loadInitGraphics_809A2DC);
     return (call_sub_809A2DC_result){ R1, R2, R3, R5 };
 }
 
-/* Run sub_809A2DC, then set the word at +0x74 of the object it leaves in r5 to 0x20.
+/* Run screen_loadInitGraphics_809A2DC, then set the word at +0x74 of the object it leaves in r5 to 0x20.
  * Always returns 0. */
 static u32 init_object_field_74(void) {
     call_sub_809A2DC_result object = call_sub_809A2DC();    /* r5 = the object */
@@ -822,7 +822,7 @@ static u32 init_object_field_74(void) {
 
 /* sub_809A02C() -> nz */
 Next sub_809A02C(void) {
-    u32 caller_r5 = R5;                     /* sub_809A2DC replaces r5; the caller keeps its own */
+    u32 caller_r5 = R5;                     /* screen_loadInitGraphics_809A2DC replaces r5; the caller keeps its own */
     R0 = init_object_field_74();
     R5 = caller_r5;
     SET_FLAGS_NZ(R0);
@@ -1030,7 +1030,7 @@ Next ow_bugfragTraderExchange(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A104 ── */
+/* ── ow_bugfragTraderSlideInTick_809A104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_809A104;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
@@ -1076,8 +1076,8 @@ static u32 update_bugfrag_trader_screen(u32 work) {
     return 1;
 }
 
-/* sub_809A104(r5 = work struct) -> Z set when the slide has finished */
-Next sub_809A104(void) {
+/* ow_bugfragTraderSlideInTick_809A104(r5 = work struct) -> Z set when the slide has finished */
+Next ow_bugfragTraderSlideInTick_809A104(void) {
     R0 = update_bugfrag_trader_screen(R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1403,7 +1403,7 @@ Next sub_809A1FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A2DC ── */
+/* ── screen_loadInitGraphics_809A2DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A2DC;
 /* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
@@ -1419,8 +1419,8 @@ static void load_init_graphics(void) {
     call_decompAndCopyData_sub_809A2DC(A_byte_809A2EC);
 }
 
-/* sub_809A2DC() -> r1, r2, r3 as left by decompAndCopyData; r5 unchanged */
-Next sub_809A2DC(void) {
+/* screen_loadInitGraphics_809A2DC() -> r1, r2, r3 as left by decompAndCopyData; r5 unchanged */
+Next screen_loadInitGraphics_809A2DC(void) {
     load_init_graphics();
     RETURN_TO_CALLER();
 }

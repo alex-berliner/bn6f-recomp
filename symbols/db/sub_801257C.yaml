@@ -2,22 +2,27 @@ name: sub_801257C
 address: '0x0801257C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_runBPwrStepCode11e_801257C. Runs the B+power attack step with code 0x11e
-  by passing that constant to the shared step routine.'
+summary: 'Proposed name: aiAttack_runBPwrStepCode11e_801257C. Runs the B+power attack step with code 0x11e by passing
+  that constant to the shared step routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler dispatches to per-step handlers by step id, and this function
-    is one of those steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801257C|aiAttack_runBPwrStepCode11e_801257C'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler dispatches to per-step handlers by step id, and this function is one of
+    those steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801257C|aiAttack_runBPwrStepCode11e_801257C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x11e from a literal pool entry and calls loc_80126EA, the same shape as
-    sibling sub_8012572 but with a different constant.
+  detail: The function loads 0x11e from a literal pool entry and calls loc_80126EA, the same shape as sibling sub_8012572
+    but with a different constant.
 open_questions:
 - The meaning of the 0x11e code and what loc_80126EA does with it are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

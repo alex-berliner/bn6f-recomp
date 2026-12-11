@@ -2,23 +2,22 @@ name: sub_80D0B0E
 address: '0x080D0B0E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickCollisionAndActionFrame_80D0B0E. Per-frame update that refreshes
-  collision data, ends the object when the battle is over, and otherwise runs its current action handler
-  unless time is stopped.'
+summary: 'Proposed name: battleObject_tickCollisionAndActionFrame_80D0B0E. Per-frame update that refreshes collision
+  data, ends the object when the battle is over, and otherwise runs its current action handler unless time is stopped.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If battle_isBattleOver reports the battle has ended, it clears the collision region and sets
-    CurState to CUR_STATE_DESTROY. Otherwise, while time is not stopped, it indexes a table by CurAction
-    and calls that handler. When time is stopped it only presents the collision data.
+  detail: If battle_isBattleOver reports the battle has ended, it clears the collision region and sets CurState
+    to CUR_STATE_DESTROY. Otherwise, while time is not stopped, it indexes a table by CurAction and calls that handler.
+    When time is stopped it only presents the collision data.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table holds battle_actTimedCollisionWait and battle_timedHazardPanelUpdate, which are per-action
-    battle object handlers, so this routine is the dispatcher for them.
+  detail: The table holds battle_actTimedCollisionWait and battle_timedHazardPanelUpdate, which are per-action battle
+    object handlers, so this routine is the dispatcher for them.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_initObjectFromPanel runs the init phase of the same object type, so this is the frame-by-frame
-    phase that follows initialization.
+  detail: spawn_initObjectFromPanel runs the init phase of the same object type, so this is the frame-by-frame phase
+    that follows initialization.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0B0E|battleObject_tickCollisionAndActionFrame_80D0B0E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

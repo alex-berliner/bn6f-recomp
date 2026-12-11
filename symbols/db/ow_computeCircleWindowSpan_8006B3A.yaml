@@ -1,0 +1,49 @@
+name: ow_computeCircleWindowSpan_8006B3A
+address: '0x08006B3A'
+kind: function
+status: probable
+summary: 'Proposed name: ow_computeCircleWindowSpan_8006B3A. Computes the left and right screen edges
+  of a circular window on one scanline, packed as a WINxH value, or returns 0 or an off-screen value when
+  the line misses the circle.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_1_8005C04.c, installed by recomp 838ee991c; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: git log -1 --format=%h -S'Next sub_8006B3A(' -- cport/src/game
+  result: 838ee991c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is ow_updateMarkerProj, an overworld per-frame routine that projects a point
+    to the screen. Its use of a circular window fits an overworld marker or spotlight effect.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006B3A|ow_computeCircleWindowSpan_8006B3A'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function takes a center x, a row offset and a radius, computes the half chord with a BIOS
+    Sqrt (svc 8), clamps both edges to a 0xF0 wide screen, and returns (left << 8) | right. That is the
+    WINxH format of a GBA window register.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+readable_c: cport/src/game/asm00_1_8005C04.c
+open_questions:
+- The exact overworld effect that uses the window is not visible in this context, so the name stays generic
+  about the window itself.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8006B3A -> ow_computeCircleWindowSpan_8006B3A
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8006B3A

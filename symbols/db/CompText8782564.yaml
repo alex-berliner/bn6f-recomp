@@ -6,8 +6,8 @@ summary: A compressed text script, about 0 bytes long, used as a chatbox text po
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is an incbin of a compressed text file, and the reported size is about 0 bytes, so
-    it may be empty as well as text. The name CompText does not say that.
+  detail: The label is an incbin of a compressed text file, and the reported size is about 0 bytes, so it may be
+    empty as well as text. The name CompText does not say that.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8782564::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText87825B4:: / .incbin "data/textscript/compressed/CompText87825B4.s.lz" / EmptyCompText87825C0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses it as a .word text pointer in the NaviCust branch of its table, next to
-    the Empty labels, so it is a text script reference.
+  detail: chatbox_8043A5C uses it as a .word text pointer in the NaviCust branch of its table, next to the Empty
+    labels, so it is a text script reference.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8782564' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - It is not shown whether this script has any text, or whether the 0-byte size is a reporting artifact.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

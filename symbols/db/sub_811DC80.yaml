@@ -2,17 +2,16 @@ name: sub_811DC80
 address: '0x0811DC80'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_resetScaleAndMakeUnscalable_811DC80. Clears a sprite''s scale counter
-  and makes the sprite unscalable again.'
+summary: 'Proposed name: sprite_resetScaleAndMakeUnscalable_811DC80. Clears a sprite''s scale counter and makes
+  the sprite unscalable again.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body is a bare tail-style wrapper that calls sprite_clearScaleCounterAndMakeUnscalable_804668A
-    and returns, so it adds no logic of its own.
+  detail: The body is a bare tail-style wrapper that calls sprite_clearScaleCounterAndMakeUnscalable_804668A and
+    returns, so it adds no logic of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_811DC34, is unnamed, so the purpose is taken from the callee's description
-    alone.
+  detail: Its only caller, sub_811DC34, is unnamed, so the purpose is taken from the callee's description alone.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC80|sprite_resetScaleAndMakeUnscalable_811DC80'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

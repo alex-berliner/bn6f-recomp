@@ -2,19 +2,19 @@ name: sub_80F1056
 address: '0x080F1056'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F1056. Reads the current attack''s hit element
-  and calls the matching per-element attack step handler from a jump table.'
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F1056. Reads the current attack''s hit element and calls
+  the matching per-element attack step handler from a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the hit element byte from the AI attack vars and uses it as an index into a three-entry
-    table of handler addresses. It then calls the selected handler with a standard call sequence, so it
-    is a pure dispatcher with no game logic of its own.
+  detail: It loads the hit element byte from the AI attack vars and uses it as an index into a three-entry table
+    of handler addresses. It then calls the selected handler with a standard call sequence, so it is a pure dispatcher
+    with no game logic of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 is the per-frame update for the player battle object and calls this
-    dispatcher. The three table entries are sub_80F1074, sub_80F10A0 and ai_attackRecoverState, which
-    are per-element attack steps.
+  detail: playerObject_update_80EA484 is the per-frame update for the player battle object and calls this dispatcher.
+    The three table entries are sub_80F1074, sub_80F10A0 and ai_attackRecoverState, which are per-element attack
+    steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1056|aiAttack_dispatchHitElementTick_80F1056'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

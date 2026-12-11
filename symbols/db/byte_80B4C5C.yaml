@@ -2,27 +2,32 @@ name: byte_80B4C5C
 address: '0x080B4C5C'
 kind: data
 status: hypothesis
-summary: Unidentified 244-byte data block (15 x macro battle_settings_struct, 15 x macro battlefield:,
-  15 x macro unk_01:) read by off_80B4AB8
+summary: Unidentified 244-byte data block (15 x macro battle_settings_struct, 15 x macro battlefield:, 15 x macro
+  unk_01:) read by off_80B4AB8
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'byte_80B4C5C sits at 0x080B4C5C in bn6f/data/dat30.s, 244 bytes up to byte_80B4D50; 15 x macro
-    battle_settings_struct, 15 x macro battlefield:, 15 x macro unk_01:. Neighbours: battleSettingsCentralArea_80B4B78
-    (Proposed name: battleSettingsCentralArea_80B4B78. List of battle setti) before, byte_80B4D50 (Proposed
-    name: centralArea2BattleSettings_80B4D50. Battle setting reco) after.'
+  detail: 'byte_80B4C5C sits at 0x080B4C5C in bn6f/data/dat30.s, 244 bytes up to byte_80B4D50; 15 x macro battle_settings_struct,
+    15 x macro battlefield:, 15 x macro unk_01:. Neighbours: battleSettingsCentralArea_80B4B78 (Proposed name: battleSettingsCentralArea_80B4B78.
+    List of battle setti) before, byte_80B4D50 (Proposed name: centralArea2BattleSettings_80B4D50. Battle setting
+    reco) after.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^byte_80B4C5C::?' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4C5C: / battle_settings_struct [ / battlefield: 0x00, /
-    unk_01: 0x14, / music: 0x15,'
+  result: 'definition and first lines: byte_80B4C5C: / battle_settings_struct [ / battlefield: 0x00, / unk_01: 0x14,
+    / music: 0x15,'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from off_80B4AB8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4C5C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s'
 open_questions:
-- What off_80B4AB8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
+- What off_80B4AB8 do with it (element size and count, what each field means); reading their loops would settle
+  it.
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

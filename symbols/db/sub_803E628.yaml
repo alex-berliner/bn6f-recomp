@@ -2,22 +2,22 @@ name: sub_803E628
 address: '0x0803E628'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_receiveChecksumBlockByMode_803E628. Receives a checksummed data block like
-  its sibling, but picks the expected checksum slot from the current link mode.'
+summary: 'Proposed name: link_receiveChecksumBlockByMode_803E628. Receives a checksummed data block like its sibling,
+  but picks the expected checksum slot from the current link mode.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first calls sub_803E8B4 to convert r5 into a source pointer, then checks the same 0x61 start
-    marker and the shared state struct eStruct200F360 as sub_803E598 does.
+  detail: It first calls sub_803E8B4 to convert r5 into a source pointer, then checks the same 0x61 start marker
+    and the shared state struct eStruct200F360 as sub_803E598 does.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls link_getModeSelector_803DD30 and uses its zero flag to choose between offsets 0x38
-    and 0x3c for the expected checksum, which is the main difference from sub_803E598. The copy loop then
-    runs through e_updateChecksumCopy2 in the same way.
+  detail: It calls link_getModeSelector_803DD30 and uses its zero flag to choose between offsets 0x38 and 0x3c for
+    the expected checksum, which is the main difference from sub_803E598. The copy loop then runs through e_updateChecksumCopy2
+    in the same way.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_803E564, the same caller as sub_803E598, so the two functions
-    are probably alternate receive paths chosen by the caller.
+  detail: Its only listed caller is sub_803E564, the same caller as sub_803E598, so the two functions are probably
+    alternate receive paths chosen by the caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E628|link_receiveChecksumBlockByMode_803E628'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
@@ -26,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

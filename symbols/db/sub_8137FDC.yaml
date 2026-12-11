@@ -2,25 +2,29 @@ name: sub_8137FDC
 address: '0x08137FDC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_packBcdGlyphRowWords_8137FDC. Converts a three-digit BCD value into glyph
-  tile words and blanks leading zeros.'
+summary: 'Proposed name: sprite_packBcdGlyphRowWords_8137FDC. Converts a three-digit BCD value into glyph tile words
+  and blanks leading zeros.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs three times over nibbles of the input value. A nibble of zero (tile index 1 after
-    the +1 offset) is replaced by 0 while no nonzero digit has been seen yet, which is leading-zero suppression.
-    Each digit writes two halfwords to two output arrays.
+  detail: The loop runs three times over nibbles of the input value. A nibble of zero (tile index 1 after the +1
+    offset) is replaced by 0 while no nonzero digit has been seen yet, which is leading-zero suppression. Each digit
+    writes two halfwords to two output arrays.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sprite_renderGlyphStack7, which queues 7 stacked OAM sprites from 2-byte
-    entries. This function builds the 2-byte entries for a row of glyph sprites, so the name matches the
-    sprite subsystem.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC|sprite_packBcdGlyphRowWords_8137FDC'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sprite_renderGlyphStack7, which queues 7 stacked OAM sprites from 2-byte entries. This
+    function builds the 2-byte entries for a row of glyph sprites, so the name matches the sprite subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC|sprite_packBcdGlyphRowWords_8137FDC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
-- The original BCD width is only partly confirmed, since the caller queues 7 rows and this function emits
-  3 digits. The meaning of the tile offset of 1 is not stated in the context.
+- The original BCD width is only partly confirmed, since the caller queues 7 rows and this function emits 3 digits.
+  The meaning of the tile offset of 1 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

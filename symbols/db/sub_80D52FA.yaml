@@ -2,17 +2,17 @@ name: sub_80D52FA
 address: '0x080D52FA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_spawnRegionIfPanelFlagged_80D52FA. Looks up the panel in front of the
-  object, and if that panel has a status flag from a lookup table set, spawns an elemental collision region.'
+summary: 'Proposed name: object_spawnRegionIfPanelFlagged_80D52FA. Looks up the panel in front of the object, and
+  if that panel has a status flag from a lookup table set, spawns an elemental collision region.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction multiplier, offsets it by the object's stored coordinates, and calls
-    object_getPanelParameters for that panel.
+  detail: It gets the front direction multiplier, offsets it by the object's stored coordinates, and calls object_getPanelParameters
+    for that panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests the panel flags against a mask chosen from a small table indexed by a byte at offset
-    0x16, and only when the test passes does it call e_spawnElementalCollisionRegion.
+  detail: It tests the panel flags against a mask chosen from a small table indexed by a byte at offset 0x16, and
+    only when the test passes does it call e_spawnElementalCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80D52FA and its callers and callees in bn6f.
@@ -20,8 +20,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- No caller is listed, so the role of this check in the wider attack logic and the meaning of offsets
-  0x12, 0x13 and 0x16 are unknown.
+- No caller is listed, so the role of this check in the wider attack logic and the meaning of offsets 0x12, 0x13
+  and 0x16 are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

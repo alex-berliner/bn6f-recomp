@@ -2,25 +2,29 @@ name: sub_80D3678
 address: '0x080D3678'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnTetheredChild_80D3678. Starts a timed phase for a battle object
-  by setting its animation and timer from extra data, then spawns a tethered child object 0x54 and stores
-  its handle.'
+summary: 'Proposed name: battleObject_spawnTetheredChild_80D3678. Starts a timed phase for a battle object by setting
+  its animation and timer from extra data, then spawns a tethered child object 0x54 and stores its handle.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code sets CurAnim 2, reads a timer value from ExtraVars byte 1 into Timer2, sets a flag
-    in ExtraVars+4, calls battle_spawnOwnedObject54, and stores the returned object pointer in ExtraVars+0xc.
-    It then moves the object to phase 4.
+  detail: The code sets CurAnim 2, reads a timer value from ExtraVars byte 1 into Timer2, sets a flag in ExtraVars+4,
+    calls battle_spawnOwnedObject54, and stores the returned object pointer in ExtraVars+0xc. It then moves the
+    object to phase 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D3654 calls this as phase 0 of its dispatcher. battle_spawnOwnedObject54 is documented
-    as spawning an auxiliary object tethered to its owner, which matches the child spawn.
+  detail: sub_80D3654 calls this as phase 0 of its dispatcher. battle_spawnOwnedObject54 is documented as spawning
+    an auxiliary object tethered to its owner, which matches the child spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3678|battleObject_spawnTetheredChild_80D3678'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What child object 0x54 does and what phase 4 waits for are not in the context. The name relies on the
-  spawn call alone.
+- What child object 0x54 does and what phase 4 waits for are not in the context. The name relies on the spawn call
+  alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

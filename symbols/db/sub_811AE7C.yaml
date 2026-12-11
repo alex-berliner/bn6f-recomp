@@ -2,24 +2,29 @@ name: sub_811AE7C
 address: '0x0811AE7C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_queueSubmenuSlotIconGfx_811AE7C. Queues the graphics and palette uploads
-  for a submenu slot icon, selected by index, when that slot''s record is in use'
+summary: 'Proposed name: battle_queueSubmenuSlotIconGfx_811AE7C. Queues the graphics and palette uploads for a submenu
+  slot icon, selected by index, when that slot''s record is in use'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function first checks the in-use byte of the struct at the given index with getStructFrom2008450,
-    then makes six QueueEightWordAlignedGFXTransfer calls. Each call reads its source and destination
-    from tables indexed by the slot number, and it writes 0x23 to the output byte at the end.
+    then makes six QueueEightWordAlignedGFXTransfer calls. Each call reads its source and destination from tables
+    indexed by the slot number, and it writes 0x23 to the output byte at the end.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: initAreaScene, sub_813278C and sub_81327B0 call it during scene setup, which fits a one-time
-    load of slot graphics into VRAM and palette RAM.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE7C|battle_queueSubmenuSlotIconGfx_811AE7C'
-    bn6f | grep -v '// symdb:'
+  detail: initAreaScene, sub_813278C and sub_81327B0 call it during scene setup, which fits a one-time load of slot
+    graphics into VRAM and palette RAM.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AE7C|battle_queueSubmenuSlotIconGfx_811AE7C' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
 open_questions:
-- The meaning of the 0x23 byte written to the output pointer, and the exact icon set loaded, are not clear
-  from this context.
+- The meaning of the 0x23 byte written to the output pointer, and the exact icon set loaded, are not clear from
+  this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

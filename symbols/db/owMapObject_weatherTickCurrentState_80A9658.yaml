@@ -1,0 +1,69 @@
+name: owMapObject_weatherTickCurrentState_80A9658
+address: '0x080A9658'
+kind: function
+previous_names:
+- sub_80A9658
+status: probable
+summary: 'Proposed name: owMapObject_weatherTickCurrentState_80A9658. Mr. Weather comp map object (type
+  0x1D) update: long-calls one of 4 state handlers (off_80A966C = sub_80A9680, sub_80A96C8, sub_80A96F0,
+  sub_80A96FC) chosen by the state byte [r5+8].'
+details: 'Body (asm29.s:8559-8578): r6 = eWeatherCompState, r0 = off_80A966C[[r5+8]], bx lr — a plain
+  state dispatch with 4 states (one more than the type-0x1C update sub_80A9430).'
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body and dispatch table read directly.
+  reproduce: awk 'index($0,"sub_80A9658:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm29.s
+  result: the body above (asm29.s:8559-8578) with off_80A966C = sub_80A9680+1, sub_80A96C8+1, sub_80A96F0+1,
+    sub_80A96FC+1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads the state byte at offset +8 of the object, indexes the four-entry jump table off_80A966C,
+    and calls the chosen handler with r6 set to eWeatherCompState. The shape matches a per-frame state
+    dispatch.
+  refs:
+  - cport/src/game/asm29.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The table entries are sub_80A9680, owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8, object_updateFadeWhite
+    and sub_80A96FC, which fit init, orb timing, white fade and a final state.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_clearOverworldNpcStateWord_8004702 is listed as a referrer, which fits an NPC object update
+    path that runs this dispatch each frame.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9658|owMapObject_weatherTickCurrentState_80A9658'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 9)
+related:
+- weatherComp_spawnObject1DNearPlayer_80900C8
+- eWeatherCompState
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 45a8dbe9
+  tool: tools/symdoc.py
+- date: '2026-10-21'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c359212c
+  tool: tools/symdoc.py
+- date: '2026-12-05'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 204b5d3e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80A9658 -> owMapObject_weatherTickCurrentState_80A9658
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py

@@ -2,9 +2,9 @@ name: sub_80F0DEC
 address: '0x080F0DEC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_landOnFuturePanelTick_80F0DEC. On its first tick, moves the attacking
-  object onto its reserved future panel, releases the panel reservation, refreshes its position and collision,
-  and clears a flag. Later ticks count down and then end the attack.'
+summary: 'Proposed name: aiAttack_landOnFuturePanelTick_80F0DEC. On its first tick, moves the attacking object onto
+  its reserved future panel, releases the panel reservation, refreshes its position and collision, and clears a
+  flag. Later ticks count down and then end the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -13,14 +13,18 @@ evidence:
     square.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callees include object_exitAttackState, which ends the attack, so the countdown branch finishes
-    the attack. The name matches aiAttack_stepTickAndMoveToFuturePanel_80F7B70, which is the same kind
-    of step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0DEC|aiAttack_landOnFuturePanelTick_80F0DEC'
-    bn6f | grep -v '// symdb:'
+  detail: Its callees include object_exitAttackState, which ends the attack, so the countdown branch finishes the
+    attack. The name matches aiAttack_stepTickAndMoveToFuturePanel_80F7B70, which is the same kind of step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0DEC|aiAttack_landOnFuturePanelTick_80F0DEC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The role of sub_80D1A00, which runs only when ScratchVar is nonzero, is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

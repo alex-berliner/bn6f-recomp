@@ -2,9 +2,9 @@ name: sub_8137170
 address: '0x08137170'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_beastSpShowBeastOutHintDialog_8137170. Beast SP dialog step that,
-  when the Beast Out story flag is set and the Beast Out use count qualifies, shows NaviCust dialog 0x15
-  and advances the state to 0x3c.'
+summary: 'Proposed name: battleObject_beastSpShowBeastOutHintDialog_8137170. Beast SP dialog step that, when the
+  Beast Out story flag is set and the Beast Out use count qualifies, shows NaviCust dialog 0x15 and advances the
+  state to 0x3c.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,8 +12,8 @@ evidence:
     and returns early if that reports zero, so it only proceeds when the Beast Out condition holds.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the chatbox is free (flag 0x80 clear), it calls RunTextScriptNaviCustDialog with script
-    0x15 and sets the state byte to 0x3c, which means it shows a NaviCust dialog line and then moves on.
+  detail: When the chatbox is free (flag 0x80 clear), it calls RunTextScriptNaviCustDialog with script 0x15 and
+    sets the state byte to 0x3c, which means it shows a NaviCust dialog line and then moves on.
 - method: caller-analysis
   date: '2026-12-11'
   detail: battleObject_runBeastSpFunction_8136DE0 runs this as a Beast SP dialog state, and navicust_countBeastOutUses
@@ -22,8 +22,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
-- The content of NaviCust script 0x15 is not shown, so the exact message is unknown. The helper sub_81375F4
-  is called with fixed arguments and its effect here is unclear.
+- The content of NaviCust script 0x15 is not shown, so the exact message is unknown. The helper sub_81375F4 is called
+  with fixed arguments and its effect here is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

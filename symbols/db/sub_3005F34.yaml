@@ -2,22 +2,27 @@ name: sub_3005F34
 address: '0x03005F34'
 kind: function
 status: hypothesis
-summary: 'Proposed name: palette_saturateAddSubPixel_3005F34. Computes one BGR555 colour channel set for
-  a saturating palette add or subtract, using bit masks to avoid carry across channels.'
+summary: 'Proposed name: palette_saturateAddSubPixel_3005F34. Computes one BGR555 colour channel set for a saturating
+  palette add or subtract, using bit masks to avoid carry across channels.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: palette_addOrSubtractColor is described as a saturating add or subtract of a constant colour
-    over a BGR555 buffer, and this routine is a per-pixel helper that matches that job.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005F34|palette_saturateAddSubPixel_3005F34'
-    bn6f | grep -v '// symdb:'
+  detail: palette_addOrSubtractColor is described as a saturating add or subtract of a constant colour over a BGR555
+    buffer, and this routine is a per-pixel helper that matches that job.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005F34|palette_saturateAddSubPixel_3005F34' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code combines the two colours with AND, XOR and masks, shifts the result, and subtracts
-    a clamp term. This is the bit-parallel form of per-channel saturation on packed 5-bit fields.
+  detail: The code combines the two colours with AND, XOR and masks, shifts the result, and subtracts a clamp term.
+    This is the bit-parallel form of per-channel saturation on packed 5-bit fields.
 open_questions:
 - The meaning of the r8 register input and the exact clamp convention are not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

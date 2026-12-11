@@ -2,24 +2,29 @@ name: sub_810ACC4
 address: '0x0810ACC4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickTargetPanelCoords_810ACC4. Chooses a target panel for an attack
-  and returns its X and Y panel coordinates, falling back to a safe random panel when no choice is valid.'
+summary: 'Proposed name: aiAttack_pickTargetPanelCoords_810ACC4. Chooses a target panel for an attack and returns
+  its X and Y panel coordinates, falling back to a safe random panel when no choice is valid.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine tests object flag 0xa000. If that flag is clear and the counter at 0x6b is 4 or
-    more, it calls ai_pickPanelThreeAheadOfClosestEnemy. Otherwise it picks one of two random panel pickers
-    at random. If the result is zero, it calls sub_810AD9E and then returns the object's PanelX and PanelY.
+  detail: The routine tests object flag 0xa000. If that flag is clear and the counter at 0x6b is 4 or more, it calls
+    ai_pickPanelThreeAheadOfClosestEnemy. Otherwise it picks one of two random panel pickers at random. If the result
+    is zero, it calls sub_810AD9E and then returns the object's PanelX and PanelY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810AB40 refers to this function. The callees are all panel-selection helpers, which points
-    to target panel choice for an AI attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810ACC4|aiAttack_pickTargetPanelCoords_810ACC4'
-    bn6f | grep -v '// symdb:'
+  detail: sub_810AB40 refers to this function. The callees are all panel-selection helpers, which points to target
+    panel choice for an AI attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810ACC4|aiAttack_pickTargetPanelCoords_810ACC4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact flag meaning of 0xa000 and the role of sub_810AB40 are unknown. It is unclear whether the
-  function picks an attack target or a movement destination.
+- The exact flag meaning of 0xa000 and the role of sub_810AB40 are unknown. It is unclear whether the function picks
+  an attack target or a movement destination.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

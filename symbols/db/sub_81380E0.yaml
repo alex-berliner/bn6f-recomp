@@ -2,23 +2,27 @@ name: sub_81380E0
 address: '0x081380E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_tickExtraSummonFrame_81380E0. Runs one frame of the extra summon effect
-  by queuing the extra summon entry, stepping its animation, and queuing a second 32 by 32 OAM animation.'
+summary: 'Proposed name: sprite_tickExtraSummonFrame_81380E0. Runs one frame of the extra summon effect by queuing
+  the extra summon entry, stepping its animation, and queuing a second 32 by 32 OAM animation.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sprite_queueExtraSummon, then sub_81380B0, then battleObject_animateStepQueueOam
-    with a second animation table and 32 by 32 size arguments, so it is a per-frame tick for the summon
-    effect.
+  detail: The function calls sprite_queueExtraSummon, then sub_81380B0, then battleObject_animateStepQueueOam with
+    a second animation table and 32 by 32 size arguments, so it is a per-frame tick for the summon effect.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from submenu_runPromptFrameUpdate and sub_8137A7C, which fits a frame tick driven
-    by the menu or prompt update loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380E0|sprite_tickExtraSummonFrame_81380E0'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from submenu_runPromptFrameUpdate and sub_8137A7C, which fits a frame tick driven by the
+    menu or prompt update loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380E0|sprite_tickExtraSummonFrame_81380E0' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
 - The menu caller is unusual for a summon effect, so the exact role of the second OAM animation is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

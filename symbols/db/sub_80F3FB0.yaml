@@ -2,25 +2,29 @@ name: sub_80F3FB0
 address: '0x080F3FB0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_slideTowardFuturePanelTick_80F3FB0. Each frame moves the object by its
-  velocity, and when the step timer runs out it commits the future panel, releases the old reservation,
-  and sets the next hit element.'
+summary: 'Proposed name: aiAttack_slideTowardFuturePanelTick_80F3FB0. Each frame moves the object by its velocity,
+  and when the step timer runs out it commits the future panel, releases the old reservation, and sets the next
+  hit element.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tryStepTowardTargetRow is described as moving the object one panel toward a target row and
-    reserving the panel with slide velocity, which matches the velocity add and the future panel commit
-    here.
+  detail: ai_tryStepTowardTargetRow is described as moving the object one panel toward a target row and reserving
+    the panel with slide velocity, which matches the velocity add and the future panel commit here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3FB0|aiAttack_slideTowardFuturePanelTick_80F3FB0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code adds XVelocity and YVelocity to X and Y each call, decrements an AI step timer, and
-    on expiry copies FuturePanelX/Y into PanelX/Y, releases the reserve, and sets the currently-moving
-    flag. It then picks HitElement 0xc or 4 by comparing PanelY with AttackBoost2.
+  detail: The code adds XVelocity and YVelocity to X and Y each call, decrements an AI step timer, and on expiry
+    copies FuturePanelX/Y into PanelX/Y, releases the reserve, and sets the currently-moving flag. It then picks
+    HitElement 0xc or 4 by comparing PanelY with AttackBoost2.
 open_questions:
 - The exact meaning of the 0xc and 4 hit element values is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

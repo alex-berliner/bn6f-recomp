@@ -16,23 +16,23 @@ evidence:
     pop pc. It is a pure chain of two calls.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly is a plain sequence: push lr, call navicust_NCP_MegFldr2, call navicust_NCP_Custom2,
-    pop pc. The C calls apply_megfldr2 and then Custom 2 in the same order.'
+  detail: 'The assembly is a plain sequence: push lr, call navicust_NCP_MegFldr2, call navicust_NCP_Custom2, pop
+    pc. The C calls apply_megfldr2 and then Custom 2 in the same order.'
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FldrPak2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee summaries say MegFldr2 raises stat byte 0x0B by 2 (capped at 10) and Custom2 raises
-    stat byte 0x0A by 2 (capped at 8). Both callees are still hypothesis or probable, so the bundle meaning
-    rests on those summaries.
+  detail: The callee summaries say MegFldr2 raises stat byte 0x0B by 2 (capped at 10) and Custom2 raises stat byte
+    0x0A by 2 (capped at 8). Both callees are still hypothesis or probable, so the bundle meaning rests on those
+    summaries.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed caller applyNavicustPrograms_813C684 dispatches this handler as one of the family
-    program slots, which fits its role as a bundle.
+  detail: The confirmed caller applyNavicustPrograms_813C684 dispatches this handler as one of the family program
+    slots, which fits its role as a bundle.
   refs:
   - cport/src/game/asm37_0.c
 open_questions:
@@ -49,3 +49,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151050)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

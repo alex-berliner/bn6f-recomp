@@ -2,8 +2,8 @@ name: sub_813CEF8
 address: '0x0813CEF8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_resetCurNaviStatsBytes_813CEF8. Resets two status bytes of the navi currently
-  selected in the PET, setting byte 0x12 and clearing byte 0x13.'
+summary: 'Proposed name: pet_resetCurNaviStatsBytes_813CEF8. Resets two status bytes of the navi currently selected
+  in the PET, setting byte 0x12 and clearing byte 0x13.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     to zero byte 0x13. Both writes target the selected navi's NaviStats record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee pet_clearCurNaviStatsByte19 already describes itself as writing 0 to byte 0x13 of
-    the current navi's NaviStats, and SetCurPETNaviStatsByte writes one byte into that record, so the
-    pair together reset the current navi's stat bytes. No callers are listed, so the trigger is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CEF8|pet_resetCurNaviStatsBytes_813CEF8'
-    bn6f | grep -v '// symdb:'
+  detail: The callee pet_clearCurNaviStatsByte19 already describes itself as writing 0 to byte 0x13 of the current
+    navi's NaviStats, and SetCurPETNaviStatsByte writes one byte into that record, so the pair together reset the
+    current navi's stat bytes. No callers are listed, so the trigger is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CEF8|pet_resetCurNaviStatsBytes_813CEF8' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm37_0.s'
 open_questions:
 - What the 0x12 and 0x13 bytes mean in the NaviStats record, and what event calls this reset.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

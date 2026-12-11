@@ -2,23 +2,27 @@ name: sub_803F50C
 address: '0x0803F50C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: startScreen_setPressStartParam_803F50C. Stores one of two fixed values (120 or
-  240) into a halfword of a shared Press Start state block, chosen by which entry point is used.'
+summary: 'Proposed name: startScreen_setPressStartParam_803F50C. Stores one of two fixed values (120 or 240) into
+  a halfword of a shared Press Start state block, chosen by which entry point is used.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: startScreen_AnimatePressStart_803E978 advances the Press Start animation control, so this helper
-    is part of that animation's state setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F50C|startScreen_setPressStartParam_803F50C'
-    bn6f | grep -v '// symdb:'
+  detail: startScreen_AnimatePressStart_803E978 advances the Press Start animation control, so this helper is part
+    of that animation's state setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F50C|startScreen_setPressStartParam_803F50C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x78 and jumps to a shared tail, and the alternate entry loads 0xF0. Both
-    store a halfword at offset 2 of word_200AD04, so it is a one-field setter with two preset values.
+  detail: The function loads 0x78 and jumps to a shared tail, and the alternate entry loads 0xF0. Both store a halfword
+    at offset 2 of word_200AD04, so it is a one-field setter with two preset values.
 open_questions:
-- What the halfword at offset 2 represents (a position, a timer limit or a speed) is not shown in the
-  context.
+- What the halfword at offset 2 represents (a position, a timer limit or a speed) is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

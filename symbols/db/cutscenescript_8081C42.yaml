@@ -2,8 +2,8 @@ name: cutscenescript_8081C42
 address: '0x08081C42'
 kind: data
 status: probable
-summary: A cutscene script made of cutscene macros. It unlocks the player, pauses, moves the player in
-  the facing direction, and ends the cutscene.
+summary: A cutscene script made of cutscene macros. It unlocks the player, pauses, moves the player in the facing
+  direction, and ends the cutscene.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,12 +16,16 @@ evidence:
     byte2=0xFF byt'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8081BBA jumps here when the flag EVENT_F9 is set, and the fixed battle path in
-    cutscenescript_8081BCA also jumps here. It is the post-battle continuation of a cutscene.
+  detail: cutscenescript_8081BBA jumps here when the flag EVENT_F9 is set, and the fixed battle path in cutscenescript_8081BCA
+    also jumps here. It is the post-battle continuation of a cutscene.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081C42' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081C42' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081BBA, cutscenescript_8081BCA'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

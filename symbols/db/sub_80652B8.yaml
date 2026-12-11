@@ -2,26 +2,31 @@ name: sub_80652B8
 address: '0x080652B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_cutsceneApplyGravityStep_80652B8. Advances a falling or rising NPC by one
-  step, caps its velocity at a limit, and clears the NPC byte when the cap is reached.'
+summary: 'Proposed name: ow_cutsceneApplyGravityStep_80652B8. Advances a falling or rising NPC by one step, caps
+  its velocity at a limit, and clears the NPC byte when the cap is reached.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Subtracts the step value at state offset 0x78 from the value at 0x74, adds the result to the
-    NPC value at offset 0x2c, and clamps it at -0x200000, which looks like a terminal velocity.
+  detail: Subtracts the step value at state offset 0x78 from the value at 0x74, adds the result to the NPC value
+    at offset 0x2c, and clamps it at -0x200000, which looks like a terminal velocity.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the clamp is hit, it stores the limit at offset 0x2c and calls sub_809F904. Otherwise it
-    subtracts 0x40000 from the NPC value at offset 0x24, which looks like a position update.
+  detail: When the clamp is hit, it stores the limit at offset 0x2c and calls sub_809F904. Otherwise it subtracts
+    0x40000 from the NPC value at offset 0x24, which looks like a position update.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80652B8 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652B8|ow_cutsceneApplyGravityStep_80652B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652B8|ow_cutsceneApplyGravityStep_80652B8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
 open_questions:
-- Which axis the values at 0x24 and 0x2c represent, and the exact role of the step values, are not confirmed
-  by the context.
+- Which axis the values at 0x24 and 0x2c represent, and the exact role of the step values, are not confirmed by
+  the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

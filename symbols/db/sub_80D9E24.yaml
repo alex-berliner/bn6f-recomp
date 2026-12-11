@@ -2,26 +2,29 @@ name: sub_80D9E24
 address: '0x080D9E24'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickBombFlightOrDestroy_80D9E24. Per-frame update for a flying bomb-type
-  object: it runs its action handler, or on a hit or battle end it plays an impact effect and moves it
-  to the destroy state.'
+summary: 'Proposed name: battleObject_tickBombFlightOrDestroy_80D9E24. Per-frame update for a flying bomb-type object:
+  it runs its action handler, or on a hit or battle end it plays an impact effect and moves it to the destroy state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the battle is not over and no damage destroys the object, it dispatches an action from
-    a table (object_landFlightOnTargetPanel, battle_bombImpactStep, sub_80D9F84), then calls object_updateSprite
-    and object_presentCollisionData. Otherwise it spawns an effect, plays SOUND_HIT_BOMB_1 and sets the
-    destroy state.
+  detail: When the battle is not over and no damage destroys the object, it dispatches an action from a table (object_landFlightOnTargetPanel,
+    battle_bombImpactStep, sub_80D9F84), then calls object_updateSprite and object_presentCollisionData. Otherwise
+    it spawns an effect, plays SOUND_HIT_BOMB_1 and sets the destroy state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xa5_80D9D4C dispatches states for a scripted-flight object, and the same flight and bomb-impact
-    routines appear in this action table.
+  detail: t3_0xa5_80D9D4C dispatches states for a scripted-flight object, and the same flight and bomb-impact routines
+    appear in this action table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9E24|battleObject_tickBombFlightOrDestroy_80D9E24'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller description calls state 2 a generic destructor, but this function mixes per-frame action
-  dispatch with a destroy path, so its role may differ from the name given.
+- The caller description calls state 2 a generic destructor, but this function mixes per-frame action dispatch with
+  a destroy path, so its role may differ from the name given.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

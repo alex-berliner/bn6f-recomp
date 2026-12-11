@@ -6,23 +6,27 @@ summary: 'A 10-byte block: two non-zero words (0x90, 0x74) followed by a two-byt
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with two non-zero words, so the block is more than an end marker. Only the trailing
-    two zero bytes look like a terminator.
+  detail: The body starts with two non-zero words, so the block is more than an end marker. Only the trailing two
+    zero bytes look like a terminator.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8091362::?' bn6f/data/dat25.s
-  result: 'definition and first lines: end_cutscenescript_8091362: / .word 0x00000090, 0x00000074 / .byte
-    0x00 / .byte 0x00 / ccs_809136C:'
+  result: 'definition and first lines: end_cutscenescript_8091362: / .word 0x00000090, 0x00000074 / .byte 0x00 /
+    .byte 0x00 / ccs_809136C:'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_8091362: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8091362' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8091362' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - What the words 0x90 and 0x74 mean, and whether the block belongs to a cutscene script at all, is unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: Start of an LZ77-compressed text script archive (TextScriptArchive), st
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label sits directly before an .incbin of data/textscript/compressed/CompText87A044C.s.lz,
-    a compressed data blob.
+  detail: The label sits directly before an .incbin of data/textscript/compressed/CompText87A044C.s.lz, a compressed
+    data blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A044C::?' bn6f/data/dat38_87.s
@@ -23,7 +23,12 @@ evidence:
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A044C.s;
     referenced from CompText87A044C, chatbox_8043A5C'
 open_questions:
-- The decompressed contents were not shown, so the text script format is inferred from the type comment
-  and file path.
+- The decompressed contents were not shown, so the text script format is inferred from the type comment and file
+  path.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

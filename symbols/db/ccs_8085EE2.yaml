@@ -6,17 +6,16 @@ summary: 'A short cutscene camera script: a wait, then a simple scroll, then end
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is made of ccs_wait, ccs_simple_scroll and ccs_end macros, which are camera script
-    commands.
+  detail: The body is made of ccs_wait, ccs_simple_scroll and ccs_end macros, which are camera script commands.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8085EE2::?' bn6f/data/dat21.s
-  result: 'definition and first lines: ccs_8085EE2: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x0026
-    hword3=0x0100 hword5=0x0000  / ccs_end / '
+  result: 'definition and first lines: ccs_8085EE2: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x0026 hword3=0x0100
+    hword5=0x0000  / ccs_end / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8085F0C passes this label to cs_run_cutscene_camera_script, so it is run as a
-    camera script during the cutscene.
+  detail: cutscenescript_8085F0C passes this label to cs_run_cutscene_camera_script, so it is run as a camera script
+    during the cutscene.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8085EE2' bn6f | grep -v '// symdb:'
@@ -25,3 +24,8 @@ open_questions:
 - What the scroll parameters (hword1, hword3) mean exactly is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

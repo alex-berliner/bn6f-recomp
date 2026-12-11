@@ -2,33 +2,35 @@ name: CapcomLogoLicenseTileset_86C3FD4
 address: '0x086C3FD4'
 kind: data
 status: probable
-summary: Tile graphics data (4bpp, 0x20 bytes per tile) for the Capcom logo and license message on the
-  intro screen.
+summary: Tile graphics data (4bpp, 0x20 bytes per tile) for the Capcom logo and license message on the intro screen.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: logoScreen_loadLogoTiles_803D2B8 passes this label as a source address with a VRAM destination
-    of 0x6001000 and a size of 0x1C0, annotated as 14 tiles of 0x20 bytes each. This matches tile data
-    loaded into VRAM.
+  detail: logoScreen_loadLogoTiles_803D2B8 passes this label as a source address with a VRAM destination of 0x6001000
+    and a size of 0x1C0, annotated as 14 tiles of 0x20 bytes each. This matches tile data loaded into VRAM.
   refs:
   - bn6f/data/dat38_62.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapcomLogoLicenseTileset_86C3FD4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapcomLogoLicenseTileset_86C3FD4' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_62.s; referenced from logoScreen_loadLogoTiles_803D2B8'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a flat run of .byte values whose nibbles are small palette-style indices, consistent
-    with 4bpp tile pixel data rather than script or pointer data. About 448 bytes is 14 tiles at 0x20
-    bytes each, which fits the caller's size.
+  detail: The body is a flat run of .byte values whose nibbles are small palette-style indices, consistent with
+    4bpp tile pixel data rather than script or pointer data. About 448 bytes is 14 tiles at 0x20 bytes each, which
+    fits the caller's size.
   refs:
   - bn6f/data/dat38_62.s
   reproduce: grep -n -A8 -E '^CapcomLogoLicenseTileset_86C3FD4::?' bn6f/data/dat38_62.s
-  result: 'definition and first lines: CapcomLogoLicenseTileset_86C3FD4:: / .byte 0x0, 0x10, 0x0, 0x0,
-    0x0, 0x10, 0x0, 0x0, 0x0, 0x10, 0 / .byte 0x0, 0x0, 0x0, 0x10, 0x0, 0x0, 0x0, 0x10, 0x0, 0x0, 0x /
-    .byte 0x0, 0x10, 0x11, 0x1, 0x1, 0x0, 0x10, 0x1, 0x1, 0x0, 0 / .byte 0x2, 0x0, 0x1, 0x10, 0x0, 0x0,
-    0x1, 0x10, 0x0, 0x0, 0x'
+  result: 'definition and first lines: CapcomLogoLicenseTileset_86C3FD4:: / .byte 0x0, 0x10, 0x0, 0x0, 0x0, 0x10,
+    0x0, 0x0, 0x0, 0x10, 0 / .byte 0x0, 0x0, 0x0, 0x10, 0x0, 0x0, 0x0, 0x10, 0x0, 0x0, 0x / .byte 0x0, 0x10, 0x11,
+    0x1, 0x1, 0x0, 0x10, 0x1, 0x1, 0x0, 0 / .byte 0x2, 0x0, 0x1, 0x10, 0x0, 0x0, 0x1, 0x10, 0x0, 0x0, 0x'
 open_questions:
-- The caller's comment says 0x1C0 may be 14 tiles, but the label is about 448 bytes (0x1C0), so the full
-  set of tiles appears to be loaded. Whether all of its contents are visible in the logo is not confirmed.
+- The caller's comment says 0x1C0 may be 14 tiles, but the label is about 448 bytes (0x1C0), so the full set of
+  tiles appears to be loaded. Whether all of its contents are visible in the logo is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

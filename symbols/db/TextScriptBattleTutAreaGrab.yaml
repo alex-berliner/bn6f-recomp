@@ -2,33 +2,36 @@ name: TextScriptBattleTutAreaGrab
 address: '0x086F3868'
 kind: data
 status: probable
-summary: A battle tutorial text script archive that explains the AreaGrab chip, with Lan's mugshot and
-  key-wait prompts.
+summary: A battle tutorial text script archive that explains the AreaGrab chip, with Lan's mugshot and key-wait
+  prompts.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a text archive made of text_archive_start and def_text_script with ts_mugshot_show,
-    ts_msg_open and ts_key_wait macros. The strings say Lan should use support and weapon chips together,
-    and that the AreaGrab chip is used in the attack. This matches both the battle tutorial and the AreaGrab
-    name.
+  detail: The body is a text archive made of text_archive_start and def_text_script with ts_mugshot_show, ts_msg_open
+    and ts_key_wait macros. The strings say Lan should use support and weapon chips together, and that the AreaGrab
+    chip is used in the attack. This matches both the battle tutorial and the AreaGrab name.
   refs:
   - bn6f/data/textscript/TextScriptBattleTutAreaGrab.s
   reproduce: grep -n -A8 -E '^TextScriptBattleTutAreaGrab::?' bn6f/data/textscript/TextScriptBattleTutAreaGrab.s
-  result: 'definition and first lines: TextScriptBattleTutAreaGrab:: / text_archive_start /  / def_text_script
-    TextScriptBattleTutAreaGrab_unk0 / ts_mugshot_show mugshot=0x37'
+  result: 'definition and first lines: TextScriptBattleTutAreaGrab:: / text_archive_start /  / def_text_script TextScriptBattleTutAreaGrab_unk0
+    / ts_mugshot_show mugshot=0x37'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_tickTutorialCustomScreen queues chatbox_runScript with the TextScriptFirstBattleTutorials
-    archive. That table lists TextScriptBattleTutAreaGrab as one of its entries, so the tutorial code
-    reaches this archive by index.
+  detail: battle_tickTutorialCustomScreen queues chatbox_runScript with the TextScriptFirstBattleTutorials archive.
+    That table lists TextScriptBattleTutAreaGrab as one of its entries, so the tutorial code reaches this archive
+    by index.
   refs:
   - bn6f/data/textscript/TextScriptBattleTutAreaGrab.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptBattleTutAreaGrab' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptBattleTutAreaGrab' bn6f | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptBattleTutAreaGrab.s;
     referenced from battle_tickTutorialCustomScreen'
 open_questions:
-- The caller uses the table, not this label directly, so the exact index that selects this archive is
-  not shown in the context.
+- The caller uses the table, not this label directly, so the exact index that selects this archive is not shown
+  in the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,18 +2,18 @@ name: sub_80A7398
 address: '0x080A7398'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_releaseOverworldMapObject_80A7398. Releases the overworld map object
-  that a battle object was using by tail-calling the free routine.'
+summary: 'Proposed name: battleObject_releaseOverworldMapObject_80A7398. Releases the overworld map object that
+  a battle object was using by tail-calling the free routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a single tail call to FreeOverworldMapObject with no other logic, so its purpose
-    is exactly the release of that object.
+  detail: The function is a single tail call to FreeOverworldMapObject with no other logic, so its purpose is exactly
+    the release of that object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_dispatchAIData_80A72B4 dispatches to this as one of its AIData sub-routines on
-    a battle object, and req_stepBoardCutsceneAnim calls it at the end of its board cutscene, so it is
-    used as a cleanup step for battle object overworld sprites.
+  detail: battleObject_dispatchAIData_80A72B4 dispatches to this as one of its AIData sub-routines on a battle object,
+    and req_stepBoardCutsceneAnim calls it at the end of its board cutscene, so it is used as a cleanup step for
+    battle object overworld sprites.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7398|battleObject_releaseOverworldMapObject_80A7398'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

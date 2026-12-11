@@ -2,9 +2,9 @@ name: Comps2_LoadGFXAnims
 address: '0x0806FCF8'
 kind: function
 status: probable
-summary: Starts the GFX animation scripts for one Comps2 component by looking up its animation list by
-  component index and passing it to LoadGFXAnims. All 16 table slots hold the same list, so the index
-  does not change which list is used.
+summary: Starts the GFX animation scripts for one Comps2 component by looking up its animation list by component
+  index and passing it to LoadGFXAnims. All 16 table slots hold the same list, so the index does not change which
+  list is used.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -23,23 +23,23 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps2/loader.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly shifts the component index left by 2, loads the list pointer from table off_806FD0C
-    at that offset, and passes it in r0 to bl LoadGFXAnims. This matches the summary.
+  detail: The assembly shifts the component index left by 2, loads the list pointer from table off_806FD0C at that
+    offset, and passes it in r0 to bl LoadGFXAnims. This matches the summary.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/Comps2/loader.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table at off_806FD0C has 16 words, and each one points to off_806FD4C. That array holds
-    byte_806D820 followed by 0xFFFFFFFF, so the index selects an identical list. The summary's lookup
-    by index is correct, but it has no effect on the result.
+  detail: The table at off_806FD0C has 16 words, and each one points to off_806FD4C. That array holds byte_806D820
+    followed by 0xFFFFFFFF, so the index selects an identical list. The summary's lookup by index is correct, but
+    it has no effect on the result.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee LoadGFXAnims is confirmed as the routine that loads GFX animation scripts from a
-    terminated pointer array, which fits the list passed in.
+  detail: The callee LoadGFXAnims is confirmed as the routine that loads GFX animation scripts from a terminated
+    pointer array, which fits the list passed in.
   refs:
   - cport/src/game/loader.c
 readable_c: cport/src/game/loader.c
@@ -57,3 +57,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

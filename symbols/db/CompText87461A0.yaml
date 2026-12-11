@@ -2,13 +2,13 @@ name: CompText87461A0
 address: '0x087461A0'
 kind: data
 status: probable
-summary: An LZ77-compressed text script archive (TextScriptArchive) stored as a raw binary file, used
-  as an entry in an internet-related table.
+summary: An LZ77-compressed text script archive (TextScriptArchive) stored as a raw binary file, used as an entry
+  in an internet-related table.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/CompText87461A0.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is only an .incbin of data/textscript/compressed/CompText87461A0.s.lz, so the data is a
+    compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87461A0::?' bn6f/data/dat38_87.s
@@ -16,8 +16,8 @@ evidence:
     / CompText87462D0:: / .incbin "data/textscript/compressed/CompText87462D0.s.lz" / CompText87463F4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label appears in a table next to off_8044AA8, and the used-at line shows off_internet_804457C
-    is typed as an array of LZ77Compressed<TextScriptArchive>, which matches compressed text script data.
+  detail: The label appears in a table next to off_8044AA8, and the used-at line shows off_internet_804457C is typed
+    as an array of LZ77Compressed<TextScriptArchive>, which matches compressed text script data.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87461A0' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The byte size was not measured (about 0 bytes), and the decompressed script contents were not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

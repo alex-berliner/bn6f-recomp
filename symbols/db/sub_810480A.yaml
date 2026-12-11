@@ -2,27 +2,31 @@ name: sub_810480A
 address: '0x0810480A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_clearCollisionWaitStepTick_810480A. Runs an AI attack step that removes
-  the object from its collision region, waits a fixed number of frames, then advances to the next attack
-  step.'
+summary: 'Proposed name: aiAttack_clearCollisionWaitStepTick_810480A. Runs an AI attack step that removes the object
+  from its collision region, waits a fixed number of frames, then advances to the next attack step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchAttackStepByElement runs this handler through its per-element jump table, which fits
-    one step of a multi-phase attack.
+  detail: ai_dispatchAttackStepByElement runs this handler through its per-element jump table, which fits one step
+    of a multi-phase attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810480A|aiAttack_clearCollisionWaitStepTick_810480A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the Z16 field to 0xFF, calls object_clearCollisionRegion, and loads a
-    60 frame step timer. On later ticks it counts the timer down and sets HitElement to 8 when it expires.
+  detail: On first entry it sets the Z16 field to 0xFF, calls object_clearCollisionRegion, and loads a 60 frame
+    step timer. On later ticks it counts the timer down and sets HitElement to 8 when it expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee object_clearCollisionRegion removes the battle object from its collision region,
-    which matches the hide or disengage behaviour seen in the first branch.
+  detail: The callee object_clearCollisionRegion removes the battle object from its collision region, which matches
+    the hide or disengage behaviour seen in the first branch.
 open_questions:
 - The meaning of the 0xFF value written to Z16 and the purpose of HitElement 8 are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

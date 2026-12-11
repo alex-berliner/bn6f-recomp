@@ -2,24 +2,27 @@ name: sub_8117B4A
 address: '0x08117B4A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: palette_appendColourByIndex_8117B4A. Appends one 16-bit colour from a fixed colour
-  table to an output buffer, skipping index 0.'
+summary: 'Proposed name: palette_appendColourByIndex_8117B4A. Appends one 16-bit colour from a fixed colour table
+  to an output buffer, skipping index 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the index in r0 is nonzero, it reads a halfword from byte_8117B78 at index times 2, stores
-    it at [r6], and advances r6 by 2. The table values look like BGR555 colours (for example 0x7FFF and
-    0x03DD).
+  detail: When the index in r0 is nonzero, it reads a halfword from byte_8117B78 at index times 2, stores it at
+    [r6], and advances r6 by 2. The table values look like BGR555 colours (for example 0x7FFF and 0x03DD).
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_8117AB4, is not named, so the purpose is inferred from the table and the
-    buffer append only.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B4A|palette_appendColourByIndex_8117B4A'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_8117AB4, is not named, so the purpose is inferred from the table and the buffer append
+    only.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117B4A|palette_appendColourByIndex_8117B4A' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- Which caller builds the buffer, and whether the table really holds palette colours for a menu or battle
-  effect.
+- Which caller builds the buffer, and whether the table really holds palette colours for a menu or battle effect.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

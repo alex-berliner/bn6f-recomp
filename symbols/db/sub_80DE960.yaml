@@ -7,17 +7,22 @@ summary: 'Proposed name: battle_spawnAttackObject_80DE960. Spawns a type 3 attac
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads object type 0xCA, calls object_spawnType3, then calls BasicBattleObjectInitialize
-    on the result. It finally sets bit 0x10 in the object flags when Param2 equals 1.
+  detail: The function loads object type 0xCA, calls object_spawnType3, then calls BasicBattleObjectInitialize on
+    the result. It finally sets bit 0x10 in the object flags when Param2 equals 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both battle_spawnAttackAndWait and battle_phaseTargetedAttackSetup are phase handlers that spawn
-    an attack through this function and then wait 20 frames before advancing.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE960|battle_spawnAttackObject_80DE960'
-    bn6f | grep -v '// symdb:'
+  detail: Both battle_spawnAttackAndWait and battle_phaseTargetedAttackSetup are phase handlers that spawn an attack
+    through this function and then wait 20 frames before advancing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE960|battle_spawnAttackObject_80DE960' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The exact meaning of flag 0x10 and of Param2 value 1 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

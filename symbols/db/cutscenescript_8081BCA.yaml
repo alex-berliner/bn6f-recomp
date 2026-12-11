@@ -6,21 +6,24 @@ summary: A cutscene script that starts a fixed battle and then jumps to another 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is made of cs_ commands: cs_start_fixed_battle with hword1=0x003D, followed by cs_jump
-    to cutscenescript_8081C42.'
+  detail: 'The body is made of cs_ commands: cs_start_fixed_battle with hword1=0x003D, followed by cs_jump to cutscenescript_8081C42.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8081BCA::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8081BCA: / cs_start_fixed_battle hword1=0x003D /
-    cs_jump destination1=cutscenescript_8081C42 /  / cutscenescript_8081BD2:'
+  result: 'definition and first lines: cutscenescript_8081BCA: / cs_start_fixed_battle hword1=0x003D / cs_jump destination1=cutscenescript_8081C42
+    /  / cutscenescript_8081BD2:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8081BBA reaches this label through cs_jump_if_flag_set on EVENT_F9, so it is
-    a branch target inside the cutscene script flow.
+  detail: cutscenescript_8081BBA reaches this label through cs_jump_if_flag_set on EVENT_F9, so it is a branch target
+    inside the cutscene script flow.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081BCA' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081BCA' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8081BBA'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

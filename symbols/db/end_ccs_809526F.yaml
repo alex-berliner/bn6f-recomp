@@ -2,22 +2,21 @@ name: end_ccs_809526F
 address: '0x0809526E'
 kind: data
 status: hypothesis
-summary: A one-byte zero marker just before cutscenescript_8095270, following ccs_8095267. It could be
-  a script terminator or alignment padding.
+summary: A one-byte zero marker just before cutscenescript_8095270, following ccs_8095267. It could be a script
+  terminator or alignment padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .byte 0x00. This could be a script end opcode, but no macros are
-    present to confirm that.
+  detail: The definition is a single .byte 0x00. This could be a script end opcode, but no macros are present to
+    confirm that.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_809526F::?' bn6f/data/dat27.s
   result: 'definition and first lines: end_ccs_809526F: / .byte 0x00 /  / cutscenescript_8095270: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The neighbours show ccs_809525A and ccs_8095267 before it and cutscenescript_8095270 after it.
-    The byte ends right before the next label, and that address is 4-byte aligned, so it may simply be
-    padding.
+  detail: The neighbours show ccs_809525A and ccs_8095267 before it and cutscenescript_8095270 after it. The byte
+    ends right before the next label, and that address is 4-byte aligned, so it may simply be padding.
   refs:
   - bn6f/data/dat27.s
 - method: caller-analysis
@@ -32,3 +31,8 @@ open_questions:
 - Whether the zero byte is a script terminator for ccs_8095267 or only padding before the next label.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

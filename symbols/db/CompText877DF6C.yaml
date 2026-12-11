@@ -6,8 +6,8 @@ summary: Compressed chatbox text script blob, included from data/textscript/comp
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a marker that incbins CompText877DF6C.s.lz from the textscript/compressed folder.
-    The 0 byte size is only the spacing to the next label, not the real length.
+  detail: The label is a marker that incbins CompText877DF6C.s.lz from the textscript/compressed folder. The 0 byte
+    size is only the spacing to the next label, not the real length.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText877DF6C::?' bn6f/data/dat38_87.s
@@ -15,9 +15,9 @@ evidence:
     / CompText877E03C:: / .incbin "data/textscript/compressed/CompText877E03C.s.lz" / CompText877E278::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C reads this label from its pointer table off_80448EC, in the NaviCust branch
-    of the chatbox script opcode. It sits next to other CompText entries in the same table, so it is a
-    text script selected by sub-type.
+  detail: chatbox_8043A5C reads this label from its pointer table off_80448EC, in the NaviCust branch of the chatbox
+    script opcode. It sits next to other CompText entries in the same table, so it is a text script selected by
+    sub-type.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877DF6C' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The decompressed content is not shown, so the text itself is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

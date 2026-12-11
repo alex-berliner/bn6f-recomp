@@ -2,22 +2,27 @@ name: sub_80123A0
 address: '0x080123A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_bpwrAtkRunStep_80123A0. Runs one step of the B+power attack by passing
-  a fixed step code (0x90) to the shared step routine.'
+summary: 'Proposed name: battle_bpwrAtkRunStep_80123A0. Runs one step of the B+power attack by passing a fixed step
+  code (0x90) to the shared step routine.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler uses a jump table keyed by attack step id to reach per-step B+power
-    handlers, and this function is one of those entries.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123A0|battle_bpwrAtkRunStep_80123A0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_dispatchBPwrAtkHandler uses a jump table keyed by attack step id to reach per-step B+power handlers,
+    and this function is one of those entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80123A0|battle_bpwrAtkRunStep_80123A0' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 0x90 into r0 and tail-calls loc_80126EA, matching the wrapper pattern of
-    the other two functions.
+  detail: The function loads 0x90 into r0 and tail-calls loc_80126EA, matching the wrapper pattern of the other
+    two functions.
 open_questions:
 - The meaning of step code 0x90 and the role of loc_80126EA are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

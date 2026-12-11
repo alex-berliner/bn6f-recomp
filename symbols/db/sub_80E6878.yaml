@@ -2,27 +2,32 @@ name: sub_80E6878
 address: '0x080E6878'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnVanishPanelEffect_80E6878. Spawns a type 0x53 effect object
-  on a panel for a hidden object, copying the parent''s alliance.'
+summary: 'Proposed name: battleObject_spawnVanishPanelEffect_80E6878. Spawns a type 0x53 effect object on a panel
+  for a hidden object, copying the parent''s alliance.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_runVanishPhase, the phase handler for an object that has hidden itself, periodically
-    queues a battle effect tied to its panel and element, and this function is its only listed caller.
+  detail: object_runVanishPhase, the phase handler for an object that has hidden itself, periodically queues a battle
+    effect tied to its panel and element, and this function is its only listed caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6878|battleObject_spawnVanishPanelEffect_80E6878'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Spawns type 0x53 through object_spawnType4, stores panel X, panel Y and element from the arguments,
-    links the parent object, and copies the parent's Alliance byte, which matches an effect placed on
-    the panel for that side.
+  detail: Spawns type 0x53 through object_spawnType4, stores panel X, panel Y and element from the arguments, links
+    the parent object, and copies the parent's Alliance byte, which matches an effect placed on the panel for that
+    side.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It is nearly identical to sub_80E67E6 but with type 0x53 and an Alliance copy instead of the
-    direction and chip fields, so the two are sibling spawn helpers.
+  detail: It is nearly identical to sub_80E67E6 but with type 0x53 and an Alliance copy instead of the direction
+    and chip fields, so the two are sibling spawn helpers.
 open_questions:
 - The exact visual or gameplay effect of the type 0x53 object is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

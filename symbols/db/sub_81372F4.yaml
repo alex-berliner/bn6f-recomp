@@ -2,24 +2,27 @@ name: sub_81372F4
 address: '0x081372F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_beastSpOfferDialogStep_81372F4. Beast SP dialog step: if the Beast SP
-  event flag is set and Beast Out uses pass the threshold, shows NaviCust dialog 0x1d and moves the dialog
-  state to 0x5C'
+summary: 'Proposed name: battle_beastSpOfferDialogStep_81372F4. Beast SP dialog step: if the Beast SP event flag
+  is set and Beast Out uses pass the threshold, shows NaviCust dialog 0x1d and moves the dialog state to 0x5C'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_runBeastSpFunction_8136DE0 dispatches this as one step of the Beast SP dialog state
-    machine, so it is a state handler in that machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372F4|battle_beastSpOfferDialogStep_81372F4'
-    bn6f | grep -v '// symdb:'
+  detail: battleObject_runBeastSpFunction_8136DE0 dispatches this as one step of the Beast SP dialog state machine,
+    so it is a state handler in that machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81372F4|battle_beastSpOfferDialogStep_81372F4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It checks the EVENT_EE flag, counts Beast Out uses, waits until the chatbox mask bit is clear,
-    clears the Beast SP state, shows script 0x1d and sets the state byte to 0x5C. The meaning of script
-    0x1D is not known.
+  detail: It checks the EVENT_EE flag, counts Beast Out uses, waits until the chatbox mask bit is clear, clears
+    the Beast SP state, shows script 0x1d and sets the state byte to 0x5C. The meaning of script 0x1D is not known.
 open_questions:
 - What the dialog text at script 0x1D says, and which Beast Out condition the threshold check represents.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

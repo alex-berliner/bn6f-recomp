@@ -1,0 +1,53 @@
+name: battle_dispatchCursorStateHandler_802ABF4
+address: '0x0802ABF4'
+kind: function
+status: probable
+summary: 'Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s
+  current cursor state, picking it from a two-entry table by the state byte at offset 2.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: git log -1 --format=%h -S'Next sub_802ABF4(' -- cport/src/game
+  result: 0cfcd2565
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Loads the byte at r5+2, uses it as an offset into the table off_802AC08 (0 gives sub_802AC10,
+    4 gives battle_panelTargetCursorUpdate), and calls the selected handler through a register.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_802A974, which passes a state block, so this is a small dispatch
+    step inside a larger state routine.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802ABF4|battle_dispatchCursorStateHandler_802ABF4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The two handlers it can reach are a slot spawner (sub_802AC10) and the panel target cursor input
+    handler (battle_panelTargetCursorUpdate), so the object alternates between spawning and cursor selection.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The exact game flow that calls sub_802A974 is not shown, so the higher-level meaning of the two states
+  is unconfirmed.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_802ABF4 -> battle_dispatchCursorStateHandler_802ABF4
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_802ABF4

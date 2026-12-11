@@ -2,19 +2,18 @@ name: sub_810821C
 address: '0x0810821C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchTargetPanelStep_810821C. Runs the current AI attack step by
-  indexing a small table with the attack''s hit element. The table holds the target panel pick, the forward
-  step, and the timer step.'
+summary: 'Proposed name: aiAttack_dispatchTargetPanelStep_810821C. Runs the current AI attack step by indexing a
+  small table with the attack''s hit element. The table holds the target panel pick, the forward step, and the timer
+  step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads oAIAttackVars_HitElement, uses it as an index into a three-entry table of
-    handlers, and calls the selected handler. The table entries are ai_attackChooseTargetPanel, ai_attackStepForward
-    and sub_81082C4.
+  detail: The function reads oAIAttackVars_HitElement, uses it as an index into a three-entry table of handlers,
+    and calls the selected handler. The table entries are ai_attackChooseTargetPanel, ai_attackStepForward and sub_81082C4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is ai_spawnObjectAtFrontPanel, which is an attack setup routine. The
-    callees are the three attack phases of one attack, so this function is the phase dispatcher.
+  detail: Its only listed caller is ai_spawnObjectAtFrontPanel, which is an attack setup routine. The callees are
+    the three attack phases of one attack, so this function is the phase dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810821C|aiAttack_dispatchTargetPanelStep_810821C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

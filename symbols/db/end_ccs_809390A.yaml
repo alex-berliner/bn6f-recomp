@@ -2,18 +2,16 @@ name: end_ccs_809390A
 address: '0x0809390A'
 kind: data
 status: hypothesis
-summary: Two zero bytes placed right after the cutscene script labels, most likely a script terminator
-  or padding.
+summary: Two zero bytes placed right after the cutscene script labels, most likely a script terminator or padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only two 0x00 bytes. A zero terminator fits the name, but zero padding would
-    look the same.
+  detail: The definition is only two 0x00 bytes. A zero terminator fits the name, but zero padding would look the
+    same.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^end_ccs_809390A::?' bn6f/data/dat26.s
-  result: 'definition and first lines: end_ccs_809390A: / .byte 0x00 / .byte 0x00 / cutscenescript_809390C:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_809390A: / .byte 0x00 / .byte 0x00 / cutscenescript_809390C: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: There are no references, so no function shows how the bytes are read or where the script ends.
@@ -26,3 +24,8 @@ open_questions:
 - Does the script before this label read these bytes as an end marker, or are they only alignment padding?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

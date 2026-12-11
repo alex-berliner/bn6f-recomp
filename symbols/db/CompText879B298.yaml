@@ -6,8 +6,8 @@ summary: An LZ-compressed text script blob, included from data/textscript/compre
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a .s.lz file in the textscript/compressed folder, so the
-    data is compressed script text.
+  detail: The definition is a single .incbin of a .s.lz file in the textscript/compressed folder, so the data is
+    compressed script text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879B298::?' bn6f/data/dat38_87.s
@@ -15,8 +15,8 @@ evidence:
     / CompText879B2B4:: / .incbin "data/textscript/compressed/CompText879B2B4.s.lz" / CompText879BF6C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this address in a word table alongside other CompText entries, consistent
-    with chatbox text scripts.
+  detail: chatbox_8043A5C references this address in a word table alongside other CompText entries, consistent with
+    chatbox text scripts.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879B298' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The decompressed content was not inspected, and the handler's exact indexing of this table is not shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

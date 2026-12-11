@@ -2,25 +2,29 @@ name: sub_80E6C1C
 address: '0x080E6C1C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchPanelPatternDelay_80E6C1C. Runs the current phase handler
-  of a battle object, which here is the panel pattern delay step.'
+summary: 'Proposed name: battleObject_dispatchPanelPatternDelay_80E6C1C. Runs the current phase handler of a battle
+  object, which here is the panel pattern delay step.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads oBattleObject_CurPhase from the object in r5, indexes a one-entry jump table,
-    and calls it. The only target is battle_panelPatternDelayUpdate, so it is a thin dispatcher for that
-    phase.
+  detail: The routine loads oBattleObject_CurPhase from the object in r5, indexes a one-entry jump table, and calls
+    it. The only target is battle_panelPatternDelayUpdate, so it is a thin dispatcher for that phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller, object_dimStateUpdate, is a per-frame state handler, which fits a dispatcher
-    that calls one phase step per frame. Its dimming description does not match the panel pattern callee,
-    so the link is uncertain.
+  detail: The only listed caller, object_dimStateUpdate, is a per-frame state handler, which fits a dispatcher that
+    calls one phase step per frame. Its dimming description does not match the panel pattern callee, so the link
+    is uncertain.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6C1C|battleObject_dispatchPanelPatternDelay_80E6C1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Why object_dimStateUpdate calls a panel pattern phase when its own description is about dimming the
-  screen. The table may have more entries than the listed callee.
+- Why object_dimStateUpdate calls a panel pattern phase when its own description is about dimming the screen. The
+  table may have more entries than the listed callee.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

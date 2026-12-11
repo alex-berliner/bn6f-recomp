@@ -2,26 +2,30 @@ name: sub_80E86F6
 address: '0x080E86F6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_syncRelatedSpriteStep_80E86F6. Per-frame step that copies the linked
-  related object''s sprite palette, shader, flip, alpha and position block onto this object, and destroys
-  this object when the battle ends or the related object''s action no longer matches Param1.'
+summary: 'Proposed name: battleObject_syncRelatedSpriteStep_80E86F6. Per-frame step that copies the linked related
+  object''s sprite palette, shader, flip, alpha and position block onto this object, and destroys this object when
+  the battle ends or the related object''s action no longer matches Param1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x71_80E8688 runs a state step and then refreshes the sprite in paused mode, and this function
-    is the state body that does that refresh, so it is the per-frame sync step.
+  detail: t4_0x71_80E8688 runs a state step and then refreshes the sprite in paused mode, and this function is the
+    state body that does that refresh, so it is the per-frame sync step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E86F6|battleObject_syncRelatedSpriteStep_80E86F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads oBattleObject_RelatedObject1Ptr and copies the palette, color shader, final palette,
-    direction flip, flip and mosaic/alpha values from that object. It also compares the related object's
-    CurAction with Param1 and sets CUR_STATE_DESTROY on mismatch or when battle_isBattleOver reports the
-    battle has ended.
+  detail: It reads oBattleObject_RelatedObject1Ptr and copies the palette, color shader, final palette, direction
+    flip, flip and mosaic/alpha values from that object. It also compares the related object's CurAction with Param1
+    and sets CUR_STATE_DESTROY on mismatch or when battle_isBattleOver reports the battle has ended.
 open_questions:
-- The exact meaning of the 12-byte block at offset 0x34 is not known. The role of Param1 as an expected
-  action value is inferred from the compare.
+- The exact meaning of the 12-byte block at offset 0x34 is not known. The role of Param1 as an expected action value
+  is inferred from the compare.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

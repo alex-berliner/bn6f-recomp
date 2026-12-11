@@ -2,22 +2,27 @@ name: sub_811C10E
 address: '0x0811C10E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_resetSpriteScaleOnState_811C10E. Runs a state-related call and then clears
-  the sprite scale counter for an object.'
+summary: 'Proposed name: object_resetSpriteScaleOnState_811C10E. Runs a state-related call and then clears the sprite
+  scale counter for an object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls call_8002676 first, then sprite_clearScaleCounterAndMakeUnscalable_804668A,
-    and returns. The first call's purpose is not in the context.
+  detail: The function calls call_8002676 first, then sprite_clearScaleCounterAndMakeUnscalable_804668A, and returns.
+    The first call's purpose is not in the context.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached through object_dispatchStateHandler, which jumps to per-state handlers chosen
-    by the object state byte. So this is one state handler that resets sprite scale.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C10E|object_resetSpriteScaleOnState_811C10E'
-    bn6f | grep -v '// symdb:'
+  detail: It is reached through object_dispatchStateHandler, which jumps to per-state handlers chosen by the object
+    state byte. So this is one state handler that resets sprite scale.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C10E|object_resetSpriteScaleOnState_811C10E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - What call_8002676 does and which object states use this handler.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

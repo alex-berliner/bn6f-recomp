@@ -2,26 +2,30 @@ name: sub_804AE04
 address: '0x0804AE04'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_handleAPressToggle_804AE04. On A press inside a submenu, plays the select
-  sound, toggles the entry state for the cursor slot, and refreshes the field lock.'
+summary: 'Proposed name: submenu_handleAPressToggle_804AE04. On A press inside a submenu, plays the select sound,
+  toggles the entry state for the cursor slot, and refreshes the field lock.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks JOYPAD_A with IsButtonPressed and returns if it was not pressed. If pressed,
-    it plays SOUND_MENU_SELECT, reads the cursor value at [r5+0x34], compares it with a stored value,
-    and XORs bit 2 of a flag byte in the toolkit. The XOR is applied through a lookup table byte_30069A0
-    when the cursor changed.
+  detail: The function checks JOYPAD_A with IsButtonPressed and returns if it was not pressed. If pressed, it plays
+    SOUND_MENU_SELECT, reads the cursor value at [r5+0x34], compares it with a stored value, and XORs bit 2 of a
+    flag byte in the toolkit. The XOR is applied through a lookup table byte_30069A0 when the cursor changed.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller submenu_updateCursorLoop is a per-frame menu loop that advances an 8-entry cursor
-    at [r5+0x34]. This function handles the confirm press for that loop. It ends by calling battle_fieldLockDispatch_8120018
-    with the array unk_202A3E0 and [r5+0x28].
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AE04|submenu_handleAPressToggle_804AE04'
-    bn6f | grep -v '// symdb:'
+  detail: The caller submenu_updateCursorLoop is a per-frame menu loop that advances an 8-entry cursor at [r5+0x34].
+    This function handles the confirm press for that loop. It ends by calling battle_fieldLockDispatch_8120018 with
+    the array unk_202A3E0 and [r5+0x28].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804AE04|submenu_handleAPressToggle_804AE04' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 open_questions:
-- The exact meaning of the toggled bit and of the lookup table byte_30069A0 is not known. The name describes
-  the observable behaviour only.
+- The exact meaning of the toggled bit and of the lookup table byte_30069A0 is not known. The name describes the
+  observable behaviour only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

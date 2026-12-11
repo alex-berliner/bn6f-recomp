@@ -2,23 +2,22 @@ name: sub_80E4288
 address: '0x080E4288'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnChildCopyingState_80E4288. Spawns a new type 4 battle object
-  and copies the panel position, element, alliance and direction flags, damage counter, chip ID and parent
-  pointer from the current object into it.'
+summary: 'Proposed name: battleObject_spawnChildCopyingState_80E4288. Spawns a new type 4 battle object and copies
+  the panel position, element, alliance and direction flags, damage counter, chip ID and parent pointer from the
+  current object into it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType4 with type 0x34 and returns early if the spawn fails. On
-    success it stores panel X, panel Y and element from the arguments, and stores the current object as
-    RelatedObject1Ptr.
+  detail: The function calls object_spawnType4 with type 0x34 and returns early if the spawn fails. On success it
+    stores panel X, panel Y and element from the arguments, and stores the current object as RelatedObject1Ptr.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies AllianceAndDirectionFlip from the current object, then stores the damage counter disabler
-    and ChipID from registers r6 and r7 into the new object.
+  detail: It copies AllianceAndDirectionFlip from the current object, then stores the damage counter disabler and
+    ChipID from registers r6 and r7 into the new object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CCAE, which is unnamed. The name rests on the spawn wrapper
-    callee and the field copying.
+  detail: Its only listed caller is sub_802CCAE, which is unnamed. The name rests on the spawn wrapper callee and
+    the field copying.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4288|battleObject_spawnChildCopyingState_80E4288'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -27,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

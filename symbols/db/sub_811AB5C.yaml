@@ -2,28 +2,31 @@ name: sub_811AB5C
 address: '0x0811AB5C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_runSpriteResource8StateHandler_811AB5C. Runs the per-state handler for
-  a sprite resource 8 object: init, step, or clear scale, chosen by the object''s state byte.'
+summary: 'Proposed name: object_runSpriteResource8StateHandler_811AB5C. Runs the per-state handler for a sprite
+  resource 8 object: init, step, or clear scale, chosen by the object''s state byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a 3-entry handler table and indexes it with the byte at object+8, then calls
-    the selected handler. The entries are object_initSpriteResource8, object_stepSpriteResource8, and
-    sub_811ACFC.
+  detail: The function loads a 3-entry handler table and indexes it with the byte at object+8, then calls the selected
+    handler. The entries are object_initSpriteResource8, object_stepSpriteResource8, and sub_811ACFC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: entity_runStateHandler_8046450 is listed as the caller, and it dispatches entities to per-state
-    handlers through a table indexed by a state field. This matches the pattern here.
+  detail: entity_runStateHandler_8046450 is listed as the caller, and it dispatches entities to per-state handlers
+    through a table indexed by a state field. This matches the pattern here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811AB5C|object_runSpriteResource8StateHandler_811AB5C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_811ACFC only calls sprite_clearScaleCounterAndMakeUnscalable_804668A, so the third state
-    is a cleanup step that resets the sprite's scale.
+  detail: sub_811ACFC only calls sprite_clearScaleCounterAndMakeUnscalable_804668A, so the third state is a cleanup
+    step that resets the sprite's scale.
 open_questions:
-- The exact meaning of the state byte values and which game object type uses sprite resource 8 are not
-  in the context.
+- The exact meaning of the state byte values and which game object type uses sprite resource 8 are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

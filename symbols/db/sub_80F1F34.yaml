@@ -2,25 +2,29 @@ name: sub_80F1F34
 address: '0x080F1F34'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Starts an attack effect: spawns a linked
-  effect object at the actor''s panel, plays a sound, and after a 35-frame timer sets the hit element
-  to 4.'
+summary: 'Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Starts an attack effect: spawns a linked effect
+  object at the actor''s panel, plays a sound, and after a 35-frame timer sets the hit element to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first call it sets AttackElement and CurAnim 0x17, calls object_spawnLinkedCopy with the
-    actor panel X and Y, reads the facing from object_getFlip, then plays sound 0xFF at the actor position.
-    It sets StepTimer to 0x23 and, when the timer ends, writes 4 to HitElement.
+  detail: On first call it sets AttackElement and CurAnim 0x17, calls object_spawnLinkedCopy with the actor panel
+    X and Y, reads the facing from object_getFlip, then plays sound 0xFF at the actor position. It sets StepTimer
+    to 0x23 and, when the timer ends, writes 4 to HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_attackHitElementTickDispatch is described as dispatching attack tick handlers
-    by hit element, so this is one such handler. Its callees, the linked copy spawner, the facing query
-    and the sound call, match a spawned effect with a sound cue.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34|ai_attackSpawnLinkedEffectStep_80F1F34'
-    bn6f | grep -v '// symdb:'
+  detail: The caller ai_attackHitElementTickDispatch is described as dispatching attack tick handlers by hit element,
+    so this is one such handler. Its callees, the linked copy spawner, the facing query and the sound call, match
+    a spawned effect with a sound cue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34|ai_attackSpawnLinkedEffectStep_80F1F34' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - Which attack uses this effect, and what sprite or effect kind 0x51 plus facing offset refers to.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

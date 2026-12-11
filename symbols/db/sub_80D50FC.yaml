@@ -2,25 +2,27 @@ name: sub_80D50FC
 address: '0x080D50FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_spawnPatternAttackEntity_80D50FC. Spawns one attack entity at a given panel,
-  storing its panel position, element, owner link and extra vars, and copies the owner''s alliance and
-  direction flags.'
+summary: 'Proposed name: ai_spawnPatternAttackEntity_80D50FC. Spawns one attack entity at a given panel, storing
+  its panel position, element, owner link and extra vars, and copies the owner''s alliance and direction flags.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnRandomPatternAttacks picks a random panel pattern and spawns attack entities at the
-    pattern panels, which matches this function being the per-panel spawner it calls.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D50FC|ai_spawnPatternAttackEntity_80D50FC'
-    bn6f | grep -v '// symdb:'
+  detail: ai_spawnRandomPatternAttacks picks a random panel pattern and spawns attack entities at the pattern panels,
+    which matches this function being the per-panel spawner it calls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D50FC|ai_spawnPatternAttackEntity_80D50FC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType3 with object type 0x7e, then writes panel X, panel Y, element,
-    a related-object pointer and extra vars into the new object, and copies the alliance and direction
-    flags from the source object.
+  detail: The function calls object_spawnType3 with object type 0x7e, then writes panel X, panel Y, element, a related-object
+    pointer and extra vars into the new object, and copies the alliance and direction flags from the source object.
 open_questions:
-- The exact meaning of object type 0x7e and of the flag bit 0x10 set on the new object is not known from
-  the context.
+- The exact meaning of object type 0x7e and of the flag bit 0x10 set on the new object is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,22 +2,27 @@ name: sub_8117588
 address: '0x08117588'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_stateLoadVariantData_8117588. State step that loads the sprite data matching
-  the entity''s variant and reports done at once'
+summary: 'Proposed name: sprite_stateLoadVariantData_8117588. State step that loads the sprite data matching the
+  entity''s variant and reports done at once'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_updateVariantObject runs one of five state handlers until one reports done, and this
-    function is one of those handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117588|sprite_stateLoadVariantData_8117588'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_updateVariantObject runs one of five state handlers until one reports done, and this function is
+    one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117588|sprite_stateLoadVariantData_8117588' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sprite_loadVariantSpritePtr and then returns 1, so its only work is loading
-    the variant sprite pointer and signalling completion.
+  detail: The function calls sprite_loadVariantSpritePtr and then returns 1, so its only work is loading the variant
+    sprite pointer and signalling completion.
 open_questions:
 - Which of the five states this handler corresponds to is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,26 +2,30 @@ name: sub_80E9EFA
 address: '0x080E9EFA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedType4Child_80E9EFA. Spawns a type 4 child battle object
-  and copies the parent''s parameters, element, alliance flags and link pointer into it.'
+summary: 'Proposed name: battleObject_spawnLinkedType4Child_80E9EFA. Spawns a type 4 child battle object and copies
+  the parent''s parameters, element, alliance flags and link pointer into it.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FF378 calls this routine, so it is a helper that another battle routine uses to create
-    a child object.
+  detail: sub_80FF378 calls this routine, so it is a helper that another battle routine uses to create a child object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9EFA|battleObject_spawnLinkedType4Child_80E9EFA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x8b, then if the spawn succeeded it stores the saved r1,
-    r2 and r3 values into the new object and sets its related-object pointer to the calling object.
+  detail: It calls object_spawnType4 with type 0x8b, then if the spawn succeeded it stores the saved r1, r2 and
+    r3 values into the new object and sets its related-object pointer to the calling object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It also copies the parent's AllianceAndDirectionFlip, and the r6 and r7 values into the new
-    object's damage-counter and chip-ID fields.
+  detail: It also copies the parent's AllianceAndDirectionFlip, and the r6 and r7 values into the new object's damage-counter
+    and chip-ID fields.
 open_questions:
 - What the type 0x8b child represents and what sub_80FF378 uses it for is not known from this code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

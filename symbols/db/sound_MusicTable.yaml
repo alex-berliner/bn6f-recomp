@@ -2,14 +2,13 @@ name: sound_MusicTable
 address: '0x081583F8'
 kind: data
 status: probable
-summary: A table of 8-byte song entries, each holding a song header pointer and a music player index,
-  indexed by song number.
+summary: A table of 8-byte song entries, each holding a song header pointer and a music player index, indexed by
+  song number.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is a list of .word pairs: a song header pointer and a player/flag word (0x001F001F),
-    one entry per song number starting at SONG_NO_MUSIC. The table is about 3792 bytes, which fits many
-    songs at 8 bytes each.'
+  detail: 'The body is a list of .word pairs: a song header pointer and a player/flag word (0x001F001F), one entry
+    per song number starting at SONG_NO_MUSIC. The table is about 3792 bytes, which fits many songs at 8 bytes each.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^sound_MusicTable::?' bn6f/data/dat37.s
@@ -17,23 +16,25 @@ evidence:
     0x00000000 / // 0x08 (0x01) SONG_TITLE_SCREEN / .word SongTitleScreen_818EB20, 0x001F001F'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: m4a_SongNumStart, sound_startOrContinueSong and sound_playMusicId all compute the entry as song
-    number shifted left by 3 (a 16-bit value times 8) added to the table base, which matches the 8-byte
-    entry size.
+  detail: m4a_SongNumStart, sound_startOrContinueSong and sound_playMusicId all compute the entry as song number
+    shifted left by 3 (a 16-bit value times 8) added to the table base, which matches the 8-byte entry size.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sound_MusicTable' bn6f | grep -v '// symdb:'
-  result: '15 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from call_sound_814F104,
-    m4a_SongNumStart, sound_playMusicId, sound_startOrContinueSong, start_song_by_number'
+  result: '15 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s; referenced from call_sound_814F104, m4a_SongNumStart,
+    sound_playMusicId, sound_startOrContinueSong, start_song_by_number'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: start_song_by_number and stop_track_if_matched in the C port use the same index scaling (song_num
-    * SONG_ENTRY_SIZE, or (index & 0xFFFF) << 3) against this label, and the comment says the table assigns
-    each song to a music player.
+  detail: start_song_by_number and stop_track_if_matched in the C port use the same index scaling (song_num * SONG_ENTRY_SIZE,
+    or (index & 0xFFFF) << 3) against this label, and the comment says the table assigns each song to a music player.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The name is about right. The exact meaning of the second word (0x001F001F) is not confirmed from the
-  context shown.
+- The name is about right. The exact meaning of the second word (0x001F001F) is not confirmed from the context shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

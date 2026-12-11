@@ -2,28 +2,33 @@ name: sub_80F8B44
 address: '0x080F8B44'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs the per-frame attack handler that
-  matches the current hit element index from a jump table.'
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs the per-frame attack handler that matches
+  the current hit element index from a jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the HitElement byte from the AI attack vars, uses it to index a table of seven handler
-    addresses, and calls the selected handler with blx-style dispatch.
+  detail: It loads the HitElement byte from the AI attack vars, uses it to index a table of seven handler addresses,
+    and calls the selected handler with blx-style dispatch.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The table entries are attack-state handlers: ai_attackMoveToPanel, ai_delayedElementAttackTick,
-    and ai_windAttackUpdate, plus sub_80F8BD8, sub_80F8C04, sub_80F8C22, and sub_80F8C7A.'
+  detail: 'The table entries are attack-state handlers: ai_attackMoveToPanel, ai_delayedElementAttackTick, and ai_windAttackUpdate,
+    plus sub_80F8BD8, sub_80F8C04, sub_80F8C22, and sub_80F8C7A.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_pickTargetPanelValue_80F82E2 refers to this function, which fits a dispatcher that
-    runs the attack step for the current element.
+  detail: aiAttack_pickTargetPanelValue_80F82E2 refers to this function, which fits a dispatcher that runs the attack
+    step for the current element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8B44|aiAttack_dispatchHitElementTick_80F8B44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Four of the table handlers (sub_80F8BD8, sub_80F8C04, sub_80F8C22, sub_80F8C7A) are unnamed, so the
-  full set of element behaviours is not known. This function shares a purpose with the existing ai_attackDispatchHitElementStep_81120E4
+- Four of the table handlers (sub_80F8BD8, sub_80F8C04, sub_80F8C22, sub_80F8C7A) are unnamed, so the full set of
+  element behaviours is not known. This function shares a purpose with the existing ai_attackDispatchHitElementStep_81120E4
   and ai_dispatchElementAttackStep_80FFC82, and the relationship between them is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

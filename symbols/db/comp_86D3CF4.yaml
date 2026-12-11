@@ -2,33 +2,38 @@ name: comp_86D3CF4
 address: '0x086D3CF4'
 kind: data
 status: hypothesis
-summary: Named comp_86D3CF4; the check found no support for the name. Compressed binary block of about
-  124 bytes, stored as raw words, used as a generic compressed pointer target in two key-lookup tables
-  and by the Navi Customizer loader.
+summary: Named comp_86D3CF4; the check found no support for the name. Compressed binary block of about 124 bytes,
+  stored as raw words, used as a generic compressed pointer target in two key-lookup tables and by the Navi Customizer
+  loader.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block is stored as raw .word values with no 'comp' text marker or macro structure visible,
-    so the name's 'comp' prefix only describes the compressed-pointer use, not the data's content.
+  detail: The block is stored as raw .word values with no 'comp' text marker or macro structure visible, so the
+    name's 'comp' prefix only describes the compressed-pointer use, not the data's content.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^comp_86D3CF4::?' bn6f/data/dat38_73.s
-  result: 'definition and first lines: comp_86D3CF4:: / .word 0x20410, 0x2040000, 0x15000000, 0x3505006f,
-    0x1e3c1e3c / .word 0x6f7f1501, 0x1ff00130, 0x1ff01ff0, 0x1ff01ff0, 0xf0f8 / .word 0x13ff7200, 0x7d8210df,
-    0x70187, 0xc55a9100, 0xc9fdf02 / .word 0xf01ff0ff, 0xf01ff01f, 0xf01ff01f, 0xf01ff01f, 0x1ff0'
+  result: 'definition and first lines: comp_86D3CF4:: / .word 0x20410, 0x2040000, 0x15000000, 0x3505006f, 0x1e3c1e3c
+    / .word 0x6f7f1501, 0x1ff00130, 0x1ff01ff0, 0x1ff01ff0, 0xf0f8 / .word 0x13ff7200, 0x7d8210df, 0x70187, 0xc55a9100,
+    0xc9fdf02 / .word 0xf01ff0ff, 0xf01ff01f, 0xf01ff01f, 0xf01ff01f, 0x1ff0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_loadNaviCustomizerGfx passes it with COMPRESSED_PTR_FLAG as a decompression source for
-    the Navi Customizer screen, and getKeyedTableEntry_811FB84 returns it as a pointer for a key ID. These
-    uses show it is compressed data used by a screen loader, not a text script.
+  detail: battle_loadNaviCustomizerGfx passes it with COMPRESSED_PTR_FLAG as a decompression source for the Navi
+    Customizer screen, and getKeyedTableEntry_811FB84 returns it as a pointer for a key ID. These uses show it is
+    compressed data used by a screen loader, not a text script.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D3CF4' bn6f | grep -v '// symdb:'
-  result: '4 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s, bn6f/data/dat38_73.s; referenced from
-    battle_loadNaviCustomizerGfx, getKeyedTableEntry_811FB84'
+  result: '4 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s, bn6f/data/dat38_73.s; referenced from battle_loadNaviCustomizerGfx,
+    getKeyedTableEntry_811FB84'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The name 'comp_86D3CF4' follows the generic comp_ convention, so the real type (graphics, palette or
-  table) is still unknown.
+- The name 'comp_86D3CF4' follows the generic comp_ convention, so the real type (graphics, palette or table) is
+  still unknown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

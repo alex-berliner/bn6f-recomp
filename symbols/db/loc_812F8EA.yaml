@@ -2,18 +2,17 @@ name: loc_812F8EA
 address: '0x0812F8EA'
 kind: data
 status: hypothesis
-summary: Code label inside the routine sub_812F858 (starts at bn6f/data/dat35.s:1113); no meaning recorded
-  yet.
+summary: Code label inside the routine sub_812F858 (starts at bn6f/data/dat35.s:1113); no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_812F8EA sits at 0x0812F8EA in bn6f/data/dat35.s, inside the routine sub_812F858 (starts
-    at bn6f/data/dat35.s:1113). It is a branch or entry label of that routine.
+  detail: loc_812F8EA sits at 0x0812F8EA in bn6f/data/dat35.s, inside the routine sub_812F858 (starts at bn6f/data/dat35.s:1113).
+    It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^loc_812F8EA::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: b loc_812F8EA / loc_812F8E6:: / bl npc_startDialogScript /
-    loc_812F8EA:: / b locret_812F8EC / locret_812F8EC::'
+  result: 'definition and lines around it: b loc_812F8EA / loc_812F8E6:: / bl npc_startDialogScript / loc_812F8EA::
+    / b locret_812F8EC / locret_812F8EC::'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 6 reference lines name it, from loc_812F884, loc_812F8A4.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_812F858 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

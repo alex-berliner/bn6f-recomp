@@ -3,14 +3,13 @@ address: '0x08788F78'
 kind: data
 status: hypothesis
 summary: Named CompText8788F78; the check found no support for the name. Compressed text script blob (LZ-compressed
-  .incbin), one of a run of consecutive text scripts in dat38_87.s; the blob itself is not a NaviCust-specific
-  structure.
+  .incbin), one of a run of consecutive text scripts in dat38_87.s; the blob itself is not a NaviCust-specific structure.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The definition is a single .incbin of an LZ-compressed text script file. It carries no NaviCust-specific
-    macros or structure, and the size is listed as 0 bytes, so the context gives nothing about its contents
-    beyond being compressed text.
+    macros or structure, and the size is listed as 0 bytes, so the context gives nothing about its contents beyond
+    being compressed text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8788F78::?' bn6f/data/dat38_87.s
@@ -19,8 +18,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: chatbox_8043A5C references it as one entry in a pointer table alongside CompText8787C6C, CompText8788390,
-    CompText87892BC and others. The table is indexed by the handler, so the label is a chatbox text pointer.
-    Nothing shown ties it to NaviCust content specifically, so the name does not show what the data is.
+    CompText87892BC and others. The table is indexed by the handler, so the label is a chatbox text pointer. Nothing
+    shown ties it to NaviCust content specifically, so the name does not show what the data is.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8788F78' bn6f | grep -v '// symdb:'
@@ -28,7 +27,11 @@ evidence:
     referenced from CompText8788F78, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- Whether this text is actually a NaviCust-related message, and what the sub-type indexes into the pointer
-  table.
+- Whether this text is actually a NaviCust-related message, and what the sub-type indexes into the pointer table.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

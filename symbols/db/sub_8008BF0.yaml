@@ -2,14 +2,14 @@ name: sub_8008BF0
 address: '0x08008BF0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_postMoveWaitAndRouteNext_8008BF0. Runs the post-move wait: on entry it
-  starts a battle effect and sets a timer, then when the timer runs out it picks the next battle sub-state
-  by comparing phase and custom gauge values.'
+summary: 'Proposed name: battle_postMoveWaitAndRouteNext_8008BF0. Runs the post-move wait: on entry it starts a
+  battle effect and sets a timer, then when the timer runs out it picks the next battle sub-state by comparing phase
+  and custom gauge values.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchPostMoveSubstate_8008950 calls this as the handler for the post-move substate,
-    which places it in the post-move phase of the battle.
+  detail: battle_dispatchPostMoveSubstate_8008950 calls this as the handler for the post-move substate, which places
+    it in the post-move phase of the battle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008BF0|battle_postMoveWaitAndRouteNext_8008BF0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
@@ -17,11 +17,16 @@ evidence:
   date: '2026-12-11'
   detail: On first entry it calls dispatch_801DACC with mask 0x4c43, clears bits with flags_clearBits_eStruct2035280_801BED6,
     sets timer 0x66, and starts battle_dispatchKindEffect_801E792 with kind 0x1c. Later it checks comm_checkCrossNetBattleReady_801E754
-    and the 0x400 battle effects bit, and compares the phase with battle_comparePhaseToCustCharge to choose
-    state 8 or 0xc, or sets BattleEndSubState to 3.
+    and the 0x400 battle effects bit, and compares the phase with battle_comparePhaseToCustCharge to choose state
+    8 or 0xc, or sets BattleEndSubState to 3.
 open_questions:
-- The exact game event behind kind 0x1c and the 0x4c43 flag mask is not clear from the context, so the
-  name only describes the routing.
+- The exact game event behind kind 0x1c and the 0x4c43 flag mask is not clear from the context, so the name only
+  describes the routing.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

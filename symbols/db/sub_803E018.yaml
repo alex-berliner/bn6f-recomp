@@ -2,24 +2,28 @@ name: sub_803E018
 address: '0x0803E018'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_resolveConnectionPhaseCode_803E018. Reads the connected link slot mask and
-  returns a code for the current link connection phase, with a debounced fallback when no slot is ready.'
+summary: 'Proposed name: link_resolveConnectionPhaseCode_803E018. Reads the connected link slot mask and returns
+  a code for the current link connection phase, with a debounced fallback when no slot is ready.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateLinkState_803DEB4 calls this function and returns a numeric code describing the
-    current link phase, so this function's return value is that phase code.
+  detail: battle_updateLinkState_803DEB4 calls this function and returns a numeric code describing the current link
+    phase, so this function's return value is that phase code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E018|link_resolveConnectionPhaseCode_803E018'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls rfu_getLinkSlotMask and tests the low 7 bits and bit 7. It returns 4 if any low slot
-    bit is set, 8 if only bit 7 is set, and otherwise 2. In the 2 case it checks link_getSlotHalfwordByMode
-    and may call t3_debounceInputValue.
+  detail: It calls rfu_getLinkSlotMask and tests the low 7 bits and bit 7. It returns 4 if any low slot bit is set,
+    8 if only bit 7 is set, and otherwise 2. In the 2 case it checks link_getSlotHalfwordByMode and may call t3_debounceInputValue.
 open_questions:
-- The exact meaning of codes 2, 4 and 8 is not stated in the context. The debug strings in the data pool
-  are not clearly tied to these values.
+- The exact meaning of codes 2, 4 and 8 is not stated in the context. The debug strings in the data pool are not
+  clearly tied to these values.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

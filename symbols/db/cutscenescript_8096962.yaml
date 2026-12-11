@@ -2,9 +2,9 @@ name: cutscenescript_8096962
 address: '0x08096962'
 kind: data
 status: hypothesis
-summary: Named cutscenescript_8096962; the check found no support for the name. Cutscene script body that
-  disables skip, fades the screen, spawns overworld objects, sets event flag EVENT_E49, and plays music;
-  it is a full cutscene script, not a generic label.
+summary: Named cutscenescript_8096962; the check found no support for the name. Cutscene script body that disables
+  skip, fades the screen, spawns overworld objects, sets event flag EVENT_E49, and plays music; it is a full cutscene
+  script, not a generic label.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -14,22 +14,26 @@ evidence:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8096962::?' bn6f/data/dat27.s
   result: 'definition and first lines: cutscenescript_8096962: / cs_disable_cutscene_skip_script / cs_set_screen_fade
-    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_write_ow_player_fixed_anim_select_8037dac
-    byte2=0xFF byte'
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_write_ow_player_fixed_anim_select_8037dac byte2=0xFF
+    byte'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only reference is a cs_jump from cutsceneSkipScript_809698D, which the context describes
-    as a skip path. The label is the common script that the skip path jumps into, so the name is not contradicted,
-    but the context does not show it is the main cutscene entry.
+  detail: Its only reference is a cs_jump from cutsceneSkipScript_809698D, which the context describes as a skip
+    path. The label is the common script that the skip path jumps into, so the name is not contradicted, but the
+    context does not show it is the main cutscene entry.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096962' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8096962' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutsceneSkipScript_809698D'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The label name is 'cutscenescript_8096962' but the context gives no separate proof of its role beyond
-  being a jump target from the skip script. The name is plausibly right, so the verdict is 'yes' only
-  if the ccs label is taken as the generic cutscene script. Its exact role is not shown.
+- The label name is 'cutscenescript_8096962' but the context gives no separate proof of its role beyond being a
+  jump target from the skip script. The name is plausibly right, so the verdict is 'yes' only if the ccs label is
+  taken as the generic cutscene script. Its exact role is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

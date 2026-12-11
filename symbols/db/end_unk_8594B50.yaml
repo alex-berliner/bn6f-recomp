@@ -2,23 +2,22 @@ name: end_unk_8594B50
 address: '0x08594B50'
 kind: data
 status: hypothesis
-summary: Named end_unk_8594B50; the check found no support for the name. A single 32-bit word with value
-  0x20, which is 32 in decimal, marking the end of a palette or data entry.
+summary: Named end_unk_8594B50; the check found no support for the name. A single 32-bit word with value 0x20, which
+  is 32 in decimal, marking the end of a palette or data entry.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .word 0x00000020. The value 32 matches the 32-byte size of the palette
-    frame described in the symdb note for unk_8594B54, which suggests it stores a length rather than an
-    end marker.
+  detail: The definition is one .word 0x00000020. The value 32 matches the 32-byte size of the palette frame described
+    in the symdb note for unk_8594B54, which suggests it stores a length rather than an end marker.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^end_unk_8594B50::?' bn6f/data/dat38_60.s
-  result: 'definition and first lines: end_unk_8594B50: / .word 0x00000020 /  / // symdb: Unidentified
-    data: A 16-colour BGR555 palette fram / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: end_unk_8594B50: / .word 0x00000020 /  / // symdb: Unidentified data: A 16-colour
+    BGR555 palette fram / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The name says end, but the value 0x20 is the size of the preceding palette frame. The name does
-    not match the content.
+  detail: The name says end, but the value 0x20 is the size of the preceding palette frame. The name does not match
+    the content.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
@@ -30,7 +29,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat38_60.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- No references exist. It is unclear whether this word is read as a size field or only as a terminator.
-  The symdb note on the neighbouring label suggests a size, so the name may be wrong.
+- No references exist. It is unclear whether this word is read as a size field or only as a terminator. The symdb
+  note on the neighbouring label suggests a size, so the name may be wrong.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

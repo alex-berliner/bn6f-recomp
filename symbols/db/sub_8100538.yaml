@@ -2,8 +2,8 @@ name: sub_8100538
 address: '0x08100538'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_readTierValueWithFlagBonus_8100538. Returns a difficulty tier value, adding
-  60 when the object flag mask 0xA000 is set.'
+summary: 'Proposed name: ai_readTierValueWithFlagBonus_8100538. Returns a difficulty tier value, adding 60 when
+  the object flag mask 0xA000 is set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,13 +11,18 @@ evidence:
     against 0xA000 and adds 0x3C to the value when the bits are set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100580, which is unnamed, so the game meaning of the flag bonus
-    is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100538|ai_readTierValueWithFlagBonus_8100538'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8100580, which is unnamed, so the game meaning of the flag bonus is not
+    confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100538|ai_readTierValueWithFlagBonus_8100538' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - What the 0x3C bonus represents (possibly a frame count) and what sub_8100580 uses the value for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

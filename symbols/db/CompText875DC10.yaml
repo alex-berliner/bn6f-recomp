@@ -6,8 +6,8 @@ summary: Compressed text script blob, stored as an LZ-compressed file from the t
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of data/textscript/compressed/CompText875DC10.s.lz, so the data
-    is LZ-compressed text script.
+  detail: The label is a single .incbin of data/textscript/compressed/CompText875DC10.s.lz, so the data is LZ-compressed
+    text script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875DC10::?' bn6f/data/dat38_87.s
@@ -16,15 +16,20 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: chatbox_8043A5C references it from the word table off_8044BC8, next to CompText875DBD8 and CompText875DC48,
-    which are also text script entries. The table sits in the chatbox script area, so the entries are
-    text pointers used by chatbox script.
+    which are also text script entries. The table sits in the chatbox script area, so the entries are text pointers
+    used by chatbox script.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875DC10' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875DC10.s;
     referenced from CompText875DC10, chatbox_8043A5C'
 open_questions:
-- The excerpt does not show how chatbox_8043A5C indexes off_8044BC8. The address part of the name cannot
-  be checked from the data either.
+- The excerpt does not show how chatbox_8043A5C indexes off_8044BC8. The address part of the name cannot be checked
+  from the data either.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

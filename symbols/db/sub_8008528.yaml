@@ -2,28 +2,32 @@ name: sub_8008528
 address: '0x08008528'
 kind: function
 status: hypothesis
-summary: 'Proposed name: comm_crossNetSyncWaitTick_8008528. Per-frame tick that mirrors both navi joypads,
-  starts a 30-frame delay on first entry, and holds until the cross-net partner is ready, then advances
-  the state.'
+summary: 'Proposed name: comm_crossNetSyncWaitTick_8008528. Per-frame tick that mirrors both navi joypads, starts
+  a 30-frame delay on first entry, and holds until the cross-net partner is ready, then advances the state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry the function sets a timer at [r5+8] to 0x1E, sets [r5+3] to 4, and dispatches
-    kind effect 0, then returns early until the readiness check passes.
+  detail: On first entry the function sets a timer at [r5+8] to 0x1E, sets [r5+3] to 4, and dispatches kind effect
+    0, then returns early until the readiness check passes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee comm_checkCrossNetBattleReady_801E754 is described as checking the cross-net linked
-    partner session, so this function is a wait-for-link-partner step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008528|comm_crossNetSyncWaitTick_8008528'
-    bn6f | grep -v '// symdb:'
+  detail: The callee comm_checkCrossNetBattleReady_801E754 is described as checking the cross-net linked partner
+    session, so this function is a wait-for-link-partner step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008528|comm_crossNetSyncWaitTick_8008528' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Once the readiness check returns zero, the function writes 4 to the state word at [r5], which
-    moves the entity to its next state.
+  detail: Once the readiness check returns zero, the function writes 4 to the state word at [r5], which moves the
+    entity to its next state.
 open_questions:
-- The exact meaning of the 0/1/2 return values from the readiness check is not fully clear, and the caller
-  sub_80084F0 has no name yet.
+- The exact meaning of the 0/1/2 return values from the readiness check is not fully clear, and the caller sub_80084F0
+  has no name yet.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,29 +2,33 @@ name: sub_80D937C
 address: '0x080D937C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initPanelSpriteAndCollision_80D937C. Setup state for a panel object.
-  It places the object on its panel, loads its sprite and animation, creates its collision data, and then
-  moves it to the update state, or frees it if collision setup fails.'
+summary: 'Proposed name: battleObject_initPanelSpriteAndCollision_80D937C. Setup state for a panel object. It places
+  the object on its panel, loads its sprite and animation, creates its collision data, and then moves it to the
+  update state, or frees it if collision setup fails.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xa0_80D9350 runs this function as state 0 of its per-frame dispatcher, which matches a one-time
-    init step before the normal update state.
+  detail: t3_0xa0_80D9350 runs this function as state 0 of its per-frame dispatcher, which matches a one-time init
+    step before the normal update state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D937C|battleObject_initPanelSpriteAndCollision_80D937C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_setCoordinatesFromPanels, sets Z from a table by Param1, loads sprite 0x51 with
-    sprite_load, and sets the animation, palette, and flip. It then calls object_createCollisionData and,
-    if that fails, clears the extra variable and calls object_freeMemory.
+  detail: It calls object_setCoordinatesFromPanels, sets Z from a table by Param1, loads sprite 0x51 with sprite_load,
+    and sets the animation, palette, and flip. It then calls object_createCollisionData and, if that fails, clears
+    the extra variable and calls object_freeMemory.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On success it sets up collision data and hit and status effects, presents the collision data,
-    stores a timer from Param2, and sets the current state to the update state.
+  detail: On success it sets up collision data and hit and status effects, presents the collision data, stores a
+    timer from Param2, and sets the current state to the update state.
 open_questions:
-- The identity of sprite 0x51 and the meaning of the collision and status effect tables are not in the
-  context.
+- The identity of sprite 0x51 and the meaning of the collision and status effect tables are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,25 +2,29 @@ name: sub_810179C
 address: '0x0810179C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_getVersionedHpThresholdPair_810179C. Returns a packed pair of AI version-scaled
-  thresholds, the low halfword from one table and the high halfword from a second table, for the given
-  index.'
+summary: 'Proposed name: ai_getVersionedHpThresholdPair_810179C. Returns a packed pair of AI version-scaled thresholds,
+  the low halfword from one table and the high halfword from a second table, for the given index.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_colonelTargetHpAtOrBelowThreshold compares the opposing side's HP against a value derived
-    from sub_810179C(4), so the return value is a numeric HP threshold.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810179C|ai_getVersionedHpThresholdPair_810179C'
-    bn6f | grep -v '// symdb:'
+  detail: ai_colonelTargetHpAtOrBelowThreshold compares the opposing side's HP against a value derived from sub_810179C(4),
+    so the return value is a numeric HP threshold.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810179C|ai_getVersionedHpThresholdPair_810179C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_aiGetVersionedTableEntry_800FE12 twice with 8-byte-stride table entries,
-    then combines the results with a shift and an orr into one 32-bit value. Each table entry holds four
-    halfwords, and the AI version selects which one is read.
+  detail: The function calls battle_aiGetVersionedTableEntry_800FE12 twice with 8-byte-stride table entries, then
+    combines the results with a shift and an orr into one 32-bit value. Each table entry holds four halfwords, and
+    the AI version selects which one is read.
 open_questions:
-- The exact meaning of the table values (for example 80, 120, 190, 300 in the first table) and what the
-  index argument stands for are not stated in the context.
+- The exact meaning of the table values (for example 80, 120, 190, 300 in the first table) and what the index argument
+  stands for are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

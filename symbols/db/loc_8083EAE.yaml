@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^loc_8083EAE::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: b loc_8083F28 / add r4, #1 / strb r4, [r5, #0] / loc_8083EAE:
-    / cmp r4, #4 / bgt loc_8083EC6'
+  result: 'definition and lines around it: b loc_8083F28 / add r4, #1 / strb r4, [r5, #0] / loc_8083EAE: / cmp r4,
+    #4 / bgt loc_8083EC6'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from loc_8083E98.
@@ -23,3 +23,8 @@ open_questions:
 - What cutscene_runIntroStateMachine_8083DF0 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

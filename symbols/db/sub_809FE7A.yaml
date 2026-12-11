@@ -2,25 +2,30 @@ name: sub_809FE7A
 address: '0x0809FE7A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ow_readParamsIfEventFlagSet_809FE7A. Tests a story event flag and, only if it
-  is set, loads three stored bytes into the return registers, otherwise leaves them unchanged.'
+summary: 'Proposed name: ow_readParamsIfEventFlagSet_809FE7A. Tests a story event flag and, only if it is set, loads
+  three stored bytes into the return registers, otherwise leaves them unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls TestEventFlagFromImmediate with EVENT_1740, and if the flag is clear it branches straight
-    to the return without touching the data.
+  detail: It calls TestEventFlagFromImmediate with EVENT_1740, and if the flag is clear it branches straight to
+    the return without touching the data.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the flag is set it loads bytes at offsets 4, 5 and 2 of byte_2000210 into r1, r2 and r3,
-    which is the same block read by sub_809FE5E.
+  detail: When the flag is set it loads bytes at offsets 4, 5 and 2 of byte_2000210 into r1, r2 and r3, which is
+    the same block read by sub_809FE5E.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_809FE7A and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A|ow_readParamsIfEventFlagSet_809FE7A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A|ow_readParamsIfEventFlagSet_809FE7A' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_1.s'
 open_questions:
 - No callers are listed, so the purpose of EVENT_1740 and of the three stored bytes is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

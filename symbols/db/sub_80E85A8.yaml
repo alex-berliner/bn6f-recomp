@@ -2,23 +2,22 @@ name: sub_80E85A8
 address: '0x080E85A8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_watchAdjacentPanelObjectsTick_80E85A8. On first run it looks up
-  the objects at the panels above, below and at its own position, then destroys itself once all tracked
-  objects are gone.'
+summary: 'Proposed name: battleObject_watchAdjacentPanelObjectsTick_80E85A8. On first run it looks up the objects
+  at the panels above, below and at its own position, then destroys itself once all tracked objects are gone.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first visit, when PhaseInitialized is zero, the function calls sub_80E862E three times
-    for panel positions (x, y+1), (x, y-1) and (x, y), and stores each result in the object's extra slots
-    at offsets 0x64, 0x68 and 0x60.
+  detail: On the first visit, when PhaseInitialized is zero, the function calls sub_80E862E three times for panel
+    positions (x, y+1), (x, y-1) and (x, y), and stores each result in the object's extra slots at offsets 0x64,
+    0x68 and 0x60.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later visits it ORs four extra-variable words together, and if they are all zero it clears
-    a counter and sets the state to CUR_STATE_DESTROY.
+  detail: On later visits it ORs four extra-variable words together, and if they are all zero it clears a counter
+    and sets the state to CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x70_80E857C resets the action state, runs this as its middle step, and then frees
-    the object, which fits a short-lived helper that ends once its tracked objects are gone.
+  detail: The caller t4_0x70_80E857C resets the action state, runs this as its middle step, and then frees the object,
+    which fits a short-lived helper that ends once its tracked objects are gone.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E85A8|battleObject_watchAdjacentPanelObjectsTick_80E85A8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,3 +26,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

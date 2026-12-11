@@ -1,0 +1,46 @@
+name: battleObject_dispatchWaitOrDestroyPhase_80BF9B0
+address: '0x080BF9B0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchWaitOrDestroyPhase_80BF9B0. Runs the current phase handler
+  for a battle object, which is either the future panel wait or the timed self destroy.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BF9B0(' -- cport/src/game
+  result: 524760e34
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code reads CurPhase from the object and calls the handler at that offset in the two-entry
+    table off_80BF9C4. The table holds battle_waitForFuturePanelPhase and object_updateTimedSelfDestroy.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battle_objectDispatchAction, the same dispatcher as sub_80BF888, and its callees
+    are the future panel wait and the 30-frame countdown to destruction.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF9B0|battleObject_dispatchWaitOrDestroyPhase_80BF9B0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- Which action number selects this dispatcher is not stated in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BF9B0 -> battleObject_dispatchWaitOrDestroyPhase_80BF9B0
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BF9B0

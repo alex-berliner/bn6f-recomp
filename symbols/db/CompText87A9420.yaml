@@ -2,13 +2,12 @@ name: CompText87A9420
 address: '0x087A9420'
 kind: data
 status: probable
-summary: A compressed text archive (LZ-compressed blob included from a .s.lz file) used in a cutscene
-  script.
+summary: A compressed text archive (LZ-compressed blob included from a .s.lz file) used in a cutscene script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A9420.s.lz, so the
-    label marks a compressed text blob.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87A9420.s.lz, so the label marks
+    a compressed text blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A9420::?' bn6f/data/dat38_87.s
@@ -16,16 +15,20 @@ evidence:
     / CompText87A9598:: / .incbin "data/textscript/compressed/CompText87A9598.s.lz" / CompText87A9A20::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8083454 calls cs_decomp_text_archive with ptr1=CompText87A9420 + COMPRESSED_PTR_FLAG
-    between a screen fade and camera and NPC spawn commands, so the data is decompressed as a text archive
-    during the scene.
+  detail: cutscenescript_8083454 calls cs_decomp_text_archive with ptr1=CompText87A9420 + COMPRESSED_PTR_FLAG between
+    a screen fade and camera and NPC spawn commands, so the data is decompressed as a text archive during the scene.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A9420' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A9420.s;
     referenced from CompText87A9420, cutscenescript_8083454'
 open_questions:
-- Unlike the other three, this use has no dialogue lock or pause nearby, so the exact on-screen use is
-  not clear. The decompressed contents were not inspected. The size is not shown in the context.
+- Unlike the other three, this use has no dialogue lock or pause nearby, so the exact on-screen use is not clear.
+  The decompressed contents were not inspected. The size is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

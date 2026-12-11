@@ -2,14 +2,14 @@ name: sub_80180EC
 address: '0x080180EC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_stepGlideAndLandOnFuturePanel_80180EC. Moves the object a step along
-  its offset vector each frame, then when the timer ends it moves it onto its future panel, spawns a dimming
-  collision region, and clears its HP and action.'
+summary: 'Proposed name: battleObject_stepGlideAndLandOnFuturePanel_80180EC. Moves the object a step along its offset
+  vector each frame, then when the timer ends it moves it onto its future panel, spawns a dimming collision region,
+  and clears its HP and action.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds offset words to the vector at +0x34, then on timer expiry copies FuturePanelX
-    and FuturePanelY into PanelX and PanelY. It then calls object_setCoordinatesFromPanels and object_spawnDimmingCollisionRegion,
+  detail: Each call adds offset words to the vector at +0x34, then on timer expiry copies FuturePanelX and FuturePanelY
+    into PanelX and PanelY. It then calls object_setCoordinatesFromPanels and object_spawnDimmingCollisionRegion,
     and resets HP and CurAction, which is the pattern of finishing a move onto a target panel.
 - method: caller-analysis
   date: '2026-12-11'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

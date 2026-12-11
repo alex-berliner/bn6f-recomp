@@ -2,27 +2,32 @@ name: sub_80293B0
 address: '0x080293B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: custMenu_requestTransformationId_80293B0. Sends a transformation request to the
-  battle system based on the current custom screen cursor phase, then advances a request counter.'
+summary: 'Proposed name: custMenu_requestTransformationId_80293B0. Sends a transformation request to the battle
+  system based on the current custom screen cursor phase, then advances a request counter.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: custMenuPressOK_8028D3A calls this function when the player confirms with OK in the Custom Screen,
-    so it runs as part of the chosen action.
+  detail: custMenuPressOK_8028D3A calls this function when the player confirms with OK in the Custom Screen, so
+    it runs as part of the chosen action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80293B0|custMenu_requestTransformationId_80293B0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the cursor animation phase, subtracts 1, adds 0xD, and passes the result with fixed
-    bytes 0 and 3 to storeRequestBytes_8015952. It then increments a byte at offset 5 of the work pointer.
+  detail: It reads the cursor animation phase, subtracts 1, adds 0xD, and passes the result with fixed bytes 0 and
+    3 to storeRequestBytes_8015952. It then increments a byte at offset 5 of the work pointer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The attached symbol note says the table at dword_80293E0 holds transformation ids that the custom
-    screen requests, such as 0xC for Falzar beast and 0x18 for Falzar beast over.
+  detail: The attached symbol note says the table at dword_80293E0 holds transformation ids that the custom screen
+    requests, such as 0xC for Falzar beast and 0x18 for Falzar beast over.
 open_questions:
-- The exact mapping from cursor phase to transformation id is not fully shown. The meaning of the counter
-  at offset 5 is unknown.
+- The exact mapping from cursor phase to transformation id is not fully shown. The meaning of the counter at offset
+  5 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

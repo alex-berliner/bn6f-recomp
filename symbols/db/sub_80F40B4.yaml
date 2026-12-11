@@ -2,18 +2,17 @@ name: sub_80F40B4
 address: '0x080F40B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_waitDurationThenExitTick_80F40B4. On its first call it loads the attack
-  duration into a timer; on later calls it counts down and ends the attack when the timer expires.'
+summary: 'Proposed name: aiAttack_waitDurationThenExitTick_80F40B4. On its first call it loads the attack duration
+  into a timer; on later calls it counts down and ends the attack when the timer expires.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first call sets the attack element to 4, clears the animation, and copies AttackDuration
-    into StepTimer. Later calls decrement StepTimer and call object_exitAttackState once it is no longer
-    positive.
+  detail: The first call sets the attack element to 4, clears the animation, and copies AttackDuration into StepTimer.
+    Later calls decrement StepTimer and call object_exitAttackState once it is no longer positive.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_exitAttackState is described as ending the current AI attack, which matches the final
-    step of this timed phase.
+  detail: object_exitAttackState is described as ending the current AI attack, which matches the final step of this
+    timed phase.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F40B4|aiAttack_waitDurationThenExitTick_80F40B4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -22,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

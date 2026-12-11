@@ -6,8 +6,8 @@ summary: An LZ77-compressed text script archive, stored as a raw .incbin of its 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only an .incbin of data/textscript/compressed/CompText875E414.s.lz, so the 'compressed
-    text' part of the name matches the file type.
+  detail: The body is only an .incbin of data/textscript/compressed/CompText875E414.s.lz, so the 'compressed text'
+    part of the name matches the file type.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875E414::?' bn6f/data/dat38_87.s
@@ -15,15 +15,20 @@ evidence:
     / CompText875E4AC:: / .incbin "data/textscript/compressed/CompText875E4AC.s.lz" / CompText875E52C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references this label as an entry in a word table, and the table is typed in
-    the context as *const LZ77Compressed<TextScriptArchive>, which matches the 'compressed text' name.
+  detail: chatbox_8043A5C references this label as an entry in a word table, and the table is typed in the context
+    as *const LZ77Compressed<TextScriptArchive>, which matches the 'compressed text' name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText875E414' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText875E414.s;
     referenced from CompText875E414, chatbox_8043A5C'
 open_questions:
-- The decompressed contents are not shown, so the text script nature is taken from the table type annotation,
-  not from the bytes.
+- The decompressed contents are not shown, so the text script nature is taken from the table type annotation, not
+  from the bytes.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

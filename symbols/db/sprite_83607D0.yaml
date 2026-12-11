@@ -2,29 +2,33 @@ name: sprite_83607D0
 address: '0x083607D0'
 kind: data
 status: probable
-summary: Sprite data block, a list of 32-bit entries that looks like a frame or part table, referenced
-  by the sprite pointer table.
+summary: Sprite data block, a list of 32-bit entries that looks like a frame or part table, referenced by the sprite
+  pointer table.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is a .word entry in off_8031FA4 (SpritePointersList.s:219), a sprite pointer
-    table, not a function. This shows the block is a sprite entry that the game loads by index 0x17.
+  detail: The only reference is a .word entry in off_8031FA4 (SpritePointersList.s:219), a sprite pointer table,
+    not a function. This shows the block is a sprite entry that the game loads by index 0x17.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83607D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block starts with a short header (0x10, 0x0, 0x1, 0x6) followed by many 32-bit words with
-    small values, a layout that looks like a table of offsets or sub-entries rather than pixel data.
+  detail: The block starts with a short header (0x10, 0x0, 0x1, 0x6) followed by many 32-bit words with small values,
+    a layout that looks like a table of offsets or sub-entries rather than pixel data.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -n -A8 -E '^sprite_83607D0::?' bn6f/data/dat38_32.s
-  result: 'definition and first lines: sprite_83607D0:: / .byte 0x10, 0x0, 0x1, 0x6, 0x18, 0x0, 0x0, 0x0,
-    0x2C, 0x0, 0 / .byte 0x0, 0x0, 0x0, 0x54, 0x0, 0x0, 0x0, 0x68, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xA4,
-    0x0, 0x0, 0x0, 0x58, 0x6, 0x0, 0x0, 0x / .byte 0x0, 0xB0, 0x9, 0x0, 0x0, 0x5, 0x0, 0x80, 0x0, 0xA8,
-    0'
+  result: 'definition and first lines: sprite_83607D0:: / .byte 0x10, 0x0, 0x1, 0x6, 0x18, 0x0, 0x0, 0x0, 0x2C,
+    0x0, 0 / .byte 0x0, 0x0, 0x0, 0x54, 0x0, 0x0, 0x0, 0x68, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0xA4, 0x0, 0x0, 0x0,
+    0x58, 0x6, 0x0, 0x0, 0x / .byte 0x0, 0xB0, 0x9, 0x0, 0x0, 0x5, 0x0, 0x80, 0x0, 0xA8, 0'
 open_questions:
 - The exact internal format (frame list, OAM entries, or palette data) is not shown by the visible bytes.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

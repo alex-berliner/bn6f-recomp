@@ -6,8 +6,8 @@ summary: A camera cutscene script that performs a simple scroll and then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a ccs_simple_scroll command with four halfword arguments followed by ccs_end. This
-    is camera script data.
+  detail: The body is a ccs_simple_scroll command with four halfword arguments followed by ccs_end. This is camera
+    script data.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^ccs_80886FC::?' bn6f/data/dat22.s
@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / end_ccs_8088706:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: homePagesFirstVisitCutsceneScript_8088708 runs ccs_80886FC through cs_run_cutscene_camera_script,
-    then waits with cs_wait_camera_script, which fits a camera scroll.
+  detail: homePagesFirstVisitCutsceneScript_8088708 runs ccs_80886FC through cs_run_cutscene_camera_script, then
+    waits with cs_wait_camera_script, which fits a camera scroll.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80886FC' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The ccs prefix meaning is inferred from the command names, as for the other ccs labels.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

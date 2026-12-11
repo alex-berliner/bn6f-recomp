@@ -2,13 +2,12 @@ name: CompText86CEE84
 address: '0x086CEE84'
 kind: data
 status: hypothesis
-summary: Compressed (LZ) text or graphics blob, one of two entries in a pair used as init-ref data for
-  a screen.
+summary: Compressed (LZ) text or graphics blob, one of two entries in a pair used as init-ref data for a screen.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed .s.lz file, so the bytes are opaque compressed
-    data with no script macros visible to confirm the content type.
+  detail: The definition is a single .incbin of a compressed .s.lz file, so the bytes are opaque compressed data
+    with no script macros visible to confirm the content type.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -n -A8 -E '^CompText86CEE84::?' bn6f/data/dat38_71.s
@@ -16,9 +15,9 @@ evidence:
     / CompText86CF1A8:: / .incbin "data/textscript/compressed/CompText86CF1A8.s.lz" / TextScriptFolderNames_inc:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: screen_initData_8133EC0 references it in a word table (off_8133F30) alongside CompText86CF1A8,
-    which suggests it is a compressed asset used during screen initialisation. The table does not show
-    whether the data is text, graphics or something else.
+  detail: screen_initData_8133EC0 references it in a word table (off_8133F30) alongside CompText86CF1A8, which suggests
+    it is a compressed asset used during screen initialisation. The table does not show whether the data is text,
+    graphics or something else.
   refs:
   - bn6f/data/dat38_71.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86CEE84' bn6f | grep -v '// symdb:'
@@ -26,7 +25,12 @@ evidence:
     referenced from CompText86CEE84, screen_initData_8133EC0'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the blob holds text, tiles, palettes or another asset type. The name says text, but the caller
-  only shows it as a generic compressed init entry.
+- Whether the blob holds text, tiles, palettes or another asset type. The name says text, but the caller only shows
+  it as a generic compressed init entry.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

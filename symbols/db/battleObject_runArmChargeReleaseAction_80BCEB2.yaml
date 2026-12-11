@@ -1,0 +1,54 @@
+name: battleObject_runArmChargeReleaseAction_80BCEB2
+address: '0x080BCEB2'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_runArmChargeReleaseAction_80BCEB2. Runs a timed arm action: shows
+  a charge effect at the arm, then a release effect near the end, then advances the object to its next
+  action.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BCEB2(' -- cport/src/game
+  result: 5d3abded4
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets CurAnim to 0, reads the arm position, spawns effect 0x4E and plays a
+    charge sound, then sets Timer to 0x3C and PhaseInitialized to 4. At Timer 0x14 it spawns effect 0x4F
+    and plays a second sound.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer runs out it clears ExtraVars fields and adds 4 to CurAction, which moves the
+    object to the next action in the action table.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80BCE4C, the action handler dispatcher, and it uses the arm position helper
+    and effect spawner that the other arm-related callees share.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCEB2|battleObject_runArmChargeReleaseAction_80BCEB2'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact game move that uses this arm charge is not shown in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BCEB2 -> battleObject_runArmChargeReleaseAction_80BCEB2
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BCEB2

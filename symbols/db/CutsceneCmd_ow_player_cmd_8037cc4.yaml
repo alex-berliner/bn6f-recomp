@@ -2,10 +2,9 @@ name: CutsceneCmd_ow_player_cmd_8037cc4
 address: '0x08037CC4'
 kind: function
 status: probable
-summary: Cutscene command 0x43 reads two script operands and passes one value to owPlayer_809e218. If
-  the first operand (offset 1) is 0xFF, the second operand (offset 2) is passed directly. Otherwise the
-  value is loaded from the state struct at the offset given by the first operand. The command advances
-  the script by 3 bytes.
+summary: Cutscene command 0x43 reads two script operands and passes one value to owPlayer_809e218. If the first
+  operand (offset 1) is 0xFF, the second operand (offset 2) is passed directly. Otherwise the value is loaded from
+  the state struct at the offset given by the first operand. The command advances the script by 3 bytes.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -20,21 +19,20 @@ evidence:
     it loads the byte at [r5 + byte1] as the argument for owPlayer_809e218, then advances the script by 3 bytes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The second operand is read first with r6=2 and saved in r0 via mov r0, r4. The first operand
-    is read next with r6=1 into r4 and compared against 0xFF. This matches the summary's description of
-    which byte is the switch.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_cmd_8037cc4' bn6f | grep
-    -v '// symdb:'
+  detail: The second operand is read first with r6=2 and saved in r0 via mov r0, r4. The first operand is read next
+    with r6=1 into r4 and compared against 0xFF. This matches the summary's description of which byte is the switch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_ow_player_cmd_8037cc4' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: When the first operand is not 0xFF, ldrb r0, [r5,r4] loads the state struct byte at that offset,
-    overwriting r0. When it is 0xFF, r0 keeps the immediate second byte. Both paths then call owPlayer_809e218
-    with r0, as the summary says.
+  detail: When the first operand is not 0xFF, ldrb r0, [r5,r4] loads the state struct byte at that offset, overwriting
+    r0. When it is 0xFF, r0 keeps the immediate second byte. Both paths then call owPlayer_809e218 with r0, as the
+    summary says.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'add r7, #3 advances the script cursor past the opcode and two operand bytes, and the command
-    returns 1.'
+  detail: 'add r7, #3 advances the script cursor past the opcode and two operand bytes, and the command returns
+    1.'
 open_questions:
 - The callee owPlayer_809e218 has no description, so the actual effect on the overworld player is unknown. The header
   comment says the write depends on a fixOWPlayerAnim flag, but that check is not in this function's code.
@@ -49,3 +47,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-150803)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

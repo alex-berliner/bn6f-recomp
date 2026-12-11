@@ -1,63 +1,39 @@
 name: sub_80BE174
 address: '0x080BE174'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchAttackPhaseTable_80BE174. Reads the object''s CurPhase byte
-  and calls the handler at that offset in a two-entry table (offset 0: sub_80BE190, offset 4: sub_80BE1DC),
-  passing the phase and handler through. The attack path is plausible but not shown by this function alone.'
+status: hypothesis
+summary: 'Proposed name: battleObject_dispatchAttackPhaseTable_80BE174. Runs the current phase handler for a battle
+  object from a two-entry table, used on the attack action path.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE174(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code is the same table dispatch as sub_80BDEC0, indexing CurPhase into a two-entry table
-    (sub_80BE190 and sub_80BE1DC) and branching to the selected handler.
+  detail: The code is the same table dispatch as sub_80BDEC0, indexing CurPhase into a two-entry table (sub_80BE190
+    and sub_80BE1DC) and branching to the selected handler.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchActionPhase calls it, and one of its two handlers is sub_80BE190, the attack
-    wind-up phase.
+  detail: battle_dispatchActionPhase calls it, and one of its two handlers is sub_80BE190, the attack wind-up phase.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174|battleObject_dispatchAttackPhaseTable_80BE174'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The C and the assembly both load CurPhase, index the table at off_80BE188 by that byte, and
-    call the handler through a register. The table holds sub_80BE190 and sub_80BE1DC at offsets 0 and
-    4, which matches the two-entry table in the name.
-  refs:
-  - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174' bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/asm/asm31.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The assembly sets lr and branches to the loaded handler, then pops pc. The handler's registers
-    and flags pass through to the caller, as the C comment says.
-  refs:
-  - cport/src/game/asm31.c
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The attack part comes from the neighbours. sub_80BE190 is a probable attack wind-up phase, and
-    battle_dispatchActionPhase is a probable caller. sub_80BE1DC has no entry, so the attack meaning for
-    offset 4 is not confirmed.
-  refs:
-  - cport/src/game/asm31.c
-changes:
-- date: '2026-12-11'
-  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
-  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The purpose of sub_80BE1DC is not described in the context, so the attack-path name is only a guess.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

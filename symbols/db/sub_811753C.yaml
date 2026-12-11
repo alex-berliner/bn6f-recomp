@@ -2,8 +2,8 @@ name: sub_811753C
 address: '0x0811753C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_variantWaitCountdownTick_811753C. Variant object state step that waits
-  out a duration read from a table entry, then advances to the next sequencer entry.'
+summary: 'Proposed name: sprite_variantWaitCountdownTick_811753C. Variant object state step that waits out a duration
+  read from a table entry, then advances to the next sequencer entry.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -15,14 +15,18 @@ evidence:
     and returns 1 to report completion.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_updateVariantObject runs this handler repeatedly until it reports done, which fits a
-    timed pause step.
+  detail: sprite_updateVariantObject runs this handler repeatedly until it reports done, which fits a timed pause
+    step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811753C|sprite_variantWaitCountdownTick_811753C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- What the table entry's halfword represents in game terms (frame count or similar) and what the wait
-  is for.
+- What the table entry's halfword represents in game terms (frame count or similar) and what the wait is for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

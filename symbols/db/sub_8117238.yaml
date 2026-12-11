@@ -2,28 +2,32 @@ name: sub_8117238
 address: '0x08117238'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_initWaveSpriteObject_8117238. Sets up a new wave sprite object: sets its
-  type to 0x23, loads its animation and sprite data, removes its shadow, sets palette, priority and position,
-  then snaps it to its wave row.'
+summary: 'Proposed name: sprite_initWaveSpriteObject_8117238. Sets up a new wave sprite object: sets its type to
+  0x23, loads its animation and sprite data, removes its shadow, sets palette, priority and position, then snaps
+  it to its wave row.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes type 0x23 to the object, sets animation index 0, loads animation data, disables
-    the shadow, sets palette bank 8, priority 2, and coordinates (0,0), then sets a subtype of 4 before
-    calling sprite_setWaveRowFromFlag. This is the usual shape of an object init routine.
+  detail: The function writes type 0x23 to the object, sets animation index 0, loads animation data, disables the
+    shadow, sets palette bank 8, priority 2, and coordinates (0,0), then sets a subtype of 4 before calling sprite_setWaveRowFromFlag.
+    This is the usual shape of an object init routine.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee sprite_setWaveRowFromFlag snaps the sprite to its wave row Y, and it picks type 0x21
-    or 0x23, which matches the 0x23 type written here.
+  detail: The callee sprite_setWaveRowFromFlag snaps the sprite to its wave row Y, and it picks type 0x21 or 0x23,
+    which matches the 0x23 type written here.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_8117218, which has no description, so the wider setup context is not
-    confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117238|sprite_initWaveSpriteObject_8117238'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sub_8117218, which has no description, so the wider setup context is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117238|sprite_initWaveSpriteObject_8117238' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Which object the wave sprite belongs to and what sub_8117218 does with it are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

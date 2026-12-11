@@ -2,33 +2,36 @@ name: CutsceneScriptEntranceInteract_8098384
 address: '0x08098384'
 kind: data
 status: probable
-summary: 'The cutscene script for interacting with a door or entrance: it locks the player, sets EVENT_1731,
-  calls a native helper, and decompresses a text archive.'
+summary: 'The cutscene script for interacting with a door or entrance: it locks the player, sets EVENT_1731, calls
+  a native helper, and decompresses a text archive.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cutscene macros that lock the player for dialogue, set a flag, call a native function
-    that faces the player toward an object, and decompress a text archive. That fits an interact cutscene.
+  detail: The body is cutscene macros that lock the player for dialogue, set a flag, call a native function that
+    faces the player toward an object, and decompress a text archive. That fits an interact cutscene.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^CutsceneScriptEntranceInteract_8098384::?' bn6f/data/dat27.s
   result: 'definition and first lines: CutsceneScriptEntranceInteract_8098384:: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_call_native_with_return_value
-    ptr1=ow_faceObjectTowardPla'
+    / cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_call_native_with_return_value ptr1=ow_faceObjectTowardPla'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: maybeStartEntranceCutscene_8034F68 and maybe_start_entrance_cutscene start it when the player
-    stands on a door trigger. start_copybot_trigger_cutscene uses it as the non-Copybot branch of the
-    coordinate triggers, and its comment calls it the entrance-interact cutscene.
+  detail: maybeStartEntranceCutscene_8034F68 and maybe_start_entrance_cutscene start it when the player stands on
+    a door trigger. start_copybot_trigger_cutscene uses it as the non-Copybot branch of the coordinate triggers,
+    and its comment calls it the entrance-interact cutscene.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptEntranceInteract_8098384' bn6f
-    | grep -v '// symdb:'
-  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm28_0.s, bn6f/data/dat27.s; referenced
-    from maybeStartEntranceCutscene_8034F68, maybe_start_entrance_cutscene, start_copybot_trigger_cutscene,
-    sub_809B130'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneScriptEntranceInteract_8098384' bn6f | grep -v
+    '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm28_0.s, bn6f/data/dat27.s; referenced from maybeStartEntranceCutscene_8034F68,
+    maybe_start_entrance_cutscene, start_copybot_trigger_cutscene, sub_809B130'
 open_questions:
-- The name fits the door use, but the same script is also started from the Copybot trigger path. Whether
-  it is only a door script or a general trigger script is not fully settled.
+- The name fits the door use, but the same script is also started from the Copybot trigger path. Whether it is only
+  a door script or a general trigger script is not fully settled.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

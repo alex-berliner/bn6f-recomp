@@ -2,13 +2,13 @@ name: end_ccs_8085A9F
 address: '0x08085A9E'
 kind: data
 status: hypothesis
-summary: A single zero byte between byte_8085A95 and cutscenescript_8085AA0. It could be a terminator
-  for the preceding data.
+summary: A single zero byte between byte_8085A95 and cutscenescript_8085AA0. It could be a terminator for the preceding
+  data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one 0x00 byte. A lone zero can end a data block or be padding, and the data
-    alone does not decide which.
+  detail: The definition is one 0x00 byte. A lone zero can end a data block or be padding, and the data alone does
+    not decide which.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8085A9F::?' bn6f/data/dat21.s
@@ -16,8 +16,8 @@ evidence:
     / cs_nop_80377d0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label directly before it is byte_8085A95, not a ccs label. So the ccs part of the name is
-    not shown by the neighbours.
+  detail: The label directly before it is byte_8085A95, not a ccs label. So the ccs part of the name is not shown
+    by the neighbours.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8085A9F' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - What byte_8085A95 contains, and whether it is a cutscene script that this zero byte closes.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

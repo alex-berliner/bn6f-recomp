@@ -2,20 +2,20 @@ name: sub_80E922C
 address: '0x080E922C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: snakearm_dispatchPhaseHandler_80E922C. Jump-table dispatcher that runs the snake-arm
-  handler for the object''s current phase.'
+summary: 'Proposed name: snakearm_dispatchPhaseHandler_80E922C. Jump-table dispatcher that runs the snake-arm handler
+  for the object''s current phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: snakearm_stepCurAction calls it and it is described as the snake-arm attack state dispatcher,
-    so the snakearm prefix fits.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E922C|snakearm_dispatchPhaseHandler_80E922C'
-    bn6f | grep -v '// symdb:'
+  detail: snakearm_stepCurAction calls it and it is described as the snake-arm attack state dispatcher, so the snakearm
+    prefix fits.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E922C|snakearm_dispatchPhaseHandler_80E922C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads CurPhase, indexes a table of three handler pointers, and calls the selected one through
-    a register jump.
+  detail: It loads CurPhase, indexes a table of three handler pointers, and calls the selected one through a register
+    jump.
 - method: assembly-reading
   date: '2026-12-11'
   detail: One callee is battle_objectWait30FramesThenPhase4, a phase step, which fits a phase-based dispatch.
@@ -24,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

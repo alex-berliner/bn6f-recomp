@@ -2,29 +2,32 @@ name: sub_80F5168
 address: '0x080F5168'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveByVelocityToPanelStep_80F5168. Moves the attacking object by its
-  velocity each frame and snaps it onto a target panel, or ends the move when the next panel is blocked.'
+summary: 'Proposed name: aiAttack_moveByVelocityToPanelStep_80F5168. Moves the attacking object by its velocity
+  each frame and snaps it onto a target panel, or ends the move when the next panel is blocked.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds XVelocity and YVelocity to X and Y, converts the new position to panel coordinates,
-    and tests the panel with object_checkPanelParameters. If the test fails, it sets HitElement to 0x10
-    as a stop or hit state.
+  detail: It adds XVelocity and YVelocity to X and Y, converts the new position to panel coordinates, and tests
+    the panel with object_checkPanelParameters. If the test fails, it sets HitElement to 0x10 as a stop or hit state.
 - method: assembly-reading
   date: '2026-12-11'
   detail: On a valid panel it checks whether the target panel is within a range using e_isValueInRangeInclusive,
-    then calls object_setCoordinatesFromPanels to snap the object to the panel grid. It then updates panel
-    and collision state with object_setPanelsFromCoordinates and object_updateCollisionPanels.
+    then calls object_setCoordinatesFromPanels to snap the object to the panel grid. It then updates panel and collision
+    state with object_setPanelsFromCoordinates and object_updateCollisionPanels.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached as entry 3 of the step table in sub_80F4FFE, which dispatches attack steps by
-    hit element.
+  detail: It is reached as entry 3 of the step table in sub_80F4FFE, which dispatches attack steps by hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5168|aiAttack_moveByVelocityToPanelStep_80F5168'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the 0x10 HitElement value and the layout of the dword_80F5200 check mask are not established
-  in the context. The exact role of the sub_80F5704 call is also unknown.
+- The meaning of the 0x10 HitElement value and the layout of the dword_80F5200 check mask are not established in
+  the context. The exact role of the sub_80F5704 call is also unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

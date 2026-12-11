@@ -2,18 +2,18 @@ name: sub_80E3B50
 address: '0x080E3B50'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnLinkedType4Child_80E3B50. Spawns a type 4 battle object and
-  copies element, related parent pointer, alliance and chip ID from the calling object into it.'
+summary: 'Proposed name: battleObject_spawnLinkedType4Child_80E3B50. Spawns a type 4 battle object and copies element,
+  related parent pointer, alliance and chip ID from the calling object into it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType4 with type 0x2f, returns early if the spawn fails (beq),
-    then stores r3 as the element, r5 as the related object pointer, copies alliance from r5, and stores
-    r6 and r7 as the damage counter disabler and chip ID.
+  detail: The function calls object_spawnType4 with type 0x2f, returns early if the spawn fails (beq), then stores
+    r3 as the element, r5 as the related object pointer, copies alliance from r5, and stores r6 and r7 as the damage
+    counter disabler and chip ID.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CCAE, which has no description, so the context does not confirm
-    what the spawn is for.
+  detail: Its only listed caller is sub_802CCAE, which has no description, so the context does not confirm what
+    the spawn is for.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3B50|battleObject_spawnLinkedType4Child_80E3B50'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
@@ -22,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

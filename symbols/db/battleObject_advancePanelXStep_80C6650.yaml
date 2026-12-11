@@ -1,0 +1,54 @@
+name: battleObject_advancePanelXStep_80C6650
+address: '0x080C6650'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_advancePanelXStep_80C6650. Moves a battle object by its X velocity
+  in whole panels, refreshes its pixel position and collision panels, and destroys it if the new panel
+  is off the field.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80C6650(' -- cport/src/game
+  result: 5b46f4fa0
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It adds oBattleObject_XVelocity to oBattleObject_PanelX, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels to refresh the position and collision data.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If object_isCurrentPanelValid fails, it calls object_clearCollisionRegion, clears header flag
+    0x02 and writes CUR_STATE_DESTROY, which matches the callee descriptions.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is battle_objectHitReact, a per-frame handler for a hit object, so this
+    step is likely used while a battle object is being moved after a hit.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6650|battleObject_advancePanelXStep_80C6650'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The caller battle_objectHitReact only describes a hit handler, so it is not confirmed that this step
+  is used only after hits.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80C6650 -> battleObject_advancePanelXStep_80C6650
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80C6650

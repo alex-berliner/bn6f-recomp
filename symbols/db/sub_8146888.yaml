@@ -2,25 +2,28 @@ name: sub_8146888
 address: '0x08146888'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_trySetLinkStatus_8146888. Checks the RFU link state byte and, if it is in
-  the expected range, sets a link timer to 7 and stores the new status code, returning 0 on success and
-  1 otherwise.'
+summary: 'Proposed name: rfu_trySetLinkStatus_8146888. Checks the RFU link state byte and, if it is in the expected
+  range, sets a link timer to 7 and stores the new status code, returning 0 on success and 1 otherwise.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads byte_200FE04, subtracts 9, and tests whether the result is at most 2. On
-    success it writes 7 to a halfword at eS200BC50+8 and stores its argument into byte_20103E4. On failure
-    it returns 1.
+  detail: The function reads byte_200FE04, subtracts 9, and tests whether the result is at most 2. On success it
+    writes 7 to a halfword at eS200BC50+8 and stores its argument into byte_20103E4. On failure it returns 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_maintainLink is the RFU wireless-link tick and calls this function. That places the function
-    in the link-state logic, which supports a name about setting link status.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888|rfu_trySetLinkStatus_8146888' bn6f
-    | grep -v '// symdb:'
+  detail: rfu_maintainLink is the RFU wireless-link tick and calls this function. That places the function in the
+    link-state logic, which supports a name about setting link status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888|rfu_trySetLinkStatus_8146888' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 open_questions:
-- The meaning of the state values 9 to 11 and of the stored argument is not in the context. The caller's
-  branch on the return value is cut off.
+- The meaning of the state values 9 to 11 and of the stored argument is not in the context. The caller's branch
+  on the return value is cut off.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

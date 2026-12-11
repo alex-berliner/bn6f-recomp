@@ -2,25 +2,30 @@ name: sub_812C21C
 address: '0x0812C21C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: e_copyRecordAndSumChecksum_812C21C. Copies a 40-byte record into a buffer, sums
-  its bytes into a checksum, and marks the buffer as valid'
+summary: 'Proposed name: e_copyRecordAndSumChecksum_812C21C. Copies a 40-byte record into a buffer, sums its bytes
+  into a checksum, and marks the buffer as valid'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies 0x28 bytes from unk_20018C0 into the buffer at r0 with CopyWords, then loops over
-    those 40 bytes adding each one into r4.
+  detail: It copies 0x28 bytes from unk_20018C0 into the buffer at r0 with CopyWords, then loops over those 40 bytes
+    adding each one into r4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores the byte sum at offset 0x2c of the buffer and stores 1 at offset 0x30, which looks
-    like a checksum and a valid flag.
+  detail: It stores the byte sum at offset 0x2c of the buffer and stores 1 at offset 0x30, which looks like a checksum
+    and a valid flag.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_812C0EC calls it, which fits a routine that loads a stored record and prepares it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C21C|e_copyRecordAndSumChecksum_812C21C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C21C|e_copyRecordAndSumChecksum_812C21C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
 - What the 40-byte record holds, and whether the value at offset 0x30 is really a validity flag.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

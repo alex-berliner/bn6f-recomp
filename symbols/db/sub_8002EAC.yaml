@@ -2,13 +2,13 @@ name: sub_8002EAC
 address: '0x08002EAC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setSpriteCurFrameFlag_8002EAC. Sets flag bit 0x02 in the current
-  frame byte of a battle object''s sprite, found from the object''s sprite offset.'
+summary: 'Proposed name: battleObject_setSpriteCurFrameFlag_8002EAC. Sets flag bit 0x02 in the current frame byte
+  of a battle object''s sprite, found from the object''s sprite offset.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/sprite.c, installed by recomp 838ee991c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/sprite.c, installed by recomp 838ee991c; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/sprite.c
   reproduce: git log -1 --format=%h -S'Next sub_8002EAC(' -- cport/src/game
@@ -25,14 +25,19 @@ evidence:
   result: '8 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/sprite.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine reads the object header's TypeAndSpriteOffset high nibble, adds it to the object
-    base to find the sprite block, then ORs 0x02 into oObjectSprite_CurFrame. It has no callees, so it
-    only sets one bit on the sprite record.
+  detail: The routine reads the object header's TypeAndSpriteOffset high nibble, adds it to the object base to find
+    the sprite block, then ORs 0x02 into oObjectSprite_CurFrame. It has no callees, so it only sets one bit on the
+    sprite record.
   refs:
   - cport/src/game/sprite.c
 readable_c: cport/src/game/sprite.c
 open_questions:
-- The meaning of bit 0x02 in CurFrame is not in the context, so it is not known whether it requests a
-  redraw, a palette upload, or a hide or show state.
+- The meaning of bit 0x02 in CurFrame is not in the context, so it is not known whether it requests a redraw, a
+  palette upload, or a hide or show state.
 sources:
 - tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -6,8 +6,8 @@ summary: A compressed (LZ77) text script archive, stored as an .incbin of its .s
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText875DFC8.s.lz, matching the
-    compressed text name.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText875DFC8.s.lz, matching the compressed
+    text name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText875DFC8::?' bn6f/data/dat38_87.s
@@ -26,3 +26,8 @@ open_questions:
 - The context does not show how chatbox_8043A5C uses this entry or whether it is read as text.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

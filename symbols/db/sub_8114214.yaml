@@ -7,19 +7,24 @@ summary: 'Proposed name: ai_attackDispatchTeleportStep_8114214. Dispatches the c
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a four-entry jump table,
-    and calls the selected handler. The table holds ai_moveToChosenPanel, sub_811427A, sub_81142F0 and
-    genericAI_exitAttackStateAfterDelay_81097BA, so it is a per-step state dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a four-entry jump table, and calls
+    the selected handler. The table holds ai_moveToChosenPanel, sub_811427A, sub_81142F0 and genericAI_exitAttackStateAfterDelay_81097BA,
+    so it is a per-step state dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttackVars starts an AI attack, and battle_setVelocityTowardTargetPanel moves an object
-    from its panel to a target panel. Both fit an attack that moves an object between panels in steps.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114214|ai_attackDispatchTeleportStep_8114214'
-    bn6f | grep -v '// symdb:'
+  detail: ai_initAttackVars starts an AI attack, and battle_setVelocityTowardTargetPanel moves an object from its
+    panel to a target panel. Both fit an attack that moves an object between panels in steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114214|ai_attackDispatchTeleportStep_8114214' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
-- The exact meaning of each table index is inferred from the callees' names and bodies, not from a documented
-  attack table.
+- The exact meaning of each table index is inferred from the callees' names and bodies, not from a documented attack
+  table.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

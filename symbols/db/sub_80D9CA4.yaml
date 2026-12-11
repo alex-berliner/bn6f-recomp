@@ -2,8 +2,8 @@ name: sub_80D9CA4
 address: '0x080D9CA4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnRelatedChildType3_80D9CA4. Spawns a type 3 child battle object
-  tied to the calling object, copying its alliance and direction and linking it back as its related object.'
+summary: 'Proposed name: battleObject_spawnRelatedChildType3_80D9CA4. Spawns a type 3 child battle object tied to
+  the calling object, copying its alliance and direction and linking it back as its related object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

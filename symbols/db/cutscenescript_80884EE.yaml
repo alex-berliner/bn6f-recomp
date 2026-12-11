@@ -6,23 +6,26 @@ summary: A looping cutscene process that plays sound 0x016C, pauses, and repeats
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is cutscene macros: cs_play_sound with hword 0x016C, cs_pause, then cs_jump back to
-    its own start. The end macros after the jump are never reached.'
+  detail: 'The body is cutscene macros: cs_play_sound with hword 0x016C, cs_pause, then cs_jump back to its own
+    start. The end macros after the jump are never reached.'
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_80884EE::?' bn6f/data/dat22.s
-  result: 'definition and first lines: cutscenescript_80884EE: / cs_play_sound hword1=0x016C / cs_pause
-    byte1=0xFF byte2=0x12 / cs_jump destination1=cutscenescript_80884EE / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: cutscenescript_80884EE: / cs_play_sound hword1=0x016C / cs_pause byte1=0xFF
+    byte2=0x12 / cs_jump destination1=cutscenescript_80884EE / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8088324 starts it with cs_spawn_cutscene_process, so it runs as a background
-    cutscene process.
+  detail: cutscenescript_8088324 starts it with cs_spawn_cutscene_process, so it runs as a background cutscene process.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80884EE' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80884EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8088324, cutscenescript_80884EE'
 open_questions:
 - The sound 0x016C and the pause length are not identified. The caller's stop condition is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

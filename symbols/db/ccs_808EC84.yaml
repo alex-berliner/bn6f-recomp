@@ -6,8 +6,7 @@ summary: A cutscene camera script that sets the camera position, then end.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a ccs_set_camera_pos macro followed by ccs_end, so it is a camera script that moves
-    the camera.
+  detail: The body is a ccs_set_camera_pos macro followed by ccs_end, so it is a camera script that moves the camera.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^ccs_808EC84::?' bn6f/data/dat24.s
@@ -15,8 +14,7 @@ evidence:
     / ccs_end /  / ccs_808EC8C:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808ECBC runs it with cs_run_cutscene_camera_script, the cutscene command for
-    camera scripts.
+  detail: cutscenescript_808ECBC runs it with cs_run_cutscene_camera_script, the cutscene command for camera scripts.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808EC84' bn6f | grep -v '// symdb:'
@@ -25,3 +23,8 @@ open_questions:
 - The reported size is 0 bytes, so the exact data length could not be confirmed from the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

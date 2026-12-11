@@ -2,13 +2,13 @@ name: CompText87A36E8
 address: '0x087A36E8'
 kind: data
 status: hypothesis
-summary: Named CompText87A36E8; the check found no support for the name. A compressed text script blob,
-  stored as a .incbin of an LZ-compressed file, used as one entry in a table of chatbox script pointers.
+summary: Named CompText87A36E8; the check found no support for the name. A compressed text script blob, stored as
+  a .incbin of an LZ-compressed file, used as one entry in a table of chatbox script pointers.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed text script file (.s.lz). The label name
-    contains 'CompText' which is about the same as the body, but the name gives no hint of NaviCust use.
+  detail: The definition is a single .incbin of a compressed text script file (.s.lz). The label name contains 'CompText'
+    which is about the same as the body, but the name gives no hint of NaviCust use.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A36E8::?' bn6f/data/dat38_87.s
@@ -16,9 +16,9 @@ evidence:
     / CompText87A36F4:: / .incbin "data/textscript/compressed/CompText87A36F4.s.lz" / CompText87A377C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label in a pointer table (off_804502C and off_8045004 area) alongside
-    other CompText labels. The function's sub-type handling for NaviCust programs does not show what this
-    particular text blob contains.
+  detail: chatbox_8043A5C uses this label in a pointer table (off_804502C and off_8045004 area) alongside other
+    CompText labels. The function's sub-type handling for NaviCust programs does not show what this particular text
+    blob contains.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A36E8' bn6f | grep -v '// symdb:'
@@ -26,7 +26,12 @@ evidence:
     referenced from CompText87A36E8, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said no.'
-- The name is a generic compressed text label. The uses show it is one of several text pointers in a table,
-  but nothing shows the text content or that it relates specifically to NaviCust actions.
+- The name is a generic compressed text label. The uses show it is one of several text pointers in a table, but
+  nothing shows the text content or that it relates specifically to NaviCust actions.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

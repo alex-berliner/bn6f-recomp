@@ -2,13 +2,12 @@ name: ccs_808E3F6
 address: '0x0808E3F6'
 kind: data
 status: probable
-summary: Camera cutscene script that writes the camera field from the overworld NPC object 0 coordinates,
-  then ends.
+summary: Camera cutscene script that writes the camera field from the overworld NPC object 0 coordinates, then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_write_camera_field_03_14 with ptr1 pointing at eOverworldNPCObject0_Coords,
-    followed by ccs_end, so it is a camera script.
+  detail: The body is ccs_write_camera_field_03_14 with ptr1 pointing at eOverworldNPCObject0_Coords, followed by
+    ccs_end, so it is a camera script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^ccs_808E3F6::?' bn6f/data/dat24.s
@@ -26,3 +25,8 @@ open_questions:
 - What camera field 03_14 controls is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

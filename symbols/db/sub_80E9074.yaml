@@ -2,18 +2,17 @@ name: sub_80E9074
 address: '0x080E9074'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runParamSelectedInitOnce_80E9074. Runs one of three setup routines
-  picked by the object''s Param1 byte, only on the first tick, then moves the object to its next phase
-  once Param2 is clear.'
+summary: 'Proposed name: battleObject_runParamSelectedInitOnce_80E9074. Runs one of three setup routines picked
+  by the object''s Param1 byte, only on the first tick, then moves the object to its next phase once Param2 is clear.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass (PhaseInitialized is zero) it indexes a three-entry pointer table with Param1,
-    calls the chosen routine once, and sets PhaseInitialized to 4. Later ticks skip that call.
+  detail: On the first pass (PhaseInitialized is zero) it indexes a three-entry pointer table with Param1, calls
+    the chosen routine once, and sets PhaseInitialized to 4. Later ticks skip that call.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Param2 is zero it writes 8 into CurPhaseAndPhaseInitialized, which looks like a phase advance
-    after the one-time setup.
+  detail: When Param2 is zero it writes 8 into CurPhaseAndPhaseInitialized, which looks like a phase advance after
+    the one-time setup.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_80E9024 is not described, so the role comes from the assembly alone. Callee battle_spawnLinkedObject4C
@@ -22,8 +21,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- What the three table targets sub_80C34B8, sub_80C3946 and the first entry do, and what sub_80E9024 uses
-  this object for.
+- What the three table targets sub_80C34B8, sub_80C3946 and the first entry do, and what sub_80E9024 uses this object
+  for.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

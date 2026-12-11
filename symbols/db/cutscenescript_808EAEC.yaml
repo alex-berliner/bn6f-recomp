@@ -2,30 +2,33 @@ name: cutscenescript_808EAEC
 address: '0x0808EAEC'
 kind: data
 status: hypothesis
-summary: A cutscene script of cs_ commands that locks the player, fades the screen, shows text, runs camera
-  scripts, spawns NPCs and plays music.
+summary: A cutscene script of cs_ commands that locks the player, fades the screen, shows text, runs camera scripts,
+  spawns NPCs and plays music.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long list of cs_ cutscene commands such as cs_lock_player_for_non_npc_dialogue,
-    cs_set_screen_fade, cs_decomp_text_archive, cs_run_cutscene_camera_script and cs_play_music. That
-    matches the cutscene script name.
+  detail: The body is a long list of cs_ cutscene commands such as cs_lock_player_for_non_npc_dialogue, cs_set_screen_fade,
+    cs_decomp_text_archive, cs_run_cutscene_camera_script and cs_play_music. That matches the cutscene script name.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808EAEC::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808EAEC: / cs_lock_player_for_non_npc_dialogue_809e0b0
-    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: cutscenescript_808EAEC: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
+    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The top-level map script in MrWeatherComp/data.s starts it with ms_start_cutscene ptr1=cutscenescript_808EAEC,
     guarded by an event flag check, so it is played as a cutscene on this map.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808EAEC' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808EAEC' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat24.s, bn6f/maps/MrWeatherComp/data.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said yes.'
 - The 11 omitted lines of the body are not shown, so the full command list is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

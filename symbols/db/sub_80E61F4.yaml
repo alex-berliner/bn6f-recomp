@@ -2,23 +2,28 @@ name: sub_80E61F4
 address: '0x080E61F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_buildOpposingPanelMarkers_80E61F4. Flips the battle object''s alliance
-  and fills a panel list for the opposing side''s marker effect'
+summary: 'Proposed name: battle_buildOpposingPanelMarkers_80E61F4. Flips the battle object''s alliance and fills
+  a panel list for the opposing side''s marker effect'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_panelMarkerEffect calls this function while drawing markers on a list of grid panels,
-    so this function supplies the panel list for that effect.
+  detail: battle_panelMarkerEffect calls this function while drawing markers on a list of grid panels, so this function
+    supplies the panel list for that effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E61F4|battle_buildOpposingPanelMarkers_80E61F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the object's alliance, flips it with eor 1 to get the opposite side, points r7 at the
-    object's buffer at offset 0x60, and passes both to sub_801632C, which returns a count.
+  detail: It reads the object's alliance, flips it with eor 1 to get the opposite side, points r7 at the object's
+    buffer at offset 0x60, and passes both to sub_801632C, which returns a count.
 open_questions:
-- The exact panel selection done by sub_801632C is not visible, so it is unclear whether the list holds
-  every opposing panel or a subset.
+- The exact panel selection done by sub_801632C is not visible, so it is unclear whether the list holds every opposing
+  panel or a subset.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

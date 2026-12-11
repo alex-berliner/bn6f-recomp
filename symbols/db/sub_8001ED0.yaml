@@ -2,8 +2,8 @@ name: sub_8001ED0
 address: '0x08001ED0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: gfx_mirror4bppTileRowsHoriz_8001ED0. Mirrors eight 4bpp tile rows left to right
-  by reversing the nibble order of each word'
+summary: 'Proposed name: gfx_mirror4bppTileRowsHoriz_8001ED0. Mirrors eight 4bpp tile rows left to right by reversing
+  the nibble order of each word'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,13 +11,18 @@ evidence:
     which reverses the eight 4-bit pixels of each row.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: gfx_renderAnimTileSheet_8001C94 decodes u16 tile descriptors into a scratch buffer and queues
-    a copy, which fits a per-tile flip applied while decoding.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001ED0|gfx_mirror4bppTileRowsHoriz_8001ED0'
-    bn6f | grep -v '// symdb:'
+  detail: gfx_renderAnimTileSheet_8001C94 decodes u16 tile descriptors into a scratch buffer and queues a copy,
+    which fits a per-tile flip applied while decoding.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001ED0|gfx_mirror4bppTileRowsHoriz_8001ED0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 open_questions:
 - Whether the caller uses this only for horizontal flip flags is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

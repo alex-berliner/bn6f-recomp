@@ -13,8 +13,8 @@ evidence:
   result: 'definition and first lines: end_ccs_8095946: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8095948:'
 - method: data-inspection
   date: '2026-12-11'
-  detail: It sits between two ccs labels and before a cutscenescript label, which suggests it closes the
-    block before it.
+  detail: It sits between two ccs labels and before a cutscenescript label, which suggests it closes the block before
+    it.
   refs:
   - bn6f/data/dat27.s
 - method: caller-analysis
@@ -26,7 +26,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether a script engine reads these zeros as an end marker or they are only padding. No references confirm
-  it.
+- Whether a script engine reads these zeros as an end marker or they are only padding. No references confirm it.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

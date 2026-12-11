@@ -2,13 +2,13 @@ name: CompText873DE4C
 address: '0x0873DE4C'
 kind: data
 status: hypothesis
-summary: An LZ77-compressed binary blob (incbin of a .s.lz file) that is decompressed into EWRAM as the
-  message system's first source, and also used as screen asset data.
+summary: An LZ77-compressed binary blob (incbin of a .s.lz file) that is decompressed into EWRAM as the message
+  system's first source, and also used as screen asset data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed .s.lz file, so the body is opaque compressed
-    data. The name's CompText prefix fits a compressed text asset, but the blob is not shown as text.
+  detail: The definition is a single .incbin of a compressed .s.lz file, so the body is opaque compressed data.
+    The name's CompText prefix fits a compressed text asset, but the blob is not shown as text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText873DE4C::?' bn6f/data/dat38_87.s
@@ -16,9 +16,9 @@ evidence:
     / text_873EA50: / .include "data/textscript/TextScript873EA50.s" / CompText873ECC8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: text_decompressMessageAssets_80471F8 decompresses it with SWI_LZ77UnCompReadNormalWrite8bit
-    into eDecomp202BA00, which fits a text asset. init_loadScreenAssets also references it through a decompAndCopyData
-    list with the compressed flag, and that use is for screen graphics, not text.
+  detail: text_decompressMessageAssets_80471F8 decompresses it with SWI_LZ77UnCompReadNormalWrite8bit into eDecomp202BA00,
+    which fits a text asset. init_loadScreenAssets also references it through a decompAndCopyData list with the
+    compressed flag, and that use is for screen graphics, not text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873DE4C' bn6f | grep -v '// symdb:'
@@ -26,7 +26,12 @@ evidence:
     referenced from CompText873DE4C, init_loadScreenAssets, text_decompressMessageAssets_80471F8'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The blob is used for both message text and screen assets according to the callers. The name covers only
-  the text use, so it is too specific. Its exact contents are not visible in the context.
+- The blob is used for both message text and screen assets according to the callers. The name covers only the text
+  use, so it is too specific. Its exact contents are not visible in the context.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

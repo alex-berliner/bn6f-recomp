@@ -2,22 +2,27 @@ name: sub_811A830
 address: '0x0811A830'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_clearScaleCounterState_811A830. State handler that clears a sprite''s
-  scale counter and makes it unscalable.'
+summary: 'Proposed name: sprite_clearScaleCounterState_811A830. State handler that clears a sprite''s scale counter
+  and makes it unscalable.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return,
-    so it is a thin wrapper around that routine.
+  detail: The function does nothing but call sprite_clearScaleCounterAndMakeUnscalable_804668A and return, so it
+    is a thin wrapper around that routine.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spriteDispatchState jumps to this function as one of three state handlers in a table, so it
-    is one state's action.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A830|sprite_clearScaleCounterState_811A830'
-    bn6f | grep -v '// symdb:'
+  detail: spriteDispatchState jumps to this function as one of three state handlers in a table, so it is one state's
+    action.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A830|sprite_clearScaleCounterState_811A830' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - Which state value selects this handler in spriteDispatchState.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: loc_8086ECC
 address: '0x08086ECC'
 kind: data
 status: hypothesis
-summary: Code label inside the routine battle_beastSpUpdateStep_8086EA8 (starts at bn6f/data/dat21.s:8664);
-  no meaning recorded yet.
+summary: Code label inside the routine battle_beastSpUpdateStep_8086EA8 (starts at bn6f/data/dat21.s:8664); no meaning
+  recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,3 +23,8 @@ open_questions:
 - What battle_beastSpUpdateStep_8086EA8 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

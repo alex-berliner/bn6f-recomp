@@ -2,18 +2,17 @@ name: loc_808E7A6
 address: '0x0808E7A6'
 kind: data
 status: hypothesis
-summary: Code label inside the routine sub_808E798 (starts at bn6f/data/dat24.s:1903); no meaning recorded
-  yet.
+summary: Code label inside the routine sub_808E798 (starts at bn6f/data/dat24.s:1903); no meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: loc_808E7A6 sits at 0x0808E7A6 in bn6f/data/dat24.s, inside the routine sub_808E798 (starts
-    at bn6f/data/dat24.s:1903). It is a branch or entry label of that routine.
+  detail: loc_808E7A6 sits at 0x0808E7A6 in bn6f/data/dat24.s, inside the routine sub_808E798 (starts at bn6f/data/dat24.s:1903).
+    It is a branch or entry label of that routine.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -B3 -A6 -E '^loc_808E7A6::?' bn6f/data/dat24.s
-  result: 'definition and lines around it: cmp r0, #2 / bgt loc_808E7A6 / strb r0, [r5, #0xe] / loc_808E7A6:
-    / ldrb r0, [r5, #0xd] / ldrb r1, [r5, #0xe]'
+  result: 'definition and lines around it: cmp r0, #2 / bgt loc_808E7A6 / strb r0, [r5, #0xe] / loc_808E7A6: / ldrb
+    r0, [r5, #0xd] / ldrb r1, [r5, #0xe]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from sub_808E798.
@@ -23,3 +22,8 @@ open_questions:
 - What sub_808E798 does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

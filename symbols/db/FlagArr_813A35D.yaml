@@ -6,18 +6,18 @@ summary: A 7x7 bitmap of 0/1 bytes, used as the shape of a NaviCust program entr
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is 49 bytes, which matches a 7x7 grid of 0/1 cells. The pattern is a shape mask, not
-    a general flag array.
+  detail: The label is 49 bytes, which matches a 7x7 grid of 0/1 cells. The pattern is a shape mask, not a general
+    flag array.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -n -A8 -E '^FlagArr_813A35D::?' bn6f/data/dat36.s
-  result: 'definition and first lines: FlagArr_813A35D:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / FlagArr_813A38E::'
+  result: 'definition and first lines: FlagArr_813A35D:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x1, 0x0, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, / FlagArr_813A38E::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: In StructArr_813944C (dat36.s:596 and 599) the label is the .word at +8 of a 16-byte NaviCust
-    program entry. The reference notes name +8 as the shape field.
+  detail: In StructArr_813944C (dat36.s:596 and 599) the label is the .word at +8 of a 16-byte NaviCust program
+    entry. The reference notes name +8 as the shape field.
   refs:
   - bn6f/data/dat36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'FlagArr_813A35D' bn6f | grep -v '// symdb:'
@@ -27,3 +27,8 @@ open_questions:
 - The meaning of a 1 cell is not shown in this context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

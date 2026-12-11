@@ -2,24 +2,29 @@ name: sub_3007460
 address: '0x03007460'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_collisionHitConvertPanel_3007460. On a qualifying collision hit, changes
-  the panel under the hit object to another panel type and sets a short timer on the object'
+summary: 'Proposed name: battle_collisionHitConvertPanel_3007460. On a qualifying collision hit, changes the panel
+  under the hit object to another panel type and sets a short timer on the object'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_processCollisionHit applies a single collision hit, and this function runs as part of
-    that same hit handling.
+  detail: battle_processCollisionHit applies a single collision hit, and this function runs as part of that same
+    hit handling.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3007460|battle_collisionHitConvertPanel_3007460'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function checks the primary element equals 2, checks several collision and status flags,
-    looks up the panel at the object position, and requires panel type 7. It then calls _object_setPanelType
-    with type 2 and writes 0x50 to the object field at offset 0x11.
+  detail: The function checks the primary element equals 2, checks several collision and status flags, looks up
+    the panel at the object position, and requires panel type 7. It then calls _object_setPanelType with type 2
+    and writes 0x50 to the object field at offset 0x11.
 open_questions:
-- The game meaning of element 2, panel type 7 and panel type 2 is not given in the context, so the exact
-  effect (for example a breakable or cracked panel) is unconfirmed.
+- The game meaning of element 2, panel type 7 and panel type 2 is not given in the context, so the exact effect
+  (for example a breakable or cracked panel) is unconfirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

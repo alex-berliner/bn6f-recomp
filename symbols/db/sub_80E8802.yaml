@@ -2,25 +2,30 @@ name: sub_80E8802
 address: '0x080E8802'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_syncRelatedSpriteAltStep_80E8802. Per-frame sync step, same as its
-  sibling, that copies the linked related object''s sprite state onto this object, but it destroys this
-  object when the related object''s action no longer matches Param2.'
+summary: 'Proposed name: battleObject_syncRelatedSpriteAltStep_80E8802. Per-frame sync step, same as its sibling,
+  that copies the linked related object''s sprite state onto this object, but it destroys this object when the related
+  object''s action no longer matches Param2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The body matches sub_80E86F6 almost line for line, including the battle_isBattleOver check and
-    the sprite copy calls. The only difference is that the action compare uses oBattleObject_Param2 instead
-    of Param1 and the destroy target is the same.
+  detail: The body matches sub_80E86F6 almost line for line, including the battle_isBattleOver check and the sprite
+    copy calls. The only difference is that the action compare uses oBattleObject_Param2 instead of Param1 and the
+    destroy target is the same.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x72_80E8794 runs state handlers and then steps the sprite in paused mode, so this is the
-    update handler for the state path that sub_80E87B8 starts.
+  detail: t4_0x72_80E8794 runs state handlers and then steps the sprite in paused mode, so this is the update handler
+    for the state path that sub_80E87B8 starts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8802|battleObject_syncRelatedSpriteAltStep_80E8802'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Whether Param2 is the second expected action value or a different role is not confirmed. The pair with
-  sub_80E86F6 is only inferred from the matching code.
+- Whether Param2 is the second expected action value or a different role is not confirmed. The pair with sub_80E86F6
+  is only inferred from the matching code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

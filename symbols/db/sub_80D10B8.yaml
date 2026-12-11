@@ -2,25 +2,29 @@ name: sub_80D10B8
 address: '0x080D10B8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_runTimedAppearAction_80D10B8. Runs a short timed action for a battle
-  object: on its first frame it turns on the shadow, sets a collision region, and plays a sound, then
-  it counts down a timer, changes animation, and hands off to action 8 when the timer ends.'
+summary: 'Proposed name: battleObject_runTimedAppearAction_80D10B8. Runs a short timed action for a battle object:
+  on its first frame it turns on the shadow, sets a collision region, and plays a sound, then it counts down a timer,
+  changes animation, and hands off to action 8 when the timer ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectThink runs the current action handler each frame, and this routine is written as
-    one such handler with a phase byte and a timer.
+  detail: battle_objectThink runs the current action handler each frame, and this routine is written as one such
+    handler with a phase byte and a timer.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D10B8|battleObject_runTimedAppearAction_80D10B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first phase turns the shadow on, sets collision region 1, plays sound 0x157, and sets a
-    10 frame timer. Later frames decrement the timer, set animation 1 at one step, and set CurAction to
-    8 when the timer goes negative.
+  detail: The first phase turns the shadow on, sets collision region 1, plays sound 0x157, and sets a 10 frame timer.
+    Later frames decrement the timer, set animation 1 at one step, and set CurAction to 8 when the timer goes negative.
 open_questions:
-- Whether the object is appearing, attacking, or exiting is not clear from this code alone, and action
-  8 is not named in the context.
+- Whether the object is appearing, attacking, or exiting is not clear from this code alone, and action 8 is not
+  named in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

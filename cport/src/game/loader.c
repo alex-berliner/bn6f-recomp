@@ -2682,24 +2682,24 @@ Next sub_806ACF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806ACF8 ── */
+/* ── pavilionComp_mapHookNoop_806ACF8 ── */
 /* Empty hook: the original returns immediately and changes nothing. */
 static void sub_806ACF8_stub(void) {
 }
 
-/* sub_806ACF8() */
-Next sub_806ACF8(void) {
+/* pavilionComp_mapHookNoop_806ACF8() */
+Next pavilionComp_mapHookNoop_806ACF8(void) {
     sub_806ACF8_stub();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806ACFC ── */
+/* ── pavilionComp_mapHookNoop_806ACFC ── */
 /* Empty stub: does nothing and returns to its caller. */
 static void stub_806ACFC(void) {
 }
 
-/* sub_806ACFC() */
-Next sub_806ACFC(void) {
+/* pavilionComp_mapHookNoop_806ACFC() */
+Next pavilionComp_mapHookNoop_806ACFC(void) {
     stub_806ACFC();
     RETURN_TO_CALLER();
 }
@@ -3059,7 +3059,7 @@ Next homePages_loadGfxAnimAndSetFlag16F1_806C4F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806C514 ── */
+/* ── homePages_swapStoryFlags8E8F_806C514 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806C514(u32 r0, u32 r1) {
@@ -3087,9 +3087,9 @@ static void update_event_flags_8e_8f_sub_806C514(u32 first, u32 second) {
     call_SetEventFlagFromImmediate_sub_806C514(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* sub_806C514(r0, r1); r1 and r3 are left as SetEventFlagFromImmediate returns them,
+/* homePages_swapStoryFlags8E8F_806C514(r0, r1); r1 and r3 are left as SetEventFlagFromImmediate returns them,
  * or unchanged when both arguments are zero. */
-Next sub_806C514(void) {
+Next homePages_swapStoryFlags8E8F_806C514(void) {
     update_event_flags_8e_8f_sub_806C514(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -3563,7 +3563,7 @@ Next storyProgress_advance8Eto8F_806DC7A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806DC98 ── */
+/* ── comps1_swapStoryFlags8E8FUnlessKind4_806DC98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806DC98(u32 r0, u32 r1) {
@@ -3591,8 +3591,8 @@ static void update_event_flags_8e_8f_sub_806DC98(u32 kind, u32 param) {
     call_SetEventFlagFromImmediate_sub_806DC98(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* sub_806DC98(r0 = kind, r1 = param); r1 and r3 are left as SetEventFlagFromImmediate returns them */
-Next sub_806DC98(void) {
+/* comps1_swapStoryFlags8E8FUnlessKind4_806DC98(r0 = kind, r1 = param); r1 and r3 are left as SetEventFlagFromImmediate returns them */
+Next comps1_swapStoryFlags8E8FUnlessKind4_806DC98(void) {
     update_event_flags_8e_8f_sub_806DC98(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -3980,7 +3980,7 @@ Next ow_swapStoryFlags(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806FF94 ── */
+/* ── comps2_swapStoryFlags8E8FUnlessSaved_806FF94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806FF94(u32 r0, u32 r1) {
@@ -4014,13 +4014,13 @@ static u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 toolk
     return call_SetEventFlagFromImmediate_sub_806FF94(EVENT_8F >> 8, EVENT_8F & 0xFF).r1;
 }
 
-/* sub_806FF94(r0 = mode, r1 = submode, r10 = toolkit) -> r1; r3 is left by the callee */
-Next sub_806FF94(void) {
+/* comps2_swapStoryFlags8E8FUnlessSaved_806FF94(r0 = mode, r1 = submode, r10 = toolkit) -> r1; r3 is left by the callee */
+Next comps2_swapStoryFlags8E8FUnlessSaved_806FF94(void) {
     R1 = update_event_flags_8e_8f_sub_806FF94(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_806FFBC ── */
+/* ── story_swapFlag8EFor8F_806FFBC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline void call_ClearEventFlagFromImmediate_sub_806FFBC(u32 r0, u32 r1) {
@@ -4048,8 +4048,8 @@ static void swap_event_8e_for_8f(u32 major, u32 minor) {
     call_SetEventFlagFromImmediate_sub_806FFBC(EVENT_8F >> 8, EVENT_8F & 0xFF);
 }
 
-/* sub_806FFBC(r0 = major id, r1 = minor id); r1 and r3 are left as the last callee set them */
-Next sub_806FFBC(void) {
+/* story_swapFlag8EFor8F_806FFBC(r0 = major id, r1 = minor id); r1 and r3 are left as the last callee set them */
+Next story_swapFlag8EFor8F_806FFBC(void) {
     swap_event_8e_for_8f(R0, R1);
     RETURN_TO_CALLER();
 }

@@ -2,21 +2,21 @@ name: sub_810A0D4
 address: '0x0810A0D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_aiMettaurBeginPanelChoose_810A0D4. Starts a Mettaur panel choice: sets
-  the panel choose callback, sets the attack duration, sets attack 0xA and moves the sub state to 4.'
+summary: 'Proposed name: battle_aiMettaurBeginPanelChoose_810A0D4. Starts a Mettaur panel choice: sets the panel
+  choose callback, sets the attack duration, sets attack 0xA and moves the sub state to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the address of sub_810A254 into the AI attack vars panel choose callback
-    slot, which sets up the panel selection step that follows.
+  detail: The function stores the address of sub_810A254 into the AI attack vars panel choose callback slot, which
+    sets up the panel selection step that follows.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads an attack duration from byte_8109F46 indexed by the AI data version, stores it into
-    the attack duration field, then calls object_setAttack0 with 0xA and sets the sub state to 4.
+  detail: It reads an attack duration from byte_8109F46 indexed by the AI data version, stores it into the attack
+    duration field, then calls object_setAttack0 with 0xA and sets the sub state to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810A0BA dispatches to this function as one of the Mettaur sub state handlers, and sub_810A254
-    is described as a Mettaur panel list walker, which fits a setup step before panel selection.
+  detail: sub_810A0BA dispatches to this function as one of the Mettaur sub state handlers, and sub_810A254 is described
+    as a Mettaur panel list walker, which fits a setup step before panel selection.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A0D4|battle_aiMettaurBeginPanelChoose_810A0D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,28 +2,33 @@ name: sub_811B9B4
 address: '0x0811B9B4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchSpriteStateHandler_811B9B4. Calls one of three sprite state
-  handlers chosen by the object''s state byte at offset 8'
+summary: 'Proposed name: battleObject_dispatchSpriteStateHandler_811B9B4. Calls one of three sprite state handlers
+  chosen by the object''s state byte at offset 8'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from [r5,#8], uses it to index a three-entry table of handler addresses,
-    and calls the selected handler with a bx through lr. This is a plain jump-table dispatch.
+  detail: The function loads a byte from [r5,#8], uses it to index a three-entry table of handler addresses, and
+    calls the selected handler with a bx through lr. This is a plain jump-table dispatch.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callees are object_initGuiSprite, which sets up a GUI sprite and state 0x23, and object_updateStateAndSprite,
-    which runs a state handler and updates the sprite. Both are sprite-state routines, so the dispatcher
-    selects among sprite init, update, and a third handler sub_811BAEC.
+    which runs a state handler and updates the sprite. Both are sprite-state routines, so the dispatcher selects
+    among sprite init, update, and a third handler sub_811BAEC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B9B4|battleObject_dispatchSpriteStateHandler_811B9B4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: entity_runStateHandler_8046450 is documented as dispatching an entity to its per-state handler
-    through a table, which matches this pattern.
+  detail: entity_runStateHandler_8046450 is documented as dispatching an entity to its per-state handler through
+    a table, which matches this pattern.
 open_questions:
-- The third handler sub_811BAEC has no description, so the full set of states it covers is unknown. The
-  battleObject prefix is taken from the project's naming style for object state code.
+- The third handler sub_811BAEC has no description, so the full set of states it covers is unknown. The battleObject
+  prefix is taken from the project's naming style for object state code.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,18 +2,18 @@ name: sub_810359E
 address: '0x0810359E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_attackStepDispatchByHitElement_810359E. Looks up the current hit element in
-  a table of ten attack step handlers and calls the matching one each frame.'
+summary: 'Proposed name: ai_attackStepDispatchByHitElement_810359E. Looks up the current hit element in a table
+  of ten attack step handlers and calls the matching one each frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads oAIAttackVars_HitElement, indexes a pointer table at off_81035B0 with it, and calls
-    the selected routine through bx r1.
+  detail: It reads oAIAttackVars_HitElement, indexes a pointer table at off_81035B0 with it, and calls the selected
+    routine through bx r1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table holds the named attack step functions (move to chosen panel, arrive, timer end, spawn
-    on facing tile, element 4, move and charge, boost and seed exit), so this is the central per-step
-    dispatcher for the AI attack state.
+  detail: The table holds the named attack step functions (move to chosen panel, arrive, timer end, spawn on facing
+    tile, element 4, move and charge, boost and seed exit), so this is the central per-step dispatcher for the AI
+    attack state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810359E|ai_attackStepDispatchByHitElement_810359E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +23,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

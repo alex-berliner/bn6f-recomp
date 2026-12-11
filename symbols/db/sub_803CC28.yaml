@@ -2,24 +2,28 @@ name: sub_803CC28
 address: '0x0803CC28'
 kind: function
 status: hypothesis
-summary: 'Proposed name: screen_startFadeOutOnFlag_803CC28. If a chatbox flag is set, starts a screen
-  fade out and moves the screen to its next state.'
+summary: 'Proposed name: screen_startFadeOutOnFlag_803CC28. If a chatbox flag is set, starts a screen fade out and
+  moves the screen to its next state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests flag 8 through chatbox_mask_eFlags2009F38 and returns if the flag is clear. If the
-    flag is set, it calls SetScreenFade with fade id 0xC and parameter 8, then writes state 0xC to the
-    mode byte.
+  detail: It tests flag 8 through chatbox_mask_eFlags2009F38 and returns if the flag is clear. If the flag is set,
+    it calls SetScreenFade with fade id 0xC and parameter 8, then writes state 0xC to the mode byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cb_803CBA6 dispatches to this routine as one of its screen handlers, next to the fade-in and
-    fade-wait handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CC28|screen_startFadeOutOnFlag_803CC28'
-    bn6f | grep -v '// symdb:'
+  detail: cb_803CBA6 dispatches to this routine as one of its screen handlers, next to the fade-in and fade-wait
+    handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CC28|screen_startFadeOutOnFlag_803CC28' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of the chatbox event flag 8 and of fade id 0xC is not stated in the context, so the fade-out
-  purpose is a guess.
+- The meaning of the chatbox event flag 8 and of fade id 0xC is not stated in the context, so the fade-out purpose
+  is a guess.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

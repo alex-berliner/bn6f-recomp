@@ -2,23 +2,28 @@ name: sub_80BB514
 address: '0x080BB514'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_advanceStepCounterOrLatch_80BB514. Counts a step counter up to 3,
-  then copies a saved value and moves the object to a new phase.'
+summary: 'Proposed name: battleObject_advanceStepCounterOrLatch_80BB514. Counts a step counter up to 3, then copies
+  a saved value and moves the object to a new phase.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the counter at ExtraVars+0x18. If the counter is below 3 it increments it. Otherwise
-    it copies ExtraVars+0x10 into ExtraVars+0x14, sets the counter to 2, and clears PhaseInitialized.
+  detail: It reads the counter at ExtraVars+0x18. If the counter is below 3 it increments it. Otherwise it copies
+    ExtraVars+0x10 into ExtraVars+0x14, sets the counter to 2, and clears PhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80BB4CE, which is a per-object state routine, so this is one step
-    of that routine's state machine.
+  detail: Its only listed caller is sub_80BB4CE, which is a per-object state routine, so this is one step of that
+    routine's state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB514|battleObject_advanceStepCounterOrLatch_80BB514'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of the ExtraVars fields and of the value 3 threshold is not shown in the context, and the
-  caller has no name yet.
+- The meaning of the ExtraVars fields and of the value 3 threshold is not shown in the context, and the caller has
+  no name yet.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

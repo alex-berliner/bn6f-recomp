@@ -6,8 +6,8 @@ summary: 'A short camera script: one ccs_simple_scroll command followed by ccs_e
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only ccs_simple_scroll and ccs_end, which are camera-script commands, so it is a
-    camera script as the name says.
+  detail: The body is only ccs_simple_scroll and ccs_end, which are camera-script commands, so it is a camera script
+    as the name says.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095EDE::?' bn6f/data/dat27.s
@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / cutscenescript_8095EE8:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8095EE8 runs it with cs_run_cutscene_camera_script ptr1=ccs_8095EDE, then waits
-    with cs_wait_camera_script, so it is used as a camera script.
+  detail: cutscenescript_8095EE8 runs it with cs_run_cutscene_camera_script ptr1=ccs_8095EDE, then waits with cs_wait_camera_script,
+    so it is used as a camera script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8095EDE' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

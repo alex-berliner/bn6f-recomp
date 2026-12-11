@@ -2,24 +2,29 @@ name: sub_80D53F4
 address: '0x080D53F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickWorkingState_80D53F4. Runs the per-frame working state of a
-  battle object: handles collision results, runs the current action from a jump table unless time is stopped,
-  or moves to destroy when the battle ends.'
+summary: 'Proposed name: battleObject_tickWorkingState_80D53F4. Runs the per-frame working state of a battle object:
+  handles collision results, runs the current action from a jump table unless time is stopped, or moves to destroy
+  when the battle ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t3_0x80_80D535C is a state machine, and this function is its working state. It sets
-    CUR_STATE_DESTROY when the battle is over, matching the destroy state named by the caller.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D53F4|battleObject_tickWorkingState_80D53F4'
-    bn6f | grep -v '// symdb:'
+  detail: The caller t3_0x80_80D535C is a state machine, and this function is its working state. It sets CUR_STATE_DESTROY
+    when the battle is over, matching the destroy state named by the caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D53F4|battleObject_tickWorkingState_80D53F4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It indexes off_80D543C by oBattleObject_CurAction, dispatching to object_updatePanelHighlight,
-    battle_stateFallToGround and sub_80D54C0. It skips that dispatch when Param2 is 0 and time is stopped,
-    and it spawns debris when the collision flags are set.
+  detail: It indexes off_80D543C by oBattleObject_CurAction, dispatching to object_updatePanelHighlight, battle_stateFallToGround
+    and sub_80D54C0. It skips that dispatch when Param2 is 0 and time is stopped, and it spawns debris when the
+    collision flags are set.
 open_questions:
 - Which action index maps to which gameplay behaviour is only partly known from the callee names.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

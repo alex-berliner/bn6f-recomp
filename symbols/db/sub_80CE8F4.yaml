@@ -2,25 +2,28 @@ name: sub_80CE8F4
 address: '0x080CE8F4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initPhaseRestorePanels_80CE8F4. Sets up a battle object''s init
-  phase with a timer and saved parameters, and restores its saved panel positions when the flags request
-  it.'
+summary: 'Proposed name: battleObject_initPhaseRestorePanels_80CE8F4. Sets up a battle object''s init phase with
+  a timer and saved parameters, and restores its saved panel positions when the flags request it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets Timer to 8, copies Param3 into ExtraVars, sets the phase to 4, and when Param2
-    is nonzero and ExtraVars+8 is set it stores a computed delta, sets CurAction to 4 and resets the phase
-    to 0. When Param2 equals 1 it calls object_restorePanelPositions.
+  detail: The function sets Timer to 8, copies Param3 into ExtraVars, sets the phase to 4, and when Param2 is nonzero
+    and ExtraVars+8 is set it stores a computed delta, sets CurAction to 4 and resets the phase to 0. When Param2
+    equals 1 it calls object_restorePanelPositions.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from object_dispatchPhaseUpdate, the per-frame phase dispatcher, which suggests
-    it is one of the phase handlers for battle objects.
+  detail: It is reached from object_dispatchPhaseUpdate, the per-frame phase dispatcher, which suggests it is one
+    of the phase handlers for battle objects.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE8F4|battleObject_initPhaseRestorePanels_80CE8F4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of Param2 and Param3 and the exact game state that sets ExtraVars+8 are not known from this
-  context.
+- The meaning of Param2 and Param3 and the exact game state that sets ExtraVars+8 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

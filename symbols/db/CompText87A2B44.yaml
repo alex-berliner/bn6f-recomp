@@ -2,13 +2,13 @@ name: CompText87A2B44
 address: '0x087A2B44'
 kind: data
 status: hypothesis
-summary: A compressed text script blob (LZ-compressed .s.lz), one entry in a run of consecutive compressed
-  text scripts used by the chatbox NaviCust handler.
+summary: A compressed text script blob (LZ-compressed .s.lz), one entry in a run of consecutive compressed text
+  scripts used by the chatbox NaviCust handler.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a bare .incbin of a compressed text script file. The name CompText matches the
-    file path under data/textscript/compressed.
+  detail: The label is a bare .incbin of a compressed text script file. The name CompText matches the file path
+    under data/textscript/compressed.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A2B44::?' bn6f/data/dat38_87.s
@@ -25,7 +25,12 @@ evidence:
     referenced from CompText87A2B44, chatbox_8043A5C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name is about right but says nothing about the content or the NaviCust action. The decompressed
-  text is not shown.
+- The name is about right but says nothing about the content or the NaviCust action. The decompressed text is not
+  shown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,56 @@
+name: bgEffect_tickFullScreenBackground_804CA90
+address: '0x0804CA90'
+kind: function
+status: probable
+summary: 'Proposed name: bgEffect_tickFullScreenBackground_804CA90. Picks the background parameter block
+  for the object and runs its current step, setting up or showing the full-screen battle background.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_804CA90(' -- cport/src/game
+  result: ccf17f17d
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine indexes a table at byte_804C860 by the object's byte at +0xC, and copies the block
+    to the stack with CopyWords when the mode at +0x18 is 1, filling in the overworld player position
+    from ReadOWPlayerObjectCoords.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It then calls one of three handlers chosen by the object byte at +0x10: t3_setupFullScreenBattleBackground,
+    t3_showFullScreenBackground, or a null stub. These are the setup and show steps of the background.'
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callers are cutscene scripts such as cutscenescript_8085CD0 and cutscenescript_8095948,
+    which set up and fade map scenes, so the routine runs as a per-frame background step during those
+    scenes.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804CA90|bgEffect_tickFullScreenBackground_804CA90'
+    bn6f | grep -v '// symdb:'
+  result: '15 lines in 8 files: bn6f/asm/asm03_2.s, bn6f/data/dat21.s, bn6f/data/dat22.s, bn6f/data/dat23.s,
+    and 4 more'
+readable_c: cport/src/game/asm03_2.c
+open_questions:
+- The meaning of the third handler slot (nullsub_804CBA0) and the exact per-frame caller are not confirmed
+  here.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_804CA90 -> bgEffect_tickFullScreenBackground_804CA90
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_804CA90

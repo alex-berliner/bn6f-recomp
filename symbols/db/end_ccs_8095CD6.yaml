@@ -6,9 +6,8 @@ summary: Two zero bytes, which could be a script terminator plus a padding byte,
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes, which is consistent with a cutscene script end but also with
-    alignment padding. It sits between ccs_8095CC8 and ccs_8095CD0 on one side and cutscenescript_8095CD8
-    on the other.
+  detail: The definition is two 0x00 bytes, which is consistent with a cutscene script end but also with alignment
+    padding. It sits between ccs_8095CC8 and ccs_8095CD0 on one side and cutscenescript_8095CD8 on the other.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_8095CD6::?' bn6f/data/dat27.s
@@ -30,3 +29,8 @@ open_questions:
 - Whether one of the two bytes ends the script or both are padding is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

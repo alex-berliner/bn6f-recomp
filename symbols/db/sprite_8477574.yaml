@@ -2,32 +2,35 @@ name: sprite_8477574
 address: '0x08477574'
 kind: data
 status: hypothesis
-summary: 'NPC sprite data: a header byte followed by a table of little-endian word offsets, as used by
-  an NPC sprite entry.'
+summary: 'NPC sprite data: a header byte followed by a table of little-endian word offsets, as used by an NPC sprite
+  entry.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a small header (0x24, 0x0, 0x1) and then a long run of 4-byte little-endian
-    words that rise in regular steps. That looks like an offset table into frame or part data, which fits
-    sprite data.
+  detail: The body starts with a small header (0x24, 0x0, 0x1) and then a long run of 4-byte little-endian words
+    that rise in regular steps. That looks like an offset table into frame or part data, which fits sprite data.
   refs:
   - bn6f/data/dat38_37.s
   reproduce: grep -n -A8 -E '^sprite_8477574::?' bn6f/data/dat38_37.s
-  result: 'definition and first lines: sprite_8477574:: / .byte 0x24, 0x0, 0x1, 0x32, 0xC8, 0x0, 0x0,
-    0x0, 0xDC, 0x0,  / .byte 0x0, 0x0, 0x0, 0x4, 0x1, 0x0, 0x0, 0x18, 0x1, 0x0, 0x0 / .byte 0x0, 0x0,
-    0x40, 0x1, 0x0, 0x0, 0x54, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0xE0, 0x1, 0x0, 0x0, 0x58, 0x2, 0x0, 0x0,
-    0xD0, 0'
+  result: 'definition and first lines: sprite_8477574:: / .byte 0x24, 0x0, 0x1, 0x32, 0xC8, 0x0, 0x0, 0x0, 0xDC,
+    0x0,  / .byte 0x0, 0x0, 0x0, 0x4, 0x1, 0x0, 0x0, 0x18, 0x1, 0x0, 0x0 / .byte 0x0, 0x0, 0x40, 0x1, 0x0, 0x0,
+    0x54, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0xE0, 0x1, 0x0, 0x0, 0x58, 0x2, 0x0, 0x0, 0xD0, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npcSpritePtrs in SpritePointersList.s uses it at index 0x4e as an NPC sprite pointer. The table
-    is a list of NPC sprites.
+  detail: npcSpritePtrs in SpritePointersList.s uses it at index 0x4e as an NPC sprite pointer. The table is a list
+    of NPC sprites.
   refs:
   - bn6f/data/dat38_37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_8477574' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_37.s; referenced from npcSpritePtrs'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name only carries the ROM address, so it says 'sprite' without saying which NPC or what the sprite
-  holds. Whether the address matches the real location is not shown.
+- The name only carries the ROM address, so it says 'sprite' without saying which NPC or what the sprite holds.
+  Whether the address matches the real location is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

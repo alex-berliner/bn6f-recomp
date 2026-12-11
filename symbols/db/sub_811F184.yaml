@@ -2,24 +2,29 @@ name: sub_811F184
 address: '0x0811F184'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_stepCursorPulseFrameTable_811F184. Reads the next value from a cursor
-  pulse frame table, stores it, and advances the table index.'
+summary: 'Proposed name: battle_stepCursorPulseFrameTable_811F184. Reads the next value from a cursor pulse frame
+  table, stores it, and advances the table index.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateCursorPulsate_811F0C8 calls this function to advance a sub-frame animation timer
-    for the PET or Navi-select cursor pulse.
+  detail: battle_updateCursorPulsate_811F0C8 calls this function to advance a sub-frame animation timer for the
+    PET or Navi-select cursor pulse.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F184|battle_stepCursorPulseFrameTable_811F184'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a table pointer through oToolkit_S2001c04_Ptr, reads a halfword at the current
-    index, wraps to the start when that value is zero, stores the value through the output pointer, and
-    returns the next index.
+  detail: The function loads a table pointer through oToolkit_S2001c04_Ptr, reads a halfword at the current index,
+    wraps to the start when that value is zero, stores the value through the output pointer, and returns the next
+    index.
 open_questions:
-- The exact meaning of the stored value and the table contents are not shown, so the pulse interpretation
-  rests on the caller's description alone.
+- The exact meaning of the stored value and the table contents are not shown, so the pulse interpretation rests
+  on the caller's description alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

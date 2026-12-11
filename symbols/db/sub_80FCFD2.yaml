@@ -2,8 +2,8 @@ name: sub_80FCFD2
 address: '0x080FCFD2'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnIllusionForAttackStep_80FCFD2. Spawns an illusion copy of the attacking
-  object for the current attack step, with a different fixed parameter than the charge variant.'
+summary: 'Proposed name: aiAttack_spawnIllusionForAttackStep_80FCFD2. Spawns an illusion copy of the attacking object
+  for the current attack step, with a different fixed parameter than the charge variant.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     and uses the constant 0x101000F, then calls spawnIllusionObject_80E33FA with the object's fields.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_80FCB64 is the same caller as sub_80FCF36, so this spawn is likely one step of
-    that attack's sequence. The context does not describe that caller.
+  detail: Its caller sub_80FCB64 is the same caller as sub_80FCF36, so this spawn is likely one step of that attack's
+    sequence. The context does not describe that caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCFD2|aiAttack_spawnIllusionForAttackStep_80FCFD2'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- Which attack step triggers this spawn and what the constant 0x101000F controls are not shown in the
-  context. The large jump table after the function is not analysed here.
+- Which attack step triggers this spawn and what the constant 0x101000F controls are not shown in the context. The
+  large jump table after the function is not analysed here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,62 @@
+name: battleObject_setupActorFromRelated_80BDBC8
+address: '0x080BDBC8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_setupActorFromRelated_80BDBC8. Sets up a battle actor from its related
+  object: copies its id and AI data, loads its sprite and palette, places it on the panels, and moves
+  it to the update state.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BDBC8(' -- cport/src/game
+  result: 524760e34
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x21_80BDBA4 is a per-frame state driver that runs the handler for the object's current state
+    (setup, action phase, or cleanup). This function fits the setup handler, and it ends by setting CurStateActionPhase
+    to CUR_STATE_UPDATE.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BDBC8|battleObject_setupActorFromRelated_80BDBC8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_objectCleanup is called first, which suggests the routine resets any old transient state
+    before the new actor is built.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It copies NameID and AIDataPtr from the related object (RelatedObject1Ptr), loads the sprite,
+    and calls object_setCoordinatesFromPanels and object_setPanelsFromCoordinates. It then sets the flip,
+    palette, and sets up a placement panel. The palette comes from GetBattleNaviStatsByte through naviPaletteIndexTable.
+  refs:
+  - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the object is not a Param1 variant, it calls unpackVerActorTyAndAIIdx and enemy_getArmPosition
+    or chip_class_lookup. These look up the actor's stats and arm position from its id.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The exact meaning of Param1 (a second sprite path using sprite_decompressTemp) and the role of the spawned
+  linked object from sub_80BE3E8 are not clear from this context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BDBC8 -> battleObject_setupActorFromRelated_80BDBC8
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BDBC8

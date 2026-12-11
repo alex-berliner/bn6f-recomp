@@ -6,8 +6,7 @@ summary: A compressed text script blob, stored as an LZ-compressed .s.lz file.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of data/textscript/compressed/CompText877C534.s.lz, matching its
-    name.
+  detail: The label is a single .incbin of data/textscript/compressed/CompText877C534.s.lz, matching its name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText877C534::?' bn6f/data/dat38_87.s
@@ -15,8 +14,8 @@ evidence:
     / CompText877C7A4:: / .incbin "data/textscript/compressed/CompText877C7A4.s.lz" / CompText877C94C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label in a .word table of CompText labels, consistent with text pointers
-    passed to the chatbox.
+  detail: chatbox_8043A5C uses this label in a .word table of CompText labels, consistent with text pointers passed
+    to the chatbox.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText877C534' bn6f | grep -v '// symdb:'
@@ -26,3 +25,8 @@ open_questions:
 - The decompressed contents are not shown. The reported size of about 0 bytes is a tooling artifact.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

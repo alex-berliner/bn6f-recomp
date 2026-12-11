@@ -2,13 +2,13 @@ name: TextScriptYouGotNewVirusData
 address: '0x0873811C'
 kind: data
 status: probable
-summary: A text script archive shown when the player gets new virus data, with a flag set and a message
-  naming the Mettaur virus.
+summary: A text script archive shown when the player gets new virus data, with a flag set and a message naming the
+  Mettaur virus.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body has def_text_script entries with ts_flag_set EVENT_197, ts_msg_open and the string
-    ''You got new Virus Data: Mettaur!''. This is the message the name describes.'
+  detail: 'The body has def_text_script entries with ts_flag_set EVENT_197, ts_msg_open and the string ''You got
+    new Virus Data: Mettaur!''. This is the message the name describes.'
   refs:
   - bn6f/data/textscript/TextScriptYouGotNewVirusData.s
   reproduce: grep -n -A8 -E '^TextScriptYouGotNewVirusData::?' bn6f/data/textscript/TextScriptYouGotNewVirusData.s
@@ -16,16 +16,19 @@ evidence:
     TextScriptYouGotNewVirusData_unk0 / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_802C2D0 loads TextScriptYouGotNewVirusData from a pointer and passes a script index taken
-    from a table lookup to chatbox_runScript. The archive is used as a list of messages selected by index,
-    as the name implies.
+  detail: sub_802C2D0 loads TextScriptYouGotNewVirusData from a pointer and passes a script index taken from a table
+    lookup to chatbox_runScript. The archive is used as a list of messages selected by index, as the name implies.
   refs:
   - bn6f/data/textscript/TextScriptYouGotNewVirusData.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptYouGotNewVirusData' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptYouGotNewVirusData' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScriptYouGotNewVirusData.s;
     referenced from TextScriptYouGotNewVirusData_inc, sub_802C2D0'
 open_questions:
 - The context does not show which virus data each script index maps to beyond the Mettaur example.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

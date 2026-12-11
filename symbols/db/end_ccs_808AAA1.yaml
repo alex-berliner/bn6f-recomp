@@ -2,14 +2,13 @@ name: end_ccs_808AAA1
 address: '0x0808AAA0'
 kind: data
 status: hypothesis
-summary: Three zero bytes placed right before the cutscenescript_808AAA4 label, so they are likely a script
-  terminator or padding.
+summary: Three zero bytes placed right before the cutscenescript_808AAA4 label, so they are likely a script terminator
+  or padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is three .byte 0x00 lines. The label sits directly before cutscenescript_808AAA4,
-    which fits an end marker closing the preceding script. Nothing in the definition shows that it is
-    a cutscene script.
+  detail: The definition is three .byte 0x00 lines. The label sits directly before cutscenescript_808AAA4, which
+    fits an end marker closing the preceding script. Nothing in the definition shows that it is a cutscene script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_ccs_808AAA1::?' bn6f/data/dat23.s
@@ -23,7 +22,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Does the cutscene script reader treat 0x00 as an end opcode, or are these bytes only alignment padding?
-  No reference shows how this data is read.
+- Does the cutscene script reader treat 0x00 as an end opcode, or are these bytes only alignment padding? No reference
+  shows how this data is read.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -1,0 +1,47 @@
+name: battleObject_dispatchType18Action_80BBF6E
+address: '0x080BBF6E'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_dispatchType18Action_80BBF6E. Runs the handler for the current action
+  of a type 0x18 battle object by looking it up in a table indexed by CurAction.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: git log -1 --format=%h -S'Next sub_80BBF6E(' -- cport/src/game
+  result: 5d3abded4
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t1_0x18_80BBF0C is the per-frame handler for battle object type 0x18 and runs the handler for
+    the current state through this function, so the name carries the type.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BBF6E|battleObject_dispatchType18Action_80BBF6E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The code reads CurAction, indexes the table at off_80BBF80 with it, and calls the handler. It
+    has the same structure as sub_80BBC04 with a different table of five handlers.
+  refs:
+  - cport/src/game/asm31.c
+readable_c: cport/src/game/asm31.c
+open_questions:
+- The meanings of the table entries sub_80BBF94, sub_80BBFE8, sub_80BC024 and sub_80BC0B0 are not described
+  here.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80BBF6E -> battleObject_dispatchType18Action_80BBF6E
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80BBF6E

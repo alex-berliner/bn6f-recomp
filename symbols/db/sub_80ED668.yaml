@@ -2,29 +2,34 @@ name: sub_80ED668
 address: '0x080ED668'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_chargeAndSpawnPanelShots_80ED668. Runs the charge phase of an AI attack:
-  on first entry it sets the attack animation, sound and flags, then after a short countdown it spawns
-  panel attack objects in front of the actor and moves the hit element on.'
+summary: 'Proposed name: aiAttack_chargeAndSpawnPanelShots_80ED668. Runs the charge phase of an AI attack: on first
+  entry it sets the attack animation, sound and flags, then after a short countdown it spawns panel attack objects
+  in front of the actor and moves the hit element on.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_dispatchHitElement calls this function as entry 0 of its two-entry HitElement table,
-    so it is one state of a multi-step AI attack.
+  detail: aiAttack_dispatchHitElement calls this function as entry 0 of its two-entry HitElement table, so it is
+    one state of a multi-step AI attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED668|aiAttack_chargeAndSpawnPanelShots_80ED668'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0 it sets animation 0xC, plays sound 0xD8, sets the counter time and a
-    flag, loads StepTimer with 15, and sets AttackElement to 4. Each frame it decrements StepTimer; at
-    value 13 it calls ai_spawnPanelAttackObject, with two extra spawns at difficulty tier 1.
+  detail: When AttackElement is 0 it sets animation 0xC, plays sound 0xD8, sets the counter time and a flag, loads
+    StepTimer with 15, and sets AttackElement to 4. Each frame it decrements StepTimer; at value 13 it calls ai_spawnPanelAttackObject,
+    with two extra spawns at difficulty tier 1.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When StepTimer runs out it resets the timer and sets HitElement to 4, which hands control to
-    the next attack step.
+  detail: When StepTimer runs out it resets the timer and sets HitElement to 4, which hands control to the next
+    attack step.
 open_questions:
-- The exact panel positions of the spawned objects and the meaning of the element value 4 are not confirmed
-  by the context.
+- The exact panel positions of the spawned objects and the meaning of the element value 4 are not confirmed by the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

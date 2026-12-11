@@ -2,19 +2,18 @@ name: TextScriptBattleTut1
 address: '0x086F2E60'
 kind: data
 status: probable
-summary: A tutorial text script for battle, written with text-script macros (mugshot, message open, key
-  wait, clear message, jump).
+summary: A tutorial text script for battle, written with text-script macros (mugshot, message open, key wait, clear
+  message, jump).
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with text_archive_start and def_text_script, then uses ts_mugshot_show, ts_msg_open,
-    ts_key_wait and ts_clear_msg macros around quoted strings. This is clearly cutscene or dialogue script
-    data.
+  detail: The body starts with text_archive_start and def_text_script, then uses ts_mugshot_show, ts_msg_open, ts_key_wait
+    and ts_clear_msg macros around quoted strings. This is clearly cutscene or dialogue script data.
   refs:
   - bn6f/data/textscript/TextScriptBattleTut1.s
   reproduce: grep -n -A8 -E '^TextScriptBattleTut1::?' bn6f/data/textscript/TextScriptBattleTut1.s
-  result: 'definition and first lines: TextScriptBattleTut1:: / text_archive_start /  / def_text_script
-    TextScriptBattleTut1_unk0 / ts_mugshot_show mugshot=0x37'
+  result: 'definition and first lines: TextScriptBattleTut1:: / text_archive_start /  / def_text_script TextScriptBattleTut1_unk0
+    / ts_mugshot_show mugshot=0x37'
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_tickTutorialCustomScreen references TextScriptBattleTut1 inside the TextScriptFirstBattleTutorials
@@ -22,10 +21,15 @@ evidence:
   refs:
   - bn6f/data/textscript/TextScriptBattleTut1.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptBattleTut1' bn6f | grep -v '// symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptBattleTut1.s;
-    referenced from battle_tickTutorialCustomScreen'
+  result: '3 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/data.s, bn6f/data/textscript/TextScriptBattleTut1.s; referenced
+    from battle_tickTutorialCustomScreen'
 open_questions:
-- Only the first part of the script is visible. The name matches the shown macros and the caller use,
-  but the rest of the 300+ lines was not checked.
+- Only the first part of the script is visible. The name matches the shown macros and the caller use, but the rest
+  of the 300+ lines was not checked.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

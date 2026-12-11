@@ -6,8 +6,8 @@ summary: A compressed text script blob, included from an LZ77-compressed text sc
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText879DA44.s.lz, so the
-    data is a compressed text script file.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText879DA44.s.lz, so the data is
+    a compressed text script file.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879DA44::?' bn6f/data/dat38_87.s
@@ -15,15 +15,19 @@ evidence:
     / CompText879DA50:: / .incbin "data/textscript/compressed/CompText879DA50.s.lz" / CompText879DA5C::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references it in a word list, and the table comment at off_8044D6C types its
-    entries as LZ77Compressed<TextScriptArchive>.
+  detail: chatbox_8043A5C references it in a word list, and the table comment at off_8044D6C types its entries as
+    LZ77Compressed<TextScriptArchive>.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879DA44' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879DA44.s;
     referenced from CompText879DA44, chatbox_8043A5C'
 open_questions:
-- The name only gives the address. The text inside the archive is not shown, so the specific content is
-  unknown.
+- The name only gives the address. The text inside the archive is not shown, so the specific content is unknown.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

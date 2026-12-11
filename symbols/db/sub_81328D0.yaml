@@ -2,24 +2,29 @@ name: sub_81328D0
 address: '0x081328D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_initDefaultAnimPairs_81328D0. Sets up two default sprite animation slots
-  from fixed lookup tables, copying 0x20 bytes of data for each.'
+summary: 'Proposed name: sprite_initDefaultAnimPairs_81328D0. Sets up two default sprite animation slots from fixed
+  lookup tables, copying 0x20 bytes of data for each.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A loop steps an index by 4 from 0 while it is below 8, so it runs twice. Each pass calls CopyBytes
-    with 0x20 bytes, writes a halfword of 2 to a target, then calls sprite_runDefaultAnimation with values
-    taken from several per-index tables.
+  detail: A loop steps an index by 4 from 0 while it is below 8, so it runs twice. Each pass calls CopyBytes with
+    0x20 bytes, writes a halfword of 2 to a target, then calls sprite_runDefaultAnimation with values taken from
+    several per-index tables.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_81327B0, which has no name yet. The callee sprite_runDefaultAnimation
-    runs animation scripts, which fits setting up sprite animations.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81328D0|sprite_initDefaultAnimPairs_81328D0'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sub_81327B0, which has no name yet. The callee sprite_runDefaultAnimation runs animation
+    scripts, which fits setting up sprite animations.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81328D0|sprite_initDefaultAnimPairs_81328D0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 open_questions:
-- Which sprites or objects these two slots belong to, and what sub_81327B0 does with them. The table contents
-  are not identified.
+- Which sprites or objects these two slots belong to, and what sub_81327B0 does with them. The table contents are
+  not identified.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

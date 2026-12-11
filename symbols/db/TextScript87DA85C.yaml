@@ -6,8 +6,8 @@ summary: An uncompressed text archive made of text script macros and strings, st
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body opens with text_archive_start and def_text_script entries, followed by ts_mugshot_show,
-    ts_msg_open, ts_key_wait, ts_jump and .string lines. This is text script data with a name that matches.
+  detail: The body opens with text_archive_start and def_text_script entries, followed by ts_mugshot_show, ts_msg_open,
+    ts_key_wait, ts_jump and .string lines. This is text script data with a name that matches.
   refs:
   - bn6f/data/textscript/TextScript87DA85C.s
   reproduce: grep -n -A8 -E '^TextScript87DA85C::?' bn6f/data/textscript/TextScript87DA85C.s
@@ -15,8 +15,8 @@ evidence:
     / ts_mugshot_show mugshot=0x3C'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptStory22PanickingProgman_8083B68 calls cs_decomp_text_archive with TextScript87DA85C
-    and no compressed flag, so the data is used directly as a text archive.
+  detail: CutsceneScriptStory22PanickingProgman_8083B68 calls cs_decomp_text_archive with TextScript87DA85C and
+    no compressed flag, so the data is used directly as a text archive.
   refs:
   - bn6f/data/textscript/TextScript87DA85C.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87DA85C' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The file is truncated in the listing (169 more lines), so the full set of script entries is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

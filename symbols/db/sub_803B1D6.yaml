@@ -2,24 +2,27 @@ name: sub_803B1D6
 address: '0x0803B1D6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_beginCancelFadeOut_803B1D6. Starts a cancel sound and screen fade when
-  the chatbox flag is set, then reloads the toolkit BG tile.'
+summary: 'Proposed name: chatbox_beginCancelFadeOut_803B1D6. Starts a cancel sound and screen fade when the chatbox
+  flag is set, then reloads the toolkit BG tile.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_803B160 calls this function, and its sibling sub_803B1F8 is called from the same place,
-    so both look like steps of one chatbox state routine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B1D6|chatbox_beginCancelFadeOut_803B1D6'
-    bn6f | grep -v '// symdb:'
+  detail: sub_803B160 calls this function, and its sibling sub_803B1F8 is called from the same place, so both look
+    like steps of one chatbox state routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803B1D6|chatbox_beginCancelFadeOut_803B1D6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the chatbox flag from chatbox_mask_eFlags2009F38 is set, it plays SOUND_UNSELECT_68, starts
-    a screen fade with SetScreenFade, and writes state 0xC to [r5,#1]. It then calls t3_loadToolkitBgTile10
-    in both cases.
+  detail: If the chatbox flag from chatbox_mask_eFlags2009F38 is set, it plays SOUND_UNSELECT_68, starts a screen
+    fade with SetScreenFade, and writes state 0xC to [r5,#1]. It then calls t3_loadToolkitBgTile10 in both cases.
 open_questions:
-- The exact meaning of flag 8 and state 0xC is not confirmed, and the unnamed caller sub_803B160 was not
-  read.
+- The exact meaning of flag 8 and state 0xC is not confirmed, and the unnamed caller sub_803B160 was not read.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

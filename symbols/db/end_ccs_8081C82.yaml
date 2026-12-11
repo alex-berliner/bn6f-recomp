@@ -6,8 +6,8 @@ summary: A 2-byte zero terminator placed after ccs_8081C78 and before CutsceneSc
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two zero bytes, which fits a script terminator. Nothing in the context shows
-    which script it closes or how the game reads it.
+  detail: The definition is two zero bytes, which fits a script terminator. Nothing in the context shows which script
+    it closes or how the game reads it.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8081C82::?' bn6f/data/dat21.s
@@ -24,3 +24,8 @@ open_questions:
 - Which script does this terminator close, and is it read as an end marker by the cutscene code?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

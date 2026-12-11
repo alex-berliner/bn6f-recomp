@@ -2,28 +2,31 @@ name: sub_80E0118
 address: '0x080E0118'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_slideToNextPanel_80E0118. Moves a battle object step by step across
-  the field toward a target panel, interpolating its position over six frames and updating its collision
-  panels.'
+summary: 'Proposed name: battleObject_slideToNextPanel_80E0118. Moves a battle object step by step across the field
+  toward a target panel, interpolating its position over six frames and updating its collision panels.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A timer counts frames and at 6 the collision panel is recomputed with convertXYToPanelXY_800E258.
-    Between those points the code interpolates X and Y with object_lerpCoordinates using that timer.
+  detail: A timer counts frames and at 6 the collision panel is recomputed with convertXYToPanelXY_800E258. Between
+    those points the code interpolates X and Y with object_lerpCoordinates using that timer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the target panel is not solid or valid, it clears the collision region and sets the current
-    action to 0xC, which looks like an end or fall-off path. When the move finishes, it sets the action
-    to 8.
+  detail: When the target panel is not solid or valid, it clears the collision region and sets the current action
+    to 0xC, which looks like an end or fall-off path. When the move finishes, it sets the action to 8.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateObjectState rebuilds collision presence and dispatches the current action each
-    frame, so this function is one of those per-frame action handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0118|battleObject_slideToNextPanel_80E0118'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateObjectState rebuilds collision presence and dispatches the current action each frame, so
+    this function is one of those per-frame action handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0118|battleObject_slideToNextPanel_80E0118' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
 - The meanings of actions 8 and 0xC and of the helper sub_80E02AC are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

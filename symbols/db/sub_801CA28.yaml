@@ -2,22 +2,27 @@ name: sub_801CA28
 address: '0x0801CA28'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_advanceFrameCounter64_801CA28. Advances a byte counter by one and wraps
-  it so it stays within 0 to 63.'
+summary: 'Proposed name: battle_advanceFrameCounter64_801CA28. Advances a byte counter by one and wraps it so it
+  stays within 0 to 63.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at [r5], adds 1, masks the result with 0x3f, and stores it back, which is
-    a modulo 64 counter increment.
+  detail: It loads the byte at [r5], adds 1, masks the result with 0x3f, and stores it back, which is a modulo 64
+    counter increment.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_dispatchFlaggedUpdates_801BEE0, which dispatches per-frame battle update
-    handlers, so the counter is likely a frame or phase counter.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA28|battle_advanceFrameCounter64_801CA28'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from battle_dispatchFlaggedUpdates_801BEE0, which dispatches per-frame battle update handlers,
+    so the counter is likely a frame or phase counter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801CA28|battle_advanceFrameCounter64_801CA28' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 open_questions:
 - The purpose of the counter and which variable r5 points to are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

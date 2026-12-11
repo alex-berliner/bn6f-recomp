@@ -1,0 +1,47 @@
+name: battle_resetBattleState_802A866
+address: '0x0802A866'
+kind: function
+status: probable
+summary: 'Proposed name: battle_resetBattleState_802A866. Clears the whole battle state struct to zero
+  and then sets its flag byte at offset 7 to 1.'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
+    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: git log -1 --format=%h -S'Next sub_802A866(' -- cport/src/game
+  result: 0cfcd2565
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is battle_stateWaitFinishPhase, a battle-state subphase handler. Resetting
+    the state at that point fits a clean start for the next phase.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A866|battle_resetBattleState_802A866'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls get_battleStatePtr, zero-fills 0x40 bytes with ZeroFillByWord, then calls get_battleStatePtr
+    again and stores 1 at offset +7. Its callee descriptions say the pointer is the battle state struct
+    S20364C0.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+readable_c: cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The meaning of the flag at offset +7 is not described in the context.
+sources:
+- tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_802A866 -> battle_resetBattleState_802A866
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_802A866

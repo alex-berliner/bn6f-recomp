@@ -2,24 +2,27 @@ name: sub_80A6E22
 address: '0x080A6E22'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_enableMosaicStep_80A6E22. Looks up a battle object, applies its
-  stored mosaic size to its sprite, and advances the step counter.'
+summary: 'Proposed name: battleObject_enableMosaicStep_80A6E22. Looks up a battle object, applies its stored mosaic
+  size to its sprite, and advances the step counter.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function reads the mosaic size byte at offset 2 of the object returned by battleObject_getFromListPair_80A6E78
-    and passes it to sprite_setMosaicSize, then adds 4 to a word through addToWordAt_80A6E70 and returns
-    1.
+    and passes it to sprite_setMosaicSize, then adds 4 to a word through addToWordAt_80A6E70 and returns 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one of the sub-action handlers in battleObject_runActionSubroutineDispatch_80A6A62. Its
-    sibling sub_80A6E3A clears the mosaic, so this one most likely turns the mosaic effect on.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6E22|battleObject_enableMosaicStep_80A6E22'
-    bn6f | grep -v '// symdb:'
+  detail: It is one of the sub-action handlers in battleObject_runActionSubroutineDispatch_80A6A62. Its sibling
+    sub_80A6E3A clears the mosaic, so this one most likely turns the mosaic effect on.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6E22|battleObject_enableMosaicStep_80A6E22' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 open_questions:
-- The exact meaning of the value added to the counter (4) and of the offset 2 byte is not shown in the
-  context.
+- The exact meaning of the value added to the counter (4) and of the offset 2 byte is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

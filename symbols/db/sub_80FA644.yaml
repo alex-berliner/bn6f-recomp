@@ -2,20 +2,17 @@ name: sub_80FA644
 address: '0x080FA644'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveToFuturePanelSetDamage_80FA644. Runs one AI attack step that moves
-  the object onto its future panel, reserves its collision damage values and then counts down to the hit
-  stage'
+summary: 'Proposed name: aiAttack_moveToFuturePanelSetDamage_80FA644. Runs one AI attack step that moves the object
+  onto its future panel, reserves its collision damage values and then counts down to the hit stage'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first tick it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls
-    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels, which
-    is a move onto a new panel.
+  detail: On the first tick it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve,
+    object_setCoordinatesFromPanels and object_updateCollisionPanels, which is a move onto a new panel.
 - method: assembly-reading
   date: '2026-12-11'
   detail: It loads DamageAndStaminaDamageCounterDisabler into the collision data (SelfDamage and StaminaDamageCounterDisabler),
-    then sets StepTimer to 9. On later ticks it counts the timer down and writes HitElement 0x18 when
-    it expires.
+    then sets StepTimer to 9. On later ticks it counts the timer down and writes HitElement 0x18 when it expires.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is the unnamed sub_80FA41E, so the attack it belongs to is not confirmed.
@@ -27,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

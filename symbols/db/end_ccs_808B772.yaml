@@ -2,18 +2,17 @@ name: end_ccs_808B772
 address: '0x0808B772'
 kind: data
 status: hypothesis
-summary: A 2-byte block of zeros between a cutscene script and the next cutscene script, likely a terminator
-  or padding.
+summary: A 2-byte block of zeros between a cutscene script and the next cutscene script, likely a terminator or
+  padding.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes with no macros. It follows byte_808B75C and ccs_808B76C and
-    comes right before cutscenescript_808B774, which fits an end marker for the preceding script.
+  detail: The definition is two 0x00 bytes with no macros. It follows byte_808B75C and ccs_808B76C and comes right
+    before cutscenescript_808B774, which fits an end marker for the preceding script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_ccs_808B772::?' bn6f/data/dat23.s
-  result: 'definition and first lines: end_ccs_808B772: / .byte 0x00 / .byte 0x00 / cutscenescript_808B774:
-    / cs_lock_player_for_non_npc_dialogue_809e0b0'
+  result: 'definition and first lines: end_ccs_808B772: / .byte 0x00 / .byte 0x00 / cutscenescript_808B774: / cs_lock_player_for_non_npc_dialogue_809e0b0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_ccs_808B772: only its definition and pointer tables name it.'
@@ -23,7 +22,11 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the zeros are read as a script end or are just alignment. No reference shows how the game reads
-  this block.
+- Whether the zeros are read as a script end or are just alignment. No reference shows how the game reads this block.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

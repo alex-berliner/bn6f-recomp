@@ -2,20 +2,20 @@ name: sub_80E7280
 address: '0x080E7280'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Runs the current freeze-state
-  action for a battle object, using a variant whose middle step runs a phase dispatcher.'
+summary: 'Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Runs the current freeze-state action for
+  a battle object, using a variant whose middle step runs a phase dispatcher.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x5c_80E7260 describes a three-state time-freeze dispatcher that calls this function for
-    state 1, so it is the freeze body action for a second freeze type.
+  detail: t4_0x5c_80E7260 describes a three-state time-freeze dispatcher that calls this function for state 1, so
+    it is the freeze body action for a second freeze type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7280|battleObject_dispatchFreezeStateVariant_80E7280'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The code is the same shape as sub_80E71E4: it indexes a four-entry table by CurAction, but
-    the third entry is sub_80E72A4 rather than the spawn handler.'
+  detail: 'The code is the same shape as sub_80E71E4: it indexes a four-entry table by CurAction, but the third
+    entry is sub_80E72A4 rather than the spawn handler.'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The dim, chip-name and undim callees match the freeze sequence used by the sibling dispatcher.
@@ -24,3 +24,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -15,8 +15,8 @@ evidence:
     / ccs_end /  / ccs_808B804:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808B810 calls cs_run_cutscene_camera_script ptr1=ccs_808B7FC between a text archive
-    decompression and an NPC spawn, so the label is run as a camera script in that cutscene.
+  detail: cutscenescript_808B810 calls cs_run_cutscene_camera_script ptr1=ccs_808B7FC between a text archive decompression
+    and an NPC spawn, so the label is run as a camera script in that cutscene.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808B7FC' bn6f | grep -v '// symdb:'
@@ -26,3 +26,8 @@ open_questions:
 - The context does not confirm what the ccs prefix stands for beyond the way it is called.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

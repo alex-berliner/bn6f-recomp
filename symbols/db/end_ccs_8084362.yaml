@@ -6,17 +6,17 @@ summary: Two zero bytes of padding that close a cutscene-camera or cutscene-scri
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two '.byte 0x00' lines, which is only padding. The 'ccs_' prefix matches the
-    cutscene-script family, but the bytes carry no script opcodes.
+  detail: The definition is two '.byte 0x00' lines, which is only padding. The 'ccs_' prefix matches the cutscene-script
+    family, but the bytes carry no script opcodes.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8084362::?' bn6f/data/dat21.s
   result: 'definition and first lines: end_ccs_8084362: / .byte 0x00 / .byte 0x00 /  / cutscenescript_8084364:'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The neighbours are cutsceneCameraAltPosScript_8084347 and cutsceneCameraDualScrollScript_808434F
-    before it, and cutscenescript_8084364 and cutscenescript_80844D9 after it. The preceding labels are
-    camera scripts, so this may close a camera script block, not a general cutscene script.
+  detail: The neighbours are cutsceneCameraAltPosScript_8084347 and cutsceneCameraDualScrollScript_808434F before
+    it, and cutscenescript_8084364 and cutscenescript_80844D9 after it. The preceding labels are camera scripts,
+    so this may close a camera script block, not a general cutscene script.
   refs:
   - bn6f/data/dat21.s
 - method: caller-analysis
@@ -31,3 +31,8 @@ open_questions:
 - Whether this label closes the camera scripts before it or is just alignment padding before cutscenescript_8084364.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

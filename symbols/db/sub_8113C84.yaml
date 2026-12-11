@@ -2,23 +2,28 @@ name: sub_8113C84
 address: '0x08113C84'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_spawnPanelHitEffect_8113C84. Spawns a hit effect on the target panel
-  during attack resolution and sets its timer from the attacker''s per-object value.'
+summary: 'Proposed name: aiAttack_spawnPanelHitEffect_8113C84. Spawns a hit effect on the target panel during attack
+  resolution and sets its timer from the attacker''s per-object value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, ai_attackHitTarget, plays the attack animation and damage sound and marks the
-    target as hit, so an effect drawn on the target panel fits that step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113C84|aiAttack_spawnPanelHitEffect_8113C84'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, ai_attackHitTarget, plays the attack animation and damage sound and marks the target
+    as hit, so an effect drawn on the target panel fits that step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113C84|aiAttack_spawnPanelHitEffect_8113C84' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It takes panel column and row from the target object at offsets 0x12 and 0x13, converts them
-    with object_getCoordinatesForPanels, and spawns a type-0 effect with spawn_t1_0x0_EffectObject. It
-    then sets the effect's timer from a per-object value at offset 0x6e plus 0x20.
+  detail: It takes panel column and row from the target object at offsets 0x12 and 0x13, converts them with object_getCoordinatesForPanels,
+    and spawns a type-0 effect with spawn_t1_0x0_EffectObject. It then sets the effect's timer from a per-object
+    value at offset 0x6e plus 0x20.
 open_questions:
 - The exact visual of the effect and the meaning of the 0x20056 flag word are not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

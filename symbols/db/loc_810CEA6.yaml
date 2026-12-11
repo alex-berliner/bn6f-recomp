@@ -2,8 +2,8 @@ name: loc_810CEA6
 address: '0x0810CEA6'
 kind: data
 status: hypothesis
-summary: Code label inside the routine battleObject_aiActionStep_810CE1A (starts at bn6f/data/dat31.s:1312);
-  no meaning recorded yet.
+summary: Code label inside the routine battleObject_aiActionStep_810CE1A (starts at bn6f/data/dat31.s:1312); no
+  meaning recorded yet.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^loc_810CEA6::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: mov r1, #1 / and r0, r1 / strb r0, [r6,#oAIState_StepCounter]
-    / loc_810CEA6:: / mov r0, #1 / str r0, [r5,#oBattleObject_ExtraVars]'
+  result: 'definition and lines around it: mov r1, #1 / and r0, r1 / strb r0, [r6,#oAIState_StepCounter] / loc_810CEA6::
+    / mov r0, #1 / str r0, [r5,#oBattleObject_ExtraVars]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from loc_810CE38.
@@ -23,3 +23,8 @@ open_questions:
 - What battleObject_aiActionStep_810CE1A does; its entry would settle this label.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

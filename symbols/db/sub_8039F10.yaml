@@ -2,13 +2,13 @@ name: sub_8039F10
 address: '0x08039F10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_enableFlagAndStartAction_8039F10. Sets a flag to 1, then requests
-  an action from the main-loop handler using a base code of 0x50 plus a per-object byte.'
+summary: 'Proposed name: battleObject_enableFlagAndStartAction_8039F10. Sets a flag to 1, then requests an action
+  from the main-loop handler using a base code of 0x50 plus a per-object byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_803C3B6 with r0 = 1 and then calls loc_8039578 with r0 = 0x50 plus the
-    byte at r5+0x15.
+  detail: The function calls sub_803C3B6 with r0 = 1 and then calls loc_8039578 with r0 = 0x50 plus the byte at
+    r5+0x15.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is one of the state entries in the jump table of sub_8039ECC, so it runs as a per-state action.
@@ -16,8 +16,13 @@ evidence:
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- The meaning of the flag set in sub_803C3B6 and the action code passed to loc_8039578 are not described
-  in the context.
+- The meaning of the flag set in sub_803C3B6 and the action code passed to loc_8039578 are not described in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

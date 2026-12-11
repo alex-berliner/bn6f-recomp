@@ -2,23 +2,23 @@ name: sprite_84EA61C
 address: '0x084EA61C'
 kind: data
 status: hypothesis
-summary: 'Mugshot portrait graphics: a short header followed by packed pixel nibbles, so it is sprite
-  graphics but specifically a mugshot image.'
+summary: 'Mugshot portrait graphics: a short header followed by packed pixel nibbles, so it is sprite graphics but
+  specifically a mugshot image.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a header (0x2C, 0x0, 0x1, 0x1, ...) and then rows of nibble-pair bytes
-    such as 0xDD, 0xCC, 0xAB. This looks like 4bpp palette-index pixel data, consistent with sprite graphics.
+  detail: The body starts with a header (0x2C, 0x0, 0x1, 0x1, ...) and then rows of nibble-pair bytes such as 0xDD,
+    0xCC, 0xAB. This looks like 4bpp palette-index pixel data, consistent with sprite graphics.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84EA61C::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84EA61C:: / .byte 0x2C, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xC0, 0x5, 0x0, 0x0, 0xC, 0x6, 0x0, 0x0, 0x1 / .byte 0x80, 0x5, 0x0,
-    0x0, 0xD0, 0xDD, 0xDD, 0xDD, 0xDD, 0xD / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, '
+  result: 'definition and first lines: sprite_84EA61C:: / .byte 0x2C, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x0, 0x0, 0xC0, 0x5, 0x0, 0x0, 0xC, 0x6, 0x0, 0x0, 0x1 / .byte 0x80, 0x5, 0x0, 0x0, 0xD0, 0xDD, 0xDD,
+    0xDD, 0xDD, 0xD / .byte 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, 0xDD, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is an entry in mugshotSpritePtrs at index 0x19, a table of mugshot sprite
-    pointers indexed by mugshot number. The data is therefore a mugshot image.
+  detail: The only reference is an entry in mugshotSpritePtrs at index 0x19, a table of mugshot sprite pointers
+    indexed by mugshot number. The data is therefore a mugshot image.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84EA61C' bn6f | grep -v '// symdb:'
@@ -28,3 +28,8 @@ open_questions:
 - The header fields and whether the pixel data is compressed are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,28 @@ name: sub_3005FFA
 address: '0x03005FFA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: palette_scaleColorChannelsFixed_3005FFA. Scales the blue, green and red channels
-  of a BGR555 colour by fixed-point factors and repacks them'
+summary: 'Proposed name: palette_scaleColorChannelsFixed_3005FFA. Scales the blue, green and red channels of a BGR555
+  colour by fixed-point factors and repacks them'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller palette_fadeTowardWhiteOrBlack fades each palette entry toward white or black using
-    per-channel factors, which is the job this routine performs on each entry.
+  detail: The caller palette_fadeTowardWhiteOrBlack fades each palette entry toward white or black using per-channel
+    factors, which is the job this routine performs on each entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005FFA|palette_scaleColorChannelsFixed_3005FFA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine extracts five-bit fields at shifts 0, 5 and 10, multiplies each by a separate argument
-    (r1, r2, r3), shifts right by 16, and recombines them with orr. That is per-channel fixed-point scaling.
+  detail: The routine extracts five-bit fields at shifts 0, 5 and 10, multiplies each by a separate argument (r1,
+    r2, r3), shifts right by 16, and recombines them with orr. That is per-channel fixed-point scaling.
 open_questions:
-- It is not shown whether the scale factors are brightness values toward black or white, so the fade direction
-  is inferred from the caller only.
+- It is not shown whether the scale factors are brightness values toward black or white, so the fade direction is
+  inferred from the caller only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

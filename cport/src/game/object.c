@@ -71,12 +71,12 @@ Next writeByteToWorkSlots0And1_800B8AC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800B8C2 ── */
-/* sub_800B8C2(r0 = slot/index):
+/* ── entryTable_isSlotIdMatch_800B8C2 ── */
+/* entryTable_isSlotIdMatch_800B8C2(r0 = slot/index):
  * Calls byte_203CF00_getEntryPtr_800BF5C with the given argument, reads the byte it points to, and
  * reports whether that byte matches the original argument.
  * Returns r0 = 1 if equal, 0 otherwise; r2 is left holding the original argument. */
-Next sub_800B8C2(void) {
+Next entryTable_isSlotIdMatch_800B8C2(void) {
     u32 arg = R0;
 
     R0 = arg;
@@ -318,10 +318,10 @@ static u32 cross_net_ready(void) {
     return R0;
 }
 
-/* register form: calls sub_800B8C2 outside this file, which has no typed C interface yet */
+/* register form: calls entryTable_isSlotIdMatch_800B8C2 outside this file, which has no typed C interface yet */
 static u32 alliance_ready_check(u32 alliance) {
     R0 = alliance;
-    GUEST_CALL(sub_800B8C2);
+    GUEST_CALL(entryTable_isSlotIdMatch_800B8C2);
     return R0;
 }
 
@@ -371,7 +371,7 @@ static void advance_chip_name_phase(u32 obj) {
     if (cross_net_ready() != 0)
         return;
 
-    /* If the alliance itself is not ready (sub_800B8C2 == 0), peek at the opposing
+    /* If the alliance itself is not ready (entryTable_isSlotIdMatch_800B8C2 == 0), peek at the opposing
      * alliance's phase: only when it is 0 or 5 do we fall through to the BA56 path;
      * otherwise set our own state to 3 and return without touching CurAction. */
     if (alliance_ready_check(LD8(obj + oBattleObject_Alliance)) == 0) {
@@ -487,10 +487,10 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkC
     return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_800B8C2 has no typed C interface yet */
+/* register form: generated wrapper: entryTable_isSlotIdMatch_800B8C2 has no typed C interface yet */
 static inline u32 call_sub_800B8C2(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_800B8C2);
+    GUEST_CALL(entryTable_isSlotIdMatch_800B8C2);
     return R0;
 }
 
@@ -688,10 +688,10 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_chipUseSt
     return (call_comm_checkCrossNetBattleReady_801E754_result_battle_chipUseStep){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_800B8C2 has no typed C interface yet */
+/* register form: generated wrapper: entryTable_isSlotIdMatch_800B8C2 has no typed C interface yet */
 static inline u32 call_sub_800B8C2_battle_chipUseStep(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_800B8C2);
+    GUEST_CALL(entryTable_isSlotIdMatch_800B8C2);
     return R0;
 }
 
@@ -1019,7 +1019,7 @@ Next object_timefreezeEnd(void) {
  *
  * Reads the object's current phase byte and jumps through the table at
  * off_800BDC4 to that phase's handler:
- *   phase 0 -> sub_800BDD0, phase 1 -> battle_phaseWait30Frames, phase 2 -> sub_800BE2C.
+ *   phase 0 -> battleObject_tryStartAttackSetup_800BDD0, phase 1 -> battle_phaseWait30Frames, phase 2 -> battleObject_flipAllianceOnCrossNetSync_800BE2C.
  *
  * The jump is effectively a tail call: the original sets lr to the following
  * `pop {pc}`, which restores this function's caller, so the handler returns
@@ -1051,7 +1051,7 @@ Next battleObject_dispatchPhaseHandler_800BDB2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800BDD0 ── */
+/* ── battleObject_tryStartAttackSetup_800BDD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; } call_getTable2036720EntryFields_802CE78_result;
 /* register form: generated wrapper: getTable2036720EntryFields_802CE78 has no typed C interface yet */
@@ -1069,11 +1069,11 @@ static inline void call_object_setBattleEffectParam2_800B884(u32 r0, u32 r1) {
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_sub_800ABC6_result;
-/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 has no typed C interface yet */
 static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_800ABC6);
+    GUEST_CALL(battle_spawnPanelEffectWithSound_800ABC6);
     return (call_sub_800ABC6_result){ R1, R2, R3, R5, R6, R7, R10 };
 }
 
@@ -1104,7 +1104,7 @@ static void battle_object_try_setup(u32 object) {
 
     call_object_setBattleEffectParam2_800B884(LD8(object + oBattleObject_Alliance), 4);
 
-    /* sub_800ABC6 may change r5 (the object pointer), so store through the
+    /* battle_spawnPanelEffectWithSound_800ABC6 may change r5 (the object pointer), so store through the
      * r5 value it returns, as the original does. */
     call_sub_800ABC6_result after = call_sub_800ABC6(
         LD8(object + oBattleObject_PanelX),
@@ -1112,8 +1112,8 @@ static void battle_object_try_setup(u32 object) {
     ST16(after.r5 + oBattleObject_CurPhaseAndPhaseInitialized, SETUP_PHASE);
 }
 
-/* sub_800BDD0: r5 = battle object. Result is in the object itself. */
-Next sub_800BDD0(void) {
+/* battleObject_tryStartAttackSetup_800BDD0: r5 = battle object. Result is in the object itself. */
+Next battleObject_tryStartAttackSetup_800BDD0(void) {
     battle_object_try_setup(R5);
     RETURN_TO_CALLER();
 }
@@ -2031,7 +2031,7 @@ Next battle_getPanelEntry_800C8C2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800C8F0 ── */
+/* ── battle_initRefreshPanelParams_800C8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7; } call_sub_800C918_result;
 void update_all_panel_parameters_via_address(void);
@@ -2043,14 +2043,14 @@ static inline call_sub_800C918_result call_sub_800C918(u32 r6, u32 r7) {
     return (call_sub_800C918_result){ R5, R6, R7 };
 }
 
-/* sub_800C8F0: forwards to battle_updateAllPanelParams_800C918. Its results (r5-r7) are left in the
+/* battle_initRefreshPanelParams_800C8F0: forwards to battle_updateAllPanelParams_800C918. Its results (r5-r7) are left in the
  * registers by the callee's wrapper, so nothing else needs to be written here. */
 static void forward_to_sub_800C918(u32 state_ptr, u32 arg) {
     call_sub_800C918(state_ptr, arg);
 }
 
-/* sub_800C8F0(r6 = state pointer, r7 = argument, r10 = context) -> r5 r6 r7 */
-Next sub_800C8F0(void) {
+/* battle_initRefreshPanelParams_800C8F0(r6 = state pointer, r7 = argument, r10 = context) -> r5 r6 r7 */
+Next battle_initRefreshPanelParams_800C8F0(void) {
     forward_to_sub_800C918(R6, R7);
     RETURN_TO_CALLER();
 }
@@ -3427,7 +3427,7 @@ Next object_getFirstPanelInDirectionFiltered(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800D120 ── */
+/* ── battle_scanRowForLastMatchingPanel_800D120 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_sub_800D120;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
@@ -3468,9 +3468,9 @@ static u32 find_last_matching_panel_x(u32 startX, u32 startY, u32 requiredFlags,
     return lastMatchX;
 }
 
-/* sub_800D120(r0 = panel X, r1 = panel Y, r2 = required flags, r3 = forbidden flags,
+/* battle_scanRowForLastMatchingPanel_800D120(r0 = panel X, r1 = panel Y, r2 = required flags, r3 = forbidden flags,
  *             r4 = X step) -> r0 = panel X or 0; r1-r3 are left as on entry */
-Next sub_800D120(void) {
+Next battle_scanRowForLastMatchingPanel_800D120(void) {
     u32 startX = R0, startY = R1, requiredFlags = R2, forbiddenFlags = R3;
     R0 = find_last_matching_panel_x(startX, startY, requiredFlags, forbiddenFlags, R4);
     R1 = startY;
@@ -4464,11 +4464,11 @@ static inline call_battle_queueEffectRequest_result call_battle_queueEffectReque
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result_battleObject_applyHPAndHandleSpecial_800E2FC;
-/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 has no typed C interface yet */
 static inline call_sub_800ABC6_result_battleObject_applyHPAndHandleSpecial_800E2FC call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_800ABC6);
+    GUEST_CALL(battle_spawnPanelEffectWithSound_800ABC6);
     return (call_sub_800ABC6_result_battleObject_applyHPAndHandleSpecial_800E2FC){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
@@ -4589,11 +4589,11 @@ static inline call_battle_queueEffectRequest_result_battle_applyHPRecovery call_
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sub_800ABC6_result_battle_applyHPRecovery;
-/* register form: generated wrapper: sub_800ABC6 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 has no typed C interface yet */
 static inline call_sub_800ABC6_result_battle_applyHPRecovery call_sub_800ABC6_battle_applyHPRecovery(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_800ABC6);
+    GUEST_CALL(battle_spawnPanelEffectWithSound_800ABC6);
     return (call_sub_800ABC6_result_battle_applyHPRecovery){ R2, R3, R4, R5, R6, R7, R10 };
 }
 

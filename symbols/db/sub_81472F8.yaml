@@ -2,27 +2,31 @@ name: sub_81472F8
 address: '0x081472F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_dispatchSendDataState_81472F8. Runs one step of the link data send state
-  machine, choosing between preparing data, sending it, or closing the link'
+summary: 'Proposed name: rfu_dispatchSendDataState_81472F8. Runs one step of the link data send state machine, choosing
+  between preparing data, sending it, or closing the link'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It switches on the state byte at [r0] over five cases. State 0 falls into a branch that calls
-    sub_814728C, state 1 calls rfu_requestSendData, and state 2 calls rfu_processLinkClose. The default
-    case returns.
+  detail: It switches on the state byte at [r0] over five cases. State 0 falls into a branch that calls sub_814728C,
+    state 1 calls rfu_requestSendData, and state 2 calls rfu_processLinkClose. The default case returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8146F90 is the same RFU routine that calls sub_814713C, so this is one step of
-    the link handling flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81472F8|rfu_dispatchSendDataState_81472F8'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller sub_8146F90 is the same RFU routine that calls sub_814713C, so this is one step of the link
+    handling flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81472F8|rfu_dispatchSendDataState_81472F8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callees named rfu_requestSendData and rfu_processLinkClose match the send and close actions
-    a state machine of this kind would run.
+  detail: The callees named rfu_requestSendData and rfu_processLinkClose match the send and close actions a state
+    machine of this kind would run.
 open_questions:
 - The meaning of each numbered state is inferred from the callees. The state enum itself is not given.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

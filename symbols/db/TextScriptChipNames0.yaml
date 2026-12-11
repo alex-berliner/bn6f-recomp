@@ -2,18 +2,17 @@ name: TextScriptChipNames0
 address: '0x086EA94C'
 kind: data
 status: probable
-summary: The first of two chip-name text archives, holding names such as MegaBstr, Cannon, HiCannon and
-  M-Cannon.
+summary: The first of two chip-name text archives, holding names such as MegaBstr, Cannon, HiCannon and M-Cannon.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The strings are battle chip names (MegaBstr, Cannon, HiCannon, M-Cannon), and the label has
-    a sibling TextScriptChipNames1.
+  detail: The strings are battle chip names (MegaBstr, Cannon, HiCannon, M-Cannon), and the label has a sibling
+    TextScriptChipNames1.
   refs:
   - bn6f/data/textscript/TextScriptChipNames0.s
   reproduce: grep -n -A8 -E '^TextScriptChipNames0::?' bn6f/data/textscript/TextScriptChipNames0.s
-  result: 'definition and first lines: TextScriptChipNames0:: / text_archive_start /  / def_text_script
-    TextScriptChipNames0_unk0 / .string "MegaBstr@"'
+  result: 'definition and first lines: TextScriptChipNames0:: / text_archive_start /  / def_text_script TextScriptChipNames0_unk0
+    / .string "MegaBstr@"'
 - method: caller-analysis
   date: '2026-12-11'
   detail: chip_SelectNameTextTable_8027D10 returns TextScriptChipNames0 for chip ids up to 0xFF and TextScriptChipNames1
@@ -21,8 +20,8 @@ evidence:
   refs:
   - bn6f/data/textscript/TextScriptChipNames0.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptChipNames0' bn6f | grep -v '// symdb:'
-  result: '11 lines in 7 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s,
-    and 3 more; referenced from battle_drawChipSelectFighterNames_81200EC, chatbox_8041FB4, chatbox_expandStringById,
+  result: '11 lines in 7 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, and
+    3 more; referenced from battle_drawChipSelectFighterNames_81200EC, chatbox_8041FB4, chatbox_expandStringById,
     chip_SelectNameTextTable_8027D10, drawChipNameTileRow'
 - method: caller-analysis
   date: '2026-12-11'
@@ -32,3 +31,8 @@ evidence:
   - bn6f/data/textscript/TextScriptChipNames0.s
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

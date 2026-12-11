@@ -2,23 +2,22 @@ name: CompText86D6974
 address: '0x086D6974'
 kind: data
 status: hypothesis
-summary: A compressed text archive of in-game text scripts (dialogue and chip or tutorial messages such
-  as 'Shoot wave straight from Paxe.'), not a generic compressed asset block.
+summary: A compressed text archive of in-game text scripts (dialogue and chip or tutorial messages such as 'Shoot
+  wave straight from Paxe.'), not a generic compressed asset block.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The visible body starts with text_archive_start, def_text_script entries, ts_msg_open_quick,
-    ts_text_speed and .string lines of message text, followed by ts_key_wait and ts_end. This is a text
-    script archive.
+  detail: The visible body starts with text_archive_start, def_text_script entries, ts_msg_open_quick, ts_text_speed
+    and .string lines of message text, followed by ts_key_wait and ts_end. This is a text script archive.
   refs:
   - bn6f/data/textscript/compressed/CompText86D6974.s
   reproduce: grep -n -A8 -E '^CompText86D6974::?' bn6f/data/textscript/compressed/CompText86D6974.s
   result: 'definition and first lines: CompText86D6974:: / .word 0x43200 /  / text_archive_start / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: decomp_802B060 loads it as one of several compressed and plain assets during setup, so it is
-    not used only as text there. e_renderBgTilemapLayers uses the same label as a source for BG tilemap
-    data, which contradicts a pure text-script role for this label.
+  detail: decomp_802B060 loads it as one of several compressed and plain assets during setup, so it is not used
+    only as text there. e_renderBgTilemapLayers uses the same label as a source for BG tilemap data, which contradicts
+    a pure text-script role for this label.
   refs:
   - bn6f/data/textscript/compressed/CompText86D6974.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D6974' bn6f | grep -v '// symdb:'
@@ -26,8 +25,12 @@ evidence:
     referenced from decomp_802B060, e_renderBgTilemapLayers'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The name suggests text, but the label is also used as a tilemap source in e_renderBgTilemapLayers. It
-  is unclear whether the compressed block holds both text and tilemap data or whether the label is shared
-  for another reason.
+- The name suggests text, but the label is also used as a tilemap source in e_renderBgTilemapLayers. It is unclear
+  whether the compressed block holds both text and tilemap data or whether the label is shared for another reason.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

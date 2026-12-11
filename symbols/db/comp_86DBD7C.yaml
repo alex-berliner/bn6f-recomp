@@ -6,13 +6,13 @@ summary: A 24-byte GBA LZ77-compressed data block, passed to the decompressor as
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The first word is 0x00002410, so its bytes are 10 24 00 00. That is a GBA LZ77 header: type
-    byte 0x10 followed by a 24-bit decompressed size of 0x2410.'
+  detail: 'The first word is 0x00002410, so its bytes are 10 24 00 00. That is a GBA LZ77 header: type byte 0x10
+    followed by a 24-bit decompressed size of 0x2410.'
   refs:
   - bn6f/data/dat38_79.s
   reproduce: grep -n -A8 -E '^comp_86DBD7C::?' bn6f/data/dat38_79.s
-  result: 'definition and first lines: comp_86DBD7C:: / .word 0x00002410, 0x00240000, 0xB4000000, 0x5E750C7F,
-    0x0910 /  / /*For debugging purposes, connect comment at any range!*/'
+  result: 'definition and first lines: comp_86DBD7C:: / .word 0x00002410, 0x00240000, 0xB4000000, 0x5E750C7F, 0x0910
+    /  / /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-11'
   detail: initAreaScene references it as comp_86DBD7C + COMPRESSED_PTR_FLAG in a chain with eDecompBuffer2013A00,
@@ -25,3 +25,8 @@ open_questions:
 - The rest of the 24-byte stream is not decoded, so the exact decompressed content is unknown.
 sources:
 - tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

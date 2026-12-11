@@ -2,14 +2,13 @@ name: cutscenescript_8090547
 address: '0x08090546'
 kind: data
 status: probable
-summary: A cutscene script body made of cs_ macros that disables the skip, fades the screen, moves the
-  player, sets an event flag and warps the map.
+summary: A cutscene script body made of cs_ macros that disables the skip, fades the screen, moves the player, sets
+  an event flag and warps the map.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a sequence of cs_ macros (cs_disable_cutscene_skip_script, cs_set_screen_fade,
-    cs_ow_player_coord_special, cs_set_event_flag, cs_warp_cmd_8038040_2 and others), which is the expected
-    form of a cutscene script.
+  detail: The definition is a sequence of cs_ macros (cs_disable_cutscene_skip_script, cs_set_screen_fade, cs_ow_player_coord_special,
+    cs_set_event_flag, cs_warp_cmd_8038040_2 and others), which is the expected form of a cutscene script.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8090547::?' bn6f/data/dat25.s
@@ -17,14 +16,18 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x04 / cs_wait_screen_fade / cs_pause byte1=0xFF byte2=0x5A'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809057F reaches this label with cs_jump destination1=cutscenescript_8090547,
-    so it is run as a cutscene script target.
+  detail: cutscenescript_809057F reaches this label with cs_jump destination1=cutscenescript_8090547, so it is run
+    as a cutscene script target.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090547' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090547' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_809057F'
 open_questions:
 - The last 3 definition lines were not shown, so the full end of the script is unverified.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

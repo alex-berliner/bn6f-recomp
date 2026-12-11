@@ -6,8 +6,7 @@ summary: A camera cutscene script with one simple scroll move, then end. Propose
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single ccs_simple_scroll followed by ccs_end, which is the camera script macro
-    format.
+  detail: The body is a single ccs_simple_scroll followed by ccs_end, which is the camera script macro format.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095621::?' bn6f/data/dat27.s
@@ -25,3 +24,8 @@ open_questions:
 - The A suffix is an order within the cutscene, not a meaning. The scroll values are not explained.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

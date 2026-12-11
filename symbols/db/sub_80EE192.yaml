@@ -2,17 +2,17 @@ name: sub_80EE192
 address: '0x080EE192'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_dispatchMeleeOrEndDelay_80EE192. Runs the current AI attack step for
-  the stored hit element, choosing between the melee attack and the attack end delay.'
+summary: 'Proposed name: aiAttack_dispatchMeleeOrEndDelay_80EE192. Runs the current AI attack step for the stored
+  hit element, choosing between the melee attack and the attack end delay.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIAttackVars_HitElement and uses it as an index into a two-entry word table, then calls
-    the selected handler with bx. This is a per-element state dispatcher with no work of its own.
+  detail: Loads oAIAttackVars_HitElement and uses it as an index into a two-entry word table, then calls the selected
+    handler with bx. This is a per-element state dispatcher with no work of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are a melee attack driver and an attack wind-down step, which fit the two table
-    entries. The only listed caller is the no-op stub nullsub_105, which gives little extra support.
+  detail: The callees are a melee attack driver and an attack wind-down step, which fit the two table entries. The
+    only listed caller is the no-op stub nullsub_105, which gives little extra support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE192|aiAttack_dispatchMeleeOrEndDelay_80EE192'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -21,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

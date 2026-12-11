@@ -14,11 +14,16 @@ evidence:
     / ccs_end /  / ccs_808AA70:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808AAA4 runs it with cs_run_cutscene_camera_script in the GreenTown event before
-    spawning NPCs and fading the screen.
+  detail: cutscenescript_808AAA4 runs it with cs_run_cutscene_camera_script in the GreenTown event before spawning
+    NPCs and fading the screen.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808AA68' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808AAA4'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

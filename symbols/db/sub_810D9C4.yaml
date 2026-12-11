@@ -2,23 +2,28 @@ name: sub_810D9C4
 address: '0x0810D9C4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_pickRandomPanelTick_810D9C4. AI step that picks a random target panel,
-  sets up the attack on it, and advances or switches the AI script after a countdown.'
+summary: 'Proposed name: aiAttack_pickRandomPanelTick_810D9C4. AI step that picks a random target panel, sets up
+  the attack on it, and advances or switches the AI script after a countdown.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_pickRandomRegionPanel, and on success calls sub_810DC00 and stores the packed
-    panel X and Y in ExtraVars+0x10. It then decrements the step counter in AIState and, when the counter
-    reaches zero, picks script 0xC or 4 depending on the object flag 0x2000.
+  detail: It calls battle_pickRandomRegionPanel, and on success calls sub_810DC00 and stores the packed panel X
+    and Y in ExtraVars+0x10. It then decrements the step counter in AIState and, when the counter reaches zero,
+    picks script 0xC or 4 depending on the object flag 0x2000.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiStepDispatch_810D998 runs this as one state of the enemy AI state machine, which matches a
-    per-tick AI state that picks a panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D9C4|aiAttack_pickRandomPanelTick_810D9C4'
-    bn6f | grep -v '// symdb:'
+  detail: aiStepDispatch_810D998 runs this as one state of the enemy AI state machine, which matches a per-tick
+    AI state that picks a panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D9C4|aiAttack_pickRandomPanelTick_810D9C4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - The exact meaning of script IDs 0xC and 4 is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

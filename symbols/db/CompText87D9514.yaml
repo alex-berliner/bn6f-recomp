@@ -14,8 +14,8 @@ evidence:
     / CompText87D9B10:: / .incbin "data/textscript/compressed/CompText87D9B10.s.lz" / CompText87D9F50::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809805C calls cs_decomp_text_archive with ptr1=CompText87D9514 + COMPRESSED_PTR_FLAG,
-    the same pattern used for the other text archives in the cutscene scripts.
+  detail: cutscenescript_809805C calls cs_decomp_text_archive with ptr1=CompText87D9514 + COMPRESSED_PTR_FLAG, the
+    same pattern used for the other text archives in the cutscene scripts.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D9514' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - The decompressed text content is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

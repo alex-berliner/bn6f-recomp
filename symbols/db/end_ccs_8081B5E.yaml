@@ -6,8 +6,8 @@ summary: A zero-length position marker after ccs_8081B4C, sitting only on 4-byte
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only `.balign 4, 0`, so it holds no terminator bytes. It marks the point where
-    the preceding block ends, which matches the name only as a position marker.
+  detail: The definition is only `.balign 4, 0`, so it holds no terminator bytes. It marks the point where the preceding
+    block ends, which matches the name only as a position marker.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8081B5E::?' bn6f/data/dat21.s
@@ -25,3 +25,8 @@ open_questions:
 - Is there a terminator at the end of ccs_8081B4C, or does that script end without one?
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

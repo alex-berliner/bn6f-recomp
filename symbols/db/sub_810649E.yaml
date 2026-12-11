@@ -2,19 +2,17 @@ name: sub_810649E
 address: '0x0810649E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkAlliancePanelParamsOk_810649E. Looks up the panel parameter pair
-  for the object''s alliance and returns the first byte if the panel check passes, otherwise 0.'
+summary: 'Proposed name: battle_checkAlliancePanelParamsOk_810649E. Looks up the panel parameter pair for the object''s
+  alliance and returns the first byte if the panel check passes, otherwise 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function indexes a 4-entry byte table (2, 2, 5, 2) by the alliance byte at oBattleObject_Alliance,
-    passes the two bytes to object_checkPanelParameters, and returns the first byte on success or 0 on
-    failure.
+    passes the two bytes to object_checkPanelParameters, and returns the first byte on success or 0 on failure.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiLoadAttackParams loads the same kind of AI-version-dependent parameter tables, and
-    sub_81057F4 also refers to this function, which fits a validity check run before an attack is set
-    up.
+  detail: battle_aiLoadAttackParams loads the same kind of AI-version-dependent parameter tables, and sub_81057F4
+    also refers to this function, which fits a validity check run before an attack is set up.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810649E|battle_checkAlliancePanelParamsOk_810649E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +21,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

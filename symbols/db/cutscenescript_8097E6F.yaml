@@ -2,29 +2,32 @@ name: cutscenescript_8097E6F
 address: '0x08097E6E'
 kind: data
 status: probable
-summary: 'A cutscene script: a sequence of cs_ macros that disables skip, sets event flags, starts a fixed
-  battle, restores player control and ends the map reload.'
+summary: 'A cutscene script: a sequence of cs_ macros that disables skip, sets event flags, starts a fixed battle,
+  restores player control and ends the map reload.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The whole definition is cs_ cutscene macros (cs_set_event_flag, cs_pause, cs_start_fixed_battle,
-    cs_unlock_player_after_non_npc_dialogue_809e122) ending in cs_end_for_map_reload_maybe_8037c64.
+  detail: The whole definition is cs_ cutscene macros (cs_set_event_flag, cs_pause, cs_start_fixed_battle, cs_unlock_player_after_non_npc_dialogue_809e122)
+    ending in cs_end_for_map_reload_maybe_8037c64.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8097E6F::?' bn6f/data/dat27.s
   result: 'definition and first lines: cutscenescript_8097E6F: / cs_disable_cutscene_skip_script / cs_set_event_flag
-    byte1=0xFF event16_2=EVENT_1007 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1009 / cs_pause byte1=0xFF
-    byte2=0x14'
+    byte1=0xFF event16_2=EVENT_1007 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1009 / cs_pause byte1=0xFF byte2=0x14'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8097E8A sets chatbox flags and then cs_jump's to this label, so it is a script
-    target of cutscene flow.
+  detail: cutscenescript_8097E8A sets chatbox flags and then cs_jump's to this label, so it is a script target of
+    cutscene flow.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097E6F' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8097E6F' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097E8A'
 open_questions:
 - Which battle is started by hword1=0x0089 and what the two event flags mean is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,14 +2,13 @@ name: TextScriptDustManUndernetTut_inc
 address: '0x087F2F68'
 kind: data
 status: hypothesis
-summary: A zero-byte wrapper that includes the text script file TextScriptDustManUndernetTut.s, presumably
-  the DustMan Undernet tutorial text.
+summary: A zero-byte wrapper that includes the text script file TextScriptDustManUndernetTut.s, presumably the DustMan
+  Undernet tutorial text.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an include of data/textscript/TextScriptDustManUndernetTut.s, and the
-    file name matches the label name. The included file's contents are not shown, so the text script itself
-    is not confirmed.
+  detail: The definition is only an include of data/textscript/TextScriptDustManUndernetTut.s, and the file name
+    matches the label name. The included file's contents are not shown, so the text script itself is not confirmed.
   refs:
   - bn6f/data/dat38_96.s
   reproduce: grep -n -A8 -E '^TextScriptDustManUndernetTut_inc::?' bn6f/data/dat38_96.s
@@ -20,12 +19,17 @@ evidence:
   detail: 'Uses of TextScriptDustManUndernetTut_inc: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat38_96.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptDustManUndernetTut_inc' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptDustManUndernetTut_inc' bn6f | grep -v '//
+    symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_96.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- What the included file contains, and whether any code or data refers to this label. It has no references
-  in this context, so its use is unknown.
+- What the included file contains, and whether any code or data refers to this label. It has no references in this
+  context, so its use is unknown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

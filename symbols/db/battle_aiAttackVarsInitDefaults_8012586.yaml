@@ -1,0 +1,48 @@
+name: battle_aiAttackVarsInitDefaults_8012586
+address: '0x08012586'
+kind: function
+status: probable
+summary: 'Proposed name: battle_aiAttackVarsInitDefaults_8012586. Sets an AI actor''s attack variables
+  to the enemy''s default starting values'
+evidence:
+- method: readable-c
+  date: '2026-12-11'
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: git log -1 --format=%h -S'Next sub_8012586(' -- cport/src/game
+  result: 99d6513c1
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The function writes a fixed set of default values into the AI attack vars struct at r7: zero
+    flags and timers, difficulty tier 4, damage 50, and chip use delay 40. It returns 0x2B as a fixed
+    value.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is battle_dispatchBPwrAtkHandler, a battle AI dispatcher for the B+power
+    attack step, so the struct is the per-actor attack state used by that dispatcher.
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8012586|battle_aiAttackVarsInitDefaults_8012586'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+readable_c: cport/src/game/asm00_2.c
+open_questions:
+- Why the value 0x2B is returned and what the caller does with it are not shown. The exact role of the
+  0x114 field is unknown.
+sources:
+- tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8012586 -> battle_aiAttackVarsInitDefaults_8012586
+  where: bn6f 10b8d7d2
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8012586

@@ -2,14 +2,13 @@ name: sub_80D8242
 address: '0x080D8242'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_spawnMirrorCopyAndFlag_80D8242. Spawns a mirror copy of the current
-  object and sets bit 0x10 on the copy''s flags.'
+summary: 'Proposed name: battleObject_spawnMirrorCopyAndFlag_80D8242. Spawns a mirror copy of the current object
+  and sets bit 0x10 on the copy''s flags.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls spawnType3CopyOfObject, and if it returns a non-null object it ORs 0x10 into
-    that object's first flag byte. The callee description says it spawns a type 0x96 mirror linked back
-    to the source.
+  detail: The function calls spawnType3CopyOfObject, and if it returns a non-null object it ORs 0x10 into that object's
+    first flag byte. The callee description says it spawns a type 0x96 mirror linked back to the source.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80D8242 and its callers and callees in bn6f.
@@ -21,3 +20,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

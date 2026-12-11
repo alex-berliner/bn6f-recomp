@@ -2,13 +2,12 @@ name: ccs_8093A57
 address: '0x08093A56'
 kind: data
 status: probable
-summary: 'A camera script: one simple scroll step followed by the end marker, run by the Central Town
-  cutscene.'
+summary: 'A camera script: one simple scroll step followed by the end marker, run by the Central Town cutscene.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only ccs_simple_scroll followed by ccs_end, which are camera script macros, so the
-    'ccs' prefix matches the data.
+  detail: The body is only ccs_simple_scroll followed by ccs_end, which are camera script macros, so the 'ccs' prefix
+    matches the data.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^ccs_8093A57::?' bn6f/data/dat26.s
@@ -26,3 +25,8 @@ open_questions:
 - The meaning of the scroll parameters (hword1=0x0018, hword5=0xFF80) is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

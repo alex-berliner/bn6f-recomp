@@ -2,21 +2,21 @@ name: sub_80E4470
 address: '0x080E4470'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initGaugeGfxAndWaitForHand_80E4470. Queues two GFX uploads for the gauge,
-  then either starts a short timer or idles, depending on whether the opposing side has hand data ready.'
+summary: 'Proposed name: battle_initGaugeGfxAndWaitForHand_80E4470. Queues two GFX uploads for the gauge, then either
+  starts a short timer or idles, depending on whether the opposing side has hand data ready.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Two QueueEightWordAlignedGFXTransfer calls load fixed source and destination blocks from data
-    tables, which is typical of setting up graphics for an on-screen element.
+  detail: Two QueueEightWordAlignedGFXTransfer calls load fixed source and destination blocks from data tables,
+    which is typical of setting up graphics for an on-screen element.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The result of battle_getMaxOpposingHandEntryCount is stored in the extra variables. A nonzero
-    count sets timer 1 and phase 4. A zero count sets phase 8 and waits.
+  detail: The result of battle_getMaxOpposingHandEntryCount is stored in the extra variables. A nonzero count sets
+    timer 1 and phase 4. A zero count sets phase 8 and waits.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee description says the count is used to decide whether to wait for the enemy hand and
-    custom-screen data, which matches the wait branch.
+  detail: The callee description says the count is used to decide whether to wait for the enemy hand and custom-screen
+    data, which matches the wait branch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4470|battle_initGaugeGfxAndWaitForHand_80E4470'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,3 +25,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

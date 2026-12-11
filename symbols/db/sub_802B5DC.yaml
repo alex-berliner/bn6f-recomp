@@ -2,23 +2,28 @@ name: sub_802B5DC
 address: '0x0802B5DC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battlePickTwoGridItems_showMessage_802B5DC. Shows a fixed chatbox text script
-  during the two-item grid pick screen'
+summary: 'Proposed name: battlePickTwoGridItems_showMessage_802B5DC. Shows a fixed chatbox text script during the
+  two-item grid pick screen'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is battlePickTwoGridItems, the submenu where the player picks up to two items
-    from a grid. This function loads a fixed text script (eTextScript2030860) and runs it through chatbox_runScript.
+  detail: The only caller is battlePickTwoGridItems, the submenu where the player picks up to two items from a grid.
+    This function loads a fixed text script (eTextScript2030860) and runs it through chatbox_runScript.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B5DC|battlePickTwoGridItems_showMessage_802B5DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a thin wrapper. It passes a fixed TextScriptArchive pointer and the index in
-    r1 to chatbox_runScript, so its only job is to display one message.
+  detail: The function is a thin wrapper. It passes a fixed TextScriptArchive pointer and the index in r1 to chatbox_runScript,
+    so its only job is to display one message.
 open_questions:
-- The content of eTextScript2030860 is not known, so the exact message it shows (a prompt, a budget warning,
-  or a result) is unconfirmed.
+- The content of eTextScript2030860 is not known, so the exact message it shows (a prompt, a budget warning, or
+  a result) is unconfirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,23 +2,27 @@ name: sub_813CD66
 address: '0x0813CD66'
 kind: function
 status: hypothesis
-summary: 'Proposed name: pet_clearNaviStatByte63AtLevel3_813CD66. Clears the stat byte at offset 0x63
-  of the current PET navi''s stats, using the level 3 argument.'
+summary: 'Proposed name: pet_clearNaviStatByte63AtLevel3_813CD66. Clears the stat byte at offset 0x63 of the current
+  PET navi''s stats, using the level 3 argument.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads 3 into r2 and then calls pet_clearCurNaviStatsByte63, so it is a fixed-argument
-    wrapper around that callee.
+  detail: The function loads 3 into r2 and then calls pet_clearCurNaviStatsByte63, so it is a fixed-argument wrapper
+    around that callee.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories using min(count, 3), so the value
-    3 probably selects the highest count tier.
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories using min(count, 3), so the value 3 probably
+    selects the highest count tier.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CD66|pet_clearNaviStatByte63AtLevel3_813CD66'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 open_questions:
-- The exact meaning of the r2 argument in pet_clearCurNaviStatsByte63 is not shown, so the level label
-  is inferred.
+- The exact meaning of the r2 argument in pet_clearCurNaviStatsByte63 is not shown, so the level label is inferred.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

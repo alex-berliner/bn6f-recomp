@@ -2,24 +2,29 @@ name: sub_80D5240
 address: '0x080D5240'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_tickLingerTimer_80D5240. Runs the lingering object''s sub-state: on first
-  call it sets up the collision region and starts a countdown, then counts down and resets the object
-  when the timer runs out.'
+summary: 'Proposed name: object_tickLingerTimer_80D5240. Runs the lingering object''s sub-state: on first call it
+  sets up the collision region and starts a countdown, then counts down and resets the object when the timer runs
+  out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_lingerDuringOwnerDeletion runs a per-frame sub-state handler for an object that survives
-    while its related object is deleted, and this function is that sub-state handler.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5240|object_tickLingerTimer_80D5240'
-    bn6f | grep -v '// symdb:'
+  detail: object_lingerDuringOwnerDeletion runs a per-frame sub-state handler for an object that survives while
+    its related object is deleted, and this function is that sub-state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5240|object_tickLingerTimer_80D5240' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When CurPhase is 0 it sets CurPhase to 4, calls object_setCollisionRegion with region 1, and
-    loads Timer from Param2 plus 1. Otherwise it decrements Timer and, when it is no longer positive,
-    sets CurAnim to 0x18, CurAction to 4 and CurPhase back to 0.
+  detail: When CurPhase is 0 it sets CurPhase to 4, calls object_setCollisionRegion with region 1, and loads Timer
+    from Param2 plus 1. Otherwise it decrements Timer and, when it is no longer positive, sets CurAnim to 0x18,
+    CurAction to 4 and CurPhase back to 0.
 open_questions:
 - The meaning of animation 0x18 and action 4, and what sub_80D4C0A does, are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

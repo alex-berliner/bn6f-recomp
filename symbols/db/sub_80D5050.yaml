@@ -2,29 +2,34 @@ name: sub_80D5050
 address: '0x080D5050'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_setupBlindEffectObject_80D5050. Sets up a blind effect battle object:
-  places it on its panel, loads its sprite and animation, adds collision, then moves it to the update
-  state, or frees it if collision setup fails.'
+summary: 'Proposed name: battleObject_setupBlindEffectObject_80D5050. Sets up a blind effect battle object: places
+  it on its panel, loads its sprite and animation, adds collision, then moves it to the update state, or frees it
+  if collision setup fails.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function positions the object from its panel, loads a sprite, disables its shadow, sets
-    an animation, creates and presents collision data, and writes CUR_STATE_UPDATE into the state field.
-    This is one-time setup followed by a state change.
+  detail: The function positions the object from its panel, loads a sprite, disables its shadow, sets an animation,
+    creates and presents collision data, and writes CUR_STATE_UPDATE into the state field. This is one-time setup
+    followed by a state change.
 - method: assembly-reading
   date: '2026-12-11'
   detail: If collision data cannot be created, the function calls battle_clearExtraSelfRef and object_freeMemory,
     so it is a setup routine that can abort and free the object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, t3_0x7e_80D5028, is described as a per-frame state dispatcher that draws a
-    blind effect, so the object is a blind effect object.
+  detail: The only caller, t3_0x7e_80D5028, is described as a per-frame state dispatcher that draws a blind effect,
+    so the object is a blind effect object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5050|battleObject_setupBlindEffectObject_80D5050'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The blind effect link comes only from the caller description. The exact sprite index 0x4e and the meaning
-  of the collision hit effect value 0xff are not confirmed.
+- The blind effect link comes only from the caller description. The exact sprite index 0x4e and the meaning of the
+  collision hit effect value 0xff are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

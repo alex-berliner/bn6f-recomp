@@ -2,33 +2,35 @@ name: npcSpriteMegaMan
 address: '0x08430534'
 kind: data
 status: probable
-summary: Compressed-free sprite data block for an NPC drawn as Mega Man, made of a table of 0x1A-led sprite
-  entries with offsets.
+summary: Compressed-free sprite data block for an NPC drawn as Mega Man, made of a table of 0x1A-led sprite entries
+  with offsets.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a raw byte table of sprite records with a header byte 0x1A and repeating 4-byte
-    offset-like values, not compressed text or script macros. It is about 41 KB, consistent with a sprite
-    graphics block.
+  detail: The definition is a raw byte table of sprite records with a header byte 0x1A and repeating 4-byte offset-like
+    values, not compressed text or script macros. It is about 41 KB, consistent with a sprite graphics block.
   refs:
   - bn6f/data/dat38_36.s
   reproduce: grep -n -A8 -E '^npcSpriteMegaMan::?' bn6f/data/dat38_36.s
-  result: 'definition and first lines: npcSpriteMegaMan:: / .byte 0x1A, 0x0, 0x1, 0x49, 0x24, 0x1, 0x0,
-    0x0, 0x38, 0x1,  / .byte 0x1, 0x0, 0x0, 0x60, 0x1, 0x0, 0x0, 0x74, 0x1, 0x0, 0x / .byte 0x0, 0x0,
-    0x9C, 0x1, 0x0, 0x0, 0xB0, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0x3C, 0x2, 0x0, 0x0, 0xB4, 0x2, 0x0, 0x0,
-    0x2C, 0'
+  result: 'definition and first lines: npcSpriteMegaMan:: / .byte 0x1A, 0x0, 0x1, 0x49, 0x24, 0x1, 0x0, 0x0, 0x38,
+    0x1,  / .byte 0x1, 0x0, 0x0, 0x60, 0x1, 0x0, 0x0, 0x74, 0x1, 0x0, 0x / .byte 0x0, 0x0, 0x9C, 0x1, 0x0, 0x0,
+    0xB0, 0x1, 0x0, 0x0, 0x / .byte 0x0, 0x3C, 0x2, 0x0, 0x0, 0xB4, 0x2, 0x0, 0x0, 0x2C, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is listed as entry 0x37 in npcSpritePtrs and entry 0x88 in guiSpritePtrs, so it is indexed
-    as an NPC sprite by number. sub_811C554 also loads it alongside npcSpriteLan, which fits an NPC sprite
-    pair.
+  detail: It is listed as entry 0x37 in npcSpritePtrs and entry 0x88 in guiSpritePtrs, so it is indexed as an NPC
+    sprite by number. sub_811C554 also loads it alongside npcSpriteLan, which fits an NPC sprite pair.
   refs:
   - bn6f/data/dat38_36.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npcSpriteMegaMan' bn6f | grep -v '// symdb:'
-  result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/data/SpritePointersList.s, bn6f/data/dat38_36.s;
-    referenced from guiSpritePtrs, npcSpritePtrs, sub_811C554'
+  result: '5 lines in 3 files: bn6f/asm/asm32.s, bn6f/data/SpritePointersList.s, bn6f/data/dat38_36.s; referenced
+    from guiSpritePtrs, npcSpritePtrs, sub_811C554'
 open_questions:
-- Whether the 0x1A-led records are a frame or animation table for the sprite, and which exact sprite format
-  they use, is not shown.
+- Whether the 0x1A-led records are a frame or animation table for the sprite, and which exact sprite format they
+  use, is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

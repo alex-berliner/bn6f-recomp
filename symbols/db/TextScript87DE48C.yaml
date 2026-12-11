@@ -2,13 +2,13 @@ name: TextScript87DE48C
 address: '0x087DE48C'
 kind: data
 status: probable
-summary: 'Text script archive: a text_archive_start block with def_text_script entries and ts_check_navi_all
-  branching on the Navi type.'
+summary: 'Text script archive: a text_archive_start block with def_text_script entries and ts_check_navi_all branching
+  on the Navi type.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with text_archive_start and def_text_script, then ts_check_navi_all jumps to
-    per-Navi text ids. This is the text script format.
+  detail: The body starts with text_archive_start and def_text_script, then ts_check_navi_all jumps to per-Navi
+    text ids. This is the text script format.
   refs:
   - bn6f/data/textscript/TextScript87DE48C.s
   reproduce: grep -n -A8 -E '^TextScript87DE48C::?' bn6f/data/textscript/TextScript87DE48C.s
@@ -16,15 +16,20 @@ evidence:
     / ts_check_navi_all ['
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_mapEnterSetupObjectsAndFlags passes this label to cs_decomp_text_archive in a cutscene script,
-    which loads it as a text archive.
+  detail: t4_mapEnterSetupObjectsAndFlags passes this label to cs_decomp_text_archive in a cutscene script, which
+    loads it as a text archive.
   refs:
   - bn6f/data/textscript/TextScript87DE48C.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript87DE48C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm23.s, bn6f/data/dat38_87.s, bn6f/data/textscript/TextScript87DE48C.s;
     referenced from t4_mapEnterSetupObjectsAndFlags, text_87DE48C'
 open_questions:
-- The name is partly about the Navi-check text. The file holds about 2600 more lines that were not shown,
-  so the full set of entries is not confirmed.
+- The name is partly about the Navi-check text. The file holds about 2600 more lines that were not shown, so the
+  full set of entries is not confirmed.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

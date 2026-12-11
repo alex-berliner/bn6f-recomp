@@ -2,32 +2,36 @@ name: TextScriptVirusChipNames
 address: '0x086F047C'
 kind: data
 status: probable
-summary: A text-script archive of chip name strings for virus chips, starting with TestVirs, Mettaur,
-  Mettaur2 and Mettaur3.
+summary: A text-script archive of chip name strings for virus chips, starting with TestVirs, Mettaur, Mettaur2 and
+  Mettaur3.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a text_archive_start block with def_text_script entries whose strings are virus
-    names (TestVirs, Mettaur, Mettaur2, Mettaur3). It is a name list for virus chips.
+  detail: The body is a text_archive_start block with def_text_script entries whose strings are virus names (TestVirs,
+    Mettaur, Mettaur2, Mettaur3). It is a name list for virus chips.
   refs:
   - bn6f/data/textscript/TextScriptVirusChipNames.s
   reproduce: grep -n -A8 -E '^TextScriptVirusChipNames::?' bn6f/data/textscript/TextScriptVirusChipNames.s
-  result: 'definition and first lines: TextScriptVirusChipNames:: / text_archive_start /  / def_text_script
-    TextScriptVirusChipNames_unk0 / .string "TestVirs@"'
+  result: 'definition and first lines: TextScriptVirusChipNames:: / text_archive_start /  / def_text_script TextScriptVirusChipNames_unk0
+    / .string "TestVirs@"'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: selectVirusOrNaviNamesAndWhich_800EC56 chooses this script for battle chip IDs at or below 0xFF
-    and uses the navi table for IDs above 0xFF. battle_renderChipSelectNames and render_chip_select_names
-    use it to draw chip names on the chip select screen. The use matches the name.
+  detail: selectVirusOrNaviNamesAndWhich_800EC56 chooses this script for battle chip IDs at or below 0xFF and uses
+    the navi table for IDs above 0xFF. battle_renderChipSelectNames and render_chip_select_names use it to draw
+    chip names on the chip select screen. The use matches the name.
   refs:
   - bn6f/data/textscript/TextScriptVirusChipNames.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptVirusChipNames' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptVirusChipNames' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/object.s, bn6f/data/dat38_85.s, bn6f/data/textscript/TextScriptVirusChipNames.s;
     referenced from battle_computeEnemyEncounterRarity_800EC80, battle_renderChipSelectNames, render_chip_select_names,
     selectVirusOrNaviNamesAndWhich_800EC56, text_archives_86ea94c'
 open_questions:
-- The name is specific to virus chips, and the callers confirm that. The first entry TestVirs looks like
-  a debug name, which does not change the verdict.
+- The name is specific to virus chips, and the callers confirm that. The first entry TestVirs looks like a debug
+  name, which does not change the verdict.
 sources:
 - tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

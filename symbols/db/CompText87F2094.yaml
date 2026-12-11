@@ -2,14 +2,13 @@ name: CompText87F2094
 address: '0x087F2094'
 kind: data
 status: hypothesis
-summary: A compressed text script blob, loaded from an LZ-compressed .s.lz file via incbin, with no size
-  of its own shown here.
+summary: A compressed text script blob, loaded from an LZ-compressed .s.lz file via incbin, with no size of its
+  own shown here.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an incbin of data/textscript/compressed/CompText87F2094.s.lz, so the
-    data is compressed text script content as the name says. The file name itself is the only direct signal
-    that it is text.
+  detail: The definition is only an incbin of data/textscript/compressed/CompText87F2094.s.lz, so the data is compressed
+    text script content as the name says. The file name itself is the only direct signal that it is text.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -n -A8 -E '^CompText87F2094::?' bn6f/data/dat38_95.s
@@ -17,9 +16,9 @@ evidence:
     / /*For debugging purposes, connect comment at any range!*/'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_updateHitboxPanelOverlap_804692C references the label only as a word in a small
-    parameter block (0x8, 0x2, label, 0x480, 0x140). That block is about panel overlap math with grid
-    bounds, not text. The label is passed as a pointer value used for something other than text display.
+  detail: battleObject_updateHitboxPanelOverlap_804692C references the label only as a word in a small parameter
+    block (0x8, 0x2, label, 0x480, 0x140). That block is about panel overlap math with grid bounds, not text. The
+    label is passed as a pointer value used for something other than text display.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F2094' bn6f | grep -v '// symdb:'
@@ -27,8 +26,13 @@ evidence:
     referenced from CompText87F2094, battleObject_updateHitboxPanelOverlap_804692C'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- The using function treats the label as a data pointer in a hitbox/panel parameter block, which does
-  not match a text script. The label name is probably wrong or the label is a generic compressed blob
-  shared by two uses. Unknown what the compressed payload actually encodes.
+- The using function treats the label as a data pointer in a hitbox/panel parameter block, which does not match
+  a text script. The label name is probably wrong or the label is a generic compressed blob shared by two uses.
+  Unknown what the compressed payload actually encodes.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

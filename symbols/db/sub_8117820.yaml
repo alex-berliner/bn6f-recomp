@@ -2,25 +2,29 @@ name: sub_8117820
 address: '0x08117820'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_refreshSpriteFlagMask_8117820. Each frame, rebuilds a 25-bit flag mask
-  from the object''s AI data and stores it in the sprite struct, when the sprite''s animation frame has
-  a sound effect or event.'
+summary: 'Proposed name: object_refreshSpriteFlagMask_8117820. Each frame, rebuilds a 25-bit flag mask from the
+  object''s AI data and stores it in the sprite struct, when the sprite''s animation frame has a sound effect or
+  event.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateSpriteAnimState calls it as a per-frame update for a fixed-position sprite object,
-    so it runs as part of that sprite's frame update.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117820|object_refreshSpriteFlagMask_8117820'
-    bn6f | grep -v '// symdb:'
+  detail: object_updateSpriteAnimState calls it as a per-frame update for a fixed-position sprite object, so it
+    runs as part of that sprite's frame update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117820|object_refreshSpriteFlagMask_8117820' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It calls sprite_playAnimationFrameSfx and, only if that returns nonzero, runs battleObject_runAIDispatchTable_813B7A0
-    on the owning object. It then loops 25 times over bytes at a fixed offset, clearing bits in a mask,
-    and finally stores the result through sprite_setUnk0x2c. When the check fails it stores 0xFFFFFFFF
-    instead.
+    on the owning object. It then loops 25 times over bytes at a fixed offset, clearing bits in a mask, and finally
+    stores the result through sprite_setUnk0x2c. When the check fails it stores 0xFFFFFFFF instead.
 open_questions:
 - What the 25 flag bytes mean and what the stored mask controls in the sprite is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

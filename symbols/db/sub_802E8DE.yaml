@@ -2,21 +2,26 @@ name: sub_802E8DE
 address: '0x0802E8DE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_countFilledTableEntries_802E8DE. Counts how many of the 33 halfword entries
-  in a table from sub_802E490 are not 0xFFFF and returns that count.'
+summary: 'Proposed name: battle_countFilledTableEntries_802E8DE. Counts how many of the 33 halfword entries in a
+  table from sub_802E490 are not 0xFFFF and returns that count.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop walks 0x21 halfwords starting at the pointer returned by sub_802E490, compares each
-    to 0xFFFF, and increments a counter r4 for every entry that differs. The count is returned in r0.
+  detail: The loop walks 0x21 halfwords starting at the pointer returned by sub_802E490, compares each to 0xFFFF,
+    and increments a counter r4 for every entry that differs. The count is returned in r0.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_802E8DE and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E8DE|battle_countFilledTableEntries_802E8DE'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E8DE|battle_countFilledTableEntries_802E8DE' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 open_questions:
 - What the table from sub_802E490 holds, and what the game counts, is unknown. No callers are listed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

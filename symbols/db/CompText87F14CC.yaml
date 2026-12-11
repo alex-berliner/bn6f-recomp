@@ -2,13 +2,13 @@ name: CompText87F14CC
 address: '0x087F14CC'
 kind: data
 status: hypothesis
-summary: Named CompText87F14CC; the check found no support for the name. Per-frame sub-hitbox panel point
-  data used for object hitbox overlap tests, not text.
+summary: Named CompText87F14CC; the check found no support for the name. Per-frame sub-hitbox panel point data used
+  for object hitbox overlap tests, not text.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_updateHitboxPanelOverlap_804692C passes this label as the object's current-frame
-    panel list in its table entry. The caller tests panel grid overlap, so the data is not text.
+  detail: battleObject_updateHitboxPanelOverlap_804692C passes this label as the object's current-frame panel list
+    in its table entry. The caller tests panel grid overlap, so the data is not text.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87F14CC' bn6f | grep -v '// symdb:'
@@ -16,8 +16,8 @@ evidence:
     referenced from CompText87F14CC, battleObject_updateHitboxPanelOverlap_804692C'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of a compressed blob. It appears as a word pointer in a table
-    with 8-byte records and values 0x80 and 0xC0, matching the hitbox caller.
+  detail: The label is a single .incbin of a compressed blob. It appears as a word pointer in a table with 8-byte
+    records and values 0x80 and 0xC0, matching the hitbox caller.
   refs:
   - bn6f/data/dat38_95.s
   reproduce: grep -n -A8 -E '^CompText87F14CC::?' bn6f/data/dat38_95.s
@@ -28,3 +28,8 @@ open_questions:
 - The exact layout of the decompressed panel list is not shown.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

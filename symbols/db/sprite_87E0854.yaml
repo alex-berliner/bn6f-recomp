@@ -2,23 +2,21 @@ name: sprite_87E0854
 address: '0x087E0854'
 kind: data
 status: probable
-summary: Packed GUI sprite graphics block with a header followed by large runs of 4bpp-style tile nibble
-  data.
+summary: Packed GUI sprite graphics block with a header followed by large runs of 4bpp-style tile nibble data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a long run of .byte tile values such as 0xAA, 0xDD, 0x86, 0x98 and 0xFF, which match
-    4bpp pixel rows, and it begins with a header of words and flags.
+  detail: The body is a long run of .byte tile values such as 0xAA, 0xDD, 0x86, 0x98 and 0xFF, which match 4bpp
+    pixel rows, and it begins with a header of words and flags.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^sprite_87E0854::?' bn6f/data/dat38_87.s
-  result: 'definition and first lines: sprite_87E0854:: / .byte 0x28, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
-    0x18, 0x0, 0x / .byte 0x40, 0x5, 0x0, 0x0, 0x4C, 0x5, 0x0, 0x0, 0x1, 0x0, 0x / .byte 0x0, 0xDD, 0xDD,
-    0x0, 0x0, 0xDD, 0xDD, 0x0, 0x66, 0x66 / .byte 0x86, 0x98, 0x89, 0x68, 0x86, 0x98, 0x89, 0x68, 0x86, '
+  result: 'definition and first lines: sprite_87E0854:: / .byte 0x28, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
+    0x / .byte 0x40, 0x5, 0x0, 0x0, 0x4C, 0x5, 0x0, 0x0, 0x1, 0x0, 0x / .byte 0x0, 0xDD, 0xDD, 0x0, 0x0, 0xDD, 0xDD,
+    0x0, 0x66, 0x66 / .byte 0x86, 0x98, 0x89, 0x68, 0x86, 0x98, 0x89, 0x68, 0x86, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: guiSpritePtrs lists sprite_87E0854 at index 0x3a in its word-pointer table indexed by sprite
-    number.
+  detail: guiSpritePtrs lists sprite_87E0854 at index 0x3a in its word-pointer table indexed by sprite number.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_87E0854' bn6f | grep -v '// symdb:'
@@ -27,3 +25,8 @@ open_questions:
 - The header meaning and whether the data is compressed are not shown by the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

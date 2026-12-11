@@ -2,30 +2,33 @@ name: end_cutscenescript_8094CB6
 address: '0x08094CB6'
 kind: data
 status: hypothesis
-summary: 'Ten bytes: two words (0x1C, 0x126) followed by 0xF0 and 0xFF. It looks like trailing command
-  data ending in an 0xFF marker, not a bare end marker.'
+summary: 'Ten bytes: two words (0x1C, 0x126) followed by 0xF0 and 0xFF. It looks like trailing command data ending
+  in an 0xFF marker, not a bare end marker.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is not a lone terminator. The two words look like command arguments, and the final
-    0xF0 0xFF pair could be a command with a terminator byte. This fits a cutscene script ending, but
-    the name 'end' only partly describes the content.
+  detail: The body is not a lone terminator. The two words look like command arguments, and the final 0xF0 0xFF
+    pair could be a command with a terminator byte. This fits a cutscene script ending, but the name 'end' only
+    partly describes the content.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8094CB6::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_cutscenescript_8094CB6: / .word 0x0000001C, 0x00000126 / .byte
-    0xF0 / .byte 0xFF / '
+  result: 'definition and first lines: end_cutscenescript_8094CB6: / .word 0x0000001C, 0x00000126 / .byte 0xF0 /
+    .byte 0xFF / '
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_8094CB6: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8094CB6' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8094CB6' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether 0xF0 0xFF is a command and 0xFF is the terminator, and which script these bytes close, are not
-  shown.
+- Whether 0xF0 0xFF is a command and 0xFF is the terminator, and which script these bytes close, are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

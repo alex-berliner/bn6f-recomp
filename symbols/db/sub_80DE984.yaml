@@ -2,25 +2,30 @@ name: sub_80DE984
 address: '0x080DE984'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_effectObjectCircularMoveTick_80DE984. Per-frame step that moves a short-lived
-  effect object around a circle using sin and cos values indexed by its timer, then advances its timer
-  and counts down Timer2.'
+summary: 'Proposed name: battle_effectObjectCircularMoveTick_80DE984. Per-frame step that moves a short-lived effect
+  object around a circle using sin and cos values indexed by its timer, then advances its timer and counts down
+  Timer2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a sin/cos pair from the timer's high byte, offsets the result by ExtraVars,
-    and writes X and Y. It then adds a timer increment scaled by the facing direction from object_getFrontDirection
-    and decrements Timer2.
+  detail: The function reads a sin/cos pair from the timer's high byte, offsets the result by ExtraVars, and writes
+    X and Y. It then adds a timer increment scaled by the facing direction from object_getFrontDirection and decrements
+    Timer2.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateTimedEffectObject is a per-frame update for a short-lived battle effect object
-    and calls this function to keep its position updated.
+  detail: battle_updateTimedEffectObject is a per-frame update for a short-lived battle effect object and calls
+    this function to keep its position updated.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE984|battle_effectObjectCircularMoveTick_80DE984'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The exact visual effect produced and the purpose of the fixed table values 0x380 and 0x280 are not stated
-  in the context.
+- The exact visual effect produced and the purpose of the fixed table values 0x380 and 0x280 are not stated in the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

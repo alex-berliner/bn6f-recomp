@@ -1,44 +1,28 @@
 name: sub_80899D8
 address: '0x080899D8'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_waitLockoutAfterFadeStep_80899D8. Waits while the screen fade is
-  active, then waits for the chip lockout timer to expire, then sets the object state to 0x58 and returns
-  true.'
+status: hypothesis
+summary: 'Proposed name: battleObject_waitLockoutAfterFadeStep_80899D8. Waits for the screen fade to finish and
+  the chip lockout to expire, then moves the object to its next state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 calls this as one of the per-state handlers
-    of the object.
+  detail: The dispatcher battleObject_runUpdateJumpTable_80895A8 calls this as one of the per-state handlers of
+    the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80899D8|battleObject_waitLockoutAfterFadeStep_80899D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm23.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first checks IsScreenFadeActive and returns early if the fade is not active. It then calls
-    battle_tickChipLockout_8089CB4, and when that expires it calls sub_8142BF4 and writes state 0x58 into
-    the object.
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: IsScreenFadeActive compares the active flag with 1, so the beq after it is taken while the fade
-    is still running. The function then exits without changing state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80899D8' bn6f | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/asm/asm23.s'
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: The second beq follows battle_tickChipLockout_8089CB4, which returns a zero flag until the lockout
-    has expired. The function waits in that case too.
-- method: caller-analysis
-  date: '2026-12-11'
-  detail: Only when both checks pass does the code call sub_8142BF4 and store 0x58 into the state byte
-    at [r5]. The return value is always 1, which the dispatcher reads as a boolean.
-changes:
-- date: '2026-12-11'
-  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
-  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
-  tool: tools/name_data.py promote-functions
+  detail: It first checks IsScreenFadeActive and returns early if the fade is not active. It then calls battle_tickChipLockout_8089CB4,
+    and when that expires it calls sub_8142BF4 and writes state 0x58 into the object.
 open_questions:
 - The role of sub_8142BF4 and the meaning of state 0x58 are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

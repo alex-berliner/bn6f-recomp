@@ -2,13 +2,13 @@ name: cutscenescript_808DFEB
 address: '0x0808DFEA'
 kind: data
 status: hypothesis
-summary: 'A cutscene script: the second part of the sequence, which disables the skip script, fades, spawns
-  NPCs, moves the player and sets event flags.'
+summary: 'A cutscene script: the second part of the sequence, which disables the skip script, fades, spawns NPCs,
+  moves the player and sets event flags.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_ cutscene-script commands (cs_disable_cutscene_skip_script, cs_set_screen_fade,
-    cs_spawn_ow_npc_objects_from_map, cs_ow_player_coord_special, cs_pause and so on).
+  detail: The body is cs_ cutscene-script commands (cs_disable_cutscene_skip_script, cs_set_screen_fade, cs_spawn_ow_npc_objects_from_map,
+    cs_ow_player_coord_special, cs_pause and so on).
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808DFEB::?' bn6f/data/dat24.s
@@ -16,16 +16,19 @@ evidence:
     byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_clear_event_flag byte1=0xFF event16_2=EVENT_88'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its address is the pointer in the 10-byte block at cutscenescript_808E02A, which is the skip
-    script set by cutscenescript_808DF94. So it is reached as the follow-on script after a skip.
+  detail: Its address is the pointer in the 10-byte block at cutscenescript_808E02A, which is the skip script set
+    by cutscenescript_808DF94. So it is reached as the follow-on script after a skip.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808DFEB' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808DFEB' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808E02A'
 open_questions:
 - 'Whether the name fits: the check said yes.'
-- How the skip block at cutscenescript_808E02A hands control to this script at runtime is not shown in
-  the context.
+- How the skip block at cutscenescript_808E02A hands control to this script at runtime is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

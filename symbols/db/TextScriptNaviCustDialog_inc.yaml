@@ -6,26 +6,29 @@ summary: Include wrapper for the NaviCust dialog text script, which may hold com
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition includes data/textscript/TextScriptNaviCustDialog.s, which matches the name.
-    A TODO comment says the data had multiple compressed assets, so the content may not be plain dialog
-    text.
+  detail: The definition includes data/textscript/TextScriptNaviCustDialog.s, which matches the name. A TODO comment
+    says the data had multiple compressed assets, so the content may not be plain dialog text.
   refs:
   - bn6f/data/dat38_74.s
   reproduce: grep -n -A8 -E '^TextScriptNaviCustDialog_inc::?' bn6f/data/dat38_74.s
   result: 'definition and first lines: TextScriptNaviCustDialog_inc: / .include "data/textscript/TextScriptNaviCustDialog.s"
-    / // TODO compression: Try decompressing again. This had withi / comp_86D6618:: / .word 0x00014410,
-    0x01440000, 0x22222200, 0x33320022, 0x2232'
+    / // TODO compression: Try decompressing again. This had withi / comp_86D6618:: / .word 0x00014410, 0x01440000,
+    0x22222200, 0x33320022, 0x2232'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of TextScriptNaviCustDialog_inc: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat38_74.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviCustDialog_inc' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptNaviCustDialog_inc' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_74.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- Whether the included file holds only dialog text or also other compressed assets is not confirmed, and
-  no references are shown.
+- Whether the included file holds only dialog text or also other compressed assets is not confirmed, and no references
+  are shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

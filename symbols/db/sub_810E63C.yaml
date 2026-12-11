@@ -2,23 +2,27 @@ name: sub_810E63C
 address: '0x0810E63C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_tickRecoveryTimerStep_810E63C. Counts down a timer, then switches the
-  animation and reloads the timer from the attack parameter before continuing with the next attack phase.'
+summary: 'Proposed name: aiAttack_tickRecoveryTimerStep_810E63C. Counts down a timer, then switches the animation
+  and reloads the timer from the attack parameter before continuing with the next attack phase.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_dispatchAttackByType dispatches to this routine as one state of the attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E63C|aiAttack_tickRecoveryTimerStep_810E63C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E63C|aiAttack_tickRecoveryTimerStep_810E63C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine decrements StepTimer. When the timer expires it sets the animation to 5, sets the
-    effect animation to 9, and reloads StepTimer from AiAttackParam before setting HitElement to 0xC.
-    It always calls sub_810EB5C at the end, which suggests a shared follow-up step.
+  detail: The routine decrements StepTimer. When the timer expires it sets the animation to 5, sets the effect animation
+    to 9, and reloads StepTimer from AiAttackParam before setting HitElement to 0xC. It always calls sub_810EB5C
+    at the end, which suggests a shared follow-up step.
 open_questions:
-- sub_810EB5C is unnamed, so the purpose of the shared follow-up call and the meaning of animation 5 are
-  unknown.
+- sub_810EB5C is unnamed, so the purpose of the shared follow-up call and the meaning of animation 5 are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

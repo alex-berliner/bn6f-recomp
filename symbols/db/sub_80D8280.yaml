@@ -2,24 +2,29 @@ name: sub_80D8280
 address: '0x080D8280'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_initHittableObjectOnPanel_80D8280. Sets up a hittable battle object
-  on its panel: places it, loads its sprite and collision data, then switches it to the update state,
-  or frees it if the panel is not valid.'
+summary: 'Proposed name: battleObject_initHittableObjectOnPanel_80D8280. Sets up a hittable battle object on its
+  panel: places it, loads its sprite and collision data, then switches it to the update state, or frees it if the
+  panel is not valid.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x97_80D825C is the per-frame driver for a battle object that can be hit, and it runs a pre-hit
-    state first. This function looks like the setup that runs before that state machine starts.
+  detail: t3_0x97_80D825C is the per-frame driver for a battle object that can be hit, and it runs a pre-hit state
+    first. This function looks like the setup that runs before that state machine starts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8280|battleObject_initHittableObjectOnPanel_80D8280'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: If the panel flag 0x10 is missing, the function frees the object. Otherwise it sets pixel coordinates
-    from the panel, loads the sprite and animation, creates collision data, and then writes CUR_STATE_UPDATE
-    into the state field.
+    from the panel, loads the sprite and animation, creates collision data, and then writes CUR_STATE_UPDATE into
+    the state field.
 open_questions:
 - Which exact object type uses this setup is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

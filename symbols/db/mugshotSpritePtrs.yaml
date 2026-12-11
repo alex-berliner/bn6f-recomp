@@ -2,37 +2,40 @@ name: mugshotSpritePtrs
 address: '0x08032598'
 kind: data
 status: probable
-summary: A table of word pointers to mugshot sprite data, indexed by mugshot number (0x0 is Lan, 0x1 is
-  Mayl, and so on).
+summary: A table of word pointers to mugshot sprite data, indexed by mugshot number (0x0 is Lan, 0x1 is Mayl, and
+  so on).
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a list of .word entries that point to named mugshot symbols (mugshotLan, mugshotMayl,
-    mugshotDex and so on) and to raw sprite symbols, one per index starting at 0x0.
+  detail: The body is a list of .word entries that point to named mugshot symbols (mugshotLan, mugshotMayl, mugshotDex
+    and so on) and to raw sprite symbols, one per index starting at 0x0.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -n -A8 -E '^mugshotSpritePtrs::?' bn6f/data/SpritePointersList.s
-  result: 'definition and first lines: mugshotSpritePtrs:: / .word mugshotLan // 0x0 / .word mugshotMayl
-    // 0x1 / .word mugshotDex // 0x2 / .word mugshotYai // 0x3'
+  result: 'definition and first lines: mugshotSpritePtrs:: / .word mugshotLan // 0x0 / .word mugshotMayl // 0x1
+    / .word mugshotDex // 0x2 / .word mugshotYai // 0x3'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spriteLoadMugshot_800275A and sprite_initMugshot shift the mugshot index left by 2 and load
-    the pointer from this table before calling sprite_initialize, so each entry is one 4-byte pointer
-    per mugshot.
+  detail: spriteLoadMugshot_800275A and sprite_initMugshot shift the mugshot index left by 2 and load the pointer
+    from this table before calling sprite_initialize, so each entry is one 4-byte pointer per mugshot.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'mugshotSpritePtrs' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/sprite.s, bn6f/data/SpritePointersList.s; referenced from SpritePointersList,
-    call_sprite_initialize_spriteLoadMugshot_800275A, load_mugshot_sprite, spriteLoadMugshot_800275A,
-    sprite_initMugshot'
+    call_sprite_initialize_spriteLoadMugshot_800275A, load_mugshot_sprite, spriteLoadMugshot_800275A, sprite_initMugshot'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: SpritePointersList lists mugshotSpritePtrs as one of its sub-tables, between objSpritePtrs and
-    guiSpritePtrs, which matches the name.
+  detail: SpritePointersList lists mugshotSpritePtrs as one of its sub-tables, between objSpritePtrs and guiSpritePtrs,
+    which matches the name.
   refs:
   - bn6f/data/SpritePointersList.s
 open_questions:
-- Whether every entry is a mugshot or some later entries are generic sprites is not clear from the part
-  shown (the raw sprite_84E... entries suggest a mix).
+- Whether every entry is a mugshot or some later entries are generic sprites is not clear from the part shown (the
+  raw sprite_84E... entries suggest a mix).
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

@@ -2,8 +2,8 @@ name: sub_810FD70
 address: '0x0810FD70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_clearCollisionAndRunAi_810FD70. Clears the object''s collision region when
-  its collision flags show a set bit pair, then runs the object''s AI update.'
+summary: 'Proposed name: ai_clearCollisionAndRunAi_810FD70. Clears the object''s collision region when its collision
+  flags show a set bit pair, then runs the object''s AI update.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,13 +11,18 @@ evidence:
     before tail-calling battleObject_initAndRunAI_8016B02.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_computeDiveDuration refers to this function, which fits a dive attack that clears its collision
-    before running its AI.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD70|ai_clearCollisionAndRunAi_810FD70'
-    bn6f | grep -v '// symdb:'
+  detail: ai_computeDiveDuration refers to this function, which fits a dive attack that clears its collision before
+    running its AI.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FD70|ai_clearCollisionAndRunAi_810FD70' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - The exact meaning of the 0xC000000 collision bits is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

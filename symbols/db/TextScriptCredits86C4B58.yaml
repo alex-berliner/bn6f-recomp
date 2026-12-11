@@ -2,29 +2,32 @@ name: TextScriptCredits86C4B58
 address: '0x086C4B58'
 kind: data
 status: probable
-summary: Compressed text script data holding the credits strings, each entry a def_text_script label followed
-  by a .string of a staff role or name.
+summary: Compressed text script data holding the credits strings, each entry a def_text_script label followed by
+  a .string of a staff role or name.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition starts with a .word header and text_archive_start, then repeats def_text_script
-    entries with .string values such as "Planning" and "M.Yasuma", which are staff credit lines.
+  detail: The definition starts with a .word header and text_archive_start, then repeats def_text_script entries
+    with .string values such as "Planning" and "M.Yasuma", which are staff credit lines.
   refs:
   - bn6f/data/textscript/compressed/TextScriptCredits86C4B58.s
   reproduce: grep -n -A8 -E '^TextScriptCredits86C4B58::?' bn6f/data/textscript/compressed/TextScriptCredits86C4B58.s
-  result: 'definition and first lines: TextScriptCredits86C4B58:: / .word 0x57500 /  / text_archive_start
-    / '
+  result: 'definition and first lines: TextScriptCredits86C4B58:: / .word 0x57500 /  / text_archive_start / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8138768 passes the label as a COMPRESSED_PTR_FLAG pointer together with a decompression
-    buffer, so the data is loaded as a compressed text script and decompressed at runtime.
+  detail: sub_8138768 passes the label as a COMPRESSED_PTR_FLAG pointer together with a decompression buffer, so
+    the data is loaded as a compressed text script and decompressed at runtime.
   refs:
   - bn6f/data/textscript/compressed/TextScriptCredits86C4B58.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptCredits86C4B58' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptCredits86C4B58' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm36.s, bn6f/data.s, bn6f/data/textscript/compressed/TextScriptCredits86C4B58.s;
     referenced from sub_8138768'
 open_questions:
 - The exact script command set and how the credits screen steps through entries are not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

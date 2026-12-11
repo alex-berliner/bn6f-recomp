@@ -14,8 +14,8 @@ evidence:
     / ccs_end /  / ccs_8086668:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8086775 passes it to cs_run_cutscene_camera_script as ptr1, so it is the camera
-    part of that cutscene.
+  detail: cutscenescript_8086775 passes it to cs_run_cutscene_camera_script as ptr1, so it is the camera part of
+    that cutscene.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8086660' bn6f | grep -v '// symdb:'
@@ -24,3 +24,8 @@ open_questions:
 - The exact camera target and the cutscene that uses it are not confirmed by this context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

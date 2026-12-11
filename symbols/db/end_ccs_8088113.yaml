@@ -2,13 +2,13 @@ name: end_ccs_8088113
 address: '0x08088112'
 kind: data
 status: hypothesis
-summary: A single zero byte, probably a terminator or padding byte between byte_80880F8 and ccs_8088109
-  on one side and cutscenescript_8088114 on the other.
+summary: A single zero byte, probably a terminator or padding byte between byte_80880F8 and ccs_8088109 on one side
+  and cutscenescript_8088114 on the other.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one .byte 0x00 sitting at the boundary between a byte block and the next cutscene
-    script label. This fits a script end, but nothing here confirms it.
+  detail: The body is one .byte 0x00 sitting at the boundary between a byte block and the next cutscene script label.
+    This fits a script end, but nothing here confirms it.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^end_ccs_8088113::?' bn6f/data/dat22.s
@@ -23,7 +23,12 @@ evidence:
   result: '1 lines in 1 files: bn6f/data/dat22.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references exist, so it is unknown whether the byte is a true end marker or padding. It is also unclear
-  which script it closes.
+- No references exist, so it is unknown whether the byte is a true end marker or padding. It is also unclear which
+  script it closes.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

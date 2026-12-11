@@ -15,8 +15,8 @@ evidence:
     ccs_end /  / ccs_8093EA2:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8093EAC passes this label to cs_run_cutscene_camera_script, which runs it as
-    the camera script for that cutscene step.
+  detail: cutscenescript_8093EAC passes this label to cs_run_cutscene_camera_script, which runs it as the camera
+    script for that cutscene step.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8093E98' bn6f | grep -v '// symdb:'
@@ -25,3 +25,8 @@ open_questions:
 - 'Whether the name fits: the check said yes.'
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

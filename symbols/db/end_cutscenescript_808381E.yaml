@@ -7,24 +7,27 @@ summary: Zero-length position marker with only 4-byte alignment padding, sitting
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a .balign 4, 0 directive, so the label holds no bytes. Its placement
-    between two neighbouring labels is consistent with an end marker for the block before it.
+  detail: The definition is only a .balign 4, 0 directive, so the label holds no bytes. Its placement between two
+    neighbouring labels is consistent with an end marker for the block before it.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_808381E::?' bn6f/data/dat21.s
-  result: 'definition and first lines: end_cutscenescript_808381E: / .balign 4, 0 /  / ccs_8083820: /
-    ccs_set_camera_pos hword1=0xED20 hword3=0x1280 hword5=0x0000'
+  result: 'definition and first lines: end_cutscenescript_808381E: / .balign 4, 0 /  / ccs_8083820: / ccs_set_camera_pos
+    hword1=0xED20 hword3=0x1280 hword5=0x0000'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of end_cutscenescript_808381E: only its definition and pointer tables name it.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808381E' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_808381E' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
 open_questions:
 - 'Whether the name fits: the check said partly.'
-- No references or cutscene macros show what the preceding block contains. The name rests on position
-  alone.
+- No references or cutscene macros show what the preceding block contains. The name rests on position alone.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

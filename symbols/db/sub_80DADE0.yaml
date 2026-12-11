@@ -2,28 +2,32 @@ name: sub_80DADE0
 address: '0x080DADE0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickHopArcAndLand_80DADE0. Runs one frame of a timed hop: starts
-  the hop on the first phase, moves the object by its Y velocity, refreshes its panel and collision region,
-  and marks it for destruction when the timer runs out.'
+summary: 'Proposed name: battleObject_tickHopArcAndLand_80DADE0. Runs one frame of a timed hop: starts the hop on
+  the first phase, moves the object by its Y velocity, refreshes its panel and collision region, and marks it for
+  destruction when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On CurPhase 0 it calls battle_applyObjectHopVelocity, which sets the Y velocity and a 6 frame
-    timer, and plays a sound effect when Param3 is zero.
+  detail: On CurPhase 0 it calls battle_applyObjectHopVelocity, which sets the Y velocity and a 6 frame timer, and
+    plays a sound effect when Param3 is zero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it adds YVelocity to Y, recomputes the panel and collision region, then decrements
-    Timer and sets CurStateAction to the destroy state once the timer expires.
+  detail: Each frame it adds YVelocity to Y, recomputes the panel and collision region, then decrements Timer and
+    sets CurStateAction to the destroy state once the timer expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80DAD84, which has no description, so the wider state context
-    is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DADE0|battleObject_tickHopArcAndLand_80DADE0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80DAD84, which has no description, so the wider state context is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DADE0|battleObject_tickHopArcAndLand_80DADE0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The caller sub_80DAD84 is unnamed, so it is unclear which attack or effect uses this hop. The sound
-  effect ID is not confirmed.
+- The caller sub_80DAD84 is unnamed, so it is unclear which attack or effect uses this hop. The sound effect ID
+  is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

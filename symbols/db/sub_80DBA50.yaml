@@ -2,29 +2,33 @@ name: sub_80DBA50
 address: '0x080DBA50'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_tickCollisionHitAction_80DBA50. Per-frame projectile step that clears
-  old collision data, spawns the hit effect, runs the current action (such as the sliding attacker step),
-  and then presents new collision data.'
+summary: 'Proposed name: battleObject_tickCollisionHitAction_80DBA50. Per-frame projectile step that clears old
+  collision data, spawns the hit effect, runs the current action (such as the sliding attacker step), and then presents
+  new collision data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller t3_0xb2_80DB994 is the state dispatcher for a battle projectile object, which runs
-    the handler for the current state, so this function is the update step of that dispatcher.
+  detail: Its caller t3_0xb2_80DB994 is the state dispatcher for a battle projectile object, which runs the handler
+    for the current state, so this function is the update step of that dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBA50|battleObject_tickCollisionHitAction_80DBA50'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_removeCollisionData, then object_spawnCollisionEffect, then indexes a table
-    by CurAction to battle_updateSlidingAttackerStep, then calls object_presentCollisionData. A fallback
-    path sets the state field to 8 after object_clearCollisionRegion.
+  detail: It calls object_removeCollisionData, then object_spawnCollisionEffect, then indexes a table by CurAction
+    to battle_updateSlidingAttackerStep, then calls object_presentCollisionData. A fallback path sets the state
+    field to 8 after object_clearCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The collision calls wrap the action dispatch, which matches the collision-hit naming of the
-    callees.
+  detail: The collision calls wrap the action dispatch, which matches the collision-hit naming of the callees.
 open_questions:
-- The fallback path that stores 8 into the object's field at offset 8 and its meaning are not confirmed,
-  and the table may contain other action handlers.
+- The fallback path that stores 8 into the object's field at offset 8 and its meaning are not confirmed, and the
+  table may contain other action handlers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

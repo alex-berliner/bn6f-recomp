@@ -2,19 +2,18 @@ name: sub_810A610
 address: '0x0810A610'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610. Sets up a piranha attack by targeting
-  the closest enemy, choosing a random valid panel, and starting the attack and movement.'
+summary: 'Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610. Sets up a piranha attack by targeting the
+  closest enemy, choosing a random valid panel, and starting the attack and movement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the result of battleObject_findClosestEnemyBattleObject_80103F8 as the attack
-    target, and stores aiPiranha_pickRandomValidPanel_810A724 as the panel choose callback. It then writes
-    attack duration, difficulty and timer fields before calling object_setAttack0 and genericAI_movementRelated_8109952.
+  detail: The function stores the result of battleObject_findClosestEnemyBattleObject_80103F8 as the attack target,
+    and stores aiPiranha_pickRandomValidPanel_810A724 as the panel choose callback. It then writes attack duration,
+    difficulty and timer fields before calling object_setAttack0 and genericAI_movementRelated_8109952.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from ai_actorStepTryAttackOrScript, the per-frame AI step that dispatches attacks
-    and scripted behaviour. It also ends by setting the AI script id to 4, which is the state the script
-    dispatch uses.
+  detail: It is reached from ai_actorStepTryAttackOrScript, the per-frame AI step that dispatches attacks and scripted
+    behaviour. It also ends by setting the AI script id to 4, which is the state the script dispatch uses.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A610|aiPiranha_setupAttackOnClosestEnemy_810A610'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -23,3 +22,8 @@ open_questions:
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

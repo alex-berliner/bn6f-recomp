@@ -2,13 +2,12 @@ name: ccs_808BCB4
 address: '0x0808BCB4'
 kind: data
 status: hypothesis
-summary: A camera script that writes the camera field from the coordinates of overworld NPC object 5,
-  then ends.
+summary: A camera script that writes the camera field from the coordinates of overworld NPC object 5, then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one ccs_write_camera_field_03_14 call with ptr1 set to eOverworldNPCObject5_Coords,
-    followed by ccs_end. This is camera-script content, which the ccs prefix matches.
+  detail: The body is one ccs_write_camera_field_03_14 call with ptr1 set to eOverworldNPCObject5_Coords, followed
+    by ccs_end. This is camera-script content, which the ccs prefix matches.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^ccs_808BCB4::?' bn6f/data/dat23.s
@@ -27,3 +26,8 @@ open_questions:
 - Which NPC object 5 is in this map is not shown in the context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

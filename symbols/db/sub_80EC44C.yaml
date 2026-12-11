@@ -2,8 +2,8 @@ name: sub_80EC44C
 address: '0x080EC44C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_playSoundAndClearNaviField0E_80EC44C. Plays sound effect 0x8D, then
-  writes 0xFF into the attacking side''s player NaviStats field at offset 0x0E.'
+summary: 'Proposed name: aiAttack_playSoundAndClearNaviField0E_80EC44C. Plays sound effect 0x8D, then writes 0xFF
+  into the attacking side''s player NaviStats field at offset 0x0E.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,14 +11,19 @@ evidence:
     with the value 0xFF.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller aiAttack_runTierHandlerStep_80EC39C is an attack step, which suggests this is a feedback
-    or reset action at the end of an attack.
+  detail: Its caller aiAttack_runTierHandlerStep_80EC39C is an attack step, which suggests this is a feedback or
+    reset action at the end of an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EC44C|aiAttack_playSoundAndClearNaviField0E_80EC44C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The meaning of NaviStats field 0x0E and why it is set to 0xFF are not known from the context. The sound
-  effect's identity is also unknown.
+- The meaning of NaviStats field 0x0E and why it is set to 0xFF are not known from the context. The sound effect's
+  identity is also unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

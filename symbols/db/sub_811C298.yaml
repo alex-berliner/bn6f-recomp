@@ -2,22 +2,27 @@ name: sub_811C298
 address: '0x0811C298'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_updateCurrentObject_811C298. Runs the sprite update for the current object
-  by forwarding to the shared sprite update routine.'
+summary: 'Proposed name: sprite_updateCurrentObject_811C298. Runs the sprite update for the current object by forwarding
+  to the shared sprite update routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole body is push lr, a single bl to sprite_update, and pop pc, so it is a pure forwarding
-    stub with no logic of its own.
+  detail: The whole body is push lr, a single bl to sprite_update, and pop pc, so it is a pure forwarding stub with
+    no logic of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811C27C calls it and sub_811C25C refers to it, so it sits in a small sprite-setup or update
-    sequence alongside the other stubs in this block.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C298|sprite_updateCurrentObject_811C298'
-    bn6f | grep -v '// symdb:'
+  detail: sub_811C27C calls it and sub_811C25C refers to it, so it sits in a small sprite-setup or update sequence
+    alongside the other stubs in this block.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811C298|sprite_updateCurrentObject_811C298' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 open_questions:
 - The exact game-level event that triggers this update is not visible in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

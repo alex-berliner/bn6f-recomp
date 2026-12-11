@@ -2,22 +2,27 @@ name: sub_8039B82
 address: '0x08039B82'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_waitFadeResetStateTick_8039B82. Per-frame battle step that, while a screen
-  fade runs, resets the state bytes to 8 and 0, then runs the battle frame.'
+summary: 'Proposed name: battle_waitFadeResetStateTick_8039B82. Per-frame battle step that, while a screen fade
+  runs, resets the state bytes to 8 and 0, then runs the battle frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When IsScreenFadeActive reports an active fade, it stores 8 at [r5] and 0 at [r5,#1]. It then
-    calls battle_stepFrame unconditionally.
+  detail: When IsScreenFadeActive reports an active fade, it stores 8 at [r5] and 0 at [r5,#1]. It then calls battle_stepFrame
+    unconditionally.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80399CE together with sub_8039B60 and sub_8039B98, which suggests a state
-    machine that waits on the fade and then picks the next state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039B82|battle_waitFadeResetStateTick_8039B82'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_80399CE together with sub_8039B60 and sub_8039B98, which suggests a state machine
+    that waits on the fade and then picks the next state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039B82|battle_waitFadeResetStateTick_8039B82' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
 - The exact meaning of the states 8 and 0 is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

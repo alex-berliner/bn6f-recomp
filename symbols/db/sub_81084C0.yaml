@@ -2,27 +2,32 @@ name: sub_81084C0
 address: '0x081084C0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: ai_tickAttackStepByHitElement_81084C0. Runs the current per-frame attack step
-  by looking up a handler in a table with the attacker''s hit element.'
+summary: 'Proposed name: ai_tickAttackStepByHitElement_81084C0. Runs the current per-frame attack step by looking
+  up a handler in a table with the attacker''s hit element.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oAIAttackVars_HitElement, uses it as a byte offset into a table of ten handler pointers,
-    and calls the chosen handler with blx. This is a plain jump table dispatch.
+  detail: It loads oAIAttackVars_HitElement, uses it as a byte offset into a table of ten handler pointers, and
+    calls the chosen handler with blx. This is a plain jump table dispatch.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table holds the names of the per-step attack handlers, including ai_sweepMoveStep, ai_chargeFrontPanelAttackStep,
     ai_attackWoodStep, and ai_attackMoveToTargetStep.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is ai_spawnObjectAtFrontPanel, which spawns the object that carries the
-    attack, so this runs each frame while that attack is active.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81084C0|ai_tickAttackStepByHitElement_81084C0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is ai_spawnObjectAtFrontPanel, which spawns the object that carries the attack,
+    so this runs each frame while that attack is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81084C0|ai_tickAttackStepByHitElement_81084C0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 open_questions:
-- The table index is a byte offset, so entry 0 is sub_81084FC, which is not named in the context. The
-  meaning of each hit element value is only partly known.
+- The table index is a byte offset, so entry 0 is sub_81084FC, which is not named in the context. The meaning of
+  each hit element value is only partly known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

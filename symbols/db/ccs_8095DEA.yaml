@@ -6,8 +6,8 @@ summary: A short camera script that sets a fixed camera position and then ends.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body uses ccs_set_camera_pos with fixed coordinate values and then ccs_end, which matches
-    the camera script name.
+  detail: The body uses ccs_set_camera_pos with fixed coordinate values and then ccs_end, which matches the camera
+    script name.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095DEA::?' bn6f/data/dat27.s
@@ -26,3 +26,8 @@ open_questions:
 - The exact scene this camera position frames is not clear from this context.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

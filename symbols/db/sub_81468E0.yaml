@@ -2,22 +2,27 @@ name: sub_81468E0
 address: '0x081468E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: table_getEntryPtrByIndex_81468E0. Returns the address of a 13-byte entry in a
-  fixed table at 0x020102E0, chosen by index.'
+summary: 'Proposed name: table_getEntryPtrByIndex_81468E0. Returns the address of a 13-byte entry in a fixed table
+  at 0x020102E0, chosen by index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zero-extends its byte argument, multiplies it by 13 (0xD), and adds the base address
-    unk_20102E0, so it returns the address of record N in a 13-byte-stride table.
+  detail: The function zero-extends its byte argument, multiplies it by 13 (0xD), and adds the base address unk_20102E0,
+    so it returns the address of record N in a 13-byte-stride table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812A2EC, which has no description, so the game-level meaning of
-    the table is not shown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468E0|table_getEntryPtrByIndex_81468E0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_812A2EC, which has no description, so the game-level meaning of the table
+    is not shown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468E0|table_getEntryPtrByIndex_81468E0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
 open_questions:
 - What the 13-byte records hold and which subsystem owns the table at 0x020102E0.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

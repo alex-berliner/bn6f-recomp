@@ -2,23 +2,28 @@ name: sub_812A3FC
 address: '0x0812A3FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_fadeScreenOnFlagCheck_812A3FC. Starts a screen fade and sets the state
-  to 0x14 when the link flags allow it, otherwise does nothing.'
+summary: 'Proposed name: chatbox_fadeScreenOnFlagCheck_812A3FC. Starts a screen fade and sets the state to 0x14
+  when the link flags allow it, otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early when the flag at 0x200BC50 offset 5 is set. Otherwise it checks eFlags bits
-    0x80 and 0x8, and when they are not both clear it calls SetScreenFade with arguments 0xC and 0x10
-    and writes state 0x14 at offset 0xC.
+  detail: It returns early when the flag at 0x200BC50 offset 5 is set. Otherwise it checks eFlags bits 0x80 and
+    0x8, and when they are not both clear it calls SetScreenFade with arguments 0xC and 0x10 and writes state 0x14
+    at offset 0xC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_812A27C is its only listed caller, next to the other two state handlers, so it is one step
-    of the same state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A3FC|chatbox_fadeScreenOnFlagCheck_812A3FC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_812A27C is its only listed caller, next to the other two state handlers, so it is one step of the
+    same state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A3FC|chatbox_fadeScreenOnFlagCheck_812A3FC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 open_questions:
 - The meaning of eFlags bits 0x80 and 0x8, and what fade slot 0xC does, are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

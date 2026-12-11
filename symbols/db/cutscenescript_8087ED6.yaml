@@ -6,8 +6,8 @@ summary: A looping cutscene process that spawns and frees overworld map objects 
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is made only of cutscene macros: cs_spawn_ow_map_object, cs_free_ow_map_object and
-    cs_pause, ending with cs_jump back to its own start. That is a cutscene script.'
+  detail: 'The body is made only of cutscene macros: cs_spawn_ow_map_object, cs_free_ow_map_object and cs_pause,
+    ending with cs_jump back to its own start. That is a cutscene script.'
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_8087ED6::?' bn6f/data/dat22.s
@@ -16,15 +16,19 @@ evidence:
     nybble1=0x01 byte2=0x08 hword3=0x0000'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8087A08 starts it with cs_spawn_cutscene_process, so it runs as a cutscene process
-    alongside the main cutscene.
+  detail: cutscenescript_8087A08 starts it with cs_spawn_cutscene_process, so it runs as a cutscene process alongside
+    the main cutscene.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8087ED6' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8087ED6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat22.s; referenced from cutscenescript_8087A08, cutscenescript_8087ED6'
 open_questions:
 - The loop never ends on its own, so it is probably killed by cutscenescript_8087A08 with cs_kill_cutscene_process.
   The exact map objects and their purpose are not shown.
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py

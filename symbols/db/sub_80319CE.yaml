@@ -2,25 +2,30 @@ name: sub_80319CE
 address: '0x080319CE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_checkLayerRegionBlinkStrip_80319CE. Runs one layer-region kind check:
-  it computes the entity position relative to the target, advances a blink-style test over a narrow box,
-  and returns the per-actor count for the AI sub-state.'
+summary: 'Proposed name: battle_checkLayerRegionBlinkStrip_80319CE. Runs one layer-region kind check: it computes
+  the entity position relative to the target, advances a blink-style test over a narrow box, and returns the per-actor
+  count for the AI sub-state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: checkLayerPriority_80318b0 finds the layer-region record for a cell and height and then runs
-    its kinds handler, and this function is one of the handlers it refers to.
+  detail: checkLayerPriority_80318b0 finds the layer-region record for a cell and height and then runs its kinds
+    handler, and this function is one of the handlers it refers to.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80319CE|battle_checkLayerRegionBlinkStrip_80319CE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function calls battle_calcRelPosToTarget_803172E, then calls textbox_computeCursorBlinkAdvance_80315B8
-    with a small region size (x=8, y=8, width 0x10), and finally returns battle_aiIndexToActorCount_8031980.
-    The blink helper is reused as a generic region test, so the blink name may not describe the game meaning.
+    with a small region size (x=8, y=8, width 0x10), and finally returns battle_aiIndexToActorCount_8031980. The
+    blink helper is reused as a generic region test, so the blink name may not describe the game meaning.
 open_questions:
-- The game meaning of the region is unknown. The blink helper name may be misleading when used as a generic
-  region test.
+- The game meaning of the region is unknown. The blink helper name may be misleading when used as a generic region
+  test.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
