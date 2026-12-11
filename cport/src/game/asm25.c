@@ -1526,15 +1526,16 @@ typedef struct {
     u32 byte1;   /* entry+6 */
 } MapEntryValues;
 
-static MapEntryValues read_map_entry(u32 objPtr, u32 toolkit)
+static MapEntryValues read_map_entry(u32 objPtr, u32 toolkit_addr)
 {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 index;
 
-    if (LD8(gameState + oGameState_MapGroup) == 0x85)
+    if (gameState->MapGroup == 0x85)
         index = 3;                          /* fixed table slot for this map group */
     else
-        index = LD8(gameState + 5);         /* otherwise the game state byte selects the table */
+        index = gameState->MapNumber;         /* otherwise the game state byte selects the table */
 
     u32 entry = LD32(A_off_808FFF4 + index * 4);
     entry += LD8(objPtr + 0xE) * 8;         /* entries are 8 bytes apart */

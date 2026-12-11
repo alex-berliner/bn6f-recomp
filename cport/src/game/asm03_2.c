@@ -9321,10 +9321,11 @@ typedef struct {
 
 /* Look up the chip trader reward lists for the current map.
  * Table entries are { (map group << 8) | map number, list pointer, list pointer }. */
-static ChipTraderRewardLists select_chip_trader_reward_lists(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static ChipTraderRewardLists select_chip_trader_reward_lists(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_group = game_state->MapGroup;
+    u32 map_number = game_state->MapNumber;
     u32 map_id = (map_group << 8) | map_number;
     ChipTraderRewardLists result;
     u32 offset;
@@ -9713,24 +9714,25 @@ Next battle_runScreenFlashEffect_804C144(void) {
  * each table. dword_804C208 gives the x step, byte_804C20C the y step.
  * The offsets kept in the object (+0x15, +0x16) are 8-bit and wrap on store,
  * but the full unwrapped sum is added to the BG scroll registers. */
-static u32 apply_scroll_offset(u32 obj, u32 toolkit) {
+static u32 apply_scroll_offset(u32 obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 step_index = LD8(A_byte_2013965);
     u32 step_x = LD8(A_dword_804C208 + step_index);
     u32 step_y = LD8(A_byte_804C20C + step_index);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
 
     /* X: accumulate the object's offset, then scroll BG x by the new total. */
-    u32 bg_x = LD16(render_info + 0x14);
+    u32 bg_x = render_info->BG1ScrollXAlt;
     u32 offset_x = LD8(obj + 0x15) + step_x;
     ST8(obj + 0x15, offset_x);
-    ST16(render_info + 0x14, bg_x + offset_x);
+    render_info->BG1ScrollXAlt = bg_x + offset_x;
 
     /* Y: same for the y scroll register. */
-    u32 bg_y = LD16(render_info + 0x16);
+    u32 bg_y = render_info->BGScrollY2;
     u32 offset_y = LD8(obj + 0x16) + step_y;
     ST8(obj + 0x16, offset_y);
-    ST16(render_info + 0x16, bg_y + offset_y);
+    render_info->BGScrollY2 = bg_y + offset_y;
 
     return obj;  /* the object pointer is unchanged */
 }
@@ -9841,9 +9843,10 @@ Next battle_flashTickFrames(void) {
  * chatbox sprite-state block, using the render info and the unk2009740
  * pointer reached through the toolkit. Returns the unk2009740 pointer,
  * which the original leaves in r2. */
-static u32 copy_navi_sprite_state(u32 navi, u32 toolkit) {
+static u32 copy_navi_sprite_state(u32 navi, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 dst;
-    u32 renderInfo;
+    RenderInfo *renderInfo;
     u32 unk;
 
     dst = A_unk_2000AC0;
@@ -9857,12 +9860,12 @@ static u32 copy_navi_sprite_state(u32 navi, u32 toolkit) {
     ST8(dst + 0x17, LD8(navi + 0x18));
 
     /* Halfwords from the render info. */
-    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(dst + 0x1A, LD16(renderInfo + 0x14));
-    ST16(dst + 0x1C, LD16(renderInfo + 0x16));
+    renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    ST16(dst + 0x1A, renderInfo->BG1ScrollXAlt);
+    ST16(dst + 0x1C, renderInfo->BGScrollY2);
 
     /* Bytes from the unk2009740 block. */
-    unk = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    unk = toolkit->Unk2009740_Ptr;
     ST8(dst + 0x18, LD8(unk + 2));
     ST8(dst + 0x19, LD8(unk + 3));
 
@@ -9879,7 +9882,8 @@ Next chatbox_copyNaviSpriteState_804C298(void) {
 /* Restore settings saved in the buffer at 0x2000AC0 into the object, the
  * render info and the toolkit's Unk2009740 struct. The copies keep the
  * original order. */
-static void restore_saved_settings(u32 object, u32 toolkit) {
+static void restore_saved_settings(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ST8(object + 0x10, LD8(A_byte_2000ACF));
     ST8(object + 0x11, LD8(A_byte_2000AD1));
     ST8(object + 0x13, LD8(A_byte_2000AD3));
@@ -9887,11 +9891,11 @@ static void restore_saved_settings(u32 object, u32 toolkit) {
     ST8(object + 0x17, LD8(A_byte_2000AD6));
     ST8(object + 0x18, LD8(A_byte_2000AD7));
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 0x14, LD16(A_word_2000ADA));
-    ST16(render_info + 0x16, LD16(A_word_2000ADC));
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    render_info->BG1ScrollXAlt = LD16(A_word_2000ADA);
+    render_info->BGScrollY2 = LD16(A_word_2000ADC);
 
-    u32 unk_struct = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    u32 unk_struct = toolkit->Unk2009740_Ptr;
     ST8(unk_struct + 2, LD8(A_byte_2000AD8));
     ST8(unk_struct + 3, LD8(A_byte_2000AD9));
 }
@@ -10786,14 +10790,15 @@ Next t4_setCycleFrameIndex(void) {
 /* Turn BG3 off in the pending display settings, set up its background control
  * value (presumably BG3's), and put the Unk2009740 block into state 8.
  * Returns the BG3 enable mask, which the original leaves in r2. */
-static u32 hide_bg3_and_set_state(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u32 display_control = LD16(render_info);
+static u32 hide_bg3_and_set_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    u32 display_control = render_info->LCDControl;
 
-    ST16(render_info, display_control & ~DISPCNT_BG3_ENABLE);
-    ST16(render_info + 0xA, BG_CONTROL_VALUE);
+    render_info->LCDControl = display_control & ~DISPCNT_BG3_ENABLE;
+    render_info->DisplayControlBits = BG_CONTROL_VALUE;
 
-    ST8(LD32(toolkit + oToolkit_Unk2009740_Ptr), UNK2009740_STATE);
+    ST8(toolkit->Unk2009740_Ptr, UNK2009740_STATE);
 
     return DISPCNT_BG3_ENABLE;
 }

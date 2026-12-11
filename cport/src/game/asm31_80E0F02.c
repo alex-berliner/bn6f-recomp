@@ -335,25 +335,26 @@ Next object_actionStateUpdate(void) {
 
 /* Advance a thrown object one frame: move along X, apply gravity to the Z
  * velocity, move along Z, and switch to the landed action once below ground. */
-static void apply_throw_physics(u32 object) {
-    u32 x = LD32(object + oBattleObject_X) + LD32(object + oBattleObject_XVelocity);
-    ST32(object + oBattleObject_X, x);
+static void apply_throw_physics(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 x = LD32(object_addr + oBattleObject_X) + object->XVelocity;
+    ST32(object_addr + oBattleObject_X, x);
 
-    u32 z_velocity = LD32(object + oBattleObject_ZVelocity) + THROW_GRAVITY;
-    ST32(object + oBattleObject_ZVelocity, z_velocity);
+    u32 z_velocity = object->ZVelocity + THROW_GRAVITY;
+    object->ZVelocity = z_velocity;
 
-    u32 old_z = LD32(object + oBattleObject_Z);
+    u32 old_z = LD32(object_addr + oBattleObject_Z);
     u32 new_z = old_z + z_velocity;
-    ST32(object + oBattleObject_Z, new_z);
+    ST32(object_addr + oBattleObject_Z, new_z);
 
     /* The original's `bge` also sees the overflow flag of the Z addition, so
      * this tests the sign of the exact (unwrapped) sum, not just of new_z. */
     bool negative = (new_z >> 31) != 0;
     bool overflowed = ((~(old_z ^ z_velocity) & (old_z ^ new_z)) >> 31) != 0;
     if (negative != overflowed) {
-        ST8(object + oBattleObject_CurAction, THROW_LANDED_ACTION);
+        object->CurAction = THROW_LANDED_ACTION;
         /* restart the new action from its first phase, uninitialized */
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        object->CurPhaseAndPhaseInitialized = 0;
     }
 }
 
@@ -1420,9 +1421,10 @@ Next battle_spawnAndLinkTypeF_80E1620(void) {
  * 0x12, r1 = byte 0x13 of its target object. */
 
 /* r5 = battle object; returns target position as (x, y) */
-static void get_target_object_pos(u32 battleObject, u32 *outX, u32 *outY) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    u32 target = LD32(aiData + oAIData_TargetObjectPtr);
+static void get_target_object_pos(u32 battleObject_addr, u32 *outX, u32 *outY) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
+    u32 target = aiData->TargetObjectPtr;
     *outX = LD8(target + 0x12);
     *outY = LD8(target + 0x13);
 }
@@ -13149,12 +13151,14 @@ typedef struct {
  * ends at the same return, so those checks cannot change the result. Their
  * loads have no side effects and are dropped; only the AI index is still
  * read, because the caller receives it in r1. */
-static AttackTierResult ai_attack_tier(u32 battle_obj, u32 attack_vars) {
+static AttackTierResult ai_attack_tier(u32 battle_obj_addr, u32 attack_vars_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     AttackTierResult res;
-    u8 tier = LD8(attack_vars + oAIAttackVars_AiDifficultyTier);
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
+    u8 tier = attack_vars->AiDifficultyTier;
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
 
-    res.ai_index = LD8(ai_data + oAIData_AIIndex);
+    res.ai_index = ai_data->AIIndex;
     res.value = LD8(A_byte_80EBB64 + tier);
     return res;
 }

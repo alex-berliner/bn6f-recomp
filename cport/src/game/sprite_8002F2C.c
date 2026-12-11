@@ -298,19 +298,20 @@ struct ShadowOffset { s32 x; s32 y; };
 
 /* Walk the per-frame shadow offset table for the given sprite object
  * and return the (X,Y) shadow at target_frame, or (0,0) at the sentinel. */
-static struct ShadowOffset get_shadow_offset(u32 sprite_object, u32 target_frame) {
+static struct ShadowOffset get_shadow_offset(u32 sprite_object_addr, u32 target_frame) {
+    ObjectHeader *sprite_object = G(ObjectHeader, sprite_object_addr);
     /* Sprite data starts at object + (type & 0xF0). */
-    u32 type_byte = LD8(sprite_object + oObjectHeader_TypeAndSpriteOffset);
-    u32 sprite_data = sprite_object + (type_byte & 0xF0);
+    u32 type_byte = sprite_object->TypeAndSpriteOffset;
+    ObjectSprite *sprite_data = G(ObjectSprite, sprite_object_addr + (type_byte & 0xF0));
 
     /* Index into the animation-resource table by current anim frame. */
-    u32 frame_data = LD32(sprite_data + oObjectSprite_AnimFrameDataPtr);
+    u32 frame_data = sprite_data->AnimFrameDataPtr;
     u32 frame_idx  = LD8(frame_data) << 2;  /* byte → word-array offset */
 
     /* Base address = resource_ptr + subframe offset + frame entry (relative ptr). */
-    u32 subframe  = LD32(sprite_data + oObjectSprite_AnimationSubFramePtr);
+    u32 subframe  = sprite_data->AnimationSubFramePtr;
     u32 sub_off   = LD32(subframe + 0xC);
-    u32 resource  = LD32(sprite_data + oObjectSprite_AnimationResourcePtr) + sub_off;
+    u32 resource  = sprite_data->AnimationResourcePtr + sub_off;
     u32 entry     = resource + LD32(resource + frame_idx);
 
     /* Each shadow record is 5 bytes; scan until sentinel or target frame. */

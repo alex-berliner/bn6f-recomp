@@ -808,19 +808,21 @@ typedef struct {
     u32 alphaMinus16;   /* alpha - 0x10: the operand the original's NEG set C and V from */
 } SpriteAlphaResult_sprite_setAlpha;
 
-static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, u32 objectBase, u32 toolkit) {
+static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, u32 objectBase_addr, u32 toolkit_addr) {
+    ObjectHeader *objectBase = G(ObjectHeader, objectBase_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     SpriteAlphaResult_sprite_setAlpha res;
     u32 spriteBase, flags, block, byte0, alphaMinus16;
 
     /* The sprite block starts at the object header with the low nibble of the type byte cleared. */
-    spriteBase = objectBase + (LD8(objectBase + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
-    flags = LD8(spriteBase + oObjectSprite_SpriteFlags);
+    spriteBase = objectBase_addr + (objectBase->TypeAndSpriteOffset & 0xF0);
+    flags = G(ObjectSprite, spriteBase)->SpriteFlags;
     flags = (flags & ~0x0Cu) | spriteBits;
-    ST8(spriteBase + oObjectSprite_SpriteFlags, flags);
+    G(ObjectSprite, spriteBase)->SpriteFlags = flags;
 
     /* Alpha block in the toolkit. Byte 0 is written twice: first with bits 6-7 cleared, then zeroed
      * below. The first write is kept so the write sequence matches the original. */
-    block = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+    block = toolkit->Unk2009740_Ptr;
     byte0 = LD8(block) & 0x3F;
     ST8(block, byte0);
     ST8(block + 2, alpha);
@@ -896,17 +898,18 @@ typedef struct {
 
 /* object: sprite object address. Reads the sprite flags first, then the global
  * scaling parameter from the toolkit. */
-static MosaicScalingResult get_mosaic_scaling_params(u32 object) {
+static MosaicScalingResult get_mosaic_scaling_params(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
     MosaicScalingResult result;
 
     /* Sprite data sits at the object plus its type nibble rounded down to 16 bytes. */
-    u32 spriteData = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
-    result.spriteFlags = LD8(spriteData + oObjectSprite_SpriteFlags) & 0xC;
+    ObjectSprite *spriteData = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
+    result.spriteFlags = spriteData->SpriteFlags & 0xC;
 
     /* The scaling table pointer lives in the toolkit. The scaling parameter is the byte
      * at offset 2 of that table. The table's struct has no named fields here, so the
      * offset stays a number and the address is named for what it points to. */
-    u32 scalingTable = LD32(A_eToolkit + oToolkit_Unk2009740_Ptr);
+    u32 scalingTable = eToolkit.Unk2009740_Ptr;
     u32 scalingParamByte = scalingTable + 2;
     result.scalingParam = LD8(scalingParamByte);
 

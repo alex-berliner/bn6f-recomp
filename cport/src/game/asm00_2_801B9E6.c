@@ -3556,11 +3556,12 @@ typedef struct {
 
 /* Roll the displayed HP of the first living opponent toward its real HP, and
  * pick the colour of the number. r1-r3 are returned unchanged where unused. */
-static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit,
+static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit_addr,
                                                   u32 r1, u32 r2, u32 r3) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     HpReadoutResult res;
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 opponent = LD32(battleState + oBattleState_AliveOpponentActors);
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    BattleObject *opponent = G(BattleObject, LD32((u32)(uintptr_t)battleState + oBattleState_AliveOpponentActors));
 
     res.r1 = r1;
     res.r2 = r2;
@@ -3574,7 +3575,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit,
         return res;
     }
 
-    u32 hp = LD16(opponent + oBattleObject_HP);
+    u32 hp = opponent->HP;
     u32 shown = LD16(readout + HP_READOUT_SHOWN);
     res.r1 = hp;
     res.r3 = shown;
@@ -3624,7 +3625,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, u32 toolkit,
         return res;
     }
 
-    u32 lowHp = LD16(opponent + oBattleObject_MaxHP) >> 2;
+    u32 lowHp = opponent->MaxHP >> 2;
     u32 color = (s32)hp <= (s32)lowHp ? HP_COLOR_FALLING : HP_COLOR_NORMAL;
     ST8(readout + HP_READOUT_COLOR, color);
 

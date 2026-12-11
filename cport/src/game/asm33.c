@@ -2997,13 +2997,13 @@ void chatbox_run_text_script(u32 script_idx, u32 chatbox, u32 object);
 /* Starts the beast-out dialog for `obj`, storing `arg` as its dialog argument.
  * Returns the object, as the chatbox script call leaves it. */
 static u32 run_beast_out_dialog(u32 arg, u32 obj) {
-    u32 s2001c04 = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    S2001c04 *s2001c04 = G(S2001c04, eToolkit.S2001c04_Ptr);
+    Chatbox *chatbox = G(Chatbox, eToolkit.ChatboxPtr);
     u32 script;
 
     ST8(obj + BEAST_OUT_OBJ_DIALOG_ARG, (u8)arg);
 
-    if (LD32(s2001c04 + BEAST_OUT_S2001C04_FLAG) == 0) {
+    if (s2001c04->EncounterGate == 0) {
         /* First time: set up the full dialog state and play the first script. */
         ST8(obj + BEAST_OUT_OBJ_STATE, BEAST_OUT_STATE_FIRST);
         ST8(obj + BEAST_OUT_OBJ_SUBSTATE, BEAST_OUT_SUBSTATE_FIRST);
@@ -3014,8 +3014,8 @@ static u32 run_beast_out_dialog(u32 arg, u32 obj) {
         script = BEAST_OUT_SCRIPT_CONTINUE;
     }
 
-    ST32(chatbox + BEAST_OUT_CHATBOX_ARG, (u8)arg);
-    chatbox_run_text_script(script, chatbox, obj);
+    chatbox->TextParam1 = (u8)arg;
+    chatbox_run_text_script(script, (u32)(uintptr_t)chatbox, obj);
     return obj;
 }
 

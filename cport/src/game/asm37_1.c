@@ -100,10 +100,11 @@ Next battle_getAIDataVersionFields_81418E4(void) {
 
 /* Sets the warp trigger from the position (x, y, z) and table entry 'index', using the
  * map group and number from the game state. Returns the adjusted y (the original's r1). */
-static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, u32 toolkit) {
+static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 base = A_eStruct2001010;
     u32 entry = A_byte_8141958 + (index << 3);
-    u32 game_state;
+    GameState *game_state;
 
     /* Offset the trigger position by the table entry. */
     x += LD32(entry);
@@ -116,9 +117,9 @@ static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, u32 toolkit) {
     ST8(base + 0x1B, index);
 
     /* Record the current map group and number, and clear the third byte. */
-    game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(base + 0x18, LD8(game_state + oGameState_MapGroup));
-    ST8(base + 0x19, LD8(game_state + oGameState_MapNumber));
+    game_state = G(GameState, toolkit->GameStatePtr);
+    ST8(base + 0x18, game_state->MapGroup);
+    ST8(base + 0x19, game_state->MapNumber);
     ST8(base + 0x1A, 0);
 
     /* Set the trigger's fixed parameters (0x0C, 0x08, 0xFF, 0xFF). */
@@ -1652,9 +1653,10 @@ static u32 find_soul_weapons_map_index(u32 map_id) {
 }
 
 /* Reads the current map id from the toolkit's game state, then looks it up. */
-u32 get_soul_weapons_map_index(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u16 map_id = LD16(game_state + oGameState_MapId);
+u32 get_soul_weapons_map_index(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u16 map_id = game_state->MapId;
     return find_soul_weapons_map_index(map_id);
 }
 
@@ -2684,14 +2686,14 @@ Next map_resolveTileAddress_8142DA0(void) {
  * every other group uses its own area number from the game state.
  * The game state is found through the toolkit's GameStatePtr field. */
 u32 ow_getAreaMapTilesOffset_impl(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 map_group  = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 map_group  = game_state->MapGroup;
 
     u32 area_id;
     if (map_group == 0x85)
         area_id = 3;                                       /* Sky Area */
     else
-        area_id = LD8(game_state + oGameState_MapNumber);  /* current area number */
+        area_id = game_state->MapNumber;  /* current area number */
 
     return LD16(AREA_MAP_TILE_OFFSETS + (area_id << 1));
 }

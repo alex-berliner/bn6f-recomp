@@ -2596,17 +2596,17 @@ Next sub_8006F1E(void) {
  * the result through the toolkit's output pointer. The original saves and
  * restores the caller's registers, so none change here. */
 static void update_zenny_checksum(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 protected_zenny = LD32(game_state + oGameState_ProtectedZenny);
-    u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 protected_zenny = game_state->ProtectedZenny;
+    u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
     /* Store the inverted Zenny as a mirror unless the anti-tamper flag bit is set. */
     if ((anti_tamper_flags & 1) == 0)
-        ST32(game_state + oGameState_ZennyChecksumMirror, ~protected_zenny);
+        game_state->ZennyChecksumMirror = ~protected_zenny;
 
     /* Encrypt the Zenny value with the global key and publish it. */
     u32 key = LD32(A_dword_2000060);
-    u32 out_ptr = LD32(A_eToolkit + oToolkit_Unk2005028_Ptr);
+    u32 out_ptr = eToolkit.Unk2005028_Ptr;
     ST32(out_ptr, protected_zenny ^ key);
 }
 
@@ -2623,18 +2623,18 @@ Next encryption_zenny_8006f54(void) {
  * protected value, XORed with the key at dword_2000060, against the expected value
  * held by the toolkit. Returns 0 if they match, 1 if not. */
 static u32 check_zenny_encryption(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 protected_zenny = LD32(game_state + oGameState_ProtectedZenny);
-    u32 checksum_mirror = LD32(game_state + oGameState_ZennyChecksumMirror);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 protected_zenny = game_state->ProtectedZenny;
+    u32 checksum_mirror = game_state->ZennyChecksumMirror;
 
     if (protected_zenny != ~checksum_mirror) {
-        u32 flags = LD32(game_state + oGameState_AntiTamperFlags);
-        ST32(game_state + oGameState_AntiTamperFlags, flags | 1);
+        u32 flags = game_state->AntiTamperFlags;
+        game_state->AntiTamperFlags = flags | 1;
     }
 
     u32 key = LD32(A_dword_2000060);
     u32 decrypted_zenny = protected_zenny ^ key;
-    u32 expected_zenny = LD32(LD32(A_eToolkit + oToolkit_Unk2005028_Ptr));
+    u32 expected_zenny = LD32(eToolkit.Unk2005028_Ptr);
 
     if (decrypted_zenny == expected_zenny)
         return 0;
@@ -2657,16 +2657,16 @@ Next encryption_zenny_8006f78(void) {
  * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
  * stored at the toolkit's output pointer field. */
 void encryption_bugfrags(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 protected_bugfrags = LD32(game_state + oGameState_ProtectedBugfrags);
-    u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 protected_bugfrags = game_state->ProtectedBugfrags;
+    u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
     /* Bit 1 of the anti-tamper flags suppresses refreshing the obfuscated copy. */
     if ((anti_tamper_flags & 2) == 0)
-        ST32(game_state + oGameState_ProtectedBugfragsObfuscated, ~protected_bugfrags);
+        game_state->ProtectedBugfragsObfuscated = ~protected_bugfrags;
 
     u32 key = LD32(A_dword_20018B8);
-    u32 output_ptr = LD32(A_eToolkit + oToolkit_Unk2005030_Ptr);
+    u32 output_ptr = eToolkit.Unk2005030_Ptr;
     ST32(output_ptr, protected_bugfrags ^ key);
 }
 
@@ -2690,20 +2690,20 @@ typedef struct {
 /* Verifies the protected bugfrags against their obfuscated copy and the XOR key.
  * If the two stored copies disagree, the anti-tamper flag (bit 1) is set. */
 static BugfragCheck verify_protected_bugfrags(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 protected_frags = LD32(game_state + oGameState_ProtectedBugfrags);
-    u32 obfuscated = LD32(game_state + oGameState_ProtectedBugfragsObfuscated);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 protected_frags = game_state->ProtectedBugfrags;
+    u32 obfuscated = game_state->ProtectedBugfragsObfuscated;
 
     /* The protected copy must be the bitwise inverse of the obfuscated copy. */
     if (protected_frags != ~obfuscated) {
-        u32 anti_tamper = LD32(game_state + oGameState_AntiTamperFlags);
-        ST32(game_state + oGameState_AntiTamperFlags, anti_tamper | 2);
+        u32 anti_tamper = game_state->AntiTamperFlags;
+        game_state->AntiTamperFlags = anti_tamper | 2;
     }
 
     /* Decode with the global key and compare against the toolkit's expected value. */
     u32 key = LD32(A_dword_20018B8);
     u32 decoded = protected_frags ^ key;
-    u32 expected = LD32(LD32(A_eToolkit + oToolkit_Unk2005030_Ptr));
+    u32 expected = LD32(eToolkit.Unk2005030_Ptr);
 
     BugfragCheck check;
     check.decoded_frags = decoded;
@@ -3627,21 +3627,22 @@ Next battle_spawnEnemyObject_800768C(void) {
 /* Register an alive actor in the first free AliveBattleActors slot of its alliance.
  * Returns 1 if the actor was registered, 0 if all four slots are taken.
  * On success, the alliance's counter is incremented unless the AI disables it. */
-static u32 register_alive_actor(u32 actor) {
-    u32 alliance = LD8(actor + oBattleObject_Alliance);
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 slot = battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
+static u32 register_alive_actor(u32 actor_addr) {
+    BattleObject *actor = G(BattleObject, actor_addr);
+    u32 alliance = actor->Alliance;
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    u32 slot = (u32)(uintptr_t)battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
 
     for (u32 i = 0; i < 4; i++, slot += 4) {
         if (LD32(slot) != 0)
             continue;
 
-        ST32(slot, actor);
+        ST32(slot, actor_addr);
 
-        u32 ai_data = LD32(actor + oBattleObject_AIDataPtr);
-        if (LD8(ai_data + oAIData_DisableCounterDecrement) != 1) {
+        AIData *ai_data = G(AIData, actor->AIDataPtr);
+        if (ai_data->DisableCounterDecrement != 1) {
             /* alliance's alive-actor count byte, offset 4 from the alliance's slots */
-            u32 counter = battle_state + alliance + 4;
+            u32 counter = (u32)(uintptr_t)battle_state + alliance + 4;
             ST8(counter, (u8)(LD8(counter) + 1));
         }
         return 1;
@@ -3697,22 +3698,23 @@ Next RemoveGivenAliveBattleActorFromList(void) {
  * alliance entry list of the battle state. Increments the per-alliance count byte, then
  * stores the name ID at the next 16-bit slot. Returns the battle state pointer.
  * The original restores the saved registers from the stack, so none are written back. */
-static u32 add_alliance_entry(u32 obj) {
-    u32 name_id = LD16(obj + oBattleObject_NameID);
-    u32 alliance_flip = LD16(obj + oBattleObject_AllianceAndDirectionFlip);
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+static u32 add_alliance_entry(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 name_id = obj->NameID;
+    u32 alliance_flip = obj->AllianceAndDirectionFlip;
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
 
     /* Per-alliance entry count byte; bump it and keep the old value as the slot index. */
-    u32 count_addr = battle_state + oBattleState_AllianceEntryCount + alliance_flip;
+    u32 count_addr = (u32)(uintptr_t)battle_state + oBattleState_AllianceEntryCount + alliance_flip;
     u32 slot = LD8(count_addr);
     ST8(count_addr, slot + 1);
 
     /* Entry table: 8 bytes per alliance, starting at offset 0x4C, 2 bytes per slot.
      * 0x4C is the offset of the entry table in the battle state; no named field has it. */
-    u32 entry_addr = battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2;
+    u32 entry_addr = (u32)(uintptr_t)battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2;
     ST16(entry_addr, name_id);
 
-    return battle_state;
+    return (u32)(uintptr_t)battle_state;
 }
 
 /* Thin adapter: passes the object on, and returns the battle state pointer

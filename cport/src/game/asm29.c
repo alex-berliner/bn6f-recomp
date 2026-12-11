@@ -1331,23 +1331,24 @@ typedef struct {
 /* Looks up one entry in each of the two per-map pointer tables for the current
  * game state, then offsets both by the object's selector byte (scaled by 4).
  * object: the battle object whose selector byte picks the entry. */
-static MapEntryPair lookup_map_entry_pair(u32 object) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+static MapEntryPair lookup_map_entry_pair(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 table_slot;
     u32 table_offset;
     u32 entry_index_offset;
     MapEntryPair pair;
 
     /* Map group 0x85 always uses slot 2; otherwise slot is the map number. */
-    if (LD8(game_state + oGameState_MapGroup) == MAP_GROUP_FIXED_SLOT)
+    if (game_state->MapGroup == MAP_GROUP_FIXED_SLOT)
         table_slot = 2;
     else
-        table_slot = LD8(game_state + oGameState_MapNumber);
+        table_slot = game_state->MapNumber;
 
     table_offset = table_slot << 2;
 
     /* Selector byte of the object (its Param1 field), scaled by 4. */
-    entry_index_offset = LD8(object + oBattleObject_Param1) * 4;
+    entry_index_offset = (u32)object->Param1 * 4;
 
     pair.first_entry = LD32(A_off_80A54D8 + table_offset) + entry_index_offset;
     pair.second_entry = LD32(A_off_80A54E4 + table_offset) + entry_index_offset;
@@ -3321,19 +3322,20 @@ typedef struct {
     u32 table_offset; /* byte offset of the row in the pointer table (row * 4) */
 } BeastOutMapEntry;
 
-static BeastOutMapEntry beast_out_get_map_entry(u32 object) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+static BeastOutMapEntry beast_out_get_map_entry(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 row;
 
     /* Only map group 0x81 selects a row by map number; any other group uses row 3. */
-    if (LD8(game_state + oGameState_MapGroup) == 0x81)
-        row = LD8(game_state + oGameState_MapNumber);
+    if (game_state->MapGroup == 0x81)
+        row = game_state->MapNumber;
     else
         row = 3;
     u32 table_offset = row << 2;  /* table of 32-bit pointers */
 
     /* The object's first parameter byte picks a record of 8 bytes. */
-    u32 record_offset = (u32)LD8(object + oBattleObject_Param1) * 8;
+    u32 record_offset = (u32)object->Param1 * 8;
 
     BeastOutMapEntry result;
     result.entry = LD32(A_off_80A5D38 + table_offset) + record_offset;
@@ -4689,22 +4691,23 @@ static u16 read_charge_param(u32 entry, enum charge_param which) {
 /* Loads the charge parameters for the object's current kind, variant and step
  * into the object. If the step points at the list terminator, the step is
  * reset to 0 and the lookup is repeated. */
-static void set_charge_params_from_table(u32 obj) {
+static void set_charge_params_from_table(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     for (;;) {
-        u32 kindTable = LD32(A_off_80A7010 + (LD8(obj + oBattleObject_Param2) << 2));
-        u32 list = LD32(kindTable + (LD8(obj + oBattleObject_Param1) << 2));
-        u32 entry = list + (LD8(obj + oBattleObject_Param3) << 2);
+        u32 kindTable = LD32(A_off_80A7010 + ((u32)obj->Param2 << 2));
+        u32 list = LD32(kindTable + ((u32)obj->Param1 << 2));
+        u32 entry = list + ((u32)obj->Param3 << 2);
 
         u16 paramA = read_charge_param(entry, CHARGE_PARAM_A);
         if (paramA == CHARGE_LIST_END) {
-            ST8(obj + oBattleObject_Param3, 0);  /* wrap to start of list and retry */
+            obj->Param3 = 0;  /* wrap to start of list and retry */
             continue;
         }
 
         u16 paramB = read_charge_param(entry, CHARGE_PARAM_B);
         /* The words at the HP and NameID offsets receive param a and b << 16. */
-        ST32(obj + oBattleObject_HP, (u32)paramA << 16);
-        ST32(obj + oBattleObject_NameID, (u32)paramB << 16);
+        ST32(obj_addr + oBattleObject_HP, (u32)paramA << 16);
+        ST32(obj_addr + oBattleObject_NameID, (u32)paramB << 16);
         return;
     }
 }
@@ -4927,7 +4930,8 @@ Next battle_beastOut_checkPlayerInBoxTrigger_80A70FC(void) {
 /* Copies a battle object's power/attack fields into the temp buffer at
  * byte_2000EC0, indexed by the object's slot (Param1). Returns the last value
  * loaded from the object (CurAnim). */
-static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj) {
+static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     u32 scratch = A_byte_2000EC0;
     /* The scratch buffer has no bn6f struct, so its per-slot tables are named
      * by their base address and element size. */
@@ -4935,14 +4939,14 @@ static u32 copy_pwr_atk_fields_to_temp_buffer(u32 obj) {
     u32 byte_table_26 = scratch + 0x26;
     u32 word_table_2c = scratch + 0x2C;
     u32 word_table_44 = scratch + 0x44;
-    u32 slot = LD8(obj + oBattleObject_Param1);
+    u32 slot = obj->Param1;
     u32 last_loaded;
 
-    ST8(A_byte_2000ED6, LD8(obj + oBattleObject_Param2));
-    ST8(byte_table_17 + slot, LD8(obj + oBattleObject_Param3));
-    ST8(byte_table_26 + slot, (u8)LD32(obj + oBattleObject_X));
-    ST32(word_table_2c + (slot << 2), LD32(obj + oBattleObject_DirectionAngle));
-    last_loaded = LD32(obj + oBattleObject_CurAnim);
+    ST8(A_byte_2000ED6, obj->Param2);
+    ST8(byte_table_17 + slot, obj->Param3);
+    ST8(byte_table_26 + slot, (u8)LD32(obj_addr + oBattleObject_X));
+    ST32(word_table_2c + (slot << 2), LD32(obj_addr + oBattleObject_DirectionAngle));
+    last_loaded = LD32(obj_addr + oBattleObject_CurAnim);
     ST32(word_table_44 + (slot << 2), last_loaded);
     return last_loaded;
 }
@@ -5539,18 +5543,19 @@ Next battleObject_loadMapGroupExtents_80A7514(void) {
  * oGameState_MapNumber (byte 5); every other group uses set 3. Returns the
  * animation table entry (pointer table word) plus the object's offset at
  * oOverworldNPCObject_NextX (+0x30), scaled by 8. */
-static u32 map_dir_anim_table_entry(u32 overworld_object) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+static u32 map_dir_anim_table_entry(u32 overworld_object_addr) {
+    OverworldNPCObject *overworld_object = G(OverworldNPCObject, overworld_object_addr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u8 map_group = game_state->MapGroup;
 
     u32 anim_set;
     if (map_group == 0x81)
-        anim_set = LD8(game_state + oGameState_MapNumber);
+        anim_set = game_state->MapNumber;
     else
         anim_set = 3;
 
     u32 table_entry = LD32(A_off_80A754C + anim_set * 4);
-    u32 object_offset = LD32(overworld_object + oOverworldNPCObject_NextX);
+    u32 object_offset = overworld_object->NextX;
     return (object_offset << 3) + table_entry;
 }
 
@@ -5565,15 +5570,16 @@ Next ow_getMapDirAnimTableEntry(void) {
 /* Map-group table lookup. The table is chosen by the current map group
  * (group 0x81 uses a per-state index byte, other groups use index 3).
  * The entry is then offset by the object's word at +0x30, scaled by 4. */
-static u32 map_group_table_entry(u32 object, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+static u32 map_group_table_entry(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_group = game_state->MapGroup;
     u32 table_index;
     u32 table;
     u32 object_offset;
 
     if (map_group == 0x81)
-        table_index = LD8(game_state + 5);
+        table_index = game_state->MapNumber;
     else
         table_index = 3;
 
@@ -5609,18 +5615,19 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
 /* ── sub_80A75A4 ── */
 /* Map group 0x81 picks the table slot by map number; every other group uses slot 3.
  * Returns that slot's table entry, advanced by 8 bytes per row of the object. */
-static u32 lookup_map_table_entry(u32 entity) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+static u32 lookup_map_table_entry(u32 entity_addr) {
+    BattleObject *entity = G(BattleObject, entity_addr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 slot;
 
-    if (LD8(game_state + oGameState_MapGroup) == 0x81)
-        slot = LD8(game_state + oGameState_MapNumber);
+    if (game_state->MapGroup == 0x81)
+        slot = game_state->MapNumber;
     else
         slot = 3;
 
     u32 table = A_off_80A75CC;
     u32 base = LD32(table + slot * 4);
-    u32 row_offset = LD8(entity + oBattleObject_Param1) * 8;   /* the object's row byte */
+    u32 row_offset = (u32)entity->Param1 * 8;   /* the object's row byte */
 
     return base + row_offset;
 }
@@ -5736,21 +5743,23 @@ Next owMapObject_event5F1Trigger_80A75DC(void) {
 
 /* Copy one AI template's stats into the per-fighter template buffer at A_byte_2000EC0.
  * src: AI data record of the battle object; tmpl: AI template. */
-void store_ai_template_stats(u32 src, u32 tmpl) {
+void store_ai_template_stats(u32 src_addr, u32 tmpl_addr) {
+    AIData *src = G(AIData, src_addr);
+    AIData *tmpl = G(AIData, tmpl_addr);
     u32 table = A_byte_2000EC0;
-    u32 slot = LD8(src + oAIData_NaviBonusIndex);
-    u32 index = LD8(tmpl + oAIData_SelfDestructTurnCounter) + slot;
+    u32 slot = src->NaviBonusIndex;
+    u32 index = (u32)tmpl->SelfDestructTurnCounter + slot;
 
-    ST8(table + AI_TPL_SLOT_BYTE_1A + slot, (u8)LD32(src + oAIData_TimeStopMirrorHeld));
-    ST8(table + AI_TPL_SLOT_BYTE_1D + slot, (u8)LD8(src + oAIData_APwrAtk));
-    ST8(table + AI_TPL_SLOT_BYTE_20 + slot, (u8)LD8(src + oAIData_BButton));
-    ST8(table + AI_TPL_SLOT_BYTE_23 + slot, (u8)LD32(src + oAIData_JoypadFrozen));
-    ST8(table + AI_TPL_INDEX_BYTE_26 + index, (u8)LD32(src + oAIData_JoypadPressed));
+    ST8(table + AI_TPL_SLOT_BYTE_1A + slot, (u8)LD32(src_addr + oAIData_TimeStopMirrorHeld));
+    ST8(table + AI_TPL_SLOT_BYTE_1D + slot, (u8)src->APwrAtk);
+    ST8(table + AI_TPL_SLOT_BYTE_20 + slot, (u8)src->BButton);
+    ST8(table + AI_TPL_SLOT_BYTE_23 + slot, (u8)LD32(src_addr + oAIData_JoypadFrozen));
+    ST8(table + AI_TPL_INDEX_BYTE_26 + index, (u8)LD32(src_addr + oAIData_JoypadPressed));
 
     /* Word-sized entries are indexed by 4 bytes per index. */
     index <<= 2;
-    ST32(table + AI_TPL_WORD_TABLE_2C + index, LD32(src + oAIData_AiDifficultyTier));
-    ST32(table + AI_TPL_WORD_TABLE_44 + index, LD32(src + oAIData_CounterHealDamage));
+    ST32(table + AI_TPL_WORD_TABLE_2C + index, LD32(src_addr + oAIData_AiDifficultyTier));
+    ST32(table + AI_TPL_WORD_TABLE_44 + index, LD32(src_addr + oAIData_CounterHealDamage));
 }
 
 /* 080A775C: inputs r5 (battle object record), r6 (AI template); no outputs. */
@@ -8175,17 +8184,18 @@ Next battleObject_updateSpriteAndMaybeReloadAnim_80A827C(void) {
  * every other group. It selects one of four base addresses from the table at
  * off_80A82CC; the result is that base plus 8 times the byte at
  * oBattleObject_Param1 of the battle object. */
-u32 map_area_data_entry(u32 battle_object) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+u32 map_area_data_entry(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
 
     u32 area_index;
-    if (LD8(game_state + oGameState_MapGroup) == 0x85)
+    if (game_state->MapGroup == 0x85)
         area_index = 3;
     else
-        area_index = LD8(game_state + oGameState_MapNumber);
+        area_index = game_state->MapNumber;
 
     u32 table_base = LD32(A_off_80A82CC + area_index * 4);
-    u32 record_index = LD8(battle_object + oBattleObject_Param1);
+    u32 record_index = battle_object->Param1;
     return table_base + record_index * 8;
 }
 
@@ -12095,14 +12105,15 @@ Next owMapObject_weatherTornado_isPauseDue_80A9150(void) {
  * map number, except that map group 0x85 (underground) always uses entry 3.
  * Each table entry points to an array of 0x10-byte records; the byte at
  * [object+4] selects which one. */
-static u32 weather_tornado_get_params(u32 object, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 weather_tornado_get_params(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     u32 map_index;
-    if (LD8(game_state + oGameState_MapGroup) == 0x85)
+    if (game_state->MapGroup == 0x85)
         map_index = 3;
     else
-        map_index = LD8(game_state + oGameState_MapNumber);
+        map_index = game_state->MapNumber;
 
     /* The word at off_80A9190 holds the table address, which is off_80A9194. */
     u32 table = A_off_80A9194;
@@ -13145,13 +13156,14 @@ Next owMapObject_freeThunk(void) {
  *   index = (mapGroup == 0x85) ? 3 : mapNumber  ->  pick one of four tables
  *   result = table_base + 8 * row_index
  */
-u32 map_table_address(u32 objPtr) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 tableIndex = (LD8(gameState + oGameState_MapGroup) == 0x85)
+u32 map_table_address(u32 objPtr_addr) {
+    BattleObject *objPtr = G(BattleObject, objPtr_addr);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    u32 tableIndex = (gameState->MapGroup == 0x85)
                        ? 3
-                       : LD8(gameState + oGameState_MapNumber);
+                       : gameState->MapNumber;
     u32 tableBase = LD32(A_off_80A9598 + tableIndex * 4);
-    u32 rowIndex = LD8(objPtr + oBattleObject_Param1);
+    u32 rowIndex = objPtr->Param1;
     return tableBase + rowIndex * 8;
 }
 
@@ -14223,14 +14235,14 @@ Next eventFlagNpcUpdate_80A9C26(void) {
 static s32 npc_is_player_near(u32 npc_ptr)
 {
     /* Ownership check: player[0x24] must equal npc[0x14] + table entry at +8 */
-    s32 player_owner = (s32)LD32(A_eOWPlayerObject + 0x24);
+    s32 player_owner = (s32)eOWPlayerObject.Z;
     s32 npc_owner_adj = (s32)(LD32(npc_ptr + 0x14) + (s32)LD32(A_dword_80A9D00 + 8));
     if (player_owner != npc_owner_adj)
         return 0;
 
     /* Player subpixel position */
-    s32 player_x = (s32)LD32(A_eOWPlayerObject + 0x1C);
-    s32 player_y = (s32)LD32(A_eOWPlayerObject + 0x20);
+    s32 player_x = (s32)eOWPlayerObject.X;
+    s32 player_y = (s32)eOWPlayerObject.Y;
 
     /* NPC coords adjusted by the subpixel grid offsets stored in the data table */
     s32 npc_x = (s32)LD32(npc_ptr + 0xC) + (s32)LD32(A_dword_80A9D00);

@@ -755,18 +755,19 @@ Next ai_resetAttackElementAndTimer(void) {
 /* Count the object's timer down. When it runs out, switch to animation 5, set byte 0x10
  * of the linked struct (ExtraVars+4) to 9, restart the timer and move to phase 0xC.
  * Returns 9 on expiry, else r1 unchanged (the original leaves r1 alone). */
-static u32 tick_timer_then_advance_phase(u32 obj, u32 r1) {
-    s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
-    ST16(obj + oBattleObject_Timer, timer);
+static u32 tick_timer_then_advance_phase(u32 obj_addr, u32 r1) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    s32 timer = (s32)obj->Timer - 1;
+    obj->Timer = timer;
     if (timer >= 0)
         return r1;
 
-    ST8(obj + oBattleObject_CurAnim, 5);
-    u32 linked = LD32(obj + (oBattleObject_ExtraVars + 4));
+    obj->CurAnim = 5;
+    u32 linked = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
     ST8(linked + 0x10, 9);
-    ST16(obj + oBattleObject_Timer, 0x20);
+    obj->Timer = 0x20;
     /* halfword write: sets the phase and clears the phase-initialized byte */
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
+    obj->CurPhaseAndPhaseInitialized = 0xC;
     return 9;
 }
 
@@ -1362,28 +1363,29 @@ Next aiAttack_pickRandomStepOffset_810EF40(void) {
 
 typedef struct { u32 bonus; u32 count; u32 list_index; } TargetCount;
 
-static TargetCount count_battle_targets(u32 object_ptr) {
+static TargetCount count_battle_targets(u32 object_ptr_addr) {
+    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
     /* Save HP into the object's extra variable slot 2. */
-    ST32(object_ptr + BATTLE_OBJECT_HP_SNAPSHOT_OFFSET,
-         LD16(object_ptr + oBattleObject_HP));
+    ST32(object_ptr_addr + BATTLE_OBJECT_HP_SNAPSHOT_OFFSET,
+         object_ptr->HP);
 
     /* Resolve the per-alliance pointer array within the battle state. */
-    u32 alliance     = LD8(object_ptr + oBattleObject_Alliance);
+    u32 alliance     = object_ptr->Alliance;
     u32 slot_offset  = LD32(A_off_810F088 + (alliance << 2));
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 array_base   = slot_offset + battle_state;
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    u32 array_base   = slot_offset + (u32)(uintptr_t)battle_state;
 
-    u32 list_index = LD8(object_ptr + oBattleObject_ListIndex);
+    u32 list_index = object_ptr->ListIndex;
     u32 count      = 0;
 
     /* Walk 4 slot entries: count those with kind in [0x4F,0x54]
      * and list index strictly less than our list_index. */
     for (u32 i = 0; i < 4; i++) {
-        u32 entry = LD32(array_base);
+        BattleObject *entry = G(BattleObject, LD32(array_base));
         if (entry) {
-            u32 kind = LD16(entry + oBattleObject_NameID);
+            u32 kind = entry->NameID;
             if (kind >= 0x4F && kind <= 0x54) {
-                u32 entry_index = LD8(entry + oBattleObject_ListIndex);
+                u32 entry_index = entry->ListIndex;
                 if ((s32)list_index > (s32)entry_index)
                     count++;
             }
@@ -1393,7 +1395,7 @@ static TargetCount count_battle_targets(u32 object_ptr) {
 
     /* Store the bonus in the object's predecessor bonus field. */
     u32 bonus = 0x14 * count;
-    ST16(object_ptr + BATTLE_OBJECT_PREDECESSOR_BONUS, bonus);
+    ST16(object_ptr_addr + BATTLE_OBJECT_PREDECESSOR_BONUS, bonus);
 
     TargetCount result = { bonus, count, list_index };
     return result;
@@ -1417,21 +1419,22 @@ Next battle_calcPredecessorSlotBonus_810F040(void) {
  * (the panel damage counters 1 to 5). If the sum is non-zero and the
  * object's ExtraVars is not 2, it sets the flag at ExtraVars+4 to 1.
  * Returns the sum. */
-static u32 battleObject_markCrackedOrElementHit(u32 battleObject) {
-    u32 collision = LD32(battleObject + oBattleObject_CollisionDataPtr);
+static u32 battleObject_markCrackedOrElementHit(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    CollisionData *collision = G(CollisionData, battleObject->CollisionDataPtr);
 
-    u32 hitSum = LD16(collision + oCollisionData_PanelDamage1);
-    hitSum += LD16(collision + oCollisionData_PanelDamage2);
-    hitSum += LD16(collision + oCollisionData_PanelDamage3);
-    hitSum += LD16(collision + oCollisionData_PanelDamage4);
-    hitSum += LD16(collision + oCollisionData_PanelDamage5);
+    u32 hitSum = collision->PanelDamage1;
+    hitSum += collision->PanelDamage2;
+    hitSum += collision->PanelDamage3;
+    hitSum += collision->PanelDamage4;
+    hitSum += collision->PanelDamage5;
 
     if (hitSum != 0) {
-        u32 extraVars = LD32(battleObject + oBattleObject_ExtraVars);
+        u32 extraVars = LD32(battleObject_addr + oBattleObject_ExtraVars);
         if (extraVars != 2) {
             /* The "cracked/hit" flag word sits 4 bytes into ExtraVars.
              * No bn6f field is named at this offset, so the 4 stays a plain number. */
-            u32 hitFlagAddress = battleObject + oBattleObject_ExtraVars + 4;
+            u32 hitFlagAddress = battleObject_addr + oBattleObject_ExtraVars + 4;
             ST32(hitFlagAddress, 1);
         }
     }
@@ -3394,17 +3397,19 @@ Next ai_attackVarsTickElementTimer_8110B16(void) {
 /* ── ai_stepTimerCountdown ── */
 /* Count down the attack's step timer. When it runs out, switch the object to
  * animation 6 and set up the hit element for the next step. */
-static void step_timer_countdown(u32 obj, u32 attack_vars) {
+static void step_timer_countdown(u32 obj_addr, u32 attack_vars_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     /* Kept 32-bit: a timer that was already 0 wraps and does not count as expired. */
-    u32 timer = LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
+    u32 timer = (u32)attack_vars->StepTimer - 1;
 
-    ST16(attack_vars + oAIAttackVars_StepTimer, timer);
+    attack_vars->StepTimer = timer;
     if (timer != 0)
         return;
 
-    ST8(obj + oBattleObject_CurAnim, 6);
-    ST16(attack_vars + oAIAttackVars_HitElement, 0x1C);
-    ST8(attack_vars + oAIAttackVars_AttackElement, 0);
+    obj->CurAnim = 6;
+    ST16(attack_vars_addr + oAIAttackVars_HitElement, 0x1C);
+    attack_vars->AttackElement = 0;
 }
 
 /* ai_stepTimerCountdown(r5 = battle object, r7 = AI attack vars); r5 is left unchanged */
@@ -4132,15 +4137,16 @@ enum {
 /* Choose the AI's next script: normally the default one, but once the object's
  * counter reaches the limit, reset it and switch to the other script.
  * Returns the counter value after the choice. */
-static u32 choose_ai_script(u32 object, u32 aiState) {
+static u32 choose_ai_script(u32 object, u32 aiState_addr) {
+    AIState *aiState = G(AIState, aiState_addr);
     u32 counter = LD8(object + AI_SCRIPT_COUNTER_OFFSET);
 
     if (counter >= AI_COUNTER_LIMIT) {
         counter = 0;
         ST8(object + AI_SCRIPT_COUNTER_OFFSET, counter);
-        ST8(aiState + oAIState_ScriptId, AI_SCRIPT_AT_LIMIT);
+        aiState->ScriptId = AI_SCRIPT_AT_LIMIT;
     } else {
-        ST8(aiState + oAIState_ScriptId, AI_SCRIPT_DEFAULT);
+        aiState->ScriptId = AI_SCRIPT_DEFAULT;
     }
     return counter;
 }
@@ -6916,21 +6922,23 @@ Next battle_aiAttackStepDispatch_81128B2(void) {
  * r0: attack-started flag (0 = this is the first step, so set the wind-up pose)
  * r5: battle object whose current animation is driven
  * r7: AI attack state whose step/hit timers live here */
-static void ai_attack_step_tick(u32 attackStarted, u32 obj, u32 vars) {
+static void ai_attack_step_tick(u32 attackStarted, u32 obj_addr, u32 vars_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
     /* First step: enter the attack wind-up with a neutral element */
     if (attackStarted == 0) {
-        ST8(vars + oAIAttackVars_AttackElement, 1);
-        ST8(obj + oBattleObject_CurAnim, 1);
+        vars->AttackElement = 1;
+        obj->CurAnim = 1;
     }
 
     /* Count this step down; the attack lands when the timer runs out */
-    u16 stepTimer = LD16(vars + oAIAttackVars_StepTimer) - 1;
-    ST16(vars + oAIAttackVars_StepTimer, stepTimer);
+    u16 stepTimer = (u32)vars->StepTimer - 1;
+    vars->StepTimer = stepTimer;
 
     if (stepTimer == 0) {
         /* Impact: play the hit animation and record the hit element */
-        ST8(obj + oBattleObject_CurAnim, 2);
-        ST16(vars + oAIAttackVars_HitElement, 4);
+        obj->CurAnim = 2;
+        ST16(vars_addr + oAIAttackVars_HitElement, 4);
     }
 }
 
@@ -8968,13 +8976,14 @@ Next battle_objectTickExtraVarsThenDispatch_811363C(void) {
 /* Set the attack's hit element from a ROM table indexed by AttackBoost2, and
  * clear its attack element. Returns the table's address, which the original
  * leaves in r1 for the caller. */
-static u32 set_hit_element_from_boost_table(u32 attack_vars) {
-    u32 boost = LD8(attack_vars + oAIAttackVars_AttackBoost2);
+static u32 set_hit_element_from_boost_table(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    u32 boost = attack_vars->AttackBoost2;
     /* the table holds one pointer per boost level, each to an element byte */
     u32 element_ptr = LD32(A_off_8113894 + boost * 4);
 
-    ST8(attack_vars + oAIAttackVars_HitElement, LD8(element_ptr));
-    ST8(attack_vars + oAIAttackVars_AttackElement, 0);
+    attack_vars->HitElement = LD8(element_ptr);
+    attack_vars->AttackElement = 0;
     return A_off_8113894;
 }
 
@@ -9340,12 +9349,13 @@ Next snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E(void) {
 /* ── battle_setStaminaDamageDisablerFromAiVersion ── */
 /* Look up the stamina damage counter disabler for the object's AI version and
  * store it on the battle object. Returns the stored value. */
-static u32 set_stamina_damage_disabler(u32 object) {
-    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
-    u32 version = LD8(ai_data + oAIData_Version_16);
+static u32 set_stamina_damage_disabler(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIData *ai_data = G(AIData, object->AIDataPtr);
+    u32 version = ai_data->Version_16;
     u32 disabler = LD8(A_byte_8114758 + version);
 
-    ST16(object + oBattleObject_StaminaDamageCounterDisabler, disabler);
+    object->StaminaDamageCounterDisabler = disabler;
     return disabler;
 }
 

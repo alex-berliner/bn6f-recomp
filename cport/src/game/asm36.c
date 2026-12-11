@@ -8807,11 +8807,12 @@ static u32 pose_table_byte(u32 table_offset) {
  * ContactState byte, and store its two bytes as halfwords at the object's
  * NameID and Damage fields.
  */
-void set_pose_from_table(u32 obj) {
-    u32 table_index = LD8(obj + oBattleObject_ContactState);
+void set_pose_from_table(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 table_index = obj->ContactState;
     u32 entry_offset = table_index * 2;
-    ST16(obj + oBattleObject_NameID, pose_table_byte(entry_offset));
-    ST16(obj + oBattleObject_Damage, pose_table_byte(entry_offset + 1));
+    obj->NameID = pose_table_byte(entry_offset);
+    obj->Damage = pose_table_byte(entry_offset + 1);
 }
 
 /* navicust_setObjPoseFromTable_81362F8(object pointer argument) -> nothing (r0/r1 are scratch and are clobbered) */
@@ -10266,10 +10267,11 @@ Next sub_8136AE8(void) {
 /* ── camera_subScrollOffset ── */
 /* camera_subScrollOffset helper: subtract an offset from the 16-bit value at
  * render-info +0x18 (the original's ldrh/sub/strh sequence). */
-static void camera_subtract_scroll_offset(u32 toolkit, u16 offset) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u16 scroll = LD16(render_info + 0x18);
-    ST16(render_info + 0x18, (u16)(scroll - offset));
+static void camera_subtract_scroll_offset(u32 toolkit_addr, u16 offset) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    u16 scroll = render_info->BG2ScrollX;
+    render_info->BG2ScrollX = (u16)(scroll - offset);
 }
 
 /* camera_subScrollOffset(r0 = offset, r10 = toolkit) -> nothing.

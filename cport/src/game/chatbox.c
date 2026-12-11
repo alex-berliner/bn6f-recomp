@@ -816,14 +816,15 @@ typedef struct {
     u32 slotPtr;   /* r3 as the original leaves it: &table[Unk_08] */
 } CompTextLookup;
 
-static CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(u32 idx, u32 toolkit)
+static CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_8040730(u32 idx, u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     CompTextLookup out;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup  = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
-    u32 textSlot  = LD8(gameState + oGameState_ChatboxMessageSlot);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapGroup  = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
+    u32 textSlot  = gameState->ChatboxMessageSlot;
 
     /* Real-world and internet areas use separate halves of every table. */
     u32 worldOffset = 0;
@@ -874,10 +875,10 @@ typedef struct {
 /* Finds the comp text for the current map. Internet maps use the second table
  * and are indexed relative to INTERNET_MAP_GROUP_START. */
 static CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
-    u32 game_progress = LD8(game_state + oGameState_GameProgress);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    u32 map_group = game_state->MapGroup;
+    u32 map_number = game_state->MapNumber;
+    u32 game_progress = game_state->GameProgress;
 
     /* Internet maps live in the second world table */
     u32 world_index = 0;
@@ -927,9 +928,9 @@ static CompTextSelection select_comp_text_by_map_chatbox_selectCompTextByMap_804
 {
     CompTextSelection result;
 
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 group     = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    u32 group     = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
 
     /* Pick the world table; internet groups are numbered from INTERNET_MAP_GROUP_START. */
     u32 worldIndex = 0;
@@ -5379,15 +5380,14 @@ typedef struct {
 } ChatboxAdvanceResult;
 
 static ChatboxAdvanceResult chatbox_advance_chatbox_80427B4(u32 r4) {
-    u32 req = A_eReqBBSGui;
-    u32 key = LD8(req + REQ_BBS_KEY_OFFSET);
+    u32 key = eReqBBSGui.Unk_0F;
     u32 step = LD8(A_byte_813F380 + key) + 1;
-    u32 pos_old = LD8(req + REQ_BBS_POS_OFFSET);
+    u32 pos_old = eReqBBSGui.NumPoints;
     u32 pos_new = step + pos_old;
 
     if (pos_new > REQ_BBS_POS_MAX)
         pos_new = REQ_BBS_POS_MAX;
-    ST8(req + REQ_BBS_POS_OFFSET, pos_new);
+    eReqBBSGui.NumPoints = pos_new;
 
     ChatboxAdvanceResult result = { 1, REQ_BBS_POS_OFFSET, pos_old, r4 + 2 };
     return result;
@@ -5613,30 +5613,31 @@ typedef struct {
     u32 r4;
 } ChatboxInitResult;
 
-static ChatboxInitResult chatbox_init_from_script_entry(u32 scriptEntry, u32 chatbox) {
+static ChatboxInitResult chatbox_init_from_script_entry(u32 scriptEntry, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ChatboxInitResult res;
 
     /* Entry byte 2: text script character index. */
     u8 charIdx = LD8(scriptEntry + 2);
-    ST8(chatbox + oChatbox_TextScriptCharIdx, charIdx);
+    chatbox->TextScriptCharIdx = charIdx;
 
     /* Cursor index is the character index offset by 0xAF. */
     u8 cursorIdx = (u8)(charIdx + 0xAF);
-    ST8(chatbox + oChatbox_CursorIdx, cursorIdx);
+    chatbox->CursorIdx = cursorIdx;
 
     /* Entry byte 3: cursor row. */
     u8 cursorRow = LD8(scriptEntry + 3);
-    ST8(chatbox + oChatbox_CursorY, cursorRow);
+    chatbox->CursorY = cursorRow;
 
     /* Entry byte 4: cursor column; each column is 12 units wide. */
     u8 cursorCol = LD8(scriptEntry + 4);
     u32 colOffset = 12u * (u32)cursorCol;
     u8 cursorX = (u8)(cursorRow + colOffset);
-    ST8(chatbox + oChatbox_CursorX, cursorX);
+    chatbox->CursorX = cursorX;
 
     /* Re-read the stored character index (as the original does) and copy it to chatbox+0x94. */
-    u8 storedCharIdx = LD8(chatbox + oChatbox_TextScriptCharIdx);
-    ST8(chatbox + 0x94, storedCharIdx);
+    u8 storedCharIdx = chatbox->TextScriptCharIdx;
+    chatbox->Unk_94 = storedCharIdx;
 
     res.r0 = 1;
     res.r2 = colOffset;
@@ -5859,19 +5860,20 @@ typedef struct {
 /* Advances the chatbox text cursor for one script command.
  * Width = 0xAC - (11 * (columns - 1) + 16), halved; the byte at +0x94 gets
  * the new char slot, and the accumulator at oChatbox_Unk_7C grows by 8 * (half / 2). */
-static ChatboxStep advance_chatbox_text(u32 script_ptr, u32 chatbox) {
+static ChatboxStep advance_chatbox_text(u32 script_ptr, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     const u32 base_width = 0x79 + 0x33;                       /* 0xAC */
     u32 columns = (u32)LD8(script_ptr + 2) - 1;
     u32 indent = 0xB * columns + 8 * 2;
     u32 half = (base_width - indent) >> 1;
 
-    u32 char_idx = LD8(chatbox + oChatbox_TextScriptCharIdx);
+    u32 char_idx = chatbox->TextScriptCharIdx;
     u32 char_sum = half + char_idx;
-    ST8(chatbox + 0x94, char_sum);
+    chatbox->Unk_94 = char_sum;
 
     u32 scaled = (half >> 1) << 3;   /* (half >> 1), then << 1, then << 2 */
-    u32 accum = LD32(chatbox + oChatbox_Unk_7C) + scaled;
-    ST32(chatbox + oChatbox_Unk_7C, accum);
+    u32 accum = chatbox->Unk_7C + scaled;
+    chatbox->Unk_7C = accum;
 
     ChatboxStep step = { half, scaled, char_sum, script_ptr + 3 };
     return step;

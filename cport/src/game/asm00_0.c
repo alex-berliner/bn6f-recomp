@@ -1969,13 +1969,14 @@ Next updatePlayerGameState_800107A(void) {
 /* ── saveRealWorldPos_8001092 ── */
 /* Store the real-world position, facing and map id into the game state.
  * The game state pointer is reached through the toolkit at r10. */
-void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST32(game_state + oGameState_SavedRealWorldX, x);
-    ST32(game_state + oGameState_SavedRealWorldY, y);
-    ST32(game_state + oGameState_SavedRealWorldZ, z);
-    ST32(game_state + oGameState_SavedRealWorldFacingDirection, facing);
-    ST32(game_state + oGameState_SavedRealWorldMapId, map_id);
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    game_state->SavedRealWorldX = x;
+    game_state->SavedRealWorldY = y;
+    game_state->SavedRealWorldZ = z;
+    game_state->SavedRealWorldFacingDirection = facing;
+    game_state->SavedRealWorldMapId = map_id;
 }
 
 /* saveRealWorldPos_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
@@ -3750,8 +3751,8 @@ static void scroll_bg3_up(void) {
     u32 counter = LD32(counter_addr) - 4;
     ST32(counter_addr, counter);
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BG3ScrollY, (u16)(counter >> 4));
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BG3ScrollY = (u16)(counter >> 4);
 }
 
 /* BGScrollCB_BG3UpScroll(r10 = toolkit) -> no register outputs */
@@ -3785,8 +3786,8 @@ static void scroll_bg3_down(void) {
     u32 counter = LD32(counter_addr) + 4;
     ST32(counter_addr, counter);
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_BG3ScrollY, counter >> 4);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->BG3ScrollY = counter >> 4;
 }
 
 /* BGScrollCB_BG3DownScroll: the toolkit is the global A_eToolkit */
@@ -3819,12 +3820,12 @@ Next BGScrollCB_BG1SlowRightScroll(void) {
 static void scroll_background_slowly_right(void) {
     u32 counterAddr = A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0;
     u32 counter = LD32(counterAddr) + 1;
-    u32 renderInfo;
+    RenderInfo *renderInfo;
 
     ST32(counterAddr, counter);
 
-    renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, counter >> 4);
+    renderInfo = G(RenderInfo, eToolkit.RenderInfoPtr);
+    renderInfo->BG2ScrollX = counter >> 4;
 }
 
 /* BGScrollCB_BG3SlowRightScroll(r10 = toolkit) */

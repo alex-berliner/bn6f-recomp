@@ -3723,12 +3723,12 @@ Next loadGameProgressFromGameProgressBuffer_8035354(void) {
  *   slot - byte offset selecting the entry in the progress buffer */
 static void store_game_progress(u32 slot) {
     u32 bufferEntry = A_gameProgressBuffer_20010f0 + slot;
-    u32 gameState   = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
 
     /* Archive the current progress byte ... */
-    ST8(bufferEntry, LD8(gameState + oGameState_GameProgress));
+    ST8(bufferEntry, gameState->GameProgress);
     /* ... and clear the live value so it is not archived twice. */
-    ST8(gameState + oGameState_GameProgress, 0xFF);
+    gameState->GameProgress = 0xFF;
 }
 
 /* storeGameProgressToGameProgressBuffer_8035364

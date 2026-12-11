@@ -1663,10 +1663,11 @@ static u8 read_script_byte(u32 script_ptr, u32 byte_offset) {
 /* Copy the animation selection from the script byte at script+1 into the NPC object,
  * and store its bitwise complement in the update field so the animation is forced to refresh.
  * Advances the script pointer past the two-byte command. Returns the new script pointer. */
-static u32 set_animation_force_update(u32 npc, u32 script_ptr) {
+static u32 set_animation_force_update(u32 npc_addr, u32 script_ptr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u8 animation = read_script_byte(script_ptr, 1);  /* operand byte after the opcode */
-    ST8(npc + oOverworldNPCObject_AnimationSelect, animation);
-    ST8(npc + oOverworldNPCObject_AnimationSelectUpdate, (u8)~animation);
+    npc->AnimationSelect = animation;
+    npc->AnimationSelectUpdate = (u8)~animation;
     return script_ptr + 2;
 }
 

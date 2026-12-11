@@ -6594,15 +6594,15 @@ static BattleEntryScan find_battle_entry(u32 panel_x, u32 panel_y, u32 table_ind
     u32 record = A_dword_800AE8C + table_index * 2;
     /* Both record bytes in one halfword read (little-endian: offset, then count). */
     u32 record_bits = LD16(record);
-    u32 slot = LD32(A_eToolkit + oToolkit_BattleStatePtr) + (record_bits & 0xFF);
+    u32 slot = eToolkit.BattleStatePtr + (record_bits & 0xFF);
     u32 remaining = record_bits >> 8;
 
     do {
-        u32 entry = LD32(slot);
+        BattleObject *entry = G(BattleObject, LD32(slot));
         if (entry != 0 &&
-            LD8(entry + oBattleObject_PanelX) == panel_x &&
-            LD8(entry + oBattleObject_PanelY) == panel_y) {
-            scan.found = entry;
+            entry->PanelX == panel_x &&
+            entry->PanelY == panel_y) {
+            scan.found = (u32)(uintptr_t)entry;
             scan.remaining = remaining;
             scan.cursor = slot;
             return scan;

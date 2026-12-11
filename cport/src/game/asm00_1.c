@@ -13,15 +13,12 @@
  * list becomes an empty ring: its head points forward to the sentinel, and the
  * sentinel points back to the head. Each node's link is its LinkedList_Next field. */
 void clear_battle_object_linked_lists(void) {
-    u32 list_head = A_eBattleObjectsLinkedListStart;
-    u32 sentinel = A_eBattleObjectsLinkedListSentinel;
-    u32 unk_list_head = A_eUnkBattleObjectLinkedList;
 
-    ST32(unk_list_head, 0);                                          /* unk list: empty */
-    ST32(list_head, 0);                                              /* head: no previous node */
-    ST32(list_head + oBattleObjectsLinkedListStart_Next, sentinel);  /* head -> sentinel */
-    ST32(sentinel, list_head);                                       /* sentinel -> head */
-    ST32(sentinel + oBattleObject_LinkedList_Next, 0);               /* sentinel: no next node */
+    eUnkBattleObjectLinkedList.Prev = 0;                                          /* unk list: empty */
+    eBattleObjectsLinkedListStart.Prev = 0;                                              /* head: no previous node */
+    eBattleObjectsLinkedListStart.Next = A_eBattleObjectsLinkedListSentinel;  /* head -> sentinel */
+    eBattleObjectsLinkedListSentinel.Prev = A_eBattleObjectsLinkedListStart;                                       /* sentinel -> head */
+    ST32(A_eBattleObjectsLinkedListSentinel + oBattleObject_LinkedList_Next, 0);               /* sentinel: no next node */
 }
 
 /* clearBattleObjectLinkedLists_800318C() -> () */
@@ -1007,19 +1004,20 @@ typedef struct {
  * relative to the camera's next-frame scroll. When eCamera.unk_4C is set the
  * x axis is mirrored. Points outside the clip bounds collapse to the fixed
  * fallback position with the visible flag cleared. */
-static ScreenProjection project_object_to_screen(u32 object, u32 toolkit)
+static ScreenProjection project_object_to_screen(u32 object, u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ScreenProjection out;
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    Camera *camera = G(Camera, toolkit->CameraPtr);
 
-    s32 x = LDS16(object + OBJ_POS_X) - ((s32)LD32(camera + oCamera_nextX_3c) >> 16);
+    s32 x = LDS16(object + OBJ_POS_X) - ((s32)camera->nextX_3c >> 16);
     if (LD8(CAMERA_MIRROR_FLAG) != 0)   /* eCamera.unk_4C: mirror-x flag */
         x = -x;
     x += 0x78;                      /* centre horizontally on the screen */
 
-    s32 y = LDS16(object + OBJ_POS_Y) - ((s32)LD32(camera + oCamera_nextY_40) >> 16);
+    s32 y = LDS16(object + OBJ_POS_Y) - ((s32)camera->nextY_40 >> 16);
     y += 0x50;                      /* centre vertically on the screen */
-    s32 depth = LDS16(object + OBJ_POS_Z) - ((s32)LD32(camera + oCamera_nextZ_44) >> 16);
+    s32 depth = LDS16(object + OBJ_POS_Z) - ((s32)camera->nextZ_44 >> 16);
     y -= depth;                     /* height shifts with Z distance */
 
     if (x >= SCREEN_CLIP_MIN_X && x < SCREEN_CLIP_MAX_X &&
@@ -1032,7 +1030,7 @@ static ScreenProjection project_object_to_screen(u32 object, u32 toolkit)
         out.y = CLIP_FALLBACK_Y;
         out.visible = 0;
     }
-    out.camera = camera;
+    out.camera = (u32)(uintptr_t)camera;
     return out;
 }
 
@@ -1074,12 +1072,13 @@ typedef struct {
     u32 depth_final;   /* depth_raw + DRAW_Z_OFFSET */
 } ProjectionResult;
 
-static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 toolkit_ptr) {
-    u32 camera = LD32(toolkit_ptr + oToolkit_CameraPtr);
+static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+    Camera *camera = G(Camera, toolkit_ptr->CameraPtr);
 
     /* World-to-camera offsets */
-    u32 dx = LD32(obj_ptr) - LD32(camera + 0x3C);
-    u32 dy = LD32(obj_ptr + 4) - LD32(camera + 0x40);
+    u32 dx = LD32(obj_ptr) - camera->nextX_3c;
+    u32 dy = LD32(obj_ptr + 4) - camera->nextY_40;
 
     /* Screen X: average of the two offsets, shifted down, then centered */
     u32 screen_x = (u32)((s32)(dx + dy) >> 16) + SCREEN_X_OFFSET;
@@ -1088,7 +1087,7 @@ static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, u32 to
     u32 half_diff = (u32)((s32)(dy - dx) >> 1);
 
     /* Depth Z: camera Z biased + 0x800000, plus the half-difference */
-    u32 cam_z = LD32(camera + 0x44);
+    u32 cam_z = camera->nextZ_44;
     u32 depth_raw = (u32)((s32)(cam_z + DEPTH_BIAS + half_diff) >> 16);
 
     /* Screen Y: half_diff minus object Z plus camera Z, shifted down */
@@ -2699,17 +2698,17 @@ static u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
             ST32(bitfield + word_offset, used_slots | slot_mask);
 
             /* Slot 55 is the anchor; each lower slot is 0x78 bytes earlier */
-            u32 object = A_eOverworldMapObject55
-                         - (u32)(0x37 - slot) * 0x78;
+            BattleObject *object = G(BattleObject, A_eOverworldMapObject55
+                         - (u32)(0x37 - slot) * 0x78);
 
-            ST8(object + oBattleObject_Flags, 9);
-            ST8(object + oBattleObject_Index, (u8)object_index);
-            ST32(object + oBattleObject_Param1, param);
-            ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 0);
-            ST32(object + oBattleObject_DirectionAngle, pos_x); /* map x position */
-            ST32(object + oBattleObject_CurAnim, pos_y);        /* map y position */
-            ST32(object + oBattleObject_FuturePanelX, pos_z);   /* map z position */
-            return object;
+            object->Flags = 9;
+            object->Index = (u8)object_index;
+            ST32((u32)(uintptr_t)object + oBattleObject_Param1, param);
+            object->CurStateActionPhaseAndPhaseInitialized = 0;
+            ST32((u32)(uintptr_t)object + oBattleObject_DirectionAngle, pos_x); /* map x position */
+            ST32((u32)(uintptr_t)object + oBattleObject_CurAnim, pos_y);        /* map y position */
+            ST32((u32)(uintptr_t)object + oBattleObject_FuturePanelX, pos_z);   /* map z position */
+            return (u32)(uintptr_t)object;
         }
     }
 

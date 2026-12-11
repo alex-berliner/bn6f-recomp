@@ -1820,20 +1820,21 @@ typedef struct {
 /* Mark every subobject of `object` that stands on the same panel row as the
  * object's first related object. lastPanelY is returned unchanged if all the
  * slots are empty. */
-static MarkSubobjectsResult mark_subobjects_matching_panel_y(u32 object, u32 lastPanelY) {
+static MarkSubobjectsResult mark_subobjects_matching_panel_y(u32 object_addr, u32 lastPanelY) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 slot;
 
     for (slot = 0; slot < SUBOBJECT_SLOT_COUNT; slot++) {
-        u32 subobject = LD32(object + SUBOBJECT_SLOTS_OFFSET + slot * 4);
+        BattleObject *subobject = G(BattleObject, LD32(object_addr + SUBOBJECT_SLOTS_OFFSET + slot * 4));
         u32 targetPanelY;
 
         if (subobject == 0)
             continue;
 
-        targetPanelY = LD8(LD32(object + oBattleObject_RelatedObject1Ptr) + oBattleObject_PanelY);
-        lastPanelY = LD8(subobject + oBattleObject_PanelY);
+        targetPanelY = G(BattleObject, object->RelatedObject1Ptr)->PanelY;
+        lastPanelY = subobject->PanelY;
         if (targetPanelY == lastPanelY)
-            ST8(subobject + SUBOBJECT_MARK_OFFSET, SUBOBJECT_MARK_VALUE);
+            subobject->PhaseInitialized = SUBOBJECT_MARK_VALUE;
     }
 
     return (MarkSubobjectsResult){ lastPanelY, slot };
@@ -1865,17 +1866,18 @@ typedef struct {
 
 /* If the related object was hit by the forcing element, switch this battle object
  * to the forced action and restart its phase. */
-static ForcedActionResult force_action_on_hit_element(u32 object) {
+static ForcedActionResult force_action_on_hit_element(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     ForcedActionResult result;
 
-    result.related = LD32(object + oBattleObject_RelatedObject1Ptr);
+    result.related = object->RelatedObject1Ptr;
     result.attackVars = LD32(result.related + oBattleObject_AIDataPtr) + AI_DATA_ATTACK_VARS;
     result.hitElement = LD8(result.attackVars + oAIAttackVars_HitElement);
     result.reportedElement = result.hitElement;
 
     if (result.hitElement == HIT_ELEMENT_FORCING) {
-        ST8(object + oBattleObject_CurAction, FORCED_ACTION);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        object->CurAction = FORCED_ACTION;
+        object->CurPhaseAndPhaseInitialized = 0;
         result.reportedElement = 0;
     }
     return result;
@@ -19318,14 +19320,15 @@ Next object_dispatchPhase2(void) {
 /* Count down the object's Timer2. When it expires, move the object on to
  * action 9 (starting at its first phase) with ExtraVars+0xC set to 3.
  * Returns the timer value from before this tick. */
-static u32 wait_timer_then_advance_action(u32 object) {
-    u32 timer = LD16(object + oBattleObject_Timer2);
+static u32 wait_timer_then_advance_action(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 timer = object->Timer2;
 
-    ST16(object + oBattleObject_Timer2, timer - 1);
+    object->Timer2 = timer - 1;
     if (timer == 1) {
-        ST32(object + (oBattleObject_ExtraVars + 0xC), 3);
-        ST8(object + oBattleObject_CurAction, 9);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        ST32(object_addr + (oBattleObject_ExtraVars + 0xC), 3);
+        object->CurAction = 9;
+        object->CurPhaseAndPhaseInitialized = 0;
     }
     return timer;
 }
@@ -23598,10 +23601,11 @@ enum {
 
 /* Send a battle object back to its appearing phase: restart its timer,
  * reload ExtraVars from Param4 and mark the new phase as not yet initialized. */
-static void reset_object_to_appearing_phase(u32 object) {
-    ST16(object + oBattleObject_Timer, APPEARING_PHASE_TIMER);
-    ST32(object + oBattleObject_ExtraVars, LD8(object + oBattleObject_Param4));
-    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, APPEARING_PHASE);
+static void reset_object_to_appearing_phase(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->Timer = APPEARING_PHASE_TIMER;
+    ST32(object_addr + oBattleObject_ExtraVars, object->Param4);
+    object->CurPhaseAndPhaseInitialized = APPEARING_PHASE;
 }
 
 /* battleResetObjectToAppearingPhase(r5 = battle object) */
@@ -36769,15 +36773,16 @@ Next battle_setAnim1PlaySoundA9GotoPhase4(void) {
 /* Raise the object by one step and count down its rise timer. When the timer
  * runs out, switch to the next action, starting from its first phase.
  * Returns the timer value from before this frame's countdown. */
-static u32 rise_z_until_timer(u32 object) {
-    ST32(object + oBattleObject_Z, LD32(object + oBattleObject_Z) + RISE_Z_STEP);
+static u32 rise_z_until_timer(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    ST32(object_addr + oBattleObject_Z, LD32(object_addr + oBattleObject_Z) + RISE_Z_STEP);
 
-    u32 timer = LD16(object + oBattleObject_Timer2);
-    ST16(object + oBattleObject_Timer2, timer - 1);
+    u32 timer = object->Timer2;
+    object->Timer2 = timer - 1;
 
     if (timer == 1) {
-        ST8(object + oBattleObject_CurAction, RISE_DONE_ACTION);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        object->CurAction = RISE_DONE_ACTION;
+        object->CurPhaseAndPhaseInitialized = 0;
     }
     return timer;
 }
@@ -48184,17 +48189,18 @@ typedef struct {
 
 /* Put a battle object into its recoverable phase: switch animation, update the
  * linked data's state, start the phase timer and select the new phase. */
-static RecoverablePhaseResult init_recoverable_phase(u32 object) {
+static RecoverablePhaseResult init_recoverable_phase(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     RecoverablePhaseResult result = { RECOVERABLE_PHASE, RECOVERABLE_LINKED_STATE };
 
-    ST8(object + oBattleObject_CurAnim, RECOVERABLE_ANIM);
+    object->CurAnim = RECOVERABLE_ANIM;
 
-    u32 linked_data = LD32(object + (oBattleObject_ExtraVars + 8));
+    u32 linked_data = LD32(object_addr + (oBattleObject_ExtraVars + 8));
     ST8(linked_data + LINKED_STATE_OFFSET, RECOVERABLE_LINKED_STATE);
 
-    ST16(object + oBattleObject_Timer2, RECOVERABLE_TIMER);
+    object->Timer2 = RECOVERABLE_TIMER;
     /* also clears the "phase initialized" byte */
-    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, RECOVERABLE_PHASE);
+    object->CurPhaseAndPhaseInitialized = RECOVERABLE_PHASE;
 
     return result;
 }
@@ -62392,13 +62398,14 @@ Next spawn_battleObjectVariantChildren(void) {
 /* Shift the X position kept in the object's first ExtraVars word by a whole number of
  * panels: the object's panel column measured from an origin column that depends on
  * which way it faces (4 - (alliance ^ direction flip)). */
-static void apply_panel_x_origin_offset(u32 object) {
-    u32 facing = LD8(object + oBattleObject_Alliance) ^ LD8(object + oBattleObject_DirectionFlip);
+static void apply_panel_x_origin_offset(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 facing = object->Alliance ^ object->DirectionFlip;
     u32 originColumn = 4 - facing;
-    u32 columnsFromOrigin = LD8(object + oBattleObject_PanelX) - originColumn;
-    u32 x = LD32(object + oBattleObject_ExtraVars);
+    u32 columnsFromOrigin = (u32)object->PanelX - originColumn;
+    u32 x = LD32(object_addr + oBattleObject_ExtraVars);
 
-    ST32(object + oBattleObject_ExtraVars, x + columnsFromOrigin * PANEL_WIDTH_X);
+    ST32(object_addr + oBattleObject_ExtraVars, x + columnsFromOrigin * PANEL_WIDTH_X);
 }
 
 /* object_applyPanelXOriginOffset(r5 = battle object) */
@@ -63768,9 +63775,9 @@ typedef struct {
  * move the object to its next action, starting at phase 0. */
 static CountdownResult_battle_countdownObjectTimer countdown_object_timer(u32 object) {
     CountdownResult_battle_countdownObjectTimer result;
-    u32 timer_left = (u32)LD16(object + oChatbox_TextScriptTimer) - 1;
+    u32 timer_left = (u32)G(Chatbox, object)->TextScriptTimer - 1;
 
-    ST16(object + oChatbox_TextScriptTimer, timer_left);
+    G(Chatbox, object)->TextScriptTimer = timer_left;
     result.timer_left = timer_left;
 
     if (timer_left != 0) {
@@ -63779,10 +63786,10 @@ static CountdownResult_battle_countdownObjectTimer countdown_object_timer(u32 ob
         return result;
     }
 
-    u32 flags = LD8(object + oObjectHeader_Flags);
-    ST8(object + oObjectHeader_Flags, flags | COUNTDOWN_FLAG_ON_EXPIRE);
-    ST8(object + oBattleObject_CurAction, COUNTDOWN_NEXT_ACTION);
-    ST8(object + oBattleObject_CurPhase, 0);
+    u32 flags = G(ObjectHeader, object)->Flags;
+    G(ObjectHeader, object)->Flags = flags | COUNTDOWN_FLAG_ON_EXPIRE;
+    G(BattleObject, object)->CurAction = COUNTDOWN_NEXT_ACTION;
+    G(BattleObject, object)->CurPhase = 0;
 
     result.offset_or_zero = 0;
     result.timer_or_expire_flag = COUNTDOWN_FLAG_ON_EXPIRE;
@@ -65177,16 +65184,17 @@ Next battle_getRelatedObjectHp(void) {
 
 /* Choose the panel type from what the object collided with: the first flag of
  * the table that is set in the collision flags gives type 1..5, otherwise 0. */
-static void set_panel_type_from_collision(u32 obj) {
-    ST8(LD32(obj + oBattleObject_RelatedObject1Ptr) + RELATED_PANEL_TYPE_OFFSET, 0);
+static void set_panel_type_from_collision(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    G(BattleObject, obj->RelatedObject1Ptr)->SpriteData.ScratchHalfword = 0;
 
-    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 hit_flags = LD32(collision + oCollisionData_FlagsFromCollision);
+    CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
+    u32 hit_flags = collision->FlagsFromCollision;
 
     for (u32 i = 0; i < PANEL_COLLISION_FLAG_COUNT; i++) {
         u32 flag = LD32(A_byte_80DFE08 + i * 4);
         if (hit_flags & flag) {
-            ST8(LD32(obj + oBattleObject_RelatedObject1Ptr) + RELATED_PANEL_TYPE_OFFSET, i + 1);
+            G(BattleObject, obj->RelatedObject1Ptr)->SpriteData.ScratchHalfword = i + 1;
             return;
         }
     }
@@ -65773,11 +65781,12 @@ static inline call_sub_80E0668_result call_sub_80E0668(u32 r5) {
 
 /* battleObject_setUpdateStateAndDispatch_80E0654: mark the object as updating, set its state to CUR_STATE_UPDATE,
  * then hand off to sub_80E0668. Returns sub_80E0668's register results. */
-static call_sub_80E0668_result begin_object_update(u32 object) {
-    u8 flags = LD8(object + oObjectHeader_Flags);
-    ST8(object + oObjectHeader_Flags, flags | 8);
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
-    return call_sub_80E0668(object);
+static call_sub_80E0668_result begin_object_update(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u8 flags = object->Flags;
+    object->Flags = flags | 8;
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    return call_sub_80E0668(object_addr);
 }
 
 /* battleObject_setUpdateStateAndDispatch_80E0654(r5 = object, r10 = pass-through) -> r5 r8 r9 r10 r11 r12 */

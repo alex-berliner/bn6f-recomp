@@ -1182,8 +1182,8 @@ static u32 stwi_init_timer(u32 handler_slot, u8 timer_index) {
     old_ime = LD16(A_InterruptMasterEnableRegister);
     ST16(A_InterruptMasterEnableRegister, 0);
 
-    ie = LD16(A_InterruptEnableRegister);
-    ST16(A_InterruptEnableRegister, (u16)(ie | timer_irq_bit(timer_index)));
+    ie = REG_IE;
+    REG_IE = (u16)(ie | timer_irq_bit(timer_index));
 
     ST16(A_InterruptMasterEnableRegister, old_ime);
 
@@ -1293,15 +1293,14 @@ static void sio32_id_init(void) {
         u32 save_ptr = LD32(A_pSTWIWork);
         u32 shift = LD8(save_ptr + 0xA);
         u32 mask = (shift < 32 ? 8u << shift : 0u) | 0x80u;
-        ST16(A_InterruptEnableRegister,
-             LD16(A_InterruptEnableRegister) & (u16)~mask);
+        REG_IE = REG_IE & (u16)~mask;
     }
 
     /* Re-enable IRQs at the master enable. */
     ST16(A_InterruptMasterEnableRegister, 1);
 
     /* Put the SIO mode select register into "general-purpose data" mode. */
-    ST16(A_SIOModeSelect_GeneralPurposeData, 0);
+    REG_RCNT = 0;
 
     /* Program RCNT (InterruptEnableRegister - 0xD8) for multiplayer:
      * write 0x1000 (parent-to-child transfer enable), then OR in 0x4080 (multiplayer
@@ -1320,7 +1319,7 @@ static void sio32_id_init(void) {
     ST32((u32)A_byte_2010CD0 + 8, 0);
 
     /* Acknowledge the SIO interrupt. */
-    ST16(A_InterruptRequestFlags_IRQAcknowledge, 0x80);
+    REG_IF = 0x80;
 }
 
 Next Sio32IDInit(void) {
@@ -1467,7 +1466,7 @@ static SioIdFlags sio32_id_handshake(void) {
 
     /* Units outside slot 1 turn on bit 7 of the SIO control register. */
     if (slot != 1)
-        ST16(A_SIOControlRegister, LD16(A_SIOControlRegister) | 0x80);
+        REG_SIOCNT = REG_SIOCNT | 0x80;
 
     /* Split the packed SIO word: our id and the peer's id. */
     my_id = lsl_by_reg(packed, slot * 16) >> 16;
@@ -1523,7 +1522,7 @@ static SioIdFlags sio32_id_handshake(void) {
 
     /* Lock the control bit for slot 1 if the handshake has not locked yet. */
     if (LD16(SIO32_LOCKED) == 0)
-        ST16(A_SIOControlRegister, LD16(A_SIOControlRegister) | 0x80);
+        REG_SIOCNT = REG_SIOCNT | 0x80;
 
     /* The last compare was against zero with a nonzero result: N=0 Z=0 C=1 V=0. */
     flags.lhs = 1;                              /* CMP 1, 0 */
@@ -3532,21 +3531,21 @@ typedef struct {
 /* If the object carries the expected tag, store the 16-bit value into its MaxHP and HP fields,
  * set its NameID field to 2, and clear bit 31 of its Params word. Otherwise leave the object untouched.
  * On the tagged path the reported value is the 0x7FFFFFFF mask. */
-static TaggedStepResult reset_tagged_sequence_step(u32 object, u32 value) {
+static TaggedStepResult reset_tagged_sequence_step(u32 object_addr, u32 value) {
+    BattleObject *object = G(BattleObject, object_addr);
     TaggedStepResult result;
-    u32 tag = LD32(object + oBattleObject_Coords);   /* object type tag */
+    u32 tag = LD32(object_addr + oBattleObject_Coords);   /* object type tag */
     u16 value16 = (u16)value;
 
     result.reported_value = value16;
-    result.object = object;
+    result.object = object_addr;
     result.tag = tag;
 
     if (tag == SHADOW_OBJECT_TAG) {
-        ST16(object + oBattleObject_MaxHP, value16);   /* new max value */
-        ST16(object + oBattleObject_HP, value16);      /* new current value */
-        ST16(object + oBattleObject_NameID, 2);        /* active state */
-        ST32(object + oBattleObject_Params,
-             LD32(object + oBattleObject_Params) & 0x7FFFFFFFu);   /* clear bit 31 */
+        object->MaxHP = value16;   /* new max value */
+        object->HP = value16;      /* new current value */
+        object->NameID = 2;        /* active state */
+        object->Params = object->Params & 0x7FFFFFFFu;   /* clear bit 31 */
         result.reported_value = 0x7FFFFFFFu;
     }
     return result;

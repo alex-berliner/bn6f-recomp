@@ -3304,9 +3304,10 @@ Next battle_collisionSetPackedParam(void) {
  * Each accumulated collision flag, from bit 31 downwards, stands for one eCollisionData
  * entry in ascending order. Writes object pointers to dest while at least one more
  * 4-byte pointer fits in destSize, and returns how many were written. */
-static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object) {
-    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 flags = LD32(collisionData + oCollisionData_CollisionFlagsAccumulated);
+static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collisionData = G(CollisionData, object->CollisionDataPtr);
+    u32 flags = collisionData->CollisionFlagsAccumulated;
     u32 entry = A_eCollisionData;
     u32 count = 0;
 
@@ -3315,12 +3316,12 @@ static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object) {
         flags <<= 1;
 
         if (collided) {
-            ST32(dest, LD32(entry + oCollisionData_ParentObjectPtr));
+            ST32(dest, G(CollisionData, entry)->ParentObjectPtr);
             dest += 4;
             destSize -= 4;
             count++;
         }
-        entry += oCollisionData_Size;
+        entry += (u32)sizeof(CollisionData);
     }
 
     return count;
@@ -3813,24 +3814,23 @@ typedef struct {
 
 /* Give a battle object the barrier of the given type: record the type and its
  * index, then load its HP, related value and counter from the parameter table. */
-static InstalledBarrier install_barrier(u32 barrier_type, u32 battle_object) {
+static InstalledBarrier install_barrier(u32 barrier_type, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     InstalledBarrier result;
-    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
     u32 params;
 
-    ST8(collision + oCollisionData_Barrier, barrier_type);
-    ST8(collision + oCollisionData_BarrierIndex,
-        LD8(A_battleBarrierIndexTable + barrier_type));
+    collision->Barrier = barrier_type;
+    collision->BarrierIndex = LD8(A_battleBarrierIndexTable + barrier_type);
 
     params = A_battleBarrierParamTable + barrier_type * BARRIER_PARAMS_SIZE;
-    ST8(collision + oCollisionData_BarrierHP, LD16(params + BARRIER_PARAMS_HP));
-    ST8(collision + oCollisionData_BarrierRelatedValue,
-        LD16(params + BARRIER_PARAMS_RELATED_VALUE));
+    collision->BarrierHP = LD16(params + BARRIER_PARAMS_HP);
+    collision->BarrierRelatedValue = LD16(params + BARRIER_PARAMS_RELATED_VALUE);
 
     result.counter = LD16(params + BARRIER_PARAMS_COUNTER);
-    ST16(collision + oCollisionData_BarrierCounterU16, result.counter);
+    collision->BarrierCounterU16 = result.counter;
 
-    result.collision_data = collision;
+    result.collision_data = (u32)(uintptr_t)collision;
     return result;
 }
 

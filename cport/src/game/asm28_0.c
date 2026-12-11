@@ -4831,15 +4831,16 @@ struct TileLookupResult {
  * Returns 0 when the tile has no entry; otherwise the byte at offset 0xD
  * in the tile record for the player's slot, plus 1.
  * The caller also uses r2 as the record stride (0x18) when a hit occurs. */
-static struct TileLookupResult tile_lookup(u32 toolkit, u32 prev_stride) {
+static struct TileLookupResult tile_lookup(u32 toolkit_addr, u32 prev_stride) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct TileLookupResult res;
     res.value  = 0;
     res.stride = prev_stride;
 
     u32 player_index = LD8(A_eOWPlayerObject + 0x83);
-    u32 game_state   = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 group_index  = (LD8(game_state + oGameState_MapGroup) - 0x90) << 2;
-    u32 map_index    = LD8(game_state + oGameState_MapNumber) << 2;
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 group_index  = ((u32)game_state->MapGroup - 0x90) << 2;
+    u32 map_index    = (u32)game_state->MapNumber << 2;
 
     u32 table_row = LD32(A_off_809C0F0 + group_index);
     u32 tile_ptr  = LD32(table_row + map_index);

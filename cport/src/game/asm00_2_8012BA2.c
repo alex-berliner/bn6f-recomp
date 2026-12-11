@@ -2586,23 +2586,24 @@ Next applyChipAllianceEffect_8013AE4(void) {
 #define COLLISION_KIND_COUNTER_HIT 0x18
 #define COUNTER_HIT_CHAIN_MAX     7
 
-void add_counter_from_collision(u32 battle_obj) {
-    u32 collision_data = LD32(battle_obj + oBattleObject_CollisionDataPtr);
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
+void add_counter_from_collision(u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+    CollisionData *collision_data = G(CollisionData, battle_obj->CollisionDataPtr);
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
 
-    u8 collision_kind = LD8(collision_data + COLLISION_KIND_OFFSET);
+    u8 collision_kind = LD8((u32)(uintptr_t)collision_data + COLLISION_KIND_OFFSET);
     if (collision_kind != COLLISION_KIND_COUNTER_HIT)
         return;
 
-    u32 chain_add = LD8(collision_data + COLLISION_CHAIN_OFFSET);
-    u32 chain_now = LD8(ai_data + oAIData_CounterHitChain);
+    u32 chain_add = LD8((u32)(uintptr_t)collision_data + COLLISION_CHAIN_OFFSET);
+    u32 chain_now = ai_data->CounterHitChain;
     u32 chain = chain_now + chain_add;
 
     /* Signed compare, as the original's ble does; both operands are non-negative bytes. */
     if ((s32)chain > COUNTER_HIT_CHAIN_MAX)
         chain = COUNTER_HIT_CHAIN_MAX;
 
-    ST8(ai_data + oAIData_CounterHitChain, chain);
+    ai_data->CounterHitChain = chain;
 }
 
 /* battle_aiAddCounterFromCollision_8013B20(r5 = battle object) -> r4 unchanged */
@@ -10781,9 +10782,10 @@ typedef struct {
 /* Write the packed panel position (x | y << 4) of every object present in one of
  * the battle state's 4-slot object lists to `out`, with no gaps.
  * `list` selects the list through the offset table at byte_801636C. */
-static PanelList collect_object_panels(u32 list, u32 out, u32 toolkit) {
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 objectList = battleState + LD32(A_byte_801636C + list * 4);
+static PanelList collect_object_panels(u32 list, u32 out, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    u32 objectList = (u32)(uintptr_t)battleState + LD32(A_byte_801636C + list * 4);
     PanelList result;
     u32 slot;
 
@@ -10791,14 +10793,14 @@ static PanelList collect_object_panels(u32 list, u32 out, u32 toolkit) {
     result.lastPanelY = A_byte_801636C;
 
     for (slot = 0; slot < OBJECT_LIST_SLOTS; slot++) {
-        u32 object = LD32(objectList + slot * 4);
+        BattleObject *object = G(BattleObject, LD32(objectList + slot * 4));
         u32 panelX, panelY;
 
         if (object == 0)
             continue;
 
-        panelX = LD8(object + oBattleObject_PanelX);
-        panelY = LD8(object + oBattleObject_PanelY);
+        panelX = object->PanelX;
+        panelY = object->PanelY;
         ST8(out + result.count, panelX | (panelY << 4));
         result.count++;
         result.lastPanelY = panelY;

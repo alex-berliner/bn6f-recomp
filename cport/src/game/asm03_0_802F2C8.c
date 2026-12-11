@@ -946,7 +946,6 @@ Next nullsub_60(void) {
  * height, the palette and tileset pointers, and the address of the buffer the
  * tilemap will be decompressed into. */
 void init_map_tiles_state(u32 map_group, u32 map_number) {
-    u32 state = A_eMapTilesState200be70;
     u32 descriptor_table;
     u32 callback_table;
 
@@ -963,29 +962,25 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
 
     u32 descriptor = LD32(descriptor_table + map_group * 4)
                    + map_number * oMapBGDescriptor_Size;
-    ST32(state + oMapTilesState200be70_MapBGDescriptorPtr, descriptor);
+    eMapTilesState200be70.MapBGDescriptorPtr = descriptor;
 
     /* The entry holds three consecutive 32-bit callback pointers; copy each
      * one into its matching state field, in order. */
     u32 callbacks = LD32(callback_table + map_group * 4)
                   + map_number * MAP_CALLBACK_ENTRY_SIZE;
     for (u32 i = 0; i < 3; i++) {
-        ST32(state + oMapTilesState200be70_UnkCallback_18 + i * 4,
+        ST32(A_eMapTilesState200be70 + oMapTilesState200be70_UnkCallback_18 + i * 4,
              LD32(callbacks + i * 4));
     }
 
     u32 tilemap = LD32(descriptor + oMapBGDescriptor_TilemapPtr);
     u32 decomp_buffer = A_eDecompBuffer2013A00;
 
-    ST8(state + oMapTilesState200be70_MapWidth,
-        LD8(tilemap + oMapBGTilemapHeader_Width));
-    ST8(state + oMapTilesState200be70_MapHeight,
-        LD8(tilemap + oMapBGTilemapHeader_Height));
-    ST32(state + oMapTilesState200be70_PalettePtr,
-         LD32(descriptor + oMapBGDescriptor_PalettePtr));
-    ST32(state + oMapTilesState200be70_TilesetPtr,
-         LD32(descriptor + oMapBGDescriptor_TilesetPtr));
-    ST32(state + oMapTilesState200be70_UnkCallback0C, decomp_buffer);
+    eMapTilesState200be70.MapWidth = LD8(tilemap + oMapBGTilemapHeader_Width);
+    eMapTilesState200be70.MapHeight = LD8(tilemap + oMapBGTilemapHeader_Height);
+    eMapTilesState200be70.PalettePtr = LD32(descriptor + oMapBGDescriptor_PalettePtr);
+    eMapTilesState200be70.TilesetPtr = LD32(descriptor + oMapBGDescriptor_TilesetPtr);
+    eMapTilesState200be70.UnkCallback0C = decomp_buffer;
 }
 
 /* initMapTilesState_803037c(r0 = map_group, r1 = map_number) -> ()

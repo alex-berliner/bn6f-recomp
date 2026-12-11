@@ -967,7 +967,7 @@ static struct BattleSlotResult place_battle_object(
     u32 row_offset = 0xC * alliance;
 
     /* Battle-state pointer of the running toolkit */
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 battle_state = eToolkit.BattleStatePtr;
 
     /* Advance to the correct alliance row, then the correct 8-byte slot */
     battle_state += row_offset;
@@ -982,7 +982,7 @@ static struct BattleSlotResult place_battle_object(
 
     if (type == 0) {
         /* Main slot: two-entry queue (entry 0 at the slot, entry 1 right after it) */
-        u32 first_entry = LD32(list_entry_address(slot, 0));
+        BattleObject *first_entry = G(BattleObject, LD32(list_entry_address(slot, 0)));
         u32 second_entry = LD32(list_entry_address(slot, 1));
 
         if (first_entry == 0) {
@@ -993,25 +993,25 @@ static struct BattleSlotResult place_battle_object(
         } else if (second_entry == 0) {
             /* Second entry free: append */
             ST32(list_entry_address(slot, 1), new_object);
-            out.displaced_object = first_entry;
+            out.displaced_object = (u32)(uintptr_t)first_entry;
             out.spare_value = 0;
         } else {
             /* Both occupied: shift queue, evict the oldest (kill its HP) */
             ST32(list_entry_address(slot, 0), second_entry);
             ST32(list_entry_address(slot, 1), new_object);
-            ST16(first_entry + oBattleObject_HP, 0);
-            out.displaced_object = first_entry;
+            first_entry->HP = 0;
+            out.displaced_object = (u32)(uintptr_t)first_entry;
             out.spare_value = 0;
         }
     } else {
         /* Sub slot: single pointer, replace in place */
-        u32 existing = LD32(slot);
+        BattleObject *existing = G(BattleObject, LD32(slot));
         ST32(slot, new_object);
 
         if (existing != 0) {
             /* Zero the evicted object's HP */
-            ST16(existing + oBattleObject_HP, 0);
-            out.displaced_object = existing;
+            existing->HP = 0;
+            out.displaced_object = (u32)(uintptr_t)existing;
             out.spare_value = 0;
         } else {
             /* Nothing evicted; report the slot offset (type << 3) */
@@ -5569,14 +5569,15 @@ static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelated
 
 /* Retire the object's second related object (if it has one) by moving it to
  * action phase 8, then drop the link to it. */
-static void delete_related_object2(u32 object) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+static void delete_related_object2(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
     if (related == 0)
         return;
 
-    call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(related);
-    ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+    call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2((u32)(uintptr_t)related);
+    object->RelatedObject2Ptr = 0;
 }
 
 /* battle_deleteRelatedObject2(r5 = battle object); r1 and lr are left as the callee leaves them */
@@ -7777,14 +7778,15 @@ Next sub_8011EAC(void) {
 /* Set up the AI attack variables (pointed to by r7) with this attack's starting
  * values: no charge or boosts, a 20-frame chip use delay, 40 damage plus 20 extra,
  * and init state 2. Always returns 0x32. */
-static u32 init_attack_vars_sub_8011ED0(u32 attackVars) {
-    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 20);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 20);
-    ST8(attackVars + oAIAttackVars_InitFlag, 2);
-    ST16(attackVars + oAIAttackVars_Damage, 40);
-    ST32(attackVars + oAIAttackVars_AttackBoost2, 0);
+static u32 init_attack_vars_sub_8011ED0(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->ChargeReadyFlag = 0;
+    attackVars->AttackBoost = 0;
+    attackVars->ChipUseDelay = 20;
+    attackVars->ExtraDamage = 20;
+    attackVars->InitFlag = 2;
+    attackVars->Damage = 40;
+    ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0);
     return 0x32;
 }
 
@@ -7798,14 +7800,15 @@ Next sub_8011ED0(void) {
 /* ── battle_resetAIAttackVars ── */
 /* Reset an AI object's per-attack variables to their defaults before a new attack.
  * Always returns 0x42. */
-static u32 reset_ai_attack_vars(u32 attack_vars) {
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 20);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 20);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 3);
-    ST16(attack_vars + oAIAttackVars_Damage, 100);
-    ST32(attack_vars + oAIAttackVars_AttackBoost2, 0x3C1000);
+static u32 reset_ai_attack_vars(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ChipUseDelay = 20;
+    attack_vars->ExtraDamage = 20;
+    attack_vars->InitFlag = 3;
+    attack_vars->Damage = 100;
+    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, 0x3C1000);
     return 0x42;
 }
 
