@@ -1,8 +1,9 @@
 name: oBattleState_PhaseStepIndex
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: hypothesis TBD
+status: probable
+summary: The step number inside the current battle phase, advanced one step at a time by the phase state
+  machine.
 details: ''
 evidence:
 - method: assembly-reading
@@ -57,6 +58,28 @@ evidence:
   - bn6f/asm/asm00_1.s:10568
   reproduce: grep -n 'oBattleState_PhaseStepIndex' bn6f/asm/asm00_1.s | head
   result: '"ldr r1, [r5,#oBattleState_PhaseStepIndex] / push {r1} / ... / pop {r1} / str r1, [r5,#oBattleState_PhaseStepIndex]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oBattleState_PhaseStepIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PhaseStepIndex' bn6f | grep -v
+    '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (PhaseStepIndex of struct BattleState); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PhaseStepIndex\b|\boBattleState_PhaseStepIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_1_8005C04.c:5325:                u32 step = LD32(battle_state
+    + oBattleState_PhaseStepInd'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateMainFlow_80080D2 and battle_showDamageTotalsPrompt both increment the field by
+    one to move to the next step of a phase.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_state_tick saves the field before calling the battle settings and restores it after the
+    restart, so the step survives a restart of battle state.
 previous_names:
 - oBattleState_Unk_18
 changes:
@@ -64,3 +87,11 @@ changes:
   what: rename oBattleState_Unk_18 -> oBattleState_PhaseStepIndex
   where: bn6f e29a50de
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- battle_state_tick reads and writes the field as a 32-bit word (LD32 and ST32, ldr and str in asm), even
+  though the field is 1 byte. The access width needs checking against the struct.

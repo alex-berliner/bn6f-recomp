@@ -1,8 +1,9 @@
 name: oBattleState_PanelTurnCount
 address: '0xe'
 kind: struct-field
-status: hypothesis
-summary: hypothesis TBD
+status: probable
+summary: A panel turn counter. It advances each battle turn, wraps to 0 at a limit of 20, and is read
+  as a timer for poison panel effects.
 details: ''
 evidence:
 - method: assembly-reading
@@ -32,6 +33,28 @@ evidence:
   reproduce: grep -n 'oBattleState_PanelTurnCount' bn6f/asm/asm00_2.s | head
   result: '"ldrb r0, [r2,#oBattleState_PanelTurnCount]\n\tldrh r1, [r5,#oBattleObject_HP]\n\tcmp r1, #9\n\tbgt
     loc_801A'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oBattleState_PanelTurnCount.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PanelTurnCount' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (PanelTurnCount of struct BattleState); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelTurnCount\b|\boBattleState_PanelTurnCount\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1_8005C04.c:4621:    u32 turn = LD8(battle_state
+    + oBattleState_PanelTurnCount) + 1;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: advance_panel_counters and battle_update_8007A44 both add 1 to the byte and reset it to 0 when
+    it reaches the limit (0x14 or PANEL_TURN_COUNT_LIMIT), which is a wrapping turn count.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_poison_panel and object_updatePoisonPanelStatus_801A186 read the byte as a gate for the
+    poison panel timer, so the counter drives panel effects.
 previous_names:
 - oBattleState_Unk_0e
 changes:
@@ -39,3 +62,11 @@ changes:
   what: rename oBattleState_Unk_0e -> oBattleState_PanelTurnCount
   where: bn6f bcccece9
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The meaning of the 20-turn cycle for panel effects is not stated, and update_poison_panel calls the
+  field a turn counter while also mentioning a step counter.

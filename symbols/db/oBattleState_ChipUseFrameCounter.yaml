@@ -1,8 +1,9 @@
 name: oBattleState_ChipUseFrameCounter
 address: '0x40'
 kind: struct-field
-status: hypothesis
-summary: '"Chip-use frame counter (u32)."'
+status: probable
+summary: A frame counter for chip use in battle. It counts up while the battle flag at oBattleState_Unk_32
+  bit 0 is set, stops at a fixed limit, and can be read back by callers.
 details: ''
 evidence:
 - method: assembly-reading
@@ -27,7 +28,34 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:176663
   reproduce: grep -n 'oBattleState_ChipUseFrameCounter' bn6f/asm/asm31.s | head
-  result: 'symdb note: "writes to BattleState/oBattleState_ChipUseFrameCounter path, sets Attack0 and triggers sub_800F322"'
+  result: 'symdb note: "writes to BattleState/oBattleState_ChipUseFrameCounter path, sets Attack0 and
+    triggers sub_800F322"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oBattleState_ChipUseFrameCounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_ChipUseFrameCounter' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (ChipUseFrameCounter of struct BattleState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ChipUseFrameCounter\b|\boBattleState_ChipUseFrameCounter\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm00_1_800801C.c:5414:    u32 counter = LD32(state +
+    oBattleState_ChipUseFrameCounter) + 1;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: advance_chip_use_frame_counter reads the field, adds 1, clamps it to CHIP_USE_FRAME_LIMIT when
+    it reaches the limit, and stores it back.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_advanceUnk40IfFlagSet_800A6A6 increments the same field each frame when the battle is
+    not paused or over, and clamps it with the constant 0x8c9f in the assembly.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getStateUnk40_800A704 returns the field's value from the current battle state, so other
+    code can read the count.
 previous_names:
 - oBattleState_Unk_40
 changes:
@@ -35,3 +63,12 @@ changes:
   what: rename oBattleState_Unk_40 -> oBattleState_ChipUseFrameCounter
   where: bn6f fdae3ce0
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The field is called Unk_40 in the comments of battle_advanceUnk40IfFlagSet_800A6A6 and battle_getStateUnk40_800A704,
+  so the naming is inconsistent. It is not confirmed that 0x8c9f equals CHIP_USE_FRAME_LIMIT, or what
+  exactly the Unk_32 bit 0 gate represents.

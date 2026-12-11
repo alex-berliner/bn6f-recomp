@@ -1,9 +1,41 @@
 name: oCutsceneCameraInfo_CutsceneCameraBackupZ
 address: '0x24'
 kind: struct-field
-status: hypothesis
-summary: Cutscene camera backup Z (u32).
+status: probable
+summary: A saved camera Z value kept on the player-side cutscene data. It is copied into the camera's
+  target Z when the camera glides to the soul weapon cursor.
 details: ''
-evidence: []
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCutsceneCameraInfo_CutsceneCameraBackupZ.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneCameraInfo_CutsceneCameraBackupZ'
+    bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (CutsceneCameraBackupZ of struct CutsceneCameraInfo); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CutsceneCameraBackupZ\b|\boCutsceneCameraInfo_CutsceneCameraBackupZ\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/map_script_cutscene.c:2997:        camera->NewZ = G(CutsceneCameraInfo,
+    player)->CutsceneCamera'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor loads this field from the player
+    structure and stores it as the camera NewZ target, so the Z stays at the backed up value during the
+    glide.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: smooth_scroll_to_soul_weapon_cursor reads the same field from the player structure and assigns
+    it to camera->NewZ, matching the assembly.
 previous_names:
 - oCutsceneCameraInfo_Unk_24
+open_questions:
+- The context does not show where the backup value is written, so it is unclear when the Z is saved.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

@@ -1,9 +1,10 @@
 name: oBattleObject_ContactState
 address: '0xf'
 kind: struct-field
-status: hypothesis
-summary: Tracks an object's contact/collision-handling sub-state (values 0–4 seen), driving the contact
-  dispatch table.
+status: probable
+summary: Tracks where a battle object is in its panel-contact sequence during a grid move. 0 means no
+  contact, 2 means contact was detected, and 3 means the object has settled on its contact panel and is
+  waiting to finish arrival.
 details: "<summary>\n  The field is written with small constants (0, 1, 2, 3, 4) across collision routines\
   \ and read in `battle_objectResolveContactOffset_800E468` to dispatch to `battle_dispatchObjectContactHandler_800E498`,\
   \ suggesting it indexes a contact-state handler. However, several writes (e.g., value 1 paired with\
@@ -51,6 +52,34 @@ evidence:
   - bn6f/asm/asm00_2.s:17287
   reproduce: grep -n 'oBattleObject_ContactState' bn6f/asm/asm00_2.s | head
   result: '"mov r0, #1\n\tstrb r0, [r5,#oBattleObject_ContactState]"  (repeated)'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 16 assembly lines use oBattleObject_ContactState.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_ContactState' bn6f | grep -v
+    '// symdb:'
+  result: '16 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 18 lines of readable C name the field (ContactState of struct BattleObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ContactState\b|\boBattleObject_ContactState\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/dat21.c:1065:    ST8(dst + oBattleObject_MoveToFuturePanelStepTimer,
+    LD8(src + oBattleObject_Co'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: check_object_contact and sub_801A3DA write 2 into the field when an object qualifies for contact.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: stepMoveToFuturePanel reads the field, then writes 3 when the object reaches its contact panel.
+    battleObject_stepMoveToFuturePanel_8016730 tests for 3 in the same way.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: arrive_at_future_panel and battle_objectArriveAtFuturePanel test for 3, then reset the field
+    to 0 once the arrival is handled.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: finishMove resets the field to 0 when the move completes.
 previous_names:
 - oBattleObject_Unk_0f
 changes:
@@ -58,3 +87,11 @@ changes:
   what: rename oBattleObject_Unk_0f -> oBattleObject_ContactState
   where: bn6f 4fc3b3b9
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The meaning of value 1 is not visible in these uses. The exact timing of the 2 and 3 states relative
+  to the move animation is also not fully confirmed.

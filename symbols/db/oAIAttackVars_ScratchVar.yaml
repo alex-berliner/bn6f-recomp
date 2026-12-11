@@ -1,9 +1,9 @@
 name: oAIAttackVars_ScratchVar
 address: '0x30'
 kind: struct-field
-status: hypothesis
-summary: Multi-purpose scratch field reused as frame counter, boolean flag, sub-state id, spawned-object
-  pointer, or function pointer depending on the active AI attack handler.
+status: probable
+summary: A general scratch word for the attack state. It holds a frame counter, a packed step index with
+  a parameter, or a reset value, depending on the attack.
 details: 'The 265 accesses show wildly inconsistent usage: incremented/capped as a tick counter (asm00_2.s:13856),
   set to 0/1 and tested with tst as a boolean (asm31.s:113793, aiAttack_stepStateMachine_80EB04C), loaded-then-dereferenced
   as a pointer to a spawned attack object (asm31.s:126813 `ldr r0,[r0]`), set to `r5+0x60/0x64/0x6c/0x74`
@@ -49,6 +49,34 @@ evidence:
   - bn6f/asm/asm31.s:109327
   reproduce: grep -n 'oAIAttackVars_ScratchVar' bn6f/asm/asm31.s | head
   result: '"ldr r0, [r7,#oAIAttackVars_ScratchVar] / mov lr, pc / bx r1"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 278 assembly lines use oAIAttackVars_ScratchVar.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ScratchVar' bn6f | grep -v '//
+    symdb:'
+  result: '278 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 61 lines of readable C name the field (ScratchVar of struct AIAttackVars); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ScratchVar\b|\boAIAttackVars_ScratchVar\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:11720: * After the handler returns: if
+    it latched "busy" into oAIAttackVars_Scr'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attack_tick zeroes the field at setup and then increments it as a flash counter, flashing
+    white for the first 6 steps.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: prep_charge_shot_b_attack and setup_next_charge_shot pack a step or shot index into the low
+    half and a table parameter into the high half, and ai_megamanChargeShotBPrepAttack does the same in
+    assembly.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_ai_attack_vars, battle_setupAIAttackVars_8011AF2 and sub_8011B4A clear the field at turn
+    setup, and ai_attack_step_sub_8112E7C passes it to a timer reset call.
 previous_names:
 - oAIAttackVars_Unk_30
 changes:
@@ -56,3 +84,11 @@ changes:
   what: rename oAIAttackVars_Unk_30 -> oAIAttackVars_ScratchVar
   where: bn6f d2cd686c
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The struct says the field is 2 bytes, but the C and assembly write it as a full 32-bit word at offset
+  0x30. The size or the overlap with the next field needs checking.

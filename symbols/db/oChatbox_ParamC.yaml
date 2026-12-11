@@ -1,8 +1,9 @@
 name: oChatbox_ParamC
 address: '0x54'
 kind: struct-field
-status: hypothesis
-summary: '"Param C (u32, ambiguous)."'
+status: probable
+summary: A 32-bit generic parameter slot for the current chatbox script command. It holds an item id,
+  a chip id, or a zenny amount, depending on the command.
 details: ''
 evidence:
 - method: assembly-reading
@@ -45,6 +46,37 @@ evidence:
   - bn6f/asm/chatbox.s:991
   reproduce: grep -n 'oChatbox_ParamC' bn6f/asm/chatbox.s | head
   result: '"str r2, [r5,#oChatbox_ParamC]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 assembly lines use oChatbox_ParamC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ParamC' bn6f | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 lines of readable C name the field (ParamC of struct Chatbox); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ParamC\b|\boChatbox_ParamC\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:587:    u32 saved_54 = LD32(chatbox + oChatbox_ParamC);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_runScript_impl saves and restores the field around a script run, and chatbox_runScript
+    copies it with the other TextParam slots, so it is treated as per-command state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: run_chip_command reads it as the chip id when the id is the CHIP_ID_FROM_PARAM sentinel, and
+    chatbox_8041DF4 also reads it as a chip id.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_run_command reads it as an item id when the script passes 0xFF, and chatbox_F4_unk reads
+    it the same way for the item command.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: give_zenny_command reads it as the zenny value and writes it back, using 0xFFFFFFFF as a sentinel
+    that means use the stored value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_8042418 stores 1 to it before giving a chip, so the field is also written as a command
+    value by the script handler.
 previous_names:
 - oChatbox_Unk_54
 changes:
@@ -52,3 +84,12 @@ changes:
   what: rename oChatbox_Unk_54 -> oChatbox_ParamC
   where: bn6f 5995013d
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092502)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The handlers disagree on the meaning of the value 1 that chatbox_8042418 writes, and it is not clear
+  whether that value is a flag or a count. Also, the 0xFF and 0xFFFFFFFF sentinels are compared against
+  8-bit and 32-bit copies, so the exact width used in each check is not fully settled.

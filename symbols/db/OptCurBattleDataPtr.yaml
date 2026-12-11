@@ -1,9 +1,9 @@
 name: OptCurBattleDataPtr
 address: '0x2c'
 kind: struct-field
-status: hypothesis
-summary: Optional pointer to battle data for the encounter. It may be NULL, and a NULL value causes the
-  encounter to be skipped.
+status: probable
+summary: A pointer to the current battle data for the encounter. It is optional and may be null. When
+  set, it points into ROM (top byte 0x08).
 struct: S2001c04
 offset: '0x2c'
 size: 4
@@ -30,9 +30,36 @@ evidence:
   date: '2026-12-10'
   detail: In try_encounter the field is read with LD32 into a local variable named battle_data, which
     is then used as battle data. This shows it holds a pointer to battle data.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS2001c04_OptCurBattleDataPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_OptCurBattleDataPtr' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (OptCurBattleDataPtr of struct S2001c04); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)OptCurBattleDataPtr\b|\boS2001c04_OptCurBattleDataPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm29.c:16304:            u32 battle_data = LD32(encounter
+    + oS2001c04_OptCurBattleDataPtr);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_encounter loads the field and accepts it only when it is nonzero and its top byte equals
+    8, which matches a GBA ROM address (0x08000000 region), before using it as battle data.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_tryEncounter_80AA4C0 loads the field into r0, tests it, and branches to the null exit
+    when it is zero. This confirms the pointer is optional.
 open_questions:
-- The context does not show whether this pointer is copied into oGameState_CurBattleDataPtr or what the
-  code does with it after the NULL check.
+- What the "Opt" prefix signifies beyond being nullable, and which code writes the pointer and when.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS2001c04_OptCurBattleDataPtr in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

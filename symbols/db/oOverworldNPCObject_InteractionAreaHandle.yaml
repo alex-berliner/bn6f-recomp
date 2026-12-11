@@ -1,8 +1,9 @@
 name: oOverworldNPCObject_InteractionAreaHandle
 address: '0x58'
 kind: struct-field
-status: hypothesis
-summary: '"Interaction area handle (u32)."'
+status: probable
+summary: Handle of the interaction area object that the engine created for this NPC. It is 0 when no area
+  exists.
 details: ''
 evidence:
 - method: assembly-reading
@@ -28,6 +29,28 @@ evidence:
   - bn6f/asm/npc.s:51
   reproduce: grep -n 'oOverworldNPCObject_InteractionAreaHandle' bn6f/asm/npc.s | head
   result: '"str r0, [r5,#oOverworldNPCObject_InteractionAreaHandle]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOverworldNPCObject_InteractionAreaHandle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_InteractionAreaHandle'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (InteractionAreaHandle of struct OverworldNPCObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)InteractionAreaHandle\b|\boOverworldNPCObject_InteractionAreaHandle\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/npc_script.c:55:    ST32(npc + oOverworldNPCObject_InteractionAreaHandle,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_createInteractionAreas_809F526 passes the address of this field (R6) to createOWObjectInteractionArea_80037ac,
+    so the creator writes the handle through that pointer.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_init_809E590 and npc_createInteractionAreas_809F526 both clear the field to 0, which matches
+    a handle that is zero when no area is active.
 previous_names:
 - oOverworldNPCObject_Unk_58
 changes:
@@ -35,3 +58,11 @@ changes:
   what: rename oOverworldNPCObject_Unk_58 -> oOverworldNPCObject_InteractionAreaHandle
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- createOWObjectInteractionArea_80037ac is not in the context, so the handle value is inferred from the
+  pointer passed to it. Its exact meaning and how it is later released are not shown.

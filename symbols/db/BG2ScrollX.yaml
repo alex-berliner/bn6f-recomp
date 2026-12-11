@@ -1,8 +1,8 @@
 name: BG2ScrollX
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: Field BG2ScrollX of struct RenderInfo (2 byte(s) at 0x18); meaning not yet established.
+status: probable
+summary: The horizontal scroll offset of the BG2 background layer, in pixels, applied each frame.
 struct: RenderInfo
 offset: '0x18'
 size: 2
@@ -21,8 +21,41 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG2ScrollX' bn6f | grep -v '//
     symdb:'
   result: '16 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 16 assembly lines use oRenderInfo_BG2ScrollX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG2ScrollX' bn6f | grep -v '//
+    symdb:'
+  result: '16 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 16 lines of readable C name the field (BG2ScrollX of struct RenderInfo); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BG2ScrollX\b|\boRenderInfo_BG2ScrollX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:658:    R6 = LD16(renderInfo + oRenderInfo_BG2ScrollX)
+    + scrollX;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clear_render_info and renderInfo_8001788 zero the field, which is how a reset of a scroll value
+    looks.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: scroll_bg3_diagonal_3to2, bg3_fast_left_scroll and scroll_background_slowly_right each store
+    a scroll counter shifted right by 4 into the field, so it tracks a scrolling position over time.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: scroll_bg2_left_write_tiles and run_next_phase set it to a start value or zero, the same way
+    a scroll position is initialized or reset.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- The scroll callbacks are named BG3, yet they write this BG2-named field. The name may refer to the register
+  this value feeds, not the layer the callback is named after. This is not confirmed by the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oRenderInfo_BG2ScrollX in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

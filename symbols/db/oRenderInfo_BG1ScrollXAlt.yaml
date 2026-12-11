@@ -1,8 +1,9 @@
 name: oRenderInfo_BG1ScrollXAlt
 address: '0x14'
 kind: struct-field
-status: hypothesis
-summary: '"BG1 scroll-X alt (u16)."'
+status: probable
+summary: The horizontal scroll position of background layer 1, kept as a second copy next to BGScrollXOffset.
+  The camera code writes the same masked camera X value into both.
 details: ''
 evidence:
 - method: assembly-reading
@@ -38,6 +39,32 @@ evidence:
   - bn6f/asm/asm00_0.s:3155
   reproduce: grep -n 'oRenderInfo_BG1ScrollXAlt' bn6f/asm/asm00_0.s | head
   result: '"strh r1, [r3,#oRenderInfo_BG1ScrollXAlt]" (r1 = camera ScrollX AND 0xff)'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oRenderInfo_BG1ScrollXAlt.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oRenderInfo_BG1ScrollXAlt' bn6f | grep -v '//
+    symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (BG1ScrollXAlt of struct RenderInfo); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BG1ScrollXAlt\b|\boRenderInfo_BG1ScrollXAlt\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:591:    render_info->BG1ScrollXAlt =
+    scroll_x;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_CopyScrollToRenderLayers_80302F8 and renderInfo_SnapScrollToCamera_8030316 store the
+    masked camera X into this field, the same way they store it into BGScrollXOffset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_applyScrollToBgLayers_8030158 reads this field, adds the camera scroll delta to it, and
+    writes it back. This is a read-modify-write of the layer 1 horizontal scroll, which matches the name.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: render_ClearScrollOffsets_8030336, clear_render_info, and renderInfo_8001788 zero the field,
+    which is consistent with a scroll position reset.
 previous_names:
 - oRenderInfo_Unk_14
 changes:
@@ -45,3 +72,11 @@ changes:
   what: rename oRenderInfo_Unk_14 -> oRenderInfo_BG1ScrollXAlt
   where: bn6f b2960686
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The reason for keeping a duplicate of BGScrollXOffset is not shown. The context does not say whether
+  the hardware reads this copy or whether it is only a shadow value.

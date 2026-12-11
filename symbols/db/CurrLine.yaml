@@ -1,9 +1,9 @@
 name: CurrLine
 address: '0x2'
 kind: struct-field
-status: hypothesis
-summary: A per-message byte that the dialog drawer uses while printing, reset to zero when a new script
-  starts or a message is cleared, and used as a map destination by one script command.
+status: probable
+summary: The line index of the dialog box that is being drawn or reset. It is set back to zero when the
+  box is cleared or configured, and it is set to a box graphics value before the box tiles are drawn.
 struct: Chatbox
 offset: '0x2'
 size: 1
@@ -37,11 +37,39 @@ evidence:
   date: '2026-12-10'
   detail: The number entry functions chatbox_8043164, chatbox_804330C and chatbox_80434E0 set the byte
     to zero when they close.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 14 assembly lines use oChatbox_CurrLine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_CurrLine' bn6f | grep -v '// symdb:'
+  result: '14 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (CurrLine of struct Chatbox); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CurrLine\b|\boChatbox_CurrLine\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:380:                line = LD8(chatbox + oChatbox_CurrLine);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: interpret_and_draw_dialog reads the field and passes it to draw_custom_box_tiles, then writes
+    a box graphics value into it before drawing the next line.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_config, clear_msgbox, choice_frame, and chatbox_config_80408D0 all reset the field to
+    0 when a new message or choice starts.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_interpreteAndDrawDialogChar and its variant read the field and copy a box graphics value
+    into it while drawing glyphs.
 open_questions:
-- 'The name may be wrong: The name suggests a text line index, but chatbox_80425A0 uses the byte as a
-  map transition destination and the number entry menus zero it on close, so the name only partly fits.'
-- The context does not show exactly what the dialog drawer does with the value, or whether the map destination
-  use is a separate meaning that shares the same byte.
+- Whether the value is a row number or a tile-row offset, and what the record in copy_record_bytes is,
+  are not stated in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oChatbox_CurrLine in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

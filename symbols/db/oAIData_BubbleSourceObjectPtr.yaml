@@ -1,8 +1,8 @@
 name: oAIData_BubbleSourceObjectPtr
 address: '0x54'
 kind: struct-field
-status: hypothesis
-summary: hypothesis TBD
+status: probable
+summary: A 4-byte pointer to the battle object that bubbled this object. Zero means no bubble source.
 details: ''
 evidence:
 - method: assembly-reading
@@ -29,6 +29,29 @@ evidence:
   - bn6f/asm/asm00_2.s:25965
   reproduce: grep -n 'oAIData_BubbleSourceObjectPtr' bn6f/asm/asm00_2.s | head
   result: '"str r1, [r4,#oAIData_BubbleSourceObjectPtr]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oAIData_BubbleSourceObjectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_BubbleSourceObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (BubbleSourceObjectPtr of struct AIData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BubbleSourceObjectPtr\b|\boAIData_BubbleSourceObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_801728E.c:7496:    u32 bubbleSource = LD32(aiData
+    + oAIData_BubbleSourceObjectPtr);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnEnemyObject stores a stack value into the field when the enemy object is created,
+    which sets the source at spawn.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_killIfBubbleFlag reads the field and checks it against 0. battleObject_killIfBubbleFlag_801B9BC
+    tests it with tst and beq, then checks the related object's 0x100 BUBBLED flag before setting HP to
+    0.
 previous_names:
 - oAIData_Unk_54
 changes:
@@ -36,3 +59,10 @@ changes:
   what: rename oAIData_Unk_54 -> oAIData_BubbleSourceObjectPtr
   where: bn6f e29a50de
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- What the stack value is at spawn time. The context does not show its source.

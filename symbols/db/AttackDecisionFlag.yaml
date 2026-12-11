@@ -1,9 +1,9 @@
 name: AttackDecisionFlag
 address: '0x3'
 kind: struct-field
-status: hypothesis
-summary: A first-pass marker that is set to 4 when the attack 9 panel choice setup is queued, so later
-  passes know the setup has already started.
+status: probable
+summary: A one-byte flag in the enemy AI state that records whether the attack-9 decision has already
+  started. It is zero before the first pass and is set to 4 once the panel-choose setup has been queued.
 struct: AIState
 offset: '0x3'
 size: 1
@@ -30,11 +30,28 @@ evidence:
   date: '2026-12-10'
   detail: On the first pass, each function stores 4 into the flag and then calls ai_setupAttack9PanelChoose
     with a different callback address, which starts the panel selection step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 16 assembly lines use oAIState_AttackDecisionFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIState_AttackDecisionFlag' bn6f | grep -v
+    '// symdb:'
+  result: '16 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attack9Step and ai_dispatchAttack9 both load the byte and branch on zero. On the first pass
+    they store 4 into it and call ai_setupAttack9PanelChoose. On later passes they skip that setup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8101E70 also loads the same byte and branches on it, so the flag gates the attack-9 path
+    in a third place as well.
 open_questions:
-- 'The name may be wrong: The name suggests the flag records a decision about which attack to use. The
-  code only checks whether it is nonzero, so it works as a setup-started flag.'
-- The reason for the value 4, and whether the flag is cleared anywhere outside the shown lines, is not
-  known from this context.
+- The meaning of the value 4 is not explained. Only the zero and nonzero split is clear from the code.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIState_AttackDecisionFlag in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

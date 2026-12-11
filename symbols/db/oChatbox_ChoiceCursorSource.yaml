@@ -1,8 +1,9 @@
 name: oChatbox_ChoiceCursorSource
 address: '0x15'
 kind: struct-field
-status: hypothesis
-summary: '"Choice cursor source (u8)."'
+status: probable
+summary: 'The choice-cursor source selector: a byte copied from byte 4 of the script''s choice entry.
+  It picks the cursor size or type, which is used to index a geometry table.'
 details: ''
 evidence:
 - method: assembly-reading
@@ -13,6 +14,27 @@ evidence:
   - bn6f/asm/chatbox.s:6388
   reproduce: grep -n 'oChatbox_ChoiceCursorSource' bn6f/asm/chatbox.s | head
   result: '"ldrb r3, [r4,#4]  /  strb r3, [r5,#oChatbox_ChoiceCursorSource]  /  lsl r3, r3, #3"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oChatbox_ChoiceCursorSource.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ChoiceCursorSource' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ChoiceCursorSource of struct Chatbox); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ChoiceCursorSource\b|\boChatbox_ChoiceCursorSource\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/chatbox.c:5561:    ST8(chatbox + oChatbox_ChoiceCursorSource,
+    source);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_set_choice_cursor_geometry reads choice+4 and stores it into this field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_setChoiceCursorGeometry loads byte 4 of the same entry into this field, shifts the value
+    left by 3, and adds it to a table base to pick the cursor box geometry.
 previous_names:
 - oChatbox_Unk_15
 changes:
@@ -20,3 +42,10 @@ changes:
   what: rename oChatbox_Unk_15 -> oChatbox_ChoiceCursorSource
   where: bn6f fdae3ce0
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- What each selector value means on screen (cursor size or shape).

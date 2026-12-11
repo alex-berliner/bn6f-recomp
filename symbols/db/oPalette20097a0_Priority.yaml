@@ -1,8 +1,9 @@
 name: oPalette20097a0_Priority
 address: '0x1'
 kind: struct-field
-status: hypothesis
-summary: '"Priority (u8)."'
+status: probable
+summary: A one-byte priority for a software palette slot. It selects which effect routine runs for that
+  slot.
 details: ''
 evidence:
 - method: assembly-reading
@@ -21,6 +22,31 @@ evidence:
   - bn6f/asm/asm00_0.s:5215
   reproduce: grep -n 'oPalette20097a0_Priority' bn6f/asm/asm00_0.s | head
   result: ldrb r2, [r5,#oPalette20097a0_Priority]
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oPalette20097a0_Priority.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_Priority' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (Priority of struct Palette20097a0); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Priority\b|\boPalette20097a0_Priority\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_0.c:4447:        entry->Priority = priority;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_palette_slot stores the priority argument into entry->Priority when the source and color
+    count are valid.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: get_palette_and_transition and getPalleteAndTransition_80023E0 both read the byte at the Priority
+    offset. The second one uses it to choose which effect routine to run for each active slot.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: palette_fillSoftwareSlot_8002378 writes the priority byte with strb r0 at the Priority offset
+    when it fills a slot.
 previous_names:
 - oPalette20097a0_Unk_01
 changes:
@@ -28,3 +54,11 @@ changes:
   what: rename oPalette20097a0_Unk_01 -> oPalette20097a0_Priority
   where: bn6f aed41812
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact meaning of each priority value, and which routine each value selects, is not shown in the
+  context.

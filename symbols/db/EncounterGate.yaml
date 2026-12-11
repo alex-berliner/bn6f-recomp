@@ -1,9 +1,9 @@
 name: EncounterGate
 address: '0x24'
 kind: struct-field
-status: hypothesis
-summary: Gate value that must be zero for the random encounter code to run. When it is nonzero, the encounter
-  path is skipped.
+status: probable
+summary: A 32-bit flag. When nonzero, it skips the PET Navi stat 0x1E check that can cancel an overworld
+  encounter.
 struct: S2001c04
 offset: '0x24'
 size: 4
@@ -29,9 +29,36 @@ evidence:
   date: '2026-12-10'
   detail: In try_encounter the field is read with LD32 and the encounter body runs only in the branch
     where it equals 0. A nonzero value skips that body, matching the assembly.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS2001c04_EncounterGate.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterGate' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (EncounterGate of struct S2001c04); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)EncounterGate\b|\boS2001c04_EncounterGate\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm29.c:16362:    if (LD32(encounter + oS2001c04_EncounterGate)
+    == 0) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_encounter only runs the Navi stat 0x1E cancel check when this field is 0, as the comment
+    says.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_tryEncounter_80AA4C0 loads this field and tests it, and branches to a later label when
+    it is nonzero, which matches the skip.
 open_questions:
-- What loc_80AA5B8 does when the gate is nonzero is not in the context, so the exact effect of the skipped
-  path is unknown.
+- The context does not show what sets this flag, or which encounters set it.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterGate in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

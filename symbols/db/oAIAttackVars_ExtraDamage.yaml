@@ -1,8 +1,8 @@
 name: oAIAttackVars_ExtraDamage
 address: '0xa'
 kind: struct-field
-status: hypothesis
-summary: '"Extra damage / per-tile bonus (u16, between Damage and AttackBoost2)."'
+status: probable
+summary: An extra damage amount that is added to the attack's base Damage value.
 details: ''
 evidence:
 - method: assembly-reading
@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:156343
   reproduce: grep -n 'oAIAttackVars_ExtraDamage' bn6f/asm/asm31.s | head
-  result: '"ldrh r0, [r7,#oAIAttackVars_Damage]\nldrh r1, [r7,#oAIAttackVars_ExtraDamage]\nlsl r1, r1, #0x10\norr
-    r0'
+  result: '"ldrh r0, [r7,#oAIAttackVars_Damage]\nldrh r1, [r7,#oAIAttackVars_ExtraDamage]\nlsl r1, r1,
+    #0x10\norr r0'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Loaded from a per-version byte table parallel to Damage's table — consistent with element/type
@@ -47,6 +47,30 @@ evidence:
   reproduce: grep -n 'oAIAttackVars_ExtraDamage' bn6f/asm/asm31.s | head
   result: '"bl battle_beastPwrAtk_addScaledBase_8012642\nstrh r0, [r7,#oAIAttackVars_Damage]\nmov r0,
     #0x94\nst'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 111 assembly lines use oAIAttackVars_ExtraDamage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ExtraDamage' bn6f | grep -v '//
+    symdb:'
+  result: '111 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 37 lines of readable C name the field (ExtraDamage of struct AIAttackVars); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ExtraDamage\b|\boAIAttackVars_ExtraDamage\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2.c:6917:    ST16(attack_vars + oAIAttackVars_ExtraDamage,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: thunder_attack_step combines Damage (low half) with ExtraDamage (high half) into one 32-bit
+    damage word and adds AttackBoost to it, so ExtraDamage is read as a damage bonus.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_setup_attack_vars sets ExtraDamage to 0x8A next to Damage = 0xA, and the setup and reset
+    functions (setup_attack_vars, set_up_charge_shot, setup_charge_shot, ai_clearAttackVars) set it to
+    0, which matches a per-attack bonus being cleared between attacks.
 previous_names:
 - oAIAttackVars_Unk_0a
 changes:
@@ -54,3 +78,11 @@ changes:
   what: rename oAIAttackVars_Unk_0a -> oAIAttackVars_ExtraDamage
   where: bn6f 101f5141
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- Why ai_setup_attack_vars uses 0x8A as the extra value, and whether the high half is always meant as
+  a separate bonus rather than part of one larger damage number.

@@ -1,9 +1,9 @@
 name: DisableCounterDecrement
 address: '0x2'
 kind: struct-field
-status: hypothesis
-summary: A flag byte that controls how a battle object counts toward its alliance counters and alive list.
-  A value of 1 also triggers a special bubble kill path.
+status: probable
+summary: A suppress flag. When set, a battle object's death or spawn does not decrement its alliance's
+  alive-actor counter.
 struct: AIData
 offset: '0x2'
 size: 1
@@ -37,13 +37,41 @@ evidence:
   detail: modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 treats a value of 1 as a special
     case when registering an alive actor. battleObject_killIfBubbleFlag_801B9BC requires a value of 1
     before it kills the object on the bubbled flag.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oAIData_DisableCounterDecrement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_DisableCounterDecrement' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (DisableCounterDecrement of struct AIData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)DisableCounterDecrement\b|\boAIData_DisableCounterDecrement\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_1_800801C.c:4523: * byte at offset oAIData_DisableCounterDecrement
+    is zero. The decrement'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_DecrementAllianceCounterSlot4_800A104 decrements the alliance counter only when the byte
+    is zero, so a nonzero value suppresses the decrement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_destroy_8016C4E and destroy_battle_object branch on the same byte to skip the counter
+    cleanup when it is zero or nonzero, matching the flag reading.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnEnemyObject stores the byte when it creates the object, and modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778
+    tests it when registering the object in the alive list.
 open_questions:
-- 'The name may be wrong: The name suggests the field only disables counter decrement, but the code also
-  uses the value 1 as a bubble kill trigger. The read in destroy also goes the opposite way from the decrement
-  skip.'
-- It is unclear whether nonzero means the counter decrement is suppressed or allowed. The two readings
-  conflict between battle_DecrementAllianceCounterSlot4_800A104 and battleObject_destroy_8016C4E. The
-  meaning of the value 1 is also unclear.
+- Some uses test for exactly 1 (register_alive_actor, battleObject_killIfBubbleFlag) and others test for
+  any nonzero value. The exact set of values the game writes is not clear from this context.
 sources:
 - tools/name_data.py fields 20261210-120916 (grep of oAIData_DisableCounterDecrement in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

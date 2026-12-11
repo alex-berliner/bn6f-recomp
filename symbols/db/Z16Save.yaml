@@ -1,8 +1,9 @@
 name: Z16Save
 address: '0x32'
 kind: struct-field
-status: hypothesis
-summary: Field Z16Save of struct BattleObject (2 byte(s) at 0x32); meaning not yet established.
+status: probable
+summary: A saved copy of the battle object's Z16 height, taken as its resting pose so it can be restored
+  after a temporary shake or wobble.
 struct: BattleObject
 offset: '0x32'
 size: 2
@@ -21,8 +22,36 @@ evidence:
     ....
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Z16Save' bn6f | grep -v '// symdb:'
   result: '58 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 58 assembly lines use oBattleObject_Z16Save.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Z16Save' bn6f | grep -v '// symdb:'
+  result: '58 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 13 lines of readable C name the field (Z16Save of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Z16Save\b|\boBattleObject_Z16Save\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1988:       + LD16(obj + oBattleObject_Z16Save);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: step_battle_object_wobble and shake_render_coords copy Z16 into Z16Save before moving the object,
+    then copy it back into Z16 when the effect ends. The assembly in stepBattleObjectWobble_8016BFC and
+    battle_aiPlayerUseChipAction_8017AB4 does the same save and restore.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initChipPoseState stores Z16 into Z16Save at setup, and the wobble code reads Z16Save
+    as the base height for its random Z variance.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- spawn_on_edge_panel and spawn_on_front_panels add Z16Save into a damage counter, which does not match
+  a saved-height role. Those uses may be a misread or a shared-slot quirk.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_Z16Save in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

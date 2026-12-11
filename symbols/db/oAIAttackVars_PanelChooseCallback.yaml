@@ -1,9 +1,9 @@
 name: oAIAttackVars_PanelChooseCallback
 address: '0x28'
 kind: struct-field
-status: hypothesis
-summary: Function pointer (Thumb) called each AI tick to pick the next panel; its bool/coord return drives
-  FuturePanelX/Y.
+status: probable
+summary: A 32-bit function address the AI calls to pick a target panel for an attack. The call returns
+  a panel position, or 0 to decline.
 details: The overwhelming access pattern is `str rX, [r7,#oAIAttackVars_Unk_28]` storing the address of
   a `sub_XXXXXX+1` (Thumb callback), followed by `ldr rX, [r7,#oAIAttackVars_Unk_28] ... mov lr, pc /
   bx rX`. The callee's return is tested (`tst r0/r1, r0`) and the non-zero result is stored to `oBattleObject_FuturePanelX`
@@ -18,8 +18,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:118759
   reproduce: grep -n 'oAIAttackVars_PanelChooseCallback' bn6f/asm/asm31.s | head
-  result: '"ldr r1, [r7,#oAIAttackVars_PanelChooseCallback]  / mov lr, pc  / bx r1  / tst r0, r0  / beq loc_80F2F30  /
-    strb '
+  result: '"ldr r1, [r7,#oAIAttackVars_PanelChooseCallback]  / mov lr, pc  / bx r1  / tst r0, r0  / beq
+    loc_80F2F30  / strb '
 - method: assembly-reading
   date: '2026-10-15'
   detail: Field is initialized with the address of a `sub_XXXXXX+1` symbol, exactly matching a Thumb callback
@@ -42,8 +42,35 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:118759
   reproduce: grep -n 'oAIAttackVars_PanelChooseCallback' bn6f/asm/asm31.s | head
-  result: '"// AI callback (oAIAttackVars_PanelChooseCallback, set by sub_80FA01A; previously disassembled as data
-    bytes)"'
+  result: '"// AI callback (oAIAttackVars_PanelChooseCallback, set by sub_80FA01A; previously disassembled
+    as data bytes)"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 213 assembly lines use oAIAttackVars_PanelChooseCallback.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_PanelChooseCallback' bn6f | grep
+    -v '// symdb:'
+  result: '215 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 33 lines of readable C name the field (PanelChooseCallback of struct AIAttackVars); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelChooseCallback\b|\boAIAttackVars_PanelChooseCallback\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm32.c:983:    if (LD32(LD32(attack_vars + oAIAttackVars_PanelChooseCallback))
+    != 0) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_panel_step and ai_choose_attack_panel load the field and pass it to guest_panel_choose
+    as the selector, which returns a panel X (0 = decline) and panel Y.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: do_attack_move loads the field and calls it through call_indirect, and its comment calls it
+    the alliance's target-search routine.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80EF648 and sub_80EF7FC store an address from a jump table into the field. ai_pickAttackChip
+    and ai_selectNaviChip store input-step routines into it, and ai_selectTurnPhaseAttack stores object_checkTargetColumnPanels+1
+    into it.
 previous_names:
 - oAIAttackVars_Unk_28
 changes:
@@ -51,3 +78,10 @@ changes:
   what: rename oAIAttackVars_Unk_28 -> oAIAttackVars_PanelChooseCallback
   where: bn6f d2cd686c
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact signature of the callback is only partly visible, so the argument meanings are not fully confirmed.

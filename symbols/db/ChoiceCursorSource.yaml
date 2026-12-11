@@ -1,8 +1,9 @@
 name: ChoiceCursorSource
 address: '0x15'
 kind: struct-field
-status: hypothesis
-summary: Holds the choice cursor size or type selector, which picks a cursor geometry entry from a table.
+status: probable
+summary: 'The choice-cursor source selector: a byte copied from byte 4 of the script''s choice entry.
+  It picks the cursor size or type, which is used to index a geometry table.'
 struct: Chatbox
 offset: '0x15'
 size: 1
@@ -28,9 +29,35 @@ evidence:
   date: '2026-12-10'
   detail: chatbox_set_choice_cursor_geometry stores its source argument into this byte, the C version
     of the same command, so both users store the value in the same way.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oChatbox_ChoiceCursorSource.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_ChoiceCursorSource' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ChoiceCursorSource of struct Chatbox); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ChoiceCursorSource\b|\boChatbox_ChoiceCursorSource\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/chatbox.c:5561:    ST8(chatbox + oChatbox_ChoiceCursorSource,
+    source);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_set_choice_cursor_geometry reads choice+4 and stores it into this field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_setChoiceCursorGeometry loads byte 4 of the same entry into this field, shifts the value
+    left by 3, and adds it to a table base to pick the cursor box geometry.
 open_questions:
-- Which source values map to which cursor sizes, what the table at off_80428A0 contains, and whether any
-  function reads this byte besides the geometry setter.
+- What each selector value means on screen (cursor size or shape).
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oChatbox_ChoiceCursorSource in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

@@ -1,9 +1,9 @@
 name: ScratchPointerOrPanel
 address: '0x3c'
 kind: struct-field
-status: hypothesis
-summary: A per-attack target value. It is set when the attack looks up its target and is only treated
-  as valid when it is nonzero.
+status: probable
+summary: A per-attack word that holds either a related object pointer or a panel coordinate, and is cleared
+  to 0 when unused.
 struct: AIAttackVars
 offset: '0x3c'
 size: 4
@@ -35,11 +35,41 @@ evidence:
   date: '2026-12-10'
   detail: sub_8102AF2 copies this field into StepTimer as a halfword, so the value is also read as a plain
     number in that path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 20 assembly lines use oAIAttackVars_ScratchPointerOrPanel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ScratchPointerOrPanel' bn6f |
+    grep -v '// symdb:'
+  result: '20 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (ScratchPointerOrPanel of struct AIAttackVars); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ScratchPointerOrPanel\b|\boAIAttackVars_ScratchPointerOrPanel\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm32.c:1708:    u32 scratchPointerOrPanel = LD32(attackVars
+    + oAIAttackVars_ScratchPointerOrPa'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: advance_move_step stores the battle object's PanelXY into it and later compares PanelXY against
+    it to decide whether to refresh the collision region, so it acts as a panel position there.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiAttackQuakeState and ai_chargeAttackStep store the return values of setRelatedObject1FromR5
+    and sub_80D4C0A into it, and ai_attackHoldState tests it for nonzero, so it acts as an object pointer
+    in those states.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_attack0_ai loads it from the object's extra vars at offset 8, and spawn_attack_object
+    passes it on as a spawn argument, while sub_80FB230 clears it to 0.
 open_questions:
-- 'The name may be wrong: The name suggests the field always holds a pointer or a panel. The halfword
-  copy into StepTimer in sub_8102AF2 shows it can also act as a plain number.'
-- It is not clear from the context whether sub_800FE28, sub_80D4C0A, and setRelatedObject1FromR5 return
-  an object pointer or a panel index.
+- The exact game role of the stored panel position in advance_move_step is not fully clear from the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ScratchPointerOrPanel in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

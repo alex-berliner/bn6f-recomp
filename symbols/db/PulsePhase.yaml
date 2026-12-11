@@ -1,8 +1,9 @@
 name: PulsePhase
 address: '0xf'
 kind: struct-field
-status: hypothesis
-summary: Current phase of the chip slot pulse animation. A zero value appears to mean the pulse is idle.
+status: probable
+summary: The animation phase counter for the chip-slot pulse effect. It cycles through a small range,
+  with 0 meaning the pulse is off.
 struct: S20364C0
 offset: '0xf'
 size: 1
@@ -27,9 +28,34 @@ evidence:
   date: '2026-12-10'
   detail: chip_select_tick reads this byte twice from the same object, which suggests it uses the phase
     to decide how the chip slot is drawn.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oS20364C0_PulsePhase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_PulsePhase' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (PulsePhase of struct S20364C0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PulsePhase\b|\boS20364C0_PulsePhase\b' cport/src/game --include='*.c' |
+    head -5
+  result: '4 lines shown; first: cport/src/game/asm03_0_80299B6.c:450:    phase = LD8(obj + oS20364C0_PulsePhase);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chip_select_tick reads the phase twice, once before and once after a queue call, so it tracks
+    the current pulse step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_chipSelectAnimTick_8029C08 compares the phase with 2 and with 0, which fits a counter
+    that wraps and a branch that exits when the pulse is idle.
 open_questions:
-- The meaning of the comparison with 2 is unclear, and the code that advances or resets the phase is not
-  in the context.
+- The context shows only reads of this field. Which code writes or advances the phase value is not shown.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS20364C0_PulsePhase in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

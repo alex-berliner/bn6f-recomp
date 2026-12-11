@@ -1,8 +1,9 @@
 name: SubsystemJumpTableOffset
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: Byte offset of the active Request BBS subsystem handler in the subsystem jump table.
+status: probable
+summary: Byte offset of the current subsystem's handler inside the Request BBS subsystem jump table. The
+  screen dispatcher reads it each frame to pick which handler runs.
 struct: ReqBBSGui
 offset: '0x0'
 size: 1
@@ -28,9 +29,39 @@ evidence:
   date: '2026-12-10'
   detail: reqbbs_subsystem_control reads this field with LD8 into table_offset, so the C version uses
     it the same way to select the jump table entry.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oReqBBSGui_SubsystemJumpTableOffset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_SubsystemJumpTableOffset' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (SubsystemJumpTableOffset of struct ReqBBSGui); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SubsystemJumpTableOffset\b|\boReqBBSGui_SubsystemJumpTableOffset\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/reqBBS.c:335:    u32 table_offset = LD8(gui + oReqBBSGui_SubsystemJumpTableOffset);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: open_req_bbs_menu writes 4 when there are new requests and none are pending, and writes 0x28
+    otherwise, selecting the starting subsystem when the menu opens.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqbbs_subsystem_control reads the byte with LD8 and adds it to the jump table base, then loads
+    the handler address with LD32.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_subsystemCotnrol reads the same byte with ldrb and indexes the table with ldr [r0,r1],
+    then calls the handler.
 open_questions:
-- The context does not show what values are stored in this field or which subsystem each value selects.
-  It also does not show how the field is set.
+- The contents of the jump table and which subsystems the offsets 4 and 0x28 map to are not in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_SubsystemJumpTableOffset in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

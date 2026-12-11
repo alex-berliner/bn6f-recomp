@@ -1,8 +1,8 @@
 name: CurrCursorPos
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: The main-menu entry that the cursor starts on when the title screen opens.
+status: probable
+summary: The index of the highlighted main-menu choice (the cursor position).
 struct: StartScreen
 offset: '0x8'
 size: 1
@@ -25,9 +25,38 @@ evidence:
   detail: startScreen_initGfx_802F574 stores register r6 into this byte at loc_802F5E2 while it builds
     the main-menu cursor. The function's stated purpose is to set up that cursor, which supports the reading
     of this byte as the cursor position.
-open_questions:
-- The value held in r6 at the store is not shown in the context, so the starting entry is not confirmed.
-  Other functions that read or change this byte during menu navigation are not in the context.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oStartScreen_CurrCursorPos.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_CurrCursorPos' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 10 lines of readable C name the field (CurrCursorPos of struct StartScreen); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CurrCursorPos\b|\boStartScreen_CurrCursorPos\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/start_screen.c:40:_Static_assert(offsetof(StartScreen,
+    CurrCursorPos) == 0x8, "StartScreen.Curr'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_init_gfx and the initGfx assembly store the starting cursor value into this byte
+    when the menu is built.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_menu_update_input reads the old value, computes a new one from button input, and
+    writes it back, reporting when it changes.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_load_game switches on this value to pick the chosen option, and start_screen_update_frame
+    uses it as an index into a table to position the cursor sprite.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oStartScreen_CurrCursorPos in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

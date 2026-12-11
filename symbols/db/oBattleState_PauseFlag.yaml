@@ -1,8 +1,9 @@
 name: oBattleState_PauseFlag
 address: '0xa'
 kind: struct-field
-status: hypothesis
-summary: hypothesis TBD
+status: probable
+summary: A battle pause flag. Nonzero holds the battle frame in place, and it is cleared when the battle
+  state ticks.
 details: ''
 evidence:
 - method: assembly-reading
@@ -28,6 +29,27 @@ evidence:
   - bn6f/asm/asm00_1.s:8878
   reproduce: grep -n 'oBattleState_PauseFlag' bn6f/asm/asm00_1.s | head
   result: '"ldrb r0, [r5,#oBattleState_PauseFlag]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oBattleState_PauseFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PauseFlag' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (PauseFlag of struct BattleState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PauseFlag\b|\boBattleState_PauseFlag\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_1_8005C04.c:3772:    R0 = LD8(R5 + oBattleState_PauseFlag);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_main_8007800 loads the byte each frame and tests it with tst r0, r0 before the frame
+    runs, so the flag gates the per-frame tick.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initBattleStructsAndVram_80071D4 stores 1 into the field at setup, and battle_state_tick and
+    battle_state_tick_8007CA0 store 0 into it, which fits a pause that is set at init and released later.
 previous_names:
 - oBattleState_Unk_0a
 changes:
@@ -35,3 +57,11 @@ changes:
   what: rename oBattleState_Unk_0a -> oBattleState_PauseFlag
   where: bn6f bcccece9
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The branch target after the tst in battle_main is not shown, so the exact effect of a nonzero value
+  is inferred from the name and the setup code.

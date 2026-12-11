@@ -1,8 +1,9 @@
 name: oCamera_ShakeEffectIndex
 address: '0x3'
 kind: struct-field
-status: hypothesis
-summary: '"Shake effect index (u8)."'
+status: probable
+summary: Selects which camera shake effect runs. It is a byte index into a handler word table, scaled
+  by 4.
 details: ''
 evidence:
 - method: assembly-reading
@@ -28,6 +29,35 @@ evidence:
   - bn6f/asm/asm03_0.s:21266
   reproduce: grep -n 'oCamera_ShakeEffectIndex' bn6f/asm/asm03_0.s | head
   result: '"ldrb r0, [r5,#oCamera_ShakeEffectIndex]\nldr r1, [r5,#oCamera_Unk_14]\npush {r0,r1,r5}"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oCamera_ShakeEffectIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeEffectIndex' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ShakeEffectIndex of struct Camera); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ShakeEffectIndex\b|\boCamera_ShakeEffectIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0_802F2C8.c:433:    u32 shake_offset = (u32)LD8(camera
+    + oCamera_ShakeEffectIndex) << 2;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_update reads the byte, shifts it left by 2, and calls the handler loaded from the shake
+    handler table at that offset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_802FFF4 uses the same byte, scaled by 4, to load the shake handler from the table before
+    running one frame of the camera.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_init_802FF4C saves this byte, clears the camera, and restores it, so it persists as camera
+    state across setup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_writeUnk03_14_80301b2 stores a new byte here, which sets the active shake effect.
 previous_names:
 - oCamera_Unk_03
 changes:
@@ -35,3 +65,10 @@ changes:
   what: rename oCamera_Unk_03 -> oCamera_ShakeEffectIndex
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The handler table entries are not described in the context, so the exact effects of each index are unknown.

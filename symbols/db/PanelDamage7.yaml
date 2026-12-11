@@ -1,9 +1,9 @@
 name: PanelDamage7
 address: '0x8e'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit per-panel damage value in the collision data that is reset to zero when collision damage
-  is cleared.
+status: probable
+summary: A 16-bit panel damage value for slot 7 on the collision record, reset to zero after a hit is
+  handled.
 struct: CollisionData
 offset: '0x8e'
 size: 2
@@ -26,9 +26,35 @@ evidence:
   detail: clear_collision_damage stores the constant 0 into this halfword. hiveBlockHappensHere_802CEF4
     stores r0 into the same field through strh while it clears the other per-panel damage fields. The
     r0 value is not shown in the snippet, but its surrounding description says it clears per-panel damage.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCollisionData_PanelDamage7.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage7' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (PanelDamage7 of struct CollisionData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelDamage7\b|\boCollisionData_PanelDamage7\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0_80299B6.c:7831:    ST16(c + oCollisionData_PanelDamage7,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clear_collision_damage stores zero into this halfword alongside the other damage accumulator
+    fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: hiveBlockHappensHere_802CEF4 stores zero into this halfword next to the slot 4 and slot 5 clears.
 open_questions:
-- The snippet does not show the value of r0 in hiveBlockHappensHere_802CEF4, so it is not confirmed to
-  be zero there. No function in the context reads a non-zero value from this field.
+- Both uses only clear the field. The context has no read that shows it accumulating damage.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage7 in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

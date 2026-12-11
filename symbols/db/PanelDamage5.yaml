@@ -1,9 +1,9 @@
 name: PanelDamage5
 address: '0x8a'
 kind: struct-field
-status: hypothesis
-summary: Damage value for panel 5 of the collision record, checked for nonzero and then cleared by the
-  hive handler.
+status: probable
+summary: A 16-bit panel damage value for slot 5 on the collision record, set by a hit and checked to see
+  whether damage landed.
 struct: CollisionData
 offset: '0x8a'
 size: 2
@@ -29,9 +29,39 @@ evidence:
   date: '2026-12-10'
   detail: Later in the same function, the handler stores zero to this field, along with panel 3, panel
     4 and panel 7. This resets the panel damage after the outcome is resolved.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCollisionData_PanelDamage5.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_PanelDamage5' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (PanelDamage5 of struct CollisionData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelDamage5\b|\boCollisionData_PanelDamage5\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm32.c:1427:    hitSum += LD16(collision + oCollisionData_PanelDamage5);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_markCrackedOrElementHit adds this halfword into a hit sum with the other panel
+    damage slots.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_checkAnyHitFlag_impl includes this halfword in its sum of panel damage slots, alongside
+    slot 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: hiveBlockHappensHere_802CEF4 ORs this halfword with slot 4 and tests the result against zero,
+    then clears it to zero when the hive outcome is resolved.
 open_questions:
-- Only the hive handler is in the context, so it is unknown whether other battle objects read or clear
-  this value, or how panel 5 damage is used outside the hive and AntiSword case.
+- The context does not show which panel or hit type slot 5 is tied to.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_PanelDamage5 in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

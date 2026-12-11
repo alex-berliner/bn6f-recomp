@@ -1,9 +1,9 @@
 name: BattleResult
 address: '0x1f'
 kind: struct-field
-status: hypothesis
-summary: A one byte battle result code stored in the battle state, which the battle code later splits
-  into two 4 bit halves to read the outcome.
+status: probable
+summary: A result code byte for the finished battle, such as success, timeout, or comm failure. The battle
+  code stamps it and reads it back.
 struct: BattleState
 offset: '0x1f'
 size: 1
@@ -29,8 +29,37 @@ evidence:
   date: '2026-12-10'
   detail: battle_getStateByteNibbles_800A832 loads the same byte and returns its high and low nibbles
     separately, so the byte packs two small values.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oBattleState_BattleResult.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_BattleResult' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (BattleResult of struct BattleState); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BattleResult\b|\boBattleState_BattleResult\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_1_800801C.c:5649:    u32 stateByte = LD8(battleState
+    + oBattleState_BattleResult);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setTwoStructs_800A840 stores a result byte into the battle state, then calls eStruct200A008_setBattleResult
+    to apply it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getStateByteNibbles_800A832 reads the same byte and splits it into two nibbles for the
+    caller.
 open_questions:
-- The meaning of each nibble and of each possible result value is not shown in the context.
+- The meaning of each result code value is not in the context. The nibble split suggests the byte may
+  pack two values.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleState_BattleResult in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

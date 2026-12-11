@@ -1,8 +1,9 @@
 name: oCollisionData_CollisionFlagsAccumulated
 address: '0x7c'
 kind: struct-field
-status: hypothesis
-summary: '"Collision flags accumulated (u32)."'
+status: probable
+summary: A 32-bit mask of hit-type flags that collision hits have set on this collision record, built
+  up as hits land.
 details: ''
 evidence:
 - method: assembly-reading
@@ -22,6 +23,28 @@ evidence:
   - bn6f/asm/asm38.s:3447
   reproduce: grep -n 'oCollisionData_CollisionFlagsAccumulated' bn6f/asm/asm38.s | head
   result: '"ldr r1, [r2,#oCollisionData_CollisionFlagsAccumulated]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oCollisionData_CollisionFlagsAccumulated.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CollisionFlagsAccumulated' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (CollisionFlagsAccumulated of struct CollisionData); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CollisionFlagsAccumulated\b|\boCollisionData_CollisionFlagsAccumulated\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_801728E.c:3309:    u32 flags = LD32(collisionData
+    + oCollisionData_CollisionFlagsAccumu'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_processCollisionHit loads the accumulated value, ORs in a type flag taken from the attacker's
+    record at offset 0x44, and stores it back. This builds up the mask over time.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_getCollidingObjects reads the same field and uses it as a bit set to decide which collision
+    entries to collect. get_colliding_objects reads it into a local flags value in the same way.
 previous_names:
 - oCollisionData_Unk_7c
 changes:
@@ -29,3 +52,10 @@ changes:
   what: rename oCollisionData_Unk_7c -> oCollisionData_CollisionFlagsAccumulated
   where: bn6f aed41812
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact meaning of each bit is not in the context. The mapping from bit to hit type is unknown.

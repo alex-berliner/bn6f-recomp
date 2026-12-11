@@ -1,10 +1,36 @@
 name: oAIData_AiDifficultyTier
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: AI difficulty tier (u8) - separate from oAIAttackVars_AiDifficultyTier.
+status: probable
+summary: A difficulty tier for an enemy navi AI, used to scale stats and pick table entries. The tier
+  is set when the enemy navi is initialized.
 details: ''
-evidence: []
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oAIData_AiDifficultyTier.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AiDifficultyTier' bn6f | grep -v '//
+    symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (AiDifficultyTier of struct AIData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AiDifficultyTier\b|\boAIData_AiDifficultyTier\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:12317:        if (vars->AiDifficultyTier
+    != 1) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: front_strike_step uses the tier as an index into two tables to get attack and speed parameters.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiGetVersionedTableEntry_800FE12 multiplies a table halfword by the tier for AI version
+    4, and battle_getAiDifficultyTier_800FE36 maps the tier to a 0 to 2 value.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_initNaviObject_8016F56 writes the tier when the enemy navi is initialized. ai_attack_step_run_decrement
+    checks whether the tier is not 1 before rolling a boost.
 previous_names:
 - oAIData_Unk_0c
 changes:
@@ -12,3 +38,11 @@ changes:
   what: rename oAIData_Unk_0c -> oAIData_AiDifficultyTier
   where: bn6f 8174c8d0
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact value range. The C comment says 0 to 2, but the asm checks for a value above 3 before clamping.
+  Also unclear which AI versions use the tier beyond version 4.

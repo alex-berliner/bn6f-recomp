@@ -1,9 +1,9 @@
 name: CurStateActionPhaseAndPhaseInitialized
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: Holds the object's current state ID, a 4-byte state word that the battle object state machine
-  reads and writes. Pending state changes are committed into it.
+status: probable
+summary: The object's current state word. A pending state is copied into it when a transition commits,
+  and it is set to CUR_STATE_DESTROY when the object is removed.
 struct: BattleObject
 offset: '0x8'
 size: 4
@@ -35,14 +35,39 @@ evidence:
   detail: Removal and death paths (battle_deleteObjectWithEffect, battle_fadeOutAndDespawnSelfActor_801664E,
     battle_runWindRecoveryState_8017122, object_stepOnFadeEnd) store CUR_STATE_DESTROY here, and battleObject_initNaviObject_8016F56
     stores CUR_STATE_UPDATE here, so the values are state constants.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 772 assembly lines use oBattleObject_CurStateActionPhaseAndPhaseInitialized.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurStateActionPhaseAndPhaseInitialized'
+    bn6f | grep -v '// symdb:'
+  result: '772 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 441 lines of readable C name the field (CurStateActionPhaseAndPhaseInitialized of struct BattleObject);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CurStateActionPhaseAndPhaseInitialized\b|\boBattleObject_CurStateActionPhaseAndPhaseInitialized\b'
+    cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:283:    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+    CUR'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attack_emerge_at_target_panel and several AI handlers copy PendingStateAction into this field
+    and then clear PendingStateAction, so the field holds the committed current state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: countdown_then_destroy, tick_despawn_timer, anim4_then_destroy, delay_4_then_destroy, wait_60_then_destroy
+    and battle_fadeOutAndDespawnSelfActor_801664E all write CUR_STATE_DESTROY here, so it is the state
+    used to remove objects.
 open_questions:
-- 'The name may be wrong: The name joins two ideas, a current state with an action phase and a phase-initialized
-  flag. The code treats the whole word as a state constant (CUR_STATE_DESTROY, CUR_STATE_UPDATE, pending
-  state copies). The separate PhaseInitialized name is also used for a different field at another offset
-  in ai_beginPanelSlideMove.'
-- Whether the zero test in battle_hoverBobObjectUpdate and battleObject_initAndRunAI_8016B02 reads only
-  a flag bit inside this word or the whole state value. The full list of CUR_STATE_* values is not in
-  the context.
+- The name lists state, action, phase and the phase-initialized flag. The uses treat the word as one value,
+  so the packing of those sub-fields inside the 4 bytes is not shown. battle_hoverBobObjectUpdate says
+  it checks for PhaseInitialized being 0 on first call, which supports that part.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurStateActionPhaseAndPhaseInitialized
   in bn6f and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

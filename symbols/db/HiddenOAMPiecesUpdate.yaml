@@ -1,9 +1,9 @@
 name: HiddenOAMPiecesUpdate
 address: '0x6c'
 kind: struct-field
-status: hypothesis
-summary: Copy of HiddenOAMPieces that was last applied to the sprite. When the two differ, the NPC updates
-  the sprite and then copies the new mask here.
+status: probable
+summary: A stored copy of HiddenOAMPieces from the last check, used to notice when the hidden sprite pieces
+  have changed.
 struct: OverworldNPCObject
 offset: '0x6c'
 size: 4
@@ -29,9 +29,37 @@ evidence:
   detail: npc_standard_809E5E2 compares HiddenOAMPieces with this field each frame and branches past the
     update when they are equal. When they differ, it copies HiddenOAMPieces into this field after the
     sprite update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOverworldNPCObject_HiddenOAMPiecesUpdate.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_HiddenOAMPiecesUpdate'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (HiddenOAMPiecesUpdate of struct OverworldNPCObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)HiddenOAMPiecesUpdate\b|\boOverworldNPCObject_HiddenOAMPiecesUpdate\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/npc_script.c:45:    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesUpdate,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_init_809E590 clears both HiddenOAMPieces and HiddenOAMPiecesUpdate to 0 when the NPC spawns,
+    so the two start out equal.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_standard_809E5E2 loads both values, compares them, and then copies HiddenOAMPieces into
+    HiddenOAMPiecesUpdate, so the stored copy follows the live value.
 open_questions:
-- The sprite update routine itself is not in the context, so what it does with the mask (for example,
-  how it hides pieces) is unknown.
+- The body of the branch that runs when the two values differ is not in the context, so the exact refresh
+  action is unknown.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_HiddenOAMPiecesUpdate in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

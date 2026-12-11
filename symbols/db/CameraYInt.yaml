@@ -1,8 +1,9 @@
 name: CameraYInt
 address: '0x6'
 kind: struct-field
-status: hypothesis
-summary: Field CameraYInt of struct Camera (2 byte(s) at 0x6); meaning not yet established.
+status: probable
+summary: The camera's current integer vertical scroll position, which the renderer uses as the Y scroll
+  offset.
 struct: Camera
 offset: '0x6'
 size: 2
@@ -21,8 +22,40 @@ evidence:
     camera_applyScrollDeltaToBgScroll, ....
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_CameraYInt' bn6f | grep -v '// symdb:'
   result: '12 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 12 assembly lines use oCamera_CameraYInt.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_CameraYInt' bn6f | grep -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (CameraYInt of struct Camera); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CameraYInt\b|\boCamera_CameraYInt\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:544:    R1 = LD16(R5 + 6);              /*
+    oCamera_CameraYInt: current y */'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_init_802FF4C clears it when a new map is entered, and camera_applyNextPosToScroll and
+    camera_updateDerivedOffsets_803007C store computed Y values into it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_SavePosition_803011A copies it into the saved Y field, and camera_apply_delta_to_render_info_scroll
+    subtracts the saved value to get the Y movement delta.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_CopyScrollToRenderLayers_80302F8 and renderInfo_SnapScrollToCamera_8030316 read it, masked
+    to 8 bits, into the render-layer and render-info BG scroll Y fields.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- The exact meaning of the +0xB0 Y offset applied in camera_applyNextPosToScroll is not clear from the
+  context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCamera_CameraYInt in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

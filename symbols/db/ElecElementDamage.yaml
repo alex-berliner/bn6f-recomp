@@ -1,9 +1,9 @@
 name: ElecElementDamage
 address: '0x9a'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit value on a collision that holds electric element damage. It only matters when the barrier
-  type is 8, and a nonzero value means there is electric damage to apply.
+status: probable
+summary: Electric element damage carried by a collision hit. It is checked against zero only when the
+  barrier type is 8, so it likely drives the electric barrier interaction.
 struct: CollisionData
 offset: '0x9a'
 size: 2
@@ -30,9 +30,37 @@ evidence:
   date: '2026-12-10'
   detail: In apply_barrier_damage, the code reads the same halfword only when barrier equals 8, and it
     proceeds only when the value is not zero. This matches the check in the barrier status update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oCollisionData_ElecElementDamage.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ElecElementDamage' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ElecElementDamage of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ElecElementDamage\b|\boCollisionData_ElecElementDamage\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_801728E.c:3915:    if (barrier == 8 && LD16(coll
+    + oCollisionData_ElecElementDamage) !='
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_barrier_damage returns early unless barrier == 8 and the halfword at ElecElementDamage
+    is nonzero, then reads the matching accumulator.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateBarrierStatus_801A802 compares the barrier value with 8, then loads the same
+    2-byte halfword and tests it for zero, using the same gate as the C code.
 open_questions:
-- The exact damage units and what the branch does when the value is nonzero are not shown in the context.
-  It is also unclear from the context why barrier type 8 is the only one that uses this field.
+- The context does not confirm that barrier type 8 is the electric barrier. Both uses only test for nonzero,
+  so the actual damage amount is not shown being applied here.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_ElecElementDamage in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

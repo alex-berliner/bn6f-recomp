@@ -1,8 +1,9 @@
 name: LogoShowTimer
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: Field LogoShowTimer of struct StartScreen (2 byte(s) at 0x4); meaning not yet established.
+status: probable
+summary: Countdown of how long the title logo stays up before the start menu takes over. It starts at
+  0xA46 and counts down to zero.
 struct: StartScreen
 offset: '0x4'
 size: 2
@@ -20,8 +21,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oStartScreen_LogoShowTimer' bn6f | grep -v
     '// symdb:'
   result: no lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (LogoShowTimer of struct StartScreen); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)LogoShowTimer\b|\boStartScreen_LogoShowTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/start_screen.c:37:_Static_assert(offsetof(StartScreen,
+    LogoShowTimer) == 0x4, "StartScreen.Logo'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_menu_init sets it to 0xA46. start_screen_menu_title_wait reads it, returns while
+    it is above zero, and decrements it each call.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: start_screen_menu_update runs the frame update while the timer is above zero and calls the clear
+    routine once it reaches zero or below, so the timer gates the phase change.
 open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- The time unit is not confirmed. It is probably frames, but the context does not show the frame rate
+  or the exact phase that ends when it hits zero.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oStartScreen_LogoShowTimer in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

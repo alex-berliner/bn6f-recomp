@@ -1,8 +1,9 @@
 name: MovementDirectionPrev
 address: '0xf'
 kind: struct-field
-status: hypothesis
-summary: A copy of the NPC's movement direction from the previous frame, kept for later comparison.
+status: probable
+summary: The movement direction the NPC's sprite was showing on the previous frame, saved so the code
+  can notice a change.
 struct: OverworldNPCObject
 offset: '0xf'
 size: 1
@@ -28,9 +29,35 @@ evidence:
   date: '2026-12-10'
   detail: npc_standard_809E5E2 copies MovementDirection into this byte every frame during its update,
     so it holds the direction from the previous update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOverworldNPCObject_MovementDirectionPrev.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementDirectionPrev'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (MovementDirectionPrev of struct OverworldNPCObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MovementDirectionPrev\b|\boOverworldNPCObject_MovementDirectionPrev\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/npc_script.c:47:    ST8(npc + oOverworldNPCObject_MovementDirectionPrev,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_init_809E590 clears this byte to 0 together with MovementDirection during setup.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_standard_809E5E2 copies MovementDirection into this byte every frame, with the comment "remember
+    what the sprite now shows".
 open_questions:
-- No function that reads this byte is in the context, so its use (for example, detecting a direction change
-  for the sprite or animation) is not confirmed.
+- No function that reads this byte to detect a direction change is in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementDirectionPrev in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

@@ -1,9 +1,8 @@
 name: SecondaryElementWeakness
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: The element weakness value of a battle object, stored in its collision data and used to scale
-  damage from incoming hits.
+status: probable
+summary: The secondary element weakness of a battle object, stored as a single byte in its collision data.
 struct: CollisionData
 offset: '0x18'
 size: 1
@@ -31,8 +30,37 @@ evidence:
   detail: battle_processCollisionHit loads this byte from the target's collision data and passes it with
     the attacker's SecondaryElement to getSecondaryElementWeaknessMultipler_30074e2, then adds the result
     to the damage total.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCollisionData_SecondaryElementWeakness.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_SecondaryElementWeakness' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (SecondaryElementWeakness of struct CollisionData); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SecondaryElementWeakness\b|\boCollisionData_SecondaryElementWeakness\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_801728E.c:1932:    ST8(collisionData + oCollisionData_SecondaryElementWeakness,
+    R0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_SetSecondaryElementWeakness_8019F9E stores its argument into this field of the
+    object's collision data.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_processCollisionHit reads the field and passes it, with SecondaryElement, to getSecondaryElementWeaknessMultipler
+    when applying a hit's damage multiplier.
 open_questions:
-- The exact encoding of the byte values is not shown in this context.
+- The element encoding and how the multiplier is combined with the primary weakness are not shown in the
+  context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_SecondaryElementWeakness in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

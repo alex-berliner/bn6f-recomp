@@ -1,8 +1,9 @@
 name: oS200ace0_OWRoutinePointer
 address: '0x20'
 kind: struct-field
-status: hypothesis
-summary: '"OW routine pointer (u32)."'
+status: probable
+summary: Pointer to the overworld player's active routine or animation table. Zero means no special mode
+  is active, and a non-zero value selects the table or routine the player uses.
 details: ''
 evidence:
 - method: assembly-reading
@@ -20,7 +21,8 @@ evidence:
   refs:
   - bn6f/asm/ow_player.s:541
   reproduce: grep -n 'oS200ace0_OWRoutinePointer' bn6f/asm/ow_player.s | head
-  result: str r0, [r3,#oS200ace0_OWRoutinePointer] ; ... ; str r1, [r3,#oS200ace0_OWRoutinePointer] (r1 = byte_809CF5C)
+  result: str r0, [r3,#oS200ace0_OWRoutinePointer] ; ... ; str r1, [r3,#oS200ace0_OWRoutinePointer] (r1
+    = byte_809CF5C)
 - method: assembly-reading
   date: '2026-10-15'
   detail: Cleared to 0 on unlock — consistent with resetting a handler/routine pointer when player movement
@@ -37,6 +39,35 @@ evidence:
   - bn6f/asm/ow_player.s:2942
   reproduce: grep -n 'oS200ace0_OWRoutinePointer' bn6f/asm/ow_player.s | head
   result: str r0, [r1,#oS200ace0_OWRoutinePointer]
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oS200ace0_OWRoutinePointer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS200ace0_OWRoutinePointer' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (OWRoutinePointer of struct S200ace0); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)OWRoutinePointer\b|\boS200ace0_OWRoutinePointer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/ow_player.c:736:        base = LD32(A_eStruct200ace0 +
+    oS200ace0_OWRoutinePointer);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_setPlayerAnimByDirection loads the field into r7 and tests it against zero before using it,
+    so a zero value is handled as the no-routine case.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_809E0FC clears the field to 0 and then stores a pointer to byte_809CF5C, which switches
+    the player into a special overworld mode.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_809E114 clears the field to 0 to end that special mode.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owPlayer_writeS200aec0_Unk20_809e496 stores a routine pointer passed in r0 into the field, and
+    set_player_anim_by_direction reads it as a base address for the animation lookup.
 previous_names:
 - oS200ace0_Unk_20
 changes:
@@ -44,3 +75,11 @@ changes:
   what: rename oS200ace0_Unk_20 -> oS200ace0_OWRoutinePointer
   where: bn6f bf3190a4
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact type of the pointed-to data (animation table or code routine) is not fully settled by the
+  context. The name still fits every use shown.

@@ -1,8 +1,9 @@
 name: oCollisionData_ElecElementDamageAccumulator
 address: '0x78'
 kind: struct-field
-status: hypothesis
-summary: '"Electric element damage accumulator (u32)."'
+status: probable
+summary: A running total of electric element damage for the current hit, used for the bubble or barrier
+  wrap extra damage.
 details: ''
 evidence:
 - method: assembly-reading
@@ -20,7 +21,32 @@ evidence:
   refs:
   - bn6f/asm/asm38.s:3549
   reproduce: grep -n 'oCollisionData_ElecElementDamageAccumulator' bn6f/asm/asm38.s | head
-  result: '"mov r2, #oCollisionData_ElecElementDamageAccumulator  ; ldrh r3, [r6,r2]  ; add r3, r3, r0  ; strh r3, [r6,r2]"'
+  result: '"mov r2, #oCollisionData_ElecElementDamageAccumulator  ; ldrh r3, [r6,r2]  ; add r3, r3, r0  ;
+    strh r3, [r6,r2]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCollisionData_ElecElementDamageAccumulator.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_ElecElementDamageAccumulator'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ElecElementDamageAccumulator of struct CollisionData);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ElecElementDamageAccumulator\b|\boCollisionData_ElecElementDamageAccumulator\b'
+    cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2_801728E.c:3916:        u32 accum = LD16(coll +
+    oCollisionData_ElecElementDamageAccumula'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_processCollisionHit adds the damage into this value when the element is electric.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateBarrierStatus_801A802 reads this value when it is nonzero, and the code path
+    then resets damage fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_barrier_damage reads this value for barrier type 8 and copies it into PanelDamage4.
 previous_names:
 - oCollisionData_Unk_78
 changes:
@@ -28,3 +54,11 @@ changes:
   what: rename oCollisionData_Unk_78 -> oCollisionData_ElecElementDamageAccumulator
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The meaning of barrier type 8 is not given in the context, so the bubble link is an inference from the
+  code comment only. Whether the upper two bytes are used elsewhere is unknown.

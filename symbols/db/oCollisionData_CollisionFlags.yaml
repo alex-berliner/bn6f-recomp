@@ -1,8 +1,9 @@
 name: oCollisionData_CollisionFlags
 address: '0x6c'
 kind: struct-field
-status: hypothesis
-summary: '"Collision flags (u32)."'
+status: probable
+summary: A word of collision state flags, including barrier-hit bits (mask 0xA20) and type flags merged
+  in from the self collision type flags.
 details: ''
 evidence:
 - method: assembly-reading
@@ -24,6 +25,28 @@ evidence:
   - bn6f/asm/asm38.s:3963
   reproduce: grep -n 'oCollisionData_CollisionFlags' bn6f/asm/asm38.s | head
   result: '"ldr r0, [r4,#oCollisionData_CollisionFlags]\nldr r1, off_801A9B0 // =0xa20\ntst r0, r1"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oCollisionData_CollisionFlags.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_CollisionFlags' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (CollisionFlags of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CollisionFlags\b|\boCollisionData_CollisionFlags\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_2_801728E.c:3971:            (LD32(coll + oCollisionData_CollisionFlags)
+    & 0xA20)) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_barrier_status and battleObject_updateBarrierStatus_801A802 test this field against 0xA20
+    to detect that a barrier was hit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_3007692 ORs SelfCollisionTypeFlags into this field and stores the result back, so it holds
+    combined collision type flags.
 previous_names:
 - oCollisionData_Unk_6c
 changes:
@@ -31,3 +54,11 @@ changes:
   what: rename oCollisionData_Unk_6c -> oCollisionData_CollisionFlags
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The meaning of the count read in update_barrier_status is unclear, since the snippet stops before its
+  use.

@@ -1,8 +1,9 @@
 name: oGameState_ChatboxMessageSlot
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: '"Chatbox message slot (u8)."'
+status: probable
+summary: A one byte index that picks which chatbox text entry to show, chosen per map. It is zeroed when
+  a new game starts.
 details: ''
 evidence:
 - method: assembly-reading
@@ -22,6 +23,32 @@ evidence:
   - bn6f/asm/asm00_1.s:4319
   reproduce: grep -n 'oGameState_ChatboxMessageSlot' bn6f/asm/asm00_1.s | head
   result: '"strb r0, [r5,#oGameState_ChatboxMessageSlot]  (r0 = 0)"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oGameState_ChatboxMessageSlot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_ChatboxMessageSlot' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 lines of readable C name the field (ChatboxMessageSlot of struct GameState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ChatboxMessageSlot\b|\boGameState_ChatboxMessageSlot\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm00_1.c:3421:    ST8(gs + oGameState_ChatboxMessageSlot,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: init_new_game_data and initNewGameData_8004DF0 both store 0 to the field, which resets it along
+    with the other save-dependent state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_reqBBS_80404C0 uses the field as the final index into a pointer array (slotOffset =
+    4 * field), so it selects one script entry from a table.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: select_comp_text_by_map_chatbox_selectCompTextByMap_8040730 and chatbox_selectCompTextByMap_8040730
+    read the field as the text slot for the current map's compressed L-button text.
 previous_names:
 - oGameState_Unk_08
 changes:
@@ -29,3 +56,11 @@ changes:
   what: rename oGameState_Unk_08 -> oGameState_ChatboxMessageSlot
   where: bn6f bf3190a4
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The context shows no code that changes the slot during play, so it is unclear what sets a non-zero value.
+  The chatbox BBS layout's exact table contents are also not shown.

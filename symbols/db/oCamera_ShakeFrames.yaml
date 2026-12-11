@@ -1,8 +1,8 @@
 name: oCamera_ShakeFrames
 address: '0x10'
 kind: struct-field
-status: hypothesis
-summary: '"Shake frames (u16)."'
+status: probable
+summary: The number of frames left in the current camera shake. It counts down to zero and the shake stops.
 details: ''
 evidence:
 - method: assembly-reading
@@ -22,6 +22,25 @@ evidence:
   - bn6f/asm/asm03_0.s:21729
   reproduce: grep -n 'oCamera_ShakeFrames' bn6f/asm/asm03_0.s | head
   result: '"strh r0, [r2,#oCamera_Unk_12] / strh r1, [r2,#oCamera_ShakeFrames]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oCamera_ShakeFrames.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeFrames' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (ShakeFrames of struct Camera); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ShakeFrames\b|\boCamera_ShakeFrames\b' cport/src/game --include='*.c' |
+    head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0_802F2C8.c:746:    camera->ShakeFrames = (u16)shake_frames;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cameraSetShake and camera_set_shake store the requested duration into it when a shake starts.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_doShakeEffect_80301e8 checks whether it is zero and, when it is not, stores the value
+    minus one back, so it counts down one per frame.
 previous_names:
 - oCamera_Unk_10
 changes:
@@ -29,3 +48,8 @@ changes:
   what: rename oCamera_Unk_10 -> oCamera_ShakeFrames
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

@@ -1,9 +1,9 @@
 name: PanelShiftCounter
 address: '0x1b'
 kind: struct-field
-status: hypothesis
-summary: Counter for a staged panel move. It is set to the planned shift count on arrival, then incremented
-  while the object steps across the panel and decremented in attemptShiftPanel.
+status: probable
+summary: Number of panel shifts still pending for a battle object that is moving across the grid. Zero
+  means no shift is pending.
 struct: BattleObject
 offset: '0x1b'
 size: 1
@@ -30,9 +30,41 @@ evidence:
   date: '2026-12-10'
   detail: battleObject_stepMoveToFuturePanel_8016730 and stepMoveToFuturePanel add 1 to the field, while
     attemptShiftPanel loads the field, subtracts 1, and stores the result. The two directions do not match.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 assembly lines use oBattleObject_PanelShiftCounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PanelShiftCounter' bn6f | grep
+    -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (PanelShiftCounter of struct BattleObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PanelShiftCounter\b|\boBattleObject_PanelShiftCounter\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_2_8012BA2.c:11721:        ST8(object + oBattleObject_PanelShiftCounter,
+    contact.r2);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: arrive_at_future_panel and battle_objectArriveAtFuturePanel store a value from the planned move
+    into this byte, and the asm only starts the arrival animation when it is nonzero.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: attemptShiftPanel decrements the byte each time and treats a result of zero or less as the end
+    of the shift sequence.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: stepMoveToFuturePanel and the asm step add one to the byte when a non-liquid hole grants one
+    extra shift.
 open_questions:
-- Whether the counter counts shifts done so far or shifts still to do, and why the step functions add
-  while attemptShiftPanel subtracts. Also unclear is the exact value at which the move is complete.
+- The exact value that arrive_at_future_panel takes from contact.r2 is not shown, so the initial count
+  per move type is unknown.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_PanelShiftCounter in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

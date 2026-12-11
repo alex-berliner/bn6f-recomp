@@ -1,8 +1,9 @@
 name: ScrollX
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: Field ScrollX of struct Camera (2 byte(s) at 0x4); meaning not yet established.
+status: probable
+summary: Current horizontal scroll position of the camera, as a 16-bit integer. It is derived from the
+  fixed-point nextX target and is the source for background and render-layer scroll.
 struct: Camera
 offset: '0x4'
 size: 2
@@ -21,8 +22,47 @@ evidence:
     camera_applyScrollDeltaToBgScroll, ....
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ScrollX' bn6f | grep -v '// symdb:'
   result: '12 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 12 assembly lines use oCamera_ScrollX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ScrollX' bn6f | grep -v '// symdb:'
+  result: '12 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 lines of readable C name the field (ScrollX of struct Camera); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ScrollX\b|\boCamera_ScrollX\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_802F2C8.c:542:    R1 = LD16(R5 + 4);              /*
+    oCamera_ScrollX: current x */'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_SavePosition_803011A copies ScrollX into SavedScrollX, and the delta functions subtract
+    the saved value from the current one to get per-frame movement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_applyScrollToBgLayers_8030158 and camera_apply_delta_to_render_info_scroll use the current
+    minus saved difference to move the background layers.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_CopyScrollToRenderLayers_80302F8, renderInfo_SnapScrollToCamera_8030316 and render_ClearScrollOffsets_8030336
+    read ScrollX masked to 8 bits and write it into render-info scroll fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_applyNextPosToScroll, battle_clampCameraToBounds_80300AC and camera_updateDerivedOffsets_803007C
+    compute ScrollX from the fixed-point nextX value, shifted right by 16, with offsets added in some
+    paths.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: camera_init_802FF4C clears ScrollX to 0 when a map is entered.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- camera_updateDerivedOffsets_803007C stores a negated value, so the sign convention between camera position
+  and scroll is not fully explained here. The 8-bit mask used for background scroll is also not explained.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCamera_ScrollX in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

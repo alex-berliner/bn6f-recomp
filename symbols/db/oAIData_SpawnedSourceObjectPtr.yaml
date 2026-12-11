@@ -1,8 +1,9 @@
 name: oAIData_SpawnedSourceObjectPtr
 address: '0x74'
 kind: struct-field
-status: hypothesis
-summary: '"Pointer to the source object that spawned this AI (u32)."'
+status: probable
+summary: Pointer to the battle object that spawned this object. The game passes it to a notify routine
+  when this object's timer expires or its phase changes, and clears it when the object despawns.
 details: ''
 evidence:
 - method: assembly-reading
@@ -28,14 +29,39 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:8995
   reproduce: grep -n 'oAIData_SpawnedSourceObjectPtr' bn6f/asm/asm31.s | head
-  result: '"ldr r0, [r0,#oAIData_SpawnedSourceObjectPtr] / bl sub_80E1A86 / mov r0,#CUR_STATE_DESTROY / str r0,[r5,#CurState...'
+  result: '"ldr r0, [r0,#oAIData_SpawnedSourceObjectPtr] / bl sub_80E1A86 / mov r0,#CUR_STATE_DESTROY
+    / str r0,[r5,#CurState...'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Same teardown pattern in the Snakearm-related helper object's expiry path.
   refs:
   - bn6f/asm/asm31.s:8995
   reproduce: grep -n 'oAIData_SpawnedSourceObjectPtr' bn6f/asm/asm31.s | head
-  result: '"ldr r0, [r0,#oAIData_SpawnedSourceObjectPtr] / bl sub_80E1A86 / mov r0,#CUR_STATE_DESTROY / str r0,[r5,#CurState...'
+  result: '"ldr r0, [r0,#oAIData_SpawnedSourceObjectPtr] / bl sub_80E1A86 / mov r0,#CUR_STATE_DESTROY
+    / str r0,[r5,#CurState...'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oAIData_SpawnedSourceObjectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_SpawnedSourceObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 8 lines of readable C name the field (SpawnedSourceObjectPtr of struct AIData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SpawnedSourceObjectPtr\b|\boAIData_SpawnedSourceObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31.c:16909:    call_sub_80E1A86_battle_objectTimerExpire(LD32(ai_data
+    + oAIData_SpawnedSourc'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several functions load this field and pass it to sub_80E1A86 (or its named variants) as the
+    source to notify. Examples are battle_objectTimerExpire, which calls it when the timer reaches 0,
+    and battle_deleteObjectWithEffect, which calls it during teardown.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_fadeOutAndDespawnSelfActor_801664E and fade_out_and_despawn write 0 to this field when
+    the actor despawns, which fits a link to a spawner that is no longer valid.
 previous_names:
 - oAIData_Unk_74
 changes:
@@ -43,3 +69,11 @@ changes:
   what: rename oAIData_Unk_74 -> oAIData_SpawnedSourceObjectPtr
   where: bn6f 9e574819
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The body of sub_80E1A86 is not in the context, so the exact effect of the notify call is inferred from
+  its name and call sites.

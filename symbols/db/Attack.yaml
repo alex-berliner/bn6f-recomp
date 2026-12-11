@@ -1,8 +1,9 @@
 name: Attack
 address: '0x1'
 kind: struct-field
-status: hypothesis
-summary: The navi's attack stat, read as one byte and used as the base damage for the charge shot.
+status: probable
+summary: The navi's Attack stat, a one-byte value at offset 1 of the navi stats. The charge shot damage
+  calculation reads it as the base attack level.
 struct: NaviStats
 offset: '0x1'
 size: 1
@@ -28,9 +29,35 @@ evidence:
   date: '2026-12-10'
   detail: setup_charge_shot makes the same call with oNaviStats_Attack for the navi and adds 1 to the
     returned value, so both users compute damage as the attack byte plus 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oNaviStats_Attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_Attack' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Attack of struct NaviStats); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Attack\b|\boNaviStats_Attack\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm00_2.c:7005:        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShot'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_charge_shot passes oNaviStats_Attack and the navi to a helper and stores the returned
+    byte as attack_level.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: busterBugChargeShotDamageCalcHappensHere_8011A7E loads oNaviStats_Attack through GetBattleNaviStatsByte_AllianceFromBattleObject
+    and then adds 1 to the result before filling the AI attack-vars struct.
 open_questions:
-- The context cuts off the condition for the +1 in busterBugChargeShotDamageCalcHappensHere_8011A7E ("+1
-  if the user is a..."), so it is unknown when the bonus applies in the assembly.
+- The asm note is cut off at the condition for the +1 adjustment, so the exact case that adds 1 is not
+  confirmed here. The helper that reads the byte is also shared, so the two call sites reach the same
+  read.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oNaviStats_Attack in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

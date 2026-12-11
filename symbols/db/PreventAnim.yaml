@@ -1,9 +1,10 @@
 name: PreventAnim
 address: '0x18'
 kind: struct-field
-status: hypothesis
-summary: Animation or state selector for a battle object. Zero is the normal state. Nonzero values pick
-  a handler from a 6-entry table and also block some logic such as the wobble timer and panel damage checks.
+status: probable
+summary: A one-byte flag or countdown. While it is nonzero, the object's normal animation or wobble is
+  suppressed. The wobble and shake effects set it to a fixed value (4 or SHAKE_PREVENT_ANIM), and the
+  end-of-effect routines clear it.
 struct: BattleObject
 offset: '0x18'
 size: 1
@@ -37,12 +38,45 @@ evidence:
   detail: battleObject_runWindRecoveryState_8017122, battle_whiteFlashVanishHandler, and battleObject_beginDestructionSequence_801746E
     clear it to 0 when their state ends or starts. handlePanelDamage_8013F1E also branches on it before
     its damage update.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 39 assembly lines use oBattleObject_PreventAnim.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_PreventAnim' bn6f | grep -v '//
+    symdb:'
+  result: '39 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 27 lines of readable C name the field (PreventAnim of struct BattleObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PreventAnim\b|\boBattleObject_PreventAnim\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2023:    if (LD8(obj + oBattleObject_PreventAnim)
+    == 0)'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: stepBattleObjectWobble_8016BFC and step_battle_object_wobble only run the wobble when PreventAnim
+    is zero. Once they start the wobble, they set it to 4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: shake_render_coords sets PreventAnim to SHAKE_PREVENT_ANIM, which fits the name of a shake effect
+    blocking the normal animation.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: windRecovery_tick, white_flash_vanish, and begin_destruction_sequence clear it to 0 and also
+    clear RelatedObject1Ptr when their effect ends, so they treat it as a lock that the effect releases.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: handle_panel_damage and handlePanelDamage_8013F1E read it and branch on whether it is zero,
+    so the panel-damage code also checks this lock.
 open_questions:
-- 'The name may be wrong: The name suggests a simple prevent flag. The field is actually a multi-value
-  state index dispatched through a jump table, and it is set to specific values such as 4 to move the
-  object into a follow-up state.'
-- What each handler in the jump table does, and why the value 4 is the follow-up state after the wobble
-  and after sub_801802C.
+- The exact animations that are blocked are not visible in this context. The branch target in handlePanelDamage
+  is not shown, so it is unclear what that path skips.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_PreventAnim in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

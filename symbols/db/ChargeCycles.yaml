@@ -1,8 +1,9 @@
 name: ChargeCycles
 address: '0x12'
 kind: struct-field
-status: hypothesis
-summary: Field ChargeCycles of struct AIAttackVars (2 byte(s) at 0x12); meaning not yet established.
+status: probable
+summary: A cycle or frame counter for a timed step, such as a charge or shake sequence, that counts down
+  or up each tick.
 struct: AIAttackVars
 offset: '0x12'
 size: 2
@@ -22,8 +23,42 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ChargeCycles' bn6f | grep -v
     '// symdb:'
   result: '369 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 369 assembly lines use oAIAttackVars_ChargeCycles.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_ChargeCycles' bn6f | grep -v
+    '// symdb:'
+  result: '369 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 56 lines of readable C name the field (ChargeCycles of struct AIAttackVars); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ChargeCycles\b|\boAIAttackVars_ChargeCycles\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:12532:            ST16(vars + oAIAttackVars_ChargeCycles,
+    shot.r0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_charge_shake_update sets ChargeCycles to 0xA as the shake duration, then decrements it each
+    call and restarts the shake when it expires, so it behaves as a countdown of cycles.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_attack_tick_sub_80FFE72 increments ChargeCycles each tick and resets it to 0 when a hit is
+    handled, which fits a cycle counter for the attack step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: handleMoveDirectionTimerAndStartNewAttack copies ChargeCycles into StepTimer, and several setup
+    functions (beast_strike_step, ai_beastSpAtkInit, BeginAttackSequence) load small values such as 2
+    into it, so it also acts as a reload value for the step timer.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- Whether ChargeCycles is always a cycle count or sometimes only a reload value for StepTimer, since the
+  buster fire and attack sequence uses look more like timer setup.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_ChargeCycles in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

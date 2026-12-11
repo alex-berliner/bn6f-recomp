@@ -1,9 +1,9 @@
 name: PhaseMessageDelayCounter
 address: '0x1c'
 kind: struct-field
-status: hypothesis
-summary: Step counter for a timed battle message sequence. It goes up by one on each bump and resets to
-  0 when the message timer runs out.
+status: probable
+summary: A counter that counts message-delay ticks within the current phase. It is incremented to start
+  a timed message sequence and reset when the phase state machine moves on.
 struct: BattleState
 offset: '0x1c'
 size: 1
@@ -29,9 +29,36 @@ evidence:
   date: '2026-12-10'
   detail: battle_updatePhaseState_800AE0C compares the byte with PanelSelectedCount each frame, and when
     MessageTimer is zero it resets this byte to 0 at loc_800AE3E.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oBattleState_PhaseMessageDelayCounter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_PhaseMessageDelayCounter' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (PhaseMessageDelayCounter of struct BattleState); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)PhaseMessageDelayCounter\b|\boBattleState_PhaseMessageDelayCounter\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1_800801C.c:6528:    u32 phase = LD8(battle + oBattleState_PhaseMessageDelayCounter);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_bumpTimerAndReloadSubcount_800AE44 increments the field by one and sets MessageTimer
+    to 10, which fits a timed message delay.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updatePhaseState_800AE0C reads the field as the current phase value and writes 0 to it
+    in the else branch, so it is reset when the sequence ends.
 open_questions:
-- The exact message sequence this paces is not shown. The reason the phase update compares it with PanelSelectedCount
-  is also unclear.
+- The condition that decides the reset in battle_updatePhaseState_800AE0C is not shown, so the exact meaning
+  of the counter value is only partly confirmed.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleState_PhaseMessageDelayCounter in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

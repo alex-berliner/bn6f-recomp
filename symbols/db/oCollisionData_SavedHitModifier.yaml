@@ -1,8 +1,9 @@
 name: oCollisionData_SavedHitModifier
 address: '0x15'
 kind: struct-field
-status: hypothesis
-summary: '"Saved hit modifier (u8)."'
+status: probable
+summary: A copy of the final hit modifier, saved when a barrier is reset, and later passed on to the object's
+  next action after a barrier hit.
 details: ''
 evidence:
 - method: assembly-reading
@@ -22,6 +23,27 @@ evidence:
   - bn6f/asm/asm31.s:87123
   reproduce: grep -n 'oCollisionData_SavedHitModifier' bn6f/asm/asm31.s | head
   result: ldrb r0, [r3,#oCollisionData_SavedHitModifier]
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCollisionData_SavedHitModifier.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_SavedHitModifier' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (SavedHitModifier of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)SavedHitModifier\b|\boCollisionData_SavedHitModifier\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_2_801728E.c:3976:            ST8(coll + oCollisionData_SavedHitModifier,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_barrier_status and the asm of battleObject_updateBarrierStatus_801A802 copy HitModifierFinal
+    into SavedHitModifier while resetting barrier state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: process_barrier_on_hit and battle_processBarrierOnHit read SavedHitModifier and store it into
+    the barrier or object extra variables, then set the hit-modifier action.
 previous_names:
 - oCollisionData_Unk_15
 changes:
@@ -29,3 +51,11 @@ changes:
   what: rename oCollisionData_Unk_15 -> oCollisionData_SavedHitModifier
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact game meaning of the hit-modifier action that consumes the saved value is not shown in the
+  context.

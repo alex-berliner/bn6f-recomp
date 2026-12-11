@@ -1,8 +1,8 @@
 name: CollisionRadius
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: Field CollisionRadius of struct OverworldNPCObject (1 byte(s) at 0xc); meaning not yet established.
+status: probable
+summary: The size of the NPC's collision circle around its center. Script and setup code set it.
 struct: OverworldNPCObject
 offset: '0xc'
 size: 1
@@ -21,8 +21,39 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CollisionRadius' bn6f |
     grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 assembly lines use oOverworldNPCObject_CollisionRadius.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CollisionRadius' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (CollisionRadius of struct OverworldNPCObject); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CollisionRadius\b|\boOverworldNPCObject_CollisionRadius\b' cport/src/game
+    --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/npc_script.c:64:    ST8(npc + oOverworldNPCObject_CollisionRadius,
+    4);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_set_collision_radius reads a one-byte script argument and stores it here, so scripts
+    can set the radius directly.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_mystery_data_npc and npc_init_809E590 store 4 here. The setup_mystery_data_npc comment
+    describes a tight collision circle, and it also sets CenterOffsetX to place the circle's center.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_init_mystery_data stores 4 here in the assembly, which matches the orb setup.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- The unit of the radius (pixels or another scale) is not shown in context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CollisionRadius in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

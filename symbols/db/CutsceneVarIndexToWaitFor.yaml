@@ -1,8 +1,8 @@
 name: CutsceneVarIndexToWaitFor
 address: '0x80'
 kind: struct-field
-status: hypothesis
-summary: Selects which cutscene variable the NPC waits on, by index into the cutscene state.
+status: probable
+summary: Index of the cutscene variable that an NPC waits on before its script continues.
 struct: OverworldNPCObject
 offset: '0x80'
 size: 4
@@ -28,9 +28,37 @@ evidence:
   date: '2026-12-10'
   detail: NPCCommand_wait_cutscene_var stores the first byte of the script command argument into this
     field when the wait starts.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOverworldNPCObject_CutsceneVarIndexToWaitFor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CutsceneVarIndexToWaitFor'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (CutsceneVarIndexToWaitFor of struct OverworldNPCObject);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CutsceneVarIndexToWaitFor\b|\boOverworldNPCObject_CutsceneVarIndexToWaitFor\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/npc_commands.c:129:    u32 varIndex      = LD32(R5 + oOverworldNPCObject_CutsceneVarIndexToWait'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_wait_cutscene_var stores script byte 1 into this 32-bit offset, so the script selects
+    the variable index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_waitCutsceneVar_809ea82 reads this offset as an index and compares the cutscene state value
+    at that index against the expected value.
 open_questions:
-- What the cutscene state array holds and which cutscene variables are commonly watched is not shown in
-  the context.
+- This field shares offset 0x80 with OverworldNPCObject.Unk_80, which the wait-anim-frame command uses.
+  The two wait commands reuse the same word, and the struct header lists them as separate fields without
+  showing the overlap.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CutsceneVarIndexToWaitFor in
   bn6f and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

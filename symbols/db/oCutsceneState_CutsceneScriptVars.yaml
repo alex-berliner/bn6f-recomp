@@ -1,9 +1,44 @@
 name: oCutsceneState_CutsceneScriptVars
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: Cutscene script vars (u0 marker).
+status: probable
+summary: A byte array of cutscene script variables. Scripts pick one entry by an index taken from their
+  own operand bytes, then read or write it.
 details: ''
-evidence: []
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCutsceneState_CutsceneScriptVars.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCutsceneState_CutsceneScriptVars' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (CutsceneScriptVars of struct CutsceneState); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CutsceneScriptVars\b|\boCutsceneState_CutsceneScriptVars\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/chatbox.c:2537:                 + oCutsceneState_CutsceneScriptVars'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: pause_wait_script_var adds the script operand at script+2 to the CutsceneScriptVars base and
+    reads one byte there to decide whether a chatbox pause can end.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_EE_pause adds the same base plus the byte index in r0 and loads one byte, which matches
+    the C version reading the variable for a wait condition.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_setCutsceneStateByte_8042FF4 uses the same base, takes the index from script byte 2
+    and the value from script byte 3, and writes the value into that byte slot.
 previous_names:
 - oCutsceneState_Unk_08
+open_questions:
+- The struct size is 0, so the array length is not recorded. The number of variable slots, and whether
+  the index is always within range, are still unknown.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

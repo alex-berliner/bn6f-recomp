@@ -1,8 +1,9 @@
 name: oS20364C0_EmotionSpriteVariant
 address: '0x1a'
 kind: struct-field
-status: hypothesis
-summary: '"Emotion sprite variant (u8)."'
+status: probable
+summary: A small index added to a base value to pick which variant of an emotion sprite is queued for
+  the battle screen.
 details: ''
 evidence:
 - method: assembly-reading
@@ -21,6 +22,24 @@ evidence:
   - bn6f/asm/asm03_0.s:6676
   reproduce: grep -n 'oS20364C0_EmotionSpriteVariant' bn6f/asm/asm03_0.s | head
   result: '"ldrb r0, [r5,#oS20364C0_EmotionSpriteVariant]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oS20364C0_EmotionSpriteVariant.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_EmotionSpriteVariant' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (EmotionSpriteVariant of struct S20364C0); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)EmotionSpriteVariant\b|\boS20364C0_EmotionSpriteVariant\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0.c:8169:    u32 variant = LD8(actor + oS20364C0_EmotionSpriteVariant);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: queue_emotion_sprite reads the byte into a variant value from the actor. battle_queueEmotionSpriteRequestBit_802937A
+    adds the byte to the emotion value and then to a fixed constant when it queues the emotion sprite
+    request. Both treat it as a variant offset for emotion sprite requests.
 previous_names:
 - oS20364C0_Unk_1a
 changes:
@@ -28,3 +47,11 @@ changes:
   what: rename oS20364C0_Unk_1a -> oS20364C0_EmotionSpriteVariant
   where: bn6f aed41812
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact meaning of each variant value is not in the context. The sprite numbering is inferred from
+  the added offsets.

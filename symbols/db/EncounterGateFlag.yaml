@@ -1,8 +1,9 @@
 name: EncounterGateFlag
 address: '0x28'
 kind: struct-field
-status: hypothesis
-summary: Flag that must be nonzero for the random encounter code to proceed. A zero value stops the encounter.
+status: probable
+summary: A flag word in the encounter struct. When it is nonzero, the overworld encounter is gated, so
+  it can reuse a battle that was already set up.
 struct: S2001c04
 offset: '0x28'
 size: 4
@@ -28,9 +29,37 @@ evidence:
   date: '2026-12-10'
   detail: In try_encounter the field is read with LD32 and the encounter code runs inside an if that requires
     the value to be not equal to 0. This matches the assembly branch.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oS2001c04_EncounterGateFlag.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterGateFlag' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (EncounterGateFlag of struct S2001c04); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)EncounterGateFlag\b|\boS2001c04_EncounterGateFlag\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm29.c:16300:    if (LD32(encounter + oS2001c04_EncounterGateFlag)
+    != 0) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_encounter reads the field and, when it is nonzero, takes the gated branch that calls call_GetPositiveSignedRNG_battle_tryEncounter_80AA4C0
+    and then tests the result. The comment says gated encounters can reuse a prepared battle.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_tryEncounter_80AA4C0 loads the same field into r1, tests it, and branches on zero. Both
+    functions treat zero as the normal path and nonzero as the gated path.
 open_questions:
-- The context does not show what sets this flag or what the code at loc_80AA54E does when the flag is
-  zero.
+- Which code sets this flag before try_encounter runs, and what exactly the gated path does beyond reusing
+  a battle.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterGateFlag in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

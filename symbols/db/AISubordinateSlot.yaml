@@ -1,8 +1,9 @@
 name: AISubordinateSlot
 address: '0xe'
 kind: struct-field
-status: hypothesis
-summary: Slot number this object holds in the battle alive actor table, or 0xFF when it holds no slot.
+status: probable
+summary: Links a battle object to a subordinate battle object by slot index. The value 0xFF means no subordinate
+  is linked.
 struct: AIData
 offset: '0xe'
 size: 1
@@ -32,11 +33,39 @@ evidence:
   date: '2026-12-10'
   detail: battleObject_destroy_8016C4E and destroy_battle_object both test for a value other than 0xFF
     and then write 0xFF back, which releases the slot when the object is destroyed.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oAIData_AISubordinateSlot.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIData_AISubordinateSlot' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (AISubordinateSlot of struct AIData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AISubordinateSlot\b|\boAIData_AISubordinateSlot\b' cport/src/game --include='*.c'
+    | head -5
+  result: '3 lines shown; first: cport/src/game/asm00_1_800801C.c:5709:            R0 = LD8(aiData + oAIData_AISubordinateSlot);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_spawnEnemyObject sets the byte to 0xFF when it creates the object, which marks no link.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_800A86E scans the alive battle actor slots and skips any actor whose link byte is 0xFF,
+    so it treats the byte as a slot index.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: destroy_battle_object and battleObject_destroy_8016C4E both clear the link to 0xFF during the
+    destroy phase.
 open_questions:
-- 'The name may be wrong: The code treats the value as a slot in the alive actor list. Nothing shown ties
-  it to a subordinate relationship.'
-- The list that the eight slots index into is not named in the context, and the meaning of subordinate
-  is not established. The full body of sub_800A86E is not shown.
+- What the subordinate object is in game terms. The context shows only that the value is a slot index
+  with 0xFF as the empty value.
 sources:
 - tools/name_data.py fields 20261210-120916 (grep of oAIData_AISubordinateSlot in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

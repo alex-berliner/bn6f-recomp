@@ -1,8 +1,8 @@
 name: oCollisionData_LastHitObjectPtr
 address: '0x48'
 kind: struct-field
-status: hypothesis
-summary: '"Last hit object pointer (u32)."'
+status: probable
+summary: Pointer to the battle object that last hit this object, or 0 when there is no such hit.
 details: ''
 evidence:
 - method: assembly-reading
@@ -20,7 +20,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:88125
   reproduce: grep -n 'oCollisionData_LastHitObjectPtr' bn6f/asm/asm31.s | head
-  result: '"ldr r1, [r4,#oCollisionData_LastHitObjectPtr] / tst r1, r1 / beq ... / ldrb r2, [r1] / bic r2, #2"'
+  result: '"ldr r1, [r4,#oCollisionData_LastHitObjectPtr] / tst r1, r1 / beq ... / ldrb r2, [r1] / bic
+    r2, #2"'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Symmetric "set bit 1" path for the same pointee, confirming the field stores a handle to another
@@ -28,7 +29,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:88125
   reproduce: grep -n 'oCollisionData_LastHitObjectPtr' bn6f/asm/asm31.s | head
-  result: '"ldr r1, [r4,#oCollisionData_LastHitObjectPtr] / tst r1, r1 / beq ... / ldrb r2, [r1] / orr r2, #2"'
+  result: '"ldr r1, [r4,#oCollisionData_LastHitObjectPtr] / tst r1, r1 / beq ... / ldrb r2, [r1] / orr
+    r2, #2"'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Cleared by the per-frame status/interaction timer tick alongside reset of other interaction
@@ -37,6 +39,28 @@ evidence:
   - bn6f/asm/asm31.s:88125
   reproduce: grep -n 'oCollisionData_LastHitObjectPtr' bn6f/asm/asm31.s | head
   result: '"str r0, [r6,#oCollisionData_LastHitObjectPtr]  (r0=0)"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 6 assembly lines use oCollisionData_LastHitObjectPtr.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_LastHitObjectPtr' bn6f | grep
+    -v '// symdb:'
+  result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (LastHitObjectPtr of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)LastHitObjectPtr\b|\boCollisionData_LastHitObjectPtr\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:789:        result.r1 = LD32(collision
+    + oCollisionData_LastHitObjectPtr);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several teardown and cleanup functions load this field, test it against 0, and only act on it
+    when it is nonzero. kill_object_with_dependents then marks the linked object as hit.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_ClearObjectCollisionResult_801A5E2, tick_status_effect_timers and object_tickStatusEffectTimers_800E730
+    store 0 into it to reset the hit record.
 previous_names:
 - oCollisionData_Unk_48
 changes:
@@ -44,3 +68,11 @@ changes:
   what: rename oCollisionData_Unk_48 -> oCollisionData_LastHitObjectPtr
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- battle_ClearObjectCollisionResult_801A5E2 also stores 0 at offset 0x4C, which is past this 4-byte field.
+  The purpose of that second store is not shown in the context.

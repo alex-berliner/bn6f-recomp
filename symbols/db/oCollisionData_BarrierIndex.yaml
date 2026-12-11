@@ -1,8 +1,9 @@
 name: oCollisionData_BarrierIndex
 address: '0x14'
 kind: struct-field
-status: hypothesis
-summary: '"Barrier index (u16)."'
+status: probable
+summary: An index into the battle barrier table that identifies which barrier kind an entity has. A value
+  of 0 means no barrier is active.
 details: ''
 evidence:
 - method: assembly-reading
@@ -21,6 +22,31 @@ evidence:
   - bn6f/asm/asm00_2.s:23688
   reproduce: grep -n 'oCollisionData_BarrierIndex' bn6f/asm/asm00_2.s | head
   result: '"ldrb r0, [r4,#oCollisionData_BarrierIndex]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oCollisionData_BarrierIndex.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_BarrierIndex' bn6f | grep -v
+    '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (BarrierIndex of struct CollisionData); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BarrierIndex\b|\boCollisionData_BarrierIndex\b' cport/src/game --include='*.c'
+    | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_2_801728E.c:3822:    ST8(collision + oCollisionData_BarrierIndex,'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: install_barrier and battle_installBarrier store the barrier kind's entry from battleBarrierIndexTable
+    into this byte, so it is a table index set from the barrier type.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_barrier_damage reads the byte and only proceeds when it is nonzero, so zero means no barrier
+    to check.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_updateBarrierStatus_801A802 compares the byte with 0 and branches past its barrier
+    logic when it is zero, which matches the same nonzero meaning.
 previous_names:
 - oCollisionData_Unk_14
 changes:
@@ -28,3 +54,11 @@ changes:
   what: rename oCollisionData_Unk_14 -> oCollisionData_BarrierIndex
   where: bn6f b2960686
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The contents of battleBarrierIndexTable and the meaning of each nonzero index value are not shown in
+  the context.

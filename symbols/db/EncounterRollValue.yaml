@@ -1,9 +1,9 @@
 name: EncounterRollValue
 address: '0x14'
 kind: struct-field
-status: hypothesis
-summary: Holds the accumulator value saved at the last encounter check, so the progress since then can
-  be found by subtraction.
+status: probable
+summary: A 16-bit encounter roll value kept in the overworld encounter state. It is reset to 0 on warp
+  and cutscene end, and try_encounter reads it and updates it from the step accumulator.
 struct: S2001c04
 offset: '0x14'
 size: 2
@@ -30,10 +30,38 @@ evidence:
   date: '2026-12-10'
   detail: battle_tryEncounter_80AA4C0 computes the accumulator minus this value, then adds it back and
     stores it again. Warp and cutscene end set it to 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oS2001c04_EncounterRollValue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS2001c04_EncounterRollValue' bn6f | grep -v
+    '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s, bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 lines of readable C name the field (EncounterRollValue of struct S2001c04); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)EncounterRollValue\b|\boS2001c04_EncounterRollValue\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/map_script_cutscene.c:2172:    ST16(unk2001c04 + oS2001c04_EncounterRollValue,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: trigger_enter_map_on_warp, cutscene_end_8036ED4 and map_triggerEnterMapOnWarp_8005C04 all clear
+    it to 0 alongside the step accumulator when the map or cutscene changes.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: try_encounter reads it into roll_value, returns it as out_r2, and then stores the step accumulator
+    into it. battle_tryEncounter_80AA4C0 computes the step accumulator minus this value, adds it back,
+    and stores the result here.
 open_questions:
-- 'The name may be wrong: The code stores the accumulator here and uses the difference from it, so the
-  name suggests a roll result when it is really a saved checkpoint of the step count.'
-- Whether the stored value is used as a threshold for the random roll is not shown in the context.
+- The exact formula for the roll threshold is not fully clear from the context. It is unclear whether
+  the value is a threshold compared against the step count or a running value that is reset each roll.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS2001c04_EncounterRollValue in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

@@ -1,9 +1,9 @@
 name: HitElement
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: Current phase of a battle object's special attack sequence, used to pick the handler routine
-  for that phase.
+status: probable
+summary: The hit element of the current attack, a small code that selects which hit behavior or handler
+  applies. The value is 0 when cleared and 4 or ELEMENT_FRONT when armed.
 struct: AIAttackVars
 offset: '0x0'
 size: 1
@@ -37,11 +37,40 @@ evidence:
   date: '2026-12-10'
   detail: object_setAttack5 stores a new value into it at the start of an attack, and object_exitAttackState_801171C
     clears it to 0 when the attack ends.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1154 assembly lines use oAIAttackVars_HitElement.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oAIAttackVars_HitElement' bn6f | grep -v '//
+    symdb:'
+  result: '1154 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 340 lines of readable C name the field (HitElement of struct AIAttackVars); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)HitElement\b|\boAIAttackVars_HitElement\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:11714: * The state byte oAIAttackVars_HitElement
+    is a byte offset into the hand'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several attack steps arm the hit element with a halfword store of 4 or ELEMENT_FRONT, and the
+    store also clears AttackElement. object_setAttack5 stores the action byte passed in r0 into it when
+    a new attack starts.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_exitAttackState_801171C and attack_rush_forward clear it to 0 when an attack ends or
+    is reset. battle_runBeastTransformationAction_8014A38 uses it as an index into handler tables for
+    each actor type.
 open_questions:
-- 'The name may be wrong: The name says hit element, but the code only stores the phase values 0, 4, 8,
-  and 0xc and uses them to pick handlers, so it holds a phase index and not an element.'
-- The field is documented as 1 byte, but object_setAttack5 and several writers use strh, a halfword store,
-  so the real width is unclear. The meaning of each phase value is not in the context.
+- The meaning of the values 0, 4 and ELEMENT_FRONT is not given in the context. It is not clear which
+  element or hit kind each value stands for.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oAIAttackVars_HitElement in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

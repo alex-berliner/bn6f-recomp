@@ -1,9 +1,9 @@
 name: oBattleObject_WobbleOrEffectTimer
 address: '0x19'
 kind: struct-field
-status: hypothesis
-summary: Generic short-duration timer (in frames) used by various object effects such as wobble, color-shading
-  flashes, and inter-object fade transitions.
+status: probable
+summary: A one-byte countdown for short visual effects on a battle object, such as wobble, shake, and
+  blink. Other code treats a nonzero value as a sign that the object is still busy.
 details: 'Almost every access follows the same pattern: the byte is initialized to a small constant (0x1e,
   0x20, 0x1f, 0x3c, or derived from Unk_1e_Unk_1f), then decremented each tick (`sub r0, #1` / `sub r0,
   #2`) and tested against 0 to trigger end-of-effect behavior (restore coords, set CurPhase 4, etc.).
@@ -96,8 +96,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:139
   reproduce: grep -n 'oBattleObject_WobbleOrEffectTimer' bn6f/asm/asm31.s | head
-  result: '"ldrb r1, [r5,#oBattleObject_WobbleOrEffectTimer]  /  lsl r0, r1, #5  /  add r0, r0, r1  /  lsl r0, r0,
-    #5  /  ad'
+  result: '"ldrb r1, [r5,#oBattleObject_WobbleOrEffectTimer]  /  lsl r0, r1, #5  /  add r0, r0, r1  /  lsl
+    r0, r0, #5  /  ad'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Copied into a global scratch buffer as a per-object identifier/seed (alongside Element and DamageAndStaminaDamageCounterDisabler)
@@ -114,6 +114,36 @@ evidence:
   - bn6f/asm/asm31.s:139
   reproduce: grep -n 'oBattleObject_WobbleOrEffectTimer' bn6f/asm/asm31.s | head
   result: '"ldrb r0, [r5,#oBattleObject_WobbleOrEffectTimer]  /  cmp r0, #0x17  /  beq loc_80E1872"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 50 assembly lines use oBattleObject_WobbleOrEffectTimer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_WobbleOrEffectTimer' bn6f | grep
+    -v '// symdb:'
+  result: '50 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 33 lines of readable C name the field (WobbleOrEffectTimer of struct BattleObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)WobbleOrEffectTimer\b|\boBattleObject_WobbleOrEffectTimer\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1925:        if (LD8(obj + oBattleObject_WobbleOrEffectTimer)
+    != 0x17) {'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: step_battle_object_wobble and stepBattleObjectWobble_8016BFC set it to 0x1E when a wobble starts,
+    then load it to run the wobble loop.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: shake_render_coords sets it to SHAKE_DURATION when a shake is triggered, and blink_out_phase
+    sets it to BLINK_COUNTDOWN_START. This shows it is a shared timer for several effects.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tutorial_hint_message_id returns 0 when the field is nonzero, so the object's effect timer is
+    used as a busy check.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_aiPlayerUseChipAction_8017AB4 sets it to 0x1E in the same way as the wobble driver, so
+    the chip-use action also starts a timed effect.
 previous_names:
 - oBattleObject_Unk_19
 changes:
@@ -121,3 +151,11 @@ changes:
   what: rename oBattleObject_Unk_19 -> oBattleObject_WobbleOrEffectTimer
   where: bn6f c0bd6120
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The countdown or decrement code is not in the given context, so the timer's rate of decrease is unconfirmed.
+  The value written in sub_801802C is unclear from the asm shown.

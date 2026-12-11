@@ -1,8 +1,9 @@
 name: oGameState_CoordInteractionTriggered
 address: '0x11'
 kind: struct-field
-status: hypothesis
-summary: '"Coord interaction triggered (u8)."'
+status: probable
+summary: A per frame flag. It is set to 1 when a coordinate interaction trigger fires for the player's
+  facing tile, and other overworld code reads it to branch or suppress input.
 details: ''
 evidence:
 - method: assembly-reading
@@ -45,6 +46,31 @@ evidence:
   - bn6f/asm/asm37_1.s:2566
   reproduce: grep -n 'oGameState_CoordInteractionTriggered' bn6f/asm/asm37_1.s | head
   result: '"ldrb r0, [r3,#oGameState_CoordInteractionTriggered]"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 5 assembly lines use oGameState_CoordInteractionTriggered.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_CoordInteractionTriggered' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm37_1.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (CoordInteractionTriggered of struct GameState); that C
+    passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CoordInteractionTriggered\b|\boGameState_CoordInteractionTriggered\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm00_1.c:3055:    ST8(gs + oGameState_CoordInteractionTriggered,                0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: owMapObject_handlePlayerInteract_809D9E0 stores 1 to the field after running the coordinate
+    trigger check ahead of the player's facing direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_input_tick and owPlayerInputTick_809DB60 read the field and branch when it is non
+    zero, so the trigger suppresses normal input handling.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reset_state_for_new_location, scenario_prepareEnterMap_8004D48, and owPlayer_update_809D348
+    clear the field, which fits a flag that is reset on map change and each frame.
 previous_names:
 - oGameState_Unk_11
 changes:
@@ -52,3 +78,11 @@ changes:
   what: rename oGameState_Unk_11 -> oGameState_CoordInteractionTriggered
   where: bn6f 5995013d
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The exact trigger test inside the coordinate check is not in the context. It is also unclear whether
+  a non zero value is ever left set across frames.

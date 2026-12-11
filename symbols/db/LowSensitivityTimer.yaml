@@ -1,9 +1,9 @@
 name: LowSensitivityTimer
 address: '0x13'
 kind: struct-field
-status: hypothesis
-summary: A small per-controller counter that goes up by one on each joypad update and is checked against
-  4.
+status: probable
+summary: A small counter, 0 to 4, that the joypad update advances each pass and wraps back to 0. It paces
+  the low-sensitivity input handling.
 struct: Joypad
 offset: '0x13'
 size: 1
@@ -30,9 +30,38 @@ evidence:
   date: '2026-12-10'
   detail: In update_joypad_state, the same byte is loaded and 1 is added to form a u32 timer. This matches
     the increment-by-one use in main_updateJoypad_80003E4.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oJoypad_LowSensitivityTimer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oJoypad_LowSensitivityTimer' bn6f | grep -v
+    '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/main.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (LowSensitivityTimer of struct Joypad); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)LowSensitivityTimer\b|\boJoypad_LowSensitivityTimer\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/main.c:50:    u32 timer = (u32)LD8(joypad + oJoypad_LowSensitivityTimer)
+    + 1;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_joypad_state reads the byte at oJoypad_LowSensitivityTimer, adds 1, and compares against
+    4. Its comment says the timer counts 0..4 and wraps back to 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: main_updateJoypad_80003E4 loads the same byte from the Joypad struct through the toolkit's JoypadPtr,
+    adds 1, and compares against 4. This matches the C read, so both functions treat it as the same counter.
 open_questions:
-- The context does not show a store that writes the byte back, so it is unclear whether the counter resets
-  and what happens when it reaches 4. The low sensitivity behavior is suggested only by the name.
+- The assembly excerpt shows only the read, add, and compare, not the store that writes the wrapped value
+  back. The wrap to 0 comes from the C comment and code. It is also unclear which input behavior the timer
+  gates, since the context does not show what happens when the count reaches the threshold.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oJoypad_LowSensitivityTimer in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

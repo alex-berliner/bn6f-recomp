@@ -1,8 +1,9 @@
 name: Drop
 address: '0xc0'
 kind: struct-field
-status: hypothesis
-summary: Field Drop of struct BattleState (0 byte(s) at 0xc0); meaning not yet established.
+status: probable
+summary: Base of a word array of drop entries in the battle state. Each entry is indexed by slot (index
+  << 2) and holds a drop id and a paired word.
 struct: BattleState
 offset: '0xc0'
 size: 0
@@ -20,8 +21,43 @@ evidence:
     battle_setDropEntry, battle_set_drop_entry, clear_drop_entry_by_id, getBattleDropEntry, ....
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_Drop' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 assembly lines use oBattleState_Drop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleState_Drop' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (Drop of struct BattleState); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Drop\b|\boBattleState_Drop\b' cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/asm31_80E0F02.c:7333:    u32 slotOffset = (index << 2)
+    + oBattleState_Drop;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_set_drop_entry and battle_setDropEntry compute the slot address as BattleState plus oBattleState_Drop
+    plus (index << 2) and replace the word there, deleting the old entry first.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: get_battle_drop_entry and getBattleDropEntry read the word at the entry address and the paired
+    word at entry+8, so each entry spans more than one word.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clear_drop_entry_by_id and battle_clearDropEntryById scan the two-slot drop table from this
+    base and zero the entry whose id matches.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_findActorSlotOffset uses the constant only as a loop bound while scanning the battle
+    state lists, so it does not read a drop entry.
 open_questions:
-- The model gave no usable description; the using functions would settle it.
+- The struct size is listed as 0, so the real length of the drop array and the meaning of the paired word
+  at entry+8 are not confirmed here.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleState_Drop in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

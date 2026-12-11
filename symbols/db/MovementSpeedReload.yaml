@@ -1,9 +1,9 @@
 name: MovementSpeedReload
 address: '0x82'
 kind: struct-field
-status: hypothesis
-summary: Walking speed for an overworld NPC. The init movement command stores it, and the turn command
-  copies it into the live movement speed field.
+status: probable
+summary: Walking speed for an NPC movement, taken from the init movement script command and copied into
+  the live movement speed when a direction change starts.
 struct: OverworldNPCObject
 offset: '0x82'
 size: 1
@@ -28,9 +28,36 @@ evidence:
   date: '2026-12-10'
   detail: NPCCommand_change_movement_direction loads this field and stores it into OverworldNPCObject.MovementSpeed,
     which the code comments describe as transferring the movement speed and timer reload values.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOverworldNPCObject_MovementSpeedReload.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementSpeedReload' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (MovementSpeedReload of struct OverworldNPCObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MovementSpeedReload\b|\boOverworldNPCObject_MovementSpeedReload\b' cport/src/game
+    --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/npc.c:1943:    ST8(npc + oOverworldNPCObject_MovementSpeedReload,     LD8(script
+    + 2));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_init_movement copies script byte 2 into this offset, so the script sets the speed.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_change_movement_direction reads this offset and stores the value into the live MovementSpeed
+    field, which the asm comment calls the speed and timer reload transfer.
 open_questions:
-- The units of the speed value and how the walking routine uses the live MovementSpeed field are not shown
-  in this context.
+- The asm comment also mentions timer reload values, but this offset is only shown as speed. The units
+  of the speed value are not stated.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementSpeedReload in bn6f and
   cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

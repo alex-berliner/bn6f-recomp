@@ -1,9 +1,9 @@
 name: NextScriptDesc
 address: '0x68'
 kind: struct-field
-status: hypothesis
-summary: A four-halfword descriptor for the next script to run, stored in the chatbox jump block at offset
-  0x68.
+status: probable
+summary: An 8-byte block at offset 0x68 that holds the descriptor for the next script jump. It is filled
+  from a fixed table before the chatbox continues.
 struct: Chatbox
 offset: '0x68'
 size: 2
@@ -30,9 +30,37 @@ evidence:
   date: '2026-12-10'
   detail: chatbox_run_and_queue_next only computes the address chatbox plus oChatbox_NextScriptDesc. It
     has no description and does not show how the block is read or written.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 assembly lines use oChatbox_NextScriptDesc.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_NextScriptDesc' bn6f | grep -v '//
+    symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (NextScriptDesc of struct Chatbox); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NextScriptDesc\b|\boChatbox_NextScriptDesc\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/chatbox.c:110:    u32 nextScriptDesc = chatbox + oChatbox_NextScriptDesc;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_run_and_queue_next copies 8 units from A_byte_803FD94 into this field using the chatbox's
+    next-script address.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_runScript_803FD78 performs the same copy from the same table into the same offset with
+    a count of 8.
 open_questions:
-- Whether the copy count of 8 means bytes or halfwords, and how chatbox_run_and_queue_next uses the descriptor
-  once it has the address.
+- The asm comment calls the count a halfword count, but the copy size is 8 and the descriptor is described
+  as four halfwords. So the count is probably in bytes. The context does not show any function that reads
+  this block to perform the jump.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oChatbox_NextScriptDesc in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092502)
+  tool: tools/name_data.py field-judge

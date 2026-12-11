@@ -1,8 +1,8 @@
 name: CutsceneVarValueToWaitFor
 address: '0x84'
 kind: struct-field
-status: hypothesis
-summary: The value the watched cutscene variable must reach before the NPC script continues.
+status: probable
+summary: The cutscene variable value that an NPC script waits for before it resumes.
 struct: OverworldNPCObject
 offset: '0x84'
 size: 4
@@ -28,9 +28,36 @@ evidence:
   date: '2026-12-10'
   detail: NPCCommand_wait_cutscene_var stores the second byte of the script command argument into this
     field.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOverworldNPCObject_CutsceneVarValueToWaitFor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_CutsceneVarValueToWaitFor'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 3 lines of readable C name the field (CutsceneVarValueToWaitFor of struct OverworldNPCObject);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CutsceneVarValueToWaitFor\b|\boOverworldNPCObject_CutsceneVarValueToWaitFor\b'
+    cport/src/game --include='*.c' | head -5
+  result: '3 lines shown; first: cport/src/game/npc_commands.c:130:    u32 varValue      = LD32(R5 + oOverworldNPCObject_CutsceneVarValueToWait'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_wait_cutscene_var loads a byte from the script stream and stores it into the NPC
+    object at this offset (asm str r0, [r5,r7]; C ST32 to the field).
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: npc_waitCutsceneVar_809ea82 reads the field back with LD32 and compares it to the cutscene state,
+    so the NPC waits until the watched variable equals this value.
 open_questions:
-- The compare instruction itself is not in the shown lines, and the field is 4 bytes while the script
-  supplies one byte, so the exact width of the compared value is unclear.
+- The meaning of the stored byte in the script command is inferred from the wait handler and is not described
+  in the context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_CutsceneVarValueToWaitFor in
   bn6f and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge

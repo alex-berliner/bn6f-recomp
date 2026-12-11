@@ -1,8 +1,8 @@
 name: oCollisionData_StatusEffectTimer
 address: '0x1e'
 kind: struct-field
-status: hypothesis
-summary: '"Status effect timer (u16)."'
+status: probable
+summary: Duration of a status effect, set when the effect starts and zeroed when it ends.
 details: ''
 evidence:
 - method: assembly-reading
@@ -12,8 +12,8 @@ evidence:
   refs:
   - bn6f/asm/asm00_2.s:11870
   reproduce: grep -n 'oCollisionData_StatusEffectTimer' bn6f/asm/asm00_2.s | head
-  result: '"ldrh r0, [r6,#oCollisionData_StatusEffectTimer] / sub r0,#1 / strh r0,[r6,#oCollisionData_StatusEffectTimer] / bgt
-    loc_80'
+  result: '"ldrh r0, [r6,#oCollisionData_StatusEffectTimer] / sub r0,#1 / strh r0,[r6,#oCollisionData_StatusEffectTimer]
+    / bgt loc_80'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Cleared alongside BlindTimer, HitInvulTimer, HitStunTimer, Unk_1c, Unk_22 — confirming it is
@@ -38,6 +38,28 @@ evidence:
   - bn6f/asm/asm00_2.s:11870
   reproduce: grep -n 'oCollisionData_StatusEffectTimer' bn6f/asm/asm00_2.s | head
   result: '"strh r0, [r6,#oCollisionData_StatusEffectTimer] (r0=0) on action transitions to 4, 6, 7"'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 9 assembly lines use oCollisionData_StatusEffectTimer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_StatusEffectTimer' bn6f | grep
+    -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 lines of readable C name the field (StatusEffectTimer of struct CollisionData); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)StatusEffectTimer\b|\boCollisionData_StatusEffectTimer\b' cport/src/game
+    --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/object.c:5509:            ST16(coll + oCollisionData_StatusEffectTimer,
+    0);'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: set_status_effect_timer stores STATUS_EFFECT_DURATION into it. sub_8013EE6 and sub_8013F14 store
+    0x12c and 0x258 (300 and 600 frames) into it.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: tick_status_effect_timers and the clear routines zero it when an effect is entered or cleared,
+    which fits a status duration.
 previous_names:
 - oCollisionData_Unk_1e
 changes:
@@ -45,3 +67,11 @@ changes:
   what: rename oCollisionData_Unk_1e -> oCollisionData_StatusEffectTimer
   where: bn6f c8e36299
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
+open_questions:
+- No decrement of this field is shown in the context, so the countdown behavior is inferred from set and
+  clear uses.

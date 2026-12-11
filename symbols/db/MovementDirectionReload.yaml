@@ -1,9 +1,9 @@
 name: MovementDirectionReload
 address: '0x81'
 kind: struct-field
-status: hypothesis
-summary: Walking direction for an overworld NPC. The init movement script command stores it, and the turn
-  command reads it back to find the NPC's current heading before turning.
+status: probable
+summary: Direction the NPC walks in, stored as a reload value from the init movement script command and
+  used as the live direction when turning.
 struct: OverworldNPCObject
 offset: '0x81'
 size: 1
@@ -29,9 +29,37 @@ evidence:
   date: '2026-12-10'
   detail: NPCCommand_change_movement_direction points r4 at this field and reads the current direction
     the NPC is moving in, then applies the relative turn from the script argument.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 assembly lines use oOverworldNPCObject_MovementDirectionReload.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_MovementDirectionReload'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 lines of readable C name the field (MovementDirectionReload of struct OverworldNPCObject);
+    that C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MovementDirectionReload\b|\boOverworldNPCObject_MovementDirectionReload\b'
+    cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/npc.c:1942:    ST8(npc + oOverworldNPCObject_MovementDirectionReload,
+    LD8(script + 1));'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_init_movement copies script byte 1 into this offset, so the script sets the walk
+    direction.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: NPCCommand_change_movement_direction reads this offset as the current direction and adds the
+    turn amount to it, then uses the result as the new direction.
 open_questions:
-- The mapping from byte values to compass or facing directions, and whether the walking routine reads
-  this byte directly, is not shown in this context.
+- The numeric range of the direction values and whether the value is copied into a separate live direction
+  field at each step is not shown in this context.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_MovementDirectionReload in bn6f
   and cport/src/game; claude haiku description)
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261211-092612)
+  tool: tools/name_data.py field-judge
