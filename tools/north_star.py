@@ -500,6 +500,23 @@ def conversion() -> Counter:
     return out
 
 
+def past_24h(overall: float, symbols_pct: float, c_pct: float) -> str:
+    """The change against the recorded row nearest to 24 hours ago (rows recorded under earlier, laxer checks
+    included as they were: a check that tightened in between makes this smaller than the work done)."""
+    rows = []
+    if HISTORY.exists():
+        for line in HISTORY.read_text().splitlines():
+            f = line.split("\t")
+            if len(f) >= 4 and f[0][:4].isdigit():
+                rows.append((dt.datetime.strptime(f[0], "%Y-%m-%d %H:%M"), float(f[1]), float(f[2]), float(f[3])))
+    if not rows:
+        return "past 24 h           no recorded rows"
+    t = dt.datetime.now() - dt.timedelta(hours=24)
+    old = min(rows, key=lambda r: abs((r[0] - t).total_seconds()))
+    return (f"past 24 h           north star {overall - old[1]:+.2f}, symbols {symbols_pct - old[2]:+.2f}, "
+            f"C {c_pct - old[3]:+.2f} (against {old[0]:%Y-%m-%d %H:%M}: {old[1]:.2f}%)")
+
+
 def pct(c: Counter) -> float:
     return 100 * sum(lv * n for lv, n in c.items()) / 3 / sum(c.values())
 
@@ -596,6 +613,7 @@ def main() -> None:
     print(f"C conversion        {c_pct:5.1f}%{change(c_pct, 3)}")
     print(f"    functions      {levels(conv, C_LEVELS)}")
     print(f"north star          {overall:5.1f}%{change(overall, 1)}")
+    print(past_24h(overall, symbols_pct, c_pct))
     plain = [n for n in typed_parts() if idiomatic_without_casts(n)]
     dropped = sum(1 for n in plain if not cast_clean(n))
     print(f"redundant casts     {dropped} of {len(plain)} parts that pass the other criteria fail the cast criterion "
