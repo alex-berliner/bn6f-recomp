@@ -6975,12 +6975,15 @@ Next battle_introAnimPhaseHandler(void) {
 
 /* ── object_destroyIfExtraVarTargetNull ── */
 /* Destroy a battle object whose ExtraVars target pointer is null.
- * The pointer is read from ExtraVars+0xC, then the value it points to is checked.
+ * The target pointer is read from the ExtraVars+0xC slot, then the value it points to is checked.
  * If that value is 0, the object's state is set to CUR_STATE_DESTROY. */
-static void object_destroy_if_extra_var_target_null(u32 obj) {
-    u32 target = LD32(LD32(obj + (oBattleObject_ExtraVars + 0xC)));
-    if (target == 0)
-        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+static void object_destroy_if_extra_var_target_null(u32 battle_object) {
+    /* Offset of the target pointer inside the ExtraVars block (no named field exists for it) */
+    const u32 target_ptr_offset = 0xC;
+    u32 target_ptr = LD32(battle_object + oBattleObject_ExtraVars + target_ptr_offset);
+    u32 target_value = LD32(target_ptr);
+    if (target_value == 0)
+        ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
 }
 
 /* object_destroyIfExtraVarTargetNull(r5 = battle object) -> nothing; returns via lr */
@@ -8663,6 +8666,45 @@ Next battle_spawnType1BStrike(void) {
     R1 = spawn.r1;
     R3 = spawn.element;
     R5 = spawn.owner;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_restorePanelPositions ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r4, r5; } call_object_setPanelPosition_result;
+/* register form: generated wrapper: object_setPanelPosition has no typed C interface yet */
+static inline call_object_setPanelPosition_result call_object_setPanelPosition(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(object_setPanelPosition);
+    return (call_object_setPanelPosition_result){ R1, R2, R4, R5 };
+}
+
+/* Value passed in r1 to the first object_setPanelPosition call; later calls
+ * receive whatever the previous call left there. */
+#define RESTORE_PANEL_ARG 2
+
+/* Re-apply the three panel entries saved in the object's extra variables
+ * (word 1, then word 2, then word 0). Does nothing without an object. */
+static void restore_panel_positions(u32 object, u32 r2, u32 r5) {
+    call_object_setPanelPosition_result result;
+
+    if (object == 0)
+        return;
+
+    result = call_object_setPanelPosition(
+        LD32(object + (oBattleObject_ExtraVars + 4)), RESTORE_PANEL_ARG, r2, r5);
+    result = call_object_setPanelPosition(
+        LD32(object + (oBattleObject_ExtraVars + 8)), result.r1, result.r2, result.r5);
+    call_object_setPanelPosition(
+        LD32(object + oBattleObject_ExtraVars), result.r1, result.r2, result.r5);
+}
+
+/* object_restorePanelPositions(r0 = object or 0, r2, r5) -> r5 (as left by the last call) */
+Next object_restorePanelPositions(void) {
+    restore_panel_positions(R0, R2, R5);
     RETURN_TO_CALLER();
 }
 

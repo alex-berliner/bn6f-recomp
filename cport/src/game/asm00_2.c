@@ -5977,6 +5977,50 @@ Next object_applyDamage(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_lerpPos ── */
+/* BIOS Div (svc 6): signed numerator / denominator, returning the quotient. */
+static u32 bios_divide(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* The interpolated point, and how far it lies from the start point. */
+typedef struct {
+    u32 x, y;
+    u32 offsetX, offsetY;
+} LerpedPos;
+
+/* Linear interpolation of a 2D position: the point `step` / `totalSteps` of the
+ * way from (startX, startY) to (endX, endY). The BIOS divide is signed. */
+static LerpedPos lerp_pos(u32 startX, u32 startY, u32 endX, u32 endY,
+                          u32 step, u32 totalSteps) {
+    LerpedPos pos;
+    u32 scaledDeltaX = (endX - startX) * step;
+    u32 scaledDeltaY = (endY - startY) * step;
+
+    pos.offsetX = bios_divide(scaledDeltaX, totalSteps);
+    pos.offsetY = bios_divide(scaledDeltaY, totalSteps);
+    pos.x = startX + pos.offsetX;
+    pos.y = startY + pos.offsetY;
+    return pos;
+}
+
+/* object_lerpPos(r0 = start X, r1 = start Y, r2 = end X, r3 = end Y,
+ *                r6 = current step, r7 = total steps)
+ *   -> r0 = X, r1 = Y, r2 = X offset, r3 = Y offset; flags from the final Y add */
+Next object_lerpPos(void) {
+    LerpedPos pos = lerp_pos(R0, R1, R2, R3, R6, R7);
+    /* flags of (start Y + Y offset); the divides have overwritten R1 by now */
+    SET_FLAGS_ADD(pos.y - pos.offsetY, pos.offsetY);
+    R0 = pos.x;
+    R1 = pos.y;
+    R2 = pos.offsetX;
+    R3 = pos.offsetY;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_exitAttackState ── */
 /* register form: no generated wrapper covers this call. The teardown takes the
  * battle object in r5 (still holding this function's own argument) and leaves

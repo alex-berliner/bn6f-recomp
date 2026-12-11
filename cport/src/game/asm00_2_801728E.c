@@ -5902,6 +5902,97 @@ Next object_finishCollisionHitReaction_801AD12(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_resolveCollisionHit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result_object_resolveCollisionHit;
+/* register form: generated wrapper: sprite_clearFinalPalette has no typed C interface yet */
+static inline call_sprite_clearFinalPalette_result_object_resolveCollisionHit call_sprite_clearFinalPalette_object_resolveCollisionHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearFinalPalette);
+    return (call_sprite_clearFinalPalette_result_object_resolveCollisionHit){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_object_resolveCollisionHit(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_object_resolveCollisionHit;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_object_resolveCollisionHit call_object_removeCollisionData_object_resolveCollisionHit(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_object_resolveCollisionHit){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_object_resolveCollisionHit;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_object_resolveCollisionHit call_battle_isBattleOver_object_resolveCollisionHit(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_object_resolveCollisionHit){ R0, R3 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_resolveCollisionHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r2, r3; bool v; } call_object_calculateFinalDamage2_result_object_resolveCollisionHit;
+/* register form: generated wrapper: object_calculateFinalDamage2 has no typed C interface yet */
+static inline call_object_calculateFinalDamage2_result_object_resolveCollisionHit call_object_calculateFinalDamage2_object_resolveCollisionHit(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_calculateFinalDamage2);
+    return (call_object_calculateFinalDamage2_result_object_resolveCollisionHit){ R2, R3, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r6, r10; bool c, v; } call_object_spawnHiteffect_result_object_resolveCollisionHit;
+/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
+static inline call_object_spawnHiteffect_result_object_resolveCollisionHit call_object_spawnHiteffect_object_resolveCollisionHit(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(object_spawnHiteffect);
+    return (call_object_spawnHiteffect_result_object_resolveCollisionHit){ R2, R5, R6, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define BATTLE_FLAG_RESOLVE_HITS 0x1    /* battle flag bit that enables hit resolution */
+#define OBJECT_FLAG_NO_HIT_EFFECT 0x100 /* object flag bit that skips damage and hit effect */
+
+/* Resolve a hit on a battle object: clear its final palette, then (if the battle
+ * flags allow it) remove its collision data and, while the battle is still going,
+ * work out the final damage and spawn the hit effect. */
+static void resolve_collision_hit(u32 r4, u32 object) {
+    call_sprite_clearFinalPalette_object_resolveCollisionHit(object);
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+
+    if (!(call_battle_getFlags_object_resolveCollisionHit() & BATTLE_FLAG_RESOLVE_HITS))
+        return;
+
+    call_object_removeCollisionData_object_resolveCollisionHit(r4, object, collision_data);
+
+    if (call_battle_isBattleOver_object_resolveCollisionHit().r0 != 0)
+        return;
+    if (call_object_getFlag_object_resolveCollisionHit(object) & OBJECT_FLAG_NO_HIT_EFFECT)
+        return;
+
+    call_object_calculateFinalDamage2_result_object_resolveCollisionHit damage = call_object_calculateFinalDamage2_object_resolveCollisionHit(object);
+    call_object_spawnHiteffect_object_resolveCollisionHit(damage.r2, object);
+}
+
+/* object_resolveCollisionHit(r5 = battle object); r4 and r7 are preserved */
+Next object_resolveCollisionHit(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    resolve_collision_hit(R4, R5);
+    R4 = saved_r4;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── object_applyCollisionHit_801AD9E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool c, v; } call_sprite_clearFinalPalette_result_object_applyCollisionHit_801AD9E;

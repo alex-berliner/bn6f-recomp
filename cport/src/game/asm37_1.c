@@ -2894,12 +2894,14 @@ Next e_setFieldC(void) {
 
 /* ── e_decrementCountdown ── */
 /* Tick down the countdown at eStruct2001010+0xC by one, stopping at zero.
- * It only runs while byte 9 of the caller's r5 structure is zero. */
+ * It only runs while the blocking byte of the owner structure is zero.
+ * The owner is assumed to be a battle object: the offset name is a guess,
+ * since this part does not show the owner's struct type. */
 static void decrement_countdown(u32 owner) {
     u32 countdownAddr = A_dword_200101C;
     s32 remaining;
 
-    if (LD8(owner + 9) != 0)
+    if (LD8(owner + oBattleObject_CurAction) != 0)
         return;
 
     /* Signed test: zero and negative values are left untouched. */

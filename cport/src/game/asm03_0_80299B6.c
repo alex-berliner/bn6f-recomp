@@ -2544,6 +2544,56 @@ Next object_drawNextArrowOam(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_renderSpritePair ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_object_renderSpritePair;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_object_renderSpritePair call_chatbox_mask_eFlags2009F38_object_renderSpritePair(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_object_renderSpritePair){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_802B15C_result_object_renderSpritePair;
+/* register form: generated wrapper: sub_802B15C has no typed C interface yet */
+static inline call_sub_802B15C_result_object_renderSpritePair call_sub_802B15C_object_renderSpritePair(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_802B15C);
+    return (call_sub_802B15C_result_object_renderSpritePair){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_renderSpritePair;
+/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
+static inline call_object_queueOamEntryFromBase_result_object_renderSpritePair call_object_queueOamEntryFromBase_object_renderSpritePair(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_queueOamEntryFromBase);
+    return (call_object_queueOamEntryFromBase_result_object_renderSpritePair){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox flag tested before drawing. */
+#define CHATBOX_RENDER_FLAG 0x80
+
+/* Run sprite parts 0x10 and 0x11 of the object through sub_802B15C, then queue its OAM entry.
+ * While the chatbox flag is clear, byte 1 of the object is first set to 0x24.
+ * The registers and flags the callers see are the ones the last callees leave behind. */
+static void render_sprite_pair(u32 object) {
+    if (call_chatbox_mask_eFlags2009F38_object_renderSpritePair(CHATBOX_RENDER_FLAG).z)
+        ST8(object + 1, 0x24);
+
+    /* each call hands back the object pointer (r5) for the next one */
+    object = call_sub_802B15C_object_renderSpritePair(0x10, object).r5;
+    object = call_sub_802B15C_object_renderSpritePair(0x11, object).r5;
+
+    call_object_queueOamEntryFromBase_object_renderSpritePair(object);
+}
+
+/* object_renderSpritePair(r5 = object) */
+Next object_renderSpritePair(void) {
+    render_sprite_pair(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_advancePhase14Wipe ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result;
@@ -2755,6 +2805,56 @@ Next battleObject_queueFourOamFromFixedTable(void) {
     u32 saved_r4 = R4;  /* the calls pass their table-row argument in r4 */
     queue_four_fixed_oam(R5);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_queueOamEntryFromBase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_computeAndQueueOamEntry_811FA98(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Halfword fields of the object in r5, passed on to the OAM builder.
+ * Their meaning is not established by this function alone. */
+#define OAM_SOURCE_FIELD_1E 0x1E
+#define OAM_SOURCE_FIELD_24 0x24
+
+/* Fixed OAM parameters for this kind of entry */
+#define BASE_OAM_ARG0   ((0x62 << 16) | 0xC)
+#define BASE_OAM_ARG1   0x10002
+#define BASE_OAM_ARG4   7
+#define BASE_OAM_ARG6   0xB370
+#define BASE_OAM_ARG7   0x48
+
+/* Queue the object's OAM entry using the fixed base settings and the object's
+ * two halfword fields. Results and flags are those of the callee. */
+static void queue_oam_entry_from_base(u32 object) {
+    u32 field1E = LD16(object + OAM_SOURCE_FIELD_1E);
+    u32 field24 = LD16(object + OAM_SOURCE_FIELD_24);
+
+    call_object_computeAndQueueOamEntry_811FA98(BASE_OAM_ARG0, BASE_OAM_ARG1,
+                                                field1E, field24,
+                                                BASE_OAM_ARG4, BASE_OAM_ARG6,
+                                                BASE_OAM_ARG7);
+}
+
+/* object_queueOamEntryFromBase(r5 = object); r4, r6 and r7 are preserved */
+Next object_queueOamEntryFromBase(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    queue_oam_entry_from_base(R5);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
     RETURN_TO_CALLER();
 }
 
@@ -6344,18 +6444,22 @@ Next GetBattlePanelColumnPatternFromBattleSettings(void) {
 }
 
 /* ── battle_clearAIDataStateBlock ── */
-#define AI_STATE_BLOCK_OFFSET 0xF0 /* within the object's AI data */
+#define AI_STATE_BLOCK_OFFSET 0xF0 /* within the object's AI data; no named field has this offset */
 #define AI_STATE_BLOCK_LAST_ADD 0xFF /* final add of the original's address math; sets C and V */
 
 /* Zero the 16-byte state block in a battle object's AI data.
  * Returns the block's address. */
 static u32 clear_ai_state_block(u32 object) {
     u32 block = LD32(object + oBattleObject_AIDataPtr) + AI_STATE_BLOCK_OFFSET;
+    u32 word = block;
 
-    ST32(block, 0);
-    ST32(block + 0x4, 0);
-    ST32(block + 0x8, 0);
-    ST32(block + 0xC, 0);
+    ST32(word, 0);      /* word 0 of the block */
+    word += 4;
+    ST32(word, 0);      /* word 1 of the block */
+    word += 4;
+    ST32(word, 0);      /* word 2 of the block */
+    word += 4;
+    ST32(word, 0);      /* word 3 of the block */
     return block;
 }
 

@@ -7238,6 +7238,53 @@ Next menu_queueScrollKnob_804AA58(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_queueOamEntryPacked ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_computeAndQueueOamEntry_811FA98_result_object_queueOamEntryPacked;
+/* register form: generated wrapper: object_computeAndQueueOamEntry_811FA98 has no typed C interface yet */
+static inline call_object_computeAndQueueOamEntry_811FA98_result_object_queueOamEntryPacked call_object_computeAndQueueOamEntry_811FA98_object_queueOamEntryPacked(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_computeAndQueueOamEntry_811FA98);
+    return (call_object_computeAndQueueOamEntry_811FA98_result_object_queueOamEntryPacked){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fixed arguments this entry point passes to the OAM compute-and-queue routine. */
+#define PACKED_OAM_R1 0x20002
+#define PACKED_OAM_R4 7
+#define PACKED_OAM_R6 0xC24C
+#define PACKED_OAM_R7 0x64
+
+/* Queue an OAM entry for the object: the first argument pair is packed into one
+ * word (high half | low half), and the next two arguments are offsets of the
+ * object's halfword fields to hand to the queue routine. */
+static void queue_object_oam_entry_packed(u32 object, u32 packedHigh, u32 packedLow,
+                                          u32 firstFieldOffset, u32 secondFieldOffset) {
+    u32 packed = (packedHigh << 16) | packedLow;
+    u32 firstField = LD16(object + firstFieldOffset);
+    u32 secondField = LD16(object + secondFieldOffset);
+
+    call_object_computeAndQueueOamEntry_811FA98_object_queueOamEntryPacked(packed, PACKED_OAM_R1, firstField, secondField,
+                                                PACKED_OAM_R4, PACKED_OAM_R6, PACKED_OAM_R7);
+}
+
+/* object_queueOamEntryPacked(r0 = high half, r1 = low half, r2/r3 = field offsets, r5 = object)
+ * r0-r3 and the flags are whatever the queue routine leaves behind.
+ * r4, r6 and r7 are returned to the caller unchanged. */
+Next object_queueOamEntryPacked(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    queue_object_oam_entry_packed(R5, R0, R1, R2, R3);
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── chipTraderRollReward ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; } call_selectChipTraderRewardList_804BFF0_result;

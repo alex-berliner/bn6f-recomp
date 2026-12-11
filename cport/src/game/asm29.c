@@ -5105,10 +5105,10 @@ Next get_mapGroupTableEntry(void) {
  * byte_8140C60, store it in the object's AI pointer field, and return it.
  * The word at 0x080A75A0 is the table's base pointer (&byte_8140C60). */
 u32 select_ai_ptr_from_table(u32 battle_obj) {
-    u32 table_index = LD32(battle_obj + 0x2C);
+    u32 table_index = LD32(battle_obj + oAIData_TimeStopMirrorHeld); /* AI index */
     u32 table_base = LD32(0x080A75A0);
     u32 ai_ptr = LD32(table_base + (table_index << 2));
-    ST32(battle_obj + 0x28, ai_ptr);
+    ST32(battle_obj + oAIData_JoypadReleased, ai_ptr); /* AI pointer slot */
     return ai_ptr;
 }
 
@@ -6445,13 +6445,14 @@ Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
 
 /* ── readU32Unaligned ── */
 /* Read a little-endian u32 from a byte address that may be unaligned.
- * Bytes are loaded in order from the lowest address upward. */
+ * Bytes are loaded in order from the lowest address upward, and byte i
+ * goes into bits 8*i..8*i+7 of the result. */
 static u32 read_u32_unaligned(u32 addr) {
-    u32 byte0 = LD8(addr);
-    u32 byte1 = LD8(addr + 1);
-    u32 byte2 = LD8(addr + 2);
-    u32 byte3 = LD8(addr + 3);
-    return byte0 | (byte1 << 8) | (byte2 << 16) | (byte3 << 24);
+    u32 value = 0;
+    for (u32 i = 0; i < 4; i++) {
+        value |= LD8(addr + i) << (i * 8);
+    }
+    return value;
 }
 
 /* readU32Unaligned(r0 = address) -> r1 */
@@ -12647,6 +12648,120 @@ Next object_dispatchStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_initSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_object_initSprite;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_object_initSprite call_sprite_load_object_initSprite(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_object_initSprite){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_initSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_object_initSprite;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_initSprite call_sprite_loadAnimationData_object_initSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_initSprite){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_removeShadow has no typed C interface yet */
+static inline void call_sprite_removeShadow_object_initSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_removeShadow);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_object_initSprite;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_object_initSprite call_sprite_setPriority_8002E14_object_initSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_object_initSprite){ R1, R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_object_initSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* register form: generated wrapper: sub_80AA134 has no typed C interface yet */
+static inline u32 call_sub_80AA134(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80AA134);
+    return R0;
+}
+
+typedef struct { u32 r2, r4, r5; } call_object_stepApproachTarget_result;
+/* register form: generated wrapper: object_stepApproachTarget has no typed C interface yet */
+static inline call_object_stepApproachTarget_result call_object_stepApproachTarget(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_stepApproachTarget);
+    return (call_object_stepApproachTarget_result){ R2, R4, R5 };
+}
+
+/* Field offsets of the overworld object set up here (r5 in the original). */
+enum {
+    InitObj_Flags          = 0x00,
+    InitObj_Param          = 0x04,  /* input to sub_80AA134 */
+    InitObj_SpriteIndex    = 0x05,
+    InitObj_Animation      = 0x06,
+    InitObj_SpritePriority = 0x07,
+    InitObj_State          = 0x08,
+    InitObj_ParamResult    = 0x14,  /* what sub_80AA134 returned */
+    InitObj_Unk24          = 0x24
+};
+
+enum {
+    INIT_OBJ_FLAGS_VALUE     = 3,
+    INIT_OBJ_STATE_VALUE     = 4,
+    INIT_OBJ_SPRITE_LOAD_ARG = 0x80,
+    INIT_OBJ_SPRITE_CATEGORY = 0x1C
+};
+
+/* Set up a newly spawned object: load its sprite, apply its animation, priority
+ * and default palette without a shadow, then take the first approach step. */
+static void init_object_sprite(u32 obj) {
+    u32 param_result;
+
+    ST8(obj + InitObj_Flags, INIT_OBJ_FLAGS_VALUE);
+
+    call_sprite_load_object_initSprite(INIT_OBJ_SPRITE_LOAD_ARG, INIT_OBJ_SPRITE_CATEGORY,
+                     LD8(obj + InitObj_SpriteIndex), obj);
+    call_sprite_setAnimation_object_initSprite(LD8(obj + InitObj_Animation), obj);
+    call_sprite_loadAnimationData_object_initSprite(obj);
+    call_sprite_removeShadow_object_initSprite(obj);
+    call_sprite_setPriority_8002E14_object_initSprite(LD8(obj + InitObj_SpritePriority), obj);
+    call_sprite_setPalette_object_initSprite(0, obj);
+
+    param_result = call_sub_80AA134(LD8(obj + InitObj_Param));
+    ST32(obj + InitObj_ParamResult, param_result);
+    ST32(obj + InitObj_Unk24, 0);
+    ST8(obj + InitObj_State, INIT_OBJ_STATE_VALUE);
+
+    /* its r2 and r4 results are also this function's outputs */
+    call_object_stepApproachTarget(obj);
+}
+
+/* object_initSprite(r5 = object) -> r2, r4 as left by object_stepApproachTarget */
+Next object_initSprite(void) {
+    init_object_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── palette_copyTableRow_80AA104 ── */
 /* palette_copyTableRow_80AA104(r0 = row selector, 0..2):
  * Copies one 8-byte entry (a palette row: three colors plus terminator)
@@ -12662,6 +12777,106 @@ Next palette_copyTableRow_80AA104(void) {
 
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_revealOnFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_groundmanMinigame_getEntryFlagPair_8143B5E_result;
+/* register form: generated wrapper: groundmanMinigame_getEntryFlagPair_8143B5E has no typed C interface yet */
+static inline call_groundmanMinigame_getEntryFlagPair_8143B5E_result call_groundmanMinigame_getEntryFlagPair_8143B5E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(groundmanMinigame_getEntryFlagPair_8143B5E);
+    return (call_groundmanMinigame_getEntryFlagPair_8143B5E_result){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { bool z, n; } call_TestEventFlag_result_object_revealOnFlag;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_object_revealOnFlag call_TestEventFlag_object_revealOnFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_object_revealOnFlag){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_object_revealOnFlag(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r3, r4, r5; bool c, v; } call_sprite_loadAnimationData_result_object_revealOnFlag;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_object_revealOnFlag call_sprite_loadAnimationData_object_revealOnFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_object_revealOnFlag){ R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result;
+/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
+static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEffect_80302a8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_initShakeEffect_80302a8);
+    return (call_camera_initShakeEffect_80302a8_result){ R2 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_revealOnFlag;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_revealOnFlag call_PlaySoundEffect_object_revealOnFlag(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_revealOnFlag){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_object_revealOnFlag;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_revealOnFlag call_sprite_update_object_revealOnFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_revealOnFlag){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the map object handled here */
+enum {
+    REVEAL_OBJ_ENTRY_INDEX = 4,   /* which GroundMan minigame entry this object belongs to */
+    REVEAL_OBJ_STATE       = 8
+};
+
+enum {
+    REVEAL_OBJ_ANIM_REVEALED  = 1,
+    REVEAL_OBJ_STATE_REVEALED = 8,
+    REVEAL_SHAKE_INTENSITY    = 2,
+    REVEAL_SHAKE_DURATION     = 0x14,
+    REVEAL_SOUND              = 0x17B
+};
+
+/* Once the object's event flag is set, switch it to its revealed animation with a screen
+ * shake and sound effect. The sprite is updated either way. */
+static void reveal_object_on_flag(u32 obj) {
+    u32 entry = LD8(obj + REVEAL_OBJ_ENTRY_INDEX);
+    u32 flag = call_groundmanMinigame_getEntryFlagPair_8143B5E(entry).r0;
+
+    if (!call_TestEventFlag_object_revealOnFlag(flag).z) {   /* Z clear when the flag is set */
+        call_sprite_setAnimation_object_revealOnFlag(REVEAL_OBJ_ANIM_REVEALED, obj);
+        call_sprite_loadAnimationData_object_revealOnFlag(obj);
+
+        /* PlaySoundEffect also takes the r2 that the shake setup leaves behind */
+        u32 shake_r2 = call_camera_initShakeEffect_80302a8(REVEAL_SHAKE_INTENSITY,
+                                                           REVEAL_SHAKE_DURATION).r2;
+        call_PlaySoundEffect_object_revealOnFlag(REVEAL_SOUND, shake_r2);
+
+        ST8(obj + REVEAL_OBJ_STATE, REVEAL_OBJ_STATE_REVEALED);
+    }
+
+    call_sprite_update_object_revealOnFlag(obj);
+}
+
+/* object_revealOnFlag(r5 = object); r2 is left as the last callee set it */
+Next object_revealOnFlag(void) {
+    reveal_object_on_flag(R5);
     RETURN_TO_CALLER();
 }
 

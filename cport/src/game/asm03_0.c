@@ -2683,14 +2683,14 @@ Next battleObject_chipSelectAnimTick_802770C(void) {
 }
 
 /* ── object_setStatePhase4_8027738 ── */
-/* object_setStatePhase4_8027738: initialize some object state at r5.
- * Writes: [r5+0x40] = 0 (u32), [r5+0x17] = 1 (u8), [r5+0xf] = 1 (u8), [r5+2] = 4 (u16).
- * No register outputs; the original also leaves r0 = 4, but callers ignore it. */
-static void init_object_state(u32 obj) {
-    ST32(obj + 0x40, 0);
-    ST8(obj + 0x17, 1);
-    ST8(obj + 0xF, 1);
-    ST16(obj + 2, 4);
+/* object_setStatePhase4_8027738: put the battle object into state phase 4.
+ * Clears its XVelocity, sets its DirectionFlip and ContactState flags to 1,
+ * and sets its Type to 4. */
+static void init_object_state(u32 object) {
+    ST32(object + oBattleObject_XVelocity, 0);
+    ST8(object + oBattleObject_DirectionFlip, 1);
+    ST8(object + oBattleObject_ContactState, 1);
+    ST16(object + oBattleObject_Type, 4);
 }
 
 Next object_setStatePhase4_8027738(void) {

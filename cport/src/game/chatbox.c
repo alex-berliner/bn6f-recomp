@@ -5672,25 +5672,28 @@ Next chatbox_copyCursorEntryAndAdvance_80428EC(void) {
 
 /* ── sub_80428FC ── */
 /* Copies byte 2 and byte 3 of the source record into two 32-bit fields of the
- * target structure (at +0x84 and +0x88), then advances the record cursor by 4.
- * Returns r0 = 1 and the advanced cursor (r4). */
+ * target structure, then advances the record cursor by 4.
+ * Returns 1 (true) and the advanced cursor.
+ * Field names are inferred: the record offsets take the chatbox names (the symbol
+ * name is chatbox_*), and the target offsets take the collision-data PanelDamage names.
+ * Neither struct is confirmed for these pointers. */
 typedef struct {
-    u32 result;   /* r0 */
-    u32 cursor;   /* r4 */
+    u32 result;
+    u32 cursor;
 } CopyStep;
 
 static CopyStep copy_record_bytes(u32 record, u32 target) {
     CopyStep step;
-    u32 first = LD8(record + 2);
-    ST32(target + 0x84, first);
-    u32 second = LD8(record + 3);
-    ST32(target + 0x88, second);
+    u32 first = LD8(record + oChatbox_CurrLine);          /* record byte 2 */
+    ST32(target + oCollisionData_PanelDamage2, first);
+    u32 second = LD8(record + oChatbox_SubState);         /* record byte 3 */
+    ST32(target + oCollisionData_PanelDamage4, second);
     step.result = 1;
-    step.cursor = record + 4;
+    step.cursor = record + 4;                             /* skip the 4 bytes just consumed */
     return step;
 }
 
-/* sub_80428FC(r4 = record cursor, r5 = target) -> r0 = 1, r4 = advanced cursor */
+/* Entry point: reads the record cursor and target, writes back the result and the advanced cursor. */
 Next sub_80428FC(void) {
     CopyStep step = copy_record_bytes(R4, R5);
     R0 = step.result;

@@ -5035,6 +5035,31 @@ Next object_canMove(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_isFlagMask1040Clear ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_isFlagMask1040Clear(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+#define FLAG_MASK_1040 0x1040
+
+/* True if the battle object (r5) has neither of the 0x1040 object flags set. */
+static bool is_flag_mask_1040_clear(u32 obj) {
+    return (call_object_getFlag_object_isFlagMask1040Clear(obj) & FLAG_MASK_1040) == 0;
+}
+
+/* object_isFlagMask1040Clear(r5 = battle object) -> r0 = 1 if clear, else 0.
+ * Also leaves the mask in r1 and returns with C and V clear. */
+Next object_isFlagMask1040Clear(void) {
+    R0 = is_flag_mask_1040_clear(R5);
+    R1 = FLAG_MASK_1040;
+    SET_FLAGS_ADD(R0, 0);   /* callers see C = 0, V = 0 */
+    RETURN_TO_CALLER();
+}
+
 /* ── playerObjectMovingToPanelValidityRelated_800E618 ── */
 /*
  * Player-object "may move onto this panel?" pre-check.

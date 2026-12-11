@@ -211,12 +211,12 @@ Next sub_8132310(void) {
 }
 
 /* ── sub_8132330 ── */
-/* Lookup table at A_byte_8132340: 16-bit entries, indexed by a byte at obj+0x13 (scaled by 2).
- * Stores the selected entry at dest+0xA. */
+/* Lookup table at A_byte_8132340: 16-bit entries, indexed by the chatbox's choice cursor byte (scaled by 2).
+ * Stores the selected entry at the chatbox's halfword field at +0xA (the summary names this a menu lookup). */
 static void store_table_halfword(u32 dest, u32 obj) {
-    u32 index = LD8(obj + 0x13);
+    u32 index = LD8(obj + oChatbox_ChoiceCursorPos);
     u16 value = (u16)LD16(A_byte_8132340 + index * 2);
-    ST16(dest + 0xA, value);
+    ST16(dest + oChatbox_ChoiceNumOptions, value);
 }
 
 /* sub_8132330(r2 = dest, r5 = obj) */
@@ -226,12 +226,13 @@ Next sub_8132330(void) {
 }
 
 /* ── sub_8132344 ── */
-/* Copies a halfword from a small two-entry table into dest+0x0A.
- * The table index is the byte at obj+0x13, scaled by 2 (halfword entries). */
-static void copy_table_halfword_to_field(u32 obj, u32 dest) {
-    u32 index = (u32)LD8(obj + 0x13);
+/* Copies a halfword from a small two-entry table into the destination's phase field.
+ * The table index is the battle object's state/phase byte at oBattleObject_PanelY,
+ * scaled by 2 (halfword entries). */
+static void copy_table_halfword_to_field(u32 object, u32 dest) {
+    u32 index = (u32)LD8(object + oBattleObject_PanelY);
     u16 entry = LD16(A_byte_8132354 + (index << 1));
-    ST16(dest + 0xA, entry);
+    ST16(dest + oBattleObject_CurPhase, entry);
 }
 
 /* sub_8132344(r2 = dest, r5 = object) -> no results; r0/r1 are clobbered */
@@ -241,12 +242,12 @@ Next sub_8132344(void) {
 }
 
 /* ── sub_8132358 ── */
-/* Copy the 16-bit table entry selected by obj's byte at +0x13 into dest+0xA.
- * The table is indexed by byte * 2 (halfword entries). */
+/* Copy the 16-bit table entry selected by the object's PanelY byte into the
+ * destination's phase field. The table is indexed by byte * 2 (halfword entries). */
 static void copy_table_halfword(u32 obj, u32 dest) {
-    u32 table_index = LD8(obj + 0x13);
+    u32 table_index = LD8(obj + oBattleObject_PanelY);
     u16 entry = LD16(A_byte_8132368 + table_index * 2);
-    ST16(dest + 0xA, entry);
+    ST16(dest + oBattleObject_CurPhase, entry); /* destination is a battle object (per the function name) */
 }
 
 /* sub_8132358(r2 = dest, r5 = obj) -> no outputs; clobbered flags are not used by callers */
@@ -256,17 +257,17 @@ Next sub_8132358(void) {
 }
 
 /* ── sub_813236C ── */
-/* Store a halfword from a fixed table into the object at offset 0xA.
- * The table index is the byte at offset 0x12 of the source struct, doubled
- * because each table entry is a halfword. The original leaves all registers
- * alone except the flags and r0/r1, which are clobbered. */
+/* Store a halfword from a fixed table into the object's CurPhase field.
+ * The table index is the u8 at offset 0x12 of the source struct, doubled
+ * because each table entry is a halfword. The source struct is assumed to
+ * be the battle state, whose field at 0x12 is the held chip index. */
 static void store_table_value(u32 object, u32 source) {
-    u32 index = LD8(source + 0x12);
-    u16 value = LD16(A_byte_813237C + index * 2);
-    ST16(object + 0xA, value);
+    u32 table_index = LD8(source + oBattleState_HeldChipIndex);
+    u16 table_value = LD16(A_byte_813237C + table_index * 2);
+    ST16(object + oBattleObject_CurPhase, table_value);
 }
 
-/* sub_813236C(r2 = object, r5 = source struct) -> nothing */
+/* sub_813236C(object, source struct) -> nothing */
 Next sub_813236C(void) {
     store_table_value(R2, R5);
     RETURN_TO_CALLER();
@@ -7566,15 +7567,16 @@ Next navicust_stepSnapshotCoordsThenInput_81358FC(void) {
 }
 
 /* ── sub_8135938 ── */
-/* Clear the per-object state byte at +0x13. If the byte at +0x0D is set,
- * first store 0x14 to the byte at +0x02. Callers do not read r0 or the flags. */
+/* Clear the move sub-state of a battle object (PanelY is the state byte at +0x13).
+ * If the move sub-state at +0x0D is set, first store 0x14 to the object's type byte at +0x02.
+ * Callers do not read the return value or the flags. */
 static void clear_object_state(u32 obj) {
-    if (LD8(obj + 0xD) != 0)
-        ST8(obj + 0x2, 0x14);
-    ST8(obj + 0x13, 0);
+    if (LD8(obj + oBattleObject_MoveSubState) != 0)
+        ST8(obj + oBattleObject_Type, 0x14);
+    ST8(obj + oBattleObject_PanelY, 0);
 }
 
-/* sub_8135938(r5 = object) -> nothing; clobbers nz, r0 */
+/* sub_8135938(object) -> nothing; clobbers nz, r0 */
 Next sub_8135938(void) {
     clear_object_state(R5);
     RETURN_TO_CALLER();
@@ -10767,21 +10769,19 @@ Next battleObject_runBeastSpFunction_8136DE0(void) {
 }
 
 /* ── npc_tickTimerPhaseEnd4_8136EE4 ── */
-/* Increment the 16-bit phase timer at [r5+0xE]. Once the incremented count
- * reaches 0x14 (the 21st tick of this phase), store state 4 into the object's
- * state byte at [r5] to end the phase. */
-static void sub_8136EE4_typed(u32 obj) {
-    /* ldrh/add keeps the count in a 32-bit register: compare the full value
-     * (so 0xFFFF -> 0x10000 still trips the test) before the halfword store
-     * truncates it back to 16 bits. */
-    u32 count = LD16(obj + 0xE) + 1;
-    ST16(obj + 0xE, count);
-    if ((s32)count >= 0x14)
-        ST8(obj, 4);
+/* Advance the object's phase timer by one frame. When the new count reaches
+ * 0x14 (20), set the object's state byte to 4 to end the phase. */
+static void tick_phase_timer(u32 object) {
+    /* The comparison uses the full 32-bit count, so 0xFFFF + 1 still ends the
+     * phase even though the stored halfword wraps to 0. */
+    u32 ticks = LD16(object + oAIState_Unk_0e) + 1; /* used here as the halfword phase timer */
+    ST16(object + oAIState_Unk_0e, ticks);
+    if ((s32)ticks >= 0x14)
+        ST8(object, 4); /* offset 0: state byte */
 }
 
 Next npc_tickTimerPhaseEnd4_8136EE4(void) {
-    sub_8136EE4_typed(R5);
+    tick_phase_timer(R5);
     RETURN_TO_CALLER();
 }
 
