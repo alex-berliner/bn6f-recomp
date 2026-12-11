@@ -1737,7 +1737,7 @@ class Analyzer:
         self.fallbacks: list[tuple[str, int, str]] = []
         self._changed: dict[str, dict[str, frozenset] | None] = {}
         self._write_sets: dict[int, frozenset] = {}
-        self._consts: dict[str, Value] = {}
+        self._consts: dict[tuple, Value] = {}
         # readable entries: Next functions of the scanned C that replace an original entry
         self.entries: dict[str, Orig] = {}
         for name, defs in src.funcs.items():
@@ -1774,9 +1774,10 @@ class Analyzer:
         return fd if fd is not None and self.parse(fd) is not None else None
 
     def const(self, name: str, toks: list[str]) -> Value:
-        if name in self._consts:
-            return self._consts[name]
-        self._consts[name] = TOP                     # recursion guard
+        key = (name, tuple(toks))                    # a macro's name is per file: two files may define it differently
+        if key in self._consts:
+            return self._consts[key]
+        self._consts[key] = TOP                      # recursion guard
         v = TOP
         try:
             fd = FuncDef(name, "", True, False, [], toks, [0] * len(toks), tokenize(" ".join(toks), 0)[2])
@@ -1787,7 +1788,7 @@ class Analyzer:
                 v = TOP
         except Exception:
             v = TOP
-        self._consts[name] = v
+        self._consts[key] = v
         return v
 
     def parse(self, fd: FuncDef):
