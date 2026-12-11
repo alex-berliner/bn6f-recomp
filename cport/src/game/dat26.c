@@ -8,6 +8,47 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8092E78 ── */
+/* register form: the handler is reached through a code address, takes r7 as an implicit
+ * argument, and may change r4-r7 and lr, which this function must hand back unchanged
+ * (the original's push/pop). */
+static u32 call_player_state_handler(u32 handler, u32 table, u32 workspace) {
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
+    u32 savedR6 = R6;
+    u32 savedR7 = R7;
+    u32 savedLR = LR;
+
+    R0 = handler;
+    R1 = table;
+    R7 = workspace;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    R7 = savedR7;
+    LR = savedLR;
+    return R0;
+}
+
+/* Run the overworld player's current state handler and return its result.
+ * The first byte of the player state data is the state, already scaled to a
+ * byte offset into the handler table. Handlers get the area at +0x70 in r7. */
+static u32 run_player_state(u32 playerState) {
+    u32 stateOffset = LD8(playerState);
+    u32 handler = LD32(A_off_8092E90 + stateOffset);
+
+    return call_player_state_handler(handler, A_off_8092E90, playerState + 0x70);
+}
+
+/* sub_8092E78(r5 = player state data) -> N/Z of the state handler's result */
+Next sub_8092E78(void) {
+    u32 result = run_player_state(R5);
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_clearGroundmanMinigameEntries3and4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result;

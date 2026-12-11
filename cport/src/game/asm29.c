@@ -2002,7 +2002,7 @@ Next checkBbsReqFlag_80A5744(void) {
 
 /* ── pickBBSMsgForMapGroup_80A5764 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r7; } call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764;
+typedef struct { u32 index, table_base; } call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764;
 /* register form: generated wrapper: reqBBS_81409D0 has no typed C interface yet */
 static inline call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 call_reqBBS_81409D0_pickBBSMsgForMapGroup_80A5764(u32 r0) {
     R0 = r0;
@@ -2010,39 +2010,41 @@ static inline call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 call_reqB
     return (call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764){ R0, R7 };
 }
 
-/* Map group 0x85 reads its word table from byte_80A579C; every other group reads
- * byte_80A578C. reqBBS_81409D0(4) returns an index in r0. The lookup reads the
- * word at table + index * 4, using the r7 that the call leaves behind.
- *
- * reqBBS does not always write r7. When it leaves r7 alone, the value it returns
- * is the r7 the caller had, so the table must be in r7 before the call. The
- * generated wrapper passes only r0, so r7 is set directly. The original's pop
- * restores the entry r7 at return, so it is restored here as well.
- *
- * register form: the callee reads its table base from guest r7 when it does not
- * write r7, and the wrapper has no argument for r7, so r7 must hold the table at
- * the call. The entry r7 is put back afterwards, as the original's pop does.
- */
-static u32 pick_bbs_msg_for_map_group(u32 toolkit, u32 entry_r7) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+/* The BBS word table depends on the current map group: group 0x85 reads from
+ * byte_80A579C, every other group reads from byte_80A578C. */
+static u32 bbs_table_for_current_map_group(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 map_group = LD8(game_state + oGameState_MapGroup);
-    u32 table;
 
     if (map_group == 0x85)
-        table = A_byte_80A579C;
-    else
-        table = A_byte_80A578C;
-
-    R7 = table;
-    call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 req = call_reqBBS_81409D0_pickBBSMsgForMapGroup_80A5764(4);
-    R7 = entry_r7;
-
-    /* Word at table + index * 4 */
-    return LD32(req.r7 + (req.r0 << 2));
+        return A_byte_80A579C;
+    return A_byte_80A578C;
 }
 
-/* Only r0 is a result. r5 and r6 are not written here, and r4 and r7 come back
- * to their entry values. */
+/* The message id is the word at table_base + index * 4. */
+static u32 bbs_msg_from_table(u32 table_base, u32 index) {
+    return LD32(table_base + index * 4);
+}
+
+/* register form: reqBBS_81409D0 takes its table base from the guest table-base
+ * register and may leave that register as it was on entry. The generated wrapper
+ * has no argument for that register, so the table must be loaded into it before
+ * the call and the caller's value restored after it, as the original's pop does.
+ * No C form exists yet, so this function keeps its register use. The toolkit
+ * parameter is always A_eToolkit; the table lookup reads it directly. */
+static u32 pick_bbs_msg_for_map_group(u32 toolkit, u32 caller_table_base) {
+    u32 table;
+    call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 req;
+
+    (void)toolkit;
+    table = bbs_table_for_current_map_group();
+    R7 = table;
+    req = call_reqBBS_81409D0_pickBBSMsgForMapGroup_80A5764(4);
+    R7 = caller_table_base;
+    return bbs_msg_from_table(req.table_base, req.index);
+}
+
+/* Only the message id is a result; the other registers keep their entry values. */
 Next pickBBSMsgForMapGroup_80A5764(void) {
     R0 = pick_bbs_msg_for_map_group(R10, R7);
     RETURN_TO_CALLER();
@@ -3678,7 +3680,7 @@ static inline u32 call_battleObject_getFromListPair_80A6E78_battleObject_runActi
     return R0;
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_battleObject_runActionSubroutineDispatch_80A6A62;
+typedef struct { u32 zCoord, heldZWord, object, scratchA, scratchB, scratchC, scratchD, toolkit, scratchE, scratchF; } call_checkZCoordModifiers_8031612_result_battleObject_runActionSubroutineDispatch_80A6A62;
 /* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
 static inline call_checkZCoordModifiers_8031612_result_battleObject_runActionSubroutineDispatch_80A6A62 call_checkZCoordModifiers_8031612_battleObject_runActionSubroutineDispatch_80A6A62(u32 r0) {
     R0 = r0;
@@ -3686,7 +3688,7 @@ static inline call_checkZCoordModifiers_8031612_result_battleObject_runActionSub
     return (call_checkZCoordModifiers_8031612_result_battleObject_runActionSubroutineDispatch_80A6A62){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_battleObject_runActionSubroutineDispatch_80A6A62;
+typedef struct { u32 spritePriority, heldZWord, object, scratchA, scratchB, scratchC, scratchD, toolkit, scratchE, scratchF; } call_applyLayerEffectToOWObject_8035694_result_battleObject_runActionSubroutineDispatch_80A6A62;
 /* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
 static inline call_applyLayerEffectToOWObject_8035694_result_battleObject_runActionSubroutineDispatch_80A6A62 call_applyLayerEffectToOWObject_8035694_battleObject_runActionSubroutineDispatch_80A6A62(u32 r0) {
     R0 = r0;
@@ -3701,7 +3703,7 @@ static inline void call_sprite_setPriority_8002E14_battleObject_runActionSubrout
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battleObject_runActionSubroutineDispatch_80A6A62;
+typedef struct { u32 result, scratchA, scratchB, scratchC, scratchD, object; bool z, n, c, v; } call_sprite_update_result_battleObject_runActionSubroutineDispatch_80A6A62;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battleObject_runActionSubroutineDispatch_80A6A62 call_sprite_update_battleObject_runActionSubroutineDispatch_80A6A62(u32 r5) {
     R5 = r5;
@@ -3760,23 +3762,25 @@ static void run_second_action_list(void) {
     }
 }
 
-/* Applies the Z-coordinate modifiers and the layer effect to the object's +0x14 word, then
- * refreshes its sprite. The object is read from r5 after the lists, since handlers may change it.
- * register form: the original loads the old +0x14 word into r4 before the callees and the
- * callees see that r4 live, so it is set in the guest register. */
+/* Applies the Z-coordinate modifiers and the layer effect to the object's Z word, then
+ * refreshes its sprite. The object is read after the lists, since handlers may change it.
+ * register form: no C form exists. The old Z word must be live in r4 while the two callees run
+ * (their wrappers cannot pass it) and may be left in r4 for the caller, and the handlers can
+ * replace the object in r5. A void(void) function with only C values cannot carry either one. */
 static void battleObject_runActionSubroutineDispatch(void) {
     run_first_action_list();
     run_second_action_list();
 
-    R4 = LD32(R5 + 0x14);
-    call_checkZCoordModifiers_8031612_result_battleObject_runActionSubroutineDispatch_80A6A62 z = call_checkZCoordModifiers_8031612_battleObject_runActionSubroutineDispatch_80A6A62(R5 + 0xC);
-    ST32(z.r5 + 0x14, z.r0 << 16);
+    R4 = LD32(R5 + 0x14); /* object's Z position word, held across the callees */
+    call_checkZCoordModifiers_8031612_result_battleObject_runActionSubroutineDispatch_80A6A62 height =
+        call_checkZCoordModifiers_8031612_battleObject_runActionSubroutineDispatch_80A6A62(R5 + 0xC); /* +0xC: position */
+    ST32(height.object + 0x14, height.zCoord << 16); /* temporary Z for the layer check */
 
     call_applyLayerEffectToOWObject_8035694_result_battleObject_runActionSubroutineDispatch_80A6A62 layer =
-        call_applyLayerEffectToOWObject_8035694_battleObject_runActionSubroutineDispatch_80A6A62(z.r5 + 0xC);
-    ST32(layer.r5 + 0x14, layer.r4);
+        call_applyLayerEffectToOWObject_8035694_battleObject_runActionSubroutineDispatch_80A6A62(height.object + 0xC); /* +0xC: position */
+    ST32(layer.object + 0x14, layer.heldZWord); /* restore the Z position word */
 
-    call_sprite_setPriority_8002E14_battleObject_runActionSubroutineDispatch_80A6A62(layer.r0, layer.r5);
+    call_sprite_setPriority_8002E14_battleObject_runActionSubroutineDispatch_80A6A62(layer.spritePriority, layer.object);
     call_sprite_update_battleObject_runActionSubroutineDispatch_80A6A62(R5);
 }
 

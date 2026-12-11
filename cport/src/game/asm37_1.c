@@ -1883,27 +1883,21 @@ Next ow_getCursorMapTileIndex(void) {
 }
 
 /* ── GetSoulWeaponCursorCameraOffsetForMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result){ R0 };
-}
+u32 get_soul_weapons_map_index(u32 toolkit);
 
-/* Per-map camera offsets for the soul-weapon cursor. Each entry is two signed
- * bytes: X offset, Y offset. Indexed by GetSoulWeaponsMapIndex(). */
-extern const s8 SoulWeaponMapBasedCameraOffsets[];
-
-#define SOUL_WEAPON_OFFSET_TABLE A_SoulWeaponMapBasedCameraOffsets
+/* One map's cursor camera offset: two signed bytes, X then Y. */
+typedef s8 SoulWeaponCameraOffset[2];
 
 /* Look up the cursor camera offset for the current soul-weapon map.
  * out_x = X offset (signed), out_y = Y offset (signed). */
 static void get_soul_weapon_cursor_camera_offset(s32 *out_x, s32 *out_y) {
-    call_GetSoulWeaponsMapIndex_result idx = call_GetSoulWeaponsMapIndex();
-    const u8 *entry = (const u8 *)SOUL_WEAPON_OFFSET_TABLE + (idx.r0 << 1);
-    *out_x = LDS8((u32)entry + 0);
-    *out_y = LDS8((u32)entry + 1);
+    /* position of the current map in the soul-weapon map list */
+    u32 map_index = get_soul_weapons_map_index(A_eToolkit);
+    SoulWeaponCameraOffset *offsets_by_map =
+        G(SoulWeaponCameraOffset, A_SoulWeaponMapBasedCameraOffsets);
+
+    *out_x = offsets_by_map[map_index][0];
+    *out_y = offsets_by_map[map_index][1];
 }
 
 /* r10 in (unchanged on return), r0/r1 out: cursor X/Y camera offset for the soul-weapon map */

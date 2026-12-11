@@ -518,23 +518,23 @@ Next owPlayer_turnTowardTarget_808FA38(void) {
 
 /* ── thunk_tailLoc808FA90_r0eq0_808FA7C ── */
 /*
- * thunk_tailLoc808FA90_r0eq0_808FA7C is a pure thunk: it pushes r4-r7 and the return address, sets
- * r0 = 0 and branches to the routine at 0x0808FA90. The pushed frame is not
- * this function's own — the tail callee ends with pop {r4-r7,pc}, so it
- * restores the caller's r4-r7 and returns straight to thunk_tailLoc808FA90_r0eq0_808FA7C's caller.
- * That is why r4-r7 appear as "outputs" although nothing here computes them:
- * they come back unchanged from the callee's pop. The frame therefore has to
- * be written to the real guest stack, exactly as the original push does.
+ * thunk_tailLoc808FA90_r0eq0_808FA7C is a pure thunk: it saves the caller's
+ * preserved values and return address in a stack frame, then branches to the
+ * routine at 0x0808FA90 with an argument of zero. That routine unwinds the
+ * frame and returns straight to the thunk's caller, so the preserved values
+ * come back unchanged. The frame has to be written to the real guest stack,
+ * exactly as the original push does.
  */
 
 /* Branch target of "b loc_808FA90" (0x0808FA90). */
 #define TAIL_TARGET_808FA90 0x0808FA90u
 
-/* register form: the r4-r7/return-address frame must be written to the real
- * guest stack because the tail callee pops it with pop {r4-r7,pc}, and the
- * transfer happens through the guest code address 0x0808FA90, for which no
- * wrapper is generated. */
-void tail_call_loc_808FA90(void) {
+/* register form: no C form exists. The caller's r4-r7 and return address are
+ * not available as C values, yet they must be written to the real guest stack
+ * because the tail callee pops them with pop {r4-r7,pc}; the transfer also goes
+ * through the guest code address 0x0808FA90, for which no wrapper is
+ * generated. */
+static void enter_loc_808FA90_with_frame(void) {
     /* push {r4-r7,lr} */
     SP -= 20;
     ST32(SP, R4);
@@ -547,10 +547,14 @@ void tail_call_loc_808FA90(void) {
     R0 = 0;
 
     /* b loc_808FA90. The callee's pop {r4-r7,pc} loads the saved return
-     * address into PC, so control goes straight back to thunk_tailLoc808FA90_r0eq0_808FA7C's caller
-     * with r4-r7 restored — it never comes back here, exactly as in the
-     * original. */
+     * address into PC, so control goes straight back to the thunk's caller
+     * with r4-r7 restored. */
     GUEST_CALL_ADDR(TAIL_TARGET_808FA90);
+}
+
+/* Run the routine at 0x0808FA90 in its "argument zero" mode, as a tail call. */
+void tail_call_loc_808FA90(void) {
+    enter_loc_808FA90_with_frame();
 }
 
 /* thunk_tailLoc808FA90_r0eq0_808FA7C(r4, r5, r6, r7, r10, lr) -> r4 r5 r6 r7 (restored by the callee) */
@@ -636,6 +640,38 @@ Next camera_snapToIndexedTarget(void) {
     R2 = pos.z;
     R0 = 0;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_808FC34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlag_result_sub_808FC34;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result_sub_808FC34 call_SetEventFlag_sub_808FC34(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result_sub_808FC34){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset in the overworld player state of the byte that selects which event flag to set */
+#define PLAYER_STATE_FLAG_INDEX 0xC
+
+/* Set the event flag that corresponds to the player state's current index,
+ * looked up in a table of 16-bit flag IDs.
+ * Returns 0, the value the original leaves in r0 (callers see it in the N/Z flags). */
+static u32 set_event_flag_for_player_state(void) {
+    u32 playerState = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 index = LD8(playerState + PLAYER_STATE_FLAG_INDEX);
+    u32 eventFlag = LD16(A_byte_808FC50 + index * 2);
+
+    call_SetEventFlag_sub_808FC34(eventFlag);
+    return 0;
+}
+
+/* sub_808FC34() -> nz; r1 and r3 are left as SetEventFlag leaves them */
+Next sub_808FC34(void) {
+    u32 result = set_event_flag_for_player_state();
+    SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
@@ -749,6 +785,37 @@ static void set_event_flag_for_current_chapter(u32 toolkit) {
 Next ow_setEventFlagForCurrentChapter(void) {
     set_event_flag_for_current_chapter(R10);
     SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_808FCE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_endScenarioEffectMaybe_8003940_result;
+/* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
+static inline call_endScenarioEffectMaybe_8003940_result call_endScenarioEffectMaybe_8003940(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(endScenarioEffectMaybe_8003940);
+    return (call_endScenarioEffectMaybe_8003940_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Run endScenarioEffectMaybe_8003940, then report zero (Z set, N clear) to the caller.
+ * The original also loads r0 = 1 before the call, but the callee does not take r0 as an input.
+ * The registers the callee returns are left where it put them. */
+static u32 end_scenario_effect(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_endScenarioEffectMaybe_8003940(r2, r3, r4, r6, r8, r9, r11, r12);
+    return 0;
+}
+
+Next sub_808FCE4(void) {
+    u32 result = end_scenario_effect(R2, R3, R4, R6, R8, R9, R11, R12);
+    SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
@@ -1923,5 +1990,89 @@ Next checkCurrentMapEventFlag_80902DC(void) {
     /* TestEventFlag tested a single low bit of the flag byte, so its N flag is
      * clear and Z reflects the bit; expressing the result as 0/1 reproduces both. */
     SET_FLAGS_NZ(res.flag_set);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8090308 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_sub_8090308;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_sub_8090308 call_ReadOWPlayerObjectCoords_sub_8090308(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_sub_8090308){ R0, R1 };
+}
+
+/* Second coordinate pair kept in the overworld player object. */
+#define OW_PLAYER_STORED_X 0x28
+#define OW_PLAYER_STORED_Y 0x2C
+
+typedef struct {
+    u32 differs;            /* 1 if the player's coords differ from the stored pair */
+    u32 storedX, storedY;
+} PlayerCoordsCheck;
+
+/* Compare the overworld player's coordinates with the pair stored in the player object. */
+static PlayerCoordsCheck check_player_coords_differ(u32 toolkit) {
+    call_ReadOWPlayerObjectCoords_result_sub_8090308 coords = call_ReadOWPlayerObjectCoords_sub_8090308();
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    PlayerCoordsCheck check;
+
+    check.storedX = LD32(player + OW_PLAYER_STORED_X);
+    check.storedY = LD32(player + OW_PLAYER_STORED_Y);
+    check.differs = coords.r0 != check.storedX || coords.r1 != check.storedY;
+    return check;
+}
+
+/* sub_8090308(r10 = toolkit) -> r0 = differs (also in NZ; C and V clear), r2/r3 = stored coords */
+Next sub_8090308(void) {
+    PlayerCoordsCheck check = check_player_coords_differ(R10);
+    R0 = check.differs;
+    R2 = check.storedX;
+    R3 = check.storedY;
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809032C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r4, r6, r7; bool z, n; } call_e_scenarioEffectStateIdIs_result;
+/* register form: generated wrapper: e_scenarioEffectStateIdIs has no typed C interface yet */
+static inline call_e_scenarioEffectStateIdIs_result call_e_scenarioEffectStateIdIs(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(e_scenarioEffectStateIdIs);
+    return (call_e_scenarioEffectStateIdIs_result){ R1, R4, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r7, r8, r9, r10, r11, r12; } call_endScenarioEffectMaybe_8003940_result_sub_809032C;
+/* register form: generated wrapper: endScenarioEffectMaybe_8003940 has no typed C interface yet */
+static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endScenarioEffectMaybe_8003940_sub_809032C(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(endScenarioEffectMaybe_8003940);
+    return (call_endScenarioEffectMaybe_8003940_result_sub_809032C){ R1, R2, R3, R4, R7, R8, R9, R10, R11, R12 };
+}
+
+/* If scenario effect state 1 is the current one, end it. Always returns 0.
+ * The r* parameters are register values that the end routine takes over from the caller;
+ * its r4 and r6 are whatever the state check left in them. */
+static u32 end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_e_scenarioEffectStateIdIs_result state = call_e_scenarioEffectStateIdIs(1);
+
+    if (!state.z)
+        call_endScenarioEffectMaybe_8003940_sub_809032C(r2, r3, state.r4, state.r6, r8, r9, r11, r12);
+
+    return 0;
+}
+
+/* sub_809032C() -> registers as left by the callees */
+Next sub_809032C(void) {
+    R0 = end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }

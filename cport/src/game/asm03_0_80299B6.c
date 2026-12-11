@@ -4300,6 +4300,62 @@ Next sub_802B734(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_802B75C ── */
+/* Set the state word of the structure in r5 to 4 and return 0. */
+static u32 set_state_word_to_4(u32 state_addr) {
+    ST32(state_addr, 4);
+    return 0;
+}
+
+/* sub_802B75C(r5 = state structure) -> r0 = 0 */
+Next sub_802B75C(void) {
+    R0 = set_state_word_to_4(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802B766 ── */
+/* Constant predicate: always answers 1 (true). */
+static u32 always_true(void) {
+    return 1;
+}
+
+/* sub_802B766() -> r0 = 1 */
+Next sub_802B766(void) {
+    R0 = always_true();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802B76C ── */
+/* register form: the handlers are reached through a code address and take the
+ * state block in r5, which this function has to hand back to its caller unchanged. */
+static void call_state_handler(u32 tableOffset, u32 handler, u32 stateBlock) {
+    u32 callerR5 = R5;
+    R0 = tableOffset;
+    R1 = handler;
+    R5 = stateBlock;
+    GUEST_CALL_ADDR(handler);
+    R5 = callerR5;
+}
+
+/* Run the current step of the state machine kept at word_2036660.
+ * Byte 1 of the block is the step, stored as a byte offset into the handler table:
+ * fade-out, cross-net wait, chip animation, chip preview and so on.
+ * Always returns 0. */
+static u32 run_current_step_sub_802B76C(void) {
+    u32 stateBlock = A_word_2036660;
+    u32 step = LD8(stateBlock + 1);
+    u32 handler = LD32(A_off_802B784 + step);
+
+    call_state_handler(step, handler, stateBlock);
+    return 0;
+}
+
+/* sub_802B76C() -> r0 = 0 */
+Next sub_802B76C(void) {
+    R0 = run_current_step_sub_802B76C();
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_subEffectFadeOutDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6; } call_copy_queue8Bytes_result;
@@ -4565,6 +4621,140 @@ Next chipAnimFolderCycle(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_802B8B0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: get_bg2ScrollXTile has no typed C interface yet */
+static inline u32 call_get_bg2ScrollXTile_sub_802B8B0(void) {
+    GUEST_CALL(get_bg2ScrollXTile);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r6; } call_bg_copyTilesIfRequested_result;
+/* register form: generated wrapper: bg_copyTilesIfRequested has no typed C interface yet */
+static inline call_bg_copyTilesIfRequested_result call_bg_copyTilesIfRequested(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(bg_copyTilesIfRequested);
+    return (call_bg_copyTilesIfRequested_result){ R2, R3, R6 };
+}
+
+#define PANEL_ROW_WIDTH   9      /* tiles per row of the strip */
+#define PANEL_ROWS        2
+#define PANEL_FRAME_SIZE  0x30   /* the original's 12 bytes of saved registers + 0x24-byte tile buffer */
+
+/* Draw a 9x2 tile strip on BG2. Tile numbers run down each column then across,
+ * starting at first_tile. The strip goes at the current BG2 scroll column,
+ * on tile line (slot * 3 + 5). `tiles` is the guest address of a 0x24-byte buffer. */
+static void draw_tile_strip(u32 first_tile, u32 slot, u32 tiles) {
+    u32 tile = first_tile;
+
+    for (u32 column = 0; column < PANEL_ROW_WIDTH; column++) {
+        u32 top = tiles + column * 2;
+        ST16(top, tile);
+        tile++;
+        ST16(top + PANEL_ROW_WIDTH * 2, tile);
+        tile++;
+    }
+
+    u32 y = slot * 3 + 5;
+    u32 x = call_get_bg2ScrollXTile_sub_802B8B0();
+    call_bg_copyTilesIfRequested(x, y, 3, tiles, PANEL_ROW_WIDTH, PANEL_ROWS);
+}
+
+/* sub_802B8B0(r0 = first tile, r1 = slot); r2, r3, r6 are left as the tile copy leaves them */
+/* register form: the tile buffer lives on the guest stack and its address is passed to
+ * bg_copyTilesIfRequested; r4/r5 carry that callee's arguments and must be restored */
+Next sub_802B8B0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    SP -= PANEL_FRAME_SIZE;
+    draw_tile_strip(R0, R1, SP);
+    SP += PANEL_FRAME_SIZE;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802B8E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_802B9E4_result_sub_802B8E0;
+/* register form: generated wrapper: sub_802B9E4 has no typed C interface yet */
+static inline call_sub_802B9E4_result_sub_802B8E0 call_sub_802B9E4_sub_802B8E0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802B9E4);
+    return (call_sub_802B9E4_result_sub_802B8E0){ R1, R2, R3, R4, R5, R6 };
+}
+
+/* register form: generated wrapper: get_bg2ScrollXTile has no typed C interface yet */
+static inline u32 call_get_bg2ScrollXTile_sub_802B8E0(void) {
+    GUEST_CALL(get_bg2ScrollXTile);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_sound_previewPlayIfReady_result_sub_802B8E0;
+/* register form: generated wrapper: sound_previewPlayIfReady has no typed C interface yet */
+static inline call_sound_previewPlayIfReady_result_sub_802B8E0 call_sound_previewPlayIfReady_sub_802B8E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sound_previewPlayIfReady);
+    return (call_sound_previewPlayIfReady_result_sub_802B8E0){ R1, R2 };
+}
+
+/* Fields of the effect/state object in r5 (offsets as used by this routine) */
+#define OBJ_STATE      0x01
+#define OBJ_SUBSTATE   0x02
+#define OBJ_COLUMN     0x06
+#define OBJ_ROW        0x07
+#define OBJ_TIMER      0x10
+
+#define WAIT_FRAMES    0x18
+#define NEXT_STATE     0x10
+
+/* Registers that must be put back after the preview call overwrites them */
+struct wait_regs {
+    u32 r4, r5, r6;
+};
+
+/* Run the per-frame update (sub_802B9E4) and count frames. After 0x18 frames,
+ * call sound_previewPlayIfReady at a position derived from the object's column
+ * and row, then move the object to state 0x10 with substate and timer reset. */
+static struct wait_regs update_and_wait(u32 object) {
+    call_sub_802B9E4_result_sub_802B8E0 update = call_sub_802B9E4_sub_802B8E0(object);
+    struct wait_regs regs = { update.r4, update.r5, update.r6 };
+    u32 obj = update.r5;
+
+    u32 timer = LD32(obj + OBJ_TIMER) + 1;
+    ST32(obj + OBJ_TIMER, timer);
+    if ((s32)timer < WAIT_FRAMES)
+        return regs;
+
+    u32 column_pos = LD8(obj + OBJ_COLUMN) * 3 + 5;
+    u32 row_pos = LD8(obj + OBJ_ROW) * 3 - 1;
+    u32 scroll_x_tile = call_get_bg2ScrollXTile_sub_802B8E0();
+    call_sound_previewPlayIfReady_sub_802B8E0(scroll_x_tile, column_pos, 3, 0, 9, row_pos);
+
+    ST8(obj + OBJ_STATE, NEXT_STATE);
+    ST16(obj + OBJ_SUBSTATE, 0);
+    ST32(obj + OBJ_TIMER, 0);
+    return regs;
+}
+
+/* sub_802B8E0(r5 = object); r1-r3 are left as the last callee set them */
+Next sub_802B8E0(void) {
+    struct wait_regs regs = update_and_wait(R5);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── chip_previewShowSelectedChip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_sub_802B9E4_result_chip_previewShowSelectedChip;
@@ -4751,6 +4941,68 @@ static void wait_crossnet_ready_fallback(u32 state) {
 /* comm_waitCrossNetReadyFallback(r5 = comm state block) */
 Next comm_waitCrossNetReadyFallback(void) {
     wait_crossnet_ready_fallback(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802B9D4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_802B9D4;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_802B9D4 call_IsScreenFadeActive_sub_802B9D4(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_802B9D4){ R0, R1, R3 };
+}
+
+/* Value written to the caller's state word once the fade is over.
+ * Presumably the next step of the caller's state machine. */
+#define STATE_AFTER_FADE 8
+
+/* Wait for the screen fade: once no fade is running, advance the state word
+ * at stateAddr. While a fade is still active, nothing is changed. */
+static void advance_state_after_fade(u32 stateAddr) {
+    if (call_IsScreenFadeActive_sub_802B9D4().r0 == 0)
+        ST32(stateAddr, STATE_AFTER_FADE);
+}
+
+/* sub_802B9D4(r5 = state word address)
+ * r1 and r3 are left as IsScreenFadeActive returns them. */
+Next sub_802B9D4(void) {
+    advance_state_after_fade(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802B9E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6; } call_copy_queue8Bytes_result_sub_802B9E4;
+/* register form: generated wrapper: copy_queue8Bytes has no typed C interface yet */
+static inline call_copy_queue8Bytes_result_sub_802B9E4 call_copy_queue8Bytes_sub_802B9E4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(copy_queue8Bytes);
+    return (call_copy_queue8Bytes_result_sub_802B9E4){ R2, R3, R4, R5, R6 };
+}
+
+/* Unless either of the low two bits of the word at +0xC is set, queue the 8-byte
+ * copy selected by bits 4-5 of that word (selection 3 uses the same entry as 1). */
+static void queue_copy_for_state(u32 object) {
+    u32 state = LD32(object + 0xC);
+
+    if ((state & 3) != 0)
+        return;
+
+    u32 variant = (state >> 4) & 3;
+    if (variant == 3)
+        variant = 1;
+
+    call_copy_queue8Bytes_sub_802B9E4(variant);
+}
+
+/* sub_802B9E4(r5 = object); r0 and r1 are preserved */
+Next sub_802B9E4(void) {
+    u32 saved_r0 = R0;
+    u32 saved_r1 = R1;
+    queue_copy_for_state(R5);
+    R0 = saved_r0;
+    R1 = saved_r1;
     RETURN_TO_CALLER();
 }
 
@@ -6391,6 +6643,84 @@ Next submenu_drawCounterPanel_802C5E6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_802C646 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result_sub_802C646;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result_sub_802C646 call_memory_bcdConvert_sub_802C646(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result_sub_802C646){ R0, R2, R3, R4, R7 };
+}
+
+typedef struct { u32 r0; } call_countHexDigits_8000C5C_result_sub_802C646;
+/* register form: generated wrapper: countHexDigits_8000C5C has no typed C interface yet */
+static inline call_countHexDigits_8000C5C_result_sub_802C646 call_countHexDigits_8000C5C_sub_802C646(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(countHexDigits_8000C5C);
+    return (call_countHexDigits_8000C5C_result_sub_802C646){ R0 };
+}
+
+typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_802C646;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_sub_802C646 call_renderTextGfx_8045F8C_sub_802C646(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_sub_802C646){ R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646;
+/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
+static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646 call_blitTileBlockToRowBuffer_802C4B6_sub_802C646(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
+    return (call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646){ R2, R6, R7 };
+}
+
+/* Draw a number with its label into VRAM, then blit the 10x2 tile block under it.
+ * A zero value renders no new number text and is laid out as 4 digits wide.
+ * Returns the caller's r5, which the original saves around the drawing calls. */
+static u32 draw_number_panel(u32 value, u32 toolkit, u32 caller_r5) {
+    u32 digits = 4;
+
+    if (value != 0) {
+        u32 bcd = call_memory_bcdConvert_sub_802C646(value).r0;
+        digits = call_countHexDigits_8000C5C_sub_802C646(bcd).r0;
+
+        /* the number the text script prints */
+        u32 text_state = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+        ST32(text_state + 8, value);
+
+        call_renderTextGfx_8045F8C_sub_802C646(A_TextScript8736D74, 6, A_unk_20354E0, 0x600BC40,
+                                   3, 1, A_dword_86B7AE0, 8);
+    }
+
+    /* the script entry and width depend on how many digits there are */
+    call_renderTextGfx_8045F8C_sub_802C646(A_TextScript8736D74, digits + 6, A_unk_2035320, 0x600BA80,
+                               10 - digits, 1, A_dword_86B7AE0, 8);
+
+    call_blitTileBlockToRowBuffer_802C4B6_sub_802C646(2, 0xC, A_byte_802C6C4, 0xA, 2);
+
+    return caller_r5;
+}
+
+/* sub_802C646(r0 = number to show, r10 = toolkit) */
+Next sub_802C646(void) {
+    R5 = draw_number_panel(R0, R10, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_drawCounterDigitsToRow_802C6EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result;
@@ -7346,6 +7676,29 @@ Next getTable2036720EntryFields_802CE78(void) {
     R2 = LD16(entry + 2);
     R0 = LD16(entry);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802CE8A ── */
+/* Size of one per-alliance record in the table at unk_2036720. */
+#define ALLIANCE_RECORD_SIZE 0x10
+
+/* Fill in the record belonging to the battle object's alliance (side) with
+ * the four given values and a pointer back to the object. */
+static void set_alliance_record(u32 object, u16 value0, u32 value4, u16 value2, u32 valueC) {
+    u32 record = A_unk_2036720 + LD8(object + oBattleObject_Alliance) * ALLIANCE_RECORD_SIZE;
+
+    ST16(record + 0x0, value0);
+    ST32(record + 0x4, value4);
+    ST16(record + 0x2, value2);
+    ST32(record + 0x8, object);
+    ST32(record + 0xC, valueC);
+}
+
+/* sub_802CE8A(r0 = battle object, r1, r2, r3, r4 = record values)
+ * r5 is listed as an output, but the original restores it, so it stays untouched. */
+Next sub_802CE8A(void) {
+    set_alliance_record(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 

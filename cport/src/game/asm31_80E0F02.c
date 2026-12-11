@@ -1455,7 +1455,7 @@ Next battle_flagAiTarget_80E1654(void) {
 
 /* ── battle_ai_findEnemyTargets_80E1670 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r7; } call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670;
+typedef struct { u32 enemy_count; u32 list_base; u32 aux_a; u32 aux_b; } call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670;
 /* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
 static inline call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670 call_object_getEnemyByNameRange_battle_ai_findEnemyTargets_80E1670(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1470,7 +1470,7 @@ static inline call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_
     return (call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670){ R0, R4, R5, R7 };
 }
 
-typedef struct { u32 r0, r4; } call_battleObject_computeMoveTargetPanel_80E16CC_result;
+typedef struct { u32 panel_result; u32 chain_ptr; } call_battleObject_computeMoveTargetPanel_80E16CC_result;
 /* register form: generated wrapper: battleObject_computeMoveTargetPanel_80E16CC has no typed C interface yet */
 static inline call_battleObject_computeMoveTargetPanel_80E16CC_result call_battleObject_computeMoveTargetPanel_80E16CC(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1483,54 +1483,51 @@ static inline call_battleObject_computeMoveTargetPanel_80E16CC_result call_battl
 #define ENEMY_LIST_BUF_SIZE   0x34
 #define ENEMY_LIST_MAX_ENTRIES 0x1C3
 
-/* Gather opposing-alliance enemies into a stack-allocated list, null-terminate it,
- * then query the related object for move-target panels at targets 0, 1, 2.
- * Returns the first non-zero result from computeMoveTargetPanel, or the last
- * result (zero) if all three attempts fail. */
-static u32 find_enemy_targets(u32 battle_obj, u32 in_r6, u32 in_r7) {
-    /* register form: guest stack buffer whose address is passed to callees;
-     * R4 must be saved/restored because the wrappers below clobber it */
-    u32 saved_r4 = R4;
-    SP -= ENEMY_LIST_BUF_SIZE;
-    u32 buf = SP;
-
-    /* Determine opposing alliance: xor the object's alliance with 1 */
+/* Gather opposing-alliance enemies into the caller-provided list buffer (a guest stack
+ * area), null-terminate it, then query the related object for move-target panels at
+ * targets 0, 1, 2. Returns the first non-zero panel result, or zero if all three fail.
+ * enemy_query_a and enemy_query_b are passed unchanged to object_getEnemyByNameRange. */
+static u32 find_enemy_targets(u32 battle_obj, u32 enemy_query_a, u32 enemy_query_b, u32 list_buf) {
+    /* Determine opposing alliance: flip the object's alliance bit */
     u32 opposing_alliance = LD8(battle_obj + oBattleObject_Alliance) ^ 1;
 
-    /* Collect enemy names into the stack buffer */
+    /* Collect enemy names into the list buffer */
     call_object_getEnemyByNameRange_result_battle_ai_findEnemyTargets_80E1670 list =
-        call_object_getEnemyByNameRange_battle_ai_findEnemyTargets_80E1670(buf, 0, ENEMY_LIST_MAX_ENTRIES,
-                                        opposing_alliance, buf, battle_obj,
-                                        in_r6, in_r7);
+        call_object_getEnemyByNameRange_battle_ai_findEnemyTargets_80E1670(list_buf, 0, ENEMY_LIST_MAX_ENTRIES,
+                                        opposing_alliance, list_buf, battle_obj,
+                                        enemy_query_a, enemy_query_b);
 
-    u32 enemy_count = list.r0;
-    /* Null-terminate the list at the callee's returned buffer pointer */
-    ST32(list.r4 + (enemy_count << 2), 0);
+    u32 enemy_count = list.enemy_count;
+    /* Null-terminate the list at the end of the collected entries */
+    ST32(list.list_base + (enemy_count << 2), 0);
 
-    /* Repeatedly ask the related object for move-target panel validity,
-     * targets 0 through 2; stop at the first non-zero result. */
+    /* Ask the related object for move-target panel validity at targets 0 through 2;
+     * stop at the first non-zero result. */
     u32 related_obj = LD32(battle_obj + oBattleObject_RelatedObject1Ptr);
-    u32 r4_chain = list.r4;
+    u32 chain_ptr = list.list_base;
     u32 result = 0;
 
     for (u32 target = 0; target < 3; target++) {
         call_battleObject_computeMoveTargetPanel_80E16CC_result comp =
-            call_battleObject_computeMoveTargetPanel_80E16CC(target, related_obj, r4_chain);
-        result = comp.r0;
+            call_battleObject_computeMoveTargetPanel_80E16CC(target, related_obj, chain_ptr);
+        result = comp.panel_result;
         if (result != 0)
             break;
-        r4_chain = comp.r4;
+        chain_ptr = comp.chain_ptr;
     }
 
-    /* Restore preserved registers and reclaim stack */
-    R4 = saved_r4;
-    SP += ENEMY_LIST_BUF_SIZE;
     return result;
 }
 
-/* battle_ai_findEnemyTargets_80E1670(r5=battle obj, r6, r7, r10) -> r0 */
+/* battle_ai_findEnemyTargets_80E1670(r5=battle obj, r6, r7, r10) -> r0
+ * Adapter: the list buffer lives on the guest stack, so the adapter reserves it,
+ * passes its address in, releases it, and restores the preserved register. */
 Next battle_ai_findEnemyTargets_80E1670(void) {
-    R0 = find_enemy_targets(R5, R6, R7);
+    u32 saved_preserved = R4;
+    SP -= ENEMY_LIST_BUF_SIZE;
+    R0 = find_enemy_targets(R5, R6, R7, SP);
+    SP += ENEMY_LIST_BUF_SIZE;
+    R4 = saved_preserved;
     RETURN_TO_CALLER();
 }
 
@@ -6418,17 +6415,15 @@ Next object_initExtraVarsAndEnterUpdate(void) {
 }
 
 /* ── object_scriptedEffectTick ── */
-#define oBattleObject_Param1_object_scriptedEffectTick 0x4u
-#define oBattleObject_CurStateActionPhaseAndPhaseInitialized_object_scriptedEffectTick 0x8u
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_object_scriptedEffectTick;
+typedef struct { u32 over_flag, aux_a, aux_b; } call_battle_isBattleOver_result_object_scriptedEffectTick;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_object_scriptedEffectTick call_battle_isBattleOver_object_scriptedEffectTick(void) {
     GUEST_CALL(battle_isBattleOver);
     return (call_battle_isBattleOver_result_object_scriptedEffectTick){ R0, R1, R3 };
 }
 
-typedef struct { u32 r1, r3, r5, r7; } call_sub_80CE6E6_result;
+typedef struct { u32 spawn_a, spawn_b, spawn_c, spawn_d; } call_sub_80CE6E6_result;
 /* register form: generated wrapper: battle_spawnPanelObjectFromSource_80CE6E6 has no typed C interface yet */
 static inline call_sub_80CE6E6_result call_sub_80CE6E6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -6451,17 +6446,15 @@ static inline call_sub_80CE6E6_result call_sub_80CE6E6(u32 r0, u32 r1, u32 r2, u
  *   high nibble, element, param1); the action Timer is then seeded with 8.
  * - Every tick the Timer counts down; when it expires, Param2 counts the
  *   remaining repetitions: while any remain, CurAction is cleared so the
- *   effect runs again, otherwise the object is destroyed. */
+ *   effect runs again, otherwise the object is destroyed.
+ *
+ * Register-free: the callee's clobbers of the saved registers are restored
+ * by the adapter, so this function only works on its object parameter. */
 static void scripted_effect_tick(u32 obj) {
-    /* register form: battle_spawnPanelObjectFromSource_80CE6E6 clobbers r4/r6, but this routine must
-       preserve both - the original push {r4,r6} / pop around its call */
-    u32 saved_r4 = R4; /* register form: save entry r4 across the callee call */
-    u32 saved_r6 = R6; /* register form: save entry r6 across the callee call */
-
     bool destroyed = false;
 
-    /* battle_isBattleOver reads r10 (battle state): non-zero means over */
-    if (call_battle_isBattleOver_object_scriptedEffectTick().r0 != 0) {
+    /* battle_isBattleOver reads the toolkit battle state: non-zero means over */
+    if (call_battle_isBattleOver_object_scriptedEffectTick().over_flag != 0) {
         destroyed = true;
     } else {
         /* First frame of the scripted action: kick off the sub-effect. */
@@ -6472,16 +6465,14 @@ static void scripted_effect_tick(u32 obj) {
             u32 extra = LD32(obj + oBattleObject_ExtraVars);
             ST32(obj + oBattleObject_ExtraVars, extra + 1);
             u8 script = LD8(extra);
-            u32 low3  = script & 0x07;  /* lsl #29 / lsr #29 */
-            u32 high4 = script >> 4;    /* lsr #4 */
+            u32 low3  = script & 0x07;
+            u32 high4 = script >> 4;
 
             u32 element  = LD8(obj + oBattleObject_Element);
-            u32 param1   = LD8(obj + oBattleObject_Param1_object_scriptedEffectTick);
+            u32 param1   = LD8(obj + oBattleObject_Param1);
             u32 disabler = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
 
             call_sub_80CE6E6(low3, high4, element, 0, param1, obj, disabler);
-            R4 = saved_r4; /* register form: restore r4 (original pop) */
-            R6 = saved_r6; /* register form: restore r6 (original pop) */
 
             ST16(obj + oBattleObject_Timer, 8);
         }
@@ -6489,7 +6480,7 @@ static void scripted_effect_tick(u32 obj) {
         /* Countdown the action timer, then the repetition counter. */
         s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
         ST16(obj + oBattleObject_Timer, (u32)timer);
-        if (timer <= 0) {                       /* bgt stays in the loop only while positive */
+        if (timer <= 0) {                       /* the action timer has run out */
             u32 repeats = LD8(obj + oBattleObject_Param2) - 1;
             ST8(obj + oBattleObject_Param2, repeats);
             if (repeats != 0)
@@ -6500,12 +6491,15 @@ static void scripted_effect_tick(u32 obj) {
     }
 
     if (destroyed)
-        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized_object_scriptedEffectTick,
-             CUR_STATE_DESTROY);
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
 }
 
 Next object_scriptedEffectTick(void) {
+    u32 entry_r4 = R4; /* register form: the callee clobbers r4 and r6; the original push {r4,r6} / pop restores them */
+    u32 entry_r6 = R6; /* register form: saved entry r6 for the restore below */
     scripted_effect_tick(R5);
+    R4 = entry_r4; /* register form: restore r4 (original pop) */
+    R6 = entry_r6; /* register form: restore r6 (original pop) */
     RETURN_TO_CALLER();
 }
 

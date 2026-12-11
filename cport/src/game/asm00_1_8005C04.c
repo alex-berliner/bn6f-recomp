@@ -2404,7 +2404,7 @@ Next encryption_navicustMaybe_8006e50(void) {
 /* For one pack byte: read it from the key table at byte_20008A0, XOR it with
  * PACK_XOR_KEY, and store it at buffer + index, where buffer is the pointer
  * stored in the toolkit at oToolkit_Unk2004c20_Ptr. */
-static void encryption_apply_pack_byte(u32 index) {
+void encryption_apply_pack_byte(u32 index) {
     u32 buffer = LD32(A_eToolkit + oToolkit_Unk2004c20_Ptr);
     u8 table_byte = LD8(A_byte_20008A0 + index);
     ST8(buffer + index, table_byte ^ PACK_XOR_KEY);
@@ -3587,7 +3587,9 @@ Next battle_initDisplayTables_8007628(void) {
  * the spawning itself is the shared body at loc_80076A8. */
 
 /* register form: the shared body reads its arguments from the registers and its locals from
- * this guest stack frame, and it pops the frame (saved r4-r7, lr) itself. */
+ * this guest stack frame, and it pops the frame (saved r4-r7, lr) itself. No C form exists:
+ * the body is reached only as a guest routine with no typed wrapper, and it depends on the
+ * frame being laid out on the guest stack, so this function stays as it is. */
 static void spawn_enemy_object_default(void) {
     u32 return_address = LR;
 
@@ -3608,10 +3610,16 @@ static void spawn_enemy_object_default(void) {
     LR = return_address;
 }
 
+/* Spawn an enemy battle object on its panel for its alliance, with the extra spawn word
+ * left at its default of zero. */
+static void spawn_enemy_battle_object(void) {
+    spawn_enemy_object_default();
+}
+
 /* battle_spawnEnemyObject_800768C(r0 = enemy index, r1 = panel X, r2 = panel Y,
  *                                 r3 = alliance, r5) -> r4, r6, r7 (left by the shared body) */
 Next battle_spawnEnemyObject_800768C(void) {
-    spawn_enemy_object_default();
+    spawn_enemy_battle_object();
     RETURN_TO_CALLER();
 }
 

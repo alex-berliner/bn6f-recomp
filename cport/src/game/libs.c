@@ -1604,17 +1604,21 @@ Next SWI_LZ77UnCompReadNormalWrite16bit(void) {
 }
 
 /* ── SWI_LZ77UnCompReadNormalWrite8bit ── */
-/* SWI_LZ77UnCompReadNormalWrite8bit: BIOS LZ77 decompression, 8-bit write.
- * r0 = source (LZ77 header + compressed stream), r1 = destination. No return value.
- * register form: the BIOS call reads its arguments from fixed registers r0/r1 and
- * leaves r0..r3 as the decompressor sets them. */
-void lz77_uncomp_read_normal_write8(u32 src, u32 dest) {
+/* register form: BIOS call (SWI 0x11, LZ77 decompression with 8-bit writes). The BIOS takes the
+ * source and destination in fixed argument registers, and the values it leaves behind stay there
+ * for the callers of the entry point. */
+static void bios_lz77_uncomp_wram(u32 src, u32 dest) {
     R0 = src;
     R1 = dest;
     swi_call(0x11);
 }
 
-/* SWI_LZ77UnCompReadNormalWrite8bit(r0 = src, r1 = dest) -> r0..r3 as the BIOS leaves them */
+/* Unpack the LZ77 data (header and compressed stream) at src into the RAM buffer at dest. */
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest) {
+    bios_lz77_uncomp_wram(src, dest);
+}
+
+/* SWI_LZ77UnCompReadNormalWrite8bit(source, destination); the BIOS sets the output registers */
 Next SWI_LZ77UnCompReadNormalWrite8bit(void) {
     lz77_uncomp_read_normal_write8(R0, R1);
     RETURN_TO_CALLER();

@@ -2898,7 +2898,7 @@ Next reqBBS_8140604(void) {
 
 /* ── reqBBS_animateCursor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result;
+typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d; } call_QueueEightWordAlignedGFXTransfer_result;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
 static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -2920,49 +2920,45 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
 }
 
 /* Animate one frame of the BBS request cursor:
- *  - queue the cursor tileset slice for the current animation timer,
- *  - advance the pose index (wrapping past the 0xFF sentinel),
- *  - queue the resulting OAM sprite entry.
- * The original saves r0-r7 via push/pop; we replicate the preservation explicitly. */
+ *  - queue the cursor tiles for the current animation step,
+ *  - advance the animation step (wrapping at the 0xFF sentinel),
+ *  - queue the cursor's OAM sprite entry on the selected row. */
 static void reqBBS_animateCursor_impl(u32 gui_ptr) {
-    /* register form: the original's push {r0-r7,lr} preserves these across
-       the two callee calls which overwrite r0-r7; C locals cannot shadow
-       guest-register side effects. */
-    u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    /* ROM byte table of cursor tile frames, one per animation step, ended by 0xFF;
+     * it starts 2 bytes past this label. */
+    const u8 *cursor_frames = G(u8, A_dword_81406E4 + 2);
 
-    /* Look up the tileset frame index from the per-timer table. */
-    u32 timer = LD8(gui_ptr + oReqBBSGui_AnimationTimer1);
-    u32 frame_table = A_dword_81406E4 + 2;
-    u32 frame = LD8(frame_table + timer);
+    /* Look up the tile frame for the current animation step. */
+    u32 step = G(ReqBBSGui, gui_ptr)->AnimationTimer1;
+    u32 frame = cursor_frames[step];
 
-    /* Queue 0x80 bytes of tile data: src = frame*128 + tileset base, dest = OBJ tile 0. */
+    /* Queue 0x80 bytes of tile data (frame * 128 into the tileset) to OBJ VRAM. */
     call_QueueEightWordAlignedGFXTransfer((frame << 7) + A_unk_201AA04, 0x6017F80, 0x80);
 
-    /* Sprite Y coordinate from the GUI object's row field: row * 16 + 24. */
-    u32 row = LD16(gui_ptr + 0x20);
-    u32 y_coord = row * 0x10 + 0x18;
+    /* Screen Y of the cursor: 16 pixels per row, starting at 24. */
+    u32 cursor_y = G(ReqBBSGui, gui_ptr)->CursorPos * 0x10 + 0x18;
 
-    /* Advance pose index; the 0xFF sentinel in the table means restart at pose 1. */
-    u32 pose = LD8(gui_ptr + 9) + 1;
-    if (LD8(frame_table + pose) == 0xFF)
-        pose = 1;
-    ST8(gui_ptr + 9, pose);
+    /* Advance the animation step; the 0xFF sentinel restarts it at step 1. */
+    u32 next_step = G(ReqBBSGui, gui_ptr)->AnimationTimer1 + 1;
+    if (cursor_frames[next_step] == 0xFF)
+        next_step = 1;
+    G(ReqBBSGui, gui_ptr)->AnimationTimer1 = next_step;
 
-    /* Pack OAM attribute word: enable(0x40000000) | tile-bank(3<<16) | y. */
-    u32 attr = (3u << 16) | y_coord | 0x40000000;
+    /* OAM attributes 0/1: size bit, X = 3, Y = cursor row. */
+    u32 position_attr = (3u << 16) | cursor_y | 0x40000000;
 
-    /* Queue the cursor sprite's OAM entry (tile 0xC3FC, no flip, layer 3). */
-    call_sprite_queueOamEntryThunk_802FE28(attr, 0xC3FC, 0, 3);
-
-    /* Restore the preserved registers. */
-    R0 = saved_r0; R1 = saved_r1; R2 = saved_r2; R3 = saved_r3;
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
+    /* Queue the cursor sprite (attribute 2 = 0xC3FC, layer 0, list position 3). */
+    call_sprite_queueOamEntryThunk_802FE28(position_attr, 0xC3FC, 0, 3);
 }
 
-/* 0x08140688: animate BBS request cursor (r5 = request-GUI object). */
+/* 0x08140688: animate BBS request cursor (r5 = request-GUI object).
+ * The original pushes and pops r0-r7 around its calls, so they are kept here. */
 Next reqBBS_animateCursor(void) {
-    reqBBS_animateCursor_impl(R5);
+    u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3,
+        saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    reqBBS_animateCursor_impl(saved_r5);
+    R0 = saved_r0, R1 = saved_r1, R2 = saved_r2, R3 = saved_r3;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

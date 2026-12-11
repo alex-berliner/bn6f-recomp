@@ -75,27 +75,37 @@ Next triggerSomeUpdateForInternetOrRealWorld_8033948(void) {
 }
 
 /* ── gfxTransfer_8033978 ── */
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_gfx_transfer(const void *src, void *dest, u32 size) {
-    R0 = (u32)src;
-    R1 = (u32)dest;
-    R2 = size;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978 call_QueueEightWordAlignedGFXTransfer_gfxTransfer_8033978(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_gfxTransfer_8033978){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: calls gfxTransfer_8033DA0 outside this file, which has no typed C interface yet */
-static void call_gfx_transfer_8033DA0(u32 a0) {
-    R0 = a0;
+typedef struct { u32 r2, r3; bool c, v; } call_gfxTransfer_8033DA0_result;
+/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
+static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0_gfxTransfer_8033978(u32 r0) {
+    R0 = r0;
     GUEST_CALL(gfxTransfer_8033DA0);
+    return (call_gfxTransfer_8033DA0_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue one graphics copy into the global GFX transfer queue
+ * (8-word-aligned copy type). Used by sprite and tile upload helpers in other parts. */
+void queue_gfx_transfer(const void *src, void *dest, u32 size) {
+    call_QueueEightWordAlignedGFXTransfer_gfxTransfer_8033978((u32)src, (u32)dest, size);
 }
 
 /* Transfer graphics into VRAM for the current map group.
  * Internet maps load a richer sprite/font set; regular maps load a smaller one
  * and then trigger a follow-up transfer. */
-static void load_map_gfx(void) {
-    /* register form: read toolkit/game state through R10 to match the original */
-    u32 toolkit = LD32(R10 + oToolkit_GameStatePtr);
-    u8 map_group = LD8(toolkit + oGameState_MapGroup);
+void load_map_gfx(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u8 map_group = LD8(game_state + oGameState_MapGroup);
 
     if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
         /* Internet map: load sprites (0x340 bytes) and a small extra block (0x20 bytes). */
@@ -104,7 +114,7 @@ static void load_map_gfx(void) {
     } else {
         /* Regular map: load the standard sprite block, then run the follow-up transfer. */
         queue_gfx_transfer((const void *)A_mapSpriteFontTiles_86C0D20, (void *)0x6017200, 0x100);
-        call_gfx_transfer_8033DA0(0);
+        call_gfxTransfer_8033DA0_gfxTransfer_8033978(0);
     }
 }
 

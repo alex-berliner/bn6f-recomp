@@ -310,6 +310,64 @@ Next clear_8083D7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8083DC4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_sub_8083DC4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+/* register form: generated wrapper: struct_copy_8084120 has no typed C interface yet */
+static inline void call_struct_copy_8084120(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(struct_copy_8084120);
+}
+
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4(void) {
+    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+}
+
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083DC4;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_8083DC4 call_TestEventFlagFromImmediate_sub_8083DC4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_8083DC4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3; } call_chatbox_startDispatchEntry_result;
+/* register form: generated wrapper: chatbox_startDispatchEntry has no typed C interface yet */
+static inline call_chatbox_startDispatchEntry_result call_chatbox_startDispatchEntry(void) {
+    GUEST_CALL(chatbox_startDispatchEntry);
+    return (call_chatbox_startDispatchEntry_result){ R1, R2, R3 };
+}
+
+/* Set event 4FB, load the first scenario state block and set the request BBS flag.
+ * If event 4FE is set, also start the chatbox dispatch entry. */
+static void apply_scenario_state_8083dc4(void) {
+    call_SetEventFlagFromImmediate_sub_8083DC4(EVENT_4FB >> 8, EVENT_4FB & 0xFF);
+
+    u32 scenario_state_block = LD32(A_scenarioStateBlockPtr_8083C38);
+    call_struct_copy_8084120(scenario_state_block);
+    call_reqBBS_setFlag_e17b0f7_8140A00_sub_8083DC4();
+
+    /* TestEventFlag: Z clear when the flag is set */
+    if (!call_TestEventFlagFromImmediate_sub_8083DC4(EVENT_4FE >> 8, EVENT_4FE & 0xFF).z)
+        call_chatbox_startDispatchEntry();
+}
+
+/* sub_8083DC4() -> r1, r2, r3 as left by the callees; r5 is kept */
+Next sub_8083DC4(void) {
+    u32 caller_r5 = R5;   /* struct_copy_8084120 takes its argument in r5 */
+    apply_scenario_state_8083dc4();
+    R5 = caller_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── cutscene_runIntroStateMachine_8083DF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result;

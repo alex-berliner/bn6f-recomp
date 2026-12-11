@@ -117,54 +117,59 @@ Next battle_findTargetablePanelInOffsets_8026450(void) {
 /*
  * Beast Out jump lock-on dispatch (0x08026554).
  *
- * The caller supplies a panel coordinate (r0 = x, r1 = y) and a check id in
- * r2.  If the coordinate is inside the 6x3 playfield the check id selects a
- * handler from the game's jump table; otherwise entry 0 (the "own panel"
- * lookup) runs.  The handler is entered with the caller's live register state
- * -- the dispatch leaves r2 = handler address and r3 = jump table address, and
- * copies the panel coordinates into r6/r7 for the handlers to read -- and its
- * results in r0, r1, r5 and r8-r12 are this function's outputs.  r6/r7 are
- * restored to the caller's values on return.
+ * The caller supplies a panel coordinate (x, y) and a check id. If the
+ * coordinate is inside the 6x3 playfield, the check id selects a handler from
+ * the game's jump table; otherwise entry 0 (the "own panel" lookup) runs. The
+ * handler runs with the caller's live register state, so the dispatch
+ * prepares that state and calls the handler through its address. The handler's
+ * results are this function's outputs. The caller's coordinate registers are
+ * restored on return.
  */
 
 /* Jump table at jt_8026584: one handler address per lock-on check id. */
 #define LOCKON_JUMP_TABLE A_jt_8026584
 
+/* Look up the handler address for check `mode` at panel (x, y).
+ * A panel outside the 6x3 playfield uses check 0 (the "own panel" lookup). */
+static u32 lockon_handler_for(u32 panel_x, u32 panel_y, u32 mode) {
+    if ((s32)panel_x < 1 || (s32)panel_x > 6 || (s32)panel_y < 1 || (s32)panel_y > 3)
+        mode = 0;
+    return LD32(LOCKON_JUMP_TABLE + mode * 4);
+}
+
 /* Run the lock-on check selected by `mode` for panel (x, y).
  *
- * register form: the handler is reached through the game's own jump table and
- * must be entered with the live register state (r0/r1 = coordinates, r2 = its
- * own entry address, r3 = table address, r6/r7 = coordinates, r4/r5 untouched)
- * and leaves its results in r0, r1, r5 and r8-r12, which this function
- * outputs.  No typed call can pass that state through, so the guest registers
- * are driven directly around the single indirect call.
+ * register form: no C form exists. The handler is reached through a code
+ * address and must be entered with the live register state: the panel
+ * coordinates in the argument registers and the coordinate registers, the
+ * handler's entry address and the jump table address in the scratch registers,
+ * and the caller's coordinate registers restored afterwards. It leaves its
+ * results in the output registers, which this function outputs. A typed call
+ * cannot pass that state through, so the guest registers are driven directly
+ * around the single indirect call, and this function is left as it is.
  */
 void run_lockon_check(u32 x, u32 y, u32 mode) {
-    /* Coordinates outside the playfield fall back to check 0. */
-    if ((s32)x < 1 || (s32)x > 6 || (s32)y < 1 || (s32)y > 3)
-        mode = 0;
-
-    u32 saved_r6 = R6;          /* caller's r6/r7, restored after the call */
-    u32 saved_r7 = R7;
+    u32 handler = lockon_handler_for(x, y, mode);
+    u32 saved_coord_x = R6;     /* caller's coordinate registers, restored after the call */
+    u32 saved_coord_y = R7;
     u32 table = LOCKON_JUMP_TABLE;
-    u32 handler = LD32(table + mode * 4);
 
-    R0 = x;                     /* handler arguments: r0/r1 = panel coords   */
+    R0 = x;                     /* handler arguments: panel coords */
     R1 = y;
-    R6 = x;                     /* handlers read the coords from r6/r7       */
+    R6 = x;                     /* handlers read the coords from the coordinate registers */
     R7 = y;
-    R2 = handler;               /* dispatch leaves r2 = handler address ...  */
-    R3 = table;                 /* ... and r3 = jump table address           */
+    R2 = handler;               /* dispatch leaves the handler entry address ... */
+    R3 = table;                 /* ... and the jump table address */
 
     GUEST_CALL_ADDR(handler);
 
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R6 = saved_coord_x;
+    R7 = saved_coord_y;
 }
 
-/* battle_beastJumpLockOn_8026554(r0 = panel x, r1 = panel y, r2 = check id).
- * Everything the selected handler leaves in r0, r1, r5 and r8-r12 is already
- * in the output registers, so there is nothing to write back here. */
+/* battle_beastJumpLockOn_8026554(panel x, panel y, check id).
+ * Everything the selected handler leaves in the output registers is already
+ * in place, so there is nothing to write back here. */
 Next battle_beastJumpLockOn_8026554(void) {
     run_lockon_check(R0, R1, R2);
     RETURN_TO_CALLER();
@@ -900,28 +905,40 @@ Next camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) {
  *   +0  sub_8026A50
  *   +4  custMenuMainMaybe_8026A88        (custom menu main loop)
  *   +8  object_runFrameUpdate_8026A6C
- * The chosen handler is called with r5 = state object (r0 still holds the
- * state byte and r1 the table entry, exactly as the original leaves them)
- * and returns a result in r0. Everything the handler leaves in the other
- * registers passes straight through to this routine's caller; only r5 is
- * restored, matching the original's push {r5,lr} / pop {r5,pc}. */
+ * The chosen handler is called with the object pointer set to the state
+ * object, and the state byte and table entry left as they are. Whatever the
+ * handler leaves behind passes straight through to this routine's caller.
+ * Only the object pointer is restored afterwards, matching the original's
+ * saved-register push and pop. */
 
-/* register form: the handler is reached through the object's jump table
- * (ldr r1,[r1,r0]; mov lr,pc; bx r1), so the call must go through
- * GUEST_CALL_ADDR, and the register state it leaves behind (r0, r2-r4,
- * r6, r8-r12) is battle_endSequenceDispatchStateTick_8026A28's own output contract. No typed signature can
- * express a call that returns ten live registers. */
+/* Typed lookups used by the dispatcher. */
+
+/* Read the state byte of the state object. */
+static u32 object_stateByte(void) {
+    return LD8(A_eS20364C0 + oS20364C0_JumpOffset00);
+}
+
+/* Read the handler address for a state byte from the jump table. */
+static u32 state_handlerAddress(u32 stateByte) {
+    return LD32(A_off_8026A3C + stateByte);
+}
+
+/* register form: the handler is reached through the object's jump table by a
+ * code-address call, and the register state it leaves behind is this routine's
+ * output contract. No typed signature can express a call that returns many
+ * live values at once, so run_state_step cannot be made register-free and
+ * stays in register form. Its lookups are typed and live above. */
 static void run_state_step(void) {
-    u32 savedR5 = R5;                    /* push {r5}: caller's r5 */
+    u32 callerObjectPointer = R5;        /* saved caller's object pointer */
 
     R5 = A_eS20364C0;                    /* the state object (self) */
-    u32 state = LD8(A_eS20364C0 + oS20364C0_JumpOffset00);
-    R0 = state;                          /* live at handler entry, as in the original */
-    R1 = LD32(A_off_8026A3C + state);    /* handler address from the jump table */
+    u32 stateByte = object_stateByte();
+    R0 = stateByte;                      /* live at handler entry, as in the original */
+    R1 = state_handlerAddress(stateByte);
 
     GUEST_CALL_ADDR(R1);                 /* run the selected handler */
 
-    R5 = savedR5;                        /* pop {r5}: r5 is preserved for the caller */
+    R5 = callerObjectPointer;            /* restore the caller's object pointer */
 }
 
 Next battle_endSequenceDispatchStateTick_8026A28(void) {
@@ -8459,12 +8476,10 @@ Next matchHalfwordPatternEntry_802961A(void) {
 
 /* ── sub_802963C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; } call_encryption_applyPack_8006e70_result;
-/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
-static inline call_encryption_applyPack_8006e70_result call_encryption_applyPack_8006e70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_applyPack_8006e70);
-    return (call_encryption_applyPack_8006e70_result){ R2, R4, R5, R6, R7 };
+void encryption_apply_pack_byte(u32 index);
+/* generated wrapper: encryption_applyPack_8006e70 calls its typed function encryption_apply_pack_byte directly (C values, no guest registers) */
+static inline void call_encryption_applyPack_8006e70(u32 index) {
+    encryption_apply_pack_byte(index);
 }
 
 /* register form: generated wrapper: SetEventFlag has no typed C interface yet */

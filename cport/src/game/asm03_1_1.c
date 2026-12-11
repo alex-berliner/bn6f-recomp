@@ -8,6 +8,60 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8038A9C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5, r6, r7; } call_GetTitleScreenIconCount_result;
+/* register form: generated wrapper: GetTitleScreenIconCount has no typed C interface yet */
+static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(void) {
+    GUEST_CALL(GetTitleScreenIconCount);
+    return (call_GetTitleScreenIconCount_result){ R1, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2; bool c, v; } call_ZeroFillByWord_result_sub_8038A9C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_sub_8038A9C call_ZeroFillByWord_sub_8038A9C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_sub_8038A9C){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_sub_8038A9C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+/* r1 bits from GetTitleScreenIconCount that must all be set to take the 0xC branch */
+#define TITLE_ICON_ALL_MASK 0xF6
+
+/* call_803D1AC has no generated wrapper. The original enters it with r2 still holding the
+ * icon mask, and whatever it leaves in r2 is this function's r2 result. */
+static void run_call_803D1AC(u32 r2) { /* register form: calls call_803D1AC, which has no typed C interface yet (noted by the tool) */
+    R2 = r2;
+    GUEST_CALL(call_803D1AC);
+}
+
+/* With every masked title screen icon bit set, clear 0x10 bytes at byte_2011E40 and move the
+ * main jumptable to state 0xC. Otherwise set the LCD control to 0x40 and run call_803D1AC. */
+static void check_title_screen_icons(u32 toolkit) {
+    u32 icons = call_GetTitleScreenIconCount().r1;
+
+    if ((icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
+        call_ZeroFillByWord_sub_8038A9C(A_byte_2011E40, 0x10);
+        ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), 0xC);
+    } else {
+        call_SetRenderInfoLCDControl_sub_8038A9C(0x40);
+        run_call_803D1AC(TITLE_ICON_ALL_MASK);
+    }
+}
+
+/* sub_8038A9C(r10 = toolkit); r2 and r4-r7 are left as the callees set them */
+Next sub_8038A9C(void) {
+    check_title_screen_icons(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803A740 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result_sub_803A740;
@@ -2960,7 +3014,11 @@ Next gameState_getProtectedBugfrags_803D0F4(void) {
 
 /* ── GiveNaviCustPrograms ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_sub_803D148_result_GiveNaviCustPrograms;
+
+/* battleObject_findSlotByAlliance_803D148 returns the table position of the matching
+ * battle object slot. aux2, aux4, aux6 and aux7 are leftovers of the lookup that
+ * GiveItem's wrapper does not read. aux5 and aux7 are staged as GiveItem's inputs. */
+typedef struct { u32 table_pos, aux2, aux4, aux5, aux6, aux7; } call_sub_803D148_result_GiveNaviCustPrograms;
 /* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
 static inline call_sub_803D148_result_GiveNaviCustPrograms call_sub_803D148_GiveNaviCustPrograms(u32 r0, u32 r1) {
     R0 = r0;
@@ -2969,7 +3027,8 @@ static inline call_sub_803D148_result_GiveNaviCustPrograms call_sub_803D148_Give
     return (call_sub_803D148_result_GiveNaviCustPrograms){ R0, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result;
+/* GiveItem's status plus the leftover outputs that the caller still expects. */
+typedef struct { u32 status, out1, out2, out3, out5, out6, out7, out8, out9, out10, out11, out12; } call_GiveItem_result;
 /* register form: generated wrapper: GiveItem has no typed C interface yet */
 static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -2984,37 +3043,36 @@ static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7,
     return (call_GiveItem_result){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* GiveNaviCustPrograms (0x0803D108): resolve which NaviCust program to give
- * via battleObject_findSlotByAlliance_803D148, then hand it to the player through GiveItem. The original
- * stages r2 in r4 across the two calls (both preserve r4) and restores the
- * caller's r4 with pop {r4,pc} on return. Every other outgoing register
- * (r0-r3, r5-r12) is whatever GiveItem leaves behind. */
+/* GiveNaviCustPrograms (0x0803D108): find the battle object for the lookup key, then
+ * hand its program to the player through GiveItem. Returns GiveItem's status.
+ *
+ * Why the wrappers stay: the typed functions find_battle_object_by_alliance and
+ * give_item_GiveItem are not declared in any project header (the build reports
+ * implicit declarations), and GiveItem also leaves outputs (out1..out12) that the
+ * caller depends on. A typed call that returns only the status would drop them,
+ * so the calls go through the wrappers for now. The status is returned as a value
+ * and the adapter writes it to R0. */
+static u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity,
+                                   u32 ctx8, u32 ctx9, u32 ctx11, u32 ctx12) {
+    /* Find the program slot for this lookup. */
+    call_sub_803D148_result_GiveNaviCustPrograms found =
+        call_sub_803D148_GiveNaviCustPrograms(lookup_key, lookup_ctx);
 
-static u32 give_navi_cust_programs(u32 lookup_r0, u32 lookup_r1,
-                                    u32 give_r1, u32 saved_r4,
-                                    u32 ctx_r5, u32 ctx_r7,
-                                    u32 ctx_r8, u32 ctx_r9,
-                                    u32 ctx_r11, u32 ctx_r12) {
-    /* Resolve the program/item to hand out. */
-    call_sub_803D148_result_GiveNaviCustPrograms found = call_sub_803D148_GiveNaviCustPrograms(lookup_r0, lookup_r1);
+    /* Hand the program to the player. */
+    call_GiveItem_result given = call_GiveItem(found.table_pos, quantity,
+                                               found.aux5, found.aux7,
+                                               ctx8, ctx9, ctx11, ctx12);
 
-    /* Hand it to the player; its r1 is the value the original staged in r4.
-     * Its results stay in the guest registers for the caller. */
-    call_GiveItem(found.r0, give_r1, found.r5, found.r7,
-                  ctx_r8, ctx_r9, ctx_r11, ctx_r12);
-
-    return saved_r4;
+    return given.status;
 }
 
+/* Adapter. It restores the caller's R4 after the calls, as the original's pop does.
+ * R0 carries GiveItem's status back to the caller. */
 Next GiveNaviCustPrograms(void) {
-    /* Save the original's incoming r4 + r2; only r4 needs to come back. */
     u32 saved_r4 = R4;
-    u32 give_r1 = R2;
 
-    u32 new_r4 = give_navi_cust_programs(R0, R1, give_r1, saved_r4,
-                                         R5, R7, R8, R9, R11, R12);
-
-    R4 = new_r4;
+    R0 = give_navi_cust_programs(R0, R1, R2, R8, R9, R11, R12);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 

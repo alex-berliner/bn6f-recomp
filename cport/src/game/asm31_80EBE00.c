@@ -22583,24 +22583,32 @@ Next sub_81097D6(void) {
 /*
  * AI-attack tail-call dispatch thunk (0x08109804).
  *
- * Reads a selector byte from the AI attack-vars block (r7), looks up a
- * handler address in the two-entry table at off_8109818 (indexed by the
- * raw byte, no ×4 scaling), and branches into it.  The handler sees
- * R0 = selector, R1 = handler address; every register and flag it
- * writes on return IS this thunk's result (the original simply
- * "pop {pc}" back to the caller).
+ * Reads the hit-element selector from the AI attack-vars block, looks up the
+ * handler address in the two-entry table at off_8109818, and jumps to it.
+ * The handler receives the selector and the handler address; every register
+ * and flag it leaves on return is this thunk's result.
  */
 
-/* register form: tail call through a jump table whose target is only
- * known at runtime; no generated call_* wrapper exists for this
- * pattern, so GUEST_CALL_ADDR performs the original's "mov lr, pc; bx r1". */
+/* Selector byte (the hit element) from the AI attack-vars block. */
+static u32 attack_hit_selector(u32 attack_vars) {
+    return LD8(attack_vars + oAIAttackVars_HitElement);
+}
+
+/* Handler address for a selector. The table has one 4-byte entry per raw selector value, with no x4 scaling of the index. */
+static u32 attack_handler_for(u32 selector) {
+    return LD32(A_off_8109818 + selector);
+}
+
+/*
+ * register form: the jump itself. The handler is reached by a computed jump
+ * ("mov lr, pc; bx" through the table entry), which only GUEST_CALL_ADDR can
+ * express. The attack-vars pointer comes in as the guest register R7, and the
+ * required void(void) signature gives no parameter to carry it, so this helper
+ * reads R7 directly. The two lookups are typed functions above.
+ */
 static void ai_attack_dispatch_sub_8109804(void) {
-    /* selector byte from the attack-vars block */
-    R0 = LD8(R7 + oAIAttackVars_HitElement);
-    /* table entry (4 bytes wide, indexed by raw selector as in ldr r1,[r1,r0]) */
-    R1 = LD32(A_off_8109818 + R0);
-    /* branch to handler; on return every guest register and flag holds
-     * whatever the callee left behind – that is our output. */
+    R0 = attack_hit_selector(R7);
+    R1 = attack_handler_for(R0);
     GUEST_CALL_ADDR(R1);
 }
 
@@ -25146,24 +25154,43 @@ Next battle_pickRandomPanelFromEffectParam(void) {
 
 /* ── ai_attackStepDispatchSubStep ── */
 /* AI attack step sub-step dispatcher (0x0810AF30).
- * Reads the sub-step byte offset from the AI attack variable block at r7,
- * looks it up in a three-entry jump table, and calls the handler.
- * The handler sees the sub-step byte in r0 and the handler address in r1;
- * all other registers pass through from the caller unchanged. */
+ * Reads the sub-step index from the AI attack variable block, looks up the
+ * handler address in a three-entry jump table (intro anim, middle phase,
+ * front hitbox spawn), and calls the handler. The handler receives the
+ * sub-step index as its first argument and the handler address as its
+ * second; all other guest state passes through from the caller unchanged. */
 
-/* register form: indirect call through the sub-step jump table
- * (mov lr, pc; bx r1) – no generated wrapper covers this.
- * The computed r0/r1 and the pass-through registers must be live in the
- * guest register file at the moment GUEST_CALL_ADDR fires. */
+/* Result of the sub-step lookup. */
+struct AttackSubStep {
+    u32 index;     /* sub-step byte read from the attack variable block */
+    u32 handler;   /* handler address taken from the jump table */
+};
+
+/* Read the current sub-step from the AI attack variable block and find its handler. */
+static struct AttackSubStep lookup_attack_substep(u32 attackVars)
+{
+    struct AttackSubStep step;
+
+    step.index   = LD8(attackVars + oAIAttackVars_SubStepIndex);
+    step.handler = LD32(A_off_810AF44 + step.index);   /* byte offset into .word table */
+    return step;
+}
+
+/* register form: the handler is reached through a code address taken from the
+ * sub-step jump table (mov lr, pc; bx). No typed C form exists for this call:
+ * the handler must run against the live guest register file, with the sub-step
+ * index in the first argument slot, the handler address in the second, and all
+ * other values passed through from the caller. GUEST_CALL_ADDR is the only way
+ * to make it, so this function keeps its register form. The lookup itself is
+ * typed (lookup_attack_substep). */
 static void dispatch_attack_substep(void)
 {
-    u32 substep = LD8(R7 + oAIAttackVars_SubStepIndex);
-    u32 target  = LD32(A_off_810AF44 + substep);   /* byte offset into .word table */
+    struct AttackSubStep step = lookup_attack_substep(R7);
 
-    R0 = substep;
-    R1 = target;
+    R0 = step.index;
+    R1 = step.handler;
 
-    GUEST_CALL_ADDR(target);
+    GUEST_CALL_ADDR(step.handler);
 }
 
 Next ai_attackStepDispatchSubStep(void)

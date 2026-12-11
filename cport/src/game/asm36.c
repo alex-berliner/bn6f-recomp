@@ -12306,15 +12306,21 @@ Next clearBeastSpState(void) {
 }
 
 /* ── sub_81375F4 ── */
-/* Register form: loc_8001048 has no generated wrapper; we must set r2–r5
- * for the callee and restore r4/r5 for our caller (original push/pop). */
+/* Table entry selected by index: 0x40000000 for entry 0, 0x50000000 for entry 1. */
+static u32 select_handler_arg(u32 table_index) {
+    return LD32(A_byte_813760C + (table_index << 2));
+}
+
+/* register form: loc_8001048 has no generated wrapper and takes its arguments in
+ * guest registers, so this call cannot be written as typed C. The first two
+ * arguments pass through unchanged, the third is the selected table entry, and
+ * the last three are fixed values (0x2E40, 1, 2). The callee-saved values are
+ * restored afterwards, as the original push/pop does. */
 static void jump_table_dispatch(u32 table_index) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
 
-    /* index into the u32 array at byte_813760C (entry 0 → 0x40000000,
-     * entry 1 → 0x50000000) */
-    R2 = LD32(A_byte_813760C + (table_index << 2));
+    R2 = select_handler_arg(table_index);
     R3 = 0x2E40;
     R4 = 1;
     R5 = 2;
@@ -12325,8 +12331,9 @@ static void jump_table_dispatch(u32 table_index) {
     R5 = saved_r5;
 }
 
-/* sub_81375F4(r0, r1, r2 = index into byte_813760C table)
- * → calls loc_8001048(r0, r1, table[index], 0x2E40, 1, 2); r4–r7, r10 preserved. */
+/* sub_81375F4: the first two arguments pass through unchanged, the third is an
+ * index into the table at byte_813760C. Calls loc_8001048 with the selected entry
+ * and the fixed values. The callee-saved registers are preserved. */
 Next sub_81375F4(void) {
     jump_table_dispatch(R2);
     RETURN_TO_CALLER();

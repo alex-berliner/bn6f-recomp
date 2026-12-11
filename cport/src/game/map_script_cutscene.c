@@ -1831,13 +1831,22 @@ Next MapScriptCmd_run_or_end_secondary_continuous_map_script(void) {
 }
 
 /* ── RunContinuousMapScript ── */
+/* Reads the opcode at the script cursor and returns the address of its command handler
+ * from the command jump table, which holds one handler address per opcode. */
+static u32 map_script_handler_address(u32 script_cursor) {
+    u32 opcode = LD8(script_cursor);
+    return LD32(A_MapScriptCommandJumptable + (opcode << 2));
+}
+
 /* Runs the continuous map script: repeatedly calls the command handler selected by the
  * opcode at the script cursor until a handler returns with Z set, then returns to the caller.
  *
- * Register form: each command handler advances the script cursor in r7 and may write
- * r2 and r8-r11. GUEST_CALL_ADDR returns only R0 and flags, so the loop must run on the
- * guest registers directly to carry those changes forward. The registers the original
- * pushes and pops (r4-r7, r12) and the return address are saved here and restored at the end. */
+ * Register form: no register-free C form exists for this loop. Each command handler advances
+ * the script cursor in r7 and may write r2 and r8-r11. GUEST_CALL_ADDR returns only R0 and
+ * flags, so those changes stay in the guest registers and cannot be carried back as C values.
+ * The loop therefore runs on the guest registers directly, and the registers the original
+ * pushes and pops (r4-r7, r12) and the return address are saved here and restored at the end.
+ * Only the handler address lookup is typed C (map_script_handler_address). */
 void run_continuous_script_loop(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r12 = R12;
     u32 caller_lr = LR;
@@ -1848,8 +1857,7 @@ void run_continuous_script_loop(void) {
 
     do {
         R6 = R12;
-        /* Opcode is a byte at the cursor; the jump table holds one handler address per opcode. */
-        R0 = LD32(R6 + (LD8(R7) << 2));
+        R0 = map_script_handler_address(R7);
         GUEST_CALL_ADDR(R0);
     } while (!ZERO_FLAG());  /* the handler's Z flag decides whether to keep running */
 
@@ -1869,35 +1877,47 @@ Next RunContinuousMapScript(void) {
 }
 
 /* ── RunSecondaryContinuousMapScript ── */
+/* Typed: the secondary continuous map script cursor, read from eMapScriptState. */
+static u32 secondary_map_script_cursor(void) {
+    return LD32(A_eMapScriptState + oMapScriptState_SecondaryContinuousMapScriptPtr);
+}
+
+/* Typed: the handler address for the command at commandAddr. The command's first
+ * byte indexes MapScriptCommandJumptable (4-byte entries). */
+static u32 map_script_handler_address_RunSecondaryContinuousMapScript(u32 commandAddr) {
+    u32 commandId = LD8(commandAddr);
+    return LD32(A_MapScriptCommandJumptable + commandId * 4);
+}
+
 /* register form: the dispatch loop calls jumptable handlers at runtime-computed
  * addresses (no single disassembly name per target), the handler advances the
- * script cursor (r7) through the register file, and loop termination is determined
+ * script cursor through the register file, and loop termination is determined
  * by the handler's Z flag. None of these can be expressed through a typed C return
- * value. The caller's r4-r7 and r12 are saved and restored in place of push/pop. */
+ * value. The cursor and handler address are read through the typed helpers above.
+ * The loop itself keeps its register form. The caller's preserved registers are
+ * saved and restored in place of push/pop. */
 void run_secondary_continuous_map_script_body(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r12 = R12;
 
     R5 = A_eMapScriptState;
-    R0 = LD32(R5 + oMapScriptState_SecondaryContinuousMapScriptPtr);
+    R0 = secondary_map_script_cursor();
 
     if (R0 != 0) {
-        R4 = saved_r12;                     /* mov r4, r12 — handler sees saved r12 */
-        R12 = A_MapScriptCommandJumptable;        /* ldr r6/jumptable; mov r12, r6 */
-        R7 = R0;                            /* mov r7, r0 — script cursor */
+        R4 = saved_r12;                         /* handler sees the caller's r12 in r4 */
+        R12 = A_MapScriptCommandJumptable;      /* table base */
+        R7 = R0;                                /* script cursor */
 
         for (;;) {
-            R6 = R12;                       /* mov r6, r12 — reload table base */
-            R0 = LD8(R7) << 2;              /* ldrb r0,[r7]; lsl r0,r0,#2 */
-            R0 = LD32(R6 + R0);             /* ldr r0, [r6,r0] — handler address */
-            GUEST_CALL_ADDR(R0);            /* mov lr,pc; bx r0 — call handler */
-            if (ZERO_FLAG()) break;         /* bne: Z set → stop; Z clear → continue */
+            R6 = R12;                           /* reload table base */
+            R0 = map_script_handler_address_RunSecondaryContinuousMapScript(R7);
+            GUEST_CALL_ADDR(R0);                /* call handler */
+            if (ZERO_FLAG()) break;             /* Z set: stop; Z clear: continue */
         }
     }
-    /* Null-script path: original tst r0,r0 sets Z (nz is clobbered by callers),
-     * and leaves c/v unchanged — no explicit flag setup needed here. */
+    /* Null-script path: R0 is 0 here, so Z is set just as the original tst r0,r0 sets it. */
 
     R4 = saved_r4; R5 = saved_r5; R6 = saved_r6;
-    R7 = saved_r7; R12 = saved_r12;         /* pop {r4}; mov r12,r4; pop {r4-r7,pc} */
+    R7 = saved_r7; R12 = saved_r12;
 }
 
 /* RunSecondaryContinuousMapScript(): execute every command in the secondary
@@ -2862,14 +2882,14 @@ Next CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(void) {
 
 /* ── CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; } call_getField0x18OfScenarioEffectState2000780_81421e0_result;
+typedef struct { u32 cursorTiles, scratchA, scratchB, scratchC, scratchD; } call_getField0x18OfScenarioEffectState2000780_81421e0_result;
 /* register form: generated wrapper: getField0x18OfScenarioEffectState2000780_81421e0 has no typed C interface yet */
 static inline call_getField0x18OfScenarioEffectState2000780_81421e0_result call_getField0x18OfScenarioEffectState2000780_81421e0(void) {
     GUEST_CALL(getField0x18OfScenarioEffectState2000780_81421e0);
     return (call_getField0x18OfScenarioEffectState2000780_81421e0_result){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result;
+typedef struct { u32 x, y, scratchA, scratchB, scratchC, scratchD; } call_GetSoulWeaponCursorCameraCoords_result;
 /* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
 static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCursorCameraCoords(u32 r0) {
     R0 = r0;
@@ -2895,7 +2915,7 @@ static void push_script_regs(u32 r0, u32 r1, u32 r2, u32 r3) {
 
 /* register form: drops the inner push {r0-r3} and branches to the shared setup
  * code with the script registers restored; it pops the remaining frame. */
-static void start_auto_scroll(u32 r0, u32 r1, u32 r3, u32 player, u32 returnAddr) {
+static u32 start_auto_scroll(u32 r0, u32 r1, u32 r3, u32 player, u32 returnAddr) {
     SP += 16;
     R0 = r0;
     R1 = r1;
@@ -2904,22 +2924,24 @@ static void start_auto_scroll(u32 r0, u32 r1, u32 r3, u32 player, u32 returnAddr
     R7 = player;
     GUEST_CALL(CutsceneCamera_InitializeSmoothAutoScroll);
     LR = returnAddr;
+    return R0;
 }
 
 /* register form: branches to the shared finish code, which pops the saved
  * script registers and returns; r0-r2 hold the last values compared. */
-static void finish_auto_scroll(u32 newZ, u32 oldZ, u32 initialized, u32 r3,
-                               u32 returnAddr) {
+static u32 finish_auto_scroll(u32 newZ, u32 oldZ, u32 initialized, u32 r3,
+                              u32 returnAddr) {
     R0 = newZ;
     R1 = oldZ;
     R2 = initialized;
     R3 = r3;
     GUEST_CALL(CutsceneCamera_DoneSmoothAutoScroll);
     LR = returnAddr;
+    return R0;
 }
 
 /* register form: pop {r0-r3}, then branch to the shared per-frame scroll step. */
-static void step_auto_scroll(u32 r0, u32 r1, u32 r2, u32 r3, u32 returnAddr) {
+static u32 step_auto_scroll(u32 r0, u32 r1, u32 r2, u32 r3, u32 returnAddr) {
     SP += 16;
     R0 = r0;
     R1 = r1;
@@ -2927,61 +2949,61 @@ static void step_auto_scroll(u32 r0, u32 r1, u32 r2, u32 r3, u32 returnAddr) {
     R3 = r3;
     GUEST_CALL(CutsceneCamera_UpdateSmoothAutoScroll);
     LR = returnAddr;
+    return R0;
 }
 
 /* Cutscene camera command: glide the camera to the soul weapon cursor.
  * The first frame records the destination; later frames scroll until the
- * camera has reached it. */
-static void smooth_scroll_to_soul_weapon_cursor(u32 arg0, u32 arg1, u32 arg3,
-                                                u32 camera, u32 toolkit,
-                                                u32 returnAddr) {
+ * camera has reached it. Returns what the shared scroll routine leaves as
+ * the command's result. */
+static u32 smooth_scroll_to_soul_weapon_cursor(u32 scriptArgA, u32 scriptArgB,
+                                               u32 scriptArgC,
+                                               CutsceneCameraInfo *camera,
+                                               u32 returnAddr) {
     u32 initialized;
 
     push_return_address(returnAddr);
-    initialized = LD8(camera + oCutsceneCameraInfo_CommandInitialized);
+    /* only the low byte of the flag is used */
+    initialized = *(u8 *)&camera->CommandInitialized;
 
     if (initialized == FALSE) {
-        u32 gameState, player, cursorId;
+        GameState *gameState;
+        u32 player, cursorTiles;
         call_GetSoulWeaponCursorCameraCoords_result target;
 
-        push_script_regs(arg0, arg1, initialized, arg3);
-        ST8(camera + oCutsceneCameraInfo_CommandInitialized, 1);
+        push_script_regs(scriptArgA, scriptArgB, initialized, scriptArgC);
+        *(u8 *)&camera->CommandInitialized = 1;
 
-        gameState = LD32(toolkit + oToolkit_GameStatePtr);
-        player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+        gameState = G(GameState, eToolkit.GameStatePtr);
+        player = gameState->OverworldPlayerObjectPtr;
 
-        push_script_regs(arg0, arg1, 1, arg3);
-        cursorId = call_getField0x18OfScenarioEffectState2000780_81421e0().r0;
-        target = call_GetSoulWeaponCursorCameraCoords(cursorId);
+        push_script_regs(scriptArgA, scriptArgB, 1, scriptArgC);
+        cursorTiles = call_getField0x18OfScenarioEffectState2000780_81421e0().cursorTiles;
+        target = call_GetSoulWeaponCursorCameraCoords(cursorTiles);
 
         /* destination: the cursor's X/Y, keeping the player's backed-up Z */
-        ST32(camera + oCutsceneCameraInfo_NewX, target.r0);
-        ST32(camera + oCutsceneCameraInfo_NewY, target.r1);
-        ST32(camera + oCutsceneCameraInfo_NewZ,
-             LD32(player + oCutsceneCameraInfo_CutsceneCameraBackupZ));
+        camera->NewX = target.x;
+        camera->NewY = target.y;
+        camera->NewZ = G(CutsceneCameraInfo, player)->CutsceneCameraBackupZ;
 
-        start_auto_scroll(arg0, arg1, arg3, player, returnAddr);
-        return;
+        return start_auto_scroll(scriptArgA, scriptArgB, scriptArgC, player, returnAddr);
     }
 
-    push_script_regs(arg0, arg1, initialized, arg3);
+    push_script_regs(scriptArgA, scriptArgB, initialized, scriptArgC);
 
-    if (LD32(camera + oCutsceneCameraInfo_NewX) == LD32(camera + oCutsceneCameraInfo_OldX) &&
-        LD32(camera + oCutsceneCameraInfo_NewY) == LD32(camera + oCutsceneCameraInfo_OldY)) {
-        u32 newZ = LD32(camera + oCutsceneCameraInfo_NewZ);
-        u32 oldZ = LD32(camera + oCutsceneCameraInfo_OldZ);
+    if (camera->NewX == camera->OldX && camera->NewY == camera->OldY) {
+        u32 newZ = camera->NewZ;
+        u32 oldZ = camera->OldZ;
 
-        if (newZ == oldZ) {
-            finish_auto_scroll(newZ, oldZ, initialized, arg3, returnAddr);
-            return;
-        }
+        if (newZ == oldZ)
+            return finish_auto_scroll(newZ, oldZ, initialized, scriptArgC, returnAddr);
     }
 
-    step_auto_scroll(arg0, arg1, initialized, arg3, returnAddr);
+    return step_auto_scroll(scriptArgA, scriptArgB, initialized, scriptArgC, returnAddr);
 }
 
 Next CutsceneCameraCmd_smooth_auto_scroll_to_soul_weapons_cursor(void) {
-    smooth_scroll_to_soul_weapon_cursor(R0, R1, R3, R5, R10, LR);
+    R0 = smooth_scroll_to_soul_weapon_cursor(R0, R1, R3, G(CutsceneCameraInfo, R5), LR);
     RETURN_TO_CALLER();
 }
 
@@ -5746,30 +5768,35 @@ Next CutsceneCmd_do_camera_shake(void) {
 }
 
 /* ── CutsceneCmd_terminate_bg_scroll_effect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4; } call_SetDummyBGScrollCallbacks_result;
+/* Installs the no-op scroll handlers and the dummy HBlank handler. The value it
+ * returns is the one the original handed back to its caller. */
 u32 install_dummy_bg_scroll_callbacks(void);
-/* register form: generated wrapper: SetDummyBGScrollCallbacks runs its typed function install_dummy_bg_scroll_callbacks directly (the adapter's statements, no GUEST_CALL) */
-static inline call_SetDummyBGScrollCallbacks_result call_SetDummyBGScrollCallbacks(void) {
-    R1 = install_dummy_bg_scroll_callbacks();
-    return (call_SetDummyBGScrollCallbacks_result){ R1, R2, R3, R4 };
-}
 
 /* Result telling the cutscene interpreter how to proceed after this command.
  * 1 presumably means "go straight on to the next command". */
 #define CUTSCENE_CMD_CONTINUE 1
 
+/* What the terminate command hands back: the install's result, and the script
+ * position just past the command byte. */
+typedef struct {
+    u32 install_result;
+    u32 next_script_pos;
+} TerminateBgScrollResult;
+
 /* Cutscene command with no parameters: stop the background scroll effect by
- * installing the dummy scroll callbacks. Returns the script position just past
- * the command byte. */
-static u32 terminate_bg_scroll_effect(u32 script_pos) {
-    call_SetDummyBGScrollCallbacks();
-    return script_pos + 1;
+ * installing the dummy scroll callbacks, then step past the command byte. */
+static TerminateBgScrollResult terminate_bg_scroll_effect(u32 script_pos) {
+    TerminateBgScrollResult result;
+    result.install_result = install_dummy_bg_scroll_callbacks();
+    result.next_script_pos = script_pos + 1;
+    return result;
 }
 
-/* CutsceneCmd_terminate_bg_scroll_effect(r7 = script position) -> r0, r7 */
+/* CutsceneCmd_terminate_bg_scroll_effect(R7 = script position) -> R0, R1, R7 */
 Next CutsceneCmd_terminate_bg_scroll_effect(void) {
-    R7 = terminate_bg_scroll_effect(R7);
+    TerminateBgScrollResult result = terminate_bg_scroll_effect(R7);
+    R1 = result.install_result;
+    R7 = result.next_script_pos;
     R0 = CUTSCENE_CMD_CONTINUE;
     SET_FLAGS_ADD(R7 - 1, 1);   /* C and V come from advancing the script position */
     SET_FLAGS_NZ(R0);           /* N and Z come from loading the result */

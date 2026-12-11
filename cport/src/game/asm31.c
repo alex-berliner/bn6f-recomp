@@ -6173,7 +6173,7 @@ Next battle_findNearestColumnInFront(void) {
 
 /* ── battle_checkFrontPanelLine ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_checkFrontPanelLine;
+typedef struct { u32 front_step; } call_object_getFrontDirection_result_battle_checkFrontPanelLine;
 /* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
 static inline call_object_getFrontDirection_result_battle_checkFrontPanelLine call_object_getFrontDirection_battle_checkFrontPanelLine(u32 r5) {
     R5 = r5;
@@ -6181,7 +6181,7 @@ static inline call_object_getFrontDirection_result_battle_checkFrontPanelLine ca
     return (call_object_getFrontDirection_result_battle_checkFrontPanelLine){ R0 };
 }
 
-typedef struct { u32 r0; bool c, v; } call_object_isValidPanel_result_battle_checkFrontPanelLine;
+typedef struct { u32 is_valid; bool c, v; } call_object_isValidPanel_result_battle_checkFrontPanelLine;
 /* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
 static inline call_object_isValidPanel_result_battle_checkFrontPanelLine call_object_isValidPanel_battle_checkFrontPanelLine(u32 r0, u32 r1) {
     R0 = r0;
@@ -6190,7 +6190,8 @@ static inline call_object_isValidPanel_result_battle_checkFrontPanelLine call_ob
     return (call_object_isValidPanel_result_battle_checkFrontPanelLine){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_object_getPanelsInColumnFiltered_result_battle_checkFrontPanelLine;
+/* values the callee leaves behind in the other result registers; the caller does not read them */
+typedef struct { u32 panel_count, leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7; } call_object_getPanelsInColumnFiltered_result_battle_checkFrontPanelLine;
 /* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
 static inline call_object_getPanelsInColumnFiltered_result_battle_checkFrontPanelLine call_object_getPanelsInColumnFiltered_battle_checkFrontPanelLine(u32 r0, u32 r2, u32 r3, u32 r7) {
     R0 = r0;
@@ -6201,7 +6202,8 @@ static inline call_object_getPanelsInColumnFiltered_result_battle_checkFrontPane
     return (call_object_getPanelsInColumnFiltered_result_battle_checkFrontPanelLine){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r2, r3, r5; bool c, v; } call_object_checkPanelParameters_result_battle_checkFrontPanelLine;
+/* values the callee leaves behind in the other result registers; the caller does not read them */
+typedef struct { u32 matches, leftover_1, leftover_2, leftover_3; bool c, v; } call_object_checkPanelParameters_result_battle_checkFrontPanelLine;
 /* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
 static inline call_object_checkPanelParameters_result_battle_checkFrontPanelLine call_object_checkPanelParameters_battle_checkFrontPanelLine(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -6215,14 +6217,72 @@ static inline call_object_checkPanelParameters_result_battle_checkFrontPanelLine
 #define FRONT_LINE_MAX_DISTANCE 6   /* columns 1..5 ahead are searched */
 #define PANEL_LIST_FRAME 0x24       /* 0x18-byte panel list below the original's 3 saved words */
 
+/* Facing step of the object: +1 or -1, from its alliance side and DirectionFlip flag. */
+static u32 object_facing_step(u32 obj) {
+    return call_object_getFrontDirection_battle_checkFrontPanelLine(obj).front_step;
+}
+
+/* Column the given number of steps in front of the object. */
+static u32 column_in_front(u32 obj, u32 distance) {
+    return object_facing_step(obj) * distance + LD8(obj + oBattleObject_PanelX);
+}
+
+/* Whether the column is on the battle field (row 1; rows are 1-based). */
+static bool column_is_on_field(u32 column) {
+    return call_object_isValidPanel_battle_checkFrontPanelLine(column, 1).is_valid != 0;
+}
+
+/* Panel filter word for the object's alliance (one word per alliance in the table). */
+static u32 alliance_panel_filter(u32 obj) {
+    return LD32(A_off_80BA308 + LD8(obj + oBattleObject_Alliance) * 4);
+}
+
+/* Number of panels in the column that pass the filter; their encoded IDs are written to panel_list. */
+static u32 collect_column_panels(u32 column, u32 filter, u32 panel_list) {
+    return call_object_getPanelsInColumnFiltered_battle_checkFrontPanelLine(column, filter, 0, panel_list).panel_count;
+}
+
+/* Column of an encoded panel ID: low 3 bits. */
+static u32 packed_panel_column(u32 packed) {
+    return packed & 7;
+}
+
+/* Row of an encoded panel ID: high nibble. */
+static u32 packed_panel_row(u32 packed) {
+    return packed >> 4;
+}
+
+/* Column one step back from the panel's column, against the object's facing direction. */
+static u32 column_behind_panel(u32 obj, u32 packed) {
+    u32 back_step = 0 - object_facing_step(obj);
+    return packed_panel_column(packed) + back_step;
+}
+
+/* Whether the panel at column/row has all required flags set and none of the forbidden ones. */
+static bool panel_matches_requirements(u32 column, u32 row) {
+    return call_object_checkPanelParameters_battle_checkFrontPanelLine(column, row, LD32(A_dword_80BA314), LD32(A_dword_80BA318)).matches != 0;
+}
+
+/* The object's own panel position (fallback check). */
+static u32 own_panel_x(u32 obj) {
+    return LD8(obj + oBattleObject_PanelX);
+}
+
+static u32 own_panel_y(u32 obj) {
+    return LD8(obj + oBattleObject_PanelY);
+}
+
 /* Search the columns in front of the object for the first one holding a panel that matches
  * the alliance's filter, then step back one column from it.
  * Returns that column if its panel passes the second check or is the object's own panel,
- * else 0. Also leaves r1-r3 and C/V as the original does. */
-/* register form: the panel list is a stack buffer whose guest address is passed to
- * object_getPanelsInColumnFiltered (r7), and exit r1-r3 and C/V differ per path */
+ * else 0. */
+/* register form: no C form exists. The panel list must be guest stack memory (SP), because its
+ * guest address is passed to object_getPanelsInColumnFiltered in the argument register, and the
+ * caller's value of that register is saved and restored here. The result registers r1-r3 and the
+ * C/V flags are left by the callees and the compares, differently on each path, which a u32 return
+ * cannot carry. The per-column logic is in the typed helpers above. */
 static u32 check_front_panel_line(u32 obj) {
-    u32 saved_r7 = R7;
+    u32 saved_panel_arg = R7;
     u32 result = 0;
     u32 panel_list;
     u32 distance;
@@ -6231,33 +6291,28 @@ static u32 check_front_panel_line(u32 obj) {
     panel_list = SP;
 
     for (distance = 1; ; distance++) {
-        u32 column = call_object_getFrontDirection_battle_checkFrontPanelLine(obj).r0 * distance
-                     + LD8(obj + oBattleObject_PanelX);
+        u32 column = column_in_front(obj, distance);
 
         /* off the field: give up (C/V stay as object_isValidPanel left them) */
-        if (call_object_isValidPanel_battle_checkFrontPanelLine(column, 1).r0 == 0) {
+        if (!column_is_on_field(column)) {
             R1 = 1;
             break;
         }
 
-        u32 filter = LD32(A_off_80BA308 + LD8(obj + oBattleObject_Alliance) * 4);
-        if (call_object_getPanelsInColumnFiltered_battle_checkFrontPanelLine(column, filter, 0, panel_list).r0 != 0) {
-            /* first listed panel: low 3 bits = column, high nibble = row */
-            u32 back_step = 0 - call_object_getFrontDirection_battle_checkFrontPanelLine(obj).r0;
+        if (collect_column_panels(column, alliance_panel_filter(obj), panel_list) != 0) {
+            /* first listed panel */
             u32 packed = LD8(panel_list);
-            u32 row = packed >> 4;
-            u32 prev_column = (packed & 7) + back_step;
-
-            u32 passed = call_object_checkPanelParameters_battle_checkFrontPanelLine(
-                prev_column, row, LD32(A_dword_80BA314), LD32(A_dword_80BA318)).r0;
+            u32 row = packed_panel_row(packed);
+            u32 prev_column = column_behind_panel(obj, packed);
+            bool passed = panel_matches_requirements(prev_column, row);
             R1 = row;
 
-            if (passed != 0) {
+            if (passed) {
                 result = prev_column;
             } else {
                 /* otherwise only the object's own panel is accepted */
-                u32 own_x = LD8(obj + oBattleObject_PanelX);
-                u32 own_y = LD8(obj + oBattleObject_PanelY);
+                u32 own_x = own_panel_x(obj);
+                u32 own_y = own_panel_y(obj);
                 R2 = own_x;
                 R3 = own_y;
                 SET_FLAGS_CMP(prev_column, own_x);
@@ -6278,7 +6333,7 @@ static u32 check_front_panel_line(u32 obj) {
     }
 
     SP += PANEL_LIST_FRAME;
-    R7 = saved_r7;
+    R7 = saved_panel_arg;
     return result;
 }
 

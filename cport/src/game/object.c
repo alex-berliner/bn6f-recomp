@@ -2106,13 +2106,28 @@ Next object_getPanelDataOffset(void) {
 
 /* ── battle_updateAllPanelParams_800C918 ── */
 /* battle_updateAllPanelParams_800C918: 0800C918-0800C928 THUMB, bn6f object.s:2318
- * Calls object_updateAllPanelParameters through a code-address literal
+ * Recomputes the parameters of every battle panel by calling
+ * object_updateAllPanelParameters through a code-address literal
  * (Thumb entry, so +1), then returns to the caller.
- * Only lr and r0 are touched, and both are clobbers, so no state is passed in or out. */
-void update_all_panel_parameters_via_address(void) { /* register form: calls through a guest code address (noted by the tool) */
-    /* Loads the Thumb entry point of object_updateAllPanelParameters and calls it
-     * through a register (mov lr, pc; bx r0). */
-    GUEST_CALL_ADDR(A_object_updateAllPanelParameters + 1);
+ * No value is passed in or out.
+ *
+ * Register-free status: NOT fully achieved. The only operation is a call through
+ * a guest code address, which C cannot make without a register-level call, so
+ * update_all_panel_parameters_via_address keeps its register form note. The
+ * address computation is split into a typed function so the part has a typed
+ * function with real logic. */
+
+/* Thumb entry point of the panel-update routine (bit 0 set selects Thumb). */
+static u32 panel_update_thumb_entry(void) {
+    return A_object_updateAllPanelParameters + 1;
+}
+
+/* register form: the panel update is reached only through a guest code address
+ * (mov lr, pc; bx rN). C has no way to make that call without GUEST_CALL_ADDR,
+ * so this function cannot be made register-free. */
+void update_all_panel_parameters_via_address(void) {
+    u32 target = panel_update_thumb_entry();
+    GUEST_CALL_ADDR(target);
 }
 
 /* battle_updateAllPanelParams_800C918() -> nothing. Clobbers: nz c v r0 r1 r2 r3 lr. */

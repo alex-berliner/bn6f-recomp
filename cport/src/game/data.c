@@ -8,6 +8,47 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_806B828 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_ReadOWPlayerObjectCoords_result_sub_806B828;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_sub_806B828 call_ReadOWPlayerObjectCoords_sub_806B828(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_sub_806B828){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r0; bool z, n; } call_sub_809F904_result;
+/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
+static inline call_sub_809F904_result call_sub_809F904(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_809F904);
+    return (call_sub_809F904_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* World coordinate fields of the overworld object */
+#define OW_OBJECT_X 0x24
+#define OW_OBJECT_Y 0x28
+#define OW_OBJECT_Z 0x2C
+
+/* Move an overworld object to the player's position, then run sub_809F904 on it.
+ * Returns the object pointer, which the original keeps in r5 across both calls. */
+static u32 snap_object_to_player(u32 object) {
+    call_ReadOWPlayerObjectCoords_result_sub_806B828 player = call_ReadOWPlayerObjectCoords_sub_806B828();
+
+    ST32(object + OW_OBJECT_X, player.r0);
+    ST32(object + OW_OBJECT_Y, player.r1);
+    ST32(object + OW_OBJECT_Z, player.r2);
+
+    call_sub_809F904(object);
+    return object;
+}
+
+/* sub_806B828(r5 = overworld object) */
+Next sub_806B828(void) {
+    R5 = snap_object_to_player(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_tickRaiseTimer_8072B54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_camera_raiseYWithLimit_result;

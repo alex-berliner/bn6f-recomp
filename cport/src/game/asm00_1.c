@@ -2074,8 +2074,8 @@ Next battle_resetSpritePaletteCount_8003C70(void) {
 /* ── battleObject_projectAndQueueSprites_8003E18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
-static inline void call_sub_80028C0(u32 r0) {
-    R0 = r0;
+static inline void call_sub_80028C0(u32 group_slot) {
+    R0 = group_slot;
     GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
 }
 
@@ -2089,9 +2089,7 @@ static inline void call_sub_80028C0(u32 r0) {
  *                 queue frame pieces (piece list at +0x90).
  *   bit 1 clear -> zero the piece counter (+0x90+0x24); if bit 0 is set, still
  *                 project/cull so its transform stays up to date.
- * After the loop, sprite_recordPaletteCountToGroupSlot_80028C0(1) finalizes the frame.
- *
- * Preserves r4-r9, r12 across callee clobbering; r3 left as last callee produces. */
+ * After the loop, the palette count is recorded for group slot 1 to finalize the frame. */
 
 /* --- Helpers for sprite calls through literal-pool addresses --- */
 
@@ -2122,44 +2120,54 @@ static void call_queue_frame_pieces(u32 piece_list) {
 
 /* --- Main logic --- */
 
-void update_sprites(void) {
-    /* register form: caller-preserved r4-r9, r12 must be saved/restored
-       across sprite/sprite_recordPaletteCountToGroupSlot_80028C0 calls which clobber them */
-    u32 save_r4 = R4, save_r5 = R5, save_r6 = R6, save_r7 = R7;
-    u32 save_r8 = R8, save_r9 = R9, save_r12 = R12;
+/* Register-free pass over the object table: project and queue each object
+ * according to its status bits, then finalize the frame. */
+static void sprite_update_pass(void) {
+    u32 object_count = LD8(A_byte_2036778);
+    u32 slot_addr = A_object_PtrPairs;
 
-    s32 remaining = (s32)LD8(A_byte_2036778);
-    u32 slot = A_object_PtrPairs;
+    for (u32 i = 0; i < object_count; i++) {
+        u32 object = LD32(slot_addr);
+        u32 status_flags = LD8(object);
+        slot_addr += 4;
 
-    while (--remaining >= 0) {
-        u32 obj = LD32(slot);
-        u32 status = LD8(obj);
-        slot += 4;
-
-        if (status & 2) {
+        if (status_flags & 2) {
             /* fully visible: project, load gfx, queue sprite pieces */
-            call_project_and_cull(obj + 0x34, obj);
-            call_ensure_gfx_resident(obj);
-            call_queue_frame_pieces(obj + 0x90);
+            call_project_and_cull(object + 0x34, object);      /* 0x34: transform */
+            call_ensure_gfx_resident(object);
+            call_queue_frame_pieces(object + 0x90);            /* 0x90: piece list */
         } else {
-            /* not drawn: clear queued piece count */
-            ST32(obj + 0x90 + 0x24, 0);
+            /* not drawn: clear the queued piece count (piece list + 0x24).
+               No oBattleObject_ name for this offset was in the supplied list,
+               so it stays a named address; replace with the field name if one exists. */
+            u32 piece_count_addr = object + 0x90 + 0x24;
+            ST32(piece_count_addr, 0);
             /* if bit 0 still set, keep its transform projected/culled */
-            if (status & 1)
-                call_project_and_cull(obj + 0x34, obj);
+            if (status_flags & 1)
+                call_project_and_cull(object + 0x34, object);
         }
     }
 
     /* finalize this update pass */
     call_sub_80028C0(1);
+}
 
-    R4  = save_r4;
-    R5  = save_r5;
-    R6  = save_r6;
-    R7  = save_r7;
-    R8  = save_r8;
-    R9  = save_r9;
-    R12 = save_r12;
+void update_sprites(void) {
+    /* register form: the sprite callees clobber r4-r9 and r12, but the caller expects
+       them unchanged, so they are saved here and restored after the pass. This
+       preservation has no C form, so this function stays a register-form function. */
+    u32 keep_4 = R4, keep_5 = R5, keep_6 = R6, keep_7 = R7;
+    u32 keep_8 = R8, keep_9 = R9, keep_12 = R12;
+
+    sprite_update_pass();
+
+    R4  = keep_4;
+    R5  = keep_5;
+    R6  = keep_6;
+    R7  = keep_7;
+    R8  = keep_8;
+    R9  = keep_9;
+    R12 = keep_12;
 }
 
 /* battleObject_projectAndQueueSprites_8003E18 -> (void); clobbers r0-r2, r3, flags, lr; preserves r4-r9, r10-r12 */

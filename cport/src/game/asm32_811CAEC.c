@@ -6602,70 +6602,58 @@ Next style_getChipOverrideCode_8120B54(void) {
 
 /* ── pet_copyNaviStatsToCurrent_8120BE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; bool c, v; } call_GetCurPETNaviStatsByte_result;
+typedef struct { u32 statByte; u32 auxResult; bool carry; bool overflow; } call_GetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0) {
-    R0 = r0;
+static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 slot, u32 statOffset) {
+    R0 = slot;
+    R1 = statOffset;
     GUEST_CALL(GetCurPETNaviStatsByte);
     return (call_GetCurPETNaviStatsByte_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_sub_8120BE4;
+typedef struct { u32 naviSlot; u32 statePtr; } call_GetCurPETNavi_result_sub_8120BE4;
 /* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
 static inline call_GetCurPETNavi_result_sub_8120BE4 call_GetCurPETNavi_sub_8120BE4(void) {
     GUEST_CALL(GetCurPETNavi);
     return (call_GetCurPETNavi_result_sub_8120BE4){ R0, R3 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_SetCurPETNaviStatsByte_result;
+typedef struct { u32 offsetLeft; u32 valueLeft; u32 auxResult; } call_SetCurPETNaviStatsByte_result;
 /* register form: generated wrapper: SetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 r0) {
-    R0 = r0;
+static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32 naviSlot, u32 statOffset, u32 value) {
+    R0 = naviSlot;
+    R1 = statOffset;
+    R2 = value;
     GUEST_CALL(SetCurPETNaviStatsByte);
     return (call_SetCurPETNaviStatsByte_result){ R1, R2, R3 };
 }
 
 /* Copy five PET navi stat bytes (offsets 0x09, 0x2D..0x30) from the default
- * PET (slot 0) to the currently selected navi (as returned by GetCurPETNavi).
- * Outputs r2/r3 come from the last SetCurPETNaviStatsByte wrapper call. */
+ * PET (slot 0) to the currently selected navi. The reads all happen before
+ * the target lookup, and the writes follow in the same order as the original.
+ * The leftover results of the last SetCurPETNaviStatsByte call stay in the
+ * guest registers for the caller. */
 static void copy_pet_navi_stats(void) {
-    u32 saved[5];
+    /* Read the five stat bytes from the default PET (slot 0). */
+    u32 saved09 = call_GetCurPETNaviStatsByte(0, 0x09).statByte;
+    u32 saved2D = call_GetCurPETNaviStatsByte(0, 0x2D).statByte;
+    u32 saved2E = call_GetCurPETNaviStatsByte(0, 0x2E).statByte;
+    u32 saved2F = call_GetCurPETNaviStatsByte(0, 0x2F).statByte;
+    u32 saved30 = call_GetCurPETNaviStatsByte(0, 0x30).statByte;
 
-    /* Read stat bytes from PET slot 0.
-     * register form: GetCurPETNaviStatsByte takes its byte-offset in R1, which
-     * the generated wrapper's single-parameter signature (PET slot only) cannot
-     * express; R1 must be assigned directly before each wrapper call. */
-    R1 = 0x09;
-    saved[0] = call_GetCurPETNaviStatsByte(0).r0;
-    R1 = 0x2D;
-    saved[1] = call_GetCurPETNaviStatsByte(0).r0;
-    R1 = 0x2E;
-    saved[2] = call_GetCurPETNaviStatsByte(0).r0;
-    R1 = 0x2F;
-    saved[3] = call_GetCurPETNaviStatsByte(0).r0;
-    R1 = 0x30;
-    saved[4] = call_GetCurPETNaviStatsByte(0).r0;
+    /* Target: the navi currently selected on the PET. */
+    u32 targetNavi = call_GetCurPETNavi_sub_8120BE4().naviSlot;
 
-    /* Target navi slot (result of GetCurPETNavi). */
-    u32 target = call_GetCurPETNavi_sub_8120BE4().r0;
-
-    /* Write the five saved bytes to the target navi.
-     * register form: SetCurPETNaviStatsByte reads offset from R1 and value from
-     * R2; the wrapper only passes R0 (target slot), so the remaining two inputs
-     * must be set through the register file. */
-    R1 = 0x09; R2 = saved[0];
-    call_SetCurPETNaviStatsByte(target);
-    R1 = 0x2D; R2 = saved[1];
-    call_SetCurPETNaviStatsByte(target);
-    R1 = 0x2E; R2 = saved[2];
-    call_SetCurPETNaviStatsByte(target);
-    R1 = 0x2F; R2 = saved[3];
-    call_SetCurPETNaviStatsByte(target);
-    R1 = 0x30; R2 = saved[4];
-    call_SetCurPETNaviStatsByte(target);
+    /* Write the five saved bytes into the target navi. */
+    call_SetCurPETNaviStatsByte(targetNavi, 0x09, saved09);
+    call_SetCurPETNaviStatsByte(targetNavi, 0x2D, saved2D);
+    call_SetCurPETNaviStatsByte(targetNavi, 0x2E, saved2E);
+    call_SetCurPETNaviStatsByte(targetNavi, 0x2F, saved2F);
+    call_SetCurPETNaviStatsByte(targetNavi, 0x30, saved30);
 }
 
-/* pet_copyNaviStatsToCurrent_8120BE4() -> r2, r3 (from last SetCurPETNaviStatsByte callee) */
+/* pet_copyNaviStatsToCurrent_8120BE4() -> the leftover results of the last
+ * SetCurPETNaviStatsByte callee are left in the guest registers. */
 Next pet_copyNaviStatsToCurrent_8120BE4(void) {
     copy_pet_navi_stats();
     RETURN_TO_CALLER();

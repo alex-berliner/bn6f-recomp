@@ -474,7 +474,7 @@ Next object_setAnimation(void) {
 
 /* ── battleObject_refreshSpriteAndArm_800F2C6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getFlip_result;
+typedef struct { u32 effectiveFacing; } call_object_getFlip_result;
 /* register form: generated wrapper: object_getFlip has no typed C interface yet */
 static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
     R5 = r5;
@@ -482,7 +482,7 @@ static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
     return (call_object_getFlip_result){ R0 };
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setFlip_result;
+typedef struct { u32 scratch1, scratch2, scratch3; bool carry, overflow; } call_sprite_setFlip_result;
 /* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
 static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
     R0 = r0;
@@ -491,7 +491,7 @@ static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
     return (call_sprite_setFlip_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r4, r6; } call_battleObject_computeAIStepForwardDeltaX_8018856_result;
+typedef struct { u32 stepX, stepRaw, aiScratchA, aiScratchB; } call_battleObject_computeAIStepForwardDeltaX_8018856_result;
 /* register form: generated wrapper: battleObject_computeAIStepForwardDeltaX_8018856 has no typed C interface yet */
 static inline call_battleObject_computeAIStepForwardDeltaX_8018856_result call_battleObject_computeAIStepForwardDeltaX_8018856(u32 r0, u32 r5) {
     R0 = r0;
@@ -500,7 +500,7 @@ static inline call_battleObject_computeAIStepForwardDeltaX_8018856_result call_b
     return (call_battleObject_computeAIStepForwardDeltaX_8018856_result){ R0, R1, R4, R6 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r6, r7; bool c, v; } call_battleObject_setCustomGaugeBarAnimate_801DC06_result;
+typedef struct { u32 gaugeScratch1, gaugeScratch2, gaugeScratch3, gaugeScratch4, gaugeScratch6, gaugeScratch7; bool carry, overflow; } call_battleObject_setCustomGaugeBarAnimate_801DC06_result;
 /* register form: generated wrapper: battleObject_setCustomGaugeBarAnimate_801DC06 has no typed C interface yet */
 static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result call_battleObject_setCustomGaugeBarAnimate_801DC06(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -510,7 +510,7 @@ static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result call_bat
     return (call_battleObject_setCustomGaugeBarAnimate_801DC06_result){ R1, R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
+typedef struct { u32 armScratch1, armScratch2, armScratch3, armScratch4, armScratch5, armScratch6, armScratch7; bool carry, overflow; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
 /* register form: generated wrapper: battleRefreshTrackedObjectArmPos_801DBD4 has no typed C interface yet */
 static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRefreshTrackedObjectArmPos_801DBD4(u32 r5) {
     R5 = r5;
@@ -520,10 +520,15 @@ static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRe
 
 /* battleObject_refreshSpriteAndArm_800F2C6: refresh the object's sprite flip and arm.
  * If its AI actor type is 2, drive the custom gauge bar with a forward-step delta;
- * otherwise refresh the tracked arm position. */
+ * otherwise refresh the tracked arm position.
+ *
+ * Register-free: the callee wrappers take only the values they are given (the
+ * tracked-arm callee takes the object alone, the forward-step callee takes the step
+ * argument and the object). The AI data pointer and actor type are used only here,
+ * so they are C locals and no guest state is read or written. */
 void refresh_sprite_and_arm(u32 object) {
-    u32 flip = call_object_getFlip(object).r0;
-    call_sprite_setFlip(flip, object);
+    u32 facing = call_object_getFlip(object).effectiveFacing;
+    call_sprite_setFlip(facing, object);
 
     u32 aiData = LD32(object + oBattleObject_AIDataPtr);
     if (aiData == 0)
@@ -531,20 +536,14 @@ void refresh_sprite_and_arm(u32 object) {
 
     u32 actorType = LD8(aiData + oAIData_ActorType);
     if (actorType != 2) {
-        /* register form: the callee sees r0 (AI data pointer) and r1 (actor type) as the
-         * original leaves them, but its wrapper only takes r5 */
-        R0 = aiData;
-        R1 = actorType;
         call_battleRefreshTrackedObjectArmPos_801DBD4(object);
         return;
     }
 
-    /* register form: the callee sees r1 (actor type) as the original leaves it,
-     * but its wrapper only takes r0 and r5 */
-    R1 = actorType;
     call_battleObject_computeAIStepForwardDeltaX_8018856_result step =
         call_battleObject_computeAIStepForwardDeltaX_8018856(3, object);
-    call_battleObject_setCustomGaugeBarAnimate_801DC06(step.r0, 0u - step.r1, object);
+    /* the gauge panel index is the negated raw step */
+    call_battleObject_setCustomGaugeBarAnimate_801DC06(step.stepX, 0u - step.stepRaw, object);
 }
 
 Next battleObject_refreshSpriteAndArm_800F2C6(void) {

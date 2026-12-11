@@ -7314,71 +7314,84 @@ Next battle_initBattleStateBuffer_800B144(void) {
 }
 
 /* ── battle_copyStructsIncludingBattleStats_800b2d8 ── */
-/* register form: calls CopyWords outside this file, which has no typed C interface yet */
-static void copy_words_battle_copyStructsIncludingBattleStats_800b2d8(u32 src, u32 dest, u32 size) {
-    R0 = src; R1 = dest; R2 = size;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c; } call_CopyWords_result;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyWords);
+    return (call_CopyWords_result){ R2, R3, CARRY_FLAG() };
 }
 
-/* register form: calls GetBattleEffects outside this file, which has no typed C interface yet */
-static u32 get_battle_effects_battle_copyStructsIncludingBattleStats_800b2d8(void) {
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_copyStructsIncludingBattleStats_800b2d8(void) {
     GUEST_CALL(GetBattleEffects);
     return R0;
 }
 
-/* register form: calls util_nandByteArray40 outside this file, which has no typed C interface yet */
-static void nand_byte_arrays(u32 a, u32 b, u32 c) {
-    R0 = a; R1 = b; R2 = c;
+typedef struct { u32 r6, r7; } call_util_nandByteArray40_80AAB88_result;
+/* register form: generated wrapper: util_nandByteArray40_80AAB88 has no typed C interface yet */
+static inline call_util_nandByteArray40_80AAB88_result call_util_nandByteArray40_80AAB88(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(util_nandByteArray40_80AAB88);
+    return (call_util_nandByteArray40_80AAB88_result){ R6, R7 };
 }
 
-/* Copy the working navi-stats buffer into all four battle slots, optionally
- * the secondary buffer when a specific battle-effect bit is active, then
- * transfer auxiliary data (RNG seed, 40-byte arrays, battle-result dwords). */
+/* Write one side's word into a two-entry (one word per side) battle-result table. */
+static void store_side_word(u32 table, u32 side, u32 value) {
+    ST32(table + side * sizeof(u32), value);
+}
+
+/* Copy the working navi-stats buffer into all four battle slots (and the
+ * secondary buffer too when battle-effect bit 3 is set), then transfer the
+ * auxiliary battle data: RNG seed, 40-byte arrays, counter and result pairs. */
 static void copy_battle_structs(void) {
     /* Copy working stats into the four active navi slots */
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        oNaviStats_Size);
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, oNaviStats_Size);
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, oNaviStats_Size);
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, oNaviStats_Size);
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        oNaviStats_Size);
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, oNaviStats_Size);
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, oNaviStats_Size);
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, oNaviStats_Size);
 
     /* If battle-effect bit 3 is set, also propagate the secondary stats buffer */
-    if (get_battle_effects_battle_copyStructsIncludingBattleStats_800b2d8() & 8) {
-        copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F5AC, A_eBattleNaviStats1,          oNaviStats_Size);
-        copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F5AC, A_eBattleNaviStats203CB74,    oNaviStats_Size);
-        copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F5AC, A_eBattleNaviStats2034AC4,     oNaviStats_Size);
-        copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F5AC, A_eBattleNaviStats203C980,         oNaviStats_Size);
+    if (call_GetBattleEffects_battle_copyStructsIncludingBattleStats_800b2d8() & 8) {
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats1,       oNaviStats_Size);
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203CB74, oNaviStats_Size);
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats2034AC4, oNaviStats_Size);
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203C980, oNaviStats_Size);
     }
 
     /* Snapshot the RNG seed from the working copy */
     ST32(A_ePrimaryRngSeed, LD32(A_byte_203F4A4));
 
     /* Copy four auxiliary 0x28-byte data arrays */
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_sBattleNaviAuxData, A_byte_203EB00, 0x28);
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F610, A_byte_203EB28, 0x28);
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F538, A_unk_2036790,  0x28);
-    copy_words_battle_copyStructsIncludingBattleStats_800b2d8(A_byte_203F638, A_unk_20367B8,  0x28);
+    call_CopyWords(A_sBattleNaviAuxData, A_byte_203EB00, 0x28);
+    call_CopyWords(A_byte_203F610, A_byte_203EB28, 0x28);
+    call_CopyWords(A_byte_203F538, A_unk_2036790,  0x28);
+    call_CopyWords(A_byte_203F638, A_unk_20367B8,  0x28);
 
     /* Copy a single dword counter */
     ST32(A_byte_203CA50, LD32(A_dword_203F568));
 
-    /* NAND three 40-byte battle-availability arrays */
-    nand_byte_arrays(A_byte_203F56C, A_byte_203F66C, A_unk_2036750);
+    /* NAND the 40-byte battle-availability arrays: two sources into one destination */
+    call_util_nandByteArray40_80AAB88(A_byte_203F56C, A_byte_203F66C, A_unk_2036750);
 
-    /* Write paired dwords into the battle-result structure */
-    ST32(A_dword_203CDF0,     LD32(A_byte_203F594));
-    ST32(A_dword_203CDF0 + 4, LD32(A_byte_203F694));
-    ST32(A_dword_203CFA0,     LD32(A_dword_203F560));
-    ST32(A_dword_203CFA0 + 4, LD32(A_dword_203F660));
-    ST32(A_battleAllianceLists,     LD32(A_dword_203F564));
-    ST32(A_battleAllianceLists + 4, LD32(A_byte_203F664));
-
-    R2 = A_battleAllianceLists; /* register form: the trailing LDR r2,[pc] pool reads leave R2 at this address for the caller */
+    /* Write each side's word into the three battle-result tables */
+    store_side_word(A_dword_203CDF0,     0, LD32(A_byte_203F594));
+    store_side_word(A_dword_203CDF0,     1, LD32(A_byte_203F694));
+    store_side_word(A_dword_203CFA0,     0, LD32(A_dword_203F560));
+    store_side_word(A_dword_203CFA0,     1, LD32(A_dword_203F660));
+    store_side_word(A_battleAllianceLists, 0, LD32(A_dword_203F564));
+    store_side_word(A_battleAllianceLists, 1, LD32(A_byte_203F664));
 }
 
 /* battle_copyStructsIncludingBattleStats_800b2d8() */
 Next battle_copyStructsIncludingBattleStats_800b2d8(void) {
     copy_battle_structs();
+    R2 = A_battleAllianceLists; /* the original leaves this address behind for the caller */
     RETURN_TO_CALLER();
 }
 
