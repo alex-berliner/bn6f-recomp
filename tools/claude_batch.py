@@ -2,7 +2,7 @@
 """One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
 
   tools/claude_convert.py batch [--retype N] [--idiomatic N] [--unwrap N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
-                                [--stock N] [--names NAME... | --names-file FILE] [--batches K]
+                                [--stock N] [--names NAME... | --names-file FILE] [--idiomatic-names FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
 To stop between batches: touch build-claude-convert/_batch/stop (the loop removes it and exits before the next batch).
@@ -745,7 +745,16 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["convert_retype"] = [n for n, _, _ in rows]
         p["names"] += p["convert_retype"]
         p["parts"].append(f"retype {len(rows)}")
-    if getattr(a, "idiomatic", 0):
+    if getattr(a, "idiomatic", 0) and getattr(a, "idiomatic_names", None):
+        done = {n for n in (x.parent.name for x in (OUT / "_idiomatic").glob("*/result.json"))
+                if json.loads((OUT / "_idiomatic" / n / "result.json").read_text()).get("installed")}
+        wanted = [l.split()[0] for l in Path(a.idiomatic_names).read_text().splitlines() if l.strip() and not l.startswith("#")]
+        wanted = [n for n in wanted if n not in done and n not in p["names"]][:a.idiomatic]
+        p["convert_idiomatic"] = wanted
+        IDIOM.update(wanted)
+        p["names"] += wanted
+        p["parts"].append(f"idiomatic {len(wanted)} named (unwrap blockers)")
+    elif getattr(a, "idiomatic", 0):
         rows = [r for r in pick(["--idiomatic", "--limit", str(a.idiomatic), "--max-bytes", str(a.max_bytes),
                          "--order", a.order], a.blocked)
                 if r[0] not in p["names"]]

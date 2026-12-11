@@ -697,6 +697,12 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   like any other step (results in `build-claude-convert/_unwrap/NAME`, the old part in `old_part.c`). A rewrite of
   a part whose functions are called from other files has to keep them (name, types, not static):
   `unwrap.keeps_exports` is part of `check()`. Check: `python3 tools/unwrap.py stats`.
+  Blocked wrappers (2026-12-11): `python3 tools/unwrap.py stats --list build-claude-convert/_unwrap/blocked.tsv` lists every wrapper with a typed
+  callee that stays in register form (about 10 minutes), writes per-part prompt hints to `build-claude-convert/_idiomatic/hints.tsv` (read by
+  the idiomatic prompt), the parts to rewrite (callees first) to `_unwrap/rewrite-first.names`, and the honest limits to `blocked.limits.tsv`.
+  Run `batch --idiomatic N --idiomatic-names build-claude-convert/_unwrap/rewrite-first.names`, then `--unwrap N`. A wrapper whose typed
+  function reads R10 passes `A_eToolkit` (r10 is pinned). A rewrite may not remove, rename, make static or change the parameters of a typed
+  function that any other part (same file too) names; a toolkit parameter that callers pass stays until they change too (part stays level 2).
   The idiomatic prompt also asks for `A_eToolkit` instead of an r10 parameter (the test pins r10 to it,
   `farm.pinned_cfg`) and for `o<Struct>_<Field>` names in place of a local `#define X_OFFSET n`.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end

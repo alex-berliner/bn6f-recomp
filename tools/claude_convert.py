@@ -446,10 +446,28 @@ def idiomatic_prompt(name: str) -> str:
     kept = unwrap.exports_of(name)
     if kept:
         offsets += ("Other files call these functions of the part directly: each keeps its name, return and parameter "
-                    "types, and is not static:\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
+                    "types, and is not static (also a toolkit parameter the callers pass: it stays for now, the part stays at level 2):\n" + "\n".join(f"- {p}" for p in kept.values()) + "\n")
     return farm.CONVENTIONS + IDIOMATIC_TASK.format(
         name=name, addr=address, contract=contract, callees=farm.callees_section(name, lifted), part=body,
-        about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets)
+        about=about, reasons="\n".join(f"- {r}" for r in reasons[:30]), offsets=offsets) + unwrap_hints(name)
+
+
+HINTS_FILE = OUT / "_idiomatic" / "hints.tsv"   # NAME<TAB>text, written by `tools/unwrap.py stats --list FILE`
+
+
+def unwrap_hints(name: str) -> str:
+    """The extra task of a part that blocks the unwrapping of generated wrappers (tools/unwrap.py rewrite_hints)."""
+    if not HINTS_FILE.exists():
+        return ""
+    for line in HINTS_FILE.read_text().splitlines():
+        n, _, text = line.partition("\t")
+        if n == name:
+            return ("\n## Also required: register-free calls (these override rules 4, 5 and 7 where they differ)\n"
+                    "The generated call_ wrappers of this game are being turned into direct calls of typed functions with C values, "
+                    "and these blocks stop it. The rewrite must remove them, in addition to everything above, with the behaviour "
+                    "(memory writes, results, registers and flags the entry leaves) unchanged:\n"
+                    + text + "\n")
+    return ""
 
 
 def first_prompt(name: str) -> str:
@@ -989,6 +1007,8 @@ def main() -> None:
     p = sub.add_parser("batch", help="one batch end to end: convert, install, gate, suite, bisect, commit, log row")
     p.add_argument("--retype", type=int, default=0, help="convert this many executed register-form bodies")
     p.add_argument("--idiomatic", type=int, default=0, help="rewrite this many executed typed parts that fail idiomatic()")
+    p.add_argument("--idiomatic-names", help="FILE of part names (one per line, in order): the first --idiomatic N of them that are not "
+                   "rewritten yet are rewritten instead of the picked ones (prompts get build-claude-convert/_idiomatic/hints.tsv)")
     p.add_argument("--new", type=int, default=0, help="convert this many executed lifted-only functions")
     p.add_argument("--unwrap", type=int, default=0, help="make this many parts call their typed callees directly (tools/unwrap.py; no model)")
     p.add_argument("--source", default="auto", help="for --new: a bn6f .s file, a comma list, or auto (most candidates first)")

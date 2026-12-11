@@ -49,6 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "abi"))
+sys.path.insert(0, str(ROOT / "tools" / "verify"))
 OUT = ROOT / "build-claude-convert" / "_unwrap"
 GAME = ROOT / "cport" / "src" / "game"
 
@@ -61,6 +62,7 @@ WRAPPER = re.compile(
     r"(?P<body>(?:    [^\n]*\n)*?)\}\n")
 SET = re.compile(r"R(\d+) = (r\d+);")
 ADAPTER_STATEMENT = re.compile(r"(?:R\d+ = )?(?P<typed>\w+)\((?:R\d+(?:, R\d+)*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
+TOOLKIT = "A_eToolkit"
 PRIMITIVE = r"(?:void|u8|u16|u32|s8|s16|s32|bool)"
 PARAM = re.compile(rf"{PRIMITIVE}(?: \*+| )\w+")
 
@@ -281,12 +283,16 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str) -> str:
     wnames = [x.split()[-1] for x in wparams]
     srcs = []
     for r in regs:
-        if r not in env:
+        if r == 10 and r not in env:   # r10 is the toolkit and always A_eToolkit (the test pins it; claude_convert.TOOLKIT_NOTE)
+            srcs.append(TOOLKIT)
+        elif r not in env:
             raise Limit(f"{typed} reads R{r}, which the wrapper does not set")
-        srcs.append(env[r])
+        else:
+            srcs.append(env[r])
     want = {}
     for src, pt in zip(srcs, ptypes):
-        want.setdefault(src, []).append(pt.split()[-1].lstrip("*"))
+        if src != TOOLKIT:
+            want.setdefault(src, []).append(pt.split()[-1].lstrip("*"))
     rename = {}
     taken = set(wnames)
     for src, names in want.items():
@@ -440,7 +446,7 @@ def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]
 
 
 def exports_of(part: str, game: Path = GAME) -> dict[str, str]:
-    """Typed functions of PART that a part in another file calls directly (a prototype names them): function ->
+    """Typed functions of PART that any other part (same file or not) names in a call or prototype: function ->
     prototype. A rewrite of PART has to keep their name, signature and non-static linkage."""
     out: dict[str, str] = {}
     by = parts_by_file(game)
@@ -448,9 +454,9 @@ def exports_of(part: str, game: Path = GAME) -> dict[str, str]:
     if mine is None:
         return out
     file, p = mine
-    others = "\n".join(q.text for f, (_, ps) in by.items() if f != file for q in ps)
+    others = "\n".join(q.text for f, (_, ps) in by.items() for q in ps if q.owner != part)
     for m in re.finditer(rf"^(?:static )?({PRIMITIVE} \*?(\w+))\(([^)]*)\)\s*\{{", p.text, re.M):
-        if re.search(rf"^{re.escape(m[1])}\(", others, re.M):
+        if re.search(rf"\b{re.escape(m[2])}\(", others):
             out[m[2]] = f"{m[1]}({m[3]})"
     return out
 
@@ -497,12 +503,114 @@ def ranked(game: Path = GAME, everything: bool = False) -> list[Plan]:
                                         -len(p.unwrap), p.part))
 
 
+def blocked(game: Path = GAME) -> list[tuple[str, str, str, str, str]]:
+    """Every wrapper with a typed callee that stays in the register form, in a part that holds typed code:
+    (wrapper, caller part, callee entry, kind, why). `callee has no typed function` is out of scope and not listed;
+    parts with no typed code are register-form parts the conversion has not reached yet, and only parts a route
+    runs are listed (the goal is the executed code)."""
+    import lint
+    run = executed()
+    cs = callees(game)
+    typed: dict[str, set[str]] = {}
+    for f in lint.lint([str(game)]):
+        if f.kind == "typed":
+            typed.setdefault(f.file, set()).add(f.name)
+    out = []
+    for file, (_, parts) in parts_by_file(game).items():
+        for p in parts:
+            if p.owner not in run or not any(re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(n)}\(", p.text, re.M) for n in typed.get(file, ())):
+                continue
+            for m in WRAPPER.finditer(p.text):
+                try:
+                    register_free(m, cs, p.text)
+                except Limit as e:
+                    kind = limit_kind(str(e))
+                    if kind not in ("callee has no typed function", "entry has no lifted contract"):
+                        out.append((m["wrapper"], p.owner, m["callee"], kind, str(e)))
+    return out
+
+
+HINTS = ROOT / "build-claude-convert" / "_idiomatic" / "hints.tsv"
+FIRST = OUT / "rewrite-first.names"
+
+
+def part_defining(typed_fn: str, game: Path) -> str | None:
+    """The part that defines the typed function TYPED_FN (a register-free function of its own, not a wrapper)."""
+    for _, (_, parts) in parts_by_file(game).items():
+        for p in parts:
+            if re.search(rf"^(?:static )?[\w *]+ \*?{re.escape(typed_fn)}\([^;{{]*\)\s*\{{", p.text, re.M):
+                return p.owner
+    return None
+
+
+def rewrite_hints(rows: list[tuple[str, str, str, str, str]], game: Path = GAME) -> tuple[dict[str, list[str]], dict[str, list[str]], list[str]]:
+    """(part -> hint lines for its idiomatic prompt, honest limits: caller part -> reasons) for the blocked wrappers ROWS.
+    The fix per kind : result fields -> bind the typed return value; registers/flags that
+    reach the entry's caller -> the typed function returns the value and the adapter writes the register; a callee
+    that uses guest registers -> its part becomes register-free; a register the wrapper does not set -> pass it."""
+    cs = callees(game)
+    texts = {p.owner: p.text for _, (_, ps) in parts_by_file(game).items() for p in ps}
+    hints: dict[str, list[str]] = {}
+    limits: dict[str, list[str]] = {}
+    first: list[str] = []
+    for wrapper, part, callee, kind, why in rows:
+        text = texts[part]
+        c = cs.get(callee)
+        m = next((x for x in WRAPPER.finditer(text) if x["wrapper"] == wrapper), None)
+        env = sorted({int(x[1]) for x in SET.finditer(m["body"])}) if m else []
+        sig = f"`{c.prototype}`" if c else "its typed function"
+        if kind == "caller reads result fields":
+            fields = sorted({int(x) for x in re.findall(r"\.r(\d+)\b", text)})
+            gone = [f for f in fields if f != 0 and f not in env]
+            if c is None or gone:
+                limits.setdefault(part, []).append(f"{wrapper}: reads .r{gone[0] if gone else '?'}, a register {callee}'s typed function neither returns nor the wrapper sets")
+                continue
+            hints.setdefault(part, []).append(
+                f"{wrapper} (entry {callee}) is a generated wrapper whose result struct the typed code reads ({', '.join('.r%d' % f for f in fields)}). "
+                f"Its typed function is {sig}: it returns the value the adapter leaves in R0, and every other register keeps the value "
+                f"the wrapper set (R{', R'.join(map(str, env)) or '-'} = the wrapper's own arguments). Do not read any `.rN`: call the typed function "
+                f"directly, declare its prototype at file scope (`{c.prototype};`) and bind its return value where `.r0` was read; "
+                f"where another field was read use the argument you passed. Then delete the wrapper and its typedef when no call is left. "
+                f"(r10 is A_eToolkit.)")
+        elif kind in ("register it leaves reaches the entry's caller", "flags it leaves reach the entry's caller"):
+            entry = why.split(" is an output of ")[1].split(":")[0] if " is an output of " in why else why.split("caller of ")[-1]
+            reg = why.split(" is an output of ")[0] if " is an output of " in why else "the flags"
+            hints.setdefault(part, []).append(
+                f"The entry {entry} has {reg} in its register contract as an output, and today {reg} reaches the caller through the generated wrapper "
+                f"{wrapper} (callee {callee}, {sig}), which leaves it. Make the typed function that holds this call return that value (a result or "
+                f"an out-parameter `u32 *`) and let the adapter write it: `{reg if reg.startswith('R') else 'R0'} = <value>;` in the adapter. "
+                f"Adapters may write guest registers; the typed function may not name one. The wrapper then no longer has to leave it.")
+        elif kind == "typed function uses guest registers":
+            owner = part_defining(c.typed, game) if c else None
+            if owner:
+                first.append(owner)
+                hints.setdefault(owner, []).append(
+                    f"Other parts call this part's typed function `{c.typed}` through generated wrappers, and cannot call it directly because its body "
+                    f"uses guest registers, flags or GUEST_CALL. Rewrite it register-free: every register it reads at entry is already a parameter "
+                    f"(keep the signature `{c.prototype}`); remove the guest-state reads/writes in its body (a flag or register it leaves for the caller "
+                    f"becomes the return value, written by the adapter). Where the old function has a `register form: why` note and no C form exists, "
+                    f"say so in the note and leave that function.")
+            else:
+                limits.setdefault(part, []).append(f"{wrapper}: {why}")
+        elif kind == "typed function reads a register the wrapper does not set":
+            hints.setdefault(part, []).append(
+                f"{wrapper} (callee {callee}, {sig}): its typed function reads a register that the wrapper does not set ({why.split(' reads ')[1].split(',')[0]}), "
+                f"the value is left in it by earlier code. Find where it comes from in this part and pass it explicitly: call the typed function "
+                f"directly with that value as an argument (declare `{c.prototype if c else ''};`) and delete the wrapper when no call is left. If the value "
+                f"comes from outside the part, leave the call as it is.")
+        else:
+            limits.setdefault(part, []).append(f"{wrapper}: {why}")
+    return hints, limits, list(dict.fromkeys(first))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     for n in ("list", "apply", "stats"):
         p = sub.add_parser(n)
         p.add_argument("--game", default=str(GAME))
+        if n == "stats":
+            p.add_argument("--list", metavar="FILE", help="write every blocked wrapper with a typed callee (wrapper, caller part, callee, kind, why) to FILE as tsv")
         if n == "list":
             p.add_argument("--all", action="store_true", help="also parts no route runs")
             p.add_argument("--limit", type=int, default=20)
@@ -518,6 +626,23 @@ def main() -> None:
         done = apply(a.names, game, None if a.no_store else OUT)
         print(json.dumps({n: len(r["callees"]) for n, r in done.items()}))
     else:
+        if a.list:
+            rows = blocked(game)
+            Path(a.list).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.list).write_text("wrapper\tcaller_part\tcallee\tkind\twhy\n" + "".join("\t".join(r) + "\n" for r in rows))
+            kinds: dict[str, int] = {}
+            for r in rows:
+                kinds[r[3]] = kinds.get(r[3], 0) + 1
+            hints, limits, first = rewrite_hints(rows, game)
+            HINTS.parent.mkdir(parents=True, exist_ok=True)
+            HINTS.write_text("".join(f"{n}\t{' '.join(h)}\n" for n, h in sorted(hints.items())))
+            callers = [n for n in sorted(hints) if n not in first and n not in limits]
+            FIRST.parent.mkdir(parents=True, exist_ok=True)
+            FIRST.write_text("".join(f"{n}\n" for n in first + callers))
+            Path(a.list).with_suffix(".limits.tsv").write_text("".join(f"{n}\t{x}\n" for n, xs in sorted(limits.items()) for x in xs))
+            print(f"{len(hints)} parts with hints, {sum(map(len, limits.values()))} honest limits in {len(limits)} parts")
+            print(f"{len(rows)} blocked wrappers with a typed callee -> {a.list}: " + "; ".join(f"{n} {k}" for k, n in sorted(kinds.items(), key=lambda kv: -kv[1])))
+            return
         import north_star
         ps = plans(game)
         full = [p for p in ps if not p.left and not p.limits and north_star.rewritten(p.part)]
