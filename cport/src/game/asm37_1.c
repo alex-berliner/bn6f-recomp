@@ -410,37 +410,36 @@ Next battle_beastSpEvolveStep_8141A10(void) {
 }
 
 /* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
-/* Beast-out action cooldown tick for one battle object (obj = r5).
- * Field offsets come from the bn6f disassembly; their game names are not known yet. */
-void tickBeastOutActionCooldown(u32 obj) {
-    /* Nothing to do while the object's busy flag (+0xD) is set. */
-    if (LD8(obj + 0xD) != 0)
+/* Beast-out action cooldown tick for one battle object. */
+void tickBeastOutActionCooldown(u32 battleObject) {
+    /* Nothing to do while the object's move sub-state is busy. */
+    if (LD8(battleObject + oBattleObject_MoveSubState) != 0)
         return;
 
     /* Reset the two per-action flags and reload the 30-tick frame counter. */
-    ST8(obj + 0x13, 0);
-    ST8(obj + 0x17, 0);
-    ST8(obj + 0xC, 0x1E);
+    ST8(battleObject + oBattleObject_PanelY, 0);
+    ST8(battleObject + oBattleObject_DirectionFlip, 0);
+    ST8(battleObject + oBattleObject_DirectionAngle, 0x1E);
 
-    /* Count down the action timer at +0xB. Only act once it has run out. */
-    u8 timer = LD8(obj + 0xB);
-    ST8(obj + 0xB, (u8)(timer - 1));
-    if (timer > 1)
+    /* Count down the action timer. Only act once it has run out. */
+    u8 actionTimer = LD8(battleObject + oBattleObject_PhaseInitialized);
+    ST8(battleObject + oBattleObject_PhaseInitialized, (u8)(actionTimer - 1));
+    if (actionTimer > 1)
         return;
 
-    /* Decrement the secondary counter at +0x11, stopping at zero. */
-    u8 secondary = LD8(obj + 0x11);
-    if (secondary != 0)
-        ST8(obj + 0x11, (u8)(secondary - 1));
+    /* Decrement the secondary counter, stopping at zero. */
+    u8 secondaryCounter = LD8(battleObject + oBattleObject_CurAnimCopy);
+    if (secondaryCounter != 0)
+        ST8(battleObject + oBattleObject_CurAnimCopy, (u8)(secondaryCounter - 1));
 
-    /* Advance the main cooldown at +0x10. Past 0x50 it clears +0x11 and waits. */
-    u32 next = (u32)LD8(obj + 0x10) + 1;
-    if (next > 0x50) {
-        ST8(obj + 0x11, 0);
+    /* Advance the main cooldown. Past 0x50 it clears the secondary counter and waits. */
+    u32 nextCooldown = (u32)LD8(battleObject + oBattleObject_CurAnim) + 1;
+    if (nextCooldown > 0x50) {
+        ST8(battleObject + oBattleObject_CurAnimCopy, 0);
         return;
     }
-    ST8(obj + 0x10, (u8)next);
-    ST8(obj + 0xB, 2);
+    ST8(battleObject + oBattleObject_CurAnim, (u8)nextCooldown);
+    ST8(battleObject + oBattleObject_PhaseInitialized, 2);
 }
 
 Next battleObject_tickBeastOutActionCooldown_8141A70(void) {

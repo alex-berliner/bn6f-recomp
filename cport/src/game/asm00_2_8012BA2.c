@@ -305,6 +305,65 @@ Next battle_sortPanelCoords(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_transferPanelReserve ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_reservePanel_result_object_transferPanelReserve;
+/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
+static inline call_object_reservePanel_result_object_transferPanelReserve call_object_reservePanel_object_transferPanelReserve(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_reservePanel);
+    return (call_object_reservePanel_result_object_transferPanelReserve){ R0, R1 };
+}
+
+typedef struct { u32 r0, r4, r6, r7; } call_sub_8012DB8_result;
+/* register form: generated wrapper: sub_8012DB8 has no typed C interface yet */
+static inline call_sub_8012DB8_result call_sub_8012DB8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8012DB8);
+    return (call_sub_8012DB8_result){ R0, R4, R6, R7 };
+}
+
+typedef struct { u32 r3; } call_object_removePanelReserve_result_object_transferPanelReserve;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_object_transferPanelReserve call_object_removePanelReserve_object_transferPanelReserve(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_object_transferPanelReserve){ R3 };
+}
+
+/* A packed panel position: X in the low 3 bits, Y in the high nibble. */
+#define PANEL_X(packed) ((packed) & 7)
+#define PANEL_Y(packed) ((packed) >> 4)
+
+/* If the two panel slots of the record hold the same position, reserve that
+ * panel, put the position given by sub_8012DB8 into the second slot, then
+ * remove the reservation for the position in the first slot.
+ * Does nothing if the two slots differ. */
+static void transfer_panel_reserve(u32 record, u32 first_slot, u32 second_slot, u32 object) {
+    u32 panel = LD8(record + first_slot);
+    if (panel != LD8(record + second_slot))
+        return;
+
+    call_object_reservePanel_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), object);
+    ST8(record + second_slot, call_sub_8012DB8(object).r0);
+
+    /* read again: the slot is reloaded after the store above */
+    panel = LD8(record + first_slot);
+    call_object_removePanelReserve_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), object);
+}
+
+/* object_transferPanelReserve(r0 = first slot offset, r1 = second slot offset,
+ *                             r5 = battle object, r7 = record)
+ * r3 is left as object_removePanelReserve leaves it; r7 is unchanged. */
+Next object_transferPanelReserve(void) {
+    transfer_panel_reserve(R7, R0, R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateNaviAIJoypad_8012DFC ── */
 /* Register offsets in the per-navi joypad table (stride 8, based at dword_2036820). */
 #define NAVI_JOYPAD_STRIDE  8
@@ -12742,5 +12801,44 @@ Next battle_whiteFlashVanishHandler(void) {
     R3 = regs.r3;
     R4 = saved_r4;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── object_stepOnFadeEnd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_forceWhitePalette_result_object_stepOnFadeEnd;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_object_stepOnFadeEnd call_sprite_forceWhitePalette_object_stepOnFadeEnd(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_object_stepOnFadeEnd){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* While the screen fade is running, make the sprite flicker white. Once the fade
+ * has ended, move the object into its destroy state. */
+static void step_on_fade_end(u32 object) {
+    u32 fade_status = call_IsScreenFadeActive().r0;
+
+    if (fade_status == 0) {
+        /* Sets the state and clears action, phase and phase-initialized in one write. */
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        return;
+    }
+
+    /* Bit 1 of the fade status gates the white palette. */
+    if (fade_status & 2)
+        call_sprite_forceWhitePalette_object_stepOnFadeEnd(object);
+}
+
+/* object_stepOnFadeEnd(r5 = battle object); r1 and r3 are left as the callees set them. */
+Next object_stepOnFadeEnd(void) {
+    step_on_fade_end(R5);
     RETURN_TO_CALLER();
 }

@@ -8264,13 +8264,19 @@ Next battle_collectKeyItemSurplus(void) {
  * 8 when the first is greater, else 4. */
 u32 navicust_moveDirCode(u32 flagArg, u32 obj) {
     u32 from, to, distance;
+    u32 fromAddr, toAddr;
 
     /* A nonzero flag argument short-circuits before the object is read. */
     if (flagArg != 0)
         return 0xC;
 
-    from = LD16(obj + 0x24);
-    to = LD16(obj + 0x26);
+    /* Addresses of the cursor's start and destination coordinates (halfwords).
+     * The struct type of the object is not identified in this part, so the
+     * field offsets stay as plain numbers. */
+    fromAddr = obj + 0x24;      /* start coordinate */
+    toAddr = obj + 0x26;        /* destination coordinate */
+    from = LD16(fromAddr);
+    to = LD16(toAddr);
 
     if (from >= to)
         distance = from - to;

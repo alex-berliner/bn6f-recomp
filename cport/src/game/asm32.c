@@ -1408,29 +1408,32 @@ Next battle_calcPredecessorSlotBonus_810F040(void) {
 /* battleObject_markCrackedOrElementHit_810F090: 0810F090-0810F0C0 THUMB, bn6f asm32.s:2908
  *
  * Sums the five 16-bit hit counters stored in the object's collision data
- * (offsets 0x82, 0x84, 0x86, 0x88, 0x8A). If the sum is non-zero and the
+ * (the panel damage counters 1 to 5). If the sum is non-zero and the
  * object's ExtraVars is not 2, it sets the flag at ExtraVars+4 to 1.
  * Returns the sum. */
 static u32 battleObject_markCrackedOrElementHit(u32 battleObject) {
     u32 collision = LD32(battleObject + oBattleObject_CollisionDataPtr);
 
-    u32 hitSum = LD16(collision + 0x82);
-    hitSum += LD16(collision + 0x84);
-    hitSum += LD16(collision + 0x86);
-    hitSum += LD16(collision + 0x88);
-    hitSum += LD16(collision + 0x8A);
+    u32 hitSum = LD16(collision + oCollisionData_PanelDamage1);
+    hitSum += LD16(collision + oCollisionData_PanelDamage2);
+    hitSum += LD16(collision + oCollisionData_PanelDamage3);
+    hitSum += LD16(collision + oCollisionData_PanelDamage4);
+    hitSum += LD16(collision + oCollisionData_PanelDamage5);
 
     if (hitSum != 0) {
         u32 extraVars = LD32(battleObject + oBattleObject_ExtraVars);
         if (extraVars != 2) {
-            ST32(battleObject + oBattleObject_ExtraVars + 4, 1);
+            /* The "cracked/hit" flag word sits 4 bytes into ExtraVars.
+             * No bn6f field is named at this offset, so the 4 stays a plain number. */
+            u32 hitFlagAddress = battleObject + oBattleObject_ExtraVars + 4;
+            ST32(hitFlagAddress, 1);
         }
     }
 
     return hitSum;
 }
 
-/* Thin adapter: input r5 = battle object, output r1 = hit sum. */
+/* Thin adapter: the battle object arrives in R5, the hit sum goes out in R1. */
 Next battleObject_markCrackedOrElementHit_810F090(void) {
     R1 = battleObject_markCrackedOrElementHit(R5);
     RETURN_TO_CALLER();
@@ -6923,22 +6926,21 @@ Next ai_attackStepTick(void) {
 /* Check whether any hit flag in the object's collision data is set and, if so,
  * raise the object's "was hit" marker in ExtraVars.
  *
- * Returns the summed hit flags in r1 (the original's final value of r1). If the
- * object's current action is 0x0B the check is skipped entirely and r1 passes
- * through unchanged, as in the original. */
-static u32 battle_checkAnyHitFlag_impl(u32 self, u32 r1_out) {
+ * Returns the summed hit flags. If the object's current action is 0x0B the check
+ * is skipped entirely and passThroughValue is returned unchanged. */
+static u32 battle_checkAnyHitFlag_impl(u32 self, u32 passThroughValue) {
     /* Custom actions (0x0B) never run the hit-flag check. */
     if (LD8(self + oBattleObject_CurAction) == 0xB)
-        return r1_out;
+        return passThroughValue;
 
     u32 collision = LD32(self + oBattleObject_CollisionDataPtr);
 
     /* Sum the five hit-flag halfwords: any nonzero bit means a hit. */
-    u32 hitFlags = LD16(collision + 0x82)
-                 + LD16(collision + 0x84)
-                 + LD16(collision + 0x86)
-                 + LD16(collision + 0x88)
-                 + LD16(collision + 0x8A);
+    u32 hitFlags = LD16(collision + oCollisionData_PanelDamage1)
+                 + LD16(collision + oCollisionData_PanelDamage2)
+                 + LD16(collision + oCollisionData_PanelDamage3)
+                 + LD16(collision + oCollisionData_PanelDamage4)
+                 + LD16(collision + oCollisionData_PanelDamage5);
 
     if (hitFlags != 0)
         ST32(self + oBattleObject_ExtraVars, 1);
@@ -6946,7 +6948,7 @@ static u32 battle_checkAnyHitFlag_impl(u32 self, u32 r1_out) {
     return hitFlags;
 }
 
-/* battle_checkAnyHitFlag(r5 = object, r1 = pass-through) -> r1 */
+/* battle_checkAnyHitFlag(object, pass-through value) -> hit flag sum */
 Next battle_checkAnyHitFlag(void) {
     R1 = battle_checkAnyHitFlag_impl(R5, R1);
     RETURN_TO_CALLER();

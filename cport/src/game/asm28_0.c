@@ -1311,8 +1311,9 @@ static u32 lookup_id_pair(u32 id) {
     u32 entry = A_byte_809AC68;
     for (;;) {
         u32 key = LD8(entry);
-        u32 value = LD8(entry + 1);
-        entry += 2;
+        u32 value_addr = entry + 1;  /* the value byte follows its key */
+        u32 value = LD8(value_addr);
+        entry += 2;                  /* each (key, value) pair is two bytes */
         if (key == 0xFF)
             return 0x1A;
         if (id == key)

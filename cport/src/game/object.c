@@ -5740,41 +5740,47 @@ Next battle_clearCollisionQueue(void) {
 /* Slow-tick the battle timers: halve each per-hit collision timer in the
  * object's collision data (offsets 0x82..0x8A, rounding up), and bank the
  * lost odd ticks into the master slow timer at offset 0x80.
- * Returns 1 when no ticks were lost this tick (master total unchanged),
- * else 0. The collision data pointer is left in r2; r4 is preserved. */
+ * Reports whether the master slow timer kept its previous value (no ticks
+ * were lost this tick), and returns the collision data pointer along with
+ * the master timer offset. */
 typedef struct {
-    u32 unchanged; /* r0: master slow timer kept its previous value */
-    u32 collPtr;   /* r2: the object's collision data pointer */
+    u32 unchanged;         /* 1 when the master slow timer kept its previous value, else 0 */
+    u32 collData;          /* the object's collision data pointer */
+    u32 masterTimerOffset; /* offset of the master slow timer in the collision data (0x80) */
 } SlowTickResult;
 
-static SlowTickResult battle_slowTickTimers_typed(u32 self)
+static SlowTickResult battle_slowTickTimers_typed(u32 battleObject)
 {
     SlowTickResult out;
-    u32 coll = LD32(self + oBattleObject_CollisionDataPtr);
+    u32 collData = LD32(battleObject + oBattleObject_CollisionDataPtr);
 
-    u32 total = LD16(coll + 0x80);
-    u32 oldTotal = total;
+    /* Collision data: 0x80 is the master slow timer, 0x82..0x8A the per-hit timers. */
+    u32 masterTimerOffset = 0x80;
+    u32 masterTotal = LD16(collData + masterTimerOffset);
+    u32 oldMasterTotal = masterTotal;
 
-    for (u32 off = 0x82; off != 0x8C; off += 2) {
-        u32 half = (LD16(coll + off) + 1) >> 1; /* halve, rounding up */
-        total -= half;
-        ST16(coll + off, half);
+    for (u32 timerOffset = 0x82; timerOffset != 0x8C; timerOffset += 2) {
+        u32 halfTicks = (LD16(collData + timerOffset) + 1) >> 1; /* halve, rounding up */
+        masterTotal -= halfTicks;
+        ST16(collData + timerOffset, halfTicks);
     }
 
-    ST16(coll + 0x80, total);
+    ST16(collData + masterTimerOffset, masterTotal);
 
-    out.unchanged = (total == oldTotal);
-    out.collPtr = coll;
+    out.unchanged = (masterTotal == oldMasterTotal);
+    out.collData = collData;
+    out.masterTimerOffset = masterTimerOffset;
     return out;
 }
 
-/* inputs: r5 = battle object; outputs: r0 = "unchanged" flag, r2 = data ptr.
- * r4 is preserved (the original saves and restores it), so the adapter
- * leaves it untouched. */
+/* Entry point: the battle object comes in on R5; the "unchanged" flag, the
+ * collision data pointer and the master timer offset go out on R0, R2 and R3.
+ * R4 is preserved, so it is not touched. */
 Next battle_slowTickTimers(void) {
     SlowTickResult res = battle_slowTickTimers_typed(R5);
     R0 = res.unchanged;
-    R2 = res.collPtr;
+    R2 = res.collData;
+    R3 = res.masterTimerOffset;
     RETURN_TO_CALLER();
 }
 

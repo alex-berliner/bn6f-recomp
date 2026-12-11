@@ -12423,6 +12423,30 @@ Next battle_pickRandomPanelInFrontColumn(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_trySetState2 ── */
+/* Byte offsets in the object, named by how this function uses them. */
+#define TRY_STATE2_STATE_OFFSET 7  /* receives the new state */
+#define TRY_STATE2_BUSY_OFFSET  9  /* must be zero for the change to happen */
+
+/* Switch the object referenced by *object_ref to state 2, if there is an object
+ * and it is not busy. Returns 1 if the state was set, 0 otherwise. */
+static u32 try_set_object_state2(u32 object_ref) {
+    u32 object = LD32(object_ref);
+
+    if (object == 0 || LD8(object + TRY_STATE2_BUSY_OFFSET) != 0)
+        return 0;
+
+    ST8(object + TRY_STATE2_STATE_OFFSET, 2);
+    return 1;
+}
+
+/* object_trySetState2(r0 = address of object pointer) -> r0 = r1 = success */
+Next object_trySetState2(void) {
+    R0 = try_set_object_state2(R0);
+    R1 = R0;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_highlightFrontPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_highlightFrontPanel;

@@ -12767,6 +12767,84 @@ Next object_initSprite(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_stepApproachTarget ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_80AA134 has no typed C interface yet */
+static inline u32 call_sub_80AA134_object_stepApproachTarget(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80AA134);
+    return R0;
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_object_stepApproachTarget(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_object_stepApproachTarget(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_stepApproachTarget;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_stepApproachTarget call_sprite_update_object_stepApproachTarget(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_stepApproachTarget){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Object fields */
+enum {
+    OBJECT_APPROACH_STATE    = 0x04,  /* byte: selects the target; 0 also drives the event flag */
+    OBJECT_APPROACH_POSITION = 0x14   /* 16.16 fixed-point coordinate */
+};
+
+/* The two argument bytes of `movflag EVENT_1640` */
+enum {
+    APPROACH_FLAG_HI = 0x16,
+    APPROACH_FLAG_LO = 0x40
+};
+
+#define APPROACH_STEP       0x10000  /* one whole unit per call, in 16.16 */
+#define APPROACH_FLAG_PIXEL 0x20     /* whole-unit position at which the flag stays set */
+
+/* Move the object one unit toward the target for its current state, update the
+ * arrival flag in state 0, then update its sprite.
+ * Returns what the original leaves in r4: the signed step that was applied,
+ * or 1 if the object was already at the target. */
+static u32 step_approach_target(u32 object) {
+    s32 target = (s32)call_sub_80AA134_object_stepApproachTarget(LD8(object + OBJECT_APPROACH_STATE));
+    s32 position = (s32)LD32(object + OBJECT_APPROACH_POSITION);
+    u32 step = 1;
+
+    if (target != position) {
+        step = target > position ? (u32)APPROACH_STEP : (u32)-APPROACH_STEP;
+        ST32(object + OBJECT_APPROACH_POSITION, (u32)position + step);
+    }
+
+    if (LD8(object + OBJECT_APPROACH_STATE) == 0) {
+        /* The flag is set first, then cleared again unless the object is at the spot. */
+        call_SetEventFlagFromImmediate_object_stepApproachTarget(APPROACH_FLAG_HI, APPROACH_FLAG_LO);
+        if ((LD32(object + OBJECT_APPROACH_POSITION) >> 16) != APPROACH_FLAG_PIXEL)
+            call_ClearEventFlagFromImmediate_object_stepApproachTarget(APPROACH_FLAG_HI, APPROACH_FLAG_LO);
+    }
+
+    /* sprite_update leaves r2 for our caller and preserves the step in r4. */
+    call_sprite_update_object_stepApproachTarget(object);
+    return step;
+}
+
+/* object_stepApproachTarget(r5 = object) -> r4 = step (r2 comes from sprite_update) */
+Next object_stepApproachTarget(void) {
+    R4 = step_approach_target(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── palette_copyTableRow_80AA104 ── */
 /* palette_copyTableRow_80AA104(r0 = row selector, 0..2):
  * Copies one 8-byte entry (a palette row: three colors plus terminator)

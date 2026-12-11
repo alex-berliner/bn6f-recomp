@@ -729,6 +729,65 @@ Next battle_forEachAliveActor(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_syncField24ToMinOrReset ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_object_syncField24ToMinOrReset;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_object_syncField24ToMinOrReset call_dispatch_801DACC_object_syncField24ToMinOrReset(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_object_syncField24ToMinOrReset){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline void call_flags_clearBits_eStruct2035280_801BED6_object_syncField24ToMinOrReset(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+}
+
+#define SYNC_FIELD_OFFSET   0x24      /* halfword shared between the two objects */
+#define SYNC_RESET_FLAGS    0x820080  /* flags handled when the shared value resets */
+#define SYNC_PAIRED_MODE    2         /* modes from here on keep a pair in step */
+
+/* Write the shared halfword to whichever of the two objects exist. */
+static void store_synced_field(u32 first, u32 second, u32 value) {
+    if (first != 0)
+        ST16(first + SYNC_FIELD_OFFSET, value);
+    if (second != 0)
+        ST16(second + SYNC_FIELD_OFFSET, value);
+}
+
+/* Bring field 0x24 of two linked objects to the lower of the two values.
+ * If the pair is incomplete, reset it to 0 instead.
+ * Below the paired mode, nothing happens while the first object exists. */
+static void sync_field24_to_min_or_reset(u32 first, u32 second, s32 mode) {
+    if (mode < SYNC_PAIRED_MODE) {
+        if (first != 0)
+            return;
+    } else if (first != 0 && second != 0) {
+        u32 first_value = LD16(first + SYNC_FIELD_OFFSET);
+        u32 second_value = LD16(second + SYNC_FIELD_OFFSET);
+        u32 lowest = first_value < second_value ? first_value : second_value;
+
+        store_synced_field(first, second, lowest);
+        return;
+    }
+
+    call_dispatch_801DACC_object_syncField24ToMinOrReset(SYNC_RESET_FLAGS);
+    call_flags_clearBits_eStruct2035280_801BED6_object_syncField24ToMinOrReset(SYNC_RESET_FLAGS);
+    store_synced_field(first, second, 0);
+}
+
+/* object_syncField24ToMinOrReset(r0 = first object, r1 = second object, r2 = mode) */
+Next object_syncField24ToMinOrReset(void) {
+    u32 first = R0;
+    u32 second = R1;
+    sync_field24_to_min_or_reset(first, second, (s32)R2);
+    R0 = first;     /* the callees' arguments overwrite these; callers expect them kept */
+    R1 = second;
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_checkRecordFlagFinish ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result_npc_checkRecordFlagFinish;

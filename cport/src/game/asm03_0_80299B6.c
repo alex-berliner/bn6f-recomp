@@ -67,31 +67,31 @@ Next battle_getPrepStatus_80299B6(void) {
 
 /* ── battleTutorial_getMessageId ── */
 /* Battle tutorial message chooser.
- * r5 points at the tutorial state block:
- *   +0x07 = tutorial kind, +0x17 = a "already seen / done" flag byte.
+ * Reads the battle state's phase byte (which selects the tutorial case) and its
+ * beast-out flag (which suppresses the message when set).
  * Returns which text message to show:
- *   kind 0x0B          -> 0    (no message)
- *   kind 0x0A          -> 0x25 if the flag is clear, else 0
- *   any other kind     -> 0x24 if the flag is clear, else 0
+ *   phase 0x0B          -> 0    (no message)
+ *   phase 0x0A          -> 0x25 if the flag is clear, else 0
+ *   any other phase     -> 0x24 if the flag is clear, else 0
  */
-static u32 battleTutorial_pick_message(u32 state) {
-    u32 kind = LD8(state + 7);
+static u32 battleTutorial_pick_message(u32 battle_state) {
+    u32 phase = LD8(battle_state + oBattleState_BattlePhase);
 
-    if (kind == 0x0B)
+    if (phase == 0x0B)
         return 0;
 
-    if (kind == 0x0A) {
-        if (LD8(state + 0x17) != 0)
+    if (phase == 0x0A) {
+        if (LD8(battle_state + oBattleState_BeastOutFlag) != 0)
             return 0;
         return 0x25;
     }
 
-    if (LD8(state + 0x17) != 0)
+    if (LD8(battle_state + oBattleState_BeastOutFlag) != 0)
         return 0;
     return 0x24;
 }
 
-/* r5 = tutorial state pointer, r0 = message id */
+/* r5 = battle state pointer, r0 = message id */
 Next battleTutorial_getMessageId(void) {
     R0 = battleTutorial_pick_message(R5);
     RETURN_TO_CALLER();
@@ -215,25 +215,25 @@ Next firstBattleTutorial_step_8029A56(void) {
 }
 
 /* ── battle_getObjectStatusCode_8029AAA ── */
-/* Compute a status code for a battle object based on its mode byte (+7) and sub-state byte (+8).
- * Mode 0 or 2 → depends on sub-state (1→9, else→14).
- * Mode 10 → 16.
- * Mode >2 (signed) → 0; otherwise → 22. */
+/* Compute a status code for a battle object from its mode byte and its current-state byte.
+ * Mode 0 or 2: 9 if the state is 1, else 14.
+ * Mode 10: 16.
+ * Other modes: 0 if the state is greater than 2 (signed), else 22. */
 static u32 get_battle_object_status_code(u32 obj_ptr) {
-    u8 mode = (u8)LD8(obj_ptr + 7);
-    u8 sub_state = (u8)LD8(obj_ptr + 8);
+    u8 mode = (u8)LD8(obj_ptr + oBattleObject_Param4);     /* mode byte */
+    u8 state = (u8)LD8(obj_ptr + oBattleObject_CurState);  /* sub-state byte */
 
     if (mode == 0 || mode == 2)
-        return (sub_state == 1) ? 9 : 0xE;
+        return (state == 1) ? 9 : 0xE;
 
     if (mode == 0xA)
         return 0x10;
 
-    /* mode is some other value: check if sub_state > 2 (signed) */
-    return ((s32)sub_state > 2) ? 0 : 0x16;
+    /* Other modes: check whether the state is greater than 2 (signed) */
+    return ((s32)state > 2) ? 0 : 0x16;
 }
 
-/* battle_getObjectStatusCode_8029AAA(r5 = battle object ptr) -> r0 */
+/* battle_getObjectStatusCode_8029AAA(battle object ptr) -> status code */
 Next battle_getObjectStatusCode_8029AAA(void) {
     R0 = get_battle_object_status_code(R5);
     RETURN_TO_CALLER();

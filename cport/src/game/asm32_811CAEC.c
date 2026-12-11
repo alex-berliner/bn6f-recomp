@@ -5548,6 +5548,11 @@ Next battle_fillChipPackEntries_81204C4(void) {
 }
 
 /* ── battle_packChipIntoBattlePackEntry_8120504 ── */
+/* Address of the word_index-th 32-bit word of a battle chip pack entry (the entry is two words). */
+static u32 pack_entry_word_addr(u32 entry_addr, u32 word_index) {
+    return entry_addr + word_index * 4;
+}
+
 /* Splits value into tens and ones the way the BIOS Div (svc 6) does with a divisor of 10:
  * signed quotient and remainder, truncated toward zero. Then writes two packed 32-bit words
  * at entry_addr. Word 0 is (ones + base + 1) in the high half and (tens + base, plus 1 when
@@ -5561,11 +5566,11 @@ static void write_battle_pack_entry(u32 entry_addr, s32 value, u32 base) {
         tens_slot += 1;
     u32 ones_slot = (u32)ones + base + 1;
 
-    ST32(entry_addr, (ones_slot << 16) | tens_slot);
+    ST32(pack_entry_word_addr(entry_addr, 0), (ones_slot << 16) | tens_slot);
 
     u32 label_slot = base + 11;
     u32 value_slot = base + 12;
-    ST32(entry_addr + 4, (value_slot << 16) | label_slot);
+    ST32(pack_entry_word_addr(entry_addr, 1), (value_slot << 16) | label_slot);
 }
 
 /* sub_8120504(r0 = value, r1 = entry address, r2 = base) -> writes two words, preserves r4-r7 */

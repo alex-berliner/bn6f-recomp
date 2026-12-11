@@ -3442,10 +3442,16 @@ static void fill_oam_tile_stripes(u32 dest, u32 tile, u32 palette, u32 pairs, u3
 
     do {
         do {
-            ST16(dest, value);
-            ST16(dest + 2, (u16)(value + 1));
-            ST16(dest + (u32)stride, (u16)(value + 2));
-            ST16(dest + (u32)stride + 2, (u16)(value + 3));
+            /* Plain OAM memory, no struct: each pair is two halfwords, 2 bytes apart. */
+            u32 top_left = dest;
+            u32 top_right = dest + 2;
+            u32 bottom_left = dest + (u32)stride;
+            u32 bottom_right = bottom_left + 2;
+
+            ST16(top_left, value);
+            ST16(top_right, (u16)(value + 1));
+            ST16(bottom_left, (u16)(value + 2));
+            ST16(bottom_right, (u16)(value + 3));
             value = (u16)(value + 4);
             dest += 4;
             covered += 4;
