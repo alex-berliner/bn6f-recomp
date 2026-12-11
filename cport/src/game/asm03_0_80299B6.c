@@ -9,44 +9,48 @@
 #include "runtime.h"
 
 /* ── battle_getPrepStatus_80299B6 ── */
-/* Returns the navi-cust battle preparation status for the given battle object pointer.
- * r3_out reports the final r3 value the original leaves behind: unchanged (r3_in) on the
- * early-exit paths, 0x48 after the mode-1 path, 0x49 after the mode-2+ path. */
-typedef struct { u8 status; u32 r3_out; } PrepResult;
+/* Returns the navi-cust battle preparation status for the given battle object.
+ * aux_out reports the final value of the auxiliary slot the original leaves behind:
+ * unchanged (aux_in) on the early-exit paths, 0x48 after the mode-1 path,
+ * 0x49 after the mode-2+ path. */
+typedef struct { u8 status; u32 aux_out; } PrepResult;
 
-static PrepResult get_prep_status(u32 obj_ptr, u32 r3_in) {
+/* Second slot byte of the battle object; no named field exists at this offset. */
+#define BATTLE_OBJ_SLOT1_OFFSET 0x49
+
+static PrepResult get_prep_status(u32 battle_obj, u32 aux_in) {
     PrepResult r;
 
-    u8 state = LD8(obj_ptr + 7);
-    if (state != 0xA) {
-        /* Early exit: only the first state byte was examined, r3 untouched. */
+    u8 prep_state = LD8(battle_obj + oBattleObject_Param4);
+    if (prep_state != 0xA) {
+        /* Early exit: only the prep state byte was examined; aux value untouched. */
         r.status = 0;
-        r.r3_out = r3_in;
+        r.aux_out = aux_in;
         return r;
     }
 
-    u8 mode = LD8(obj_ptr + 8);
-    if (mode == 0) {
+    u8 prep_mode = LD8(battle_obj + oBattleObject_CurState);
+    if (prep_mode == 0) {
         r.status = 8;
-        r.r3_out = r3_in;
+        r.aux_out = aux_in;
         return r;
     }
 
-    if (mode == 1) {
-        /* Read the single slot byte at offset 0x48. */
-        r.r3_out = 0x48;
-        u8 slot0 = LD8(obj_ptr + 0x48);
+    if (prep_mode == 1) {
+        /* Read the single slot byte. */
+        r.aux_out = 0x48;
+        u8 slot0 = LD8(battle_obj + oBattleObject_ZVelocity);
         r.status = (slot0 != 0) ? 8 : 0xD;
         return r;
     }
 
-    /* mode >= 2: read both slot bytes at 0x48 and 0x49. */
-    r.r3_out = 0x49;
-    u8 slot0 = LD8(obj_ptr + 0x48);
-    u8 slot1 = LD8(obj_ptr + 0x49);
+    /* Mode 2 or higher: read both slot bytes. */
+    r.aux_out = 0x49;
+    u8 slot0 = LD8(battle_obj + oBattleObject_ZVelocity);
+    u8 slot1 = LD8(battle_obj + BATTLE_OBJ_SLOT1_OFFSET);
 
     if (slot0 == 0) {
-        /* (0, 1) -> 0, otherwise (0, !=1) -> 0xD */
+        /* (0, 1) -> 0, otherwise (0, not 1) -> 0xD */
         r.status = (slot1 == 1) ? 0 : 0xD;
     } else if (slot0 == 1 && slot1 == 0) {
         r.status = 9;
@@ -56,11 +60,12 @@ static PrepResult get_prep_status(u32 obj_ptr, u32 r3_in) {
     return r;
 }
 
-/* battle_getPrepStatus_80299B6(r5 = battle object pointer) -> r0 = prep status, r3 = 0x48/0x49 read */
+/* battle_getPrepStatus_80299B6(battle object pointer in R5, aux value in R3) -> R0 = prep status,
+ * R3 = aux value left behind by the lookup */
 Next battle_getPrepStatus_80299B6(void) {
-    PrepResult r = get_prep_status(R5, R3);
-    R0 = r.status;
-    R3 = r.r3_out;
+    PrepResult result = get_prep_status(R5, R3);
+    R0 = result.status;
+    R3 = result.aux_out;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -241,32 +246,36 @@ Next battle_getObjectStatusCode_8029AAA(void) {
 
 /* ── entity_getActionIndex_8029ADA ── */
 /* Maps an entity's two state bytes to an action index.
- * kind = byte at entity+7, sub = byte at entity+8 (read only on the paths that use it).
+ * The state byte is at entity+7 and the detail byte at entity+8. The addresses are
+ * named locals because no bn6f field name covers these offsets; if one is added,
+ * use its oBattleObject_* name instead. The detail byte is read only on the paths that use it.
  * Returns 0 when no case matches. */
 static u32 action_index_for_entity(u32 entity) {
-    u32 kind = LD8(entity + 7);
+    u32 state_addr = entity + 7;    /* entity state byte */
+    u32 detail_addr = entity + 8;   /* entity detail byte */
+    u32 state = LD8(state_addr);
 
-    if (kind == 0) {
-        /* Only sub == 1 gives an action; anything else gives 0. */
-        if (LD8(entity + 8) == 1)
+    if (state == 0) {
+        /* Only detail == 1 gives an action; anything else gives 0. */
+        if (LD8(detail_addr) == 1)
             return 5;
         return 0;
     }
 
-    if (kind == 1) {
-        u32 sub = LD8(entity + 8);
-        if (sub < 2)
+    if (state == 1) {
+        u32 detail = LD8(detail_addr);
+        if (detail < 2)
             return 6;
-        if (sub == 2)
+        if (detail == 2)
             return 0xA;
         return 0;
     }
 
-    if (kind == 0xA)
+    if (state == 0xA)
         return 0xF;
 
-    /* Any other kind: sub >= 2 gives no action, otherwise 7. */
-    if (LD8(entity + 8) >= 2)
+    /* Any other state: detail >= 2 gives no action, otherwise 7. */
+    if (LD8(detail_addr) >= 2)
         return 0;
     return 7;
 }
@@ -2471,6 +2480,49 @@ static u32 update_panel_target_cursor(u32 menu, u32 toolkit, u32 r2) {
  * r0-r2 and the flags are left as sub_802AF0E returns them. */
 Next battle_panelTargetCursorUpdate(void) {
     R3 = update_panel_target_cursor(R5, R10, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_waitCountdownStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r5; bool z, n, c, v; } call_sub_802AF0E_result_object_waitCountdownStep;
+/* register form: generated wrapper: sub_802AF0E has no typed C interface yet */
+static inline call_sub_802AF0E_result_object_waitCountdownStep call_sub_802AF0E_object_waitCountdownStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_802AF0E);
+    return (call_sub_802AF0E_result_object_waitCountdownStep){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the waiting object that this step touches */
+#define WAIT_PHASE_OFFSET 0x01   /* u8 */
+#define WAIT_STEP_OFFSET  0x02   /* u16 */
+#define WAIT_TIMER_OFFSET 0x3C   /* u32, frames left to wait */
+
+#define WAIT_DONE_PHASE 0x0C
+#define WAIT_DONE_STEP  4
+
+/* register form: callers branch on the flags, which come from the timer decrement while waiting
+ * but are whatever sub_802AF0E leaves once the wait ends, so only the waiting path may set them. */
+/* Count one frame off the object's wait timer. When it runs out, move the object on to its next
+ * phase. Returns the r0 left behind: the frames remaining, or sub_802AF0E's result. */
+static u32 count_down_wait(u32 object) {
+    u32 framesBefore = LD32(object + WAIT_TIMER_OFFSET);
+    u32 framesLeft = framesBefore - 1;
+
+    ST32(object + WAIT_TIMER_OFFSET, framesLeft);
+    if (framesLeft != 0) {
+        SET_FLAGS_CMP(framesBefore, 1);
+        return framesLeft;
+    }
+
+    ST8(object + WAIT_PHASE_OFFSET, WAIT_DONE_PHASE);
+    ST16(object + WAIT_STEP_OFFSET, WAIT_DONE_STEP);
+    return call_sub_802AF0E_object_waitCountdownStep(object).r0;
+}
+
+/* object_waitCountdownStep(r5 = object) -> r0, flags (r1, r2 are left by sub_802AF0E) */
+Next object_waitCountdownStep(void) {
+    R0 = count_down_wait(R5);
     RETURN_TO_CALLER();
 }
 

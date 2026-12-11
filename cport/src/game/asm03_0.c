@@ -601,78 +601,67 @@ Next camera_isObjectInFrontOfCamera_80269D0(void) {
 }
 
 /* ── camera_shouldApplyBgScrollToBothLayerPairs_80269E2 ── */
-/* eS20364C0 RAM pointer (r5 in the original). */
+/* eS20364C0 RAM pointer: the chip-select jump table. */
 #define eS20364C0_PTR A_eS20364C0
 
-/* Replicates camera_shouldApplyBgScrollToBothLayerPairs_80269E2:
- *   - r0 starts at 0.
- *   - Read byte 0 as r1; if r1 is 0 or 8, r0 becomes 1 (and that CMP's flags win).
- *   - Otherwise read byte 1 as r1; if r1 is any of {0, 8, 4, 0xC, 0x2C, 0x30, 0x34,
- *     0x10, 0x14, 0x18, 0x1C, 0x20}, r0 becomes 1 and that CMP's flags win.
- *   - Else r0 stays 0 and the final CMP r1, #0x20 (BNE taken) sets the flags.
- * Returns the r0 result and the operands of the final CMP so the adapter can
- * set c/v exactly as the original does. */
-static u32 check_es20364c0(u8 *last_cmp_r1, u8 *last_cmp_op) {
-    u8 b0 = LD8(eS20364C0_PTR);
-    u8 b1 = LD8(eS20364C0_PTR + 1);
-    u32 result = 0;
-
-    if (b0 == 0) {
-        result = 1;
-        *last_cmp_r1 = b0; *last_cmp_op = 0;
-    } else if (b0 == 8) {
-        result = 1;
-        *last_cmp_r1 = b0; *last_cmp_op = 8;
-    } else if (b1 == 0) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0;
-    } else if (b1 == 8) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 8;
-    } else if (b1 == 4) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 4;
-    } else if (b1 == 0x0C) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x0C;
-    } else if (b1 == 0x2C) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x2C;
-    } else if (b1 == 0x30) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x30;
-    } else if (b1 == 0x34) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x34;
-    } else if (b1 == 0x10) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x10;
-    } else if (b1 == 0x14) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x14;
-    } else if (b1 == 0x18) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x18;
-    } else if (b1 == 0x1C) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x1C;
-    } else if (b1 == 0x20) {
-        result = 1;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x20;
-    } else {
-        /* Fall through: b1 != 0x20, BNE taken, r0 stays 0. Final CMP was r1, #0x20. */
-        result = 0;
-        *last_cmp_r1 = b1; *last_cmp_op = 0x20;
-    }
-    return result;
+/* Reads one byte of the chip-select jump table. No struct is known for this table,
+ * so the byte index is passed in rather than written as a bare offset. */
+static u8 read_chip_select_byte(u32 table_index) {
+    return LD8(eS20364C0_PTR + table_index);
 }
 
-/* camera_shouldApplyBgScrollToBothLayerPairs_80269E2(r5 = eS20364C0 pointer) -> r0, sets c, v from the final CMP */
+/* Result of the chip-select check. allowed is 1 or 0. cmp_lhs and cmp_rhs are the
+ * operands of the last compare, which sets the flags the caller sees. */
+typedef struct {
+    u32 allowed;
+    u8 cmp_lhs;
+    u8 cmp_rhs;
+} ChipSelectCheck;
+
+/* Byte 0 of the chip-select table is allowed when it is 0 or 8. */
+static bool is_allowed_first_byte(u8 value) {
+    return value == 0 || value == 8;
+}
+
+/* Byte 1 of the chip-select table is allowed when it is one of the listed jump offsets. */
+static bool is_allowed_second_byte(u8 value) {
+    switch (value) {
+    case 0x00: case 0x08: case 0x04: case 0x0C: case 0x2C: case 0x30:
+    case 0x34: case 0x10: case 0x14: case 0x18: case 0x1C: case 0x20:
+        return true;
+    default:
+        return false;
+    }
+}
+
+static ChipSelectCheck check_chip_select_offsets(void) {
+    u8 first_byte = read_chip_select_byte(0);
+    u8 second_byte = read_chip_select_byte(1);
+    ChipSelectCheck check;
+
+    if (is_allowed_first_byte(first_byte)) {
+        check.allowed = 1;
+        check.cmp_lhs = first_byte;
+        check.cmp_rhs = first_byte;
+    } else if (is_allowed_second_byte(second_byte)) {
+        check.allowed = 1;
+        check.cmp_lhs = second_byte;
+        check.cmp_rhs = second_byte;
+    } else {
+        /* Not allowed: the last compare is the second byte against 0x20, which differs,
+         * so the not-equal flags stay set. */
+        check.allowed = 0;
+        check.cmp_lhs = second_byte;
+        check.cmp_rhs = 0x20;
+    }
+    return check;
+}
+
+/* camera_shouldApplyBgScrollToBothLayerPairs_80269E2() -> allowed flag, sets flags from the last compare. */
 Next camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) {
-    u8 last_r1, last_op;
-    u32 r = check_es20364c0(&last_r1, &last_op);
-    R0 = r;
-    SET_FLAGS_CMP((u32)last_r1, (u32)last_op);
+    ChipSelectCheck check = check_chip_select_offsets();
+    R0 = check.allowed;
+    SET_FLAGS_CMP((u32)check.cmp_lhs, (u32)check.cmp_rhs);
     RETURN_TO_CALLER();
 }
 

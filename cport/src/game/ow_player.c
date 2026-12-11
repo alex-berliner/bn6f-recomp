@@ -1235,25 +1235,35 @@ Next owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(void) {
 /* Clamps a low state index up into the upper half of the table (indices 0..3 become 4..7),
  * then loads that state's entry: a facing/animation byte at +0 and two words at +4 and +8. */
 static void ow_player_set_facing_and_state(u32 player) {
-    u16 state = LD16(player + 0x64);
+    /* Offsets 0x64, 0x66 and 0x5C have no named field in bn6f, so each address is bound to a local. */
+    u32 direction_counter_addr = player + 0x64;
+    u16 state = LD16(direction_counter_addr);
     if (state <= 3)
         state += 4;
-    ST16(player + 0x66, state);
+    u32 remapped_state_addr = player + 0x66;
+    ST16(remapped_state_addr, state);
 
     /* The table pointer is stored at off_809D9DC. */
     u32 table = LD32(A_off_809D9DC);
     u32 entry = table + state * OW_FACING_TABLE_ENTRY_SIZE;
 
-    ST32(player + oOWPlayerObject_Unk_38, LD32(entry + 4));
-    ST32(player + oOWPlayerObject_Unk_3c, LD32(entry + 8));
+    /* Table entry: word at +4 and word at +8 are copied to the object's fields. */
+    u32 entry_word_at_4 = entry + 4;
+    ST32(player + oOWPlayerObject_Unk_38, LD32(entry_word_at_4));
+    u32 entry_word_at_8 = entry + 8;
+    ST32(player + oOWPlayerObject_Unk_3c, LD32(entry_word_at_8));
 
+    /* Table entry byte at +0 is the facing/animation value for the object. */
     u8 facing = LD8(entry);
     ST8(player + oOWPlayerObject_AnimationSelect, facing);
     ST8(player + oOWPlayerObject_FacingDirection, facing);
     ST8(player + oOWPlayerObject_Unk_11, facing);
 
     ST8(player + oOWPlayerObject_ActionSubState, 4);
-    ST8(player + 0x5C, 1);
+
+    /* Flag set after the state change. */
+    u32 flag_addr = player + 0x5C;
+    ST8(flag_addr, 1);
 }
 
 Next ow_playerSetFacingAndState(void) {

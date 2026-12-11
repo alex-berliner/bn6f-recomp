@@ -6648,6 +6648,290 @@ Next battle_801B1C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_updateAction ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_object_updateAction;
+/* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
+static inline call_sprite_forceWhitePalette_result_object_updateAction call_sprite_forceWhitePalette_object_updateAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_forceWhitePalette);
+    return (call_sprite_forceWhitePalette_result_object_updateAction){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_updateAction;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_updateAction call_PlaySoundEffect_object_updateAction(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_updateAction){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r4; bool c, v; } call_object_subtractHP_result_object_updateAction;
+/* register form: generated wrapper: object_subtractHP has no typed C interface yet */
+static inline call_object_subtractHP_result_object_updateAction call_object_subtractHP_object_updateAction(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_subtractHP);
+    return (call_object_subtractHP_result_object_updateAction){ R1, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2_object_updateAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_object_setFlag2_result_object_updateAction;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_object_updateAction call_object_setFlag2_object_updateAction(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_object_updateAction){ R2 };
+}
+
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_updateAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_object_updateAction;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_object_updateAction call_object_clearFlag2_object_updateAction(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_object_updateAction){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_object_updateAction;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_object_updateAction call_object_setFlag1_object_updateAction(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_object_updateAction){ R1, R2 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_runAnimHandler_result_object_updateAction;
+/* register form: generated wrapper: battle_runAnimHandler has no typed C interface yet */
+static inline call_battle_runAnimHandler_result_object_updateAction call_battle_runAnimHandler_object_updateAction(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_runAnimHandler);
+    return (call_battle_runAnimHandler_result_object_updateAction){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_object_stepAnim_result_object_updateAction;
+/* register form: generated wrapper: object_stepAnim has no typed C interface yet */
+static inline call_object_stepAnim_result_object_updateAction call_object_stepAnim_object_updateAction(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(object_stepAnim);
+    return (call_object_stepAnim_result_object_updateAction){ R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_object_updateAction;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_object_updateAction call_battle_isTimeStop_object_updateAction(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_object_updateAction){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_battle_shakeRenderCoords_result_object_updateAction;
+/* register form: generated wrapper: battle_shakeRenderCoords has no typed C interface yet */
+static inline call_battle_shakeRenderCoords_result_object_updateAction call_battle_shakeRenderCoords_object_updateAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_shakeRenderCoords);
+    return (call_battle_shakeRenderCoords_result_object_updateAction){ R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_zeroColorShader_result_object_updateAction;
+/* register form: generated wrapper: sprite_zeroColorShader has no typed C interface yet */
+static inline call_sprite_zeroColorShader_result_object_updateAction call_sprite_zeroColorShader_object_updateAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_zeroColorShader);
+    return (call_sprite_zeroColorShader_result_object_updateAction){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6; bool v; } call_hideSummonsWhenBlind_80181F6_result_object_updateAction;
+/* register form: generated wrapper: hideSummonsWhenBlind_80181F6 has no typed C interface yet */
+static inline call_hideSummonsWhenBlind_80181F6_result_object_updateAction call_hideSummonsWhenBlind_80181F6_object_updateAction(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(hideSummonsWhenBlind_80181F6);
+    return (call_hideSummonsWhenBlind_80181F6_result_object_updateAction){ R2, R4, R5, R6, OVERFLOW_FLAG() };
+}
+
+#define oCollisionData_DamageTaken 0x80   /* halfword: damage dealt to the object this frame */
+
+#define COLLISION_FLAGS_INSTANT_DELETE 0x800002
+#define FLAG2_HP_ZERO_ALLOWED          0x8000   /* object is not deleted just because HP is 0 */
+#define FLAG2_DELETED                  0x1
+#define FLAG2_ANIM_HANDLER             0xC00
+#define FLAG2_STEP_ANIM_object_updateAction                0x3000
+#define FLAG2_PENDING_STATE            0x100
+#define FLAG_SKIP_UPDATE               0x100
+#define FLAG_STEP_ANIM_object_updateAction                 0x30000000
+#define FLAG_FORCE_ACTION_5_object_updateAction            (1 << 20)
+
+/* Registers the animation routines take that this function only passes along. */
+typedef struct {
+    u32 r2, r3, r4, r8, r9, r11, r12;
+} AnimRegs;
+
+/* Call the object's handler for its current action (collision data in r6, AI data in r7). */
+static void run_action_handler(u32 handler, u32 table, u32 collision, u32 aiData) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table;
+    R6 = collision;
+    R7 = aiData;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Apply this frame's damage and mark the object as deleted if that finished it off. */
+static void apply_damage(u32 obj, u32 collision, AnimRegs *regs) {
+    u32 damage = LD16(collision + oCollisionData_DamageTaken);
+    bool deleted = false;
+
+    if (damage != 0) {
+        call_sprite_forceWhitePalette_result_object_updateAction palette = call_sprite_forceWhitePalette_object_updateAction(obj);
+        call_PlaySoundEffect_result_object_updateAction sound = call_PlaySoundEffect_object_updateAction(SOUND_UNK_85, palette.r2);
+        regs->r2 = sound.r2;
+        regs->r3 = sound.r3;
+        if (call_object_subtractHP_object_updateAction(damage, obj).r1 == 0)
+            deleted = true;
+    }
+
+    if (!deleted) {
+        if (LD32(collision + oCollisionData_FlagsFromCollision) & COLLISION_FLAGS_INSTANT_DELETE) {
+            ST16(obj + oBattleObject_HP, 0);
+            deleted = true;
+        } else if (!(call_object_getFlag2_object_updateAction(obj) & FLAG2_HP_ZERO_ALLOWED)
+                   && LD16(obj + oBattleObject_HP) == 0) {
+            deleted = true;
+        }
+    }
+
+    if (deleted)
+        regs->r2 = call_object_setFlag2_object_updateAction(FLAG2_DELETED, obj).r2;
+}
+
+static void run_anim_handler(u32 obj, u32 collision, u32 aiData, const AnimRegs *regs) {
+    call_battle_runAnimHandler_object_updateAction(regs->r2, regs->r3, regs->r4, obj, collision, aiData,
+                               regs->r8, regs->r9, regs->r11, regs->r12);
+}
+
+static void step_anim(u32 obj, u32 collision, u32 aiData, const AnimRegs *regs) {
+    call_object_stepAnim_object_updateAction(regs->r2, regs->r3, regs->r4, obj, collision, aiData,
+                         regs->r8, regs->r9, regs->r11, regs->r12);
+}
+
+/* Handle status effects for a live object.
+ * Returns false if the action handler must not run this frame. */
+static bool update_state(u32 obj, u32 collision, u32 aiData, const AnimRegs *regs) {
+    /* Some statuses only animate the object. */
+    if (call_object_getFlag2_object_updateAction(obj) & FLAG2_ANIM_HANDLER) {
+        ST8(obj + oBattleObject_PreventAnim, 0);
+        run_anim_handler(obj, collision, aiData, regs);
+        return false;
+    }
+    if (call_object_getFlag_object_updateAction(obj) & A_LCDControl) {
+        run_anim_handler(obj, collision, aiData, regs);
+        return false;
+    }
+    if (call_object_getFlag2_object_updateAction(obj) & FLAG2_STEP_ANIM_object_updateAction) {
+        ST8(obj + oBattleObject_PreventAnim, 0);
+        step_anim(obj, collision, aiData, regs);
+        return false;
+    }
+    if (call_object_getFlag_object_updateAction(obj) & FLAG_STEP_ANIM_object_updateAction) {
+        step_anim(obj, collision, aiData, regs);
+        return false;
+    }
+
+    /* During time stop, objects in action 0 still run; others just shake. */
+    if (!call_battle_isTimeStop_object_updateAction().z) {
+        if (LD8(obj + oBattleObject_CurAction) == 0)
+            return true;
+        call_battle_shakeRenderCoords_object_updateAction(obj);
+        return false;
+    }
+
+    ST8(obj + oBattleObject_PreventAnim, 0);
+    if (call_object_getFlag2_object_updateAction(obj) & FLAG2_PENDING_STATE) {
+        call_object_clearFlag2_object_updateAction(FLAG2_PENDING_STATE, obj);
+        /* Remember the interrupted state unless one is already pending. */
+        if (LD32(obj + oBattleObject_PendingStateAction) == 0)
+            ST32(obj + oBattleObject_PendingStateAction,
+                 LD32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
+        ST8(obj + oBattleObject_CurAction, 5);
+        ST8(obj + oBattleObject_CurPhase, 0);
+        ST8(obj + oBattleObject_MoveSubState, 0);
+    } else if (call_object_getFlag_object_updateAction(obj) & FLAG_FORCE_ACTION_5_object_updateAction) {
+        ST8(obj + oBattleObject_CurAction, 5);
+    } else {
+        ST8(obj + oBattleObject_MoveSubState, 0);
+    }
+    return true;
+}
+
+/* Per-frame update of a battle object: damage, deletion, status effects,
+ * then the handler for its current action from actionTable. */
+static void update_action(u32 actionTable, u32 obj, AnimRegs regs) {
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 aiData = LD32(obj + oBattleObject_AIDataPtr);
+
+    apply_damage(obj, collision, &regs);
+
+    if (!(call_object_getFlag_object_updateAction(obj) & FLAG_SKIP_UPDATE)) {
+        if (call_object_getFlag2_object_updateAction(obj) & FLAG2_DELETED) {
+            /* Switch to action 2, invulnerable from now on. */
+            call_object_clearFlag2_object_updateAction(FLAG2_DELETED, obj);
+            call_object_setFlag1_object_updateAction(1 << OBJECT_FLAGS_INVULNERABLE, obj);
+            ST8(obj + oBattleObject_CurAction, 2);
+            ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        } else if (!update_state(obj, collision, aiData, &regs)) {
+            return;
+        }
+    }
+
+    call_sprite_zeroColorShader_object_updateAction(obj);
+    call_hideSummonsWhenBlind_80181F6_object_updateAction(obj);
+
+    u32 action = LD8(obj + oBattleObject_CurAction);
+    run_action_handler(LD32(actionTable + action * 4), actionTable, collision, aiData);
+}
+
+/* object_updateAction(r0 = action handler table, r5 = battle object) */
+Next object_updateAction(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    update_action(R0, R5, (AnimRegs){ R2, R3, R4, R8, R9, R11, R12 });
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_runCurActionState_801B878 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_battleObject_runCurActionState_801B878;

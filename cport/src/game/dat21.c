@@ -987,11 +987,13 @@ Next sub_8084080(void) {
 }
 
 /* ── struct_copy_80840C4 ── */
-/* Copy the record at `src` into the staging buffer at unk_2000AC0.
+/* Copy the 0x1D-byte game record at `src` into the staging buffer at unk_2000AC0.
+ * The record is treated as a battle object: the staging buffer keeps the record's
+ * layout for bytes 0x00-0x0E, and the named battle object fields give the moved bytes.
  * Bytes 0x00-0x05 and 0x07-0x0E keep their offsets (byte 0x06 is skipped);
  * bytes 0x0F/0x10 go to 0x1E/0x1F; halfwords 0x12/0x14/0x16 go to 0x20/0x22/0x24;
  * words 0x18/0x1C go to 0x28/0x2C.
- * Returns the last word copied (the original leaves it in r1). */
+ * Returns the last word copied. */
 u32 copy_record_to_staging(u32 src) {
     const u32 dst = A_unk_2000AC0;
     u32 offset;
@@ -1001,21 +1003,25 @@ u32 copy_record_to_staging(u32 src) {
     for (offset = 0x07; offset <= 0x0E; offset++)
         ST8(dst + offset, LD8(src + offset));
 
-    ST8(dst + 0x1E, LD8(src + 0x0F));
-    ST8(dst + 0x1F, LD8(src + 0x10));
+    /* Bytes 0x0F/0x10 of the record go to staging 0x1E/0x1F. */
+    ST8(dst + oBattleObject_MoveToFuturePanelStepTimer, LD8(src + oBattleObject_ContactState));
+    ST8(dst + oBattleObject_AIType, LD8(src + oBattleObject_CurAnim));
 
-    ST16(dst + 0x20, LD16(src + 0x12));
-    ST16(dst + 0x22, LD16(src + 0x14));
-    ST16(dst + 0x24, LD16(src + 0x16));
+    /* Halfwords 0x12/0x14/0x16 of the record go to staging 0x20/0x22/0x24. */
+    ST16(dst + oBattleObject_Timer, LD16(src + oBattleObject_PanelX));
+    ST16(dst + oBattleObject_Timer2, LD16(src + oBattleObject_FuturePanelX));
+    ST16(dst + oBattleObject_HP, LD16(src + oBattleObject_Alliance));
 
-    ST32(dst + 0x28, LD32(src + 0x18));
+    /* Word 0x18 of the record goes to staging 0x28. */
+    ST32(dst + oBattleObject_NameID, LD32(src + oBattleObject_PreventAnim));
 
-    u32 last_word = LD32(src + 0x1C);
-    ST32(dst + 0x2C, last_word);
+    /* Word 0x1C of the record is the last word copied; it goes to staging 0x2C. */
+    u32 last_word = LD32(src + oBattleObject_ContactPanelOffsetX);
+    ST32(dst + oBattleObject_Damage, last_word);
     return last_word;
 }
 
-/* struct_copy_80840C4(r5 = source record) -> r1 (last word copied) */
+/* struct_copy_80840C4(source record) -> last word copied */
 Next struct_copy_80840C4(void) {
     R1 = copy_record_to_staging(R5);
     RETURN_TO_CALLER();

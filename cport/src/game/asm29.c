@@ -5241,24 +5241,33 @@ Next owMapObject_event5F1Trigger_80A75DC(void) {
 }
 
 /* ── battle_beastsp_setAITemplateStats_80A775C ── */
-/* Copy one AI template's stats into the battle-object table at A_byte_2000EC0.
- * src: battle object record (+4 slot index, +5/+6 bytes, +0xC/+0x10 words,
- *      +0x24/+0x2C/+0x30 values); tmpl: AI template (+0xA second index). */
+/* Byte and word fields of the per-fighter AI template buffer at A_byte_2000EC0.
+ * The buffer has no named struct in the symbols, so its offsets are defined here. */
+#define AI_TPL_SLOT_BYTE_1A   0x1A  /* byte, indexed by slot */
+#define AI_TPL_SLOT_BYTE_1D   0x1D  /* byte, indexed by slot */
+#define AI_TPL_SLOT_BYTE_20   0x20  /* byte, indexed by slot */
+#define AI_TPL_SLOT_BYTE_23   0x23  /* byte, indexed by slot */
+#define AI_TPL_INDEX_BYTE_26  0x26  /* byte, indexed by combined index */
+#define AI_TPL_WORD_TABLE_2C  0x2C  /* word table, 4 bytes per index */
+#define AI_TPL_WORD_TABLE_44  0x44  /* word table, 4 bytes per index */
+
+/* Copy one AI template's stats into the per-fighter template buffer at A_byte_2000EC0.
+ * src: AI data record of the battle object; tmpl: AI template. */
 void store_ai_template_stats(u32 src, u32 tmpl) {
     u32 table = A_byte_2000EC0;
-    u32 slot = LD8(src + 4);
-    u32 index = LD8(tmpl + 0xA) + slot;
+    u32 slot = LD8(src + oAIData_NaviBonusIndex);
+    u32 index = LD8(tmpl + oAIData_SelfDestructTurnCounter) + slot;
 
-    ST8(table + 0x1A + slot, (u8)LD32(src + 0x2C));
-    ST8(table + 0x1D + slot, (u8)LD8(src + 5));
-    ST8(table + 0x20 + slot, (u8)LD8(src + 6));
-    ST8(table + 0x23 + slot, (u8)LD32(src + 0x30));
-    ST8(table + 0x26 + index, (u8)LD32(src + 0x24));
+    ST8(table + AI_TPL_SLOT_BYTE_1A + slot, (u8)LD32(src + oAIData_TimeStopMirrorHeld));
+    ST8(table + AI_TPL_SLOT_BYTE_1D + slot, (u8)LD8(src + oAIData_APwrAtk));
+    ST8(table + AI_TPL_SLOT_BYTE_20 + slot, (u8)LD8(src + oAIData_BButton));
+    ST8(table + AI_TPL_SLOT_BYTE_23 + slot, (u8)LD32(src + oAIData_JoypadFrozen));
+    ST8(table + AI_TPL_INDEX_BYTE_26 + index, (u8)LD32(src + oAIData_JoypadPressed));
 
     /* Word-sized entries are indexed by 4 bytes per index. */
     index <<= 2;
-    ST32(table + 0x2C + index, LD32(src + 0xC));
-    ST32(table + 0x44 + index, LD32(src + 0x10));
+    ST32(table + AI_TPL_WORD_TABLE_2C + index, LD32(src + oAIData_AiDifficultyTier));
+    ST32(table + AI_TPL_WORD_TABLE_44 + index, LD32(src + oAIData_CounterHealDamage));
 }
 
 /* 080A775C: inputs r5 (battle object record), r6 (AI template); no outputs. */
@@ -9213,6 +9222,42 @@ Next dispatchTableCall(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_updateMovementAngle ── */
+/* Offsets of the moving object's fields used here */
+enum {
+    MOVER_ANGLE = 0x04,  /* u8: heading, used to index the sine/cosine tables */
+    MOVER_SPEED = 0x05,  /* u8: distance multiplier */
+    MOVER_TIMER = 0x06,  /* s16: movement frames remaining */
+    MOVER_X     = 0x0C,  /* 32-bit fixed-point position */
+    MOVER_Y     = 0x10
+};
+
+/* Advance the object one frame along its heading and tick its movement timer. */
+static void update_movement_angle(u32 object) {
+    u32 table_offset = LD8(object + MOVER_ANGLE) * 2;   /* tables hold s16 entries */
+    s32 sine = LDS16(A_math_sinTable + table_offset);
+    s32 cosine = LDS16(A_math_cosTable + table_offset);
+    u32 speed = LD8(object + MOVER_SPEED);
+
+    /* X follows the sine, Y follows the cosine */
+    u32 step_x = ((u32)sine * speed) << 6;
+    u32 step_y = ((u32)cosine * speed) << 6;
+
+    ST32(object + MOVER_X, LD32(object + MOVER_X) + step_x);
+    ST32(object + MOVER_Y, LD32(object + MOVER_Y) + step_y);
+
+    /* count down, but never take the timer below zero */
+    s32 frames_left = LDS16(object + MOVER_TIMER);
+    if (frames_left >= 1)
+        ST16(object + MOVER_TIMER, frames_left - 1);
+}
+
+/* object_updateMovementAngle(r5 = object) */
+Next object_updateMovementAngle(void) {
+    update_movement_angle(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_cybercrowOrbitUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_ow_cybercrowIsUpdateBlocked_80A8DF0_result;
@@ -11433,6 +11478,38 @@ Next setFlagFromMenuSelection_80A9614(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_updateFadeWhite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_object_fadeWhiteUpdate_result;
+/* register form: generated wrapper: object_fadeWhiteUpdate has no typed C interface yet */
+static inline call_object_fadeWhiteUpdate_result call_object_fadeWhiteUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_fadeWhiteUpdate);
+    return (call_object_fadeWhiteUpdate_result){ R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_updateFadeWhite;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_updateFadeWhite call_sprite_update_object_updateFadeWhite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_updateFadeWhite){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Advance a battle object's white fade, then its sprite animation.
+ * r5 is the object; r2, r4 and r5 are left as the two callees set them. */
+static void update_fade_white(u32 obj) {
+    call_object_fadeWhiteUpdate_result fade = call_object_fadeWhiteUpdate(obj);
+
+    call_sprite_update_object_updateFadeWhite(fade.r5);
+}
+
+/* object_updateFadeWhite(r5 = battle object) */
+Next object_updateFadeWhite(void) {
+    update_fade_white(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_fadeWhiteUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
@@ -12960,6 +13037,52 @@ static void reveal_object_on_flag(u32 obj) {
 /* object_revealOnFlag(r5 = object); r2 is left as the last callee set it */
 Next object_revealOnFlag(void) {
     reveal_object_on_flag(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── object_updateFreeOnFrameFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag call_sprite_getFrameParameters_object_updateFreeOnFrameFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_object_updateFreeOnFrameFlag){ R0 };
+}
+
+typedef struct { u32 r5; } call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag call_FreeOverworldMapObject_object_updateFreeOnFrameFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result_object_updateFreeOnFrameFlag){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_object_updateFreeOnFrameFlag;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_object_updateFreeOnFrameFlag call_sprite_update_object_updateFreeOnFrameFlag(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_object_updateFreeOnFrameFlag){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Frame-parameter bit that asks for the object to be freed. */
+#define FRAME_FLAG_FREE_OBJECT 0x80
+
+/* Free the overworld map object if its current animation frame carries the
+ * free flag, then advance its sprite (this still happens on the freeing frame). */
+static void update_object_free_on_frame_flag(u32 object) {
+    u32 frame_params = call_sprite_getFrameParameters_object_updateFreeOnFrameFlag(object).r0;
+
+    if (frame_params & FRAME_FLAG_FREE_OBJECT)
+        object = call_FreeOverworldMapObject_object_updateFreeOnFrameFlag(object).r5;
+
+    call_sprite_update_object_updateFreeOnFrameFlag(object);
+}
+
+/* object_updateFreeOnFrameFlag(r5 = object) -> r2 as left by sprite_update */
+Next object_updateFreeOnFrameFlag(void) {
+    update_object_free_on_frame_flag(R5);
     RETURN_TO_CALLER();
 }
 

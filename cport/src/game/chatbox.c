@@ -6534,15 +6534,15 @@ Next chatbox_setCutsceneStateByte_8042FF4(void) {
 
 /* ── sub_804312C ── */
 /* Field offsets and layout constants for the chatbox entry table (bn6f). */
-#define CHATBOX_ENTRY_COUNT_OFF  0x1CC  /* u32 running count of queued entries */
-#define CHATBOX_ENTRY_TABLE_OFF  0x154  /* start of the 12-byte entry table */
-#define CHATBOX_ENTRY_SIZE_sub_804312C       0x0C
-#define CHATBOX_FLAG_TABLE_OFF   0x4C   /* per-id flag byte at chatbox + id + this */
+#define CHATBOX_ENTRY_COUNT_OFF   0x1CC  /* u32 running count of queued entries (no named field) */
+#define CHATBOX_ENTRY_TABLE_OFF   0x154  /* start of the 12-byte entry table (no named field) */
+#define CHATBOX_ENTRY_SIZE_sub_804312C        0x0C   /* bytes per table slot */
+#define CHATBOX_RECORD_ENTRY_ID   0x02   /* entry id byte within the source record (no named field) */
 
 typedef struct {
-    u32 status;       /* r0: always 1 (entry queued) */
-    u32 cursor;       /* r2: table offset of the last word written */
-    u32 record_next;  /* r4: source pointer advanced past this record */
+    u32 status;       /* always 1 when an entry is queued */
+    u32 cursor;       /* table offset of the last word written */
+    u32 record_next;  /* source pointer advanced past this record */
 } ChatboxQueueResult;
 
 /* Queue one chatbox entry: clear the id's flag byte, claim the next table slot,
@@ -6557,8 +6557,8 @@ static ChatboxQueueResult queue_chatbox_entry(u32 chatbox, u32 record) {
     u32 unk_7c;
 
     /* Clear this id's flag byte. */
-    flag_id = LD8(record + 2);
-    ST8(chatbox + flag_id + CHATBOX_FLAG_TABLE_OFF, 0);
+    flag_id = LD8(record + CHATBOX_RECORD_ENTRY_ID);
+    ST8(chatbox + flag_id + oChatbox_TextParam1, 0);
 
     /* Claim the next slot in the entry table. */
     entry_index = LD32(chatbox + CHATBOX_ENTRY_COUNT_OFF);
@@ -6566,26 +6566,26 @@ static ChatboxQueueResult queue_chatbox_entry(u32 chatbox, u32 record) {
     cursor = entry_index * CHATBOX_ENTRY_SIZE_sub_804312C + CHATBOX_ENTRY_TABLE_OFF;
 
     /* Write the entry id (re-read from the record, as the original does). */
-    entry_id = LD8(record + 2);
+    entry_id = LD8(record + CHATBOX_RECORD_ENTRY_ID);
     ST8(chatbox + cursor, entry_id);
 
     /* Copy the tile buffer offset into the next word of the slot. */
-    cursor += 4;
+    cursor += 4;  /* one word into the slot */
     tile_offset = LD32(chatbox + oChatbox_TileBufferOffset);
     ST32(chatbox + cursor, tile_offset);
 
     /* Copy the unknown word into the last word of the slot. */
-    cursor += 4;
+    cursor += 4;  /* one word into the slot */
     unk_7c = LD32(chatbox + oChatbox_Unk_7C);
     ST32(chatbox + cursor, unk_7c);
 
     result.status = 1;
     result.cursor = cursor;
-    result.record_next = record + 3;
+    result.record_next = record + 3;  /* record size: 3 bytes */
     return result;
 }
 
-/* sub_804312C(r4 = record, r5 = chatbox) -> r0 = 1, r2 = slot cursor, r4 = record + 3 */
+/* Adapter for sub_804312C: queues the record into the chatbox entry table. */
 Next sub_804312C(void) {
     ChatboxQueueResult res = queue_chatbox_entry(R5, R4);
     R0 = res.status;

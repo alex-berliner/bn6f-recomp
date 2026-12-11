@@ -2618,47 +2618,42 @@ Next SpawnOverworldMapObject(void) {
 }
 
 /* ── map_allocObject_8004822 ── */
-/* Scan the overworld map object pool from slot 55 down to 0, looking for a
- * free bit in eActiveOverworldMapObjectsBitfield.  If found, claim the bit,
- * initialise the 0x78-byte object struct at the matching address, and return
- * that address.  If all slots are taken, return 0.
+/* Allocate an overworld map object: scan the 56-slot pool from slot 55 down to 0
+ * for a slot whose bit is clear in eActiveOverworldMapObjectsBitfield.  If one
+ * is found, claim the bit, initialise the 0x78-byte object and return its
+ * address.  If every slot is taken, return 0.
  *
- * Object layout (written only on success):
- *   [0x00] = 9  (type tag)
- *   [0x01] = r0_arg
- *   [0x04] = r4_arg
- *   [0x08] = 0
- *   [0x0C] = r1_arg
- *   [0x10] = r2_arg
- *   [0x14] = r3_arg
- * The original pops r0-r4,r6 off the stack before writing these fields, so
- * the values stored are the caller's originals, not the loop-modified ones. */
-static u32 alloc_overworld_map_object(u32 r0_arg, u32 r1_arg,
-                                      u32 r2_arg, u32 r3_arg,
-                                      u32 r4_arg) {
+ * The header (flags, index, parameter word, state word) matches the battle
+ * object layout.  The three words after it are taken to be the map position;
+ * they are addressed with the battle object names for the same offsets, which
+ * do not describe what a map object keeps there.
+ * All values stored are the caller's originals. */
+static u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
+                                      u32 pos_y, u32 pos_z,
+                                      u32 param) {
     u32 bitfield = A_eActiveOverworldMapObjectsBitfield;
 
     for (s32 slot = 0x37; slot >= 0; slot--) {
-        u32 bit     = 0x80000000u >> (slot & 0x1F);
-        u32 woff    = (u32)(slot >> 5) * 4;
-        u32 word    = LD32(bitfield + woff);
+        u32 slot_mask   = 0x80000000u >> (slot & 0x1F);
+        u32 word_offset = (u32)(slot >> 5) * 4;
+        u32 used_slots  = LD32(bitfield + word_offset);
 
-        if ((word & bit) == 0) {
-            /* Claim the bit */
-            ST32(bitfield + woff, word | bit);
+        if ((used_slots & slot_mask) == 0) {
+            /* Claim the slot */
+            ST32(bitfield + word_offset, used_slots | slot_mask);
 
-            /* Object base: start at slot 55, step back 0x78 per decrement */
-            u32 obj = A_eOverworldMapObject55
-                      - (u32)(0x37 - slot) * 0x78;
+            /* Slot 55 is the anchor; each lower slot is 0x78 bytes earlier */
+            u32 object = A_eOverworldMapObject55
+                         - (u32)(0x37 - slot) * 0x78;
 
-            ST8(obj + 0x00, 9);
-            ST8(obj + 0x01, (u8)r0_arg);
-            ST32(obj + 0x04, r4_arg);
-            ST32(obj + 0x08, 0);
-            ST32(obj + 0x0C, r1_arg);
-            ST32(obj + 0x10, r2_arg);
-            ST32(obj + 0x14, r3_arg);
-            return obj;
+            ST8(object + oBattleObject_Flags, 9);
+            ST8(object + oBattleObject_Index, (u8)object_index);
+            ST32(object + oBattleObject_Param1, param);
+            ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 0);
+            ST32(object + oBattleObject_DirectionAngle, pos_x); /* map x position */
+            ST32(object + oBattleObject_CurAnim, pos_y);        /* map y position */
+            ST32(object + oBattleObject_FuturePanelX, pos_z);   /* map z position */
+            return object;
         }
     }
 

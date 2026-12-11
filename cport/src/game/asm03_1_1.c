@@ -1463,45 +1463,49 @@ Next chatbox_copyScriptExpandEndMarkers(void) {
 /* ── sub_803BAE2 ── */
 /* sub_803BAE2: 0803BAE2-0803BB2C THUMB
  * Animation-phase step for a battle object.
- * Increments the phase counter (byte 0x13); when the low 6 bits enter the
+ * Advances the object's phase counter; when its low 6 bits fall in the
  * "transition" window [0,0x1F], looks up a {base,subIdx} pair from a 2-byte
  * table and rewrites the two-byte sprite record it points to:
- *   record starts with 0xE6 → {0x25,0xE6}  (stay active)
- *   otherwise               → {0x9F,0xE5}  (go idle)
- * Outside the window nothing is written and r1 = 0x3F.
+ *   record starts with 0xE6 -> {0x25,0xE6}  (stay active)
+ *   otherwise               -> {0x9F,0xE5}  (go idle)
+ * Outside the window nothing is written and the result is 0x3F.
  *
- * inputs:  r0 (table index), r5 (object ptr)
- * outputs: r1 (record addr, subIdx, or 0x3F), r5 (unchanged)
- * clobbers: nz, c, v, r0
+ * inputs:  table index, battle object pointer
+ * outputs: result (record address, sub index, or 0x3F), object pointer unchanged
  */
 
 static u32 sub_803BAE2_logic(u32 table_index, u32 obj) {
     /* Table of 2-byte {base_offset, sub_index} pairs in RAM. */
     u32 entry = (u32)A_dword_803BB28 + (table_index << 1);
+    /* Address of the pair's second byte (the sub index). */
+    u32 entry_sub_addr = entry + 1;
 
-    /* Increment phase counter and extract low 6 bits for the gate check. */
-    u32 incremented = LD8(obj + 0x13) + 1;
-    ST8(obj + 0x13, incremented);
+    /* Advance the phase counter (byte oBattleObject_PanelY is the animation
+     * phase in this object) and take its low 6 bits for the window check. */
+    u32 incremented = LD8(obj + oBattleObject_PanelY) + 1;
+    ST8(obj + oBattleObject_PanelY, incremented);
     u32 masked = incremented & 0x3F;
 
     if ((s32)masked >= 0x20)
-        return 0x3F;  /* outside transition window; r1 = 0x3F */
+        return 0x3F;  /* outside the transition window */
 
     /* Resolve the record: obj + base + (obj[sub_idx] << 1). */
     u32 base    = LD8(entry);
-    u32 sub_idx = LD8(entry + 1);
+    u32 sub_idx = LD8(entry_sub_addr);
     u32 rec     = obj + base + (LD8(obj + sub_idx) << 1);
+    /* Address of the record's second byte. */
+    u32 rec_second = rec + 1;
 
     if (LD8(rec) == 0xE6) {
-        /* Still active: rewrite to {0x25, 0xE6}; r1 keeps sub_idx. */
+        /* Still active: rewrite to {0x25, 0xE6}; the result is sub_idx. */
         ST8(rec, 0x25);
-        ST8(rec + 1, 0xE6);
+        ST8(rec_second, 0xE6);
         return sub_idx;
     }
 
-    /* Idle (or first byte != 0xE6): rewrite to {0x9F, 0xE5}; r1 = record addr. */
+    /* Idle (or first byte != 0xE6): rewrite to {0x9F, 0xE5}; the result is the record address. */
     ST8(rec, 0x9F);
-    ST8(rec + 1, 0xE5);
+    ST8(rec_second, 0xE5);
     return rec;
 }
 

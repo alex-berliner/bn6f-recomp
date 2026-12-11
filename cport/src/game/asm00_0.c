@@ -4270,11 +4270,16 @@ Next gfx_copy32ByteBlock_8001D64(void) {
 }
 
 /* ── copyStruct_64bytes_8002000 ── */
-/* Copy 16 words (64 bytes) from src to dst. Returns the last word copied. */
+/* Copy one 64-byte (16-word) structure from src to dst, word by word.
+ * Returns the last word of the source, re-read after the copy. */
 static u32 copy_64_bytes(u32 dst, u32 src) {
-    for (u32 off = 0; off < 0x40; off += 4)
-        ST32(dst + off, LD32(src + off));
-    return LD32(src + 0x3C);
+    u32 last_word_offset = 0;
+    for (u32 word = 0; word < 16; word++) {
+        u32 offset = word * 4;          /* byte offset of this word */
+        ST32(dst + offset, LD32(src + offset));
+        last_word_offset = offset;
+    }
+    return LD32(src + last_word_offset); /* last word, re-read after the copy */
 }
 
 Next copyStruct_64bytes_8002000(void) {
