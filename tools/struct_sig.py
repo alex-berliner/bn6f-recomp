@@ -506,7 +506,7 @@ def prepare(group: dict, tree: Tree, store: Path = OUT, test: bool = True) -> bo
     for o, (ok, report) in results.items():
         rec = {"name": o, "passed": ok_all and ok, "winner": ok_all and ok, "installed": False, "structsig": True,
                "group": group["parts"], "converted": {"parameters retyped": c["functions"], **{f"caller: {k}": v for k, v in c["callers"].items()}},
-               "left": {}, "tested": how[o], "attempts": [], "tokens": 0, "report": "" if ok else report[:1500],
+               "left": {}, "tested": how[o], "input_hash": sp.input_hash(tree.old[o]), "attempts": [], "tokens": 0, "report": "" if ok else report[:1500],
                "functions": [op["fn"] for op in group["ops"]]}
         (store / o).mkdir(parents=True, exist_ok=True)
         (store / o / "new_part.c").write_text(tree.text[o] + "\n")

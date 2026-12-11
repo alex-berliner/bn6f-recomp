@@ -1017,6 +1017,12 @@ def would_be_idiomatic(plan: Plan) -> bool:
     return ok and not north_star.untyped_callees(plan.part) and not north_star.guest_state(plan.part)
 
 
+def input_hash(text: str) -> str:
+    """What a prepared result was made from: the part's text before the pass (compared before a result is reused)."""
+    import hashlib
+    return hashlib.sha1(text.encode()).hexdigest()
+
+
 def check_part(name: str, code: str) -> tuple[bool, str]:
     """farm.test of the part's code as it would be installed (the acceptance test of every typed conversion)."""
     import claude_convert as cc
@@ -1047,7 +1053,7 @@ def prepare(names: list[str], game: Path = GAME, store: Path = OUT, test: bool =
             report = ("" if old_ok else "the part fails the test as it is, before the pass:\n") + report
         rec = {"name": pl.part, "passed": ok, "winner": ok, "installed": False, "structs": True,
                "converted": dict(pl.rep.converted), "left": dict(pl.rep.reasons()), "attempts": [], "tokens": 0,
-               "report": "" if ok else report[:1500]}
+               "input_hash": input_hash(pl.old), "report": "" if ok else report[:1500]}
         (store / pl.part).mkdir(parents=True, exist_ok=True)
         (store / pl.part / "new_part.c").write_text(pl.new + "\n")
         (store / pl.part / "result.json").write_text(json.dumps(rec, indent=1) + "\n")

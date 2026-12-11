@@ -501,6 +501,7 @@ def prepare(names: list[str], game: Path = GAME, store: Path = OUT, test: bool =
                 ok, report = True, "the part fails farm.test before the pass too; the identical GBA object is the proof"
         rec = {"name": pl.part, "passed": ok, "winner": ok, "installed": False, "casts": True,
                "converted": dict(pl.rep["removed"]), "left": dict(pl.rep["differs"]), "attempts": [], "tokens": 0,
+               "input_hash": struct_pass.input_hash(pl.old),
                "report": "" if ok else report[:1500]}
         (store / pl.part).mkdir(parents=True, exist_ok=True)
         (store / pl.part / "new_part.c").write_text(pl.new + "\n")

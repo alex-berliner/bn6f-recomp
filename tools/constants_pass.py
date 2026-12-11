@@ -150,6 +150,7 @@ def prepare(names_: list[str], game: Path = GAME, store: Path = OUT, test: bool 
                 ok, report = True, "the part fails farm.test before the pass too; the same values are the proof"
         rec = {"name": pl.part, "passed": ok, "winner": ok, "installed": False, "constants": True,
                "converted": dict(pl.rep), "left": dict(pl.left), "attempts": [], "tokens": 0,
+               "input_hash": struct_pass.input_hash(pl.old),
                "report": "" if ok else report[:1500]}
         (store / pl.part).mkdir(parents=True, exist_ok=True)
         (store / pl.part / "new_part.c").write_text(pl.new + "\n")

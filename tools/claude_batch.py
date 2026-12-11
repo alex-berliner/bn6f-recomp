@@ -49,6 +49,7 @@ on the spare and on `kill -0` of a PID it was given.
 from __future__ import annotations
 
 import fcntl
+import dataclasses
 import functools
 import json
 import os
@@ -57,7 +58,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build-claude-convert"
@@ -89,9 +90,14 @@ class Stop(Exception):
 
 # ── small helpers ─────────────────────────────────────────────────────────────────────────────────────────
 
+PLAN_ONLY = False       # --plan-only: no log, no lock, no state
+
+
 def say(*a: object) -> None:
     line = time.strftime("%Y-%m-%d %H:%M:%S ") + " ".join(str(x) for x in a)
     print(line, flush=True)
+    if PLAN_ONLY:
+        return
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     with open(LOGFILE, "a") as f:
         f.write(line + "\n")
@@ -769,11 +775,111 @@ def st_last_record() -> str:
     return sh("git -C bn6f log -1 --format=%h").stdout.strip()
 
 
+# ── mechanical steps: reuse of earlier results, candidates prepared in parallel ───────────────────────────
+
+@dataclasses.dataclass
+class Cand:
+    """One candidate of a mechanical step: its parts, their text before the pass, the store of its results, and a
+    function that rewrites and tests it (writes new_part.c and result.json for every part) and says if it passed."""
+    parts: list[str]
+    olds: list[str]
+    store: Path
+    run: Callable[[], bool]
+
+    def reusable(self) -> bool:
+        """Every part has a passed, not installed result made from the part's current text."""
+        import struct_pass
+        for part, old in zip(self.parts, self.olds):
+            f = self.store / part / "result.json"
+            try:
+                r = json.loads(f.read_text())
+            except (OSError, ValueError):
+                return False
+            if not (r.get("passed") and not r.get("installed") and not r.get("taken_out")
+                    and r.get("input_hash") == struct_pass.input_hash(old) and (self.store / part / "new_part.c").exists()):
+                return False
+        return True
+
+
+def simple_cand(mod: Any, x: Any) -> Cand:
+    """A candidate that is one part, for a pass module with stub(name) and prepare([name]) (x: its Plan)."""
+    def run() -> bool:
+        mod.stub(x.part)
+        return bool(mod.prepare([x.part]).get(x.part, {}).get("passed"))
+    return Cand([x.part], [x.old], mod.OUT, run)
+
+
+_JOBS: list[Cand] = []
+
+
+def _run_job(i: int) -> bool:
+    return _JOBS[i].run()
+
+
+def plan_workers(a: Any) -> int:
+    n = getattr(a, "plan_workers", 0)
+    return n if n > 0 else max(1, (os.cpu_count() or 4) - 2)
+
+
+def prepare_all(cands: list[Cand], workers: int, reuse: bool = True) -> list[bool]:
+    """Whether each candidate passed: a reusable result counts without a test; the others are prepared in
+    WORKERS forked processes (each test works in its own temp dir)."""
+    ok: list[bool | None] = [True if reuse and c.reusable() else None for c in cands]
+    todo = [i for i, v in enumerate(ok) if v is None]
+    if workers > 1 and len(todo) > 1:
+        import claude_convert as cc
+        if not cc._LIFTED:
+            cc.index_sources()
+            cc.farm._units()
+        import concurrent.futures as cf
+        import multiprocessing
+        _JOBS[:] = cands
+        with cf.ProcessPoolExecutor(min(workers, len(todo)), mp_context=multiprocessing.get_context("fork")) as ex:
+            for i, v in zip(todo, ex.map(_run_job, todo)):
+                ok[i] = v
+    else:
+        for i in todo:
+            ok[i] = cands[i].run()
+    return [bool(v) for v in ok]
+
+
+def pick_ranked(cands: Iterable[Cand], usable: Callable[[Cand], bool], take: Callable[[Cand], None],
+                full: Callable[[], bool], workers: int, reuse: bool = True, label: str = "") -> None:
+    """Walk CANDS in rank order and TAKE the passing ones until FULL. Candidates are prepared a chunk at a time
+    (in parallel), but taken in rank order, so the picks are those of a one-by-one walk."""
+    it = iter(cands)
+    size = max(1, workers) * 2
+    done = False
+    while not done and not full():
+        chunk: list[Cand] = []
+        new = 0
+        for c in it:
+            if not usable(c):
+                continue
+            chunk.append(c)
+            new += 0 if reuse and c.reusable() else 1
+            if new >= size:
+                break
+        else:
+            done = True
+        if not chunk:
+            break
+        for c, passed in zip(chunk, prepare_all(chunk, workers, reuse)):
+            if full():
+                break
+            if not usable(c):
+                continue
+            if passed:
+                take(c)
+            else:
+                say(label, " ".join(c.parts), "failed farm.py's test on the rewritten text: skipped")
+
+
 # ── one batch ─────────────────────────────────────────────────────────────────────────────────────────────
 
 def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
     """Choose the batch's functions (new picks are converted later; stock and named ones may already be)."""
-    s, w = wait_quota()
+    s, w = (0, 0) if PLAN_ONLY else wait_quota()
     p: dict[str, Any] = {"N": st["next_batch"], "quota_before": f"{s}% / {w}%", "names": [], "retype_n": 0, "new_n": 0,
                          "convert_retype": [], "convert_new": [], "convert_idiomatic": [], "parts": []}
     if a.names or a.names_file:
@@ -837,16 +943,10 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
             if r.get("taken_out") or r.get("installed") or (r.get("report") and not r.get("passed")):
                 skip.add(pth.parent.name)       # taken out, installed, or its rewrite failed farm.py's test
         picked: list[str] = []
-        for x in struct_pass.ranked():
-            if len(picked) >= a.structs:
-                break
-            if x.part in skip or x.part in p["names"]:
-                continue
-            struct_pass.stub(x.part)
-            if struct_pass.prepare([x.part]).get(x.part, {}).get("passed"):
-                picked.append(x.part)
-            else:
-                say("structs", x.part, "failed farm.py's test on the rewritten text: skipped")
+        pick_ranked((simple_cand(struct_pass, x) for x in struct_pass.ranked()),
+                    lambda c: c.parts[0] not in skip and c.parts[0] not in p["names"],
+                    lambda c: picked.append(c.parts[0]), lambda: len(picked) >= a.structs,
+                    plan_workers(a), not getattr(a, "no_reuse", False), "structs")
         p["convert_structs"] = picked
         STRUCTS.update(picked)
         p["names"] += picked
@@ -860,17 +960,23 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
             if r.get("taken_out") or r.get("installed") or (r.get("report") and not r.get("passed")):
                 skip.add(pth.parent.name)       # taken out, installed, or failed farm.py's test
         picked, functions = [], 0
-        for g in struct_sig.ranked():
-            if functions >= a.struct_sig:
-                break
-            if set(g["parts"]) & (skip | set(p["names"])) or functions + len(g["ops"]) > a.struct_sig + 10:
-                continue
-            struct_sig.stub(g)
-            if struct_sig.prepare(g, g["tree"]):
-                picked += g["parts"]
-                functions += len(g["ops"])
-            else:
-                say("struct-sig", " ".join(g["parts"]), "failed farm.py's test on the new text: skipped")
+        sizes: dict[tuple[str, ...], int] = {}
+
+        def sig_cand(g: dict) -> Cand:
+            def run(g: dict = g) -> bool:
+                struct_sig.stub(g)
+                return bool(struct_sig.prepare(g, g["tree"]))
+            sizes[tuple(g["parts"])] = len(g["ops"])
+            return Cand(list(g["parts"]), [g["tree"].old[o] for o in g["parts"]], struct_sig.OUT, run)
+
+        def sig_take(c: Cand) -> None:
+            nonlocal functions
+            picked.extend(c.parts)
+            functions += sizes[tuple(c.parts)]
+
+        pick_ranked((sig_cand(g) for g in struct_sig.ranked()),
+                    lambda c: not set(c.parts) & (skip | set(p["names"])) and functions + sizes[tuple(c.parts)] <= a.struct_sig + 10,
+                    sig_take, lambda: functions >= a.struct_sig, plan_workers(a), not getattr(a, "no_reuse", False), "struct-sig")
         p["convert_sigs"] = picked
         SIGS.update(picked)
         p["names"] += picked
@@ -883,16 +989,11 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
             if r.get("taken_out") or r.get("installed") or (r.get("report") and not r.get("passed")):
                 skip.add(pth.parent.name)       # taken out, installed, or its rewrite failed farm.py's test
         picked = []
-        for x in cast_pass.ranked():
-            if len(picked) >= a.casts:
-                break
-            if x.part in skip or x.part in p["names"] or x.part in IDIOM | UNWRAP | STRUCTS | SIGS:
-                continue    # one step per part per batch: rfile() finds a result by the step sets
-            cast_pass.stub(x.part)
-            if cast_pass.prepare([x.part]).get(x.part, {}).get("passed"):
-                picked.append(x.part)
-            else:
-                say("casts", x.part, "failed farm.py's test on the rewritten text: skipped")
+        # one step per part per batch: rfile() finds a result by the step sets
+        pick_ranked((simple_cand(cast_pass, x) for x in cast_pass.ranked()),
+                    lambda c: not (c.parts[0] in skip or c.parts[0] in p["names"] or c.parts[0] in IDIOM | UNWRAP | STRUCTS | SIGS),
+                    lambda c: picked.append(c.parts[0]), lambda: len(picked) >= a.casts,
+                    plan_workers(a), not getattr(a, "no_reuse", False), "casts")
         p["convert_casts"] = picked
         CASTS.update(picked)
         p["names"] += picked
@@ -905,16 +1006,11 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
             if r.get("taken_out") or r.get("installed") or (r.get("report") and not r.get("passed")):
                 skip.add(pth.parent.name)       # taken out, installed, or its rewrite failed farm.py's test
         picked = []
-        for x in constants_pass.ranked():
-            if len(picked) >= a.constants:
-                break
-            if x.part in skip or x.part in p["names"] or x.part in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS:
-                continue    # one step per part per batch: rfile() finds a result by the step sets
-            constants_pass.stub(x.part)
-            if constants_pass.prepare([x.part]).get(x.part, {}).get("passed"):
-                picked.append(x.part)
-            else:
-                say("constants", x.part, "failed farm.py's test on the rewritten text: skipped")
+        # one step per part per batch: rfile() finds a result by the step sets
+        pick_ranked((simple_cand(constants_pass, x) for x in constants_pass.ranked()),
+                    lambda c: not (c.parts[0] in skip or c.parts[0] in p["names"] or c.parts[0] in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS),
+                    lambda c: picked.append(c.parts[0]), lambda: len(picked) >= a.constants,
+                    plan_workers(a), not getattr(a, "no_reuse", False), "constants")
         p["convert_constants"] = picked
         CONSTS.update(picked)
         p["names"] += picked
@@ -1024,7 +1120,20 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
     return True
 
 
+def plan_only(a: Any) -> None:
+    """Plan one batch and print it; no lock, log or state is written (the mechanical steps still write their own
+    results under build-claude-convert/_structs etc., which is what a real plan does too)."""
+    global PLAN_ONLY
+    PLAN_ONLY = True
+    t = time.time()
+    p = plan(a, load_state())
+    print(json.dumps({k: v for k, v in p.items() if k.startswith("convert_") or k == "parts"}, indent=1))
+    print(f"planned in {time.time() - t:.0f} s")
+
+
 def main(a: Any) -> None:
+    if getattr(a, "plan_only", False):
+        return plan_only(a)
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     lock = open(STATE_DIR / "lock", "w")
     try:
