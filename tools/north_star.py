@@ -180,7 +180,7 @@ SIZEOF_OFFSET = re.compile(r"[+-]\s*sizeof\s*\([^()]*(?:\([^()]*\)[^()]*)*\)(?!\
 LOCAL_ARRAY = re.compile(r"^[ \t]*(?!static\b|const\b)(?:[A-Za-z_]\w*\s+)+(\w+)\s*\[[^\]]*\]\s*=\s*\{([^}]*)\}", re.M)
 UNTYPED = "calls an untyped callee"
 # A parameter that carries r10: the toolkit is the global A_eToolkit (r10 is pinned to it), never a parameter.
-TOOLKIT_PARAM = re.compile(r"\b(?:toolkit\w*|tk|r10|R10)\b")
+TOOLKIT_PARAM = re.compile(r"(?i)toolkit|\btk\b|\br10\b")   # also unused_toolkit: \btoolkit missed a name with a prefix
 _SOURCES: dict[str, list[str]] = {}     # file name -> its lines, for signatures (typed_parts, idiomatic_text)
 
 
