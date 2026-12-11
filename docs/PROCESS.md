@@ -726,6 +726,27 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   that `flat_st8` (video memory byte stores) ignored fails the random-input test and stays as it is. Tests:
   `python3 -m pytest tools/test_struct_pass.py -q`; the pass is idempotent (a second pass over the rewritten game
   changes nothing).
+- **Struct inference** (2026-12-11; `tools/struct_infer.py`, runs inside `batch --structs N`; no model, no new loop
+  option): the struct pass names a `u32` base from the offset constants used on it or the pointer field it was loaded
+  from, so `LD8(beast + 7)` stayed "base has no struct type". The inference types such a parameter or local from the
+  code around it and writes `build-claude-convert/_infer/types.json` (function, var, type, sources, evidence, fits);
+  `struct_pass.plans()` loads it (`use_infer`, recomputed when a game file changes; `STRUCT_INFER=0` turns it off) and
+  `function_pass` uses it only when the pass found no type of its own: the base becomes `T *p = G(T, value)` (a
+  parameter `T *p = G(T, p_addr)`, which struct_sig then retypes) and its numeric offsets become fields. Sources
+  (at least one direct, never offsets alone): a caller passes a `T *` variable, `G(T, ..)`, a typed global's address or a
+  pointer field read (`/* -> T */`), also through a `call_` wrapper and through the `R5 = x;` before a `GUEST_CALL`
+  or `GUEST_CALL_ADDR` (the handlers of the asm tables the dispatcher names); b callee whose every `return` is one
+  `T *`; c load of a pointer field, or a `G(T, ..)` or global address. A register entry value (`R5` of a Next
+  function) has a type only when a caller passes one, and not when the function wrote it first. Check d: every access
+  on the base is one field of T (offset and width); conflicting sources reject it. Commands: `python3 tools/struct_infer.py
+  stats|show NAME|run`; `python3 -m pytest tools/test_struct_infer.py -q`. Counts on a snapshot of cport/src/game
+  (2026-12-11, `struct_pass.py stats --game DIR` with `STRUCT_INFER=0` and without): 152 bases in 136 functions (25
+  parameters, 127 locals; sources a 25, b 0, c 127); accesses converted 10,808 -> 10,854, "no struct type" 11,701 ->
+  11,655, parts that change 1,803 -> 1,819, parts that would end idiomatic 15 -> 16. Rejected: no source 4,446 (mostly
+  buffers, copy loops and handlers reached through a pointer stored in data, not through an asm table), 99 offsets
+  that do not fit, 54 indexes, 6 conflicts. Pilot on a scratch copy: 22 parts differ with the inference; with 28
+  others, 50 parts through farm.test: 46 passed; the 4 failures are random-input crashes of a wild pointer (the pass's
+  known case) or fail before the pass.
 - **Cast pass** (2026-12-11, user; `tools/cast_pass.py`, `batch --casts N`; no model): removes the casts and
   conversions that change nothing from the typed functions (not the Next adapter, call_ wrappers or `register form: why`
   functions), see "Redundant casts" in the C level section. Edits (kinds plain, double, roundtrip, zext, temp) are tried

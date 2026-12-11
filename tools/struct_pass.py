@@ -853,6 +853,8 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
             if t:
                 types.add(t)
         t = pick_type(m, types)
+        if not t and not types:
+            t = INFER.get((fn.name, n))             # tools/struct_infer.py: callers, call results and loads name the struct
         if t:
             fw.vars[n] = t
             fw.convert.add(n)
@@ -943,6 +945,27 @@ def pick_type(m: Model, types: set[str]) -> str | None:
 
 # ── parts ───────────────────────────────────────────────────────────────────────────────────────────────
 
+INFER: dict[tuple[str, str], str] = {}          # (function, variable) -> struct: the inferred bases (struct_infer.py)
+_INFER_KEY: dict[str, str] = {}
+
+
+def use_infer(game: Path = GAME) -> int:
+    """Load the inferred types of the game at GAME into INFER (computed once per state of the files; STRUCT_INFER=0 turns it
+    off) and return how many there are."""
+    import os
+    if os.environ.get("STRUCT_INFER") == "0":
+        INFER.clear()
+        return 0
+    import struct_infer
+    key = struct_infer.fingerprint(game)
+    if _INFER_KEY.get("key") != f"{game}:{key}":
+        INFER.clear()
+        INFER.update({(e["function"], e["var"]): e["type"] for e in struct_infer.write(game, struct_infer.OUT if game == GAME else
+                      OUT.parent / "_infer_scratch" / "types.json")})
+        _INFER_KEY["key"] = f"{game}:{key}"
+    return len(INFER)
+
+
 def rewrite_part(text: str) -> tuple[str, Report]:
     """The part TEXT with its typed functions rewritten, and what was converted and what was left."""
     import lint
@@ -991,6 +1014,7 @@ class Plan:
 
 
 def plans(game: Path = GAME, only: set[str] | None = None) -> list[Plan]:
+    use_infer(game)
     out = []
     for f, p in game_parts(game):
         if only is not None and p.owner not in only:
