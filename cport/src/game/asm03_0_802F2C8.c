@@ -45,7 +45,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
  * The wrapper call leaves r2/r3/c/v as ZeroFillByWord set them. */
 static void startScreen_clear_and_reset_index(u32 toolkit) {
     /* eStartScreen is 0x20 bytes, zero-filled by words */
-    call_ZeroFillByWord(A_eStartScreen, 0x20);
+    call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
     /* Write 0 to the main jump-table index byte, selecting the render step */
     u32 index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
@@ -770,11 +770,11 @@ static CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 compani
     /* The summary calls the 0xE slot the camera's Y limit; the field name is the struct's name at that offset */
     u16 currentLimitY = cameraPtr->ShakeMagnitude;
 
-    result.cameraPtr = (u32)(uintptr_t)cameraPtr;
+    result.cameraPtr = (uintptr_t)cameraPtr;
     result.previousLimitY = currentLimitY;
 
     /* Only raise the limit when the new value is not below the current one */
-    if ((s32)candidateY >= (s32)currentLimitY) {
+    if ((s32)candidateY >= currentLimitY) {
         /* 0xE: Y limit; 0xC: companion value written alongside it */
         cameraPtr->ShakeMagnitude = candidateY;
         cameraPtr->ShakeDuration = companionValue;
@@ -801,10 +801,11 @@ static void invoke_mode_handler(u32 handler, u32 camera) {
 
 /* Run the handler for the camera's current mode. The handler may change r4, r5, r10 and r11,
  * and the adapter leaves those registers as the handler set them. */
-static void camera_runModeHandler(u32 camera) {
-    u8 mode = LD8(camera + oCamera_Mode);
+static void camera_runModeHandler(u32 camera_addr) {
+    Camera *camera = G(Camera, camera_addr);
+    u8 mode = camera->Mode;
     u32 handler = LD32(A_off_80302E4 + mode);
-    invoke_mode_handler(handler, camera);
+    invoke_mode_handler(handler, camera_addr);
 }
 
 /* camera_callModeHandler: inputs r5 (camera object), lr; the original's push/pop of lr is handled by RETURN_TO_CALLER. */
@@ -2313,7 +2314,7 @@ static seg_result seg_intersect(u32 obj, u32 xA, u32 yA, u32 xB, u32 yB,
     /* Dot product of edge-0 normal with the test point (signed compare) */
     u32 ax = LD32(obj);
     u32 ay = LD32(obj + 4);
-    s32 dot0 = (s32)(cross + ax * dy + ay * dx);
+    s32 dot0 = cross + ax * dy + ay * dx;
 
     if (dot0 <= 0) {
         /* First edge check fails: r4 retains ay*dx from the mul */
@@ -2325,7 +2326,7 @@ static seg_result seg_intersect(u32 obj, u32 xA, u32 yA, u32 xB, u32 yB,
     if (mode != 1) {
         u32 bx = LD32(obj + 0xC);
         u32 by = LD32(obj + 0x10);
-        s32 dot1 = (s32)(cross + bx * dy + by * dx);
+        s32 dot1 = cross + bx * dy + by * dx;
         if (dot1 > 0) {
             /* Second edge check fails: r4 retains by*dx */
             seg_result fail = {0, 0, by * dx, dy, dx, mode, r9_in};
@@ -3655,7 +3656,7 @@ static u32 asr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
         return value;
     if (shift >= 32)
         return (value & 0x80000000u) ? 0xFFFFFFFFu : 0u;
-    return (u32)((s32)value >> shift);
+    return (s32)value >> shift;
 }
 
 static u32 lsr_by_reg_battle_calcPanelDistance_803182A(u32 value, u32 shift) {
@@ -3696,7 +3697,7 @@ static struct PanelDistanceResult calc_panel_distance(u32 r0_in, u32 r5_in) {
     /* Add the shifted stored value, then halve with an arithmetic shift. */
     loaded = asr_by_reg_battle_calcPanelDistance_803182A(LD32(saved_ptr), shift);
     sum = doubled + loaded;
-    out.value = (u32)((s32)sum >> 1);
+    out.value = (s32)sum >> 1;
     out.shifted = lsr_by_reg_battle_calcPanelDistance_803182A(2, shift);
     out.loaded = loaded;
 
@@ -3779,7 +3780,7 @@ typedef struct {
 
 /* ARM ASR by register: amounts of 32 or more fill with the sign bit. */
 static u32 asr_by_reg(u32 value, u32 amount) {
-    return (u32)((s32)value >> (amount > 31 ? 31 : amount));
+    return (s32)value >> (amount > 31 ? 31 : amount);
 }
 
 /* ARM LSR by register: amounts of 32 or more give zero. */
@@ -3810,7 +3811,7 @@ static DistPanelResult calc_dist_panel_between(u32 relArg, u32 r5) {
     else
         carry = shift <= 32 && ((2u >> (shift - 1)) & 1) != 0;
 
-    res.r0 = (u32)((s32)diff >> 1);
+    res.r0 = (s32)diff >> 1;
     res.r1 = lsr_by_reg(2, shift);
     res.r2 = scaled;
 

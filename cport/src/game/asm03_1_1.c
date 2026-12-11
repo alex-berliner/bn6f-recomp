@@ -1092,7 +1092,7 @@ static void select_menu_element(u32 aux, u32 element) {
     u8 index = LD8(element + 0x11);
     u16 count = LD16(element + 0x26);
 
-    if ((s32)index >= (s32)count) {
+    if (index >= count) {
         call_menuClearElementSelection(aux, element);
         return;
     }
@@ -1134,7 +1134,7 @@ typedef struct {
 
 /* Encode a C/V flag pair as an operand: adding it to itself yields exactly those flags. */
 static u32 carry_overflow_operand(bool c, bool v) {
-    return ((u32)c << 31) | ((u32)(c ^ v) << 30);
+    return (c << 31) | ((c ^ v) << 30);
 }
 
 /* Cancel the menu's current element selection, with a cursor sound.
@@ -1533,17 +1533,17 @@ Next chatbox_copyScriptExpandEndMarkers(void) {
 static u32 sub_803BAE2_logic(u32 table_index, u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     /* Table of 2-byte {base_offset, sub_index} pairs in RAM. */
-    u32 entry = (u32)A_dword_803BB28 + (table_index << 1);
+    u32 entry = A_dword_803BB28 + (table_index << 1);
     /* Address of the pair's second byte (the sub index). */
     u32 entry_sub_addr = entry + 1;
 
     /* Advance the phase counter (byte oBattleObject_PanelY is the animation
      * phase in this object) and take its low 6 bits for the window check. */
-    u32 incremented = (u32)obj->PanelY + 1;
+    u32 incremented = obj->PanelY + 1;
     obj->PanelY = incremented;
     u32 masked = incremented & 0x3F;
 
-    if ((s32)masked >= 0x20)
+    if (masked >= 0x20)
         return 0x3F;  /* outside the transition window */
 
     /* Resolve the record: obj + base + (obj[sub_idx] << 1). */
@@ -2411,7 +2411,8 @@ typedef struct {
     u32 r1;
 } CheckKeyItemResult;
 
-static CheckKeyItemResult check_key_item(u32 keyIndex, u32 toolkit) {
+static CheckKeyItemResult check_key_item(u32 keyIndex, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_encryption_navicustMaybe_8006e50_result check =
         call_encryption_navicustMaybe_8006e50(keyIndex);
     CheckKeyItemResult out;
@@ -2425,7 +2426,7 @@ static CheckKeyItemResult check_key_item(u32 keyIndex, u32 toolkit) {
 
     /* Look up the key-item table through the toolkit and read the flag byte. */
     {
-        u32 keyItems = LD32(toolkit + oToolkit_KeyItemsPtr);
+        u32 keyItems = toolkit->KeyItemsPtr;
         out.r0 = LD8(keyItems + keyIndex);
         out.r1 = keyItems;
     }
@@ -2493,7 +2494,7 @@ static inline call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44 call
 static void sync_active_navi_max_hp(u32 toolkit) {
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u8 mapGroup = LD8(gameState + oGameState_MapGroup);
-    if (mapGroup >= 0x80)
+    if (mapGroup >= MAP_GROUP_REAL_WORLD_START)
         return;
 
     u32 hpBonus = call_GetCurPETNaviStatsHword(0, NAVI_STAT_HP_BONUS).r0;
@@ -2683,14 +2684,14 @@ static void update_navi_stat_byte9_from_key_items(u32 toolkit) {
     u32 count_b = LD8(key_items + 0x73);
     u32 count_c = LD8(key_items + 0x74);
 
-    s32 stat = (s32)(count_a + count_b * 2 + count_c * 3 + 4);
+    s32 stat = count_a + count_b * 2 + count_c * 3 + 4;
     if (stat > NAVI_STAT_MAX)
         stat = NAVI_STAT_MAX;
 
-    call_SetCurPETNaviStatsByte(0, NAVI_STAT_BYTE9, (u32)stat);
+    call_SetCurPETNaviStatsByte(0, NAVI_STAT_BYTE9, stat);
 
     call_GetCurPETNavi_result current = call_GetCurPETNavi();
-    call_SetCurPETNaviStatsByte(current.r0, NAVI_STAT_BYTE9, (u32)stat);
+    call_SetCurPETNaviStatsByte(current.r0, NAVI_STAT_BYTE9, stat);
 }
 
 /* pet_updateNaviStatByte9FromKeyItems: r10 = toolkit -> r1 r2 r3 (left by the last call) */
@@ -3434,12 +3435,13 @@ static u32 call_is_screen_fade_active_sub_803D298(bool *fade_active) {
 /* Skip the logo-finish trigger while a screen fade is running.
  * When the fade is active, return IsScreenFadeActive's r0 unchanged (the beq path).
  * Otherwise write 0x10 into the logo-screen index to queue logoScreen_finish. */
-static u32 logo_screen_update(u32 self) {
+static u32 logo_screen_update(u32 self_addr) {
+    LogoScreenState *self = G(LogoScreenState, self_addr);
     bool fade_active;
     u32 r0 = call_is_screen_fade_active_sub_803D298(&fade_active);
     if (fade_active)
         return r0;
-    ST8(self + oLogoScreenState_Index_00, 0x10);
+    self->Index_00 = 0x10;
     return 0x10;
 }
 
@@ -4142,7 +4144,7 @@ static u32 animate_press_start(void) {
     /* EVENT_1E3 set: set EVENT_7A and clear EVENT_7B */
     if (link_ready && !call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(1, 0xE3).z) {
         call_SetEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(0, 0x7A);
-        call_ClearEventFlagFromImmediate(0, 0x7B);
+        call_ClearEventFlagFromImmediate(0, EVENT_FLAG_PRESS_START_BLINK);
     }
     return 0;
 }

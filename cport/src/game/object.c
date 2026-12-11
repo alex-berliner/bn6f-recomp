@@ -232,7 +232,7 @@ static void wait_screen_fade_end(u32 obj) {
         /* The rest of the step uses r5 as SetScreenFade leaves it. */
         obj = call_SetScreenFade_battle_waitScreenFadeEnd(0x78, 0x80).r5;
         ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     }
 
     ST16(obj + oBattleObject_Timer, LD16(obj + oBattleObject_Timer) + 1);
@@ -362,7 +362,7 @@ static void draw_chip_name(u32 obj) {
     chip_display_write(is_network ? 0x50 : 0x4C, damage, extra, chip_idx);
 
     play_chip_sound(CHIP_SOUND_EFFECT);
-    ST8(obj + oBattleObject_PhaseInitialized, 4);
+    ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
 }
 
 /* Already initialized: if cross-net not ready, check alliance readiness and
@@ -756,7 +756,7 @@ static void chip_use_start(u32 obj) {
         effectKind, damage, savedZ, shownChipId, regs.r4, obj, regs.r6, regs.r7);
     call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, effect.r2);
 
-    ST8(obj + oBattleObject_PhaseInitialized, 4);
+    ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
 }
 
 /* Later phase: wait until the battle and the opposing side are ready, then advance the action.
@@ -842,7 +842,7 @@ static u32 undim_battle_object(u32 object) {
         }
 
         call_SetScreenFade(0x38, 4);
-        ST8(object + oBattleObject_PhaseInitialized, 4);
+        ST8(object + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     }
 
     /* Wait while the fade is still running, then destroy the object. */
@@ -897,7 +897,7 @@ static void fade_screen_wait_destroy(u32 obj) {
         }
 
         call_SetScreenFade_battleObject_fadeScreenWaitDestroy(0x74, 0x80);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     }
 
     /* Destroy once the fade has finished. */
@@ -1039,8 +1039,9 @@ static void call_phase_handler_sub_800BDB2(u32 target, u32 phase) {
     GUEST_CALL_ADDR(target);
 }
 
-static void dispatch_object_phase(u32 object) {
-    u32 phase  = LD8(object + oBattleObject_CurPhase);
+static void dispatch_object_phase(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 phase  = object->CurPhase;
     u32 target = LD32(A_off_800BDC4 + phase);
     call_phase_handler_sub_800BDB2(target, phase);
 }
@@ -1850,13 +1851,13 @@ static u32 process_battle_panels(void) {
         s32 pairs    = 0;
         u8  pair_buf[PAIR_BUF_SLOTS * 2];
 
-        for (s32 i = steps; i > 0; i--) {
+        for (s32 i = steps; i != 0; i--) {
             u32 entry = call_get_panel_entry(panel_id);
             u8  flag  = LD8(entry + 4);
 
             if (flag != 0) {
                 if (LD8(entry + 1) != 0 && flag == LD8(entry + 5)) {
-                    pair_buf[pairs * 2]     = (u8)panel_id;
+                    pair_buf[pairs * 2]     = panel_id;
                     pair_buf[pairs * 2 + 1] = LD8(entry + 5);
                     pairs++;
                 } else {
@@ -2892,8 +2893,8 @@ static HighlightRegionLeftovers highlight_panel_region(u32 panelX, u32 panelY,
     HighlightRegionLeftovers leftovers = { shape * 4, flipMode };
 
     while (LD8(offset) != PANEL_LIST_END_object_highlightPanelRegion) {
-        u32 x = panelX + (u32)LDS8(offset) * xDirection;
-        u32 y = (u32)LDS8(offset + 1) + panelY;
+        u32 x = panelX + LDS8(offset) * xDirection;
+        u32 y = LDS8(offset + 1) + panelY;
         call_object_highlightPanel_result highlighted =
             highlight_panel_keeping(x, y, panelY, leftovers.r3);
 
@@ -3180,11 +3181,11 @@ static bool panel_param_check(s32 col, s32 row, u32 param_a, u32 param_b) {
 static s32 scan_panels_filtered(u32 ignore_row, u32 param_a, u32 param_b, u32 buf) {
     s32 count = 0;
     for (s32 row = 1; row <= 3; row++) {
-        if ((u32)row == ignore_row)
+        if (row == ignore_row)
             continue;
         for (s32 col = 1; col <= 6; col++) {
             if (panel_param_check(col, row, param_a, param_b)) {
-                ST8(buf + count, (u8)(col | (row << 4)));
+                ST8(buf + count, col | (row << 4));
                 count++;
             }
         }
@@ -3579,8 +3580,8 @@ static PanelRegion get_panel_region(u32 x, u32 y, u32 required_flags, u32 forbid
     PanelRegion region = { 0, y };  /* r1 stays y if the shape is empty */
 
     for (; LDS8(offset) != PANEL_LIST_END; offset += 2) {
-        u32 panel_x = (u32)LDS8(offset) * direction + x;
-        u32 panel_y = (u32)LDS8(offset + 1) + y;
+        u32 panel_x = LDS8(offset) * direction + x;
+        u32 panel_y = LDS8(offset + 1) + y;
 
         call_object_checkPanelParameters_result_object_getPanelRegion check =
             call_object_checkPanelParameters_object_getPanelRegion(panel_x, panel_y, required_flags, forbidden_flags);
@@ -5914,11 +5915,12 @@ static inline call_object_setFlag1_result_object_setInvulnerableTime call_object
 
 /* Make a battle object invulnerable for `frames` frames: start its invulnerability
  * timer and raise the matching object flag. */
-static void set_invulnerable_time(u32 obj, u16 frames) {
-    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+static void set_invulnerable_time(u32 obj_addr, u16 frames) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
 
-    ST16(collision + oCollisionData_InvulnerabilityTimer, frames);
-    call_object_setFlag1_object_setInvulnerableTime(OBJECT_FLAGS_INVULNERABLE, obj);
+    collision->InvulnerabilityTimer = frames;
+    call_object_setFlag1_object_setInvulnerableTime(OBJECT_FLAGS_INVULNERABLE, obj_addr);
 }
 
 /* object_setInvulnerableTime(r0 = frames, r5 = battle object).
@@ -6167,14 +6169,14 @@ static u32 adjust_enemy_index(u32 enemy_idx) {
     if (actor_type != 0)
         return enemy_idx;
 
-    s32 version_cap = 5 - (s32)LD8(info);   /* higher version -> smaller cap */
+    s32 version_cap = 5 - LD8(info);   /* higher version -> smaller cap */
     if (version_cap <= 0)
         return enemy_idx;
 
     s32 doubled = bonus + bonus;
     if (doubled > version_cap)
         doubled = version_cap;
-    return enemy_idx + (u32)doubled;
+    return enemy_idx + doubled;
 }
 
 /* battle_computeEnemyEncounterRarity_800EC80(r0 = enemy_idx) -> r0 (r4/r5/r6/r7 preserved) */

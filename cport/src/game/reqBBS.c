@@ -101,8 +101,8 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
  * zero the 0x20-byte message-count table and the 0x20-byte block at 0x2000FF0. */
 static void reset_bbs_buffers(void) {
     call_ByteFill(A_byte_2001400, 0x200, 0x40);
-    call_ZeroFillByWord(A_BBSMessageCounts, 0x20);
-    call_ZeroFillByWord(A_unk_2000FF0, 0x20);
+    call_ZeroFillByWord(A_BBSMessageCounts, ZERO_FILL_SMALL_BUFFER);
+    call_ZeroFillByWord(A_unk_2000FF0, ZERO_FILL_SMALL_BUFFER);
 }
 
 /* reqBBS_813E616: no inputs beyond lr, no outputs. */
@@ -1262,10 +1262,10 @@ static void reqBBS_813F868_typed(u32 r5_host, u32 toolkit_ptr) {
      * pointer's +9 with 0x1B. */
     u32 unk2009740 = LD32(toolkit_ptr + oToolkit_Unk2009740_Ptr);
     u32 page_counter = LD8(unk2009740 + 6);
-    if ((s32)page_counter < 0x40) {
+    if (page_counter < 0x40) {
         page_counter += 8;
-        ST8(unk2009740 + 6, (u8)page_counter);
-        ST8(unk2009740 + 4, (u8)(page_counter >> 4));
+        ST8(unk2009740 + 6, page_counter);
+        ST8(unk2009740 + 4, page_counter >> 4);
         u32 unk200f3a0 = LD32(toolkit_ptr + oToolkit_Unk200f3a0_Ptr);
         ST8(unk200f3a0 + 9, 0x1B);
     }
@@ -1327,13 +1327,13 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F8B0 call_reqBBS_813F8F0_reqB
 static void bbs_transition_step(u32 toolkit, u32 obj) {
     /* Shift the fade window: +8 on one byte, -8 on the other. */
     u32 fade = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(fade + 7, (u8)(LD8(fade + 7) + 8));
-    ST8(fade + 6, (u8)(LD8(fade + 6) - 8));
+    ST8(fade + 7, LD8(fade + 7) + 8);
+    ST8(fade + 6, LD8(fade + 6) - 8);
 
     /* Count the object's timer down; it is still running while the
      * decremented value is positive. */
     u8 timer = LD8(obj + 8);
-    ST8(obj + 8, (u8)(timer - 1));
+    ST8(obj + 8, timer - 1);
 
     if (timer > 1) {
         /* Still running: nothing more to do this frame. */
@@ -2860,10 +2860,10 @@ static u32 update_request_slot(u32 savedR0, u32 request, u32 flagBase, u32 entry
 
     if ((s32)slot >= 7) {
         ST16(request + 0x20, 7);
-        ST16(request + 0x24, (u16)(slot - 7));
-        ST16(request + 0x26, (u16)(slot - 7));
+        ST16(request + 0x24, slot - 7);
+        ST16(request + 0x26, slot - 7);
     } else {
-        ST16(request + 0x20, (u16)slot);
+        ST16(request + 0x20, slot);
         ST16(request + 0x24, 0);
         ST16(request + 0x26, 0);
     }
@@ -3582,10 +3582,11 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
  * trigger at the NPC script-array offset. Returns the callee's r0. */
 #define NPC_SCRIPT_ARRAY_OFFSET 0x1C
 
-static u32 check_player_script_trigger(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    return call_checkCoordinateTrigger_8031a7a(player_object + NPC_SCRIPT_ARRAY_OFFSET).r0;
+static u32 check_player_script_trigger(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    return call_checkCoordinateTrigger_8031a7a((u32)(uintptr_t)player_object + NPC_SCRIPT_ARRAY_OFFSET).r0;
 }
 
 /* reqBBS_81409E4(r10 = toolkit) -> r0. The other registers are left by the callee. */

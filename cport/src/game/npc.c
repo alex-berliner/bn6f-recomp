@@ -411,8 +411,9 @@ static void call_action_handler(u32 handler) {
 /* Run the current chatbox action of an overworld NPC.
  * The NPC's movement flag (0 or 4) indexes a two-entry table:
  * 0 = init handler, 4 = wait-for-close handler. */
-static void npc_inChatbox_run_current_action(u32 npc) {
-    u32 flag = LD8(npc + oOverworldNPCObject_MovementFlag_0a);
+static void npc_inChatbox_run_current_action(u32 npc_addr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 flag = npc->MovementFlag_0a;
     u32 handler = LD32(A_off_809EB14 + flag);
     call_action_handler(handler);
 }
@@ -1346,8 +1347,7 @@ static void call_sprite_removeShadow(void) {
 
 /* Set the NPC's shadow flag bits (set 0x80, clear 0x100), drop its shadow sprite,
  * then return the advanced cursor (r6). */
-static u32 remove_npc_shadow(u32 obj_addr_addr, u32 cursor) {
-    OverworldNPCObject *obj_addr = G(OverworldNPCObject, obj_addr_addr);
+static u32 remove_npc_shadow(OverworldNPCObject *obj_addr, u32 cursor) {
     u32 flags = obj_addr->UnkFlags_60;
     flags |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
     flags &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100;
@@ -1360,7 +1360,7 @@ static u32 remove_npc_shadow(u32 obj_addr_addr, u32 cursor) {
 /* NPCCommand_remove_shadow: set the NPC's "no shadow" flag pair, drop the shadow sprite,
  * then advance the command-list cursor by one. */
 Next NPCCommand_remove_shadow(void) {
-    R6 = remove_npc_shadow(R5, R6);
+    R6 = remove_npc_shadow(G(OverworldNPCObject, R5), R6);
     SET_FLAGS_NZ(R6);
     RETURN_TO_CALLER();
 }
@@ -1378,8 +1378,7 @@ static inline call_GetCurPETNavi_result_NPCCommand_set_sprite_to_cur_pet_navi ca
  * look up which Navi is in the PET, translate it to an NPC sprite id,
  * store the sprite and its category (0x18 = NPC sprite set), clear the
  * shadow flag so a fresh shadow gets attached, and bump the command counter. */
-static u32 set_npc_sprite_to_cur_pet_navi(u32 npc_addr, u32 counter) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 set_npc_sprite_to_cur_pet_navi(OverworldNPCObject *npc, u32 counter) {
     u32 navi = call_GetCurPETNavi_NPCCommand_set_sprite_to_cur_pet_navi().r0;   /* r3 result unused; r10 read by the callee */
 
     u32 sprite = LD8(A_PETNaviToNPCSpriteTable + navi);
@@ -1396,7 +1395,7 @@ static u32 set_npc_sprite_to_cur_pet_navi(u32 npc_addr, u32 counter) {
 
 /* NPCCommand_set_sprite_to_cur_pet_navi(r5 = NPC object, r6 = command counter) -> r6 */
 Next NPCCommand_set_sprite_to_cur_pet_navi(void) {
-    R6 = set_npc_sprite_to_cur_pet_navi(R5, R6);
+    R6 = set_npc_sprite_to_cur_pet_navi(G(OverworldNPCObject, R5), R6);
     SET_FLAGS_ADD(R6, 1);   /* original: adds r6, #1 */
     RETURN_TO_CALLER();
 }
@@ -1554,7 +1553,7 @@ static u32 setup_mystery_data_npc(u32 npc, u32 script) {
      * scales; reload the flags word since the calls above may have touched it. */
     ST8(npc + oOverworldNPCObject_PaletteIndex, LD8(A_byte_809F0E4 + md.variant));
     ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         LD32(npc + oOverworldNPCObject_UnkFlags_60) | 0x40 * md.flag_scale);
+         LD32(npc + oOverworldNPCObject_UnkFlags_60) | OW_NPC_UNK_FLAGS_60_0x40 * md.flag_scale);
 
     /* All mystery data share one text script; the id picks the message. */
     ST8(npc + oOverworldNPCObject_TextScriptIndex, 0xFF);
@@ -1885,7 +1884,7 @@ static u32 init_native_callback(u32 npc, u32 script) {
     do {
         ST32(npc + offset, 0);
         offset += 4;
-    } while ((s32)offset <= (s32)oOverworldNPCObject_LinkRegister);
+    } while (offset <= oOverworldNPCObject_LinkRegister);
 
     call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(npc);
     return next_command;
@@ -2079,11 +2078,12 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equa
 /* Script command: if the cutscene variable selected by byte +1 equals the byte at +2,
  * continue at the 32-bit word that follows (script +3). Otherwise skip this 7-byte command.
  * Returns the new script pointer. */
-static u32 jump_if_cutscene_var_equals(u32 cutscene_toolkit, u32 script_ptr) {
-    u32 cutscene_state = LD32(cutscene_toolkit + oToolkit_CutsceneStatePtr);
+static u32 jump_if_cutscene_var_equals(u32 cutscene_toolkit_addr, u32 script_ptr) {
+    Toolkit *cutscene_toolkit = G(Toolkit, cutscene_toolkit_addr);
+    CutsceneState *cutscene_state = G(CutsceneState, cutscene_toolkit->CutsceneStatePtr);
     u8 var_index = LD8(script_ptr + 1);
     u8 expected = LD8(script_ptr + 2);
-    u8 actual = LD8(cutscene_state + var_index);
+    u8 actual = LD8((u32)(uintptr_t)cutscene_state + var_index);
 
     if (actual != expected)
         return script_ptr + 7;

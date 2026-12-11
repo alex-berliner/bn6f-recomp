@@ -535,7 +535,7 @@ void refresh_sprite_and_arm(u32 object) {
         return;
 
     u32 actorType = LD8(aiData + oAIData_ActorType);
-    if (actorType != 2) {
+    if (actorType != ACTOR_TYPE_PLAYER) {
         call_battleRefreshTrackedObjectArmPos_801DBD4(object);
         return;
     }
@@ -831,13 +831,14 @@ static inline u32 call_GetBattlePanelColumnPattern(void) {
 /* Returns 0 if the battle panel column pattern is one that blocks a direction flip
  * (0x38, 0x30 or 0x3C); otherwise returns the object's DirectionFlip byte.
  * Original: battle_checkEmergeDirectionFlip, 0x0800F46C. */
-u32 check_emerge_direction_flip(u32 battleObject) {
+u32 check_emerge_direction_flip(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     u32 columnPattern = call_GetBattlePanelColumnPattern();
 
     if (columnPattern == 0x38 || columnPattern == 0x30 || columnPattern == 0x3C)
         return 0;
 
-    return LD8(battleObject + oBattleObject_DirectionFlip);
+    return battleObject->DirectionFlip;
 }
 
 /* battle_checkEmergeDirectionFlip(r5 = battle object) -> r0 */
@@ -994,14 +995,14 @@ static struct BattleSlotResult place_battle_object(
         } else if (second_entry == 0) {
             /* Second entry free: append */
             ST32(list_entry_address(slot, 1), new_object);
-            out.displaced_object = (u32)(uintptr_t)first_entry;
+            out.displaced_object = (uintptr_t)first_entry;
             out.spare_value = 0;
         } else {
             /* Both occupied: shift queue, evict the oldest (kill its HP) */
             ST32(list_entry_address(slot, 0), second_entry);
             ST32(list_entry_address(slot, 1), new_object);
             first_entry->HP = 0;
-            out.displaced_object = (u32)(uintptr_t)first_entry;
+            out.displaced_object = (uintptr_t)first_entry;
             out.spare_value = 0;
         }
     } else {
@@ -1012,7 +1013,7 @@ static struct BattleSlotResult place_battle_object(
         if (existing != 0) {
             /* Zero the evicted object's HP */
             existing->HP = 0;
-            out.displaced_object = (u32)(uintptr_t)existing;
+            out.displaced_object = (uintptr_t)existing;
             out.spare_value = 0;
         } else {
             /* Nothing evicted; report the slot offset (type << 3) */
@@ -1329,8 +1330,8 @@ static DirOffset direction_lookup(u32 index, u32 src_dir) {
     s32 dy = (s8)LD8(addr);
     s32 dx = (s8)LD8(addr + 1);
     DirOffset result;
-    result.dy = (u32)((s32)alliance_dir * dy);
-    result.dx = (u32)dx;
+    result.dy = (s32)alliance_dir * dy;
+    result.dx = dx;
     return result;
 }
 
@@ -1443,18 +1444,19 @@ typedef struct {
 /* Read which direction button the player object holds (up, down, right, left
  * in that priority). If the object has inverted controls, the direction is
  * mirrored through byte_800FAA4 (up<->down, left<->right). */
-static DirectionInput check_direction_buttons(u32 object, u32 entry_r2) {
+static DirectionInput check_direction_buttons(u32 object_addr, u32 entry_r2) {
+    BattleObject *object = G(BattleObject, object_addr);
     DirectionInput result;
 
-    if (call_object_getFlag_playerObject_checkDirectionButtons_800FA54(object) & OBJFLAG_IGNORE_DIRECTIONS) {
+    if (call_object_getFlag_playerObject_checkDirectionButtons_800FA54(object_addr) & OBJFLAG_IGNORE_DIRECTIONS) {
         result.direction = DIR_NONE;
         result.r1_scratch = OBJFLAG_IGNORE_DIRECTIONS;
         result.r2_scratch = entry_r2;            /* object_getFlag leaves r2 alone */
         return result;
     }
 
-    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
-    u32 held = LD16(ai_data + oAIData_JoypadHeld);
+    AIData *ai_data = G(AIData, object->AIDataPtr);
+    u32 held = ai_data->JoypadHeld;
 
     u32 direction;
     u32 key;
@@ -1474,7 +1476,7 @@ static DirectionInput check_direction_buttons(u32 object, u32 entry_r2) {
     }
 
     result.r2_scratch = key;
-    if (call_object_getFlag_playerObject_checkDirectionButtons_800FA54(object) & OBJFLAG_INVERTED_CONTROLS) {
+    if (call_object_getFlag_playerObject_checkDirectionButtons_800FA54(object_addr) & OBJFLAG_INVERTED_CONTROLS) {
         direction = LD8(A_byte_800FAA4 + direction);
         result.r2_scratch = A_byte_800FAA4;
     }
@@ -2600,7 +2602,7 @@ Next ai_refreshNaviAiDataFromStats_800FF5E(void) {
 
 static int is_beast_value(u32 v)
 {
-    return (s32)v >= 0x21 && (s32)v <= 0x26;
+    return v >= 0x21 && v <= 0x26;
 }
 
 Next ai_setBeastOutPwrAtk_800FFAA(void) {
@@ -2786,7 +2788,7 @@ static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj) {
     u32 stat;
 
     ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
-    if (LD8(ai_data + oAIData_ActorType) != 2)
+    if (LD8(ai_data + oAIData_ActorType) != ACTOR_TYPE_PLAYER)
         return result;                          /* not a navi: palette 0 */
 
     /* Non-zero alliance byte means this is a beast-out object. */
@@ -2888,7 +2890,7 @@ static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r
 static void refresh_navi_sprite_palette(u32 battle_object) {
     u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_refreshNaviSpritePaletteFromForm_80100EC(NAVI_ALLIANCE_FIELD_ARG, battle_object).r0;
 
-    if ((s32)alliance >= FORM_ALLIANCE_MIN && (s32)alliance <= FORM_ALLIANCE_MAX) {
+    if (alliance >= FORM_ALLIANCE_MIN && alliance <= FORM_ALLIANCE_MAX) {
         call_battle_applyFormColorCyclingShader(alliance, battle_object);
         return;
     }
@@ -3021,10 +3023,11 @@ static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5)
 
 /* Clear a battle object's collision hit countdown, then clear its flag 4.
  * object_clearFlag leaves r2 set; the adapter does not write it. */
-void battle_resetCollisionState(u32 battleObject) {
-    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
-    ST16(collisionData + oCollisionData_HitCountdown, 0);
-    call_object_clearFlag(4, battleObject);
+void battle_resetCollisionState(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    CollisionData *collisionData = G(CollisionData, battleObject->CollisionDataPtr);
+    collisionData->HitCountdown = 0;
+    call_object_clearFlag(4, battleObject_addr);
 }
 
 /* battle_resetCollisionState_80101C4(r5 = battle object) -> r2 (left by object_clearFlag) */
@@ -3939,8 +3942,8 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj, u32 savedR4, u32 saved
 
     /* Only fire when HP is at or below a quarter of max HP.
      * The original leaves HP in r1 on this exit. */
-    u32 quarterMaxHP = (u32)LD16(battleObj + oBattleObject_MaxHP) >> 2;
-    u32 hp = (u32)LD16(battleObj + oBattleObject_HP);
+    u32 quarterMaxHP = LD16(battleObj + oBattleObject_MaxHP) >> 2;
+    u32 hp = LD16(battleObj + oBattleObject_HP);
     if (quarterMaxHP < hp) {
         res.r1 = hp;
         return res;
@@ -4891,9 +4894,10 @@ static inline call_battle_DispatchEnemyAiRoutine_8010DDA_result call_battle_Disp
 
 /* Look up the battle object's NameID and dispatch its enemy AI routine.
  * The callee's results (r0, r3-r12) are left in the guest registers by the wrapper call. */
-static void dispatch_popup_for_object(u32 battle_object, u32 r3_in) {
-    u16 name_id = LD16(battle_object + oBattleObject_NameID);
-    call_battle_DispatchEnemyAiRoutine_8010DDA(name_id, r3_in, battle_object);
+static void dispatch_popup_for_object(u32 battle_object_addr, u32 r3_in) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u16 name_id = battle_object->NameID;
+    call_battle_DispatchEnemyAiRoutine_8010DDA(name_id, r3_in, battle_object_addr);
 }
 
 /* battle_objectNameIdToPopupHandler_8010DD0(r3, r5) -> callee results; lr returns to caller */
@@ -4929,8 +4933,8 @@ static u32 invoke_enemy_ai_routine(u32 routine, u32 version_offset) {
  * Then it runs that routine and returns its result. */
 static u32 dispatch_enemy_ai(u32 enemy_idx) {
     u32 actor = call_GetVerActorTyAndAIIdx_80182B4(enemy_idx).r0;
-    u32 version_offset = (u32)LD8(actor + 1) << 2;
-    u32 ai_offset = (u32)LD8(actor + 2) << 2;
+    u32 version_offset = LD8(actor + 1) << 2;
+    u32 ai_offset = LD8(actor + 2) << 2;
     u32 version_row = LD32(A_off_8010E0C + version_offset);
     u32 routine = LD32(version_row + ai_offset);
     return invoke_enemy_ai_routine(routine, version_offset);
@@ -5144,12 +5148,13 @@ static inline call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawn
  * second related object. `kind` goes in bits 16 and up of the spawn parameter
  * word, on top of a fixed 0x0D top byte. r1 and r3 pass through to the spawner.
  * Returns the new object, as returned by the spawner. */
-static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, u32 owner) {
+static u32 spawn_object56_as_related2(u32 r1, u32 kind, u32 r3, u32 owner_addr) {
+    BattleObject *owner = G(BattleObject, owner_addr);
     u32 type_bits = 0x0Du << 24;
     u32 spawn_params = (kind << 16) + type_bits;
 
-    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, owner).r0;
-    ST32(owner + oBattleObject_RelatedObject2Ptr, object);
+    u32 object = call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AsOwnerRelated2(r1, type_bits, r3, spawn_params, owner_addr).r0;
+    owner->RelatedObject2Ptr = object;
     return object;
 }
 
@@ -5453,15 +5458,16 @@ static inline call_battle_objectSetStateActionPhase8_result_sub_80111CA call_bat
 
 /* If the object has a second related object, switch that object to action phase 8
  * and drop the link to it. Returns the final link value, which is always 0. */
-static u32 release_related_object2(u32 object) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+static u32 release_related_object2(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_80111CA(related);
-        related = 0;
-        ST32(object + oBattleObject_RelatedObject2Ptr, related);
+        call_battle_objectSetStateActionPhase8_sub_80111CA((u32)(uintptr_t)related);
+        related = G(BattleObject, 0);
+        object->RelatedObject2Ptr = (u32)(uintptr_t)related;
     }
-    return related;
+    return (u32)(uintptr_t)related;
 }
 
 /* sub_80111CA(r5 = battle object) -> r0 = 0, Z set */
@@ -5519,12 +5525,13 @@ static inline call_battle_objectSetStateActionPhase8_result_sub_80111EE call_bat
 
 /* If this battle object has a second related object, move that object to
  * state/action phase 8 and drop the link to it. */
-static void release_related_object2_sub_80111EE(u32 object) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+static void release_related_object2_sub_80111EE(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_80111EE(related);
-        ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+        call_battle_objectSetStateActionPhase8_sub_80111EE((u32)(uintptr_t)related);
+        object->RelatedObject2Ptr = 0;
     }
 }
 
@@ -5607,12 +5614,13 @@ static inline call_battle_objectSetStateActionPhase8_result_sub_8011224 call_bat
 
 /* If this battle object has a second related object, move that object to
  * state/action phase 8 and drop the link to it. */
-static void dismiss_related_object2(u32 object) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+static void dismiss_related_object2(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_8011224(related);
-        ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+        call_battle_objectSetStateActionPhase8_sub_8011224((u32)(uintptr_t)related);
+        object->RelatedObject2Ptr = 0;
     }
 }
 
@@ -5674,12 +5682,13 @@ static inline call_battle_objectSetStateActionPhase8_result_sub_8011256 call_bat
 
 /* If this battle object has a second related object, move that object to
  * action phase 8 and drop the link to it. */
-static void release_related_object2_sub_8011256(u32 object) {
-    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+static void release_related_object2_sub_8011256(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_8011256(related);
-        ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+        call_battle_objectSetStateActionPhase8_sub_8011256((u32)(uintptr_t)related);
+        object->RelatedObject2Ptr = 0;
     }
 }
 
@@ -5942,11 +5951,12 @@ static u32 spawn_t1_object47(u32 spawnArg, u32 packedParam, u32 variant) {
 
 /* Spawn a type-1 battle object (kind 0x47) and attach it to `parent` as its second
  * related object. */
-static void spawn_related_object2(u32 spawnArg, u32 param, u32 parent) {
+static void spawn_related_object2(u32 spawnArg, u32 param, u32 parent_addr) {
+    BattleObject *parent = G(BattleObject, parent_addr);
     u32 packedParam = SPAWN_PARAM_BASE | (param << 16);
     u32 object = spawn_t1_object47(spawnArg, packedParam, SPAWN_VARIANT);
 
-    ST32(parent + oBattleObject_RelatedObject2Ptr, object);
+    parent->RelatedObject2Ptr = object;
 }
 
 /* battle_spawnRelatedObject2Arg4(r1 = spawner arg, r2 = halfword param, r5 = battle object) */
@@ -6119,12 +6129,13 @@ static inline call_battle_objectSetStateActionPhase8_result_sub_80113FC call_bat
 
 /* Tell the object's second related object (if any) to enter action phase 8,
  * then drop the link to it. */
-static void release_related_object2_sub_80113FC(u32 obj) {
-    u32 related = LD32(obj + oBattleObject_RelatedObject2Ptr);
+static void release_related_object2_sub_80113FC(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    BattleObject *related = G(BattleObject, obj->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_80113FC(related);
-        ST32(obj + oBattleObject_RelatedObject2Ptr, 0);
+        call_battle_objectSetStateActionPhase8_sub_80113FC((u32)(uintptr_t)related);
+        obj->RelatedObject2Ptr = 0;
     }
 }
 
@@ -6609,8 +6620,9 @@ static void run_attack_teardown(void) {
 }
 
 /* Return a battle object to animation 0, then tear down its current AI attack. */
-static void exit_attack_state(u32 battle_object) {
-    ST8(battle_object + oBattleObject_CurAnim, 0);
+static void exit_attack_state(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    battle_object->CurAnim = 0;
     run_attack_teardown();
 }
 
@@ -6711,11 +6723,12 @@ static void call_b_left_ability_handler(u32 tableOffset, u32 handler, u32 attack
 
 /* Run the handler for the AI's B+Left ability, picked by ability id from the jump table.
  * Whatever the handler leaves in the result registers is passed on to the caller. */
-void dispatch_b_left_ability(u32 aiData) {
-    u32 tableOffset = LD8(aiData + oAIData_BLeftAbility) * 4;
+void dispatch_b_left_ability(u32 aiData_addr) {
+    AIData *aiData = G(AIData, aiData_addr);
+    u32 tableOffset = (u32)aiData->BLeftAbility * 4;
     u32 handler = LD32(A_off_80117D4 + tableOffset);
 
-    call_b_left_ability_handler(tableOffset, handler, aiData + oAIData_AttackVars);
+    call_b_left_ability_handler(tableOffset, handler, aiData_addr + oAIData_AttackVars);
 }
 
 /* ai_dispatchBLeftAbility(r6 = AI data) */
@@ -6796,11 +6809,12 @@ static u32 call_attack_handler(u32 handler, u32 object, u32 aiData,
 }
 
 /* Run attack step `step` for battle `object`; returns the handler's r0. */
-static u32 dispatch_bpwr_attack(u32 step, u32 object, u32 callerR6, u32 callerR7) {
-    u32 aiData     = LD32(object + oBattleObject_AIDataPtr);
-    u32 attackVars = aiData + oAIData_AttackVars;
+static u32 dispatch_bpwr_attack(u32 step, u32 object_addr, u32 callerR6, u32 callerR7) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIData *aiData = G(AIData, object->AIDataPtr);
+    u32 attackVars = (u32)(uintptr_t)aiData + oAIData_AttackVars;
     u32 handler    = LD32(A_off_80117D4 + (step << 2));
-    return call_attack_handler(handler, object, aiData, attackVars, callerR6, callerR7);
+    return call_attack_handler(handler, object_addr, (u32)(uintptr_t)aiData, attackVars, callerR6, callerR7);
 }
 
 Next battle_dispatchBPwrAtkHandler(void) {
@@ -7442,13 +7456,13 @@ static u32 init_attack_vars_8011d54(u32 attackVars_addr, u32 battleObject) {
     attackVars->ChargeReadyFlag = 0;
     attackVars->ChipUseDelay = 0;
     attackVars->AttackBoost = 0;
-    attackVars->ExtraDamage = 0x8A;
+    attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_POWER_BASE;
 
     /* Base damage 0x5A with scaling step 0x14. */
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D54(0x5A, 0x14, battleObject).r0;
     attackVars->Damage = damage;
 
-    attackVars->InitFlag = 0x10;
+    attackVars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
     return 0x1A;
 }
 
@@ -7479,8 +7493,8 @@ static u32 init_attack_vars_8011D74(u32 object, u32 attackVars_addr) {
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(0xA, 0xA, object).r0;
 
     attackVars->Damage = damage;
-    attackVars->ExtraDamage = 0x94;
-    attackVars->InitFlag = 0x10;
+    attackVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
+    attackVars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = 0;
@@ -7568,7 +7582,7 @@ static BeastSpAtkInitResult beast_sp_atk_init(u32 aiVars_addr, u32 basePower) {
     aiVars->ChargeReadyFlag = 0;
     aiVars->ChipUseDelay = 0;
     aiVars->AttackBoost = 0;
-    aiVars->ExtraDamage = 0x9E;
+    aiVars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SPECIAL;
 
     call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_beastSpAtkInit scaled =
         call_battle_beastPwrAtk_addScaledBase_8012642_ai_beastSpAtkInit(0x32, 0xA, basePower);
@@ -7644,8 +7658,8 @@ static AttackVarsSetup init_ai_attack_vars(u32 attackVars, u32 battleObject) {
     ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
     ST16(attackVars + oAIAttackVars_AttackBoost, 0);
     ST8(attackVars + oAIAttackVars_ChipUseDelay, 20);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 20);
-    ST8(attackVars + oAIAttackVars_InitFlag, 0x80);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, AI_EXTRA_DAMAGE_DEFAULT);
+    ST8(attackVars + oAIAttackVars_InitFlag, AI_ATTACK_INIT_AI_INIT);
 
     allianceResult = call_battle_getAllianceList_sub_8011E40(battleObject);
     if ((s32)allianceResult >= 1) {
@@ -7727,8 +7741,8 @@ static sub_8011E78_result init_attack_vars(u32 battleObject, u32 attackVars) {
     ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
     ST16(attackVars + oAIAttackVars_AttackBoost, 0);
     ST8(attackVars + oAIAttackVars_ChipUseDelay, 20);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 20);
-    ST8(attackVars + oAIAttackVars_InitFlag, 3);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, AI_EXTRA_DAMAGE_DEFAULT);
+    ST8(attackVars + oAIAttackVars_InitFlag, AI_ATTACK_INIT_RESET);
 
     allianceCount = call_battle_getAllianceList_sub_8011E78(battleObject);
     if ((s32)allianceCount >= 1) {
@@ -7805,8 +7819,8 @@ static u32 init_attack_vars_sub_8011ED0(u32 attackVars_addr) {
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ChipUseDelay = 20;
-    attackVars->ExtraDamage = 20;
-    attackVars->InitFlag = 2;
+    attackVars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
+    attackVars->InitFlag = AI_ATTACK_INIT_BEAST_POWER_SETUP;
     attackVars->Damage = 40;
     ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0);
     return 0x32;
@@ -7852,8 +7866,8 @@ static u32 init_ai_attack_vars_sub_8011F10(u32 attack_vars_addr, u32 *difficulty
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
     attack_vars->ChipUseDelay = 20;
-    attack_vars->ExtraDamage = 20;
-    attack_vars->InitFlag = 4;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_DEFAULT;
+    attack_vars->InitFlag = AI_ATTACK_INIT_AI_SETUP;
     attack_vars->Damage = 100;
 
     *difficulty_tier = 1;
@@ -7963,7 +7977,7 @@ static u32 prep_charge_shot_b_attack(u32 navi, u32 ai_data_addr, u32 attack_vars
     ST32(attack_vars_addr + oAIAttackVars_ScratchVar, step | (step_param << 16));
 
     attack_vars->Damage = 200;
-    attack_vars->ExtraDamage = 0x94;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
     attack_vars->InitFlag = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
@@ -8038,7 +8052,7 @@ static NextShotResult setup_next_charge_shot(u32 r5, u32 ai_data_addr, u32 attac
     ST32(attack_vars_addr + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
 
     attack_vars->Damage = 200;
-    attack_vars->ExtraDamage = 0x94;
+    attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
     attack_vars->InitFlag = 0;
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->AttackBoost = 0;
@@ -8108,7 +8122,7 @@ static u32 init_ai_attack_vars_sub_80121BC(u32 attackVars_addr) {
     ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0);
 
     attackVars->Damage = 50;
-    attackVars->StepTimer = 30;
+    attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
     attackVars->ChipUseDelay = 70;
 
     return ATTACK_VARS_INIT_RESULT;

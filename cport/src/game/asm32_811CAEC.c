@@ -3174,8 +3174,8 @@ static void call_CopyBackgroundTiles_onNaviSelect_811F54C(void) {
 
 /* Initialize the PET/Navi-select screen background. */
 static void init_pet_select_screen(void *state) {
-    u8 *state8 = (u8 *)state;
-    u16 *state16 = (u16 *)state;
+    u8 *state8 = state;
+    u16 *state16 = state;
 
     state16[0x10 / 2] = 0;
     call_sub_8046664_sub_811EF28();
@@ -3216,7 +3216,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
  * field read from the struct passed in r5; the tile block is fixed at
  * block 0 with a 30x20 tile area. */
 static void copy_pet_background_tiles(u32 pet_state) {
-    u32 j = (u32)(s32)LDS16(pet_state + 0x10);
+    u32 j = LDS16(pet_state + 0x10);
     call_CopyBackgroundTiles(j, 0, 0, A_PET_Gfx_tileIds, 0x1E, 0x14);
 }
 
@@ -3732,7 +3732,7 @@ static u32 current_map_bgm(u32 game_state_ptr_addr) {
     u32 map_group  = game_state_ptr->MapGroup;
     u32 map_number = game_state_ptr->MapNumber;
 
-    if (map_group >= 0x80) {
+    if (map_group >= MAP_GROUP_REAL_WORLD_START) {
         map_group = map_group - 0x80 + 7;
     }
 
@@ -5533,9 +5533,9 @@ static void load_folder_chip_gfx(u32 first_entry, u32 entry_array,
     u32 gfx   = gfx_slots;
 
     for (s32 i = 0; i < count; i++) {
-        u32 chip_id = (u32)LD16(entry + 0x1C) >> 7;
+        u32 chip_id = LD16(entry + 0x1C) >> 7;
         if (chip_id != 0) {
-            u32 chip = get_chip_data_sub_8120390((s32)chip_id);
+            u32 chip = get_chip_data_sub_8120390(chip_id);
             queue_gfx_transfer_sub_8120390(LD32(chip + 0x20), gfx, 0x80);
         } else {
             ST32(out, 0);
@@ -5702,8 +5702,8 @@ static void load_chip_icon_slots(u32 bank, u32 slot_base, u32 table, s32 count) 
         if (listed) {
             /* Two consecutive tile numbers for the chip's icon. */
             u32 tile = palette_base + chip_id * 2;
-            ST16(entry, (u16)tile);
-            ST16(entry + 2, (u16)(tile + 1));
+            ST16(entry, tile);
+            ST16(entry + 2, tile + 1);
         } else {
             ST16(entry, 0);
             ST16(entry + 2, 0);
@@ -5797,10 +5797,10 @@ static void write_battle_pack_entry(u32 entry_addr, s32 value, u32 base) {
     s32 ones = value % 10;
     s32 tens = value / 10;
 
-    u32 tens_slot = (u32)tens + base;
+    u32 tens_slot = tens + base;
     if (tens != 0)
         tens_slot += 1;
-    u32 ones_slot = (u32)ones + base + 1;
+    u32 ones_slot = ones + base + 1;
 
     ST32(pack_entry_word_addr(entry_addr, 0), (ones_slot << 16) | tens_slot);
 
@@ -5926,8 +5926,8 @@ static DivResult bios_divide(s32 numerator, s32 denominator) {
 static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 tileShift) {
     DivResult split = bios_divide(number, 10);
     u32 digits[DIGIT_COUNT];
-    digits[0] = (u32)split.quotient;
-    digits[1] = (u32)split.remainder;
+    digits[0] = split.quotient;
+    digits[1] = split.remainder;
 
     for (u32 i = 0; i < DIGIT_COUNT; i++) {
         /* a digit whose attr01 has the top bit set is not queued */
@@ -5945,7 +5945,7 @@ static u32 queue_two_digit_sprites(s32 number, u32 baseAttr2, u32 attr01, u32 ti
         u32 attr0 = attr01 & 0xFFFF;
         s32 x = (s32)attr01 >> 16;
         x += (tileShift == 0) ? 7 : 8;
-        attr01 = ((u32)x << 16) | attr0;
+        attr01 = (x << 16) | attr0;
     }
     return attr01;
 }
@@ -6420,7 +6420,7 @@ static RollResult roll_table_entry(u32 index) {
     /* Roll an offset in [0, range). The BIOS Div leaves a remainder with the sign of
      * the numerator, which matches C's % for signed values. */
     call_GetPositiveSignedRNGSecondary_result first = call_GetPositiveSignedRNGSecondary();
-    u32 offset = (u32)((s32)first.r0 % (s32)range);
+    u32 offset = (s32)first.r0 % (s32)range;
 
     /* Indices 2 and up shift the offset by 0x60. The original compares the index it
      * kept in r7 on entry, not any value the callee leaves behind. */
@@ -6433,7 +6433,7 @@ static RollResult roll_table_entry(u32 index) {
 
     RollResult result;
     result.r0 = offset & 0xFF;
-    result.r1 = LD8(A_byte_8120A20 + (u32)slot);
+    result.r1 = LD8(A_byte_8120A20 + slot);
     return result;
 }
 
@@ -6854,8 +6854,8 @@ enum {
 
 /* True if the navi's folder has more chips of this element than its stat allows. */
 static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element) {
-    s32 limit = (s32)call_GetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(navi, limit_stat).r0;
-    s32 count = (s32)call_countNaviFolderChipsWithElement_8120AE8(element).r0;
+    s32 limit = call_GetCurPETNaviStatsByte_petNaviTryGiveElementFolder_8120D10(navi, limit_stat).r0;
+    s32 count = call_countNaviFolderChipsWithElement_8120AE8(element).r0;
     return count > limit;
 }
 

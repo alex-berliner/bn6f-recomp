@@ -347,7 +347,7 @@ static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
 void init_uncomp_sprite_state(u32 slot_value) {
     u32 state = A_byte_200DCA0;
 
-    call_ZeroFillByWord(state, 0x50);
+    call_ZeroFillByWord(state, ZERO_FILL_STATE_RECORD);
     ST32(state + (A_dword_200DCEC - 0x200DCA0), slot_value);
     call_HalfwordFill(state + 4, 0x18, 0x7FFF);   /* 0x80 << 24, inverted, >> 16 */
     call_ByteFill(state + 0x1C, 0x30, 0xFF);

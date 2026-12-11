@@ -322,8 +322,7 @@ static inline call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap
 /* Spawn the overworld map objects of the current Central Town area map
  * (town, Lan's house, Lan's room, bathroom, AsterLand), using the per-map
  * spawn list table. */
-static void spawn_central_town_map_objects(u32 toolkit_addr, u32 r5) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void spawn_central_town_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(A_off_804E738 + map_number * 4);
@@ -335,7 +334,7 @@ static void spawn_central_town_map_objects(u32 toolkit_addr, u32 r5) {
 Next CentralTown_SpawnMapObjectsForMap(void) {
     /* the original leaves the table address in r1 going into the spawner */
     R1 = A_off_804E738;
-    spawn_central_town_map_objects(R10, R5);
+    spawn_central_town_map_objects(G(Toolkit, R10), R5);
     RETURN_TO_CALLER();
 }
 
@@ -1400,8 +1399,7 @@ static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState,
 }
 
 /* Run the robot-control handler for the current map (all known entries are nullsubs). */
-static void robot_control_run_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void robot_control_run_map_handler(Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 tableOffset = (u32)gameState->MapNumber << 2;
     u32 handler = LD32(ROBOT_CONTROL_MAP_HANDLERS + tableOffset);
@@ -1410,7 +1408,7 @@ static void robot_control_run_map_handler(u32 toolkit_addr) {
 
 /* RobotControlComp_UnkFunction_806651c(r10 = toolkit) */
 Next RobotControlComp_UnkFunction_806651c(void) {
-    robot_control_run_map_handler(R10);
+    robot_control_run_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1690,8 +1688,7 @@ static void call_map_handler(u32 handler) { /* register form: calls through a gu
 
 /* Run the Aquarium Comp handler for the current map.
  * The map number indexes a table of code pointers (all three entries are empty stubs). */
-static void aquarium_comp_run_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void aquarium_comp_run_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_8067D34 + map_number * 4);
@@ -1701,7 +1698,7 @@ static void aquarium_comp_run_map_handler(u32 toolkit_addr) {
 
 /* AquariumComp_UnkFunction_8067d1c(r10 = toolkit) */
 Next AquariumComp_UnkFunction_8067d1c(void) {
-    aquarium_comp_run_map_handler(R10);
+    aquarium_comp_run_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2001,8 +1998,7 @@ static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 handler, u32 
 }
 
 /* Run the JudgeTree comp routine that belongs to the current map number. */
-static void run_judge_tree_comp_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_judge_tree_comp_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 table_offset = (u32)game_state->MapNumber * 4;
     u32 handler = LD32(A_off_80691EC + table_offset);
@@ -2012,7 +2008,7 @@ static void run_judge_tree_comp_map_handler(u32 toolkit_addr) {
 
 /* JudgeTreeComp_UnkFunction_80691d4(r10 = toolkit); r1-r3 and r8-r11 are left as the handler sets them */
 Next JudgeTreeComp_UnkFunction_80691d4(void) {
-    run_judge_tree_comp_map_handler(R10);
+    run_judge_tree_comp_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2326,8 +2322,7 @@ static void call_map_handler_MrWeatherComp_UnkFunction_806a1b4(u32 handler, u32 
 }
 
 /* Run the Mr. Weather's comp routine that belongs to the current map. */
-static void run_mr_weather_comp_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_mr_weather_comp_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 table_offset = (u32)game_state->MapNumber * 4;
     u32 handler = LD32(A_off_806A1CC + table_offset);
@@ -2336,7 +2331,7 @@ static void run_mr_weather_comp_map_handler(u32 toolkit_addr) {
 }
 
 Next MrWeatherComp_UnkFunction_806a1b4(void) {
-    run_mr_weather_comp_map_handler(R10);
+    run_mr_weather_comp_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2634,8 +2629,7 @@ static void call_pavilion_comp_map_handler(u32 handler) { /* register form: call
 
 /* Run the Pavilion Comp handler for the current map number (one table entry per map).
  * Whatever the handler leaves in r1-r3 and r8-r11 is passed on to the caller. */
-static void run_pavilion_comp_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_pavilion_comp_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_806ACD8 + map_number * 4);
@@ -2647,7 +2641,7 @@ static void run_pavilion_comp_map_handler(u32 toolkit_addr) {
 Next PavilionComp_UnkFunction_806acc0(void) {
     /* r4-r7 survive this function even if the map handler changes them. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_pavilion_comp_map_handler(R10);
+    run_pavilion_comp_map_handler(G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -4327,8 +4321,7 @@ static void run_map_routine(u32 routine) { /* register form: calls through a gue
 
 /* Run the Central Area hook for the current map, chosen by map number from a
  * three-entry table. All three entries are empty routines in this version. */
-static void run_central_area_map_hook(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_central_area_map_hook(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
 
@@ -4337,7 +4330,7 @@ static void run_central_area_map_hook(u32 toolkit_addr) {
 
 /* CentralArea_UnkFunction_8071cc4(r10 = toolkit) */
 Next CentralArea_UnkFunction_8071cc4(void) {
-    run_central_area_map_hook(R10);
+    run_central_area_map_hook(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4623,8 +4616,7 @@ static void call_seaside_map_handler(u32 handler_address) {
 
 /* Run the Seaside Area handler for the current map number.
  * All three handlers (nullsub_74..76) do nothing; outputs are left by the callee. */
-static void run_seaside_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_seaside_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_80755DC + map_number * 4);
@@ -4633,7 +4625,7 @@ static void run_seaside_map_handler(u32 toolkit_addr) {
 
 /* SeasideArea_UnkFunction_80755c4(r10 = toolkit) */
 Next SeasideArea_UnkFunction_80755c4(void) {
-    run_seaside_map_handler(R10);
+    run_seaside_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4943,8 +4935,7 @@ static void call_green_area_map_handler(u32 handler) { /* register form: calls t
 
 /* Run the per-map handler for the current Green Area map:
  * the table at off_8077E78 holds one handler per map number. */
-static void run_green_area_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_green_area_map_handler(Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 mapNumber = gameState->MapNumber;
     u32 handler = LD32(A_off_8077E78 + mapNumber * 4);
@@ -4953,7 +4944,7 @@ static void run_green_area_map_handler(u32 toolkit_addr) {
 
 /* GreenArea_UnkFunction_8077e60(r10 = toolkit) */
 Next GreenArea_UnkFunction_8077e60(void) {
-    run_green_area_map_handler(R10);
+    run_green_area_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -5229,8 +5220,7 @@ static void call_underground_map_handler(u32 handler) { /* register form: calls 
 
 /* Run the Underground handler for the current map.
  * Both table entries are currently empty stubs. */
-static void run_underground_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_underground_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 handler = LD32(A_off_8079480 + map_number * 4);
@@ -5241,7 +5231,7 @@ static void run_underground_map_handler(u32 toolkit_addr) {
 /* Underground_UnkFunction_8079468(r10 = toolkit); r4-r7 are preserved across the handler. */
 Next Underground_UnkFunction_8079468(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    run_underground_map_handler(R10);
+    run_underground_map_handler(G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -5532,8 +5522,7 @@ static void call_map_routine(u32 address) {
 
 /* Run the Sky ACDC Area routine for the current map, chosen from a table indexed by map number.
  * All three entries are empty stubs. */
-static void run_sky_acdc_area_map_routine(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_sky_acdc_area_map_routine(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
 
@@ -5542,7 +5531,7 @@ static void run_sky_acdc_area_map_routine(u32 toolkit_addr) {
 
 /* SkyACDCArea_UnkFunction_807aaac(r10 = toolkit) */
 Next SkyACDCArea_UnkFunction_807aaac(void) {
-    run_sky_acdc_area_map_routine(R10);
+    run_sky_acdc_area_map_routine(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -5846,8 +5835,7 @@ static void call_undernet_map_handler(u32 handler) {
 /* Run the Undernet handler for the current map: look up the map number in the
  * game state and call the handler from the table (all are nullsubs in BN6F).
  * Registers r1-r3 and r8-r11 are left as the handler leaves them. */
-static void run_undernet_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_undernet_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
     u32 handler    = LD32(A_off_807CFE4 + map_number * 4);
@@ -5856,7 +5844,7 @@ static void run_undernet_map_handler(u32 toolkit_addr) {
 
 /* Undernet_UnkFunction_807cfcc(r10 = toolkit) */
 Next Undernet_UnkFunction_807cfcc(void) {
-    run_undernet_map_handler(R10);
+    run_undernet_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -6153,8 +6141,7 @@ static void call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(u32 handl
 
 /* Run the per-map handler for the current map of the Graveyard / Immortal Area group.
  * The table is indexed by map number; all three of its entries are empty stubs. */
-static void run_graveyard_immortal_area_map_handler(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_graveyard_immortal_area_map_handler(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_number = game_state->MapNumber;
 
@@ -6163,7 +6150,7 @@ static void run_graveyard_immortal_area_map_handler(u32 toolkit_addr) {
 
 /* GraveyardImmortalArea_UnkFunction_807ee68(r10 = toolkit) */
 Next GraveyardImmortalArea_UnkFunction_807ee68(void) {
-    run_graveyard_immortal_area_map_handler(R10);
+    run_graveyard_immortal_area_map_handler(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

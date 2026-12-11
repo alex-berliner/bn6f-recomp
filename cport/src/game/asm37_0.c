@@ -717,10 +717,10 @@ static void scan_entries_and_count_ranks(u32 rank_array) {
         if (LD8(item + 1) == 0) {
             /* Usable item: bump the rank counter for its index. */
             u32 idx = LD8(item + 4);
-            ST8(rank_array + idx, (u8)(LD8(rank_array + idx) + 1));
+            ST8(rank_array + idx, LD8(rank_array + idx) + 1);
         } else {
             /* Unusable item: flag this entry in the marker array. */
-            ST8(MARKER_ARRAY + entry, (u8)(entry + 1));
+            ST8(MARKER_ARRAY + entry, entry + 1);
         }
     }
 }
@@ -1079,8 +1079,8 @@ static u32 check_row_occupied(u32 grid_byte, u32 col, u32 row) {
     call_ai_dispatchFromGlobalByte_result_navicust_checkRowOccupied call = call_ai_dispatchFromGlobalByte_navicust_checkRowOccupied(grid_byte);
     u32 grid = call.r0;                 /* pointer to 7×7 byte grid */
 
-    s32 r1 = (s32)col - 3;             /* logical column cursor (window-relative) */
-    s32 r2 = (s32)row - 3;             /* logical row cursor */
+    s32 r1 = col - 3;             /* logical column cursor (window-relative) */
+    s32 r2 = row - 3;             /* logical row cursor */
 
     for (s32 outer = 0; outer < 7; outer++) {
         s32 r1_saved = r1;             /* original push {r1} */
@@ -1668,7 +1668,7 @@ static void gather_and_count_items(u32 count_array) {
         for (int col = 0; col < GRID_DIMENSION; col++) {
             u32 key_status = check_key_item(KEY_ITEM_ID);
             u32 table      = get_indexed_data_table(key_status);
-            u32 offset     = (u32)(row + GRID_BASE_ROW) * GRID_ROW_STRIDE
+            u32 offset     = (row + GRID_BASE_ROW) * GRID_ROW_STRIDE
                            + (u32)(col + GRID_BASE_COL);
             if (LD8(table + offset) == SLOT_TYPE_MATCH) {
                 u32 entry = lookup_battle_item(col, row);
@@ -1688,7 +1688,7 @@ static void gather_and_count_items(u32 count_array) {
     for (int target = 1; target < ITEM_BUFFER_SIZE; target++) {
         for (int i = 0; i < ITEM_BUFFER_SIZE; i++) {
             if (LD8(A_byte_2006D68 + i) == (u8)target) {
-                ST8(A_byte_2006DA0 + sorted_count, (u8)target);
+                ST8(A_byte_2006DA0 + sorted_count, target);
                 sorted_count++;
                 break;
             }
@@ -1944,12 +1944,12 @@ enum {
 
 /* NaviCust "Custom +1": raise the current navi's Custom stat by one, capped at 8. */
 void apply_custom1_program(void) {
-    s32 custom = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT).r0 + 1);
+    s32 custom = call_GetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT).r0 + 1;
 
     if (custom > CUSTOM1_STAT_MAX)
         custom = CUSTOM1_STAT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT, (u32)custom);
+    call_SetCurPETNaviStatsByte_navicust_NCP_Custom1(0, CUSTOM1_STAT, custom);
 }
 
 /* navicust_NCP_Custom1(): r0-r3 and the flags are left as SetCurPETNaviStatsByte returns them */
@@ -1987,12 +1987,12 @@ enum {
 /* NaviCust program MegFldr1: raise the current navi's MegaChip folder limit by one,
  * capped at 10. */
 void apply_meg_folder_1(void) {
-    s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT).r0 + 1);
+    s32 limit = call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT).r0 + 1;
 
     if (limit > MEG_FOLDER_STAT_MAX)
         limit = MEG_FOLDER_STAT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT, (u32)limit);
+    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr1(0, MEG_FOLDER_STAT, limit);
 }
 
 /* navicust_NCP_MegFldr1(): r0-r3 and flags are left as SetCurPETNaviStatsByte returns them */
@@ -2031,12 +2031,12 @@ enum {
 /* NaviCust program MegFldr2: raise the current Navi's Mega Chip folder limit
  * by 2, capped at 10. */
 void apply_megfldr2(void) {
-    s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT).r0 + MEGFLDR2_BONUS);
+    s32 limit = call_GetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT).r0 + MEGFLDR2_BONUS;
 
     if (limit > MEGA_FOLDER_LIMIT_MAX)
         limit = MEGA_FOLDER_LIMIT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT, (u32)limit);
+    call_SetCurPETNaviStatsByte_navicust_NCP_MegFldr2(0, NAVI_STAT_MEGA_FOLDER_LIMIT, limit);
 }
 
 /* navicust_NCP_MegFldr2() -> r0-r3 and flags as left by SetCurPETNaviStatsByte */
@@ -2075,12 +2075,12 @@ enum {
 /* NaviCust program GigFldr1: allow one more Giga chip in the folder, capped at 10.
  * The registers and flags left for the caller are those of the final stat write. */
 static void apply_gig_folder1(void) {
-    s32 limit = (s32)(call_GetCurPETNaviStatsByte_navicust_GigFldr1(0, GIGFLDR1_STAT_GIGA_LIMIT).r0 + 1);
+    s32 limit = call_GetCurPETNaviStatsByte_navicust_GigFldr1(0, GIGFLDR1_STAT_GIGA_LIMIT).r0 + 1;
 
     if (limit > GIGFLDR1_GIGA_LIMIT_MAX)
         limit = GIGFLDR1_GIGA_LIMIT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_GigFldr1(0, GIGFLDR1_STAT_GIGA_LIMIT, (u32)limit);
+    call_SetCurPETNaviStatsByte_navicust_GigFldr1(0, GIGFLDR1_STAT_GIGA_LIMIT, limit);
 }
 
 /* navicust_GigFldr1() */
@@ -2905,12 +2905,12 @@ enum {
 /* NaviCust "Charge +1": raise the current PET navi's Charge stat by one, up to 4.
  * The output registers and flags are whatever the final stat write leaves behind. */
 static void apply_charge_plus_one(void) {
-    s32 charge = (s32)(call_GetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(0, CHARGE_STAT_INDEX).r0 + 1);
+    s32 charge = call_GetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(0, CHARGE_STAT_INDEX).r0 + 1;
 
     if (charge > CHARGE_STAT_MAX)
         charge = CHARGE_STAT_MAX;
 
-    call_SetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(0, CHARGE_STAT_INDEX, (u32)charge);
+    call_SetCurPETNaviStatsByte_navicust_NCP_ChargePlus1(0, CHARGE_STAT_INDEX, charge);
 }
 
 Next navicust_NCP_ChargePlus1(void) {

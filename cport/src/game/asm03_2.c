@@ -4612,7 +4612,7 @@ static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
             /* Match found – add quantities with overflow clamp */
             r3 = LD8(source + STOCK_QTY_OFF);
             u32 newQty = LD8(slot + STOCK_QTY_OFF) + r3;
-            if ((s32)newQty > STOCK_QTY_MAX)
+            if (newQty > STOCK_QTY_MAX)
                 newQty = STOCK_QTY_MAX;
             ST8(slot + STOCK_QTY_OFF, newQty);
             goto nextSource;
@@ -4633,7 +4633,7 @@ static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
             if (existId == 0) {
                 /* CopyBytes(source, slot, 8); only r2/r3 survive the call */
                 call_CopyBytes_result cb = call_CopyBytes(
-                    (u32)source, (u32)slot, STOCK_ENTRY_SIZE);
+                    source, slot, STOCK_ENTRY_SIZE);
                 r2 = cb.r2;
                 r3 = cb.r3;
                 goto nextSource;
@@ -4892,7 +4892,7 @@ void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit) {
 
     /* Walk chip entries until an empty (byte-0 == 0) slot is found. */
     for (u32 p = chip_data; LD8(p) != 0; p += CHIP_SLOT_SIZE) {
-        u16 chip_id = (u16)LD16(p + CHIP_ID_OFFSET);
+        u16 chip_id = LD16(p + CHIP_ID_OFFSET);
 
         /* Decide destination and slot-index offset via three event flags. */
         u32 dest = dest2;
@@ -4915,7 +4915,7 @@ void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit) {
 
         /* Resolve slot index from static chip data. */
         call_getChip8021DA8_result chip_info = call_getChip8021DA8(chip_id);
-        u32 slot_idx = (u32)LD16(chip_info.r0 + CHIP_DATA_SLOT_FIELD) + slot_offset;
+        u32 slot_idx = LD16(chip_info.r0 + CHIP_DATA_SLOT_FIELD) + slot_offset;
         u32 target = dest + slot_idx * CHIP_SLOT_SIZE;
 
         /* Write 8-byte chip record. */
@@ -4993,12 +4993,13 @@ typedef struct {
     u32 r1;
 } InitSaveStateResult;
 
-static InitSaveStateResult init_save_state_block(u32 entry_value, u32 toolkit) {
+static InitSaveStateResult init_save_state_block(u32 entry_value, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Zero the whole save-state block. */
     call_ZeroFillByWord(A_eS200A290, 0x1B0);
 
     /* Point the main state machine at the start-of-save state (0x30). */
-    u32 index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(index_ptr, 0x30);
 
     /* Fill the three save-state header fields. */
@@ -8361,8 +8362,8 @@ static void reset_s2001c04_slots(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
 
-    ST8((u32)(uintptr_t)state + 0, 0xFF);
-    ST8((u32)(uintptr_t)state + 2, 0xFF);
+    ST8(state + 0, 0xFF);
+    ST8((uintptr_t)state + 2, 0xFF);
 }
 
 /* sub_804ADD0(r10 = toolkit) */
@@ -10361,9 +10362,9 @@ static inline call_PlaySoundEffect_result_sub_804C818 call_PlaySoundEffect_sub_8
  * PlaySoundEffect produces when it runs. Note that r2 passed to
  * PlaySoundEffect is whatever GetRNG left there, not the value on entry. */
 static u32 timer_tick(u32 obj, u32 r10_in) {
-    s32 timer = (s32)LD32(obj + 0x14) - 1;
+    s32 timer = LD32(obj + 0x14) - 1;
     if (timer >= 0) {
-        ST32(obj + 0x14, (u32)timer);
+        ST32(obj + 0x14, timer);
         return r10_in;
     }
 

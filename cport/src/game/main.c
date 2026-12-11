@@ -54,7 +54,7 @@ static JoypadStateOutputs update_joypad_state(u32 toolkit_addr) {
     joypad->LowSensitivityTimer = timer;
 
     /* KEYINPUT is active-low, so invert it: pressed buttons become 1 bits. */
-    u32 pressed_now = ~(u32)REG_KEYINPUT;
+    u32 pressed_now = ~REG_KEYINPUT;
     u32 pressed_before = joypad->Held;
     joypad->Held2 = pressed_before;
     joypad->Held = pressed_now;
@@ -66,7 +66,7 @@ static JoypadStateOutputs update_joypad_state(u32 toolkit_addr) {
      * and a long hold passes again only on frames where timer is 0. */
     for (u32 button = 0; button < 10; button++) {
         u32 bit = 1u << button;
-        u32 counter_addr = (u32)(uintptr_t)joypad + 8 + button;
+        u32 counter_addr = (uintptr_t)joypad + 8 + button;
 
         if ((held & bit) == 0) {
             ST8(counter_addr, 0);
@@ -178,7 +178,7 @@ static void check_soft_reset(u32 toolkit, u32 r8, u32 r9, u32 r11) {
     u32 held = LD16(joypad + oJoypad_Held);
 
     u32 cooldown_ptr = main_index_ptr + 4;
-    s32 cooldown = (s32)LD8(cooldown_ptr) - 1;
+    s32 cooldown = LD8(cooldown_ptr) - 1;
 
     if (cooldown <= 0) {
         cooldown = 0;
@@ -192,7 +192,7 @@ static void check_soft_reset(u32 toolkit, u32 r8, u32 r9, u32 r11) {
             cooldown = SOFT_RESET_COOLDOWN;
         }
     }
-    ST8(cooldown_ptr, (u32)cooldown);
+    ST8(cooldown_ptr, cooldown);
 }
 
 /* main_static_screen_fade_8000454(r10 = toolkit; r8, r9, r11 passed to the reinit) */

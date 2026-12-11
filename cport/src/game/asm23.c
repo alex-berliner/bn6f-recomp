@@ -394,10 +394,10 @@ u32 handle_scenario_effect_input(u32 toolkit, u32 r2) {
         /* L: cycle backward with wrap 0→3 */
         call_PlaySoundEffect_battleObject_scenarioEffectInputHandler_8089704(0x66, r2);
         u32 cur = call_battle_getScenarioEffectStateField_81421D0_battleObject_scenarioEffectInputHandler_8089704().r0;
-        s32 dec = (s32)cur - 1;
+        s32 dec = cur - 1;
         if (dec < 0)
             dec = 3;
-        call_e_setScenarioEffectStateB((u32)dec);
+        call_e_setScenarioEffectStateB(dec);
         return 1;
     }
 
@@ -1003,7 +1003,7 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit) {
 
     /* Event flags EVENT_740 and EVENT_225, passed as the original's r0/r1 pairs. */
     call_SetEventFlagFromImmediate(7, 0x40);
-    call_ClearEventFlagFromImmediate(2, 0x25);
+    call_ClearEventFlagFromImmediate(2, EVENT_FLAG_STATE_RESET);
 
     /* Reset the saved byte in the game state. */
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);

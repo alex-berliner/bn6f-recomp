@@ -917,7 +917,7 @@ Next camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) {
 
 /* Read the state byte of the state object. */
 static u32 object_stateByte(void) {
-    return LD8(A_eS20364C0 + oS20364C0_JumpOffset00);
+    return eS20364C0.JumpOffset00;
 }
 
 /* Read the handler address for a state byte from the jump table. */
@@ -1883,13 +1883,13 @@ static u32 run_battle_run_tutorial(u32 self) {
          * So r1 == 1 when mode == 2, else r1 == 2; then +page_offset. */
         u32 script_idx = (LD8(self + oBattleRunSelf_Mode) == 2) ? 1u : 2u;
         script_idx += page_offset;
-        call_chatbox_runScript(A_TextScriptBattleRunDialog, (u8)script_idx);
+        call_chatbox_runScript(A_TextScriptBattleRunDialog, script_idx);
         return 0;
     }
 
     u32 mask = call_chatbox_mask_eFlags2009F38(0x80);
     if (mask != 0)
-        return (u32)mask;
+        return mask;
     ST8(self + oBattleRunSelf_Timer, 0x14);
     ST16(self + oBattleRunSelf_State, 0);
     return 0;

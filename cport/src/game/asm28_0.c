@@ -1369,11 +1369,11 @@ static inline call_ow_bugfragTraderDrawScreen_result_sub_809A1FC call_ow_bugfrag
  * Returns 0 if chatbox flag 8 is set, 1 otherwise. */
 static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
     /* Slide the sprites toward their resting position, stopping at 0. */
-    s32 slide = (s32)LD8(trader + TRADER_SLIDE_OFFSET) - TRADER_SLIDE_STEP;
+    s32 slide = LD8(trader + TRADER_SLIDE_OFFSET) - TRADER_SLIDE_STEP;
     if (slide < 0)
         slide = 0;
     ST8(trader + TRADER_SLIDE_OFFSET, slide);
-    call_sprite_setPositionForIdRange3_8119854_sub_809A1FC((u32)(slide + TRADER_SPRITE_BASE_X), TRADER_SPRITE_Y, 0);
+    call_sprite_setPositionForIdRange3_8119854_sub_809A1FC(slide + TRADER_SPRITE_BASE_X, TRADER_SPRITE_Y, 0);
 
     call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC();
     call_battle_updateEStructSprites_80465F8_sub_809A1FC();
@@ -1385,7 +1385,7 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
     }
 
     /* The state byte is set only with at least 10 bugfrags and chatbox state 0. */
-    s32 bugfrags = (s32)call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
+    s32 bugfrags = call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
     if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC().r0 == 0) {
         ST8(trader + TRADER_CANNOT_TRADE, 1);
         call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
@@ -2446,10 +2446,10 @@ static inline call_battle_updateEStructSprites_80465F8_result call_battle_update
 #define OWNER_TARGET_Y        0x50
 
 static u32 chatbox_stepOpenAnimation(u32 chatbox, u32 ctx) {
-    u32 progress = (u32)LD8(chatbox + CHATBOX_PROGRESS) + 0x10;
+    u32 progress = LD8(chatbox + CHATBOX_PROGRESS) + 0x10;
     bool stillOpening;
 
-    if ((s32)progress <= CHATBOX_OPEN_MAX) {
+    if (progress <= CHATBOX_OPEN_MAX) {
         ST8(chatbox + CHATBOX_PROGRESS, progress);
         call_sprite_setPositionForIdRange3_8119854(progress - CHATBOX_SLIDE_OFFSET,
                                                    CHATBOX_SLIDE_BASE, 0);
@@ -2529,12 +2529,12 @@ typedef struct {
 /* Close the slide-in offset stored at sprite+4 by 16 (clamped at 0),
  * then reposition the sprite from it. */
 static void slide_in_step(u32 sprite) {
-    s32 offset = (s32)LD8(sprite + 4) - 0x10;
+    s32 offset = LD8(sprite + 4) - 0x10;
     if (offset < 0)
         offset = 0;
-    ST8(sprite + 4, (u8)offset);
+    ST8(sprite + 4, offset);
     /* x = offset - 48 (the original adds 0xFFFFFFD0), y = 0x58, third argument 0 */
-    call_sprite_setPositionForIdRange3_8119854_sprite_updateSlideInCutscene((u32)(offset - 0x30), 0x58, 0);
+    call_sprite_setPositionForIdRange3_8119854_sprite_updateSlideInCutscene(offset - 0x30, 0x58, 0);
 }
 
 /* While EVENT_F5 is set, slide the sprite in. Then run the entity and
@@ -3361,11 +3361,11 @@ static void init_object_from_entry(u32 self) {
     u32 work = self + 0x70;
 
     /* Spawn position in 16.16 fixed point. */
-    u32 x = (u32)LDS16(entry + ENTRY_SPAWN_X) << 16;
+    u32 x = LDS16(entry + ENTRY_SPAWN_X) << 16;
     ST32(work, x);
-    u32 y = (u32)LDS16(entry + ENTRY_SPAWN_Y) << 16;
+    u32 y = LDS16(entry + ENTRY_SPAWN_Y) << 16;
     ST32(work + 4, y);
-    u32 z = (u32)LDS16(entry + ENTRY_SPAWN_Z) << 16;
+    u32 z = LDS16(entry + ENTRY_SPAWN_Z) << 16;
     ST32(work + 8, z);
     u32 param = LD16(entry + ENTRY_SPAWN_PARAM) >> 1;
     ST32(work + 0xC, param);
@@ -3503,9 +3503,9 @@ static struct PhaseStepOut step_phase_table(u32 obj, u32 savedR4, u32 savedR6, u
     ST32(obj + PHASE_OBJ_FRAME_COUNTER, frame);
 
     /* Count the control block's countdown down, but never below zero. */
-    countdown = (s32)LD32(ctrl + PHASE_CTRL_COUNTDOWN);
+    countdown = LD32(ctrl + PHASE_CTRL_COUNTDOWN);
     if (countdown >= 1)
-        ST32(ctrl + PHASE_CTRL_COUNTDOWN, (u32)(countdown - 1));
+        ST32(ctrl + PHASE_CTRL_COUNTDOWN, countdown - 1);
 
     /* Pick the phase from the frame counter. */
     if ((s32)frame < (s32)LD16(table + PHASE_TABLE_THRESHOLD_0)) {
@@ -3669,11 +3669,11 @@ static StepMoveRegs cutscene_step_move_by_phase_table(u32 obj, u32 entry_r4,
     frame = LD32(obj + 0x14) + 1;
     ST32(obj + 0x14, frame);
     {
-        s32 timer = (s32)LD32(sub + 0x18);
+        s32 timer = LD32(sub + 0x18);
         if (timer < 1)
             ST8(obj + 0x09, 1);                 /* timer ran out */
         else
-            ST32(sub + 0x18, (u32)(timer - 1));
+            ST32(sub + 0x18, timer - 1);
     }
 
     /* Phase = how many of the three thresholds the frame has reached (0..3). */
@@ -3919,11 +3919,11 @@ static void spawn_warp_object(u32 warper, u32 index) {
     ST32(warp + WARP_ENTRY_PTR, entry);
 
     /* 16.16 fixed-point position */
-    u32 x = (u32)LDS16(entry + ENTRY_X) << 16;
+    u32 x = LDS16(entry + ENTRY_X) << 16;
     ST32(warp + WARP_X, x);
-    u32 y = (u32)LDS16(entry + ENTRY_Y) << 16;
+    u32 y = LDS16(entry + ENTRY_Y) << 16;
     ST32(warp + WARP_Y, y);
-    u32 z = (u32)LDS16(entry + ENTRY_Z) << 16;
+    u32 z = LDS16(entry + ENTRY_Z) << 16;
     ST32(warp + WARP_Z, z);
     u32 half_param = LD16(entry + ENTRY_PARAM_6) >> 1;
     ST32(warp + WARP_HALF_PARAM, half_param);
@@ -4014,9 +4014,9 @@ static PhaseStepResult step_phase_table_until_end(u32 obj) {
     ST32(obj + STEP_COUNTER_OFF, counter);
 
     /* Count the timer down, but never below zero. */
-    s32 timer = (s32)LD32(phase + PHASE_TIMER_OFF);
+    s32 timer = LD32(phase + PHASE_TIMER_OFF);
     if (timer >= 1)
-        ST32(phase + PHASE_TIMER_OFF, (u32)(timer - 1));
+        ST32(phase + PHASE_TIMER_OFF, timer - 1);
 
     /* Find the first phase whose end frame is still ahead. */
     for (u32 index = 0; index < PHASE_COUNT; index++) {
@@ -4842,8 +4842,8 @@ static struct TileLookupResult tile_lookup(u32 toolkit_addr, u32 prev_stride) {
 
     u32 player_index = LD8(A_eOWPlayerObject + 0x83);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 group_index  = ((u32)game_state->MapGroup - 0x90) << 2;
-    u32 map_index    = (u32)game_state->MapNumber << 2;
+    u32 group_index  = (game_state->MapGroup - 0x90) << 2;
+    u32 map_index    = game_state->MapNumber << 2;
 
     u32 table_row = LD32(A_off_809C0F0 + group_index);
     u32 tile_ptr  = LD32(table_row + map_index);

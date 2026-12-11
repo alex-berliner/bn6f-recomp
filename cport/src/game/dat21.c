@@ -1369,12 +1369,12 @@ static inline call_sub_80010EC_result call_sub_80010EC(u32 r0, u32 r1) {
 static void drain_navi_hp(u32 sound_arg, u32 toolkit) {
     call_PlaySoundEffect_sub_808429C(SFX_HP_DRAIN, sound_arg);
 
-    s32 cur_hp = (s32)call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
+    s32 cur_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
 
     u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
     s32 drain = (LD8(game_state + GAME_STATE_MAP_GROUP) == MAP_GROUP_HEAVY_DRAIN) ? 100 : 10;
 
-    u32 new_hp = (cur_hp > drain) ? (u32)(cur_hp - drain) : 1;
+    u32 new_hp = (cur_hp > drain) ? (cur_hp - drain) : 1;
     call_sub_80010EC(0, new_hp);   /* set current HP */
 }
 
@@ -1606,7 +1606,7 @@ static void update_map_event_flags(u32 toolkit) {
 
     /* Map group 0x85 always starts at range 3; otherwise the map number decides. */
     gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) == 0x85)
+    if (LD8(gameState + oGameState_MapGroup) == MAP_GROUP_OVERWORLD)
         firstRange = 3;
     else
         firstRange = LD8(gameState + oGameState_MapNumber);

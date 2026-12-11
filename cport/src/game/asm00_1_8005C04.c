@@ -2376,9 +2376,9 @@ typedef struct {
 
 static NavicustByteCheck navicust_check_byte(u32 index) {
     NavicustByteCheck check;
-    u32 navicust_byte = (u32)LD8(A_byte_20004E0 + index) ^ 0x6F;
+    u32 navicust_byte = LD8(A_byte_20004E0 + index) ^ 0x6F;
     u32 toolkit_table = eToolkit.Unk2004a8c_Ptr;
-    u32 toolkit_byte = (u32)LD8(toolkit_table + index);
+    u32 toolkit_byte = LD8(toolkit_table + index);
 
     if (navicust_byte == toolkit_byte) {
         check.value = index;
@@ -2778,7 +2778,8 @@ typedef struct {
  * or the two bytes match (Z set); returns 1 with Z clear on a mismatch.
  * Z set always implies N clear for a flag-setting result, so the flag value 0
  * covers the callee's flags on the early-exit path. */
-static Encryption80070eResult encryption_80070e6_compare(u32 index, u32 base_r10) {
+static Encryption80070eResult encryption_80070e6_compare(u32 index, u32 base_r10_addr) {
+    Toolkit *base_r10 = G(Toolkit, base_r10_addr);
     Encryption80070eResult result;
     result.r0 = index;
     result.flags = 0;
@@ -2786,7 +2787,7 @@ static Encryption80070eResult encryption_80070e6_compare(u32 index, u32 base_r10
     if (call_encryption_testPack_8006e84(index).z)
         return result;
 
-    u32 table = LD32(base_r10 + oToolkit_Unk2004e24_Ptr);
+    u32 table = base_r10->Unk2004e24_Ptr;
     u8 expected = LD8(A_byte_2001600 + index) ^ 0xFE;
     u8 actual = LD8(table + index);
 
@@ -3153,7 +3154,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
     /* BIOS Div by 15: remainder takes the sign of the dividend, as C's % does. */
     s32 roll_remainder = (s32)rng.r0 % 15;
 
-    u8 spawn_byte = (u8)LD8(setup + 2);
+    u8 spawn_byte = LD8(setup + 2);
 
     /* Default result: nothing spawned. r4/r5 unchanged, r6 is the setup pointer,
      * r7 is left by GetPositiveSignedRNG. */
@@ -3162,7 +3163,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
     res.r6 = setup;
     res.r7 = rng.r7;
 
-    if ((s32)spawn_byte <= roll_remainder)
+    if (spawn_byte <= roll_remainder)
         return res;
 
     /* High nibble picks the random halfword from the table. */
@@ -3171,7 +3172,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
         call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
 
     /* Byte 1: high nibble is the panel row, low 3 bits are the panel column. */
-    u8 panel_byte = (u8)LD8(setup + 1);
+    u8 panel_byte = LD8(setup + 1);
     u32 panel_y = panel_byte >> 4;
     u32 panel_x = panel_byte & 7;
 
@@ -4057,8 +4058,9 @@ static void call_phase_handler(u32 handler_address) { /* register form: calls th
 
 /* Looks up the current phase's handler in the table and runs it.
  * battle_state is the battle state pointer (r5). */
-static void dispatch_battle_phase(u32 battle_state) {
-    u8 phase = LD8(battle_state + oBattleState_StatePhase);
+static void dispatch_battle_phase(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u8 phase = battle_state->StatePhase;
     u32 handler_address = LD32(A_off_800798C + phase);
     call_phase_handler(handler_address);
 }
@@ -4624,11 +4626,11 @@ static void load_r7_for_callees(u32 game_state) {
 static void advance_panel_counters(u32 battle_state) {
     u32 turn = LD8(battle_state + oBattleState_PanelTurnCount) + 1;
     ST8(battle_state + oBattleState_PanelTurnCount,
-        (s32)turn < PANEL_TURN_COUNT_LIMIT ? turn : 0);
+        turn < PANEL_TURN_COUNT_LIMIT ? turn : 0);
 
     u32 step = LD8(battle_state + oBattleState_PanelTurnStepCounter) + 1;
     ST8(battle_state + oBattleState_PanelTurnStepCounter,
-        (s32)step < PANEL_TURN_STEP_LIMIT ? step : 0);
+        step < PANEL_TURN_STEP_LIMIT ? step : 0);
 }
 
 /* Hand the mode to setTwoStructs, then arm the sub_8007F4E index. */
@@ -4919,8 +4921,8 @@ static void battle_countdown_tick_frame(u32 state_addr) {
     }
 
     /* The timer is a u16. Decrement in signed 32-bit so that going below zero is visible. */
-    s32 timer = (s32)state->CountdownTimer - 1;
-    state->CountdownTimer = (u16)timer;
+    s32 timer = state->CountdownTimer - 1;
+    state->CountdownTimer = timer;
     if (timer < 0)
         state->StatePhaseAndInitFlag = PHASE_AFTER_COUNTDOWN;
 }
@@ -5018,7 +5020,7 @@ static void battle_stepSubstateToState4(u32 battleState) {
     /* First time through: start the link and mark the init as done. */
     if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
         call_initLinkState();
-        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+        ST8(battleState + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         return;
     }
 
@@ -5428,7 +5430,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
     call_SetRenderInfoLCDControl(0x40);
     call_battle_tickCustomScreenEffect_800A892(s2001c04, main_jumptable, game_state, r9, r11, r12);
     call_clear_flags32_20093A4(1);
-    call_ClearEventFlagFromImmediate(0x17, 0x22);   /* EVENT_1722_BEAST_LINK_GATE_RELATED */
+    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x22);   /* EVENT_1722_BEAST_LINK_GATE_RELATED */
     ST8(battle_state + oBattleState_PauseFlag, 0);
     call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0();
 }

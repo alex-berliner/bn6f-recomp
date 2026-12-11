@@ -1161,7 +1161,7 @@ Next STWI_init_all(void) {
 static u32 timer_irq_bit(u8 timer_index) {
     if (timer_index >= 32)
         return 0;
-    return (u32)STWI_TIMER_IRQ_BASE << timer_index;
+    return STWI_TIMER_IRQ_BASE << timer_index;
 }
 
 /* Installs the handler, records the timer index, enables the IRQ with IME
@@ -1183,7 +1183,7 @@ static u32 stwi_init_timer(u32 handler_slot, u8 timer_index) {
     ST16(A_InterruptMasterEnableRegister, 0);
 
     ie = REG_IE;
-    REG_IE = (u16)(ie | timer_irq_bit(timer_index));
+    REG_IE = ie | timer_irq_bit(timer_index);
 
     ST16(A_InterruptMasterEnableRegister, old_ime);
 
@@ -1767,8 +1767,8 @@ static void set_gamepak_waitstate_low_bits(void) {
 /* Copy a Thumb routine into the stack buffer. The copied length in halfwords is the
  * distance from copy_compareToFirstMismatch to this function, taken as a 16-bit count. */
 static void copy_code_to_stack(u32 buffer) {
-    u32 src = ((u32)(A_copy_compareToFirstMismatch + 1)) & ~1u;
-    u32 distance = (u32)(A_sub_814D9C4 + 1) - (u32)(A_copy_compareToFirstMismatch + 1);
+    u32 src = (A_copy_compareToFirstMismatch + 1) & ~1u;
+    u32 distance = (A_sub_814D9C4 + 1) - (A_copy_compareToFirstMismatch + 1);
     u32 halfword_count = (distance << 15) >> 16;
 
     for (u32 i = 0; i < halfword_count; i++)
@@ -2156,14 +2156,14 @@ Next ply_patt(void) {
 
 /* Pop the most recent pending entry into the result field, if any remain. */
 static void ply_pend_pop(u32 pend) {
-    u8 count = (u8)LD8(pend + PEND_COUNT_OFFSET);
+    u8 count = LD8(pend + PEND_COUNT_OFFSET);
     if (count == 0)
         return;
 
     count--;
     ST8(pend + PEND_COUNT_OFFSET, count);
 
-    u32 slot_offset = (u32)count << 2;
+    u32 slot_offset = count << 2;
     u32 value = LD32(pend + slot_offset + PEND_SLOT_BASE);
     ST32(pend + PEND_RESULT_OFFSET, value);
 }
@@ -2482,8 +2482,8 @@ static void mark_ai_data_unk18_and_dirty(u32 battle_object) {
 
     /* Only write and mark dirty when the stored value actually changes. */
     if (LD8(battle_object + 0x18) != new_ai_data) {
-        ST8(battle_object + 0x18, (u8)new_ai_data);
-        ST8(battle_object, (u8)(LD8(battle_object) | BATTLE_OBJECT_DIRTY_BITS));
+        ST8(battle_object + 0x18, new_ai_data);
+        ST8(battle_object, LD8(battle_object) | BATTLE_OBJECT_DIRTY_BITS);
     }
 }
 
@@ -2910,7 +2910,7 @@ static void play_note(u32 clockIndex, u32 mplay, u32 track, u32 r8) {
     ST16(channel + 0xC, LD16(track + 0x1E));             /* echo volume and length */
     call_sprite_crossfadeColorChannels_814E528(channel, track); /* set channel volume */
 
-    midiKey = (s32)(LD8(channel + 8) + LDS8(track + 8)); /* apply the track's key shift */
+    midiKey = LD8(channel + 8) + LDS8(track + 8); /* apply the track's key shift */
     if (midiKey < 0)
         midiKey = 0;
 
@@ -2926,14 +2926,14 @@ static void play_note(u32 clockIndex, u32 mplay, u32 track, u32 r8) {
 
         /* CGB pitch routine, through the sound info's function pointer */
         result = call_m4a_mplay_trackEndJumpStub_814E4CC_ply_note(
-            cgbType, (u32)midiKey, LD8(track + 9), LD32(soundInfo + 0x30),
+            cgbType, midiKey, LD8(track + 9), LD32(soundInfo + 0x30),
             channel, track, tone, wave, r8, tone, cleared.r11, cleared.r12);
         frequency = result.r0;
         channel = result.r4;
         track = result.r5;
     } else {
         call_sub_814E7F4_result result =
-            call_sub_814E7F4(wave, (u32)midiKey, LD8(track + 9)); /* sample pitch */
+            call_sub_814E7F4(wave, midiKey, LD8(track + 9)); /* sample pitch */
 
         frequency = result.r0;
         channel = result.r4;
@@ -3202,8 +3202,8 @@ static inline u32 call_umul3232H32(u32 r0, u32 r1) {
  * (high nibble). */
 static u32 decode_sample(u8 packed) {
     const u32 *base_values = G(u32, A_byte_81C055C);
-    u32 slot  = (u32)(packed & 0xFu);
-    u32 shift = (u32)(packed >> 4);
+    u32 slot  = packed & 0xFu;
+    u32 shift = packed >> 4;
     return base_values[slot] >> shift;
 }
 
@@ -3667,7 +3667,7 @@ static void cpu_set_fill_zero(u32 dest, u32 mode) {
  * channel-pattern bytes.  sound_buf is the caller-supplied buffer (r0). */
 static void init_cgb_sound(u32 sound_buf) {
     /* Enable all channels (NR52 = 0x8F) */
-    ST16(A_ControlSoundon_off_NR52_, 0x8F);
+    REG_SOUNDCNT_X = 0x8F;
 
     /* Clear stereo/volume pair (NR50, NR51), then set NR50 master volume to 0x77 */
     u32 nr50 = A_ControlStereo_Volume_Enable_NR50_NR51_;

@@ -1022,15 +1022,15 @@ static ScreenProjection project_object_to_screen(u32 object, u32 toolkit_addr)
 
     if (x >= SCREEN_CLIP_MIN_X && x < SCREEN_CLIP_MAX_X &&
         y >= SCREEN_CLIP_MIN_Y && y < SCREEN_CLIP_MAX_Y) {
-        out.x = (u32)x;
-        out.y = (u32)y;
+        out.x = x;
+        out.y = y;
         out.visible = 1;
     } else {
         out.x = CLIP_FALLBACK_X;
         out.y = CLIP_FALLBACK_Y;
         out.visible = 0;
     }
-    out.camera = (u32)(uintptr_t)camera;
+    out.camera = (uintptr_t)camera;
     return out;
 }
 
@@ -1300,7 +1300,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 /* Zero the 0x48-byte scenario effect state block (eScenarioEffectState2000780).
  * r4-r7 and lr are restored by the original's pop, so they need no handling here. */
 static void clear_scenario_effect_state(void) {
-    call_ZeroFillByWord(A_eScenarioEffectState2000780, 0x48);
+    call_ZeroFillByWord(A_eScenarioEffectState2000780, ZERO_FILL_SCENARIO_EFFECT_STATE);
 }
 
 /* Clear_eStruct2000780(lr) -> r4 r5 r7 (unchanged from entry) */
@@ -1631,9 +1631,9 @@ typedef struct {
 } MinigameEffectResult;
 
 static MinigameEffectResult init_minigame_effect(u32 effect_arg) {
-    u8 effect_index = (u8)effect_arg;
+    u8 effect_index = effect_arg;
     u32 state = A_eStruct2001010;
-    u32 table_offset = (u32)effect_index * 0x10;
+    u32 table_offset = effect_index * 0x10;
     u32 table_entry;
     MinigameEffectResult res;
 
@@ -1861,7 +1861,7 @@ static OWPlayerSpawn spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 p
     while (active & slot_bit) {
         slot_bit >>= 1;
         object += OW_PLAYER_OBJECT_SIZE;
-        if ((s32)object >= (s32)A_eOWPlayerObjectEnd) {
+        if (object >= A_eOWPlayerObjectEnd) {
             /* No free slot: C set, V clear */
             OWPlayerSpawn full = { type, 0, 0xFFFFFFFFu, 1 };
             return full;
@@ -4291,11 +4291,12 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
 /* Runs one battle_main step. If it returns with Z clear (battle still going),
  * nothing changes. If Z is set (battle over), sets the GameState subsystem
  * index to 0 so the game moves to the EnterMap subsystem next. */
-static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, u32 game_state, u32 r6,
+static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, u32 game_state_addr, u32 r6,
                                                 u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (!call_battle_main_8007800(r2, r4, game_state, r6, r7, r8, r9, r11, r12).z)
+    GameState *game_state = G(GameState, game_state_addr);
+    if (!call_battle_main_8007800(r2, r4, game_state_addr, r6, r7, r8, r9, r11, r12).z)
         return;
-    ST8(game_state + oGameState_SubsystemIndex, 0);
+    game_state->SubsystemIndex = 0;
 }
 
 /* Thin adapter: the callee's register results are already left in the guest
@@ -6234,18 +6235,18 @@ static u32 check_map_warp_start(u32 entry_r5, u32 toolkit) {
         return entry_r5;
 
     /* Each trigger has a "warp seen" flag; ignore warps already taken. */
-    if (event_flag_set(EVENT_16F0 + (u32)warp_index))
+    if (event_flag_set(EVENT_16F0 + warp_index))
         return entry_r5;
 
     /* Arm the warp in the shared warp state block. */
     u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
     ST8(warp + oWarp2011bb0_WarpState, 1);
-    ST8(warp + oWarp2011bb0_WarpIndex, (u8)warp_index);
+    ST8(warp + oWarp2011bb0_WarpIndex, warp_index);
     ST8(warp + oWarp2011bb0_MapGroupTransitionType, 0);
 
     /* Hand control to the cutscene for this warp's type, pointed at its data entry.  The
      * type byte indexes the jump table directly, one 4-byte word per type. */
-    u32 data_offset = (u32)(warp_index - 1) * oWarpData_Size;
+    u32 data_offset = (warp_index - 1) * oWarpData_Size;
     u32 warp_data = LD32(warp + oWarp2011bb0_WarpDataPtr) + data_offset;
     u32 warp_type = LD8(warp_data + oWarpData_warpType_02);
     u32 handler = LD32(A_JumpTable8005948 + warp_type);

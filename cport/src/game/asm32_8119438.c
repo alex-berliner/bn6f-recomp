@@ -1239,14 +1239,14 @@ static void build_pet_status_icon(u32 obj) {
      * object so the sprite system knows what it is dealing with. */
     ST8(obj, 0x23);
 
-    init_gui_sprite_sub_8119AEC((s32)form_id, 0);
+    init_gui_sprite_sub_8119AEC(form_id, 0);
     sprite_set_anim_sub_8119AEC(0);
     sprite_load_anim_data_sub_8119AEC();
     sprite_no_shadow_sub_8119AEC();
     /* pet_getStatusIconIndex returns an R0 that the original passes unchanged to
      * sprite_setPalette. */
     u32 palette = setup_companion_sprites();
-    sprite_set_palette_sub_8119AEC((s32)palette);
+    sprite_set_palette_sub_8119AEC(palette);
     sprite_set_priority_sub_8119AEC(2);
     slot_store_halfword(0);              /* dword_8119B6C == 0 */
     sprite_set_sub_palette_bank(0);
@@ -1486,8 +1486,8 @@ static u32 navi_stats_row(void) {
 static navi_stats_pair navi_stats_lookup(void) {
     u32 offset = navi_stats_row() << 2;
     navi_stats_pair pair;
-    pair.r0 = (u32)LDS16(A_byte_8119CCC + offset);
-    pair.r1 = (u32)LDS16(A_byte_8119CCC + offset + 2);
+    pair.r0 = LDS16(A_byte_8119CCC + offset);
+    pair.r1 = LDS16(A_byte_8119CCC + offset + 2);
     return pair;
 }
 
@@ -2411,7 +2411,7 @@ static u32 state_table_block(void) {
 
 static MenuTableEntry read_state_table_entry(void) {
     u32 block = state_table_block();
-    u32 index = (u32)LD16(block + 0x40) + (u32)LD16(block + 0x3C);
+    u32 index = LD16(block + 0x40) + LD16(block + 0x3C);
     u32 entry = A_dword_201FC20 + (index << 2);
 
     MenuTableEntry result;

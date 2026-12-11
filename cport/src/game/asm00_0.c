@@ -402,11 +402,12 @@ static inline call_sound_8000808_result call_sound_8000808(u32 r0, u32 r1, u32 r
 /* Play a BGM track on one MML channel slot.
  * Sets the in-game indicator byte, then drives the MML sound engine through
  * five setup calls (start, attach buffer, reset, commit song, set channel arg). */
-static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, u32 toolkit) {
+static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Only remember in-range song ids: signed cmp vs 0x25 -> skip when r0 > 0x25. */
     if ((s32)song_id <= 0x25) {
-        u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-        ST8(game_state + oGameState_BGMusicIndicator, (u8)song_id);
+        GameState *game_state = G(GameState, toolkit->GameStatePtr);
+        game_state->BGMusicIndicator = (u8)song_id;
     }
 
     /* Resolve this channel slot's data buffer from the ROM address table.
@@ -974,14 +975,14 @@ static void call_copy_routine(u32 routine, u32 src, u32 dest, u32 size) {
 
 /* Run every queued graphics transfer, then clear the queue. */
 static void process_gfx_transfer_queue(void) {
-    s32 remaining = (s32)LD32(A_eGfxTransferQueueCount);
+    s32 remaining = LD32(A_eGfxTransferQueueCount);
     u32 entry = A_fiveWordArr200B4B0;
 
     while (--remaining >= 0) {
         u32 src  = LD32(entry + GFX_XFER_SRC);
         u32 dest = LD32(entry + GFX_XFER_DEST);
         u32 size = LD32(entry + GFX_XFER_SIZE);
-        s32 mode = (s32)LD32(entry + GFX_XFER_MODE);
+        s32 mode = LD32(entry + GFX_XFER_MODE);
 
         if (mode < 1) {
             /* DMA transfer by words */
@@ -1506,8 +1507,8 @@ u32 shuffle_hword_list(u32 list, u32 count, u32 divisor) {
 
     do {
         /* The first draw is taken before the second, as in the original. */
-        u32 index_a = (u32)random_list_index(divisor);
-        u32 index_b = (u32)random_list_index(divisor);
+        u32 index_a = random_list_index(divisor);
+        u32 index_b = random_list_index(divisor);
 
         u16 value_a = entries[index_a];
         u16 value_b = entries[index_b];
@@ -1597,7 +1598,7 @@ static struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in) {
     u32 minutes_bcd = memory_bcd_convert(t.minutes);
     u32 seconds_bcd = memory_bcd_convert(t.seconds);
     /* frames (1/60s) -> hundredths of a second */
-    u32 centis_bcd  = memory_bcd_convert((u32)bios_div((s32)(t.frames * 100u), 60));
+    u32 centis_bcd  = memory_bcd_convert(bios_div(t.frames * 100u, 60));
 
     out.packed = centis_bcd
                + (hours_bcd << 24)
@@ -2037,10 +2038,11 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 
 /* Store the current PET navi id into the S2001c04 block of the toolkit.
  * The toolkit pointer is passed in r10; GetCurPETNavi leaves r10 unchanged. */
-static void write_cur_pet_navi_to_s2001c04(u32 toolkit) {
+static void write_cur_pet_navi_to_s2001c04(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u8 navi_id = (u8)call_GetCurPETNavi().r0;
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST8(s2001c04 + oS2001c04_CurPETNaviId, navi_id);
+    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
+    s2001c04->CurPETNaviId = navi_id;
 }
 
 /* writeCurPETNaviToS2001c04_Unk07_80010c6(r10 = toolkit) -> no results */
@@ -2378,8 +2380,8 @@ static TargetApproach calc_target_approach(u32 position, u32 targetX, u32 target
     result.currentY = y;
 
     /* horizontal distance to the target */
-    u32 dx = (u32)((s32)(targetX - x) >> 8);
-    u32 dy = (u32)((s32)(targetY - y) >> 8);
+    u32 dx = (s32)(targetX - x) >> 8;
+    u32 dy = (s32)(targetY - y) >> 8;
     u32 distance = call_SWI_Sqrt(dx * dx + dy * dy) << 8;
 
     /* travel time = distance / speed, rounded to the nearest frame */
@@ -3245,8 +3247,9 @@ static inline call_ZeroFillByEightWords_result_ZeroFillGFX30025c0 call_ZeroFillB
 
 /* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
  * Takes the toolkit pointer (the original's r10). */
-void zero_fill_bg_tile_id_blocks(u32 toolkit) {
-    u32 blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 blocks = toolkit->iBGTileIdBlocks_Ptr;
     call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, 0x2000);
 }
 
@@ -3627,9 +3630,8 @@ static u32 call_bg_scroll_handler(u32 handler, u32 tableBase) { /* register form
 
 /* Typed body: load the slot-0 handler from eBGScrollCallbacks and invoke it. */
 static void invoke_bg_scroll_callback0(void) {
-    u32 tableBase = A_eBGScrollCallbacks;
-    u32 handler = LD32(tableBase + oBGScrollCallbacks_Callback0);
-    call_bg_scroll_handler(handler, tableBase);
+    u32 handler = eBGScrollCallbacks.Callback0;
+    call_bg_scroll_handler(handler, A_eBGScrollCallbacks);
 }
 
 Next CallBGScrollCallback0(void) {
@@ -3694,8 +3696,8 @@ static void bg1_diagonal_3to2_scroll_step(void) {
 
     /* Push the new scroll offsets into the render info block. */
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
-    render_info->BGScrollXOffset = (u16)(x_counter >> 4);
-    render_info->BGScrollY = (u16)(y_counter >> 4);
+    render_info->BGScrollXOffset = x_counter >> 4;
+    render_info->BGScrollY = y_counter >> 4;
 }
 
 /* BGScrollCB_BG1Diagonal3to2Scroll: no inputs or outputs. */
@@ -4106,10 +4108,11 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_QueueAnimFrame
  * anim data's next-params pointer (field at offset 0), the destination and
  * size come from the anim state's params 0 and 1. The transfer's flags and
  * r4/r7 are left as the callee set them, so nothing is returned. */
-static void queue_anim_frame_gfx_upload(u32 anim_data, u32 anim_state) {
+static void queue_anim_frame_gfx_upload(u32 anim_data, u32 anim_state_addr) {
+    GFXAnimState *anim_state = G(GFXAnimState, anim_state_addr);
     u32 src_addr = LD32(anim_data);                             /* oGFXAnimData_ParamNext is at offset 0 */
-    u32 dest_addr = LD32(anim_state + oGFXAnimState_Param0);
-    u32 transfer_size = LD32(anim_state + oGFXAnimState_Param1);
+    u32 dest_addr = anim_state->Param0;
+    u32 transfer_size = anim_state->Param1;
 
     call_QueueEightWordAlignedGFXTransfer_sprite_QueueAnimFrameGfxUpload_8001C44(src_addr, dest_addr, transfer_size);
 }
@@ -4480,8 +4483,8 @@ typedef struct {
 /* Mark palette slot `slotIndex` inactive and report its location. */
 static PaletteSlot terminate_palette_slot(u32 slotIndex) {
     PaletteSlot slot;
-    slot.size = (u32)sizeof(Palette20097a0);
-    slot.slotAddress = A_ePalette20097a0 + slotIndex * (u32)sizeof(Palette20097a0);
+    slot.size = sizeof(Palette20097a0);
+    slot.slotAddress = A_ePalette20097a0 + slotIndex * sizeof(Palette20097a0);
     ST8(slot.slotAddress + oPalette20097a0_ActiveFlag, 0);
     return slot;
 }
@@ -4594,7 +4597,7 @@ static void get_palette_and_transition(void) {
             call_palette_routine(routine, source, r1_value, priority, slot, byte_count, dest);
         }
         slot += oPalette20097a0_Size;
-    } while ((s32)slot < (s32)slots_end);
+    } while (slot < slots_end);
 }
 
 Next getPalleteAndTransition_80023E0(void) {
@@ -4625,7 +4628,7 @@ typedef struct {
 static InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word) {
     u32 s = A_eStruct200a6a0;
 
-    call_ZeroFillByWord(s, 0x50);           /* clear the whole struct first */
+    call_ZeroFillByWord(s, ZERO_FILL_STATE_RECORD);           /* clear the whole struct first */
 
     ST32(s + 0x4, first_word);              /* dword_200A6A4 */
     ST32(s + 0x8, second_word);             /* dword_200A6A8 */

@@ -721,7 +721,7 @@ static void set_player_anim_by_direction(u32 playerObj_addr, u32 toolkit_addr) {
     u32 facing;
     u32 entry;
 
-    if ((s32)mapGroup >= (s32)INTERNET_MAP_GROUP_START)
+    if (mapGroup >= INTERNET_MAP_GROUP_START)
         naviOffset = eStruct2000aa0.OWPlayerNaviInternetFlag;
 
     facing = playerObj->FacingDirection;
@@ -1972,7 +1972,7 @@ static void init_slip_run_dirs(u32 player_addr) {
     OWPlayerObject *player = G(OWPlayerObject, player_addr);
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 table_offset = 0;
-    if ((u32)game_state->MapGroup >= 0x80) {
+    if ((u32)game_state->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
         u32 table_selector = A_eStruct2000aa0 + 3; /* byte 3: which slip-run table to use */
         table_offset = LD8(table_selector);
     }
@@ -3308,8 +3308,8 @@ static u32 hide_overworld_player(void) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     u8 flags = player->Flags;
-    player->Flags = (u8)(flags & ~OBJECT_FLAG_VISIBLE);
-    return (u32)(uintptr_t)player;
+    player->Flags = flags & ~OBJECT_FLAG_VISIBLE;
+    return (uintptr_t)player;
 }
 
 /* MakeOWPlayerInvisible: hides the overworld player and reports its flag mask and object address. */
@@ -3406,13 +3406,14 @@ typedef struct {
 /* Typed body: apply the alpha (r0) to the overworld player object.
  * toolkit_reg is the toolkit base pointer the guest keeps in r10;
  * saved_r5 is the caller's r5, which the original restores on exit. */
-static OwPlayerAlphaResult ow_player_set_alpha(u32 alpha, u32 toolkit_reg, u32 saved_r5) {
+static OwPlayerAlphaResult ow_player_set_alpha(u32 alpha, u32 toolkit_reg_addr, u32 saved_r5) {
+    Toolkit *toolkit_reg = G(Toolkit, toolkit_reg_addr);
     OwPlayerAlphaResult out;
 
-    u32 game_state = LD32(toolkit_reg + oToolkit_GameStatePtr);
-    u32 player_obj = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = G(GameState, toolkit_reg->GameStatePtr);
+    OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
 
-    call_sprite_setAlpha_8002c7a_result res = call_sprite_setAlpha_8002c7a(alpha, player_obj);
+    call_sprite_setAlpha_8002c7a_result res = call_sprite_setAlpha_8002c7a(alpha, (u32)(uintptr_t)player_obj);
 
     out.r2 = res.r2;
     out.r3 = res.r3;
@@ -3444,8 +3445,7 @@ static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
 /* Clear the alpha (transparency) effect on the overworld player sprite.
  * Reads the player object through the toolkit's game-state pointer, then disables its alpha.
  * The callee leaves r1 and r3 set; the adapter does not touch them. */
-static void disable_ow_player_alpha(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void disable_ow_player_alpha(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
     call_sprite_disableAlpha((u32)(uintptr_t)player);
@@ -3456,7 +3456,7 @@ static void disable_ow_player_alpha(u32 toolkit_addr) {
  * so the adapter saves the entry value of r5 and puts it back. */
 Next DisableOWPlayerAlpha(void) {
     u32 entry_r5 = R5;
-    disable_ow_player_alpha(R10);
+    disable_ow_player_alpha(G(Toolkit, R10));
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }

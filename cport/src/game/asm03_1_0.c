@@ -105,7 +105,7 @@ void load_map_gfx(void) {
     u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u8 map_group = LD8(game_state + oGameState_MapGroup);
 
-    if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
+    if (map_group >= INTERNET_MAP_GROUP_START) {
         /* Internet map: load sprites (0x340 bytes) and a small extra block (0x20 bytes). */
         queue_gfx_transfer((const void *)A_byte_86C1F80, (void *)0x6017200, 0x340);
         queue_gfx_transfer((const void *)A_internetHpDigitTiles_86C1F20, (void *)A_byte_30016D0, 0x20);
@@ -2986,7 +2986,7 @@ static void maybe_start_entrance_cutscene(u32 toolkit_r10, u32 saved_r2) {
     u32 trigger_id;
     check_coordinate_trigger_sub_8034F68(coords, &trigger_id);
 
-    if ((s32)trigger_id < 1 || (s32)trigger_id > 0xF)
+    if (trigger_id < 1 || trigger_id > 0xF)
         return;
 
     u32 flag = 0x16F0 + trigger_id;
@@ -3450,8 +3450,7 @@ static u32 call_internet_bg_anim_loader(u32 table_offset, u32 loader, u32 game_s
 /* Load the background animation for the current map group. Only the Internet map groups
  * have one here; other map groups do nothing.
  * Returns the value left in r3: the game state pointer, or whatever the loader left there. */
-static u32 load_bg_anim_for_map_group(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 load_bg_anim_for_map_group(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 map_group = game_state->MapGroup;
 
@@ -3465,7 +3464,7 @@ static u32 load_bg_anim_for_map_group(u32 toolkit_addr) {
 
 /* LoadBGAnimForMapGroup(r10 = toolkit) */
 Next LoadBGAnimForMapGroup(void) {
-    R3 = load_bg_anim_for_map_group(R10);
+    R3 = load_bg_anim_for_map_group(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3545,10 +3544,10 @@ static u16 handle_drive_out_events(u32 event) {
     u32 p = A_word_8035250;
     u16 r1;
     for (;;) {
-        r1 = (u16)LD16(p);
+        r1 = LD16(p);
         if (r1 == 0xFF) break;
         if (event == r1) {
-            set_event_flag_sub_803522E((u16)LD16(p + 2));
+            set_event_flag_sub_803522E(LD16(p + 2));
         }
         p += 4;
     }

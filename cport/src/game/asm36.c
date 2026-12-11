@@ -2929,7 +2929,7 @@ static void refresh_pet_navi_stats(u32 state) {
          * 0x56..0x57 (one stats byte per word, indexed by navi). */
         u32 off = 0x5C;
         u32 stats_byte = 0x56;
-        while ((s32)off <= (s32)0x60) {
+        while (off <= 0x60) {
             SetCurPETNaviStatsByte_call(
                 LD8(state + 0x14),
                 (LD8(state + 0xC) << 1) + stats_byte,
@@ -3114,12 +3114,12 @@ static s32 handle_submenu_toggle(u32 menu, u32 sound_extra) {
         return 0;
 
     /* While the menu is busy (locked), the toggle is suppressed. */
-    if ((u8)LD8(menu + 0x44) != 0)
+    if (LD8(menu + 0x44) != 0)
         return 0;
 
     if (state == 0x0C) {
         /* Exit sub-menu: restore the saved previous state. */
-        ST8(menu + 3, (u8)LD8(menu + 0x0D));
+        ST8(menu + 3, LD8(menu + 0x0D));
         call_PlaySoundEffect_result_sub_8133C0C snd =
             call_PlaySoundEffect_sub_8133C0C(SOUND_EXIT_SUBMENU, sound_extra);
         if (snd.z) return 0;
@@ -3290,12 +3290,12 @@ static inline call_battleObject_alignRowOffsetCheckSN3_81353DC_result_battle_con
  * caller_r4 is the r4 the caller passed in, still live for the message script. */
 void confirm_spawn_panel(u32 caller_r4, u32 obj) {
     call_getStructFrom2008450_result_battle_confirmSpawnPanel menu = call_getStructFrom2008450_battle_confirmSpawnPanel(4);
-    u32 cell = (u32)LD16(obj + 0x20) + LD16(obj + 0x24);
+    u32 cell = LD16(obj + 0x20) + LD16(obj + 0x24);
 
     /* Same panel confirmed again while the menu struct exists: undo the placement */
     if (!menu.z && cell == LD16(obj + 0x1C)) {
         ST8(menu.r1 + 8, 8);
-        ST32(obj + 0x4C, LD32(obj + 0x4C) & ~(u32)SPAWN_FLAG_PLACED);
+        ST32(obj + 0x4C, LD32(obj + 0x4C) & ~SPAWN_FLAG_PLACED);
         ST16(obj + 0x1C, 0xFFFF);
         call_PlaySoundEffect_result_battle_confirmSpawnPanel snd = call_PlaySoundEffect_battle_confirmSpawnPanel(SOUND_EXIT_SUBMENU, menu.r2);
         call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_battle_confirmSpawnPanel msg =
@@ -5250,7 +5250,7 @@ static SpawnCellCostResult check_spawn_cell_cost(u32 battle_obj, u32 saved_r4) {
     u32 limit = 0;
 
     /* The cell lives at (x + y) * 0x20 in the cell table */
-    cell_index = (u32)LD16(battle_obj + 0x20) + (u32)LD16(battle_obj + 0x24);
+    cell_index = LD16(battle_obj + 0x20) + LD16(battle_obj + 0x24);
     cell = A_word_202A020 + cell_index * 0x20;
 
     /* Only enabled cells (bit 7 of the half-word at +0x1C) are checked */
@@ -6279,9 +6279,9 @@ void folder_retarget_index(u32 obj, u32 new_index, u32 alt_index) {
     u32 current = LD16(obj + FOLDER_INDEX_OFFSET);
 
     if (current == new_index) {
-        ST16(obj + FOLDER_INDEX_OFFSET, (u16)alt_index);
+        ST16(obj + FOLDER_INDEX_OFFSET, alt_index);
     } else if (current == alt_index) {
-        ST16(obj + FOLDER_INDEX_OFFSET, (u16)new_index);
+        ST16(obj + FOLDER_INDEX_OFFSET, new_index);
     }
 }
 
@@ -6399,7 +6399,7 @@ static ChipCheckResult check_spawn_limit(u32 chip_id) {
  * it has one, and compare with the limit. */
 static ChipCheckResult check_mega_limit(u32 chip_id, u32 other_id, u32 battle) {
     call_getFolderMegaChipCount_result folder = call_getFolderMegaChipCount(battle);
-    s32 mega_count = (s32)folder.r0;
+    s32 mega_count = folder.r0;
     u32 r2_last = folder.r2;
 
     if (other_id != 0) {
@@ -6421,7 +6421,7 @@ static ChipCheckResult check_type_limit(u32 type, u32 chip_id, u32 other_id, u32
     u32 stat_index = (kind == 1) ? PET_STAT_LIMIT_1 : PET_STAT_LIMIT_2;
 
     call_sub_8135184_result used = call_sub_8135184(kind, battle);
-    s32 count = (s32)used.r0;
+    s32 count = used.r0;
     u32 r2_last = used.r2;
 
     if (other_id != 0) {
@@ -6858,12 +6858,12 @@ static TierResult check_tier_limit(u32 current_object_addr, u32 alliance_id, u32
         BattleObject *object = G(BattleObject, object_array + byte_offset);
 
         /* Alliance ID: bits 7..15 of the u16 field at oBattleObject_ContactPanelOffsetX */
-        u32 object_alliance = LD16((u32)(uintptr_t)object + oBattleObject_ContactPanelOffsetX) >> 7;
+        u32 object_alliance = LD16((uintptr_t)object + oBattleObject_ContactPanelOffsetX) >> 7;
         if (object_alliance != alliance_id)
             continue;
 
         /* HP tier: upper 16 bits of the u32 field at oBattleObject_PreventAnim */
-        u32 object_hp_tier = LD32((u32)(uintptr_t)object + oBattleObject_PreventAnim) >> 16;
+        u32 object_hp_tier = LD32((uintptr_t)object + oBattleObject_PreventAnim) >> 16;
 
         if (object_hp_tier <= 0x13)       bucket_counts[0]++;
         else if (object_hp_tier <= 0x1D)  bucket_counts[1]++;
@@ -7928,7 +7928,7 @@ static void beast_exit_or_finish_battle(void) {
 
     /* Clear the submenu buffer (128 bytes). */
     u32 submenuBuf = LD32(toolkit + oToolkit_SubmenuPtr);
-    call_ZeroFillByWord_result fill = call_ZeroFillByWord(submenuBuf, 0x80);
+    call_ZeroFillByWord_result fill = call_ZeroFillByWord(submenuBuf, ZERO_FILL_SUBMENU_BUFFER);
 
     if (state == 0x28) {
         call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();
@@ -8007,7 +8007,7 @@ static void load_navi_customizer_gfx(u32 base) {
     u32 d = 0;                  /* write offset into dest */
     u32 s = 0;                  /* read offset into src */
 
-    while ((s32)s < (s32)0x30) {
+    while (s < 0x30) {
         u32 key = LD32(src + s);  s += 4;
         u32 size = LD32(src + s); s += 4;
         u32 ptr = call_getKeyedTableEntry_811FB84_battle_loadNaviCustomizerGfx(key, size).r0;
@@ -8323,7 +8323,7 @@ static inline call_sub_8135F34_result call_sub_8135F34(u32 r0) {
  * Reads two halfword counters from the record, indexes a 4-byte-per-entry
  * table with their sum, and passes (entry - 0x90) / 4 to navicust_drawLabelText_8135F34. */
 static call_sub_8135F34_result navicust_program_for_cell(u32 cell) {
-    u32 table_index = ((u32)LD16(cell + 0x20) + (u32)LD16(cell + 0x24)) << 2;
+    u32 table_index = (LD16(cell + 0x20) + LD16(cell + 0x24)) << 2;
     u32 entry = LD16(A_word_201DA80 + table_index);
     u32 program_id = (entry - 0x90) >> 2;
     return call_sub_8135F34(program_id);
@@ -8860,9 +8860,9 @@ typedef struct {
  * entry_r0 is the r0 value on entry; the original keeps (entry_r0 - 6) for its
  * final r1 adjustment. */
 static GridMarginPos grid_margin_position(u32 obj, u32 entry_r0, u32 saved_r4) {
-    u32 lookup_key = (u32)LD16(obj + 0x3A) + (u32)LD16(obj + 0x38);
+    u32 lookup_key = LD16(obj + 0x3A) + LD16(obj + 0x38);
     u32 code_entry = call_beastsp_getCodeEntry_sub_8136318(lookup_key);
-    u32 margin_key = (u32)LD16(code_entry) - 0x90u;
+    u32 margin_key = LD16(code_entry) - 0x90u;
     call_ai_getGridMargins_result margins = call_ai_getGridMargins(margin_key);
 
     u32 row_offset = entry_r0 - 6u;
@@ -10807,7 +10807,7 @@ static void tick_phase_timer(u32 object_addr) {
     u32 ticks = LD16(object_addr + oAIState_Unk_0e) + 1; /* used here as the halfword phase timer */
     ST16(object_addr + oAIState_Unk_0e, ticks);
     if ((s32)ticks >= 0x14)
-        object->ScriptId = 4; /* offset 0: state byte */
+        object->ScriptId = AI_SCRIPT_WAIT; /* offset 0: state byte */
 }
 
 Next npc_tickTimerPhaseEnd4_8136EE4(void) {
@@ -11275,8 +11275,8 @@ static void reject_navicust_placement(u32 dst) {
 
 /* Records the placed piece's position and marks the placement as done. */
 static void accept_navicust_placement(u32 dst, u32 src) {
-    ST8(dst + 5, (u8)LD16(src + NAVICUST_PIECE_X_OFF));
-    ST8(dst + 6, (u8)LD16(src + NAVICUST_PIECE_Y_OFF));
+    ST8(dst + 5, LD16(src + NAVICUST_PIECE_X_OFF));
+    ST8(dst + 6, LD16(src + NAVICUST_PIECE_Y_OFF));
     call_sub_8137670_sub_8137028(1, dst);
     ST16(dst + 0xE, 0);
     ST8(dst, NAVICUST_STATUS_PLACED);
@@ -11877,8 +11877,8 @@ static bool neighbour_has_marked_entry(u32 piece_ptr, s32 dx, s32 dy) {
     call_navicust_checkPieceOverlap_result overlap = call_navicust_checkPieceOverlap(
         BOARD_PARAM,
         LD32(piece_ptr + 0x44),
-        LD16(piece_ptr + 0x28) + (u32)dx,
-        LD16(piece_ptr + 0x2C) + (u32)dy);
+        LD16(piece_ptr + 0x28) + dx,
+        LD16(piece_ptr + 0x2C) + dy);
     if (overlap.z)
         return false;
 
@@ -12390,9 +12390,9 @@ static u32 count_beast_out_uses(u32 entry) {
 
     call_navicust_testFlag_result_navicust_countBeastOutUses flag_check = call_navicust_testFlag_navicust_countBeastOutUses(2, 8, entry);
 
-    if (!flag_check.z && (s32)uses >= 0x20)
+    if (!flag_check.z && uses >= 0x20)
         capped = 1;
-    else if ((s32)uses > 0x4F)
+    else if (uses > 0x4F)
         capped = 1;
 
     if (capped) {

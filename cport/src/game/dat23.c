@@ -592,8 +592,8 @@ static u32 orbit_player_around_anchor(u32 orbitObj, u32 anchor) {
     s32 cosValue = LDS16(A_math_cosTable + angle * 2);
     u32 radius = LD16(orbitObj + 0x18) >> 3;
 
-    u32 x = ((radius * (u32)sinValue) << 8) + LD32(anchor + 0xC);
-    u32 y = ((radius * (u32)cosValue) << 8) + LD32(anchor + 0x10);
+    u32 x = ((radius * sinValue) << 8) + LD32(anchor + 0xC);
+    u32 y = ((radius * cosValue) << 8) + LD32(anchor + 0x10);
 
     /* Drift down toward the anchor height when the player is above it */
     u32 z = playerZ;

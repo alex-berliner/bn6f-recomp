@@ -160,7 +160,7 @@ bool pet_navi_active(u32 toolkit) {
     }
 
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) >= 0x80)
+    if (LD8(gameState + oGameState_MapGroup) >= MAP_GROUP_REAL_WORLD_START)
         return true;
 
     return !call_TestEventFlagFromImmediate(EVENT_PET_NAVI_ACTIVE_GROUP,
@@ -1040,8 +1040,8 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
 
         u32 mode = get_navi_mode(r3, r4, menu_ptr, r6, r7, toolkit_ptr, NULL);
         u32 table_addr = LD32(A_navi_state_tables + mode * 4);
-        u16 cursor = (u16)LD16(menu_ptr + oMenu_Cursor);
-        u8 state = (u8)LD8(table_addr + cursor);
+        u16 cursor = LD16(menu_ptr + oMenu_Cursor);
+        u8 state = LD8(table_addr + cursor);
         ST8(menu_ptr + oMenu_State, state);
 
         if (state != MSTATE_TRANSITION) {
@@ -1088,7 +1088,7 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
 
     u32 joypad_ptr = LD32(toolkit_ptr + oToolkit_JoypadPtr);
     u32 held = LD16(joypad_ptr + oJoypad_LowSensitivityHeld);
-    u16 cur = (u16)LD16(menu_ptr + oMenu_Cursor);
+    u16 cur = LD16(menu_ptr + oMenu_Cursor);
 
     u16 new_cursor = move_menu_cursor(held, step, 1, cur, step,
                                       menu_ptr, r6, r7, toolkit_ptr);
@@ -1469,11 +1469,11 @@ void refresh_chip_stats(u32 me_addr) {
     u8 slot = LD8(me_addr + 0xC);
     call_sub_811FCB8(slot, gBattleFieldState, 1, gBattleOrderList);
 
-    u32 stat_index = (u32)slot * 2u + 0x56u;
+    u32 stat_index = slot * 2u + 0x56u;
     u8 navi_id = LD8(me_addr + 0x14);
     u8 atk  = navi_stats_byte(navi_id, stat_index);
     u8 next = navi_stats_byte(navi_id, stat_index + 1u);
-    ST32(me_addr + 0x64, (u32)atk + (u32)next);
+    ST32(me_addr + 0x64, atk + next);
 }
 
 Next refreshChipUseStats_8123A80(void) {
@@ -1811,9 +1811,10 @@ static inline call_battle_initEmotionTableEntry_8046670_result call_battle_initE
 
 /* Set up one on-screen entry for each item in the chip folder list, marking the
  * one the menu currently has selected. At least one entry is always set up. */
-static void init_folder_entry_list(u32 toolkit, u32 menu) {
-    u32 folder_state = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    s32 entry_count = LD8(folder_state + 5);
+static void init_folder_entry_list(u32 toolkit_addr, u32 menu) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *folder_state = G(S2001c04, toolkit->S2001c04_Ptr);
+    s32 entry_count = LD8((u32)(uintptr_t)folder_state + 5);
     s32 index = 0;
 
     do {
@@ -2490,10 +2491,10 @@ static u32 submenu_subchip_update(u32 state) {
         state = call_TakeItem(selectedItem, 1).r5;
         state = call_buildKeyItemFlagsTable_8124384().r5;
 
-        s32 cursor = (s32)LD8(state + 0xC) - 1;
-        s32 limit = (s32)LD8(state + 0x14);
+        s32 cursor = LD8(state + 0xC) - 1;
+        s32 limit = LD8(state + 0x14);
         if (cursor < limit) {
-            ST8(state + 0x14, (u8)cursor);
+            ST8(state + 0x14, cursor);
         }
     }
     return call_sub_8124870(state).r5;
@@ -2732,8 +2733,8 @@ static inline call_sub_8124588_result call_sub_8124588(u32 r5) {
 static u32 refresh_text_box(u32 box) {
     ST8(box + 0xE, 0);
     if (LD8(box + 0xC) != 0) {
-        u32 table_index = (u32)LD16(box + 0x14) << 1;
-        u32 tile_value = (u32)LD8(A_unk_201C400 + table_index) - 0x80u;
+        u32 table_index = LD16(box + 0x14) << 1;
+        u32 tile_value = LD8(A_unk_201C400 + table_index) - 0x80u;
         ST8(box + 0xF, tile_value);
 
         /* Render the text: script, buffer, VRAM 0x6007000, width 0xB, mode 3. */
@@ -3003,7 +3004,7 @@ static u32 run_beast_out_dialog(u32 arg, u32 obj) {
     Chatbox *chatbox = G(Chatbox, eToolkit.ChatboxPtr);
     u32 script;
 
-    ST8(obj + BEAST_OUT_OBJ_DIALOG_ARG, (u8)arg);
+    ST8(obj + BEAST_OUT_OBJ_DIALOG_ARG, arg);
 
     if (s2001c04->EncounterGate == 0) {
         /* First time: set up the full dialog state and play the first script. */
@@ -3017,7 +3018,7 @@ static u32 run_beast_out_dialog(u32 arg, u32 obj) {
     }
 
     chatbox->TextParam1 = (u8)arg;
-    chatbox_run_text_script(script, (u32)(uintptr_t)chatbox, obj);
+    chatbox_run_text_script(script, (uintptr_t)chatbox, obj);
     return obj;
 }
 
@@ -5865,7 +5866,7 @@ static u32 build_pack_data(void) {
 
     for (u32 idx = 1; idx <= CHIP_COUNT_MAX_sub_8125A6C; idx++) {
         u32 chip = get_chip_ptr(idx);
-        u32 slot_off = ((u32)LD8(chip + oChipData_PackType) - 1) << 2;
+        u32 slot_off = (LD8(chip + oChipData_PackType) - 1) << 2;
         u32 flags = LD8(chip + oChipData_Flags);
 
         if (!(flags & 0x40))
@@ -5873,7 +5874,7 @@ static u32 build_pack_data(void) {
 
         u32 slot_addr = PACK_DATA_BASE + slot_off;
 
-        if ((u32)LD8(chip + oChipData_Type) != 2)
+        if (LD8(chip + oChipData_Type) != 2)
             continue;
 
         if (event_flag_set_sub_8125A6C(FLAG_READY_BASE + idx)) {

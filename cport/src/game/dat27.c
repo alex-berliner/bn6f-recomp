@@ -226,7 +226,7 @@ static u32 update_event_flags_for_byte200AD04(void) {
 
     if (!call_notZero_eByte200AD04().z) {
         call_SetEventFlagFromImmediate(0, 0x7A);
-        call_ClearEventFlagFromImmediate(0, 0x7B);
+        call_ClearEventFlagFromImmediate(0, EVENT_FLAG_PRESS_START_BLINK);
     }
 
     return 0;

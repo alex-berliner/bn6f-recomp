@@ -197,8 +197,8 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
     ST8(bus + BUS_STATE, state);
     call_resetStruct2000aa0State_809E3B2();
 
-    u32 x = (u32)LD16(bus + BUS_ARRIVE_X) << 16;
-    u32 y = (u32)LD16(bus + BUS_ARRIVE_Y) << 16;
+    u32 x = LD16(bus + BUS_ARRIVE_X) << 16;
+    u32 y = LD16(bus + BUS_ARRIVE_Y) << 16;
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(
         x, y, 0x00400000);
 
@@ -397,7 +397,7 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
 #define OW_STEP_UNIT 0x10000u
 
 static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
-    if ((s32)pos == (s32)target)
+    if (pos == target)
         return pos;
     if ((s32)pos < (s32)target) {
         if ((s32)(target - pos) < (s32)OW_STEP_UNIT)
@@ -427,7 +427,7 @@ u32 ow_player_step_toward_target(void) {
 
     /* Target X is a 16-bit field at +0x12, Y a 32-bit field at +0x14; both are
      * shifted into 16.16 form. */
-    u32 target_x = (u32)LD16(obj + 0x12) << 16;
+    u32 target_x = LD16(obj + 0x12) << 16;
     x = step_axis_toward(x, target_x, &stepped);
 
     u32 target_y = LD32(obj + 0x14) << 16;
@@ -496,8 +496,8 @@ void player_turn_toward_target(void) {
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
 
     /* Target position minus player coordinates, scaled to 16.16 fixed point. */
-    u32 dx = ((u32)LD16(player + OWPLAYERTargetX) << 16) - coords.r0;
-    u32 dy = ((u32)LD16(player + OWPLAYERTargetY) << 16) - coords.r1;
+    u32 dx = (LD16(player + OWPLAYERTargetX) << 16) - coords.r0;
+    u32 dy = (LD16(player + OWPLAYERTargetY) << 16) - coords.r1;
 
     u32 octant = call_battle_calcAngleOctant_800118A(dx, dy);
     if (octant == 0)
@@ -625,8 +625,8 @@ static CameraSnapPos snap_camera_to_indexed_target(u32 unk) {
     call_camera_writeUnk03_14_80301b2(0, unk);
 
     u32 entry = LD8(state + PLAYER_STATE_TARGET_INDEX) * 2;
-    u32 x = (u32)LDS16(state + PLAYER_STATE_TARGET_X + entry) << 16;
-    u32 y = (u32)LDS16(state + PLAYER_STATE_TARGET_Y + entry) << 16;
+    u32 x = LDS16(state + PLAYER_STATE_TARGET_X + entry) << 16;
+    u32 y = LDS16(state + PLAYER_STATE_TARGET_Y + entry) << 16;
     CameraSnapPos pos = { y, CAMERA_SNAP_Z };
 
     call_SetCameraXYZ(x, pos.y, pos.z);
@@ -1247,7 +1247,7 @@ static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit, u32 r8, u32 r9,
     u32 mapNumber = LD8(gameState + oGameState_MapNumber);
 
     /* Only run in the Cyber World maps. */
-    if (mapGroup != 0x83 && (mapGroup != 0x85 || mapNumber != 2))
+    if (mapGroup != 0x83 && (mapGroup != MAP_GROUP_OVERWORLD || mapNumber != 2))
         return out;
 
     /* Cyber World state handle from the pointer table. */
@@ -1534,7 +1534,7 @@ static MapEntryValues read_map_entry(u32 objPtr, u32 toolkit_addr)
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 index;
 
-    if (gameState->MapGroup == 0x85)
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         index = 3;                          /* fixed table slot for this map group */
     else
         index = gameState->MapNumber;         /* otherwise the game state byte selects the table */

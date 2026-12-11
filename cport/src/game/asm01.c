@@ -404,7 +404,7 @@ static inline void call_ZeroFillByWord(u32 r0, u32 r1) {
 
 /* Zero-fill the eStruct2038160 block: 4 bytes (one word) at its address. */
 static void clear_eStruct2038160(void) {
-    call_ZeroFillByWord(A_eStruct2038160, 4);
+    call_ZeroFillByWord(A_eStruct2038160, ZERO_FILL_ONE_WORD_FIELD);
 }
 
 /* eStruct2038160_clearStruct: no inputs or outputs. */

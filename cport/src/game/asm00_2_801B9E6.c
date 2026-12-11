@@ -376,16 +376,17 @@ static inline call_battleObject_resetCollisionState_801A2B0_result call_battleOb
 #define OTHER_HIT_FLAG_OFFSET 0x80
 #define ACTION_HIT_CLEAR      7
 
-static u32 battleObject_clearCollisionIfHitAction(u32 battleObject, u32 otherObject) {
+static u32 battleObject_clearCollisionIfHitAction(u32 battleObject_addr, u32 otherObject) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     /* Only the one action triggers the reset. */
-    if (LD8(battleObject + oBattleObject_CurAction) != ACTION_HIT_CLEAR)
+    if (battleObject->CurAction != ACTION_HIT_CLEAR)
         return 0;
 
     /* Nothing to clear unless the other object's hit flag is set. */
     if (LD16(otherObject + OTHER_HIT_FLAG_OFFSET) == 0)
         return 0;
 
-    call_battleObject_resetCollisionState_801A2B0(battleObject);
+    call_battleObject_resetCollisionState_801A2B0(battleObject_addr);
     return 1;
 }
 
@@ -1217,8 +1218,8 @@ static void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u3
             s32 dx;
 
             while ((dx = LDS8(list + offset)) != PANEL_LIST_END) {
-                u32 x = panelX + (u32)dx * direction;
-                u32 y = panelY + (u32)LDS8(list + offset + 1);
+                u32 x = panelX + dx * direction;
+                u32 y = panelY + LDS8(list + offset + 1);
                 offset += 2;
 
                 if (call_object_isValidPanel(x, y).r0 != 0)
@@ -2095,14 +2096,14 @@ static SavedRegs draw_order_bg_selection_arrows(SavedRegs saved) {
     }
 
     /* Pick the arrow block for the current order-list entry (0 is treated as -2). */
-    index = (s32)LD8(obj + 0x18);
+    index = LD8(obj + 0x18);
     if (index == 0)
         index -= 2;
     index -= 1;
 
     /* Queue the 0x20-byte tile block for this entry. */
     call_QueueEightWordAlignedGFXTransfer_battle_drawOrderBGSelectionArrows_801C640(
-        A_battleOrderBgTileIdBlocks + (u32)(index * 0x20),
+        A_battleOrderBgTileIdBlocks + (index * 0x20),
         A_iGfxTransferBuffer,
         0x20);
 
@@ -3908,7 +3909,7 @@ static u32 call_update_handler_dispatch_801DACC(u32 handler, u32 table_entry, u3
  * eStruct2035280's flags, lowest bit first (these redraw parts of the battle
  * and custom-screen graphics). */
 static DispatchResult run_update_handlers(u32 requested, bool entry_overflow) {
-    u32 pending = LD32(A_eStruct2035280 + oStruct2035280_UnkFlags_44) & requested;
+    u32 pending = eStruct2035280.UnkFlags_44 & requested;
     DispatchResult result;
 
     result.r0 = requested;
@@ -5299,8 +5300,8 @@ static HudCopyFlags copy_hud_tiles(void) {
     call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles set =
         call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(HUD_FLAG_TILES_DRAWN);
 
-    flags.nz_value = ((u32)set.n << 31) | (u32)!set.z;
-    flags.v_operand = (u32)copy.v << 30;
+    flags.nz_value = (set.n << 31) | (u32)!set.z;
+    flags.v_operand = copy.v << 30;
     return flags;
 }
 
@@ -6315,7 +6316,7 @@ static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
     if (slot == 0x0B || slot == 0x0C) {
         if (LD8(A_byte_801E6F4 + emotion.r0) == 3)
             value += 1;
-    } else if ((s32)slot >= 1 && (s32)slot <= 10) {
+    } else if (slot >= 1 && slot <= 10) {
         if (LD8(A_byte_801E6F4 + emotion.r0) == 2)
             value += 5;
     }
@@ -6717,10 +6718,10 @@ static void queue_tile_and_score(u32 tile_list, u32 battle_state) {
     u32 vram = VRAM_OBJ_TILE_BASE;            /* r1: OBJ tile VRAM write position */
     const u32 null_tile = NULL_TILE_MARKER;
 
-    while (groups_remaining > 0) {
+    while (groups_remaining != 0) {
         s32 tiles_in_group = 4;                /* r6 */
 
-        while (tiles_in_group > 0) {
+        while (tiles_in_group != 0) {
             u32 src = LD32(list_cursor);
 
             /* If the entry is not the null marker, advance the list cursor.

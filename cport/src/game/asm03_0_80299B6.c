@@ -461,7 +461,7 @@ static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
     if (phase >= 2 && phase <= 3)
         attr -= 0x10000;
 
-    attr |= (u32)actor << 25;
+    attr |= actor << 25;
 
     call_fifo_pushRecord16_8009FF8(attr, 0xB782, 1, 0);
 
@@ -486,7 +486,7 @@ static ChipSelectTickResult chip_select_tick(u32 obj, u32 toolkit) {
     /* Advance the phase and apply this step's affine transform. */
     ST8(obj + oS20364C0_PulsePhase, phase + 1);
 
-    idx = (u32)(phase - 1) << 1;
+    idx = (phase - 1) << 1;
     table0 = LD8(A_byte_8029CAC + idx);
     table1 = LD8(A_byte_8029CAC + idx + 1);
 
@@ -1157,9 +1157,9 @@ static KeptRegs_sub_802A088 load_emotion_status_gfx(u32 gfx_variant, KeptRegs_su
     s32 emotion;
 
     if (LD8(status + STATUS_NAVI_GFX_IDX) != 0 && LD8(status + STATUS_FLAG_16) == 0)
-        emotion = (s32)call_callPossiblyGetBattleEmotion_8015B54_sub_802A088(alliance).r1;
+        emotion = call_callPossiblyGetBattleEmotion_8015B54_sub_802A088(alliance).r1;
     else
-        emotion = (s32)call_battle_getPlayerEmotionPriorityThunk_8015B5C_sub_802A088(alliance).r1;
+        emotion = call_battle_getPlayerEmotionPriorityThunk_8015B5C_sub_802A088(alliance).r1;
 
     if (emotion >= EMOTION_ALT_THRESHOLD)
         gfx_index += EMOTION_GFX_ALT_OFFSET;
@@ -1925,7 +1925,7 @@ Next battle_clearActiveChipState2(void) {
 static void expire_battle_flag(u32 battle_state_ptr, u32 source) {
     if (LD8(battle_state_ptr + 0x44) == 0)
         return;
-    if ((s32)LD8(battle_state_ptr + 0x45) >= (s32)LD8(source + 6))
+    if (LD8(battle_state_ptr + 0x45) >= LD8(source + 6))
         return;
     ST8(battle_state_ptr + 0x44, 0);
 }
@@ -6980,11 +6980,12 @@ static inline call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectDraw
 /* Draws one row of meter blocks for a battle object.
  * Does nothing when the object's visible byte (+0xF) is zero. Otherwise it picks
  * one of two 4-entry tile-block sets from bit 4 of the toolkit's current frame flags. */
-static void draw_meter_blocks(u32 object, u32 toolkit) {
+static void draw_meter_blocks(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (LD8(object + 0xF) == 0)
         return;
 
-    u32 frame = LD32(toolkit + oToolkit_CurFramePtr);
+    u32 frame = toolkit->CurFramePtr;
     u16 frame_flags = LD16(frame);
     /* Bit 4 selects the second tile-block set; each table entry is 4 bytes. */
     u32 table_index = (frame_flags & 0x10) ? 4 : 0;
@@ -8354,12 +8355,13 @@ static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_p
 /* Try to pick a random object in this object's panel row.
  * Returns 2 (and resets the counter) if the counter has passed its limit or the
  * picker returned non-zero, otherwise 0. The limit check skips the picker. */
-static u32 ai_pick_random_row_object(u32 obj, u32 ai_state) {
+static u32 ai_pick_random_row_object(u32 obj_addr, u32 ai_state) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     ST16(ai_state + AI_STATE_ACTION, 8);
 
     if (LD16(ai_state + AI_STATE_COUNTER) <= AI_COUNTER_LIMIT_battle_aiPickRandomRowObject) {
-        u32 panel_y = LD8(obj + oBattleObject_PanelY);
-        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, obj).r0 == 0)
+        u32 panel_y = obj->PanelY;
+        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, obj_addr).r0 == 0)
             return 0;
     }
 

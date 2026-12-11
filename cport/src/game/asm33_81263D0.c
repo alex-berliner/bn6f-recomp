@@ -27,9 +27,9 @@ static TileWriteCursors decode_char_tiles8(u32 src, u32 dst_a, u32 dst_b, u32 ba
         u8 ch = LD8(src);
         if (ch >= 0xE5)
             break;
-        u32 tile = base_tile + ((u32)ch << 1);
-        ST16(dst_a, (u16)tile);
-        ST16(dst_b, (u16)(tile + 1));
+        u32 tile = base_tile + (ch << 1);
+        ST16(dst_a, tile);
+        ST16(dst_b, tile + 1);
         dst_a += 2;
         dst_b += 2;
         src += 1;
@@ -268,11 +268,11 @@ static void fill_chip_slots(u32 chipIndex, u32 baseAddr, u32 slotAddr) {
             ST16(out + 0, 0);
             ST16(out + 2, 0);
             ST16(out + 4, 0);
-            ST16(out + 6, (u16)r4);
+            ST16(out + 6, r4);
             r4 += 1;
-            ST16(out + 8, (u16)r4);
+            ST16(out + 8, r4);
             r4 += 1;
-            ST16(out + 0xA, (u16)r4);
+            ST16(out + 0xA, r4);
         }
         cursor += 4;
         out += 0xC;
@@ -790,7 +790,7 @@ static OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 ent
                                                   state, 0x10000000, A_dword_8124A94).r5;
         u32 threshold = LD8(state + STATE_THRESHOLD_OFS);
         u32 limit = LD8(A_byte_81267A0 + LD8(state + STATE_KIND_OFS));
-        if ((s32)limit >= (s32)threshold)   /* signed compare, as the original's bge */
+        if (limit >= threshold)   /* signed compare, as the original's bge */
             return out;
     }
 
@@ -2450,11 +2450,11 @@ static void draw_battle_chip_cursor_oam(u32 cursor) {
 
     /* Each unit of difference moves the x-offset by 8 */
     offset += (left - right) * 8;
-    u16 newOffset = (u16)offset;
+    u16 newOffset = offset;
     ST16(cursor + 0x32, newOffset);
 
     /* Attribute word: new offset in the high halfword, 0x14 in the low bits */
-    u32 attr01 = ((u32)newOffset << 16) | 0x14u;
+    u32 attr01 = (newOffset << 16) | 0x14u;
 
     /* 0xC24C is the literal-pool word at 081273AC (bytes 4C C2 00 00) */
     call_object_computeAndQueueOamEntry_811FA98_pet_drawBattleChipCursorOam_8127374(attr01, 0x20002, state,
@@ -3082,8 +3082,8 @@ static bool event_flag_set(u32 flag_id) {
 static void raise_event_f7_if_any_flag_set(void) {
     for (s32 offset = 0; offset < 0x34; offset += 4) {
         /* Short-circuit: the second table is only read when the first flag is clear. */
-        if (event_flag_set(LD32(A_byte_8127834 + (u32)offset)) ||
-            event_flag_set(LD32(A_off_812787C + (u32)offset))) {
+        if (event_flag_set(LD32(A_byte_8127834 + offset)) ||
+            event_flag_set(LD32(A_off_812787C + offset))) {
             call_SetEventFlagFromImmediate(0, EVENT_F7);
             return;
         }
@@ -3608,7 +3608,7 @@ static u32 chatbox_complete_cutscene_step(u32 chatbox, u32 saved_r4) {
         return saved_r4;
 
     /* Find this entry's record: base + (u16 at +0x20 + u16 at +0x24) * 0x20. */
-    u32 slot = (u32)LD16(chatbox + 0x20) + (u32)LD16(chatbox + 0x24);
+    u32 slot = LD16(chatbox + 0x20) + LD16(chatbox + 0x24);
     u32 record = A_dword_2027590 + slot * CUTSCENE_RECORD_SIZE;
     u32 flag_index = LD32(record + CUTSCENE_RECORD_FLAGS) >> 16;
 
@@ -4212,8 +4212,8 @@ static u32 build_npc_entry_table(u32 tile, u32 count, u32 context) {
 
     s32 index = 0;
     do {
-        u32 entry = A_unk_2026700 + NPC_ENTRY_BYTES * (u32)index;
-        u32 nameAttr = call_npc_checkEntryEventFlagOrHidden_812818C(NPC_TEXT_ATTR, (u32)index, context).r2;
+        u32 entry = A_unk_2026700 + NPC_ENTRY_BYTES * index;
+        u32 nameAttr = call_npc_checkEntryEventFlagOrHidden_812818C(NPC_TEXT_ATTR, index, context).r2;
 
         tile = write_tall_cells(entry, NPC_NAME_COLUMN, NPC_NAME_WIDTH, tile, nameAttr);
         tile += 2;  /* the blank column between spans also skips its two tiles */
@@ -4523,7 +4523,7 @@ typedef struct {
 
 static ActorScriptResult run_actor_text_script(u32 entry_r4, u32 actor) {
     ActorScriptResult run;
-    u32 slot = ((u32)LD16(actor + 0x20) + (u32)LD16(actor + 0x24)) * 0x20;
+    u32 slot = (LD16(actor + 0x20) + LD16(actor + 0x24)) * 0x20;
     u32 entry_word = LD32(A_dword_2027590 + slot + 0x18);
     u32 archive = A_eTextScript201C700;
     u32 script_index = entry_word & 0xFFFF;
@@ -5166,8 +5166,8 @@ static void grid_cursor_screen_update(u32 r2, u32 r4, u32 cursor, u32 r6, u32 r7
         toolkit = confirm.r10;
     } else if (LD16(cursor + 0x1E) != 0) {
         /* Left/right: step is 2, or 1 when the repeat counter is nearly used up. */
-        s32 spare = (s32)LD16(cursor + 0x1E) -
-                    (s32)((LD16(cursor + 0x24) << 1) + (LD16(cursor + 0x20) << 1));
+        s32 spare = LD16(cursor + 0x1E) -
+                    ((LD16(cursor + 0x24) << 1) + (LD16(cursor + 0x20) << 1));
         u32 step = (spare >= 2) ? 2 : 1;
 
         call_menu_moveCursorLeftRight_811FA0C_result_menu_gridCursorScreenUpdate moved =
@@ -5595,13 +5595,13 @@ static void battle_object_affine_enqueue(u32 obj) {
     u32 attr01 = 0x100000;
     if (LD8(obj + 0xD) & 1)                   /* flag bit 0 selects the second tile base */
         attr01 += 0x680000;
-    u32 size = (u32)LD16(obj + 0x20) * 0x10 + 0x18;
+    u32 size = LD16(obj + 0x20) * 0x10 + 0x18;
     attr01 |= size;
 
     call_battleObject_queueOamFromTableRow_811FAF4_result res =
         call_battleObject_queueOamFromTableRow_811FAF4(attr01, 0x20002, LD8(obj + 0xC),
                                                        A_byte_8128678, 0x40000000);
-    ST8(res.r5 + 0xC, (u8)res.r0);
+    ST8(res.r5 + 0xC, res.r0);
 }
 
 /* Thin adapter: r5 = object pointer. r4 is an argument to the wrapper, so restore it
@@ -7511,7 +7511,7 @@ static void menu_vpad_handler(u32 r5, u32 r6, u32 r7, u32 r10) {
     /* Cursor helper expects all eight input registers matching the original. */
     call_menu_moveCursorUpDown_811FA22_result_sub_8129870 cur =
         call_menu_moveCursorUpDown_811FA22_sub_8129870(pressed, 3, 1,
-                                          (u32)old_index, (u32)old_index, r5, r6, r7);
+                                          old_index, old_index, r5, r6, r7);
 
     if (cur.r4 != cur.r0) {
         /* Selection moved: persist the new index and redraw. */
@@ -9443,7 +9443,7 @@ static u32 init_emotion_entry(u32 entry, u32 slot) {
 static void load_entry_pair_table(u32 list) {
     u32 slot = 0;
 
-    call_ZeroFillByWord(A_unk_20251A0, 0x10);
+    call_ZeroFillByWord(A_unk_20251A0, ZERO_FILL_PAIR_TABLE);
     init_emotion_entry(list, 0);
     list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
 

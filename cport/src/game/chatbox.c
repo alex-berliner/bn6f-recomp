@@ -1106,7 +1106,7 @@ static void chatbox_clear_flags_3e(u32 mask) {
  * Returns the script pointer (r4) and the flag value loaded into r1 just before the ORR. */
 static u32 chatbox_config(u32 chatbox, u32 script_idx, u32 *out_r1) {
     /* Record the requested script entry. */
-    ST8(chatbox + oChatbox_TextScriptIdx, (u8)script_idx);
+    ST8(chatbox + oChatbox_TextScriptIdx, script_idx);
 
     /* Resolve the script cursor from the array of u16 offsets at TextScriptPtr. */
     u32 script_array = LD32(chatbox + oChatbox_TextScriptPtr);
@@ -1131,7 +1131,7 @@ static u32 chatbox_config(u32 chatbox, u32 script_idx, u32 *out_r1) {
 
     /* Mirror the current text-coordinate into unk_94. */
     u32 text_coord = LD8(chatbox + oChatbox_TextScriptCharIdx);
-    ST8(chatbox + 0x94, (u8)text_coord);
+    ST8(chatbox + 0x94, text_coord);
 
     /* Reset the chatbox's internal buffers. */
     chatbox_reset_buffers(chatbox);
@@ -2132,7 +2132,7 @@ static u32 chatbox_hide_step(u32 chatbox) {
     /* Close the box: first shrink BoxY, then step OpenState down */
     boxY = LD8(chatbox + oChatbox_BoxY);
     if (boxY != 0) {
-        ST8(chatbox + oChatbox_BoxY, (u8)(boxY - 1));
+        ST8(chatbox + oChatbox_BoxY, boxY - 1);
         return 0;
     }
 
@@ -2140,7 +2140,7 @@ static u32 chatbox_hide_step(u32 chatbox) {
      * so a single read is enough. */
     openState = LD8(chatbox + oChatbox_OpenState_10);
     if (openState != 0) {
-        ST8(chatbox + oChatbox_OpenState_10, (u8)(openState - 1));
+        ST8(chatbox + oChatbox_OpenState_10, openState - 1);
         ST8(chatbox + oChatbox_BoxY, 0);
         return 0;
     }
@@ -2494,7 +2494,7 @@ typedef struct {
 
 /* Little-endian u16 operand stored at [script+2..3]. */
 static u16 pause_operand_u16(u32 script) {
-    return (u16)(LD8(script + 2) | (LD8(script + 3) << 8));
+    return LD8(script + 2) | (LD8(script + 3) << 8);
 }
 
 /* Keep the box locked and keep waiting (r0 = 0, script unchanged). */
@@ -2559,7 +2559,7 @@ static ChatboxPauseResult pause_countdown(u32 script, u32 chatbox, u32 r2) {
     timer = LD16(chatbox + oChatbox_BoxYX);
     if (timer == 0)
         return pause_finish(script, chatbox, r2);
-    ST16(chatbox + oChatbox_BoxYX, (u16)(timer - 1));
+    ST16(chatbox + oChatbox_BoxYX, timer - 1);
     return (ChatboxPauseResult){0, r2, script};
 }
 
@@ -2767,11 +2767,12 @@ typedef struct {
  * The entry record holds a map range at +2/+3 (min/max) and script IDs at +4 (in range)
  * or +5 (out of range). Each entry is 6 bytes; the caller's pointer advances past it.
  * When a script is present, r2, r3 and r4 come back from the configuration call. */
-static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, u32 toolkit) {
+static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     chatbox_result out;
     u32 range_min = LD8(entry + 2);
     u32 range_max = LD8(entry + 3);
-    u32 map_number = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapNumber);
+    u32 map_number = G(GameState, toolkit->GameStatePtr)->MapNumber;
 
     bool in_range = (s32)map_number >= (s32)range_min && (s32)map_number <= (s32)range_max;
     u32 script_offset = in_range ? 4 : 5;
@@ -3379,7 +3380,7 @@ static ChipCountBranch branch_on_chip_count(u32 cursor, u32 chatbox) {
     u32 group_index = LD8(cursor + CMD_CHIP_SUBCOMMAND) - CMD_CHIP_FIRST_SUBCOMMAND;
     u32 group = LD8(A_byte_8041AB4 + group_index);
     call_countEventFlagChips_81207F8_result counted = call_countEventFlagChips_81207F8(group);
-    s32 count = (s32)counted.r0;
+    s32 count = counted.r0;
 
     cursor = counted.r4;
     s32 min_count = LD8(cursor + CMD_CHIP_MIN_COUNT);
@@ -3402,7 +3403,7 @@ static ChipCountBranch branch_on_chip_count(u32 cursor, u32 chatbox) {
         result.cursor = jumped.r4;
     } else {
         /* no script for this outcome: continue after the command */
-        result.r2 = (u32)max_count;
+        result.r2 = max_count;
         result.r3 = script_offset;
         result.cursor = cursor + CMD_CHIP_LENGTH;
     }
@@ -4612,7 +4613,7 @@ typedef struct {
 /* Play the 16-bit song index stored at script_ptr+2 (low byte) and script_ptr+3 (high byte).
  * Advances the script pointer past this 4-byte command and reports success (1). */
 static ChatboxMusicRegs chatbox_cmd_play_music(u32 script_ptr, u32 r2_in) {
-    u32 song = (u32)LD8(script_ptr + 2) | ((u32)LD8(script_ptr + 3) << 8);
+    u32 song = LD8(script_ptr + 2) | (LD8(script_ptr + 3) << 8);
     call_PlayMusic_result played = call_PlayMusic(song, r2_in);
 
     ChatboxMusicRegs out;
@@ -5461,7 +5462,7 @@ static inline call_reqBBS_81408B4_result call_reqBBS_81408B4(u32 r0) {
  * The N/Z/C/V flags are clobbered, so no flag outputs are needed. */
 static u32 chatbox_request_gui_cursor(void) {
     /* Byte at eReqBBSGui + 0xF is the GUI state the request needs. */
-    u8 gui_state = LD8(A_eReqBBSGui + 0xF);
+    u8 gui_state = eReqBBSGui.Unk_0F;
 
     call_reqBBS_81408B4_result req = call_reqBBS_81408B4(gui_state);
 
@@ -7281,8 +7282,8 @@ static NaviCustCmdResult run_navi_cust_command(u32 script, u32 chatbox, u32 entr
         u32 item = LD8(script + 2) + NAVI_CUST_ITEM_BASE;
         call_npc_checkKeyItemTrampoline_803D138_result chk =
             call_npc_checkKeyItemTrampoline_803D138(item, LD8(script + 7), entry_r2);
-        s32 count = (s32)chk.r0;
-        s32 wanted = (s32)LD8(script + 3);
+        s32 count = chk.r0;
+        s32 wanted = LD8(script + 3);
         u32 index;
         if (count == wanted)
             index = 4;

@@ -365,7 +365,7 @@ static s32 beast_sp_evolve_step(u32 obj) {
 
     /* Count the timer down; act only when it has run out. */
     s32 timer = (s32)LD8(obj + SPEVO_OFS_TIMER) - 1;
-    ST8(obj + SPEVO_OFS_TIMER, (u8)timer);
+    ST8(obj + SPEVO_OFS_TIMER, timer);
     if (timer > 0)
         return SPEVO_RETURN;
     ST8(obj + SPEVO_OFS_TIMER, 0);
@@ -373,7 +373,7 @@ static s32 beast_sp_evolve_step(u32 obj) {
     /* Step the stage counter down and wait 30 frames before the next stage check. */
     u8 stage = LD8(obj + SPEVO_OFS_STAGE);
     if (stage != 0) {
-        stage = (u8)(stage - 1);
+        stage = stage - 1;
         ST8(obj + SPEVO_OFS_STAGE, stage);
         ST8(obj + SPEVO_OFS_TIMER, 30);
     }
@@ -466,7 +466,8 @@ static inline call_TestEventFlagFromImmediate_result_battle_canBeastOut_8141AD2 
 /* Returns 0 if Beast Out can be used now, 1 if it is blocked.
  * Allowed only when event flag 701 is set, byte 0x11 of the battle
  * object is zero, and the current map group is in the table above. */
-static u32 can_beast_out(u32 battle_object, u32 toolkit) {
+static u32 can_beast_out(u32 battle_object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
     if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1).z)
         return 1;
@@ -474,8 +475,8 @@ static u32 can_beast_out(u32 battle_object, u32 toolkit) {
     if (LD8(battle_object + 0x11) != 0)
         return 1;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u16 map_group = LD16(game_state + oGameState_MapGroup);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
 
     for (u32 offset = 0; ; offset += 2) {
         u16 allowed_group = LD16(A_byte_8141B08 + offset);
@@ -630,7 +631,7 @@ static void beast_spawnObjectsAndSetup(u32 battle_obj) {
     /* Reset the saved buffer unless EVENT_700 is clear and both pairs match. */
     bool event700_set = !call_TestEventFlagFromImmediate(FLAG_EVENT_700_R0, FLAG_EVENT_700_R1).z;
     if (event700_set || saved_a != saved_b || saved_x != saved_y) {
-        call_ZeroFillByWord(A_unk_2000BE0, 0x140);
+        call_ZeroFillByWord(A_unk_2000BE0, ZERO_FILL_BEAST_OBJECT_BUFFER);
         call_sub_814189A();
     }
 
@@ -824,7 +825,7 @@ static u32 count_set_event_flags(u32 table_index) {
     u32 set_count = 0;
 
     for (s32 i = 0; i < (s32)LD16(entry + 2); i++) {
-        u32 flag = (u32)LD16(entry) + (u32)i;
+        u32 flag = LD16(entry) + i;
         /* TestEventFlag: Z clear when the flag is set */
         if (!call_TestEventFlag_getSetFlagCount(flag).z)
             set_count++;
@@ -1733,10 +1734,10 @@ void clear_soul_weapons_map_state(void) {
     u32 entry_count = map_param.r0;
 
     /* Clear flag_base + i for i = entry_count-1 down to 0 */
-    s32 i = (s32)entry_count;
+    s32 i = entry_count;
     while (i > 0) {
         i--;
-        call_ClearEventFlag(flag_base + (u32)i);
+        call_ClearEventFlag(flag_base + i);
     }
 
     call_ZeroFillByWord_clearSoulWeaponsMapState(A_byte_2006670, 0xA0);
@@ -1933,8 +1934,8 @@ typedef struct {
 static CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed) {
     s32 tile_y = (s32)packed / 256;
     s32 tile_x = (s32)packed % 256;
-    u32 origin_x = (u32)(tile_x - 0x80) << 5;
-    u32 origin_y = (u32)(tile_y - 0x80) << 5;
+    u32 origin_x = (tile_x - 0x80) << 5;
+    u32 origin_y = (tile_y - 0x80) << 5;
 
     call_GetSoulWeaponCursorCameraOffsetForMap_result cam =
         call_GetSoulWeaponCursorCameraOffsetForMap();
@@ -2121,8 +2122,8 @@ static u32 move_packed_coords_by_dir(u32 packed, u32 dir, u32 scale) {
 
     /* Plain 32-bit arithmetic, no clamping: an x overflow carries into the y bits,
      * which is what the original does. */
-    u32 x = (packed & 0xFF) + (u32)dx * scale;
-    u32 y = (packed >> 8) + (u32)dy * scale;
+    u32 x = (packed & 0xFF) + dx * scale;
+    u32 y = (packed >> 8) + dy * scale;
     return x | (y << 8);
 }
 
@@ -2604,17 +2605,17 @@ static u32 calc_map_tile_offset(void) {
 
     /* Signed distance from center (128), kept as unsigned magnitude */
     u32 delta;
-    if ((s32)position >= 0x80)
+    if (position >= 0x80)
         delta = position - 0x80;
     else
         delta = 0x80 - position;
 
     /* offset = 4 * delta * (tile_count - 2)  — wraps mod 2^32 as in ARM */
-    u32 offset = 4 * delta * ((u32)tile_count - 2);
+    u32 offset = 4 * delta * (tile_count - 2);
 
     u32 base = call_ow_getAreaMapTilesOffset();
 
-    if ((s32)position >= 0x80)
+    if (position >= 0x80)
         return base - offset;
     return base + offset;
 }
@@ -2669,7 +2670,7 @@ u32 ow_getAreaMapTilesOffset_impl(void) {
     u32 map_group  = game_state->MapGroup;
 
     u32 area_id;
-    if (map_group == 0x85)
+    if (map_group == MAP_GROUP_OVERWORLD)
         area_id = 3;                                       /* Sky Area */
     else
         area_id = game_state->MapNumber;  /* current area number */
@@ -2889,9 +2890,9 @@ static void decrement_countdown(u32 owner_addr) {
         return;
 
     /* Signed test: zero and negative values are left untouched. */
-    remaining = (s32)LD32(countdownAddr);
+    remaining = LD32(countdownAddr);
     if (remaining > 0)
-        ST32(countdownAddr, (u32)(remaining - 1));
+        ST32(countdownAddr, remaining - 1);
 }
 
 /* e_decrementCountdown(r5 = owner structure) */

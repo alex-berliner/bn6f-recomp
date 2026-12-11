@@ -1706,8 +1706,9 @@ static void call_state_handler(u32 handler, u32 phase) {
 
 /* Looks up the handler for the battle's current state phase in the phase table and runs it.
  * The table is indexed by the raw phase byte, so each entry is 4 bytes at table + phase. */
-static void dispatch_state_phase(u32 battle_state) {
-    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+static void dispatch_state_phase(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_80092B4 + phase);
     call_state_handler(handler, phase);
 }
@@ -1740,7 +1741,7 @@ static void battle_countdownOrAdvance(u32 battleState_addr) {
     u8 eventCount = battleState->State4EventCount;
     if (eventCount != 0) {
         battleState->CountdownTimer = 10;
-        battleState->SubPhaseInitFlag = 4;
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     } else {
         battleState->Index_01 = 8;
         battleState->StatePhaseAndInitFlag = 0;
@@ -1790,7 +1791,7 @@ static void battle_stateIntroEffectWait_body(u32 state, u32 pass2, u32 pass3,
         u8 eventCount = LD8(state + oBattleState_State4EventCount);
         call_battle_dispatchKindEffect_801E792(0, eventCount, pass2, pass3, pass4,
                                                state, pass6, pass7);
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         return;
     }
 
@@ -2092,7 +2093,7 @@ static u32 step_run_and_decide_result(u32 state, u32 r2, u32 r3, u32 r4,
             call_clearDword_203CA70Record_80084C0();
         r2 = cleared.r2;
         r3 = cleared.r3;
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
     }
 
     call_battle_runMainStep_800801C(r2, r3, r4, r6, r7);
@@ -2366,7 +2367,7 @@ static void battle_initFadeToBattleResult_logic(u32 battle_state, u32 r2_in) {
         }
 
         fade = call_SetScreenFade_battle_initFadeToBattleResult_80094DA(fade_style, 0x10);
-        ST8(fade.r5 + oBattleState_SubPhaseInitFlag, 4);
+        ST8(fade.r5 + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
     } else {
         call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA screen;
         call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA music;
@@ -2435,7 +2436,7 @@ static TutFullSynchroRegs tutFullSynchroTextStep_impl(u32 battleState, u32 entry
     if (subPhaseInit == 0) {
         call_chatbox_runScript_result_battle_tutFullSynchroTextStep run =
             call_chatbox_runScript_battle_tutFullSynchroTextStep(A_TextScriptBattleTutFullSynchro, 10);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+        ST8(battleState + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         /* The script call leaves r2/r3 set; they pass through on this path. */
         out.r2 = run.r2;
         out.r3 = run.r3;
@@ -2520,7 +2521,7 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
 
         /* The store after the call uses r5 as the script runner leaves it. */
         u32 state = run.r5;
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
 
         out.r2 = run.r2;
         out.r3 = run.r3;
@@ -2601,7 +2602,7 @@ static u32 battle_sub_phase_init(u32 battle, u32 r2_entry) {
     if (LD8(battle + oBattleState_SubPhaseInitFlag) == 0) {
         call_chatbox_runScript_result_sub_8009594 script =
             call_chatbox_runScript_sub_8009594(A_TextScriptShukoCrossTut, 3);
-        ST8(battle + oBattleState_SubPhaseInitFlag, 4);
+        ST8(battle + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         return script.r2;
     }
 
@@ -2800,7 +2801,7 @@ static BattleIntroResult init_battle_intro(u32 battle_state, u32 r2, u32 r3, u32
         overflow = music.v;
     }
 
-    ST8(battle_state + oBattleState_SubPhaseInitFlag, 4);
+    ST8(battle_state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
     /* r1 ends as the effect mask tested above, whether or not music was started */
     return intro_result(4, BATTLE_EFFECT_FIXED_SONG, 4, carry, overflow);
 }
@@ -3370,7 +3371,7 @@ static BattleFadeOutResult update_battle_fade_out(u32 battleState, u32 r2, u32 r
     /* First frame: start the fade */
     if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
         call_SetScreenFade_sub_800993A(0xC, 0x10);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, 4);
+        ST8(battleState + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         result.r0 = 4;
         result.flagsValue = 4;
         return result;
@@ -3566,7 +3567,7 @@ static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
         state = music.r5;
     }
 
-    ST8(state + oBattleState_SubPhaseInitFlag, 4);
+    ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
 }
 
 /* Later passes: once the pause has resumed, set the next battle index. */
@@ -3689,8 +3690,9 @@ static u32 call_battle_state_handler_sub_8009A88(u32 handler, u32 phase) {
 }
 
 /* Dispatch the battle state's current phase to its step handler. */
-static void battle_state_dispatch_step(u32 battle_state) {
-    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+static void battle_state_dispatch_step(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_8009A9C + phase);
     call_battle_state_handler_sub_8009A88(handler, phase);
 }
@@ -3708,8 +3710,8 @@ Next battle_stateDispatchStep_8009A88(void) {
 static void battle_state4_event_wait_or_skip(u32 state_addr) {
     BattleState *state = G(BattleState, state_addr);
     if (state->SubPhaseInitFlag != 0) {
-        s32 timer = (s32)state->CountdownTimer - 1;
-        state->CountdownTimer = (u16)timer;
+        s32 timer = state->CountdownTimer - 1;
+        state->CountdownTimer = timer;
         if (timer >= 0)
             return;
         state->StatePhaseAndInitFlag = 4;
@@ -3786,7 +3788,7 @@ static void run_fade_out(u32 state, u32 reg2, u32 reg4, u32 reg6, u32 reg7) {
     if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
         /* One-time setup: start the fade (mode 0x0C, 0x10 frames). */
         call_SetScreenFade(0xC, 0x10);
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         return;
     }
 
@@ -3823,8 +3825,9 @@ static void call_battle_phase_handler(u32 stateIndex, u32 handler) { /* register
 
 /* Run the handler for the battle's current phase.
  * The state's index byte is a byte offset into the handler table (0, 4, 8, ...). */
-static void dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(u32 battleState) {
-    u32 stateIndex = LD8(battleState + oBattleState_Index_01);
+static void dispatch_battle_phase_battle_dispatchPhaseByStateIndex_8009C94(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
+    u32 stateIndex = battleState->Index_01;
     u32 handler = LD32(A_off_8009CA8 + stateIndex);
 
     call_battle_phase_handler(stateIndex, handler);
@@ -4132,8 +4135,9 @@ static void call_phase_handler(u32 phase, u32 handler) { /* register form: calls
 
 /* Run the handler for the battle's current state phase.
  * The phase is a byte offset into the handler table (0 or 4). */
-static void dispatch_battle_phase_battle_dispatchPhaseHandler(u32 battle_state) {
-    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+static void dispatch_battle_phase_battle_dispatchPhaseHandler(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 phase = battle_state->StatePhase;
     u32 handler = LD32(A_off_8009E24 + phase);
 
     call_phase_handler(phase, handler);
@@ -4250,7 +4254,7 @@ static void fade_out_phase(u32 state, u32 entry_r2) {
     if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
         /* first frame: start the fade */
         call_SetScreenFade_battle_fadeOutPhase(0xC, 0x10);
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
         return;
     }
 
@@ -5348,12 +5352,12 @@ static u32 insert_folder_entry(u32 folder, s32 length, u32 chip, s32 insert_inde
 
     /* Work backwards from the last entry so nothing is overwritten early. */
     for (i = length - 1; i >= insert_index; i--) {
-        u32 entry = folder + (u32)i * 2;
+        u32 entry = folder + i * 2;
         ST16(entry + 2, LD16(entry));
     }
-    ST16(folder + (u32)(i + 1) * 2, chip);
+    ST16(folder + (i + 1) * 2, chip);
 
-    return (u32)length + 1;
+    return length + 1;
 }
 
 /* sub_800A672(r0 = folder, r1 = length, r2 = chip, r3 = insert index) -> r0 */
@@ -7731,7 +7735,7 @@ static u32 scan_battle_event_table(u32 toolkit) {
         return 2;
 
     u32 row = call_battle_getStateByte0d_800A7E2() ^ 1;
-    s32 remaining = (s32)LD8(battle_state + row + 4);
+    s32 remaining = LD8(battle_state + row + 4);
     u32 cursor = battle_state + TABLE_BASE_OFFSET + (row << 3);
 
     /* The original is a do-while loop, so it runs at least once even when the count is 0. */
@@ -7745,7 +7749,7 @@ static u32 scan_battle_event_table(u32 toolkit) {
         remaining -= 1;
     } while (remaining > 0);
 
-    return (u32)counter_before_last_step;
+    return counter_before_last_step;
 }
 
 /* battle_scanPendingEventFlags_800B6F2(r10 = toolkit) -> flags C, V; r3, r6, r7 as the original leaves them */

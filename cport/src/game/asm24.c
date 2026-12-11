@@ -845,7 +845,7 @@ static u32 leave_area_event(u32 callerR4, u32 toolkit) {
     call_gameState_setUnk09_8001172_sub_808CBD8(3);
 
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) != 0x85)
+    if (LD8(gameState + oGameState_MapGroup) != MAP_GROUP_OVERWORLD)
         call_sound_8000672(0x1F, 0x13B, spawn.r2);
 
     return 0;
@@ -1274,7 +1274,7 @@ static struct CheckLockedEventsResult check_locked_event_table(void) {
     s32 i = 0;
 
     while (i < limit) {
-        u32 entry = table + (u32)i * 8;
+        u32 entry = table + i * 8;
 
         /* Gate flag: entry skipped entirely when the flag is clear. */
         call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 gate = call_TestEventFlag_battle_checkLockedEventTable_808CDC4(LD16(entry));
@@ -1297,7 +1297,7 @@ static struct CheckLockedEventsResult check_locked_event_table(void) {
 
     /* On a match the original reports the entry it stopped at; when the whole
      * table is scanned without a match it resets the index to 0. */
-    out.index = ai_mode * 3 + (found ? (u32)i : 0);
+    out.index = ai_mode * 3 + (found ? i : 0);
     out.r3 = last_r3;
     out.found = found;
     return out;
@@ -1666,7 +1666,7 @@ static JackInCheck attempt_jack_in_check(void) {
         if (!area.z) {
             out.result = 1;
             u32 group = LD8(state + JACKIN_SPOT_GROUP);
-            s32 spot = (s32)LD8(state + JACKIN_SPOT_ID);
+            s32 spot = LD8(state + JACKIN_SPOT_ID);
 
             if (spot >= 0x71 && spot <= 0x90) {
                 u32 bits_offset = JACKIN_USED_BITS + ((group - 0x72) << 2);
@@ -1679,7 +1679,7 @@ static JackInCheck attempt_jack_in_check(void) {
                     s32 count = (s32)LD16(state + JACKIN_REJECT_COUNT) + 1;
                     if (count >= 0xFFFF)
                         count = 0xFFFF;
-                    ST16(state + JACKIN_REJECT_COUNT, (u32)count);
+                    ST16(state + JACKIN_REJECT_COUNT, count);
 
                     call_PlaySoundEffect_result snd =
                         call_PlaySoundEffect(SOUND_JACKIN_REJECT, bits_offset);
@@ -1821,7 +1821,7 @@ Next ai_getAIModeForChipForMapGroup_808D060(void) {
 u32 get_ai_mode_for_map_group(void) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
 
-    if (game_state->MapGroup == 0x85)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
         return 3;
     /* The AI-mode byte sits at this offset; the database names the field here oGameState_MapNumber. */
     return game_state->MapNumber;
@@ -2005,7 +2005,7 @@ static u32 clear_flagged_map_tiles(void) {
         }
     }
 
-    call_ClearEventFlagFromImmediate(0x09, 0xD6);   /* EVENT_9D6 */
+    call_ClearEventFlagFromImmediate(0x09, EVENT_FLAG_FLAGGED_TILE);   /* EVENT_9D6 */
     return last_r2;
 }
 

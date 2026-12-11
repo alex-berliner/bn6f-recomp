@@ -287,8 +287,8 @@ static inline u32 call_sub_809FADE_sub_809FACE(u32 r0) {
 static void set_record_byte_pair(u32 key, u32 first, u32 second) {
     u32 record = call_sub_809FADE_sub_809FACE(key);
 
-    ST8(record, (u8)first);
-    ST8(record + 1, (u8)second);
+    ST8(record, first);
+    ST8(record + 1, second);
 }
 
 /* mysteryData_writeFlagPairAtOffset_809FACE(r0 = key, r1 = first byte, r2 = second byte)

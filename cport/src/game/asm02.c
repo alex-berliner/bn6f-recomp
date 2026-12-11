@@ -487,11 +487,12 @@ typedef struct {
 } ChipSum;
 
 /* Sum the 4 chip-count bytes for a given chip ID from the toolkit table. */
-static ChipSum compute_chip_count(u32 chip_id, u32 toolkit) {
+static ChipSum compute_chip_count(u32 chip_id, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (!pack_test_passes(chip_id))
         return (ChipSum){0, 0};
 
-    u32 base  = LD32(toolkit + oToolkit_Unk2002230_Ptr);
+    u32 base  = toolkit->Unk2002230_Ptr;
     u32 entry = base + chip_id * 12;  /* 12 bytes per chip entry */
 
     u32 b0 = LD8(entry);
@@ -632,11 +633,12 @@ static u32 find_chip_code_index(u32 chip_data, u32 search_code) {
 
 /* Looks up the chip's data, finds the matching code slot, and returns the
  * address of that entry in the toolkit's 12-byte-per-chip table. */
-static ChipCodeLookup lookup_chip_code_entry(u32 toolkit, u32 chip_id, u32 search_code) {
+static ChipCodeLookup lookup_chip_code_entry(u32 toolkit_addr, u32 chip_id, u32 search_code) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ChipCodeLookup found;
     u32 chip_data = call_getChip8021DA8(chip_id).r0;
     u32 code_index = find_chip_code_index(chip_data, search_code);
-    u32 table = LD32(toolkit + oToolkit_Unk2002230_Ptr);
+    u32 table = toolkit->Unk2002230_Ptr;
 
     found.entry_address = table + 12 * chip_id + code_index;
     found.chip_id = chip_id;

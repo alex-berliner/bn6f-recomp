@@ -66,15 +66,16 @@ static inline call_camera_raiseYWithLimit_result call_camera_raiseYWithLimit(u32
 
 /* Count frames in the S2001c04 timer (offset 0x38); every CAMERA_RAISE_INTERVAL
  * frames raise the camera Y (within its limit) and restart the count. */
-static void tick_camera_raise_timer(u32 toolkit) {
-    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    s32 timer = (s32)LD32(state + 0x38) + 1;
+static void tick_camera_raise_timer(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
+    s32 timer = (s32)LD32((u32)(uintptr_t)state + 0x38) + 1;
 
     if (timer >= CAMERA_RAISE_INTERVAL) {
         call_camera_raiseYWithLimit(CAMERA_RAISE_ARG0, CAMERA_RAISE_ARG1);
         timer = 0;
     }
-    ST32(state + 0x38, (u32)timer);
+    ST32((u32)(uintptr_t)state + 0x38, (u32)timer);
 }
 
 /* camera_tickRaiseTimer_8072B54(r10 = toolkit); r1-r3 are whatever camera_raiseYWithLimit leaves */
