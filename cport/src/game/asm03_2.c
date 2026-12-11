@@ -4674,7 +4674,7 @@ Next shop_addItemStockEntry(void) {
 
 /* Count one more purchase of an item in a shop (saturating at 255).
  * Only the first non-empty entry with a matching id is updated. */
-static void increment_purchase_count(u32 shopIndex, u32 itemId) {
+void increment_purchase_count(u32 shopIndex, u32 itemId) {
     u32 shop = A_dword_8046B98 + shopIndex * SHOP_RECORD_SIZE;
     s32 itemCount = (s32)LD32(shop + oShopRecord_ItemCount);
     u32 shopData = LD32(A_eToolkit + oToolkit_ShopDataPtr);
@@ -7592,13 +7592,10 @@ static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
     return (call_TakeChips_result){ R3, R4, R7 };
 }
 
-typedef struct { u32 r4, r6, r7; } call_shop_incrementPurchaseCount_result;
-/* register form: generated wrapper: shop_incrementPurchaseCount has no typed C interface yet */
-static inline call_shop_incrementPurchaseCount_result call_shop_incrementPurchaseCount(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(shop_incrementPurchaseCount);
-    return (call_shop_incrementPurchaseCount_result){ R4, R6, R7 };
+void increment_purchase_count(u32 shopIndex, u32 itemId);
+/* generated wrapper: shop_incrementPurchaseCount calls its typed function increment_purchase_count directly (C values, no guest registers) */
+static inline void call_shop_incrementPurchaseCount(u32 shopIndex, u32 itemId) {
+    increment_purchase_count(shopIndex, itemId);
 }
 
 #define ORDER_ENTRY_SIZE      0x20
@@ -7784,6 +7781,97 @@ static u32 pet_menu_cancel(u32 sound_r2, u32 menu) {
 /* pet_menuCancel(r2, r5 = menu state) -> nz; r2/r5 are left as the callees leave them */
 Next pet_menuCancel(void) {
     SET_FLAGS_NZ(pet_menu_cancel(R2, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── stampRecordCounts ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result_stampRecordCounts;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_stampRecordCounts call_ZeroFillByEightWords_stampRecordCounts(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_stampRecordCounts){ R2, R3 };
+}
+
+#define RECORD_SIZE        0x20
+#define RECORD_ID          0x00   /* u16: ID that gets tallied (0 = empty record) */
+#define RECORD_STAMP       0x14   /* u16 ID in the low half; the tally goes in the high half */
+
+#define TALLY_TABLE_BYTES  0x78
+#define TALLY_ENTRY_SIZE   4
+#define TALLY_ID           0      /* u16, 0 marks the end of the list */
+#define TALLY_COUNT        2      /* u16 */
+
+typedef struct {
+    u32 occupied;    /* number of records with a nonzero ID */
+    u32 r2_left;     /* what the original leaves in r2 */
+} RecordTally;
+
+/* Address of the tally entry holding `id`, or of the first empty entry. */
+static u32 find_tally_entry(u32 id) {
+    u32 entry = A_unk_20343E0;
+
+    for (;;) {
+        u32 entry_id = LD16(entry + TALLY_ID);
+        if (entry_id == 0 || entry_id == id)
+            return entry;
+        entry += TALLY_ENTRY_SIZE;
+    }
+}
+
+/* Count how many records share each ID, then stamp that total onto the records. */
+static RecordTally stamp_record_counts(u32 record_count) {
+    u32 end = A_word_202A020 + record_count * RECORD_SIZE;
+    u32 record;
+    RecordTally result;
+
+    result.occupied = 0;
+    result.r2_left = call_ZeroFillByEightWords_stampRecordCounts(A_unk_20343E0, TALLY_TABLE_BYTES).r2;
+
+    /* Pass 1: build the (ID, count) table. At least one record is always visited. */
+    record = A_word_202A020;
+    do {
+        u32 id = LD16(record + RECORD_ID);
+        if (id != 0) {
+            u32 entry;
+
+            result.occupied++;
+            result.r2_left = result.occupied;
+
+            entry = find_tally_entry(id);
+            if (LD16(entry + TALLY_ID) != 0) {
+                ST16(entry + TALLY_COUNT, LD16(entry + TALLY_COUNT) + 1);
+            } else {
+                ST16(entry + TALLY_ID, id);
+                ST8(entry + TALLY_COUNT, 1);
+            }
+        }
+        record += RECORD_SIZE;
+    } while ((s32)record < (s32)end);
+
+    /* Pass 2: put each stamp ID's total in the high half of its word. */
+    record = A_word_202A020;
+    do {
+        u32 id = LD16(record + RECORD_STAMP);
+        if (id != 0) {
+            u32 total = LD16(find_tally_entry(id) + TALLY_COUNT);
+            u32 stamp_id = LD32(record + RECORD_STAMP) & 0xFFFF;
+
+            ST32(record + RECORD_STAMP, (total << 16) | stamp_id);
+        }
+        record += RECORD_SIZE;
+    } while ((s32)record < (s32)end);
+
+    return result;
+}
+
+/* stampRecordCounts(r0 = number of records) -> r0 = occupied records */
+Next stampRecordCounts(void) {
+    RecordTally tally = stamp_record_counts(R0);
+    R0 = tally.occupied;
+    R2 = tally.r2_left;
     RETURN_TO_CALLER();
 }
 

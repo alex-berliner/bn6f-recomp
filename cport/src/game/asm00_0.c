@@ -1638,6 +1638,32 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8000E28 ── */
+/* The meaning of the field at +0x18 of the S2001c04 struct isn't shown by this function. */
+#define S2001C04_FIELD_18 0x18
+
+typedef struct {
+    u32 value;      /* word at +0x18 of the struct */
+    u32 structPtr;  /* address of the S2001c04 struct */
+} S2001c04Read;
+
+/* Read the word at +0x18 of the struct the toolkit's S2001c04 pointer refers to. */
+static S2001c04Read read_s2001c04_field_18(u32 toolkit) {
+    S2001c04Read result;
+
+    result.structPtr = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    result.value = LD32(result.structPtr + S2001C04_FIELD_18);
+    return result;
+}
+
+/* sub_8000E28(r10 = toolkit) -> r0 = field value, r3 = struct address */
+Next sub_8000E28(void) {
+    S2001c04Read result = read_s2001c04_field_18(R10);
+    R0 = result.value;
+    R3 = result.structPtr;
+    RETURN_TO_CALLER();
+}
+
 /* ── stub_returnZero_8000E30 ── */
 /* stub_returnZero_8000E30 (08000E30): does nothing and returns 0 in r0.
  * The original saves r4-r7 and lr, clears r4, copies it to r0, sets flags
@@ -3633,8 +3659,9 @@ Next nullsub_36(void) {
 /* ── BGScrollCB_BG1Diagonal3to2Scroll ── */
 /* Step the BG1 diagonal scroll: X offset and Y scroll each move by one step
  * per frame, and both shared counters are stored back to the counter block.
- * Pixel offsets are the counters divided by 16. */
-static void bg1_diagonal_3to2_scroll_step(u32 toolkit) {
+ * Pixel offsets are the counters divided by 16. The toolkit is always the
+ * global A_eToolkit. */
+static void bg1_diagonal_3to2_scroll_step(void) {
     u32 counters = A_eBGScrollCBCounters;
 
     u32 x_counter = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
@@ -3644,14 +3671,14 @@ static void bg1_diagonal_3to2_scroll_step(u32 toolkit) {
     ST32(counters + oBGScrollCBCounters_Counter1, y_counter);
 
     /* Push the new scroll offsets into the render info block. */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BGScrollXOffset, (u16)(x_counter >> 4));
     ST16(render_info + oRenderInfo_BGScrollY, (u16)(y_counter >> 4));
 }
 
-/* BGScrollCB_BG1Diagonal3to2Scroll: inputs r10 = toolkit, lr = return address. No outputs. */
+/* BGScrollCB_BG1Diagonal3to2Scroll: no inputs or outputs. */
 Next BGScrollCB_BG1Diagonal3to2Scroll(void) {
-    bg1_diagonal_3to2_scroll_step(R10);
+    bg1_diagonal_3to2_scroll_step();
     RETURN_TO_CALLER();
 }
 
@@ -3659,7 +3686,7 @@ Next BGScrollCB_BG1Diagonal3to2Scroll(void) {
 /* Advance the BG3 diagonal scroll counters by one step: counter 0 moves 8 units
  * per frame (BG2 X) and counter 1 moves 4 units (BG3 Y). Both scroll values are
  * the counters divided by 16 and written to the render info block. */
-static void scroll_bg3_diagonal_3to2(u32 toolkit) {
+static void scroll_bg3_diagonal_3to2(void) {
     u32 counters = A_eBGScrollCBCounters;
 
     u32 scroll_x = LD32(counters + oBGScrollCBCounters_Counter0) - 8;
@@ -3668,14 +3695,14 @@ static void scroll_bg3_diagonal_3to2(u32 toolkit) {
     u32 scroll_y = LD32(counters + oBGScrollCBCounters_Counter1) - 4;
     ST32(counters + oBGScrollCBCounters_Counter1, scroll_y);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x >> 4);
     ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y >> 4);
 }
 
-/* BGScrollCB_BG3Diagonal3to2Scroll: r10 = toolkit, no outputs */
+/* BGScrollCB_BG3Diagonal3to2Scroll: works on the toolkit at A_eToolkit, no outputs */
 Next BGScrollCB_BG3Diagonal3to2Scroll(void) {
-    scroll_bg3_diagonal_3to2(R10);
+    scroll_bg3_diagonal_3to2();
     RETURN_TO_CALLER();
 }
 

@@ -133,23 +133,24 @@ Next battle_tutorialCheckEmotionMsg(void) {
 }
 
 /* ── t1_checkCustomChipMsg ── */
-/* Custom-chip message check. Returns 4 when the battle state byte (state+7) is 1,
- * the object's byte at 0x19 is zero, and the byte at 1 is not 0x54; otherwise 0. */
-static u32 custom_chip_msg_result(u32 object, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+/* Tutorial hint check for the first battle tutorial custMenu. Returns the hint
+ * message id (4) when the battle phase byte is 1, the object's wobble/effect timer
+ * byte is zero, and the object's index byte is not 0x54; otherwise 0. */
+static u32 tutorial_hint_message_id(u32 battle_object) {
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
 
-    if (LD8(battle_state + 7) != 1)
+    if (LD8(battle_state + oBattleState_BattlePhase) != 1)
         return 0;
-    if (LD8(object + 0x19) != 0)
+    if (LD8(battle_object + oBattleObject_WobbleOrEffectTimer) != 0)
         return 0;
-    if (LD8(object + 1) == 0x54)
+    if (LD8(battle_object + oBattleObject_Index) == 0x54)
         return 0;
     return 4;
 }
 
-/* t1_checkCustomChipMsg(r5 = object, r10 = toolkit) -> r0 */
+/* t1_checkCustomChipMsg(r5 = battle object) -> r0 */
 Next t1_checkCustomChipMsg(void) {
-    R0 = custom_chip_msg_result(R5, R10);
+    R0 = tutorial_hint_message_id(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3537,6 +3538,49 @@ Next queueBcdDigitTiles(void) {
     u32 rows = queue_bcd_digit_tiles(R0, R1, R5);
     R4 = saved_r4;
     SET_FLAGS_CMP(rows, BCD_NUMBER_ROWS);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_initSequentialIndices ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline void call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+}
+
+#define SEQ_ROWS          5
+#define SEQ_COLS          10      /* entries per half-row */
+#define SEQ_FIRST_ENTRY   0x40    /* offset of the first entry in the tilemap buffer */
+#define SEQ_RIGHT_HALF    0x1E    /* offset from the left half to the right half */
+#define SEQ_ROW_STRIDE    0x3C
+#define SEQ_TILES_BYTES   0xC80   /* 100 tiles of 0x20 bytes, one per entry */
+
+/* Blank the tile graphics, then point two side-by-side 10x5 blocks of the tilemap
+ * at consecutive tile numbers. The numbers alternate left/right along each row. */
+static void init_sequential_indices(u32 tilemap, u32 first_tile, u32 tile_gfx) {
+    u32 row_addr = tilemap + SEQ_FIRST_ENTRY;
+    u32 tile = first_tile;
+
+    call_ZeroFillByEightWords(tile_gfx, SEQ_TILES_BYTES);
+
+    for (s32 row = 0; row < SEQ_ROWS; row++) {
+        for (s32 col = 0; col < SEQ_COLS; col++) {
+            u32 left = row_addr + col * 2;
+
+            ST16(left, tile);
+            tile++;
+            ST16(left + SEQ_RIGHT_HALF, tile);
+            tile++;
+        }
+        row_addr += SEQ_ROW_STRIDE;
+    }
+}
+
+/* sprite_initSequentialIndices(r0 = tilemap buffer, r1 = first tile number, r2 = tile graphics) */
+Next sprite_initSequentialIndices(void) {
+    init_sequential_indices(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 

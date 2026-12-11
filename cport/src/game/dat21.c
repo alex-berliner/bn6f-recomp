@@ -1027,6 +1027,37 @@ Next struct_copy_80840C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── struct_copy_8084120 ── */
+/* Copy the saved fields of the record at unk_2000AC0 into a packed 0x20-byte copy at dest.
+ * Byte 6 and destination byte 0x11 are left untouched. */
+static void copy_packed_record(u32 dest) {
+    const u32 src = A_unk_2000AC0;
+    u32 offset;
+
+    /* Leading bytes keep their offsets */
+    for (offset = 0x0; offset <= 0x5; offset++)
+        ST8(dest + offset, LD8(src + offset));
+    for (offset = 0x7; offset <= 0xE; offset++)
+        ST8(dest + offset, LD8(src + offset));
+
+    /* The remaining fields move down to close the gap in the source record */
+    ST8(dest + 0x0F, LD8(src + 0x1E));
+    ST8(dest + 0x10, LD8(src + 0x1F));
+
+    ST16(dest + 0x12, LD16(src + 0x20));
+    ST16(dest + 0x14, LD16(src + 0x22));
+    ST16(dest + 0x16, LD16(src + 0x24));
+
+    ST32(dest + 0x18, LD32(src + 0x28));
+    ST32(dest + 0x1C, LD32(src + 0x2C));
+}
+
+/* struct_copy_8084120(r5 = destination buffer) */
+Next struct_copy_8084120(void) {
+    copy_packed_record(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8084180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sub_80841B0 has no typed C interface yet */

@@ -4930,6 +4930,238 @@ Next mainState_resetGameAndGoto28_8005524(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800555A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_sub_800555A;
+/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
+static inline call_dispatch_80339CC_result_sub_800555A call_dispatch_80339CC_sub_800555A(void) {
+    GUEST_CALL(dispatch_80339CC);
+    return (call_dispatch_80339CC_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A;
+/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
+static inline call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A call_scenario_runEffectStateJumptable_80039AA_sub_800555A(void) {
+    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
+    return (call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result_sub_800555A;
+/* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
+static inline call_object_dispatchByType_8003AFA_result_sub_800555A call_object_dispatchByType_8003AFA_sub_800555A(u32 r4, u32 r6) {
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(object_dispatchByType_8003AFA);
+    return (call_object_dispatchByType_8003AFA_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+static inline void call_sprite_setRenderFlushState_80027B4_sub_800555A(void) {
+    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+}
+
+/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+static inline void call_sprite_resetPaletteCount_800286C_sub_800555A(void) {
+    GUEST_CALL(sprite_resetPaletteCount_800286C);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result_sub_800555A;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result_sub_800555A call_owMapObject_renderAll_8003BF4_sub_800555A(void) {
+    GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_sub_800555A(void) {
+    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_sub_800555A;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result_sub_800555A call_npc_drawSprites_800467C_sub_800555A(void) {
+    GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 has no typed C interface yet */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_sub_800555A(void) {
+    GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
+}
+
+/* register form: generated wrapper: sprite_finishGroup_8004590 has no typed C interface yet */
+static inline void call_sprite_finishGroup_8004590_sub_800555A(void) {
+    GUEST_CALL(sprite_finishGroup_8004590);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result_sub_800555A;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result_sub_800555A call_owMapObject_queueSprites_8004934_sub_800555A(void) {
+    GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result_sub_800555A){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_event_runArmedCallback_80024AE_result_sub_800555A;
+/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
+static inline call_event_runArmedCallback_80024AE_result_sub_800555A call_event_runArmedCallback_80024AE_sub_800555A(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(event_runArmedCallback_80024AE);
+    return (call_event_runArmedCallback_80024AE_result_sub_800555A){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_800555A;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_800555A call_IsScreenFadeActive_sub_800555A(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_800555A){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_sub_800555A;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_sub_800555A call_chatbox_8040818_sub_800555A(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_sub_800555A){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A call_FreeAllObjectsOfSpecifiedTypes_sub_800555A(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3; } call_npc_clearOverworldNpcStateWord_8004702_result_sub_800555A;
+/* register form: generated wrapper: npc_clearOverworldNpcStateWord_8004702 has no typed C interface yet */
+static inline call_npc_clearOverworldNpcStateWord_8004702_result_sub_800555A call_npc_clearOverworldNpcStateWord_8004702_sub_800555A(void) {
+    GUEST_CALL(npc_clearOverworldNpcStateWord_8004702);
+    return (call_npc_clearOverworldNpcStateWord_8004702_result_sub_800555A){ R2, R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_sub_800555A;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result_sub_800555A call_resetAllGraphicsState_8005F40_sub_800555A(void) {
+    GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result_sub_800555A){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
+/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
+static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C_sub_800555A(void) {
+    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
+    return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+static inline void call_sprite_initBattleFadeGfxState_80027C4_sub_800555A(void) {
+    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
+/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
+static inline call_zeroFill_80024A2_result call_zeroFill_80024A2_sub_800555A(void) {
+    GUEST_CALL(zeroFill_80024A2);
+    return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
+/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
+static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_sub_800555A(void) {
+    GUEST_CALL(scenario_initEffectState_8003962);
+    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
+/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
+static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_sub_800555A(void) {
+    GUEST_CALL(zeroFill_8003AB2);
+    return (call_zeroFill_8003AB2_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_sub_800555A;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result_sub_800555A call_RandomizeExtraToolkitPointers_sub_800555A(void) {
+    GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result_sub_800555A){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloadCurNaviStatBoosts_813c3ac_sub_800555A(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A){ R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Main jumptable state entered once the overworld has been torn down. */
+#define MAIN_STATE_AFTER_TEARDOWN 0x24
+/* Argument to FreeAllObjectsOfSpecifiedTypes: which object types to free. */
+#define TEARDOWN_OBJECT_TYPES 0x21
+
+/* One frame of this game state: run the scenario, objects and sprite drawing.
+ * While IsScreenFadeActive leaves Z clear, also free the scene and switch the
+ * main jumptable to its next state. r8-r12 are left as the callees leave them. */
+static void update_frame_and_teardown(u32 toolkit) {
+    call_dispatch_80339CC_sub_800555A();
+    call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A scenario =
+        call_scenario_runEffectStateJumptable_80039AA_sub_800555A();
+    call_object_dispatchByType_8003AFA_sub_800555A(scenario.r4, scenario.r6);
+
+    /* Build this frame's sprites. */
+    call_sprite_setRenderFlushState_80027B4_sub_800555A();
+    call_sprite_resetPaletteCount_800286C_sub_800555A();
+    call_owMapObject_renderAll_8003BF4_sub_800555A();
+    call_scene_perFrame_paletteGroupRecordInit_8003E98_sub_800555A();
+    call_npc_drawSprites_800467C_sub_800555A();
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298_sub_800555A();
+    call_sprite_finishGroup_8004590_sub_800555A();
+    call_owMapObject_queueSprites_8004934_result_sub_800555A queued =
+        call_owMapObject_queueSprites_8004934_sub_800555A();
+
+    call_event_runArmedCallback_80024AE_result_sub_800555A event =
+        call_event_runArmedCallback_80024AE_sub_800555A(queued.r4, queued.r6, queued.r7);
+
+    if (call_IsScreenFadeActive_sub_800555A().z)
+        return;
+
+    /* Tear down the scene and reset its systems. */
+    call_chatbox_8040818_result_sub_800555A chatbox = call_chatbox_8040818_sub_800555A();
+    call_FreeAllObjectsOfSpecifiedTypes_result_sub_800555A freed =
+        call_FreeAllObjectsOfSpecifiedTypes_sub_800555A(TEARDOWN_OBJECT_TYPES,
+                                            event.r4, chatbox.r5, event.r6, event.r7);
+    call_npc_clearOverworldNpcStateWord_8004702_sub_800555A();
+    call_resetAllGraphicsState_8005F40_sub_800555A();
+    call_runSetupStepAndClearWorkArea_8005F6C_sub_800555A();
+    call_sprite_initBattleFadeGfxState_80027C4_sub_800555A();
+    call_zeroFill_80024A2_sub_800555A();
+    call_scenario_initEffectState_8003962_sub_800555A();
+    call_zeroFill_8003AB2_sub_800555A();
+    call_RandomizeExtraToolkitPointers_result_sub_800555A randomized =
+        call_RandomizeExtraToolkitPointers_sub_800555A();
+    call_reloadCurNaviStatBoosts_813c3ac_sub_800555A(randomized.r4, randomized.r5,
+                                         randomized.r6, randomized.r7,
+                                         freed.r9, freed.r11, freed.r12);
+
+    ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), MAIN_STATE_AFTER_TEARDOWN);
+}
+
+Next sub_800555A(void) {
+    update_frame_and_teardown(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── gamestate_runOverworldSceneStep_80055CE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_gamestate_runOverworldSceneStep_80055CE;
@@ -6212,6 +6444,49 @@ static void start_beast_sp_cutscene(void) {
 /* startBeastSpCutscene: no register inputs used, no outputs */
 Next startBeastSpCutscene(void) {
     start_beast_sp_cutscene();
+    RETURN_TO_CALLER();
+}
+
+/* ── start_cutsceneWithFlagSwap ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_start_cutsceneWithFlagSwap(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_start_cutsceneWithFlagSwap;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_start_cutsceneWithFlagSwap call_SetEventFlagFromImmediate_start_cutsceneWithFlagSwap(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_start_cutsceneWithFlagSwap){ R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool z, n; } call_StartCutscene_result_start_cutsceneWithFlagSwap;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_start_cutsceneWithFlagSwap call_StartCutscene_start_cutsceneWithFlagSwap(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_start_cutsceneWithFlagSwap){ R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Swap the story event flags (clear 1703, set 1738), then start the cutscene
+ * that goes with the new state. */
+static void start_cutscene_with_flag_swap(void) {
+    /* flag ids are passed split into high and low bytes */
+    call_ClearEventFlagFromImmediate_start_cutsceneWithFlagSwap(EVENT_1703 >> 8, EVENT_1703 & 0xFF);
+    call_SetEventFlagFromImmediate_start_cutsceneWithFlagSwap(EVENT_1738 >> 8, EVENT_1738 & 0xFF);
+
+    call_StartCutscene_start_cutsceneWithFlagSwap(A_CutsceneScript_8098b1c, 0);
+}
+
+/* start_cutsceneWithFlagSwap() */
+Next start_cutsceneWithFlagSwap(void) {
+    start_cutscene_with_flag_swap();
     RETURN_TO_CALLER();
 }
 

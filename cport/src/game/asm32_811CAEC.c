@@ -458,6 +458,56 @@ Next battleObject_getUnk_0cPtr_811CC68(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_updateIfFlagSet ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateIfFlagSet;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_updateIfFlagSet call_sprite_update_sprite_updateIfFlagSet(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_updateIfFlagSet){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit of the sprite's first byte that must be set for it to be updated. */
+#define SPRITE_UPDATE_FLAG 2
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flags_value; /* a value whose N and Z flags are the ones to leave behind */
+} SpriteUpdateIfFlagSetResult;
+
+/* Run sprite_update on the sprite only if its update flag is set.
+ * When skipped, r0 is the flag byte, r1 is the flag mask, Z is set and C/V are untouched.
+ * Otherwise the registers and flags are whatever sprite_update leaves. */
+static SpriteUpdateIfFlagSetResult update_sprite_if_flagged(u32 sprite) {
+    SpriteUpdateIfFlagSetResult result;
+    u32 flags = LD8(sprite);
+
+    if (flags & SPRITE_UPDATE_FLAG) {
+        call_sprite_update_result_sprite_updateIfFlagSet updated = call_sprite_update_sprite_updateIfFlagSet(sprite);
+
+        result.r0 = updated.r0;
+        result.r1 = updated.r1;
+        /* rebuild a value that reproduces sprite_update's N and Z flags */
+        result.flags_value = updated.n ? 0x80000000u : (updated.z ? 0 : 1);
+    } else {
+        result.r0 = flags;
+        result.r1 = SPRITE_UPDATE_FLAG;
+        result.flags_value = 0;
+    }
+    return result;
+}
+
+/* sprite_updateIfFlagSet(r5 = sprite) -> r0, r1, flags (r2-r5 as sprite_update leaves them) */
+Next sprite_updateIfFlagSet(void) {
+    SpriteUpdateIfFlagSetResult result = update_sprite_if_flagged(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.flags_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchWeatherCompHandler_811DF1C ── */
 /* Jump-table offsets (selector byte at object+8 is a direct byte offset into this table) */
 #define WEATHER_TABLE_ENTRY_COUNT 3
@@ -1900,6 +1950,75 @@ Next battleObject_setCoordsFromCutsceneScript_811E3CC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_resetToCenter ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sprite_resetToCenter(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_resetToCenter;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_resetToCenter call_sprite_update_sprite_resetToCenter(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_resetToCenter){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Screen position a sprite is reset to (both axes). */
+#define SPRITE_CENTER_X 0x78
+#define SPRITE_CENTER_Y 0x78
+
+/* Move the sprite to the centre position, then update it so the change takes effect.
+ * `sprite` is the object pointer the sprite routines expect in r5. */
+static void reset_sprite_to_center(u32 sprite) {
+    call_sprite_setCoordinates_sprite_resetToCenter(SPRITE_CENTER_X, SPRITE_CENTER_Y, sprite);
+    call_sprite_update_sprite_resetToCenter(sprite);
+}
+
+/* sprite_resetToCenter(r5 = sprite object); r2, r3 and r5 are left as sprite_update leaves them */
+Next sprite_resetToCenter(void) {
+    reset_sprite_to_center(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_updateAtCenter ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sprite_updateAtCenter(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateAtCenter;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_updateAtCenter call_sprite_update_sprite_updateAtCenter(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_updateAtCenter){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SPRITE_CENTER_X_sprite_updateAtCenter 0x78
+#define SPRITE_CENTER_Y_sprite_updateAtCenter 0x78
+
+/* Place the object's sprite at (120, 120) and run its sprite update.
+ * `object` is the address of the object that owns the sprite (r5). */
+static void update_sprite_at_center(u32 object) {
+    call_sprite_setCoordinates_sprite_updateAtCenter(SPRITE_CENTER_X_sprite_updateAtCenter, SPRITE_CENTER_Y_sprite_updateAtCenter, object);
+    call_sprite_update_sprite_updateAtCenter(object);
+}
+
+/* sprite_updateAtCenter(r5 = object) */
+Next sprite_updateAtCenter(void) {
+    update_sprite_at_center(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_dispatchKind23Sprite65_811E858 ── */
 /* Offset of the object's current-state byte: a byte index into the handler table (0, 4, 8). */
 enum { SPRITE65_STATE_OFFSET = 8 };
@@ -1925,6 +2044,52 @@ static void update_sprite65(u32 object) {
 
 Next object_dispatchKind23Sprite65_811E858(void) {
     update_sprite65(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_stepSetPos22462 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sound_applyBiasWithSpriteFade_result;
+/* register form: generated wrapper: sound_applyBiasWithSpriteFade has no typed C interface yet */
+static inline call_sound_applyBiasWithSpriteFade_result call_sound_applyBiasWithSpriteFade(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sound_applyBiasWithSpriteFade);
+    return (call_sound_applyBiasWithSpriteFade_result){ R5 };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sprite_stepSetPos22462(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_stepSetPos22462;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_stepSetPos22462 call_sprite_update_sprite_stepSetPos22462(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_stepSetPos22462){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Screen position the sprite is placed at on every step. */
+#define SPRITE_22462_X 0xE0
+#define SPRITE_22462_Y 0x3E
+
+/* One step of the sprite: apply the sound bias with sprite fade, pin the sprite
+ * to its fixed screen position, then advance its animation.
+ * r5 and r2/r3 are left as the callees leave them. */
+static void step_sprite_at_fixed_position(u32 object) {
+    u32 sprite_object = call_sound_applyBiasWithSpriteFade(object).r5;
+
+    call_sprite_setCoordinates_sprite_stepSetPos22462(SPRITE_22462_X, SPRITE_22462_Y, sprite_object);
+    call_sprite_update_sprite_stepSetPos22462(sprite_object);
+}
+
+/* sprite_stepSetPos22462(r5 = object) -> r2, r3, r5 (as left by the callees) */
+Next sprite_stepSetPos22462(void) {
+    step_sprite_at_fixed_position(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1973,6 +2138,51 @@ static void place_countdown_marker(void) {
 /* groundmanMinigame_placeCountdownMarker_811E980(r10) -> r2, r3, r5 (as left by the callees) */
 Next groundmanMinigame_placeCountdownMarker_811E980(void) {
     place_countdown_marker();
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_updateDigitMaskAtFixedPos_811EA0C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sprite_storeDigitBitmask_result;
+/* register form: generated wrapper: sprite_storeDigitBitmask has no typed C interface yet */
+static inline call_sprite_storeDigitBitmask_result call_sprite_storeDigitBitmask(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_storeDigitBitmask);
+    return (call_sprite_storeDigitBitmask_result){ R5 };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sprite_updateDigitMaskAtFixedPos_811EA0C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C call_sprite_update_sprite_updateDigitMaskAtFixedPos_811EA0C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sprite_updateDigitMaskAtFixedPos_811EA0C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fixed screen position of the digit sprite. */
+#define DIGIT_SPRITE_X 0xCE
+#define DIGIT_SPRITE_Y 0x0C
+
+/* Refresh the digit mask of the sprite object, pin it at its fixed screen
+ * position and update the sprite. */
+static void update_digit_mask_at_fixed_pos(u32 object) {
+    u32 sprite_object = call_sprite_storeDigitBitmask(object).r5;
+
+    call_sprite_setCoordinates_sprite_updateDigitMaskAtFixedPos_811EA0C(DIGIT_SPRITE_X, DIGIT_SPRITE_Y, sprite_object);
+    call_sprite_update_sprite_updateDigitMaskAtFixedPos_811EA0C(sprite_object); /* leaves the r2, r3, r5 outputs in place */
+}
+
+/* sprite_updateDigitMaskAtFixedPos_811EA0C(r5 = object) -> r2, r3, r5 (as left by sprite_update) */
+Next sprite_updateDigitMaskAtFixedPos_811EA0C(void) {
+    update_digit_mask_at_fixed_pos(R5);
     RETURN_TO_CALLER();
 }
 

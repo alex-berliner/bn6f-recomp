@@ -2216,9 +2216,11 @@ Next IsCutsceneScriptNonNull(void) {
 
 /* ── cutscene_checkOriginalCutsceneScriptPos_8036F40 ── */
 /* Returns TRUE when the cutscene's saved original script position is the
- * L-message cutscene script, else FALSE. toolkit is the toolkit pointer (r10). */
-u32 cutscene_isAtOriginalScriptPos(u32 toolkit) {
-    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
+ * L-message cutscene script, else FALSE.
+ * The argument is unused: it only keeps the signature that other files call. */
+u32 cutscene_isAtOriginalScriptPos(u32 unused) {
+    (void)unused;
+    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
     u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
 
     if (originalScriptPos == A_CutsceneScriptLMessage_80991F4)
@@ -2226,9 +2228,9 @@ u32 cutscene_isAtOriginalScriptPos(u32 toolkit) {
     return FALSE;
 }
 
-/* cutscene_checkOriginalCutsceneScriptPos_8036F40: r10 = toolkit -> r2 = TRUE/FALSE, flags from r2 */
+/* cutscene_checkOriginalCutsceneScriptPos_8036F40: -> r2 = TRUE/FALSE, flags from r2 */
 Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
-    R2 = cutscene_isAtOriginalScriptPos(R10);
+    R2 = cutscene_isAtOriginalScriptPos(A_eToolkit);
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
@@ -2259,12 +2261,10 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
  * playing the original script, and the result is the magic script value
  * CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1; otherwise the result is 0.
  *
- * Returns the result (the original's r0 and r2, which are the same value).
- * Writes the loaded original script position to *posOut (the original's r1)
- * and the result again to *flagOut (the original's r2). */
-static u32 check_original_cutscene_script_pos(u32 scriptPos, u32 toolkit,
-                                              u32 *posOut, u32 *flagOut) {
-    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
+ * Returns the result. Writes the loaded original script position to *posOut
+ * and the result again to *flagOut. */
+static u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut) {
+    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
     u32 originalPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
 
     u32 result;
@@ -2279,13 +2279,13 @@ static u32 check_original_cutscene_script_pos(u32 scriptPos, u32 toolkit,
 }
 
 /* cutscene_checkOriginalCutsceneScriptPos_8036F70:
- *   inputs:  r0 = script position to compare, r10 = toolkit
- *   outputs: r0 = result, r1 = loaded original script position, r2 = result,
- *            nz set from r0 (the original's final tst r0, r0 leaves c/v alone)
+ *   inputs:  script position to compare
+ *   outputs: result, loaded original script position, result again,
+ *            and the N/Z flags set from the result
  */
 Next cutscene_checkOriginalCutsceneScriptPos_8036F70(void) {
     u32 posOut, flagOut;
-    R0 = check_original_cutscene_script_pos(R0, R10, &posOut, &flagOut);
+    R0 = check_original_cutscene_script_pos(R0, &posOut, &flagOut);
     R1 = posOut;
     R2 = flagOut;
     SET_FLAGS_NZ(R0);

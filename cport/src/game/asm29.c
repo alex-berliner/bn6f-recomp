@@ -3921,6 +3921,70 @@ Next ow_spawnCurNaviNpc(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_setupScalableObjectScale ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
+/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
+static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_makeScalable);
+    return (call_sprite_makeScalable_result){ R5, R7 };
+}
+
+/* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
+static inline u32 call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_getFromListPair_80A6E78);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
+static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_setScaleParameters);
+    return (call_sprite_setScaleParameters_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale;
+/* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
+static inline call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(u32 r0, u32 r5, u32 r6) {
+    R0 = r0;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(addToWordAt_80A6E70);
+    return (call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Make the object's sprite scalable and apply the initial scale stored in its
+ * list-pair entry. Always returns 1, which the callers test through the flags. */
+static u32 setup_scalable_object_scale(u32 object, u32 list_arg) {
+    call_sprite_makeScalable_result sprite = call_sprite_makeScalable(object);
+
+    u32 entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(sprite.r5, list_arg);
+    u32 scale_y = LD16(entry + 4);
+    u32 scale_x = LD16(entry + 2);
+
+    call_sprite_setScaleParameters_result scaled =
+        call_sprite_setScaleParameters(0, scale_x, scale_y, sprite.r5);
+
+    /* add 6 to a word in the entry selected by the object and list argument */
+    call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(6, scaled.r5, scaled.r6);
+
+    return 1;
+}
+
+/* sprite_setupScalableObjectScale(r5 = object, r6 = list argument) -> nz */
+Next sprite_setupScalableObjectScale(void) {
+    R0 = setup_scalable_object_scale(R5, R6);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_emptyReturnZero_80A6E4A ── */
 /* Does nothing and returns 0. The original sets r0 = 0 (which also sets Z and clears N)
  * and returns to its caller. */
@@ -9816,6 +9880,24 @@ Next object_cybercrowOrbitUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_dirToAnimIndex ── */
+/* Pick one of the four directional animations for a sprite.
+ * The halfword at +4 of the object is its angle (high byte: 256 steps per turn).
+ * The angle is rounded to the nearest quarter turn, and the ROM table maps
+ * that quadrant to an animation index (2, 3, 0, 1). */
+static u32 dir_to_anim_index(u32 object) {
+    u32 angle = LD16(object + 4) >> 8;
+    u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
+
+    return LD8(A_dword_80A8C94 + quadrant);
+}
+
+/* sprite_dirToAnimIndex(r7 = object) -> r0 = animation index */
+Next sprite_dirToAnimIndex(void) {
+    R0 = dir_to_anim_index(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_refreshObjectSpritePriority ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_ow_refreshObjectSpritePriority;
@@ -9862,6 +9944,41 @@ static void refresh_object_sprite_priority(u32 object) {
 /* ow_refreshObjectSpritePriority(r5 = overworld object) */
 Next ow_refreshObjectSpritePriority(void) {
     refresh_object_sprite_priority(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_changeAnimation ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sprite_changeAnimation(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline void call_sprite_loadAnimationData_sprite_changeAnimation(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+}
+
+/* Byte of the object (r5) that remembers which animation it last switched to. */
+#define OBJECT_ANIMATION_OFFSET 7
+
+/* Switch the object's sprite to `animation`, unless it is already the current one
+ * (so a running animation is not restarted). */
+static void change_sprite_animation(u32 animation, u32 object) {
+    if (animation == LD8(object + OBJECT_ANIMATION_OFFSET))
+        return;
+
+    ST8(object + OBJECT_ANIMATION_OFFSET, animation);
+    call_sprite_setAnimation_sprite_changeAnimation(animation, object);
+    call_sprite_loadAnimationData_sprite_changeAnimation(object);
+}
+
+/* sprite_changeAnimation(r0 = animation, r5 = object); r5 is left unchanged */
+Next sprite_changeAnimation(void) {
+    change_sprite_animation(R0, R5);
     RETURN_TO_CALLER();
 }
 

@@ -2299,13 +2299,13 @@ enum {
 
 typedef struct {
     u32 result;     /* one of the TAKE_ITEM_* codes */
-    u32 keyItems;   /* base address of the key item table, left in r2 */
+    u32 keyItems;   /* base address of the key item table, returned to the caller */
 } TakeItemResult;
 
 /* Try to take `amount` items from the key item slot `index` of the toolkit.
  * The count is always written back, as the original does. */
-static TakeItemResult take_item(u32 toolkit, u32 index, u32 amount) {
-    u32 keyItems = LD32(toolkit + oToolkit_KeyItemsPtr);
+static TakeItemResult take_item(u32 index, u32 amount) {
+    u32 keyItems = LD32(A_eToolkit + oToolkit_KeyItemsPtr);
     u32 count = LD8(keyItems + index);
     u32 result;
     u32 newCount;
@@ -2329,7 +2329,7 @@ static TakeItemResult take_item(u32 toolkit, u32 index, u32 amount) {
 
 /* TakeItem(r0 = index, r1 = amount, r10 = toolkit) -> r0 = result code */
 Next TakeItem(void) {
-    TakeItemResult out = take_item(R10, R0, R1);
+    TakeItemResult out = take_item(R0, R1);
     R0 = out.result;
     R3 = out.result;
     R2 = out.keyItems;

@@ -1791,18 +1791,24 @@ Next SetNaviStatsByte(void) {
 }
 
 /* ── GetNaviStatsByte ── */
-/* Result of looking up a NaviStats record: r0 = byte at field offset, r3 = record address. */
+/* Result of looking up a NaviStats record: the byte at the field offset, and the record's address. */
 typedef struct {
     u32 record_addr;
     u32 value;
 } NaviStatsLookup;
 
 /* Picks the navi stats record (0 = first, nonzero = second), then reads the byte at field_offset. */
-static NaviStatsLookup navi_stats_lookup(u32 record_flag, u32 field_offset, u32 toolkit) {
+static NaviStatsLookup navi_stats_lookup(u32 record_flag, u32 field_offset) {
     NaviStatsLookup out;
-    u32 record_index = (record_flag != 0) ? 1 : 0;
-    u32 navi_stats_base = LD32(toolkit + oToolkit_NaviStatsPtr);
+    u32 record_index;
+    u32 navi_stats_base;
 
+    if (record_flag != 0)
+        record_index = 1;
+    else
+        record_index = 0;
+
+    navi_stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
     out.record_addr = navi_stats_base + record_index * oNaviStats_Size;
     out.value = LD8(out.record_addr + field_offset);
     return out;
@@ -1811,7 +1817,7 @@ static NaviStatsLookup navi_stats_lookup(u32 record_flag, u32 field_offset, u32 
 /* GetNaviStatsByte: 08013704-08013718 THUMB, bn6f asm00_2.s:11192
  * inputs: r0 r1 r10 lr   outputs: r0 r3   clobbers: nz c v   preserved: - */
 Next GetNaviStatsByte(void) {
-    NaviStatsLookup lookup = navi_stats_lookup(R0, R1, R10);
+    NaviStatsLookup lookup = navi_stats_lookup(R0, R1);
     R0 = lookup.value;
     R3 = lookup.record_addr;
     RETURN_TO_CALLER();
@@ -1819,19 +1825,19 @@ Next GetNaviStatsByte(void) {
 
 /* ── GetNaviStatsHword ── */
 /* Read a halfword from one of the two Navi stats records.
- * r0 selects the record (0 or anything nonzero -> 1), r1 is the byte offset
- * of the field within oNaviStats, r10 is the toolkit whose NaviStatsPtr
- * points at the base of the records. Returns the halfword at [base + selector*size + r1]. */
-static u32 get_navi_stats_hword(u32 record, u32 field_offset, u32 toolkit) {
+ * A nonzero selector means the second record. The records are located through
+ * the active toolkit's NaviStatsPtr. Returns the halfword at
+ * [base + selector*size + field_offset]. */
+static u32 get_navi_stats_hword(u32 record, u32 field_offset) {
     if (record != 0)
         record = 1;                       /* any nonzero selector means the second record */
 
-    u32 base = LD32(toolkit + oToolkit_NaviStatsPtr);
+    u32 base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
     return LD16(base + record * oNaviStats_Size + field_offset);
 }
 
 Next GetNaviStatsHword(void) {
-    R0 = get_navi_stats_hword(R0, R1, R10);
+    R0 = get_navi_stats_hword(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -3294,16 +3300,16 @@ static inline u32 call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCur
 #define NAVI_STATS_ENTRY_SIZE 100u
 
 /* Returns &Toolkit->NaviStatsPtr[100 * index], where index is the stats index for the
- * current PET Navi. The index lookup runs first, then the pointer is read from Toolkit. */
-static u32 navi_stats_addr_for_cur_pet_navi(u32 toolkit, u32 cur_pet_navi) {
+ * current PET Navi. The index lookup runs first, then the pointer is read from the Toolkit. */
+static u32 navi_stats_addr_for_cur_pet_navi(u32 cur_pet_navi) {
     u32 stats_index = call_GetNaviStatsIndexGivenCurPETNavi_GetNaviStatsAddrGivenCurPETNavi(cur_pet_navi);
-    u32 navi_stats_base = LD32(toolkit + oToolkit_NaviStatsPtr);
+    u32 navi_stats_base = LD32(A_eToolkit + oToolkit_NaviStatsPtr);
     return navi_stats_base + stats_index * NAVI_STATS_ENTRY_SIZE;
 }
 
-/* GetNaviStatsAddrGivenCurPETNavi(r0 = cur PET Navi, r10 = Toolkit) -> r0 */
+/* GetNaviStatsAddrGivenCurPETNavi(r0 = cur PET Navi) -> r0 */
 Next GetNaviStatsAddrGivenCurPETNavi(void) {
-    R0 = navi_stats_addr_for_cur_pet_navi(R10, R0);
+    R0 = navi_stats_addr_for_cur_pet_navi(R0);
     RETURN_TO_CALLER();
 }
 

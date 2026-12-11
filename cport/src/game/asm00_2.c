@@ -930,12 +930,12 @@ Next setFieldBattleObject_800F614(void) {
 
 /* ── clearEntryOfBattleStateBattleObjectList_800F656 ── */
 /* Walk the six slots of the current battle state's BattleObjectList and
- * zero any slot that still points at the given object. Reports the final
- * loop count and the last slot's value so the adapter can leave r1/r2 and
- * the C/V flags exactly as the original does. */
-static void clear_battle_object_list(u32 object, u32 toolkit, u32 *countOut, u32 *lastEntryOut)
+ * zero any slot that still holds the given object. Reports the final
+ * loop count and the last slot's value so the adapter can set the result
+ * outputs and condition flags exactly as the original does. */
+static void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut)
 {
-    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
+    u32 slot = LD32(A_eToolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
     u32 count = 0;
     u32 entry = 0;
 
@@ -955,7 +955,7 @@ static void clear_battle_object_list(u32 object, u32 toolkit, u32 *countOut, u32
 
 Next clearEntryOfBattleStateBattleObjectList_800F656(void) {
     u32 count, lastEntry;
-    clear_battle_object_list(R5, R10, &count, &lastEntry);
+    clear_battle_object_list(R5, &count, &lastEntry);
     R1 = count;
     R2 = lastEntry;
     SET_FLAGS_CMP(count, 6);

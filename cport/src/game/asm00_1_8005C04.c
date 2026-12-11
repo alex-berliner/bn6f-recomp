@@ -1783,6 +1783,184 @@ Next ow_updateMarkerProj(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8006A5C ── */
+/* register form: sub_8006910 may overwrite r4-r7, and the original saves and
+ * restores them around the call, so they must be held here. r0, r1 and the N/Z
+ * flags are left exactly as sub_8006910 returns them. */
+static void call_8006910_preserving_r4_r7(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
+
+    GUEST_CALL_ADDR(A_sub_8006910 + 1);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* Run sub_8006910 on behalf of callers that need r4-r7 to survive it. */
+static void run_8006910_saving_registers(void) {
+    call_8006910_preserving_r4_r7();
+}
+
+/* sub_8006A5C() -> r0, r1, nz as left by sub_8006910 */
+Next sub_8006A5C(void) {
+    run_8006910_saving_registers();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8006A6C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_win_buildDiagonalEdgeTable_result_sub_8006A6C;
+/* register form: generated wrapper: win_buildDiagonalEdgeTable has no typed C interface yet */
+static inline call_win_buildDiagonalEdgeTable_result_sub_8006A6C call_win_buildDiagonalEdgeTable_sub_8006A6C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(win_buildDiagonalEdgeTable);
+    return (call_win_buildDiagonalEdgeTable_result_sub_8006A6C){ R5 };
+}
+
+#define SCREEN_WIDTH       0xF0
+#define SCREEN_HEIGHT      0xA0
+#define EDGE_ENTRY_SIZE    8       /* bytes of the edge table per scanline */
+#define EDGE_TABLE_SIZE    (SCREEN_HEIGHT * EDGE_ENTRY_SIZE)
+#define EMPTY_LINE_LEFT    0xFF
+#define SWI_SQRT           8
+
+/* BIOS square root. */
+static u32 bios_sqrt(u32 value) { /* register form: a BIOS call (svc SWI_SQRT) (noted by the tool) */
+    R0 = value;
+    swi_call(SWI_SQRT);
+    return R0;
+}
+
+/* Window edges (left << 8 | right) of the circle's scanline with the given half width,
+ * clipped to the screen. A line entirely off screen gets left = 0xFF, right = 0. */
+static u32 circle_line_edges(u32 centerX, u32 halfWidth) {
+    s32 right = (s16)(centerX + halfWidth);
+    s32 left = (s16)(centerX - halfWidth);
+
+    if (right >= 0) {
+        if (right > SCREEN_WIDTH)
+            right = SCREEN_WIDTH;
+        if (left < 0)
+            left = 0;
+        if (left < SCREEN_WIDTH)
+            return ((u32)left << 8) | (u32)right;
+    }
+    return EMPTY_LINE_LEFT << 8;
+}
+
+/* Store a line's edges if its table offset is on screen. */
+static void put_line_edges(u32 offset, u32 edges) {
+    if ((u16)offset < EDGE_TABLE_SIZE)
+        ST16(A_chatboxDiagonalEdgeTable + (u16)offset, edges);
+}
+
+/* Build the chatbox window edge table for a circle: the circle's scanlines are written
+ * in mirrored pairs, and the lines above and below it get the diagonal edge pattern. */
+static void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
+    u32 line = centerY - radius;                    /* current line of the upper half */
+    u32 upperOffset;
+    u32 lowerOffset = (centerY + radius) * EDGE_ENTRY_SIZE - EDGE_ENTRY_SIZE;
+    u32 dy = radius;                                /* distance from the center line */
+
+    /* lines above the circle */
+    if ((s16)line > 0) {
+        if ((s32)(line - SCREEN_HEIGHT) >= 0) {
+            /* circle starts below the screen: the whole table is outside it */
+            call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, EDGE_TABLE_SIZE,
+                                            SCREEN_HEIGHT);
+            return;
+        }
+        call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable, line * EDGE_ENTRY_SIZE, line);
+    }
+
+    /* the circle itself, top and bottom halves at once */
+    do {
+        u32 halfWidth = bios_sqrt(radius * radius - dy * dy);
+        u32 edges = circle_line_edges(centerX, halfWidth);
+
+        upperOffset = line * EDGE_ENTRY_SIZE;
+        put_line_edges(upperOffset, edges);
+        put_line_edges(lowerOffset, edges);
+
+        lowerOffset -= EDGE_ENTRY_SIZE;
+        dy--;
+        line++;
+    } while ((s32)line < (s32)centerY);
+
+    /* lines below the circle */
+    line = (u16)(line + radius);
+    if (line < SCREEN_HEIGHT) {
+        call_win_buildDiagonalEdgeTable_sub_8006A6C(A_chatboxDiagonalEdgeTable + line * EDGE_ENTRY_SIZE,
+                                        (SCREEN_HEIGHT - line) * EDGE_ENTRY_SIZE,
+                                        SCREEN_HEIGHT);
+    }
+}
+
+/* sub_8006A6C(r0 = center x, r1 = center y, r2 = radius); r5 and r7 are preserved */
+Next sub_8006A6C(void) {
+    build_circle_edge_table(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8006B3A ── */
+#define SCREEN_WIDTH_sub_8006B3A 0xF0
+/* Left edge past the right edge of the screen, right edge 0: the line shows nothing of the circle. */
+#define CIRCLE_SPAN_OFFSCREEN 0xFF00
+
+/* BIOS Sqrt: integer square root. */
+static u32 bios_sqrt_sub_8006B3A(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
+    R0 = value;
+    swi_call(8);
+    return R0;
+}
+
+/* Horizontal span of a circular window on one scanline, as a WINxH value (left << 8 | right).
+ * rowOffset is the line's distance from the circle's center row.
+ * Returns 0 if the line is outside the circle's radius. */
+static u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
+    u32 edgeY, halfWidth, rightSum, leftDiff, left, right;
+
+    if ((s32)(rowOffset - radius) >= 0)
+        return 0;
+
+    /* Half chord length, measured at the far side of this line */
+    edgeY = rowOffset + 1;
+    halfWidth = bios_sqrt_sub_8006B3A(radius * radius - edgeY * edgeY);
+
+    /* Right edge: only the low 17 bits matter; negative (bit 15) or overflowed (bit 16) hides the line */
+    rightSum = halfWidth + centerX;
+    if (rightSum & 0x18000)
+        return CIRCLE_SPAN_OFFSCREEN;
+    right = (u16)rightSum;
+    if (right >= SCREEN_WIDTH_sub_8006B3A)
+        right = SCREEN_WIDTH_sub_8006B3A;
+
+    /* Left edge: clamp to the screen's left side, hide the line if it starts past the right side */
+    leftDiff = centerX - halfWidth;
+    if (leftDiff & 0x8000) {
+        left = 0;
+    } else {
+        left = (u16)leftDiff;
+        if (left >= SCREEN_WIDTH_sub_8006B3A)
+            return CIRCLE_SPAN_OFFSCREEN;
+    }
+
+    return (left << 8) | right;
+}
+
+/* sub_8006B3A(r0 = center x, r1 = row offset from center, r2 = radius) -> r0 = WINxH span */
+Next sub_8006B3A(void) {
+    R0 = circle_window_span(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── SetPrimaryToolkitPointers ── */
 /* CopyWords helper — the game's word-copy routine has no typed C interface yet. */
 /* register form: calls CopyWords outside this file, which has no typed C interface yet */
@@ -2176,17 +2354,18 @@ Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
 
 /* ── encryption_copyByteXor6fToToolkitBuffer_8006e3c ── */
 /* Copy one byte of the table at byte_20004E0 into the toolkit buffer at offset
- * `index`, XORed with 0x6F. toolkit_base is r10, which holds the toolkit struct. */
-static void copy_byte_xor6f_to_toolkit_buffer(u32 index, u32 toolkit_base) {
-    u32 toolkit_buffer = LD32(toolkit_base + oToolkit_Unk2004a8c_Ptr);
+ * `index`, XORed with 0x6F. The toolkit is always A_eToolkit. */
+static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
+    u32 toolkit_buffer = LD32(A_eToolkit + oToolkit_Unk2004a8c_Ptr);
     u8 table_byte = LD8(A_byte_20004E0 + index);
     ST8(toolkit_buffer + index, (u8)(table_byte ^ 0x6F));
 }
 
-/* r0 = byte index, r10 = toolkit base. The original's pop restores r1-r7, so
- * r5 and r7 end equal to their entry values and the adapter leaves them alone. */
+/* Entry point: the byte index arrives in the first argument register. The toolkit
+ * is fixed at A_eToolkit, so only the index is passed on. The other registers the
+ * original preserves are left alone. */
 Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
-    copy_byte_xor6f_to_toolkit_buffer(R0, R10);
+    copy_byte_xor6f_to_toolkit_buffer(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2232,16 +2411,16 @@ Next encryption_navicustMaybe_8006e50(void) {
 /* For one pack byte: read it from the key table at byte_20008A0, XOR it with
  * PACK_XOR_KEY, and store it at buffer + index, where buffer is the pointer
  * stored in the toolkit at oToolkit_Unk2004c20_Ptr. */
-static void encryption_apply_pack_byte(u32 index, u32 toolkit_base) {
-    u32 buffer = LD32(toolkit_base + oToolkit_Unk2004c20_Ptr);
+static void encryption_apply_pack_byte(u32 index) {
+    u32 buffer = LD32(A_eToolkit + oToolkit_Unk2004c20_Ptr);
     u8 table_byte = LD8(A_byte_20008A0 + index);
     ST8(buffer + index, table_byte ^ PACK_XOR_KEY);
 }
 
-/* encryption_applyPack_8006e70(r0 = index, r10 = toolkit base).
+/* encryption_applyPack_8006e70(r0 = index).
  * Registers r1-r7 are preserved, so the adapter writes no outputs. */
 Next encryption_applyPack_8006e70(void) {
-    encryption_apply_pack_byte(R0, R10);
+    encryption_apply_pack_byte(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2367,14 +2546,64 @@ Next pack_hasChipOfCode_8006EA4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8006F1E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_encryption_80070e6_result;
+/* register form: generated wrapper: encryption_80070e6 has no typed C interface yet */
+static inline call_encryption_80070e6_result call_encryption_80070e6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_80070e6);
+    return (call_encryption_80070e6_result){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_sub_8006F1E;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_sub_8006F1E call_getChip8021DA8_sub_8006F1E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_sub_8006F1E){ R0 };
+}
+
+#define CHIP_CODE_COUNT 4    /* codes listed at the start of each ChipData entry */
+#define CHIP_CODE_ANY_sub_8006F1E   0xFF /* code that is accepted for every chip */
+
+/* Check a chip/code pair. Returns 0 if it is acceptable, 1 if it is rejected:
+ * either encryption_80070e6 reports non-zero for the chip, or the code is not
+ * one of the chip's listed codes. */
+static u32 is_chip_code_invalid(u32 chip_id, u32 code) {
+    if (!call_encryption_80070e6(chip_id).z)
+        return 1;
+
+    if (code == CHIP_CODE_ANY_sub_8006F1E)
+        return 0;
+
+    u32 chip_data = call_getChip8021DA8_sub_8006F1E(chip_id).r0;
+    for (u32 i = 0; i < CHIP_CODE_COUNT; i++) {
+        if (LD8(chip_data + i) == code)
+            return 0;
+    }
+    return 1;
+}
+
+/* sub_8006F1E(r0 = chip id, r1 = chip code) -> Z set if the pair is acceptable */
+Next sub_8006F1E(void) {
+    u32 saved_r1 = R1, saved_r2 = R2, saved_r5 = R5; /* the callees overwrite these */
+    R0 = is_chip_code_invalid(R0, R1);
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R5 = saved_r5;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── encryption_zenny_8006f54 ── */
 /* encryption_zenny_8006f54: 08006F54-08006F78 THUMB, bn6f asm00_1.s:8540.
  * Refreshes the Zenny checksum mirror (when the anti-tamper bit 0 is clear),
  * then XORs the protected Zenny value with the key at dword_2000060 and stores
- * the result through the toolkit's output pointer. The original pops r0-r7
- * back on return, so no guest registers change. */
-static void update_zenny_checksum(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * the result through the toolkit's output pointer. The original saves and
+ * restores the caller's registers, so none change here. */
+static void update_zenny_checksum(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 protected_zenny = LD32(game_state + oGameState_ProtectedZenny);
     u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
 
@@ -2384,14 +2613,14 @@ static void update_zenny_checksum(u32 toolkit) {
 
     /* Encrypt the Zenny value with the global key and publish it. */
     u32 key = LD32(A_dword_2000060);
-    u32 out_ptr = LD32(toolkit + oToolkit_Unk2005028_Ptr);
+    u32 out_ptr = LD32(A_eToolkit + oToolkit_Unk2005028_Ptr);
     ST32(out_ptr, protected_zenny ^ key);
 }
 
-/* Thin adapter. Registers r0-r7 and the flags are left as they were,
- * matching the original's push/pop, so no register outputs are written. */
+/* Thin adapter. No register outputs are written, so the caller's
+ * registers and flags are left as they were. */
 Next encryption_zenny_8006f54(void) {
-    update_zenny_checksum(R10);
+    update_zenny_checksum();
     RETURN_TO_CALLER();
 }
 

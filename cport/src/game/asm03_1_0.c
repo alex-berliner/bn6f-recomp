@@ -4196,6 +4196,26 @@ Next claimNextPendingRequest_8035756(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── start_postFadeSceneJump ── */
+/* After the screen fade: switch the main loop to the start-screen render path and point
+ * the game state at map group 0, map 0, so that EnterMap runs from a fresh subsystem. */
+static void jump_to_post_fade_scene(u32 toolkit) {
+    ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), 4);
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_MapGroup, 0);
+    ST8(game_state + oGameState_MapNumber, 0);
+    ST8(game_state + oGameState_SubsystemIndex, 0);
+    ST8(game_state + oGameState_GameProgress, 0x65);
+    ST8(game_state + oGameState_MapSubArea, 0x62);
+}
+
+/* start_postFadeSceneJump(r10 = toolkit) */
+Next start_postFadeSceneJump(void) {
+    jump_to_post_fade_scene(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_checkCoordInteractionAllowed_80357AE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool z, n; } call_sub_809CA40_result;

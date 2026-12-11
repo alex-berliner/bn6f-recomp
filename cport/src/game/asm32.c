@@ -9336,7 +9336,7 @@ static u32 bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(
 
 /* Which quarter of `total` the value falls in: value / (total / 4), both signed.
  * A result of exactly 4 (value at the top of the range) is capped to 3. */
-static u32 quarter_index(u32 value, u32 total) {
+u32 quarter_index(u32 value, u32 total) {
     u32 quarter_size = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(total, 4);
     u32 index = bios_div_snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52(value, quarter_size);
 
@@ -13161,6 +13161,60 @@ Next object_dispatchHandler(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_updatePalette ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_sprite_playAnimationFrameSfx_result;
+/* register form: generated wrapper: sprite_playAnimationFrameSfx has no typed C interface yet */
+static inline call_sprite_playAnimationFrameSfx_result call_sprite_playAnimationFrameSfx(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(sprite_playAnimationFrameSfx);
+    return (call_sprite_playAnimationFrameSfx_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result_sprite_updatePalette;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_sprite_updatePalette call_battleObject_getByIndex_813B780_sprite_updatePalette(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_sprite_updatePalette){ R0, R2 };
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result_sprite_updatePalette;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_sprite_updatePalette call_sprite_setPalette_sprite_updatePalette(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_sprite_updatePalette){ R3 };
+}
+
+/* The sound effect call returns this plus the battle object's index when an object drives the palette. */
+#define PALETTE_OBJECT_BASE 0x90
+
+/* Play the current animation frame's sound effect, then apply the sprite's palette.
+ * A non-zero result from the sound effect step names a battle object (index + 0x90),
+ * and the palette is then taken from that object's byte at +3, minus one.
+ * Zero means palette 0.
+ * Returns the caller's r5 unchanged: the callees work with their own r5 in between. */
+static u32 update_sprite_palette(u32 caller_r5, u32 r6) {
+    call_sprite_playAnimationFrameSfx_result frame = call_sprite_playAnimationFrameSfx(r6);
+    u32 palette = frame.r0;
+
+    if (palette != 0) {
+        u32 object = call_battleObject_getByIndex_813B780_sprite_updatePalette(palette - PALETTE_OBJECT_BASE).r0;
+        palette = LD8(object + 3) - 1;
+    }
+
+    call_sprite_setPalette_sprite_updatePalette(palette, frame.r5);
+    return caller_r5;
+}
+
+/* sprite_updatePalette(r5, r6); r4-r7 are preserved */
+Next sprite_updatePalette(void) {
+    R5 = update_sprite_palette(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_dispatchModeHandler_81178D8 ── */
 /* object_dispatchModeHandler_81178D8: behaviour dispatcher for the object whose pointer is in R5.
  *
@@ -16116,6 +16170,42 @@ static u32 set_byte_one(u32 dest) {
 Next setFlagTrue_8118C84(void) {
     R0 = set_byte_one(R5);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── spawn_updateGuiSpriteEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_spawn_updateGuiSpriteEntry;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_spawn_updateGuiSpriteEntry call_sprite_update_spawn_updateGuiSpriteEntry(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_spawn_updateGuiSpriteEntry){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the GUI sprite entry's handler for its current state. The state byte is
+ * already a byte offset into the handler table.
+ * Returns r5 as the handler leaves it, which is the object sprite_update then works on. */
+static u32 run_gui_sprite_handler(u32 handler, u32 state_offset, u32 entry) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state_offset;
+    R5 = entry;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Per-frame update of a GUI sprite entry: state logic first, then sprite animation. */
+static void update_gui_sprite_entry(u32 entry) {
+    u32 state_offset = LD8(entry + 9);
+    u32 handler = LD32(A_off_8118DF8 + state_offset);
+
+    entry = run_gui_sprite_handler(handler, state_offset, entry);
+    call_sprite_update_spawn_updateGuiSpriteEntry(entry);
+}
+
+/* spawn_updateGuiSpriteEntry(r5 = GUI sprite entry) */
+Next spawn_updateGuiSpriteEntry(void) {
+    update_gui_sprite_entry(R5);
     RETURN_TO_CALLER();
 }
 

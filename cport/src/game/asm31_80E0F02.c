@@ -2881,6 +2881,103 @@ Next sub_80E1D7A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── spawn_panelObjectRowOffset ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_spawn_panelObjectRowOffset(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_spawn_panelObjectRowOffset;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_spawn_panelObjectRowOffset call_sprite_load_spawn_panelObjectRowOffset(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_spawn_panelObjectRowOffset){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_spawn_panelObjectRowOffset;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_spawn_panelObjectRowOffset call_sprite_loadAnimationData_spawn_panelObjectRowOffset(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_spawn_panelObjectRowOffset){ R1, R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_spawn_panelObjectRowOffset(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_spawn_panelObjectRowOffset(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setPalette_result_spawn_panelObjectRowOffset;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_spawn_panelObjectRowOffset call_sprite_setPalette_spawn_panelObjectRowOffset(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_spawn_panelObjectRowOffset){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define PANEL_OBJECT_UNSHIFTED_ROW   3
+#define PANEL_OBJECT_ROW_OFFSET      0x30
+#define PANEL_OBJECT_SPRITE_FLAGS    0x80
+#define PANEL_OBJECT_SPRITE_CATEGORY 0x10
+#define PANEL_OBJECT_SPRITE_INDEX    0x13
+#define PANEL_OBJECT_ANIM            2
+#define PANEL_OBJECT_VISIBLE_FLAG    2
+
+/* Initialise a panel object: place it on its panel (shifted in Y and Z unless
+ * it is on row 3), load and start its sprite, then move to the update state.
+ * Returns the new state word. */
+static u32 init_panel_object(u32 object) {
+    call_object_setCoordinatesFromPanels_spawn_panelObjectRowOffset(object);
+    ST16(object + oBattleObject_Z16, 0);
+
+    if (LD8(object + oBattleObject_PanelY) != PANEL_OBJECT_UNSHIFTED_ROW) {
+        ST16(object + oBattleObject_Y16,
+             LD16(object + oBattleObject_Y16) + PANEL_OBJECT_ROW_OFFSET);
+        ST16(object + oBattleObject_Z16,
+             LD16(object + oBattleObject_Z16) + PANEL_OBJECT_ROW_OFFSET);
+    }
+
+    call_sprite_load_spawn_panelObjectRowOffset(PANEL_OBJECT_SPRITE_FLAGS, PANEL_OBJECT_SPRITE_CATEGORY,
+                     PANEL_OBJECT_SPRITE_INDEX, object);
+    call_sprite_loadAnimationData_spawn_panelObjectRowOffset(object);
+    call_sprite_noShadow_spawn_panelObjectRowOffset(object);
+
+    ST8(object + oObjectHeader_Flags,
+        LD8(object + oObjectHeader_Flags) | PANEL_OBJECT_VISIBLE_FLAG);
+    ST8(object + oBattleObject_CurAnim, PANEL_OBJECT_ANIM);
+    ST8(object + oBattleObject_CurAnimCopy, PANEL_OBJECT_ANIM);
+    call_sprite_setAnimation_spawn_panelObjectRowOffset(PANEL_OBJECT_ANIM, object);
+    call_sprite_loadAnimationData_spawn_panelObjectRowOffset(object);
+    call_sprite_setPalette_spawn_panelObjectRowOffset(0, object);
+
+    /* Also resets the action, phase and phase-initialized bytes. */
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    return CUR_STATE_UPDATE;
+}
+
+/* spawn_panelObjectRowOffset(r5 = battle object) -> r0, N/Z of the state value;
+ * C/V and the other registers are as the callees leave them. */
+Next spawn_panelObjectRowOffset(void) {
+    R0 = init_panel_object(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_destroySelfIfBattleOver ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battle_destroySelfIfBattleOver;
@@ -4548,6 +4645,109 @@ Next battle_copyObjectIdentityFields(void) {
     u32 parent = R5;
     R0 = spawn_with_parent_identity(R1, R2, R3, R4, parent);
     R5 = parent;
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_reinitObjectDefaults ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_sprite_reinitObjectDefaults(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_sprite_reinitObjectDefaults;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_sprite_reinitObjectDefaults call_sprite_load_sprite_reinitObjectDefaults(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_sprite_reinitObjectDefaults){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_reinitObjectDefaults;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sprite_reinitObjectDefaults call_sprite_loadAnimationData_sprite_reinitObjectDefaults(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sprite_reinitObjectDefaults){ R1, R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sprite_reinitObjectDefaults(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sprite_reinitObjectDefaults(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setPalette_result_sprite_reinitObjectDefaults;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_sprite_reinitObjectDefaults call_sprite_setPalette_sprite_reinitObjectDefaults(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_sprite_reinitObjectDefaults){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_sprite_reinitObjectDefaults;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_sprite_reinitObjectDefaults call_object_getFlip_sprite_reinitObjectDefaults(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_sprite_reinitObjectDefaults){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setFlip_result_sprite_reinitObjectDefaults;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_sprite_reinitObjectDefaults call_sprite_setFlip_sprite_reinitObjectDefaults(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_sprite_reinitObjectDefaults){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reset an object to its default sprite state: zero Z, load its sprite and
+ * animation data, hide the shadow, set the drawn flag, clear the animation
+ * indices, then reset palette and flip. Returns the object pointer, which
+ * the sprite calls may update. */
+static u32 reinit_object_defaults(u32 object) {
+    u32 flip;
+
+    call_object_setCoordinatesFromPanels_sprite_reinitObjectDefaults(object);
+    ST16(object + oBattleObject_Z16, 0);
+
+    object = call_sprite_load_sprite_reinitObjectDefaults(0x80, 0x10, 0x1F, object).r5;
+    object = call_sprite_loadAnimationData_sprite_reinitObjectDefaults(object).r5;
+    call_sprite_noShadow_sprite_reinitObjectDefaults(object);
+
+    /* Set bit 1 of the object header flags (the offset comes from the disassembly). */
+    ST8(object + oObjectHeader_Flags,
+        LD8(object + oObjectHeader_Flags) | 2);
+
+    /* Reset the current animation index and its copy. */
+    ST8(object + oBattleObject_CurAnim, 0);
+    ST8(object + oBattleObject_CurAnimCopy, 0);
+    call_sprite_setAnimation_sprite_reinitObjectDefaults(0, object);
+    object = call_sprite_loadAnimationData_sprite_reinitObjectDefaults(object).r5;
+
+    call_sprite_setPalette_sprite_reinitObjectDefaults(0, object);
+    flip = call_object_getFlip_sprite_reinitObjectDefaults(object).r0;
+    call_sprite_setFlip_sprite_reinitObjectDefaults(flip, object);
+
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    return object;
+}
+
+Next sprite_reinitObjectDefaults(void) {
+    R5 = reinit_object_defaults(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9679,6 +9879,33 @@ Next battle_linkBigEnemySubobject(void) {
     u32 parent = R5;
     R0 = link_big_enemy_subobject(R1, R2, R3, R4, parent);
     R5 = parent;    /* the spawn call leaves the child in r5; the caller keeps its parent */
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_updateFlipsFromDirections ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_updateFlipFromDirection_result;
+/* register form: generated wrapper: sprite_updateFlipFromDirection has no typed C interface yet */
+static inline call_sprite_updateFlipFromDirection_result call_sprite_updateFlipFromDirection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_updateFlipFromDirection);
+    return (call_sprite_updateFlipFromDirection_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Update the sprite flip for each of the three entries this object holds at
+ * +0x60, +0x64 and +0x68, based on each one's direction. */
+static void update_flips_from_directions(u32 object) {
+    call_sprite_updateFlipFromDirection(LD32(object + 0x60));
+    call_sprite_updateFlipFromDirection(LD32(object + 0x64));
+    call_sprite_updateFlipFromDirection(LD32(object + 0x68));
+}
+
+/* sprite_updateFlipsFromDirections(r0 = object); r0-r3 and the flags are
+ * whatever the last sprite_updateFlipFromDirection call leaves behind. */
+Next sprite_updateFlipsFromDirections(void) {
+    /* The original's `mov r5, r0` clears C and V before the first call. */
+    SET_FLAGS_ADD(R0, 0);
+    update_flips_from_directions(R0);
     RETURN_TO_CALLER();
 }
 

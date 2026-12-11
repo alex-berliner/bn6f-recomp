@@ -3102,19 +3102,19 @@ typedef struct {
 } HPBonusUpdate_navicust_NCP_HPPlus300;
 
 /* NaviCust program "HP+300": add 300 to the accumulated max HP bonus. */
-static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(u32 toolkit) {
+static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update;
 
-    update.bonusAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    update.bonusAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
     update.oldBonus = LD16(update.bonusAddr);
     ST16(update.bonusAddr, update.oldBonus + NCP_HP_PLUS_300_BONUS);
     return update;
 }
 
-/* navicust_NCP_HPPlus300(r10 = toolkit) -> r0 = bonus address, r1 = new bonus (untruncated),
- * r2 = amount added; flags from the addition */
+/* navicust_NCP_HPPlus300 (toolkit = A_eToolkit) -> bonus address, new bonus (untruncated),
+ * amount added; flags from the addition */
 Next navicust_NCP_HPPlus300(void) {
-    HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300(R10);
+    HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300();
     R0 = update.bonusAddr;
     R1 = update.oldBonus + NCP_HP_PLUS_300_BONUS;
     R2 = NCP_HP_PLUS_300_BONUS;
@@ -3124,20 +3124,19 @@ Next navicust_NCP_HPPlus300(void) {
 
 /* ── navicust_NCP_HPPlus400 ── */
 /* Navicust program "HP+400": add 400 to the current max-HP bonus.
- * r10 holds the toolkit pointer; the bonus lives in the halfword pointed to
- * by toolkit->Unk2004334 (field offset 0). */
-static void ncp_add_hp_plus_400(u32 toolkit)
+ * The bonus lives in the halfword pointed to by the toolkit's Unk2004334 field (offset 0). */
+static void ncp_add_hp_plus_400(void)
 {
-    u32 bonusPtr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    u32 bonusPtr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
     u16 hpBonus  = LD16(bonusPtr);
 
     hpBonus += 0x190;               /* +400 HP */
     ST16(bonusPtr, hpBonus);
 }
 
-/* navicust_NCP_HPPlus400(r10 = toolkit) -> nothing */
+/* navicust_NCP_HPPlus400() -> nothing */
 Next navicust_NCP_HPPlus400(void) {
-    ncp_add_hp_plus_400(R10);
+    ncp_add_hp_plus_400();
     RETURN_TO_CALLER();
 }
 
@@ -3151,19 +3150,19 @@ typedef struct {
 } HPPlusResult_navicust_NCP_HPPlus500;
 
 /* NaviCust program "HP+500": add 500 to the accumulated HP bonus. */
-static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(u32 toolkit) {
+static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result;
 
-    result.statsAddr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    result.statsAddr = LD32(A_eToolkit + oToolkit_Unk2004334_Ptr);
     result.oldBonus = LD16(result.statsAddr);
     result.newBonus = result.oldBonus + NCP_HPPLUS500_BONUS;
     ST16(result.statsAddr, result.newBonus);
     return result;
 }
 
-/* navicust_NCP_HPPlus500(r10 = toolkit) -> r0 = stats block, r1 = new bonus, r2 = 500, flags */
+/* navicust_NCP_HPPlus500 -> stats block, new bonus, the 500 bonus constant, flags from the old bonus + 500 */
 Next navicust_NCP_HPPlus500(void) {
-    HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500(R10);
+    HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500();
     R0 = result.statsAddr;
     R1 = result.newBonus;
     R2 = NCP_HPPLUS500_BONUS;

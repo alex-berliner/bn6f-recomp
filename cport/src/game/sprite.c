@@ -225,6 +225,20 @@ Next palette_InitTransferState_80027D4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_initPlacementSettings ── */
+/* Reset the sprite placement settings to their starting values. */
+static void init_placement_settings(void) {
+    ST8(A_byte_20098A9, 0);
+    ST8(A_byte_20098A8, 0x10);
+    ST16(A_word_20098AA, 0x2FF);   /* the disassembly comment says 0xFF; the data word is 0x2FF */
+}
+
+/* sprite_initPlacementSettings() */
+Next sprite_initPlacementSettings(void) {
+    init_placement_settings();
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_resetPaletteCount_800286C ── */
 /* Zero the sprite palette counter in IWRAM (dword_200F340). */
 void sprite_resetPaletteCount(void) {
@@ -469,6 +483,67 @@ static bool decompress_listed_sprites(u32 entry) {
 /* decompSprites_80029A8(r0 = sprite list) -> r0 = 1 if the whole list fit, else 0 */
 Next decompSprites_80029A8(void) {
     R0 = decompress_listed_sprites(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_decompress ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+}
+
+/* The table of decompressed sprites kept at byte_200DCA0:
+ *   +0x00  u8   number of entries
+ *   +0x04  u16  sprite key of each entry
+ *   +0x1C  u32  address of each entry's sprite data
+ * dword_200DCEC holds the next free address in the decompression buffer. */
+#define LOADED_SPRITE_COUNT     A_byte_200DCA0
+#define LOADED_SPRITE_KEYS      (A_byte_200DCA0 + 0x04)
+#define LOADED_SPRITE_DATA      (A_byte_200DCA0 + 0x1C)
+#define SPRITE_BUFFER_NEXT      A_dword_200DCEC
+#define SPRITE_BUFFER_END       A_dword_2033000
+#define MAX_LOADED_SPRITES      12
+#define SPRITE_COMPRESSED_FLAG  0x80000000u
+
+/* If the sprite is stored compressed, unpack it into the sprite buffer and
+ * record it in the loaded-sprite table.
+ * category is the byte offset of the sprite list in SpritePointersList, and
+ * index is the sprite within that list.
+ * Returns false if the sprite is not compressed, does not fit in the buffer,
+ * or the table is full. */
+static bool decompress_sprite(u32 category, u32 index) {
+    u32 key = (category << 8) | index;
+    u32 dest = LD32(SPRITE_BUFFER_NEXT);
+
+    u32 list = LD32(A_SpritePointersList + (key >> 8));
+    u32 pointer = LD32(list + (key & 0xFF) * 4);
+    if (!(pointer & SPRITE_COMPRESSED_FLAG))
+        return false;
+
+    u32 src = pointer & ~SPRITE_COMPRESSED_FLAG;
+    u32 size = LD32(src) >> 8;          /* unpacked size, from the LZ77 header */
+    if ((s32)(dest + size) >= (s32)SPRITE_BUFFER_END)
+        return false;
+
+    u32 count = LD8(LOADED_SPRITE_COUNT);
+    if (count >= MAX_LOADED_SPRITES)
+        return false;
+
+    ST16(LOADED_SPRITE_KEYS + count * 2, key);
+    ST32(LOADED_SPRITE_DATA + count * 4, dest + 4);   /* data starts after a 4-byte prefix */
+    ST8(LOADED_SPRITE_COUNT, count + 1);
+
+    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(src, dest);
+    ST32(SPRITE_BUFFER_NEXT, dest + size);
+    return true;
+}
+
+/* sprite_decompress(r0 = category, r1 = index) -> r0 = 1 if unpacked, else 0 */
+Next sprite_decompress(void) {
+    R0 = decompress_sprite(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -1184,6 +1259,23 @@ Next sprite_removeShadow(void) {
     R0 = status;
     R1 = 4;
     R3 = sprite;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002EAC ── */
+/* Set bit 1 (0x02) in the CurFrame byte of an object's sprite.
+ * The high nibble of the header's TypeAndSpriteOffset byte, in units of 16 bytes,
+ * is the offset from the object to its sprite data. */
+static void set_sprite_cur_frame_bit1(u32 object) {
+    u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
+    u8 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
+
+    ST8(sprite + oObjectSprite_CurFrame, cur_frame | 2);
+}
+
+/* sub_8002EAC(r5 = object) */
+Next sub_8002EAC(void) {
+    set_sprite_cur_frame_bit1(R5);
     RETURN_TO_CALLER();
 }
 
