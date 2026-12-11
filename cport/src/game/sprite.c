@@ -129,24 +129,25 @@ Next sprite_load(void) {
  * resource_base is the value in r0 on entry: the animation resource pointer is set to
  * resource_base + 4. Every other field is cleared, except OamAttributes and CurFrame (set to 8)
  * and SpriteAttrs2Ptr (set to 0xFFFFFFFF). Returns nothing; r0 is clobbered. */
-void init_sprite_fields(u32 resource_base, u32 sprite) {
-    ST32(sprite + oObjectSprite_AnimationResourcePtr, resource_base + 4);
-    ST8(sprite + oObjectSprite_SpriteFlags2, 0);
-    ST8(sprite + oObjectSprite_AnimationIndex, 0);
-    ST32(sprite + oObjectSprite_SpriteRenderDataPtr, 0);
-    ST8(sprite + oObjectSprite_PaletteIndex, 0);
-    ST16(sprite + oObjectSprite_SpriteExtraBytes, 0);
-    ST16(sprite + oObjectSprite_ColorShader, 0);
-    ST32(sprite + oObjectSprite_ScriptParam, 0);
-    ST16(sprite + oObjectSprite_ScratchHalfword, 0);
-    ST16(sprite + oObjectSprite_FrameCounter, 0);
-    ST8(sprite + oObjectSprite_InitFlag, 0);
-    ST8(sprite + oObjectSprite_PaletteRowIndex, 0);
-    ST32(sprite + oObjectSprite_SpriteFlags4Ptr, 0);
-    ST32(sprite + oObjectSprite_ScratchByte, 0);
-    ST32(sprite + oObjectSprite_SpriteAttrs2Ptr, 0xFFFFFFFFu);
-    ST8(sprite + oObjectSprite_OamAttributes, 8);
-    ST16(sprite + oObjectSprite_CurFrame, 8);
+void init_sprite_fields(u32 resource_base, u32 sprite_addr) {
+    ObjectSprite *sprite = G(ObjectSprite, sprite_addr);
+    sprite->AnimationResourcePtr = resource_base + 4;
+    sprite->SpriteFlags2 = 0;
+    sprite->AnimationIndex = 0;
+    sprite->SpriteRenderDataPtr = 0;
+    sprite->PaletteIndex = 0;
+    sprite->SpriteExtraBytes = 0;
+    sprite->ColorShader = 0;
+    sprite->ScriptParam = 0;
+    ST16(sprite_addr + oObjectSprite_ScratchHalfword, 0);
+    ST16(sprite_addr + oObjectSprite_FrameCounter, 0);
+    sprite->InitFlag = 0;
+    sprite->PaletteRowIndex = 0;
+    sprite->SpriteFlags4Ptr = 0;
+    sprite->ScratchByte = 0;
+    sprite->SpriteAttrs2Ptr = 0xFFFFFFFFu;
+    sprite->OamAttributes = 8;
+    sprite->CurFrame = 8;
 }
 
 /* sprite_initialize(r0 = resource base, r5 = sprite object) -> nothing */
@@ -197,10 +198,10 @@ Next sprite_setRenderFlushState_80027B4(void) {
 /* Reset the battle fade graphics state block: clear the index byte, set the
  * byte at +0 to 0x0C, and set the timer halfword to 0x032F. */
 void init_battle_fade_gfx_state(void) {
-    u32 state = A_byte_20098A8;
-    ST8(state + oGFXAnimState_Index, 0);
-    ST8(state, 0xC);
-    ST16(state + oGFXAnimState_Timer, 0x32F);
+    GFXAnimState *state = G(GFXAnimState, A_byte_20098A8);
+    state->Index = 0;
+    state->IsActive = 0xC;
+    state->Timer = 0x32F;
 }
 
 /* sprite_initBattleFadeGfxState_80027C4: 080027C4-080027D4 THUMB
@@ -741,21 +742,22 @@ typedef struct {
     u32 sprite_addr;
 } ObjWindowModeResult;
 
-static ObjWindowModeResult set_obj_window_mode(u32 object) {
+static ObjWindowModeResult set_obj_window_mode(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
     ObjWindowModeResult result;
 
     /* The sprite block sits at the object address plus the high nibble of the
      * header's type/sprite-offset byte, scaled by 16. */
-    u32 sprite = (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0u) + object;
+    ObjectSprite *sprite = G(ObjectSprite, (object->TypeAndSpriteOffset & 0xF0u) + object_addr);
 
     /* Clear bits 2-3, then set bit 3 (object-window mode). */
-    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags);
+    u32 flags = sprite->SpriteFlags;
     flags = (flags & ~0xCu) | 0x8u;
-    ST8(sprite + oObjectSprite_SpriteFlags, flags);
+    sprite->SpriteFlags = flags;
 
     result.return_value = 0x8u;
     result.sprite_flags = flags;
-    result.sprite_addr = sprite;
+    result.sprite_addr = (u32)(uintptr_t)sprite;
     return result;
 }
 
@@ -1053,10 +1055,11 @@ Next sprite_makeUnscalable(void) {
 /* Palette index of a sprite object. The sprite offset is stored in the high nibble
  * of the type byte, so the low nibble is masked off before adding the object base.
  * Returns the palette index byte (the original leaves nz, c, v and r3 clobbered). */
-u32 sprite_palette_of_object(u32 object) {
-    u8 type_and_sprite = LD8(object + oObjectHeader_TypeAndSpriteOffset);
-    u32 sprite_base = (u32)(type_and_sprite & 0xF0) + object;
-    return LD8(sprite_base + oObjectSprite_PaletteIndex);
+u32 sprite_palette_of_object(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u8 type_and_sprite = object->TypeAndSpriteOffset;
+    ObjectSprite *sprite_base = G(ObjectSprite, (u32)(type_and_sprite & 0xF0) + object_addr);
+    return sprite_base->PaletteIndex;
 }
 
 /* sprite_getPalette(r0 = object) -> r0 = palette index */
@@ -1069,10 +1072,11 @@ Next sprite_getPalette(void) {
 /* Sets the animation index of an object's sprite. The high nibble of the
  * object's header byte gives the offset of its sprite block, and the animation
  * index is stored in that block. Leaves r0 unchanged and sets no flags. */
-static void set_sprite_animation(u32 object, u8 animationIndex) {
-    u8 typeAndSpriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
-    u32 spriteBlock = object + (typeAndSpriteOffset & 0xF0);
-    ST8(spriteBlock + oObjectSprite_AnimationIndex, animationIndex);
+static void set_sprite_animation(u32 object_addr, u8 animationIndex) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u8 typeAndSpriteOffset = object->TypeAndSpriteOffset;
+    ObjectSprite *spriteBlock = G(ObjectSprite, object_addr + (typeAndSpriteOffset & 0xF0));
+    spriteBlock->AnimationIndex = animationIndex;
 }
 
 /* sprite_setAnimation(r0 = animation index, r5 = object) -> no outputs */
@@ -1087,11 +1091,12 @@ Next sprite_setAnimation(void) {
 /* Returns the palette bits (high nibble of OamAttributes) of an object's sprite.
  * The sprite struct sits at an offset from the object header, taken from the
  * high nibble of the header's type/sprite byte (low nibble is ignored). */
-static u32 sprite_palette_of(u32 object) {
-    u32 typeAndSprite = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+static u32 sprite_palette_of(u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u32 typeAndSprite = object->TypeAndSpriteOffset;
     u32 spriteOffset = (typeAndSprite >> 4) << 4;
-    u32 sprite = object + spriteOffset;
-    u32 oamAttributes = LD8(sprite + oObjectSprite_OamAttributes);
+    ObjectSprite *sprite = G(ObjectSprite, object_addr + spriteOffset);
+    u32 oamAttributes = sprite->OamAttributes;
     return oamAttributes & 0xF0;
 }
 
@@ -1115,15 +1120,16 @@ typedef struct {
     u8  shifted;    /* (type_nibble << 4)           (→ C, V)  */
 } SpritePaletteInfo;
 
-static SpritePaletteInfo clear_final_palette(u32 header) {
-    u32 type_and_off = LD8(header + oObjectHeader_TypeAndSpriteOffset);
+static SpritePaletteInfo clear_final_palette(u32 header_addr) {
+    ObjectHeader *header = G(ObjectHeader, header_addr);
+    u32 type_and_off = header->TypeAndSpriteOffset;
     u8  shifted      = (u8)((type_and_off >> 4) << 4); /* same as & 0xF0 */
-    u32 sprite       = header + shifted;
+    ObjectSprite *sprite = G(ObjectSprite, header_addr + shifted);
 
-    u8 masked = (u8)LD8(sprite + oObjectSprite_OamAttributes) & 0x0F;
-    ST8(sprite + oObjectSprite_OamAttributes, masked);
+    u8 masked = (u8)sprite->OamAttributes & 0x0F;
+    sprite->OamAttributes = masked;
 
-    return (SpritePaletteInfo){ .sprite_ptr = sprite, .masked = masked, .shifted = shifted };
+    return (SpritePaletteInfo){ .sprite_ptr = (u32)(uintptr_t)sprite, .masked = masked, .shifted = shifted };
 }
 
 /* sprite_clearFinalPalette(r5 = object header ptr)

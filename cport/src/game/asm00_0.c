@@ -2518,8 +2518,8 @@ Next battle_orStateFlags5c_8001382(void) {
  * files still pass it; drop it once those callers are updated. */
 u32 read_alliance_permission_flags(u32 unused_arg) {
     (void)unused_arg;
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    return LD32(battle_state + oBattleState_AlliancePermissionFlags);
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    return battle_state->AlliancePermissionFlags;
 }
 
 /* battle_getStateUnk5c_800139A() -> r0 = alliance permission flags */
@@ -2532,9 +2532,9 @@ Next battle_getStateUnk5c_800139A(void) {
 /* Store the alliance permission flags into the current battle state.
  * Returns the battle state pointer. */
 static u32 set_alliance_permission_flags(u32 flags) {
-    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    ST32(battle_state + oBattleState_AlliancePermissionFlags, flags);
-    return battle_state;
+    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    battle_state->AlliancePermissionFlags = flags;
+    return (u32)(uintptr_t)battle_state;
 }
 
 /* Adapter: the flags come in the first argument register and the battle state pointer goes back in the second. */
@@ -2998,9 +2998,9 @@ Next render_flushDisplayRegisters_800172C(void) {
 /* SetRenderInfoLCDControl: stores the LCD control value into the render info
  * block that the toolkit points to. Returns that render info pointer. */
 static u32 set_render_info_lcd_control(u16 lcd_control) {
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + oRenderInfo_LCDControl, lcd_control);
-    return render_info;
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    render_info->LCDControl = lcd_control;
+    return (u32)(uintptr_t)render_info;
 }
 
 /* SetRenderInfoLCDControl(r0 = LCD control) -> r1 = render info */
@@ -3020,8 +3020,8 @@ Next SetRenderInfoLCDControl(void) {
 u16 get_render_info_lcd_control(u32 unused_toolkit) {
     (void)unused_toolkit;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    return LD16(render_info + oRenderInfo_LCDControl);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    return render_info->LCDControl;
 }
 
 /* GetRenderInfoLCDControl() -> r0 = LCD control. Clobbers r1 only. */

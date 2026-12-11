@@ -4210,14 +4210,14 @@ Next claimNextPendingRequest_8035756(void) {
 /* After the screen fade: switch the main loop to the start-screen render path and point
  * the game state at map group 0, map 0, so that EnterMap runs from a fresh subsystem. */
 static void jump_to_post_fade_scene(void) {
-    ST8(LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr), 4);
+    ST8(eToolkit.MainJumptableIndexPtr, 4);
 
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_MapGroup, 0);
-    ST8(game_state + oGameState_MapNumber, 0);
-    ST8(game_state + oGameState_SubsystemIndex, 0);
-    ST8(game_state + oGameState_GameProgress, 0x65);
-    ST8(game_state + oGameState_MapSubArea, 0x62);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    game_state->MapGroup = 0;
+    game_state->MapNumber = 0;
+    game_state->SubsystemIndex = 0;
+    game_state->GameProgress = 0x65;
+    game_state->MapSubArea = 0x62;
 }
 
 /* start_postFadeSceneJump: the toolkit is always A_eToolkit, so no argument is passed. */

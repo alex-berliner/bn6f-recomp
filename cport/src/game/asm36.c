@@ -5376,17 +5376,18 @@ Next folderEdit_AConfirmPress_8134A3C(void) {
  * default one, or the alternate one when state == 1. Their sum goes into the
  * slot at slot_offset + oBattleObject_Type. Returns 2, the value the adapter
  * writes to its output register. */
-static u32 record_timing_pair(u32 state, u32 slot_offset, u32 object) {
-    u32 first = LD16(object + oBattleObject_Chip);
-    u32 second = LD16(object + oBattleObject_StaminaDamageCounterDisabler);
+static u32 record_timing_pair(u32 state, u32 slot_offset, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 first = object->Chip;
+    u32 second = object->StaminaDamageCounterDisabler;
     if (state == 1) {
-        first = LD16(object + oBattleObject_Timer);
-        second = LD16(object + oBattleObject_HP);
+        first = object->Timer;
+        second = object->HP;
     }
-    ST32(object + oBattleObject_XVelocity, state);
-    ST16(object + oBattleObject_Z, first);
-    ST16(object + oBattleObject_Z16, second);
-    ST16(object + slot_offset + oBattleObject_Type, first + second);
+    object->XVelocity = state;
+    object->Z = first;
+    object->Z16 = second;
+    ST16(object_addr + slot_offset + oBattleObject_Type, first + second);
     return 2;
 }
 
@@ -7572,10 +7573,11 @@ Next navicust_stepSnapshotCoordsThenInput_81358FC(void) {
 /* Clear the move sub-state of a battle object (PanelY is the state byte at +0x13).
  * If the move sub-state at +0x0D is set, first store 0x14 to the object's type byte at +0x02.
  * Callers do not read the return value or the flags. */
-static void clear_object_state(u32 obj) {
-    if (LD8(obj + oBattleObject_MoveSubState) != 0)
-        ST8(obj + oBattleObject_Type, 0x14);
-    ST8(obj + oBattleObject_PanelY, 0);
+static void clear_object_state(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->MoveSubState != 0)
+        obj->Type = 0x14;
+    obj->PanelY = 0;
 }
 
 /* sub_8135938(object) -> nothing; clobbers nz, r0 */
@@ -12419,14 +12421,15 @@ Next navicust_testFlag(void) {
  * value, the held-keys word, and the 16-bit word at +2 (the same three fields
  * the original writes). Returns the joypad state pointer, which the original
  * leaves in r2. */
-static u32 force_keys_on(u16 keyMask, u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+static u32 force_keys_on(u16 keyMask, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
 
-    ST16(joypad, LD16(joypad) | keyMask);
-    ST16(joypad + 4, LD16(joypad + 4) | keyMask);
-    ST16(joypad + 2, LD16(joypad + 2) | keyMask);
+    joypad->Held = joypad->Held | keyMask;
+    joypad->LowSensitivityHeld = joypad->LowSensitivityHeld | keyMask;
+    joypad->Pressed = joypad->Pressed | keyMask;
 
-    return joypad;
+    return (u32)(uintptr_t)joypad;
 }
 
 /* ow_forceKeyState(r0 = key mask, r10 = toolkit) -> r2 = joypad state pointer */

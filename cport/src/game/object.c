@@ -4377,14 +4377,15 @@ Next object_subtractHP(void) {
 /* ── object_addHP ── */
 /* Adds amount to a battle object's HP and clamps the result to its max HP.
  * The original compares as signed values (ble), so the comparison is signed too. */
-static void object_add_hp(u32 object, s32 amount) {
-    u32 hp = LD16(object + oBattleObject_HP);
+static void object_add_hp(u32 object_addr, s32 amount) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 hp = object->HP;
     s32 new_hp = (s32)(hp + (u32)amount);
-    s32 max_hp = (s32)LD16(object + oBattleObject_MaxHP);
+    s32 max_hp = (s32)object->MaxHP;
 
     if (new_hp > max_hp)
         new_hp = max_hp;
-    ST16(object + oBattleObject_HP, (u16)new_hp);
+    object->HP = (u16)new_hp;
 }
 
 /* object_addHP(r0 = amount, r5 = battle object). No results or flags. */

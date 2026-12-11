@@ -42,21 +42,22 @@ typedef struct {
  *   +6      previous frame's pressed mask
  *   +8..+17 per-button hold counters (10 buttons)
  *   +0x13   low-sensitivity timer */
-static JoypadStateOutputs update_joypad_state(u32 toolkit) {
+static JoypadStateOutputs update_joypad_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     JoypadStateOutputs out;
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
 
     /* Low-sensitivity timer counts 0..4 and wraps back to 0. */
-    u32 timer = (u32)LD8(joypad + oJoypad_LowSensitivityTimer) + 1;
+    u32 timer = (u32)joypad->LowSensitivityTimer + 1;
     if (timer > 4)
         timer = 0;
-    ST8(joypad + 0x13, timer);
+    joypad->LowSensitivityTimer = timer;
 
     /* KEYINPUT is active-low, so invert it: pressed buttons become 1 bits. */
-    u32 pressed_now = ~(u32)LD16(A_KeyStatus);
-    u32 pressed_before = LD16(joypad);
-    ST16(joypad + 6, pressed_before);
-    ST16(joypad, pressed_now);
+    u32 pressed_now = ~(u32)REG_KEYINPUT;
+    u32 pressed_before = joypad->Held;
+    joypad->Held2 = pressed_before;
+    joypad->Held = pressed_now;
 
     u32 held = pressed_now & pressed_before;
     u32 last_counter = 0;
@@ -65,7 +66,7 @@ static JoypadStateOutputs update_joypad_state(u32 toolkit) {
      * and a long hold passes again only on frames where timer is 0. */
     for (u32 button = 0; button < 10; button++) {
         u32 bit = 1u << button;
-        u32 counter_addr = joypad + 8 + button;
+        u32 counter_addr = (u32)(uintptr_t)joypad + 8 + button;
 
         if ((held & bit) == 0) {
             ST8(counter_addr, 0);
@@ -90,10 +91,10 @@ static JoypadStateOutputs update_joypad_state(u32 toolkit) {
         }
     }
 
-    ST16(joypad + 4, held);
+    joypad->LowSensitivityHeld = held;
     out.not_pressed_before = ~pressed_before;
     out.just_pressed = pressed_now & out.not_pressed_before;
-    ST16(joypad + 2, out.just_pressed);
+    joypad->Pressed = out.just_pressed;
 
     out.last_counter = last_counter;
     out.held = held;

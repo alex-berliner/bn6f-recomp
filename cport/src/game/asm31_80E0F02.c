@@ -48,9 +48,10 @@ Next spawnChargeShotChargeObject_80E0F02(void) {
  * the best match among the structs with a field at 0x64; correct the name if the
  * caller shows a different owner.
  * Returns 0, the value the original leaves in r1. */
-static u32 clear_object_field_64(u32 obj) {
+static u32 clear_object_field_64(u32 obj_addr) {
+    BattleState *obj = G(BattleState, obj_addr);
     const u32 zero = 0;
-    ST32(obj + oBattleState_SpriteRenderFrameCounter, zero);
+    obj->SpriteRenderFrameCounter = zero;
     return zero;
 }
 
@@ -6702,9 +6703,10 @@ typedef struct {
  * goes first; when they differ, the order is reversed. Equal nibbles
  * fall back to a signed compare of the full values, which is not
  * reversed by the flip. */
-static OrderedPair order_pair_by_alliance_flip(u32 a, u32 b, u32 object) {
-    u8 alliance = LD8(object + oBattleObject_Alliance);
-    u8 directionFlip = LD8(object + oBattleObject_DirectionFlip);
+static OrderedPair order_pair_by_alliance_flip(u32 a, u32 b, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u8 alliance = object->Alliance;
+    u8 directionFlip = object->DirectionFlip;
     bool flipped = (alliance ^ directionFlip) != 0;
 
     u32 nibbleA = a & 0xF;
@@ -8002,8 +8004,9 @@ typedef struct {
     u32 record;  /* r6: record address = entry + 0x40 + Param2 * 12 */
 } Param2RecordPtrs;
 
-static Param2RecordPtrs get_param2_record_ptr(u32 entry, u32 object) {
-    u32 param2 = (u32)LD8(object + oBattleObject_Param2);
+static Param2RecordPtrs get_param2_record_ptr(u32 entry, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 param2 = (u32)object->Param2;
     Param2RecordPtrs out;
 
     out.entry = entry;
@@ -8122,10 +8125,11 @@ Next battle_releaseParam2SlotForObject_80E5BA2(void) {
 
 /* Put a battle object into state 8, restarting its action and phase.
  * Returns the stored state word (the original leaves it in r1). */
-static u32 set_object_state8(u32 object) {
+static u32 set_object_state8(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 state_word = OBJECT_STATE_8;
 
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, state_word);
+    object->CurStateActionPhaseAndPhaseInitialized = state_word;
     return state_word;
 }
 
@@ -10255,11 +10259,12 @@ Next ai_clearRelatedFlagAndEndAction(void) {
 /* Start a 40-frame wait on a battle object: arm its timer and move it to the
  * update state (this also resets the action, phase and phase-initialized bytes).
  * Returns the state word that was written, which the original leaves in r0. */
-static u32 start_40_frame_wait(u32 object) {
+static u32 start_40_frame_wait(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 state = CUR_STATE_UPDATE;
 
-    ST16(object + oBattleObject_Timer, 40);
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, state);
+    object->Timer = 40;
+    object->CurStateActionPhaseAndPhaseInitialized = state;
     return state;
 }
 
@@ -11366,8 +11371,9 @@ Next battleObject_slashBeastWaveUpdate_80EAE28(void) {
 /* ── battle_objectCheckGuardAction_80EAF1A ── */
 /* Check the battle object's current action: return 0xC when the object is
  * performing action 0x52 (guard/shield-style action), otherwise 0. */
-u32 get_action_result(u32 object) {
-    if (LD8(object + oBattleObject_CurAction) == 0x52)
+u32 get_action_result(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    if (object->CurAction == 0x52)
         return 0xC;
     return 0;
 }

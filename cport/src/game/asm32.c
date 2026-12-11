@@ -2613,47 +2613,49 @@ static u32 bios_div(u32 numerator, u32 denominator) {
  *
  * battle_obj - guest address of the BattleObject
  * ai_vars    - guest address of the AIAttackVars state block          */
-static void ai_attack_set_velocity(u32 battle_obj, u32 ai_vars) {
-    u32 scratch = LD32(ai_vars + oAIAttackVars_ScratchVar);
+static void ai_attack_set_velocity(u32 battle_obj_addr, u32 ai_vars_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+    AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
+    u32 scratch = LD32(ai_vars_addr + oAIAttackVars_ScratchVar);
 
     /* Vertical distance to the target, scaled by the scratch value.
      * A nonzero result means the attack travels along Y. */
-    u32 y_dist = LD8(ai_vars + oAIAttackVars_TargetPanelY)
-               - LD8(battle_obj + oBattleObject_PanelY);
+    u32 y_dist = ai_vars->TargetPanelY
+               - (u32)battle_obj->PanelY;
     u32 y_vel = scratch * y_dist;
 
     u32 step_base;
 
     if (y_vel != 0) {
         /* Move along Y: full speed vertically, none horizontally. */
-        ST32(battle_obj + oBattleObject_YVelocity, y_vel);
-        ST32(battle_obj + oBattleObject_XVelocity, 0);
+        battle_obj->YVelocity = y_vel;
+        battle_obj->XVelocity = 0;
         step_base = 0x18 << 16;                 /* 0x00180000 */
     } else {
         /* No vertical movement: try the X axis instead. */
-        u32 x_dist = LD8(ai_vars + oAIAttackVars_TargetPanelX)
-                   - LD8(battle_obj + oBattleObject_PanelX);
+        u32 x_dist = ai_vars->TargetPanelX
+                   - (u32)battle_obj->PanelX;
         u32 x_vel = scratch * x_dist;
 
         if (x_vel == 0) {
             /* Already on the target panel: halt and restart the attack. */
-            ST32(battle_obj + oBattleObject_XVelocity, 0);
-            ST32(battle_obj + oBattleObject_YVelocity, 0);
-            ST16(ai_vars + oAIAttackVars_StepTimer, 1);
-            ST16(ai_vars + oAIAttackVars_ChargeCycles, 1);
+            battle_obj->XVelocity = 0;
+            battle_obj->YVelocity = 0;
+            ai_vars->StepTimer = 1;
+            ai_vars->ChargeCycles = 1;
             return;
         }
 
         /* Move along X: full speed horizontally, none vertically. */
-        ST32(battle_obj + oBattleObject_XVelocity, x_vel);
-        ST32(battle_obj + oBattleObject_YVelocity, 0);
+        battle_obj->XVelocity = x_vel;
+        battle_obj->YVelocity = 0;
         step_base = 0x28 << 16;                 /* 0x00280000 */
     }
 
     /* Step timer = step_base / scratch, charge cycles = half of it. */
     u32 step_timer = bios_div(step_base, scratch);
-    ST16(ai_vars + oAIAttackVars_StepTimer, step_timer);
-    ST16(ai_vars + oAIAttackVars_ChargeCycles, step_timer >> 1);
+    ai_vars->StepTimer = step_timer;
+    ai_vars->ChargeCycles = step_timer >> 1;
 }
 
 /* ai_attackAimAtTargetPanel_8110840(r5 = BattleObject ptr, r7 = AIAttackVars ptr) */
@@ -3365,20 +3367,20 @@ Next ai_attackFrontPanel(void) {
  *
  * Returns r5 unchanged (the original only pushes/pops it).
  */
-static u32 ai_attack_timer_tick(u32 attackVars, u32 r5_out) {
+static u32 ai_attack_timer_tick(u32 attackVars_addr, u32 r5_out) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     /* Make sure an attack is actually active before ticking the timer. */
-    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0)
-        ST8(attackVars + oAIAttackVars_AttackElement, 1);
+    if (attackVars->AttackElement == 0)
+        attackVars->AttackElement = 1;
 
-    u16 timer = LD16(attackVars + oAIAttackVars_StepTimer) - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+    u16 timer = (u32)attackVars->StepTimer - 1;
+    attackVars->StepTimer = timer;
 
     if (timer == 0) {
         /* Timer expired: restart it and wind the attack down. */
-        ST16(attackVars + oAIAttackVars_StepTimer,
-             LD16(attackVars + oAIAttackVars_ScratchVar));
-        ST16(attackVars + oAIAttackVars_HitElement, 0x18);
-        ST8(attackVars + oAIAttackVars_AttackElement, 0);
+        attackVars->StepTimer = attackVars->ScratchVar;
+        ST16(attackVars_addr + oAIAttackVars_HitElement, 0x18);
+        attackVars->AttackElement = 0;
     }
 
     return r5_out;
@@ -3477,42 +3479,44 @@ static u32 bios_div_ai_lungeAttackInit(s32 dividend, s32 divisor) {
 /* Initialise a lunge attack: set velocity from the AI-version speed table,
  * orient it toward the target panel, and compute per-frame sub-pixel steps
  * via BIOS signed division. */
-static void ai_lunge_attack_init(u32 ai_data, u32 battle_obj) {
+static void ai_lunge_attack_init(u32 ai_data_addr, u32 battle_obj_addr) {
+    AIData *ai_data = G(AIData, ai_data_addr);
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     /* Clear the two step accumulators. */
-    ST16(battle_obj + LUNGE_STEP_X, 0);
-    ST16(battle_obj + LUNGE_STEP_Y, 0);
+    ST16(battle_obj_addr + LUNGE_STEP_X, 0);
+    ST16(battle_obj_addr + LUNGE_STEP_Y, 0);
 
     /* Lunge speed indexed by the AI version nibble (×4 for u32 array). */
     u32 speed = LD32(A_byte_8110E0C
-                     + ((u32)LD8(ai_data + oAIData_Version_16) << 2));
-    ST32(battle_obj + oBattleObject_XVelocity, speed);
-    ST32(battle_obj + oBattleObject_YVelocity, speed);
+                     + ((u32)ai_data->Version_16 << 2));
+    battle_obj->XVelocity = speed;
+    battle_obj->YVelocity = speed;
 
     /* --- X axis --- */
-    u8 cur_x = LD8(battle_obj + oBattleObject_PanelX);
-    u8 tgt_x = LD8(battle_obj + LUNGE_TARGET_X);
+    u8 cur_x = battle_obj->PanelX;
+    u8 tgt_x = LD8(battle_obj_addr + LUNGE_TARGET_X);
     s32 dx   = (s32)tgt_x - (s32)cur_x;
 
-    s32 xv = (s32)LD32(battle_obj + oBattleObject_XVelocity);
+    s32 xv = (s32)battle_obj->XVelocity;
     if (dx < 0)
         xv = -xv;
-    ST32(battle_obj + oBattleObject_XVelocity, (u32)xv);
+    battle_obj->XVelocity = (u32)xv;
 
     u32 step_x = bios_div_ai_lungeAttackInit(dx * LUNGE_X_SCALE, xv);
-    ST16(battle_obj + LUNGE_STEP_X, step_x);
+    ST16(battle_obj_addr + LUNGE_STEP_X, step_x);
 
     /* --- Y axis --- */
-    u8 cur_y = LD8(battle_obj + oBattleObject_PanelY);
-    u8 tgt_y = LD8(battle_obj + LUNGE_TARGET_Y);
+    u8 cur_y = battle_obj->PanelY;
+    u8 tgt_y = LD8(battle_obj_addr + LUNGE_TARGET_Y);
     s32 dy   = (s32)tgt_y - (s32)cur_y;
 
-    s32 yv = (s32)LD32(battle_obj + oBattleObject_YVelocity);
+    s32 yv = (s32)battle_obj->YVelocity;
     if (dy < 0)
         yv = -yv;
-    ST32(battle_obj + oBattleObject_YVelocity, (u32)yv);
+    battle_obj->YVelocity = (u32)yv;
 
     u32 step_y = bios_div_ai_lungeAttackInit(dy * LUNGE_Y_SCALE, yv);
-    ST16(battle_obj + LUNGE_STEP_Y, step_y);
+    ST16(battle_obj_addr + LUNGE_STEP_Y, step_y);
 }
 
 /* ai_lungeAttackInit(r4 = ai_data, r5 = battle_obj) → preserved r4-r7, clobbers r0-r3, nzcv. */
@@ -6942,22 +6946,23 @@ Next ai_attackStepTick(void) {
  *
  * Returns the summed hit flags. If the object's current action is 0x0B the check
  * is skipped entirely and passThroughValue is returned unchanged. */
-static u32 battle_checkAnyHitFlag_impl(u32 self, u32 passThroughValue) {
+static u32 battle_checkAnyHitFlag_impl(u32 self_addr, u32 passThroughValue) {
+    BattleObject *self = G(BattleObject, self_addr);
     /* Custom actions (0x0B) never run the hit-flag check. */
-    if (LD8(self + oBattleObject_CurAction) == 0xB)
+    if (self->CurAction == 0xB)
         return passThroughValue;
 
-    u32 collision = LD32(self + oBattleObject_CollisionDataPtr);
+    CollisionData *collision = G(CollisionData, self->CollisionDataPtr);
 
     /* Sum the five hit-flag halfwords: any nonzero bit means a hit. */
-    u32 hitFlags = LD16(collision + oCollisionData_PanelDamage1)
-                 + LD16(collision + oCollisionData_PanelDamage2)
-                 + LD16(collision + oCollisionData_PanelDamage3)
-                 + LD16(collision + oCollisionData_PanelDamage4)
-                 + LD16(collision + oCollisionData_PanelDamage5);
+    u32 hitFlags = collision->PanelDamage1
+                 + (u32)collision->PanelDamage2
+                 + (u32)collision->PanelDamage3
+                 + (u32)collision->PanelDamage4
+                 + (u32)collision->PanelDamage5;
 
     if (hitFlags != 0)
-        ST32(self + oBattleObject_ExtraVars, 1);
+        ST32(self_addr + oBattleObject_ExtraVars, 1);
 
     return hitFlags;
 }
@@ -8029,8 +8034,9 @@ Next battleObject_clearRelatedAndDispatchState_81130F0(void) {
 /* Clears the related-object-1 pointer of a battle object. The original reads the
  * AI data version bit and branches, but both branches go to the same store, so
  * the bit does not change the result. */
-static void clear_related_object1(u32 battle_object) {
-    ST32(battle_object + oBattleObject_RelatedObject1Ptr, 0);
+static void clear_related_object1(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    battle_object->RelatedObject1Ptr = 0;
 }
 
 /* battleObject_clearRelatedObject1Ptr_8113114(r4 = AI data, r5 = battle object) -> no outputs */
@@ -11079,12 +11085,13 @@ Next battle_conditionalRngRoll(void) {
 /* Decrement a battle object's HP by one, unless it is already zero (or the
  * 16-bit value reads as negative, which the original also leaves alone).
  * Returns the value the original leaves in r1: the (possibly decremented) HP. */
-static u32 battle_decrementHp_typed(u32 object) {
-    u32 hp = LD16(object + oBattleObject_HP);
+static u32 battle_decrementHp_typed(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 hp = object->HP;
     if ((s32)hp <= 0)
         return hp;
     hp -= 1;
-    ST16(object + oBattleObject_HP, hp);
+    object->HP = hp;
     return hp;
 }
 

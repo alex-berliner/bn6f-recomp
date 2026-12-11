@@ -7055,15 +7055,16 @@ Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
  * original's final MOV sets the N/Z flags from it. */
 
 /* sub_08011ADA(r7 = AI attack vars block) -> r0 = 0x33, NZ from r0 */
-static u32 clear_attack_vars(u32 vars) {
-    ST8(vars + oAIAttackVars_InitFlag, 0);
-    ST8(vars + oAIAttackVars_AiDifficultyTier, 0);
-    ST8(vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST8(vars + oAIAttackVars_ChipUseDelay, 0);
-    ST16(vars + oAIAttackVars_AttackBoost, 0);
-    ST16(vars + oAIAttackVars_ExtraDamage, 0);
-    ST16(vars + oAIAttackVars_Damage, 0);
-    ST32(vars + oAIAttackVars_AttackBoost2, 0);
+static u32 clear_attack_vars(u32 vars_addr) {
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+    vars->InitFlag = 0;
+    vars->AiDifficultyTier = 0;
+    vars->ChargeReadyFlag = 0;
+    vars->ChipUseDelay = 0;
+    vars->AttackBoost = 0;
+    vars->ExtraDamage = 0;
+    vars->Damage = 0;
+    ST32(vars_addr + oAIAttackVars_AttackBoost2, 0);
     return 0x33;
 }
 
@@ -7349,9 +7350,10 @@ Next sub_8011C88(void) {
 /* ── sub_8011CA8 ── */
 /* Set this AI's difficulty tier and chip use delay.
  * Returns 0x1C, which the original leaves in r0 for the caller. */
-static u32 init_ai_difficulty_and_chip_delay(u32 attackVars) {
-    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 0x14);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0x28);
+static u32 init_ai_difficulty_and_chip_delay(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->AiDifficultyTier = 0x14;
+    attackVars->ChipUseDelay = 0x28;
     return 0x1C;
 }
 
@@ -7747,15 +7749,16 @@ enum {
 
 /* Set an AI's attack variables to their starting values.
  * Returns 0x1C and reports the difficulty tier it assigned through ai_tier. */
-static u32 init_ai_attack_vars_sub_8011EAC(u32 attack_vars, u32 *ai_tier) {
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, DEFAULT_CHIP_USE_DELAY);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, DEFAULT_EXTRA_DAMAGE);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 1);
-    ST16(attack_vars + oAIAttackVars_Damage, DEFAULT_DAMAGE);
-    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, DEFAULT_AI_DIFFICULTY_TIER);
-    ST32(attack_vars + oAIAttackVars_AttackBoost2, DEFAULT_ATTACK_BOOST2);
+static u32 init_ai_attack_vars_sub_8011EAC(u32 attack_vars_addr, u32 *ai_tier) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ChipUseDelay = DEFAULT_CHIP_USE_DELAY;
+    attack_vars->ExtraDamage = DEFAULT_EXTRA_DAMAGE;
+    attack_vars->InitFlag = 1;
+    attack_vars->Damage = DEFAULT_DAMAGE;
+    attack_vars->AiDifficultyTier = DEFAULT_AI_DIFFICULTY_TIER;
+    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, DEFAULT_ATTACK_BOOST2);
 
     *ai_tier = DEFAULT_AI_DIFFICULTY_TIER;
     return INIT_RESULT;
@@ -7819,18 +7822,19 @@ Next battle_resetAIAttackVars(void) {
 
 /* Reset the AI attack variables to this setup's fixed starting values.
  * Returns AI_SETUP_RESULT and also hands back the difficulty tier it stored. */
-static u32 init_ai_attack_vars_sub_8011F10(u32 attack_vars, u32 *difficulty_tier) {
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 20);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 20);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 4);
-    ST16(attack_vars + oAIAttackVars_Damage, 100);
+static u32 init_ai_attack_vars_sub_8011F10(u32 attack_vars_addr, u32 *difficulty_tier) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ChipUseDelay = 20;
+    attack_vars->ExtraDamage = 20;
+    attack_vars->InitFlag = 4;
+    attack_vars->Damage = 100;
 
     *difficulty_tier = 1;
-    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, *difficulty_tier);
+    attack_vars->AiDifficultyTier = *difficulty_tier;
 
-    ST32(attack_vars + oAIAttackVars_AttackBoost2, 0);
+    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, 0);
     return AI_SETUP_RESULT;
 }
 
@@ -7886,8 +7890,9 @@ enum {
 
 /* Start the AI's wait before it may use its next chip.
  * Returns the constant the original leaves in r0 for its callers. */
-static u32 ai_set_chip_use_delay(u32 attack_vars) {
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, CHIP_USE_DELAY_FRAMES);
+static u32 ai_set_chip_use_delay(u32 attack_vars_addr) {
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    attack_vars->ChipUseDelay = CHIP_USE_DELAY_FRAMES;
     return CHIP_USE_DELAY_RESULT;
 }
 
@@ -8035,16 +8040,17 @@ Next sub_8011FCE(void) {
 /* Reset the attack variables of a battle AI: difficulty tier 3, all damage
  * values and the charge flag cleared, AttackBoost2 = 0x214 and a chip use
  * delay of 0x28. Always returns 0x2B. */
-static u32 init_ai_attack_vars_sub_801216E(u32 attackVars) {
-    ST8(attackVars + oAIAttackVars_InitFlag, 0);
-    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 3);
-    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0);
-    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 0);
-    ST16(attackVars + oAIAttackVars_Damage, 0);
-    ST32(attackVars + oAIAttackVars_AttackBoost2, 0x214);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0x28);
+static u32 init_ai_attack_vars_sub_801216E(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->InitFlag = 0;
+    attackVars->AiDifficultyTier = 3;
+    attackVars->ChargeReadyFlag = 0;
+    attackVars->ChipUseDelay = 0;
+    attackVars->AttackBoost = 0;
+    attackVars->ExtraDamage = 0;
+    attackVars->Damage = 0;
+    ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0x214);
+    attackVars->ChipUseDelay = 0x28;
     return 0x2B;
 }
 
@@ -8062,17 +8068,18 @@ Next sub_801216E(void) {
 /* Reset an AI's attack variables to their defaults: clear the init flag,
  * difficulty tier, charge flag and damage bonuses, then set the base damage,
  * step timer and chip use delay. */
-static u32 init_ai_attack_vars_sub_80121BC(u32 attackVars) {
-    ST8(attackVars + oAIAttackVars_InitFlag, 0);
-    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 0);
-    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
-    ST16(attackVars + oAIAttackVars_ExtraDamage, 0);
-    ST32(attackVars + oAIAttackVars_AttackBoost2, 0);
+static u32 init_ai_attack_vars_sub_80121BC(u32 attackVars_addr) {
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->InitFlag = 0;
+    attackVars->AiDifficultyTier = 0;
+    attackVars->ChargeReadyFlag = 0;
+    attackVars->AttackBoost = 0;
+    attackVars->ExtraDamage = 0;
+    ST32(attackVars_addr + oAIAttackVars_AttackBoost2, 0);
 
-    ST16(attackVars + oAIAttackVars_Damage, 50);
-    ST16(attackVars + oAIAttackVars_StepTimer, 30);
-    ST8(attackVars + oAIAttackVars_ChipUseDelay, 70);
+    attackVars->Damage = 50;
+    attackVars->StepTimer = 30;
+    attackVars->ChipUseDelay = 70;
 
     return ATTACK_VARS_INIT_RESULT;
 }
@@ -8217,16 +8224,17 @@ Next sub_801230C(void) {
 /* ── sub_8012586 ── */
 /* Initialise an AI actor's attack variables (struct at `vars`) to this enemy's
  * starting setup. Returns 0x2B, which the original leaves in r0 for the caller. */
-static u32 init_ai_attack_vars_sub_8012586(u32 vars) {
-    ST8(vars + oAIAttackVars_InitFlag, 0);
-    ST8(vars + oAIAttackVars_AiDifficultyTier, 4);
-    ST8(vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST8(vars + oAIAttackVars_ChipUseDelay, 0);
-    ST16(vars + oAIAttackVars_AttackBoost, 0);
-    ST16(vars + oAIAttackVars_ExtraDamage, 0);
-    ST16(vars + oAIAttackVars_Damage, 50);
-    ST32(vars + oAIAttackVars_AttackBoost2, 0x114);
-    ST8(vars + oAIAttackVars_ChipUseDelay, 40);
+static u32 init_ai_attack_vars_sub_8012586(u32 vars_addr) {
+    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+    vars->InitFlag = 0;
+    vars->AiDifficultyTier = 4;
+    vars->ChargeReadyFlag = 0;
+    vars->ChipUseDelay = 0;
+    vars->AttackBoost = 0;
+    vars->ExtraDamage = 0;
+    vars->Damage = 50;
+    ST32(vars_addr + oAIAttackVars_AttackBoost2, 0x114);
+    vars->ChipUseDelay = 40;
     return 0x2B;
 }
 

@@ -2635,14 +2635,13 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
             u32 overflowOut = (slot == 0) ? overflowIn : 0;
 
             ST32(bitfieldAddr, activeBits | slotMask);
-            ST8(object + oOverworldMapObject_Flags,
-                OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_ACTIVE);
-            ST8(object + oOverworldMapObject_Index, index);
-            ST32(object + oOverworldMapObject_X, x);
-            ST32(object + oOverworldMapObject_Y, y);
-            ST32(object + oOverworldMapObject_Z, z);
-            ST32(object + oOverworldMapObject_ObjectID, objectId);
-            ST32(object + oOverworldMapObject_ObjectPtr, 0);
+            G(OverworldMapObject, object)->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_ACTIVE;
+            G(OverworldMapObject, object)->Index = index;
+            G(OverworldMapObject, object)->X = x;
+            G(OverworldMapObject, object)->Y = y;
+            G(OverworldMapObject, object)->Z = z;
+            G(OverworldMapObject, object)->ObjectID = objectId;
+            G(OverworldMapObject, object)->ObjectPtr = 0;
 
             result.resultIndex = 0;
             result.object = object;
@@ -2653,7 +2652,7 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
         }
 
         slotMask = (slotMask >> 1) | (slotMask << 31);
-        object += oOverworldMapObject_Size;
+        object += (u32)sizeof(OverworldMapObject);
     }
 
     result.resultIndex = index;

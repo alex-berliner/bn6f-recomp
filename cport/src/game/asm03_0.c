@@ -333,11 +333,12 @@ typedef struct {
 } PanelXY;
 
 /* Get the battle grid panel (column, row) that a battle object occupies. */
-static PanelXY get_object_panel_xy(u32 object) {
+static PanelXY get_object_panel_xy(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     PanelXY panel;
 
-    panel.x = LD8(object + oBattleObject_PanelX);
-    panel.y = LD8(object + oBattleObject_PanelY);
+    panel.x = object->PanelX;
+    panel.y = object->PanelY;
     return panel;
 }
 

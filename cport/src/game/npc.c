@@ -655,13 +655,14 @@ typedef struct {
     u32 timer_before; /* value before the decrement, so the adapter can reproduce the SUBS flags */
 } NpcDecTimerResult;
 
-static NpcDecTimerResult npc_decrement_secondary_timer(u32 npc) {
-    u32 timer_before = LD16(npc + oOverworldNPCObject_Timer_22);
+static NpcDecTimerResult npc_decrement_secondary_timer(u32 npc_addr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 timer_before = npc->Timer_22;
     u32 timer_after = timer_before - 1;
-    ST16(npc + oOverworldNPCObject_Timer_22, timer_after);
+    npc->Timer_22 = timer_after;
     NpcDecTimerResult result = { .timer_after = timer_after, .timer_before = timer_before };
     if (timer_after == 0) {
-        ST8(npc + oOverworldNPCObject_TerminateScript_1f, 0);
+        npc->TerminateScript_1f = 0;
         result.timer_after = 0;
     }
     return result;
@@ -1019,11 +1020,12 @@ Next NPCCommand_init_hop(void) {
 /* NPC script command: stop this overworld NPC from turning to face the player
  * when interacted with. The command has no arguments.
  * Returns the script position of the next command. */
-static u32 npc_command_face_player_when_interacted(u32 npc, u32 script) {
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+static u32 npc_command_face_player_when_interacted(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 flags = npc->UnkFlags_60;
 
     flags &= ~(u32)OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags);
+    npc->UnkFlags_60 = flags;
 
     return script + 1; /* skip the command byte */
 }
@@ -1236,8 +1238,9 @@ Next NPCCommand_set_layer_priority_override_to_2(void) {
 /* ── NPCCommand_set_layer_priority_override_to_3 ── */
 /* NPCCommand_set_layer_priority_override_to_3: store 3 as the NPC's layer priority
  * override, then advance the command cursor (r6) past this one-byte command. */
-static u32 set_layer_priority_override_to_3(u32 npc, u32 command_cursor) {
-    ST32(npc + oOverworldNPCObject_LayerPriorityOverride, 3);
+static u32 set_layer_priority_override_to_3(u32 npc_addr, u32 command_cursor) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    npc->LayerPriorityOverride = 3;
     return command_cursor + 1;
 }
 
@@ -2133,9 +2136,10 @@ Next NPCCommand_wait_cutscene_var(void) {
 /* NPC script command: clear flag 0x200 in the NPC's UnkFlags_60 (despite the
  * "set" in the command's name). The command has no arguments, so the script
  * pointer only advances past the command byte. */
-static u32 npc_command_clear_flag_0x200(u32 npc, u32 script) {
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags & ~(u32)OW_NPC_UNK_FLAGS_60_0x200);
+static u32 npc_command_clear_flag_0x200(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 flags = npc->UnkFlags_60;
+    npc->UnkFlags_60 = flags & ~(u32)OW_NPC_UNK_FLAGS_60_0x200;
     return script + 1;
 }
 
@@ -2148,9 +2152,10 @@ Next NPCCommand_set_unk_flags_60_flag_0x200(void) {
 /* ── NPCCommand_clear_unk_flags_60_flag_0x200 ── */
 /* Set the 0x200 bit of an overworld NPC's UnkFlags_60 and bump the command
  * counter (r6) by one. Returns the incremented counter. */
-static u32 npc_command_set_unk_flag_0x200(u32 npc, u32 counter) {
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags | OW_NPC_UNK_FLAGS_60_0x200);
+static u32 npc_command_set_unk_flag_0x200(u32 npc_addr, u32 counter) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 flags = npc->UnkFlags_60;
+    npc->UnkFlags_60 = flags | OW_NPC_UNK_FLAGS_60_0x200;
     return counter + 1;
 }
 

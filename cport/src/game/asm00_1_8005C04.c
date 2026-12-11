@@ -685,8 +685,8 @@ Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
 /* Returns the WarpState byte of the current warp object.
  * Reads Toolkit->Warp2011bb0_Ptr, then its WarpState byte. */
 static u32 read_warp_state(void) {
-    u32 warp = LD32(A_eToolkit + oToolkit_Warp2011bb0_Ptr);
-    return LD8(warp + oWarp2011bb0_WarpState);
+    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    return warp->WarpState;
 }
 
 /* warp_LoadCurrentAndReadUnk10_8005F28() -> flags from comparing the current WarpState with 0 */
@@ -2253,8 +2253,8 @@ Next encryption_initAll_8006d00(void) {
 
 /* Follows the toolkit's game state pointer and reads its anti-tamper flags. */
 static u32 read_anti_tamper_flags(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    return LD32(game_state + oGameState_AntiTamperFlags);
+    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    return game_state->AntiTamperFlags;
 }
 
 /* gameState_GetUnk74_8006DEC(toolkit = A_eToolkit) -> anti-tamper flags */

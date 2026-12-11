@@ -1374,11 +1374,9 @@ static Sio32Result sio32_id_run(u32 base) {
     if (state == 0) {
         /* First entry: bring the SIO link up and advance the stage byte. */
         ST8(base, 1);
-        ST16(A_SIOControlRegister,
-             LD16(A_SIOControlRegister) | SIO32_ID_START);
+        REG_SIOCNT = REG_SIOCNT | SIO32_ID_START;
         ST16(A_InterruptMasterEnableRegister, state);       /* mask IME (0) */
-        ST16(A_InterruptEnableRegister,
-             LD16(A_InterruptEnableRegister) | SIO32_ID_ENABLE);
+        REG_IE = REG_IE | SIO32_ID_ENABLE;
         ST16(A_InterruptMasterEnableRegister, 1);           /* unmask IME (1) */
         ST8(base + SIO32_ID_STATE_OFF, 1);                  /* advance stage */
         ST8(A_SIOControlRegister,
@@ -1395,8 +1393,7 @@ static Sio32Result sio32_id_run(u32 base) {
             result = 0;
             if (LD16(base + SIO32_ID_SEND_OFF) == 0) {
                 ST16(A_InterruptMasterEnableRegister, 0);
-                ST16(A_SIOControlRegister,
-                     LD16(A_SIOControlRegister) | SIO32_ID_ENABLE);
+                REG_SIOCNT = REG_SIOCNT | SIO32_ID_ENABLE;
                 ST16(A_InterruptMasterEnableRegister, state);
             }
         } else {
@@ -1406,17 +1403,14 @@ static Sio32Result sio32_id_run(u32 base) {
             if (LD16(base + SIO32_ID_MODE_OFF) != SIO32_ID_MODE_FULL &&
                 LD16(base + SIO32_ID_SEND_OFF) == 0) {
                 ST16(A_InterruptMasterEnableRegister, 0);
-                ST16(A_InterruptEnableRegister,
-                     LD16(A_InterruptEnableRegister) & SIO32_ID_CLR);
+                REG_IE = REG_IE & SIO32_ID_CLR;
                 ST16(A_InterruptMasterEnableRegister, state);
-                ST16(A_SIOControlRegister, 0);
-                ST16(A_SIOControlRegister, SIO32_ID_PARENT32);
-                ST16(A_InterruptRequestFlags_IRQAcknowledge, SIO32_ID_ENABLE);
-                ST16(A_SIOControlRegister,
-                     LD16(A_SIOControlRegister) | SIO32_ID_MULT32);
+                REG_SIOCNT = 0;
+                REG_SIOCNT = SIO32_ID_PARENT32;
+                REG_IF = SIO32_ID_ENABLE;
+                REG_SIOCNT = REG_SIOCNT | SIO32_ID_MULT32;
                 ST16(A_InterruptMasterEnableRegister, 0);
-                ST16(A_InterruptEnableRegister,
-                     LD16(A_InterruptEnableRegister) | SIO32_ID_ENABLE);
+                REG_IE = REG_IE | SIO32_ID_ENABLE;
                 ST16(A_InterruptMasterEnableRegister, state);
             }
         }

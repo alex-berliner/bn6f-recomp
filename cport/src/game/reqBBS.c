@@ -3498,10 +3498,9 @@ Next reqBBS_8140974(void) {
 /* Clear three single-byte flags at offsets 0xD, 0xE, 0xF in the eReqBBSGui state struct. */
 static void clear_reqbbs_flags(void) {
     u8 zero = 0;
-    u32 gui = A_eReqBBSGui;
-    ST8(gui + 0xD, zero);
-    ST8(gui + 0xE, zero);
-    ST8(gui + 0xF, zero);
+    eReqBBSGui.NumPoints = zero;
+    eReqBBSGui.TotalPointsIdx = zero;
+    eReqBBSGui.Unk_0F = zero;
 }
 
 Next reqBBS_8140984(void) {
@@ -3600,8 +3599,8 @@ Next reqBBS_81409E4(void) {
 /* reqBBS_81409F4: read the coord-interaction value from the current game state.
  * Returns CoordInteractionValue (u8, zero-extended). */
 u32 reqBBS_81409F4_typed(void) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    return LD8(gameState + oGameState_CoordInteractionValue);
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    return gameState->CoordInteractionValue;
 }
 
 Next reqBBS_81409F4(void) {

@@ -4252,8 +4252,8 @@ Next SubMenuControl(void) {
 /* Joypad state: the Pressed field of the joypad block that the toolkit points to.
  * Returns the 16-bit pressed-button bitmask. */
 static u32 read_pressed_buttons(void) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    return LD16(joypad + oJoypad_Pressed);
+    Joypad *joypad = G(Joypad, eToolkit.JoypadPtr);
+    return joypad->Pressed;
 }
 
 /* IsButtonPressed(button mask) -> pressed buttons, flags from mask & pressed */

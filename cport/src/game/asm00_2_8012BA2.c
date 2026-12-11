@@ -3034,9 +3034,10 @@ Next battle_applyBlindStatus(void) {
 #define STATUS_EFFECT_DURATION 0x12C /* 300 frames */
 
 /* Set the timer for the object's current status effect to 300 frames. */
-static void set_status_effect_timer(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_StatusEffectTimer, STATUS_EFFECT_DURATION);
+static void set_status_effect_timer(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    collision->StatusEffectTimer = STATUS_EFFECT_DURATION;
 }
 
 /* sub_8013EE6(r5 = battle object) */
@@ -4172,9 +4173,10 @@ Next battle_runObjectAI_80143FC(void) {
 /* ── battle_clearAIDataField4c_8014424 ── */
 /* Reset a battle object's AI script counter to 0 (the script restarts from the top).
  * battle_object: pointer to the battle object whose AI data is cleared. */
-static void clear_ai_script_counter(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    ST32(ai_data + oAIData_AIScriptCounter, 0);
+static void clear_ai_script_counter(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    ai_data->AIScriptCounter = 0;
 }
 
 /* battle_clearAIDataField4c_8014424(r5 = battle object) */
@@ -4204,10 +4206,11 @@ Next battle_incrementAIDataUnk4c_8014432(void) {
  * then writes 0xFFFF to its CounterHitChainFlag field.
  *
  * ai_clear_counter_hit_chain_flag(r5 = battle object) -> r3 = AIData pointer */
-static u32 ai_clear_counter_hit_chain_flag(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    ST16(ai_data + oAIData_CounterHitChainFlag, 0xFFFF);
-    return ai_data;
+static u32 ai_clear_counter_hit_chain_flag(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    ai_data->CounterHitChainFlag = 0xFFFF;
+    return (u32)(uintptr_t)ai_data;
 }
 
 /* ai_clearCounterHitChainFlag(r5 = battle object) -> r3 = AIData pointer */
@@ -4219,11 +4222,12 @@ Next ai_clearCounterHitChainFlag(void) {
 /* ── ai_clearCounterHitChain ── */
 /* Reset the object's counter-hit chain flag in its AI data.
  * Returns the AI data pointer, which callers expect to find in r3. */
-static u32 clear_counter_hit_chain(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+static u32 clear_counter_hit_chain(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
 
-    ST16(ai_data + oAIData_CounterHitChainFlag, 0);
-    return ai_data;
+    ai_data->CounterHitChainFlag = 0;
+    return (u32)(uintptr_t)ai_data;
 }
 
 /* ai_clearCounterHitChain(r5 = battle object) -> r3 = AI data */
@@ -4235,9 +4239,10 @@ Next ai_clearCounterHitChain(void) {
 /* ── battle_aiAIDataUnk32IsZero_801445C ── */
 /* Reads the counter-hit chain flag from the AI data of a battle object.
  * Returns the halfword zero-extended to 32 bits. */
-static u32 counter_hit_chain_flag(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    return LD16(ai_data + oAIData_CounterHitChainFlag);
+static u32 counter_hit_chain_flag(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    return ai_data->CounterHitChainFlag;
 }
 
 /* battle_aiAIDataUnk32IsZero_801445C(r5 = battle object) -> r0 = flag; flags from CMP r0, #0 */
@@ -4295,9 +4300,10 @@ Next battle_setPoisonDamagePerTick(void) {
 /* ── battle_checkAIDataUnk36IsNonZero_8014490 ── */
 /* Returns the poison damage-per-tick value (zero-extended halfword) from a
  * battle object's AI data. */
-static u32 get_poison_damage_per_tick(u32 battle_object) {
-    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
-    return LD16(ai_data + oAIData_PoisonDamagePerTick);
+static u32 get_poison_damage_per_tick(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai_data = G(AIData, battle_object->AIDataPtr);
+    return ai_data->PoisonDamagePerTick;
 }
 
 /* battle_checkAIDataUnk36IsNonZero_8014490(r5 = battle object) -> r0 = value,
@@ -9187,10 +9193,10 @@ typedef struct {
 
 /* Returns the actor type and version variant of the record for actor_index. */
 static ActorInfoBytes battle_ai_actor_info_bytes(u32 actor_index) {
-    u32 record = A_unk_203A980 + actor_index * ACTOR_INFO_RECORD_SIZE;
+    AIData *record = G(AIData, A_unk_203A980 + actor_index * ACTOR_INFO_RECORD_SIZE);
     ActorInfoBytes info;
-    info.actor_type = LD8(record);
-    info.version_variant = LD8(record + oAIData_VersionVariant);
+    info.actor_type = record->ActorType;
+    info.version_variant = record->VersionVariant;
     return info;
 }
 
@@ -9609,13 +9615,14 @@ Next sub_8015B00(void) {
 #define TEXT_ID_NAME_OFFSET    0x1AB
 
 /* Stores the name id for a battle object's text id (the original's r0 = text id, r5 = object). */
-void set_object_text_id(u32 battleObject, u32 textId) {
+void set_object_text_id(u32 battleObject_addr, u32 textId) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     u16 nameId;
     if (textId == 0)
         nameId = DEFAULT_NAME_ID;
     else
         nameId = (u16)(textId + TEXT_ID_NAME_OFFSET);
-    ST16(battleObject + oBattleObject_NameID, nameId);
+    battleObject->NameID = nameId;
 }
 
 /* battle_setObjectTextId_8015B22(r0 = text id, r5 = battle object); no results, r1 is clobbered. */
@@ -11238,9 +11245,10 @@ Next battle_objectIntroEntryAndActedSetup_8016460(void) {
 /* ── battle_ResetObjectActionState_80165B8 ── */
 /* Reset an object's current action to 8 (idle) and clear its phase and
  * phase-initialized halfword. Returns 0, which the original leaves in r0. */
-static u32 reset_object_action_state(u32 object) {
-    ST8(object + oBattleObject_CurAction, 8);
-    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+static u32 reset_object_action_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->CurAction = 8;
+    object->CurPhaseAndPhaseInitialized = 0;
     return 0;
 }
 

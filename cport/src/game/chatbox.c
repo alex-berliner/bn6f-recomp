@@ -5554,34 +5554,35 @@ typedef struct {
     u32 r4;   /* choice record pointer advanced past 5 bytes */
 } ChoiceCursorRegs;
 
-static ChoiceCursorRegs chatbox_set_choice_cursor_geometry(u32 choice, u32 chatbox) {
+static ChoiceCursorRegs chatbox_set_choice_cursor_geometry(u32 choice, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ChoiceCursorRegs out;
 
     u32 source = LD8(choice + 4);
-    ST8(chatbox + oChatbox_ChoiceCursorSource, source);
+    chatbox->ChoiceCursorSource = source;
 
     u32 entryOffset = source << 3;
     u32 entry = A_off_80428A0 + entryOffset;
 
     u32 blockX = LD8(choice + 2);
-    ST8(chatbox + oChatbox_CurTileXBlockPos, blockX);
+    chatbox->CurTileXBlockPos = blockX;
 
     u32 width = LD32(entry);
-    ST8(chatbox + oChatbox_CurTileWidth16, width);
+    chatbox->CurTileWidth16 = width;
 
     /* Cursor index is the tile position past the box, in 8px units. */
     u32 cursorIdx = (blockX + width - 2) << 3;
-    ST8(chatbox + oChatbox_CursorIdx, cursorIdx);
+    chatbox->CursorIdx = cursorIdx;
 
     u32 blockY = LD8(choice + 3);
-    ST8(chatbox + oChatbox_CurTileYBlockPos, blockY);
+    chatbox->CurTileYBlockPos = blockY;
 
     u32 height = LD32(entry + 4);
-    ST8(chatbox + oChatbox_CurTileHeight16, height);
+    chatbox->CurTileHeight16 = height;
 
     /* The original stores this pixel Y position into oChatbox_CursorX. */
     u32 cursorY = (blockY + height - 2) << 3;
-    ST8(chatbox + oChatbox_CursorX, cursorY);
+    chatbox->CursorX = cursorY;
 
     out.r0 = 1;
     out.r2 = height;

@@ -5680,8 +5680,8 @@ Next setTwoStructs_800A840(void) {
 /* Read the current battle phase from the toolkit's battle state.
  * Returns the phase byte. */
 static u32 battle_getPhase_impl(void) {
-    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    return LD8(battleState + oBattleState_BattlePhase);
+    BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+    return battleState->BattlePhase;
 }
 
 /* Entry point for the game's battle_getPhase call. */

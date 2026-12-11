@@ -227,9 +227,10 @@ Next firstBattleTutorial_step_8029A56(void) {
  * Mode 0 or 2: 9 if the state is 1, else 14.
  * Mode 10: 16.
  * Other modes: 0 if the state is greater than 2 (signed), else 22. */
-static u32 get_battle_object_status_code(u32 obj_ptr) {
-    u8 mode = (u8)LD8(obj_ptr + oBattleObject_Param4);     /* mode byte */
-    u8 state = (u8)LD8(obj_ptr + oBattleObject_CurState);  /* sub-state byte */
+static u32 get_battle_object_status_code(u32 obj_ptr_addr) {
+    BattleObject *obj_ptr = G(BattleObject, obj_ptr_addr);
+    u8 mode = (u8)obj_ptr->Param4;     /* mode byte */
+    u8 state = (u8)obj_ptr->CurState;  /* sub-state byte */
 
     if (mode == 0 || mode == 2)
         return (state == 1) ? 9 : 0xE;
@@ -5040,8 +5041,8 @@ Next copy_queue8Bytes(void) {
 /* The tile column just past the one BG2's horizontal scroll is in:
  * scroll position in pixels / 8 (the tile width), plus one. */
 u32 bg2_scroll_x_tile(void) {
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
-    u16 scroll_x = LD16(render_info + oRenderInfo_BG2ScrollX);
+    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    u16 scroll_x = render_info->BG2ScrollX;
 
     return (scroll_x >> 3) + 1;
 }

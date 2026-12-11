@@ -2250,8 +2250,8 @@ Next IsCutsceneScriptNonNull(void) {
  * The argument is unused: it only keeps the signature that other files call. */
 u32 cutscene_isAtOriginalScriptPos(u32 unused) {
     (void)unused;
-    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-    u32 originalScriptPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
+    CutsceneState *cutsceneState = G(CutsceneState, eToolkit.CutsceneStatePtr);
+    u32 originalScriptPos = cutsceneState->originalCutsceneScriptPos_40;
 
     if (originalScriptPos == A_CutsceneScriptLMessage_80991F4)
         return TRUE;
@@ -2294,8 +2294,8 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
  * Returns the result. Writes the loaded original script position to *posOut
  * and the result again to *flagOut. */
 static u32 check_original_cutscene_script_pos(u32 scriptPos, u32 *posOut, u32 *flagOut) {
-    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-    u32 originalPos = LD32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40);
+    CutsceneState *cutsceneState = G(CutsceneState, eToolkit.CutsceneStatePtr);
+    u32 originalPos = cutsceneState->originalCutsceneScriptPos_40;
 
     u32 result;
     if (originalPos == scriptPos)

@@ -2706,10 +2706,10 @@ Next owPlayer_clearInteractionLocked_809e23c(void) {
  * other files call this function with this signature. Removing it requires updating those callers
  * at the same time. */
 u32 enable_player_wall_collision(u32 unused) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    ST8(playerObject + oOWPlayerObject_wallCollision_0c, TRUE);
-    return playerObject;
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    playerObject->wallCollision_0c = TRUE;
+    return (u32)(uintptr_t)playerObject;
 }
 
 /* owPlayer_enableWallCollision_809e248() -> r3 = player object */
@@ -2727,10 +2727,10 @@ Next owPlayer_enableWallCollision_809e248(void) {
 u32 owPlayer_clearWallCollision(u32 callerToolkit) {
     (void)callerToolkit;
 
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    ST8(playerObject + oOWPlayerObject_wallCollision_0c, FALSE);
-    return playerObject;
+    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    playerObject->wallCollision_0c = FALSE;
+    return (u32)(uintptr_t)playerObject;
 }
 
 /* owPlayer_disableWallCollision_809e254() -> r3 = player object */
@@ -2793,12 +2793,11 @@ Next GetOWPlayerFacingDirection(void) {
  * player state struct at eStruct2000aa0. Stores the three bytes and returns the
  * struct address (the original leaves it in r3). */
 static u32 store_ow_navi_sprite_transform(u8 horizontal_compress, u8 vertical_compress, u8 rotation) {
-    u32 player_state = A_eStruct2000aa0;
 
-    ST8(player_state + oS2000aa0_OWPlayerNaviHorizontalCompress, horizontal_compress);
-    ST8(player_state + oS2000aa0_OWPlayerNaviVerticalCompress, vertical_compress);
-    ST8(player_state + oS2000aa0_OWPlayerNaviRotation, rotation);
-    return player_state;
+    eStruct2000aa0.OWPlayerNaviHorizontalCompress = horizontal_compress;
+    eStruct2000aa0.OWPlayerNaviVerticalCompress = vertical_compress;
+    eStruct2000aa0.OWPlayerNaviRotation = rotation;
+    return A_eStruct2000aa0;
 }
 
 /* Resets the overworld player navi's sprite transform to its defaults.
@@ -2816,11 +2815,10 @@ Next owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2(v
 /* Store the three OW player Navi compression/rotation parameters in eStruct2000aa0.
  * Returns the struct base address, which the original leaves in r3. */
 static u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compress, u8 rotation) {
-    u32 base = A_eStruct2000aa0;
-    ST8(base + oS2000aa0_OWPlayerNaviHorizontalCompress, horizontal_compress);
-    ST8(base + oS2000aa0_OWPlayerNaviVerticalCompress, vertical_compress);
-    ST8(base + oS2000aa0_OWPlayerNaviRotation, rotation);
-    return base;
+    eStruct2000aa0.OWPlayerNaviHorizontalCompress = horizontal_compress;
+    eStruct2000aa0.OWPlayerNaviVerticalCompress = vertical_compress;
+    eStruct2000aa0.OWPlayerNaviRotation = rotation;
+    return A_eStruct2000aa0;
 }
 
 /* owPlayer_setS2000aa0_param0x0to0x2_809e2c8(r0 = horizontal, r1 = vertical, r2 = rotation) -> r3 */
@@ -2833,9 +2831,8 @@ Next owPlayer_setS2000aa0_param0x0to0x2_809e2c8(void) {
 /* Stores the default overworld player navi color shader (0) in eStruct2000aa0.
  * Returns the eStruct2000aa0 address, which the original leaves in r3. */
 static u32 set_default_ow_player_navi_color_shader(void) {
-    u32 state = A_eStruct2000aa0;
-    ST16(state + oS2000aa0_OWPlayerNaviColorShader, 0);
-    return state;
+    eStruct2000aa0.OWPlayerNaviColorShader = 0;
+    return A_eStruct2000aa0;
 }
 
 /* SetDefaultOWPlayerNaviColorShader(lr) -> r3 */
@@ -2848,9 +2845,8 @@ Next SetDefaultOWPlayerNaviColorShader(void) {
 /* Store the low halfword of colorShader into the OW player navi color-shader slot.
  * Returns the struct base address, which the original leaves in r3. */
 static u32 set_ow_player_navi_color_shader(u32 colorShader) {
-    u32 structBase = A_eStruct2000aa0;
-    ST16(structBase + oS2000aa0_OWPlayerNaviColorShader, colorShader);
-    return structBase;
+    eStruct2000aa0.OWPlayerNaviColorShader = colorShader;
+    return A_eStruct2000aa0;
 }
 
 /* SetOWPlayerNaviColorShader(r0 = color shader) -> r3 = struct base */
@@ -2863,9 +2859,8 @@ Next SetOWPlayerNaviColorShader(void) {
 /* Store 0 as the overworld player's navi palette index (byte_2000AA5 in the engine struct).
  * Returns the engine struct address, which the original leaves in r3. */
 u32 zero_ow_player_navi_palette_index(void) {
-    u32 engine = A_eStruct2000aa0;
-    ST8(engine + oS2000aa0_OWPlayerNaviPaletteIndex, 0);
-    return engine;
+    eStruct2000aa0.OWPlayerNaviPaletteIndex = 0;
+    return A_eStruct2000aa0;
 }
 
 /* ZeroOWPlayerNaviPaletteIndex: sets the palette index to 0 and returns the struct pointer in r3.
@@ -2880,9 +2875,8 @@ Next ZeroOWPlayerNaviPaletteIndex(void) {
  * overworld state struct. Returns the struct's address, which the original
  * leaves in r3. */
 static u32 store_ow_player_navi_palette_index(u8 palette_index) {
-    u32 ow_state = A_eStruct2000aa0;
-    ST8(ow_state + oS2000aa0_OWPlayerNaviPaletteIndex, palette_index);
-    return ow_state;
+    eStruct2000aa0.OWPlayerNaviPaletteIndex = palette_index;
+    return A_eStruct2000aa0;
 }
 
 /* SetOWPlayerNaviPaletteIndex(r0 = palette index) -> r3 = overworld state struct */
@@ -2895,10 +2889,9 @@ Next SetOWPlayerNaviPaletteIndex(void) {
 /* Reset the overworld player's sprite id to 0.
  * Returns the address of the player struct, which the original leaves in r3. */
 static u32 ow_player_clear_sprite_id(void) {
-    u32 player = A_eStruct2000aa0;
 
-    ST8(player + oS2000aa0_Sprite_04, 0);
-    return player;
+    eStruct2000aa0.Sprite_04 = 0;
+    return A_eStruct2000aa0;
 }
 
 /* owPlayer_zeroS2000AA0Param0x4_809e312() -> r0 = 0, r3 = player struct, nz from r0 */
@@ -2913,9 +2906,8 @@ Next owPlayer_zeroS2000AA0Param0x4_809e312(void) {
 /* Store the low byte of value into the sprite parameter of eStruct2000aa0.
  * Returns the struct's base address, which the original leaves in r3. */
 static u32 set_sprite_param_0x4(u8 value) {
-    u32 struct_base = A_eStruct2000aa0;
-    ST8(struct_base + oS2000aa0_Sprite_04, value);
-    return struct_base;
+    eStruct2000aa0.Sprite_04 = value;
+    return A_eStruct2000aa0;
 }
 
 /* owPlayer_setS2000AA0Param0x4_809e314(r0 = value) -> r3 = &eStruct2000aa0 */
@@ -3205,45 +3197,45 @@ Next req_setFourParams(void) {
  * object, then pushes primary/secondary coordinates towards the limits stored
  * in the structure (max/min pairs at offsets 0xC/0x14 and 0x10/0x18).
  * If the structure's enable byte is clear, this is a no-op. */
-static void clamp_player_position(u32 toolbox_ptr) {
-    u32 clamps = A_eStruct2000aa0;
-    if (LD8(clamps + 0xB) == 0)
+static void clamp_player_position(u32 toolbox_ptr_addr) {
+    Toolkit *toolbox_ptr = G(Toolkit, toolbox_ptr_addr);
+    if (LD8(A_eStruct2000aa0 + 0xB) == 0)
         return;
 
-    u32 state = LD32(toolbox_ptr + oToolkit_GameStatePtr);
-    u32 player = LD32(state + oGameState_OverworldPlayerObjectPtr);
+    GameState *state = G(GameState, toolbox_ptr->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, state->OverworldPlayerObjectPtr);
     /* The assembly loads oGameState_MapGroup and compares it to 0x80, but the
      * result is never used — only the side effect of loading the player ptr
      * matters, so we don't need to repeat that here. */
 
-    s32 primary   = LD32(player + 0x1C);
-    s32 secondary = LD32(player + 0x20);
+    s32 primary   = player->X;
+    s32 secondary = player->Y;
 
-    s32 hi_primary = LD32(clamps + 0xC);
+    s32 hi_primary = LD32(A_eStruct2000aa0 + 0xC);
     if (hi_primary > primary) {
-        ST32(player + 0x1C, (u32)hi_primary);
-        ST32(player + 0x20, LD32(player + 0x2C));
+        player->X = (u32)hi_primary;
+        player->Y = player->NextY;
         return;
     }
 
-    s32 lo_primary = LD32(clamps + 0x14);
+    s32 lo_primary = LD32(A_eStruct2000aa0 + 0x14);
     if (lo_primary < primary) {
-        ST32(player + 0x1C, (u32)lo_primary);
-        ST32(player + 0x20, LD32(player + 0x2C));
+        player->X = (u32)lo_primary;
+        player->Y = player->NextY;
         return;
     }
 
-    s32 hi_secondary = LD32(clamps + 0x10);
+    s32 hi_secondary = LD32(A_eStruct2000aa0 + 0x10);
     if (hi_secondary > secondary) {
-        ST32(player + 0x20, (u32)hi_secondary);
-        ST32(player + 0x1C, LD32(player + 0x28));
+        player->Y = (u32)hi_secondary;
+        player->X = player->NextX;
         return;
     }
 
-    s32 lo_secondary = LD32(clamps + 0x18);
+    s32 lo_secondary = LD32(A_eStruct2000aa0 + 0x18);
     if (lo_secondary < secondary) {
-        ST32(player + 0x20, (u32)lo_secondary);
-        ST32(player + 0x1C, LD32(player + 0x28));
+        player->Y = (u32)lo_secondary;
+        player->X = player->NextX;
     }
 }
 

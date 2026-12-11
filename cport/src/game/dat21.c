@@ -1052,29 +1052,30 @@ Next sub_8084080(void) {
  * bytes 0x0F/0x10 go to 0x1E/0x1F; halfwords 0x12/0x14/0x16 go to 0x20/0x22/0x24;
  * words 0x18/0x1C go to 0x28/0x2C.
  * Returns the last word copied. */
-u32 copy_record_to_staging(u32 src) {
+u32 copy_record_to_staging(u32 src_addr) {
+    BattleObject *src = G(BattleObject, src_addr);
     const u32 dst = A_unk_2000AC0;
     u32 offset;
 
     for (offset = 0x00; offset <= 0x05; offset++)
-        ST8(dst + offset, LD8(src + offset));
+        ST8(dst + offset, LD8(src_addr + offset));
     for (offset = 0x07; offset <= 0x0E; offset++)
-        ST8(dst + offset, LD8(src + offset));
+        ST8(dst + offset, LD8(src_addr + offset));
 
     /* Bytes 0x0F/0x10 of the record go to staging 0x1E/0x1F. */
-    ST8(dst + oBattleObject_MoveToFuturePanelStepTimer, LD8(src + oBattleObject_ContactState));
-    ST8(dst + oBattleObject_AIType, LD8(src + oBattleObject_CurAnim));
+    G(BattleObject, dst)->MoveToFuturePanelStepTimer = src->ContactState;
+    G(BattleObject, dst)->AIType = src->CurAnim;
 
     /* Halfwords 0x12/0x14/0x16 of the record go to staging 0x20/0x22/0x24. */
-    ST16(dst + oBattleObject_Timer, LD16(src + oBattleObject_PanelX));
-    ST16(dst + oBattleObject_Timer2, LD16(src + oBattleObject_FuturePanelX));
-    ST16(dst + oBattleObject_HP, LD16(src + oBattleObject_Alliance));
+    G(BattleObject, dst)->Timer = LD16(src_addr + oBattleObject_PanelX);
+    G(BattleObject, dst)->Timer2 = LD16(src_addr + oBattleObject_FuturePanelX);
+    G(BattleObject, dst)->HP = LD16(src_addr + oBattleObject_Alliance);
 
     /* Word 0x18 of the record goes to staging 0x28. */
-    ST32(dst + oBattleObject_NameID, LD32(src + oBattleObject_PreventAnim));
+    ST32(dst + oBattleObject_NameID, LD32(src_addr + oBattleObject_PreventAnim));
 
     /* Word 0x1C of the record is the last word copied; it goes to staging 0x2C. */
-    u32 last_word = LD32(src + oBattleObject_ContactPanelOffsetX);
+    u32 last_word = LD32(src_addr + oBattleObject_ContactPanelOffsetX);
     ST32(dst + oBattleObject_Damage, last_word);
     return last_word;
 }
