@@ -3520,44 +3520,46 @@ Next sound_tickAllMusicPlayers_814EA58(void) {
 }
 
 /* ── sub_814EAF0 ── */
-/* Tag word at +0x34 that identifies the object type this routine patches. */
+/* Tag word in the object's Coords slot (+0x34) that identifies the object type this routine patches. */
 #define SHADOW_OBJECT_TAG 0x68736D53u
 
-/* Registers returned by the typed routine: r1, r2 (object pointer), r3 (tag word read from +0x34). */
+/* Values the typed routine hands back to the adapter: the value to report,
+ * the object pointer, and the tag word read from the object. */
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
-} ObjectRegs;
+    u32 reported_value;
+    u32 object;
+    u32 tag;
+} TaggedStepResult;
 
-/* If the object carries the expected tag, store the 16-bit value at +0x24 and +0x26,
- * set +0x28 to 2, and clear bit 31 of the word at +4. Otherwise leave the object untouched.
- * On the tagged path r1 ends up holding the 0x7FFFFFFF mask the original loaded into it. */
-static ObjectRegs update_tagged_object(u32 object, u32 value) {
-    ObjectRegs out;
-    u32 tag = LD32(object + 0x34);
+/* If the object carries the expected tag, store the 16-bit value into its MaxHP and HP fields,
+ * set its NameID field to 2, and clear bit 31 of its Params word. Otherwise leave the object untouched.
+ * On the tagged path the reported value is the 0x7FFFFFFF mask. */
+static TaggedStepResult reset_tagged_sequence_step(u32 object, u32 value) {
+    TaggedStepResult result;
+    u32 tag = LD32(object + oBattleObject_Coords);   /* object type tag */
     u16 value16 = (u16)value;
 
-    out.r1 = value16;
-    out.r2 = object;
-    out.r3 = tag;
+    result.reported_value = value16;
+    result.object = object;
+    result.tag = tag;
 
     if (tag == SHADOW_OBJECT_TAG) {
-        ST16(object + 0x26, value16);
-        ST16(object + 0x24, value16);
-        ST16(object + 0x28, 2);
-        ST32(object + 4, LD32(object + 4) & 0x7FFFFFFFu);
-        out.r1 = 0x7FFFFFFFu;
+        ST16(object + oBattleObject_MaxHP, value16);   /* new max value */
+        ST16(object + oBattleObject_HP, value16);      /* new current value */
+        ST16(object + oBattleObject_NameID, 2);        /* active state */
+        ST32(object + oBattleObject_Params,
+             LD32(object + oBattleObject_Params) & 0x7FFFFFFFu);   /* clear bit 31 */
+        result.reported_value = 0x7FFFFFFFu;
     }
-    return out;
+    return result;
 }
 
 /* sub_814EAF0(r0 = object, r1 = 16-bit value) -> r1, r2, r3 */
 Next sub_814EAF0(void) {
-    ObjectRegs regs = update_tagged_object(R0, R1);
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
+    TaggedStepResult result = reset_tagged_sequence_step(R0, R1);
+    R1 = result.reported_value;
+    R2 = result.object;
+    R3 = result.tag;
     RETURN_TO_CALLER();
 }
 

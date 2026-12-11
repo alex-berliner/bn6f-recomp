@@ -873,12 +873,13 @@ typedef struct {
 
 /* Finds the comp text for the current map. Internet maps use the second table
  * and are indexed relative to INTERNET_MAP_GROUP_START. */
-static CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 map_group = LD8(game_state + oGameState_MapGroup);
     u32 map_number = LD8(game_state + oGameState_MapNumber);
     u32 game_progress = LD8(game_state + oGameState_GameProgress);
 
+    /* Internet maps live in the second world table */
     u32 world_index = 0;
     if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
         world_index = 4;
@@ -897,9 +898,9 @@ static CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(u32 t
     return lookup;
 }
 
-/* chatbox_selectCompTextByMap_8040794(r10 = toolkit) -> r0 = comp text, r2 = game progress, r3 = slot address */
+/* chatbox_selectCompTextByMap_8040794() -> r0 = comp text, r2 = game progress, r3 = slot address */
 Next chatbox_selectCompTextByMap_8040794(void) {
-    CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup = lookup_comp_text(R10);
+    CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup = lookup_comp_text();
     R0 = lookup.comp_text;
     R2 = lookup.game_progress;
     R3 = lookup.slot_addr;

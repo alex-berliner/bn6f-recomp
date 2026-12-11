@@ -424,6 +424,26 @@ Next enemy_getArmPosition_800F26C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800F2AA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: nullsub_3 has no typed C interface yet */
+static inline void call_nullsub_3(void) {
+    GUEST_CALL(nullsub_3);
+}
+
+/* Calls an empty hook for a battle object. The original loads the object's name ID
+ * into r1 first, apparently as the hook's argument, but nullsub_3 takes no inputs
+ * and no caller uses r1 afterwards, so only the call remains. */
+static void run_name_id_hook(void) {
+    call_nullsub_3();
+}
+
+/* sub_800F2AA(r5 = battle object) */
+Next sub_800F2AA(void) {
+    run_name_id_hook();
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_3 ── */
 /* nullsub_3: empty placeholder function; does nothing. */
 Next nullsub_3(void) {
@@ -722,6 +742,35 @@ Next battle_dispatchActorAIByTypeAndAIIdx_800F394(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800F3B0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3B0;
+/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
+static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3B0 call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
+    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_sub_800F3B0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run this routine's AI handler for the battle object: the dispatcher picks one of the
+ * three per-actor-type handler tables in off_800F3C0, then the entry for the object's
+ * AI index. Whatever the handler leaves in r3-r12 goes back to the caller unchanged.
+ * r4, r5, r7 and r8 are handed through to the handler as they came in. */
+static void dispatch_actor_ai_handler(u32 r4Arg, u32 battleObject, u32 r7Arg, u32 r8Arg) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_sub_800F3B0(A_off_800F3C0, r4Arg, battleObject,
+                                                      r7Arg, r8Arg);
+}
+
+/* sub_800F3B0(r4, r5 = battle object, r7, r8) -> r3-r12 as left by the handler */
+Next sub_800F3B0(void) {
+    dispatch_actor_ai_handler(R4, R5, R7, R8);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchActorAIHandlers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result;
@@ -830,6 +879,69 @@ static u32 get_alliance_list(u32 obj) {
 /* battle_getAllianceList(r5 = battle object) -> r0 = its alliance's list */
 Next battle_getAllianceList(void) {
     R0 = get_alliance_list(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800F4B2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_battle_networkInvert_result;
+/* register form: generated wrapper: battle_networkInvert has no typed C interface yet */
+static inline call_battle_networkInvert_result call_battle_networkInvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_networkInvert);
+    return (call_battle_networkInvert_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_TakeBugfrags_result;
+/* register form: generated wrapper: TakeBugfrags has no typed C interface yet */
+static inline call_TakeBugfrags_result call_TakeBugfrags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TakeBugfrags);
+    return (call_TakeBugfrags_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Leftover r3 and the two operands of an ADD that reproduces the final C and V flags. */
+typedef struct {
+    u32 r3;
+    u32 flag_a;
+    u32 flag_b;
+} SpendBugfragsResult;
+
+/* Deduct `amount` from the battle object's alliance total. If that alliance is the one
+ * played on this console, also take the bugfrags from the player's own stock. */
+static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, u32 object) {
+    SpendBugfragsResult result;
+    u32 slot = A_battleAllianceLists + LD8(object + oBattleObject_Alliance) * 4;
+    u32 remaining = LD32(slot) - amount;
+    bool carry = true;       /* flags of "side is not zero" when nothing more is taken */
+    bool overflow = false;
+
+    ST32(slot, remaining);
+    result.r3 = remaining;
+
+    if (call_battle_networkInvert(LD8(object + oBattleObject_Alliance)).r0 == 0) {
+        call_TakeBugfrags_result taken = call_TakeBugfrags(amount);
+        result.r3 = taken.r3;
+        carry = taken.c;
+        overflow = taken.v;
+    }
+
+    /* pick addends that produce exactly this carry/overflow pair */
+    if (carry) {
+        result.flag_a = overflow ? 0x80000000u : 0xFFFFFFFFu;
+        result.flag_b = overflow ? 0x80000000u : 1u;
+    } else {
+        result.flag_a = overflow ? 0x7FFFFFFFu : 0u;
+        result.flag_b = overflow ? 1u : 0u;
+    }
+    return result;
+}
+
+/* sub_800F4B2(r0 = bugfrag amount, r5 = battle object) -> r3, C, V */
+Next sub_800F4B2(void) {
+    SpendBugfragsResult result = spend_alliance_bugfrags(R0, R5);
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.flag_a, result.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -3300,6 +3412,50 @@ Next battle_getCrossNaviTableByte_8010332(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8010368 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_sub_8010368(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+enum {
+    SUB_8010368_OBJECT_FLAG = 0x10,   /* object flag that selects the second set of entries */
+    SUB_8010368_SET_SIZE    = 0x10,   /* bytes per set: one entry for each alliance */
+    SUB_8010368_ENTRY_SIZE  = 8       /* bytes per entry: two words */
+};
+
+typedef struct {
+    u32 first;
+    u32 second;
+} Sub8010368Entry;
+
+/* Look up the object's pair of words in byte_8010388, chosen by its alliance
+ * and by whether it has object flag 0x10. */
+static Sub8010368Entry lookup_alliance_entry(u32 object) {
+    u32 table = A_byte_8010388;
+    u32 entry_addr;
+    Sub8010368Entry entry;
+
+    if (call_object_getFlag_sub_8010368(object) & SUB_8010368_OBJECT_FLAG)
+        table += SUB_8010368_SET_SIZE;
+
+    entry_addr = table + LD8(object + oBattleObject_Alliance) * SUB_8010368_ENTRY_SIZE;
+    entry.first = LD32(entry_addr);
+    entry.second = LD32(entry_addr + 4);
+    return entry;
+}
+
+/* sub_8010368(r5 = battle object) -> r2, r3 = the object's table entry */
+Next sub_8010368(void) {
+    Sub8010368Entry entry = lookup_alliance_entry(R5);
+    R2 = entry.first;
+    R3 = entry.second;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_GetAllianceFactionFromBattleObject_80103A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_GetAllianceFactionFromBattleObject_80103A8;
@@ -4357,6 +4513,70 @@ Next battle_chipEffectDispatcher_80109A4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8010AE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_sub_8010AE4;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_sub_8010AE4 call_getChip8021DA8_sub_8010AE4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_sub_8010AE4){ R0 };
+}
+
+typedef struct { u32 r0, r4, r7; } call_memory_bcd_8000D84_result_sub_8010AE4;
+/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
+static inline call_memory_bcd_8000D84_result_sub_8010AE4 call_memory_bcd_8000D84_sub_8010AE4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcd_8000D84);
+    return (call_memory_bcd_8000D84_result_sub_8010AE4){ R0, R4, R7 };
+}
+
+#define CHIP_FIELD_1A          0x1A   /* chip data halfword that numbers these chips */
+#define FIRST_COUNTED_CHIP     0x3E9  /* number of the chip that gets index 0 */
+#define COUNTER_ROW_SIZE       0x28   /* bytes of counters per row of byte_203EB00 */
+#define NUM_RANKS              11     /* ten BCD thresholds, plus "above them all" */
+#define RANK_TABLE_ROW_SIZE    (NUM_RANKS * 2)
+
+typedef struct {
+    u32 value;      /* table entry for the chip at its current rank */
+    u32 threshold;  /* last rank threshold compared (left in r3) */
+} RankedChipValue;
+
+/* Look up a chip's rank-dependent value: its halfword counter in the given row
+ * of byte_203EB00 is converted to BCD and ranked against the thresholds in
+ * byte_8010B2C, and that rank picks the entry from the chip's row of
+ * byte_8020E54. */
+static RankedChipValue get_ranked_chip_value(u32 chip, u32 counter_row) {
+    RankedChipValue result;
+
+    u32 chip_data = call_getChip8021DA8_sub_8010AE4(chip).r0;
+    u32 index = LD16(chip_data + CHIP_FIELD_1A) - FIRST_COUNTED_CHIP;
+
+    u32 counters = A_byte_203EB00 + counter_row * COUNTER_ROW_SIZE;
+    u32 count = LD16(counters + index * 2);
+    s32 count_bcd = (s32)call_memory_bcd_8000D84_sub_8010AE4(count).r0;
+
+    /* rank = number of thresholds the count exceeds */
+    u32 rank = 0;
+    do {
+        result.threshold = LD32(A_byte_8010B2C + rank * 4);
+        if (count_bcd <= (s32)result.threshold)
+            break;
+        rank++;
+    } while (rank < NUM_RANKS - 1);
+
+    result.value = LD16(A_byte_8020E54 + rank * 2 + index * RANK_TABLE_ROW_SIZE);
+    return result;
+}
+
+/* sub_8010AE4(r0 = chip, r1 = counter row) -> r0 = ranked value, r3 = last threshold */
+Next sub_8010AE4(void) {
+    RankedChipValue result = get_ranked_chip_value(R0, R1);
+    R0 = result.value;
+    R3 = result.threshold;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_getPlayerHpMod100 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_getPlayerHpMod100;
@@ -5216,6 +5436,36 @@ Next battle_object_detachRelatedObject2_80111B8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80111CA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_80111CA;
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+static inline call_battle_objectSetStateActionPhase8_result_sub_80111CA call_battle_objectSetStateActionPhase8_sub_80111CA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_objectSetStateActionPhase8);
+    return (call_battle_objectSetStateActionPhase8_result_sub_80111CA){ R1 };
+}
+
+/* If the object has a second related object, switch that object to action phase 8
+ * and drop the link to it. Returns the final link value, which is always 0. */
+static u32 release_related_object2(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+
+    if (related != 0) {
+        call_battle_objectSetStateActionPhase8_sub_80111CA(related);
+        related = 0;
+        ST32(object + oBattleObject_RelatedObject2Ptr, related);
+    }
+    return related;
+}
+
+/* sub_80111CA(r5 = battle object) -> r0 = 0, Z set */
+Next sub_80111CA(void) {
+    R0 = release_related_object2(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_releaseRelatedObject2_80111DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_sub_80C4204_result;
@@ -5248,6 +5498,33 @@ static void clear_related_object(u32 battleObject)
 Next battle_releaseRelatedObject2_80111DC(void)
 {
     clear_related_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80111EE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_80111EE;
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+static inline call_battle_objectSetStateActionPhase8_result_sub_80111EE call_battle_objectSetStateActionPhase8_sub_80111EE(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_objectSetStateActionPhase8);
+    return (call_battle_objectSetStateActionPhase8_result_sub_80111EE){ R1 };
+}
+
+/* If this battle object has a second related object, move that object to
+ * state/action phase 8 and drop the link to it. */
+static void release_related_object2_sub_80111EE(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+
+    if (related != 0) {
+        call_battle_objectSetStateActionPhase8_sub_80111EE(related);
+        ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+    }
+}
+
+/* sub_80111EE(r5 = battle object); r1 is whatever the callee leaves in it */
+Next sub_80111EE(void) {
+    release_related_object2_sub_80111EE(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5310,6 +5587,33 @@ Next battle_deleteRelatedObject2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8011224 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_8011224;
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+static inline call_battle_objectSetStateActionPhase8_result_sub_8011224 call_battle_objectSetStateActionPhase8_sub_8011224(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_objectSetStateActionPhase8);
+    return (call_battle_objectSetStateActionPhase8_result_sub_8011224){ R1 };
+}
+
+/* If this battle object has a second related object, move that object to
+ * state/action phase 8 and drop the link to it. */
+static void dismiss_related_object2(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+
+    if (related != 0) {
+        call_battle_objectSetStateActionPhase8_sub_8011224(related);
+        ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+    }
+}
+
+/* sub_8011224(r5 = battle object); r1 is left as the callee (if any) leaves it */
+Next sub_8011224(void) {
+    dismiss_related_object2(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_freeRelatedObjectAndExtraVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result;
@@ -5346,6 +5650,33 @@ static u32 free_related_object_and_extra_vars(u32 objectPtr, u32 r1In) {
  * -> r1 = last callee's r1, lr unchanged */
 Next object_freeRelatedObjectAndExtraVars(void) {
     R1 = free_related_object_and_extra_vars(R5, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011256 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_8011256;
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+static inline call_battle_objectSetStateActionPhase8_result_sub_8011256 call_battle_objectSetStateActionPhase8_sub_8011256(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_objectSetStateActionPhase8);
+    return (call_battle_objectSetStateActionPhase8_result_sub_8011256){ R1 };
+}
+
+/* If this battle object has a second related object, move that object to
+ * action phase 8 and drop the link to it. */
+static void release_related_object2_sub_8011256(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+
+    if (related != 0) {
+        call_battle_objectSetStateActionPhase8_sub_8011256(related);
+        ST32(object + oBattleObject_RelatedObject2Ptr, 0);
+    }
+}
+
+/* sub_8011256(r5 = battle object) */
+Next sub_8011256(void) {
+    release_related_object2_sub_8011256(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5405,6 +5736,64 @@ Next sub_8011312(void)
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801131C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C;
+/* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
+static inline call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C call_battle_spawnObj56StoreRelatedObject2_sub_801131C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObj56StoreRelatedObject2);
+    return (call_battle_spawnObj56StoreRelatedObject2_result_sub_801131C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* First argument of the object 0x56 spawner used by this variant. */
+#define SPAWN_OBJ56_PARAM 0x109
+
+/* Spawn battle object 0x56 with parameter 0x109 and store it in the related object.
+ * The other arguments are passed through unchanged to the spawner. */
+static void spawn_obj56_variant_109(u32 r1, u32 r2, u32 r3, u32 r5) {
+    call_battle_spawnObj56StoreRelatedObject2_sub_801131C(SPAWN_OBJ56_PARAM, r1, r2, r3, r5);
+}
+
+/* sub_801131C(r1, r2, r3 = spawner arguments, r5 = parent object); r4-r7 as the spawner leaves them */
+Next sub_801131C(void) {
+    spawn_obj56_variant_109(R1, R2, R3, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011326 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result_sub_8011326;
+/* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
+static inline call_battle_spawnObj56StoreRelatedObject2_result_sub_8011326 call_battle_spawnObj56StoreRelatedObject2_sub_8011326(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObj56StoreRelatedObject2);
+    return (call_battle_spawnObj56StoreRelatedObject2_result_sub_8011326){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Spawn parameter word this function always passes to the object spawner. */
+#define RELATED_OBJECT_SPAWN_ID 0x10D
+
+/* Spawn battle object 0x10D on behalf of the object at `owner`.
+ * x, y and z are forwarded unchanged to the spawner (presumably the spawn position). */
+static void spawn_related_object_10d(u32 x, u32 y, u32 z, u32 owner) {
+    call_battle_spawnObj56StoreRelatedObject2_sub_8011326(RELATED_OBJECT_SPAWN_ID, x, y, z, owner);
+}
+
+/* sub_8011326(r1 = x, r2 = y, r3 = z, r5 = owner object); r4-r7 are as the spawner leaves them */
+Next sub_8011326(void) {
+    spawn_related_object_10d(R1, R2, R3, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnRelatedObject_10E_8011330 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result;
@@ -5430,6 +5819,35 @@ static void spawn_related_object_fwd(u32 arg1, u32 arg2, u32 arg3, u32 arg5) {
 /* battle_spawnRelatedObject_10E_8011330(r1, r2, r3, r5) -> r4-r7 from the callee */
 Next battle_spawnRelatedObject_10E_8011330(void) {
     spawn_related_object_fwd(R1, R2, R3, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801133A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_spawnObj56StoreRelatedObject2_result_sub_801133A;
+/* register form: generated wrapper: battle_spawnObj56StoreRelatedObject2 has no typed C interface yet */
+static inline call_battle_spawnObj56StoreRelatedObject2_result_sub_801133A call_battle_spawnObj56StoreRelatedObject2_sub_801133A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObj56StoreRelatedObject2);
+    return (call_battle_spawnObj56StoreRelatedObject2_result_sub_801133A){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* First argument of the type-56 spawn used here. */
+#define SPAWN_OBJ56_PARAM_sub_801133A 0x112
+
+/* Spawn a type-56 battle object with parameter 0x112 at the given position,
+ * linked to the object that is spawning it. */
+static void spawn_obj56_112(u32 x, u32 y, u32 z, u32 owner) {
+    call_battle_spawnObj56StoreRelatedObject2_sub_801133A(SPAWN_OBJ56_PARAM_sub_801133A, x, y, z, owner);
+}
+
+/* sub_801133A(r1 = x, r2 = y, r3 = z, r5 = owner object) */
+Next sub_801133A(void) {
+    spawn_obj56_112(R1, R2, R3, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5529,6 +5947,128 @@ Next battle_spawnRelatedObject2Arg4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_801135A ── */
+enum {
+    RELATED_VARIANT_6 = 6,          /* entry-point variant; only variant 0 also sets an object flag */
+    RELATED_SPAWN_PARAMS = 0x0A0C,  /* low halfword of the spawn parameter word */
+};
+
+/* register form: the spawn routine takes its packed parameter word in r4 (and sees the
+ * variant in r3/r6), and no generated wrapper covers it; r4/r6 are restored afterwards. */
+static u32 spawn_t1_0x47_with_params(u32 spawnArg, u32 params, u32 variant) {
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+
+    R1 = spawnArg;
+    R2 = 1;
+    R3 = variant;
+    R4 = params;
+    R6 = variant;
+    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
+    R4 = savedR4;
+    R6 = savedR6;
+    return R0;
+}
+
+/* Spawn a t1 battle object (kind 0x47) carrying the caller's halfword parameter and
+ * remember it as the battle object's second related object. Returns the spawned object. */
+static u32 spawn_related_object2_variant6(u32 spawnArg, u32 param, u32 object) {
+    u32 params = RELATED_SPAWN_PARAMS | (param << 16);
+    u32 spawned = spawn_t1_0x47_with_params(spawnArg, params, RELATED_VARIANT_6);
+
+    ST32(object + oBattleObject_RelatedObject2Ptr, spawned);
+    return spawned;
+}
+
+/* sub_801135A(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> r0 = spawned object */
+Next sub_801135A(void) {
+    R0 = spawn_related_object2_variant6(R1, R2, R5);
+    SET_FLAGS_CMP(RELATED_VARIANT_6, 0);  /* the original ends on "cmp variant, #0" */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801135E ── */
+/* Variant number this entry point passes to the shared spawn code. */
+#define RELATED_OBJECT_VARIANT 8
+
+/* Constant low halfword of the spawn parameter word; the caller supplies the high halfword. */
+#define RELATED_OBJECT_PARAMS_LOW 0x0A0C
+
+/* register form: no wrapper covers the spawner, which takes its parameter word in r4.
+ * r4 and r6 are preserved for our caller. */
+static u32 spawn_type47_object(u32 spawner_arg, u32 variant, u32 params) {
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 spawned;
+
+    R1 = spawner_arg;
+    R2 = 1;
+    R3 = variant;
+    R4 = params;
+    R6 = variant;
+    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
+    spawned = R0;
+
+    R4 = saved_r4;
+    R6 = saved_r6;
+    return spawned;
+}
+
+/* Spawn a type 1 battle object (kind 0x47) and link it to `object` as its second related object.
+ * Unlike the variant 0 entry, this one does not go on to call object_setFlag. */
+static void spawn_related_object2_variant8(u32 object, u32 spawner_arg, u32 param) {
+    u32 params = RELATED_OBJECT_PARAMS_LOW | (param << 16);
+    u32 spawned = spawn_type47_object(spawner_arg, RELATED_OBJECT_VARIANT, params);
+
+    ST32(object + oBattleObject_RelatedObject2Ptr, spawned);
+}
+
+/* sub_801135E(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> c, v */
+Next sub_801135E(void) {
+    spawn_related_object2_variant8(R5, R1, R2);
+    SET_FLAGS_CMP(RELATED_OBJECT_VARIANT, 0);   /* the original ends on `cmp variant, #0` */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011362 ── */
+/* Variant selected by this entry point. Only variant 0 also sets an object flag
+ * after spawning, so that step never happens here. */
+#define SPAWN_VARIANT_sub_8011362 0xA
+
+/* Constant half of the spawned object's parameter word. */
+#define SPAWN_PARAM_BASE_sub_8011362 0xA0C
+
+/* register form: the spawner takes its parameter word in r4, which must be
+ * restored afterwards, and has no generated wrapper. */
+static u32 spawn_t1_object_0x47(u32 arg1, u32 params, u32 variant) {
+    u32 savedR4 = R4;
+
+    R1 = arg1;
+    R2 = 1;
+    R3 = variant;
+    R4 = params;
+    GUEST_CALL(spawn_t1_0x47_probablyGeneric_80C468C);
+    R4 = savedR4;
+    return R0;
+}
+
+/* Spawn the type-1 object (kind 0x47) and link it to the calling battle object
+ * as its second related object. Returns the spawned object. */
+static u32 spawn_related_object2_sub_8011362(u32 arg1, u32 halfwordParam, u32 battleObject) {
+    u32 params = SPAWN_PARAM_BASE_sub_8011362 | (halfwordParam << 16);
+    u32 spawned = spawn_t1_object_0x47(arg1, params, SPAWN_VARIANT_sub_8011362);
+
+    ST32(battleObject + oBattleObject_RelatedObject2Ptr, spawned);
+    return spawned;
+}
+
+/* sub_8011362(r1 = spawner arg, r2 = halfword param, r5 = battle object) -> r0 = spawned object */
+Next sub_8011362(void) {
+    R0 = spawn_related_object2_sub_8011362(R1, R2, R5);
+    SET_FLAGS_CMP(SPAWN_VARIANT_sub_8011362, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchDetachRelatedObject_8011384 ── */
 /* Battle-object "detach related object" dispatch: the type index in r0 selects one
  * of the handlers in the table at off_8011398 (27 entries), which is then called
@@ -5555,6 +6095,34 @@ void detach_related_object_dispatch(u32 type_index) {
  * propagates whatever it leaves in r4-r12 back to the caller. */
 Next battle_dispatchDetachRelatedObject_8011384(void) {
     detach_related_object_dispatch(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80113FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_80113FC;
+/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
+static inline call_battle_objectSetStateActionPhase8_result_sub_80113FC call_battle_objectSetStateActionPhase8_sub_80113FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_objectSetStateActionPhase8);
+    return (call_battle_objectSetStateActionPhase8_result_sub_80113FC){ R1 };
+}
+
+/* Tell the object's second related object (if any) to enter action phase 8,
+ * then drop the link to it. */
+static void release_related_object2_sub_80113FC(u32 obj) {
+    u32 related = LD32(obj + oBattleObject_RelatedObject2Ptr);
+
+    if (related != 0) {
+        call_battle_objectSetStateActionPhase8_sub_80113FC(related);
+        ST32(obj + oBattleObject_RelatedObject2Ptr, 0);
+    }
+}
+
+/* sub_80113FC(r5 = battle object) */
+Next sub_80113FC(void) {
+    release_related_object2_sub_80113FC(R5);
+    SET_FLAGS_CMP(0, 0);    /* C and V as left by the null check: C set, V clear */
     RETURN_TO_CALLER();
 }
 
@@ -6745,6 +7313,55 @@ Next spoutcrossBPwrAtk_init_8011C5E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8011C88 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011C88;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011C88 call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011C88(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011C88){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up the AI attack variables for this attack: damage is a Beast-power scaled
+ * value (base 0x28, with 0x14 as the scaling amount), with fixed values for the
+ * other fields. Returns the constant 0x3F to the caller. */
+static u32 init_beast_scaled_attack_vars(u32 attack_vars, u32 battle_object) {
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011C88(0x28, 0x14, battle_object).r0;
+
+    ST16(attack_vars + oAIAttackVars_Damage, damage);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 1);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0x20);
+
+    return 0x3F;
+}
+
+/* sub_8011C88(r5 = battle object, r7 = AI attack vars) -> r0; r3 and r5 are as the callee leaves them */
+Next sub_8011C88(void) {
+    R0 = init_beast_scaled_attack_vars(R7, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011CA8 ── */
+/* Set this AI's difficulty tier and chip use delay.
+ * Returns 0x1C, which the original leaves in r0 for the caller. */
+static u32 init_ai_difficulty_and_chip_delay(u32 attackVars) {
+    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 0x14);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0x28);
+    return 0x1C;
+}
+
+/* sub_8011CA8(r7 = AI attack vars) -> r0, nz */
+Next sub_8011CA8(void) {
+    R0 = init_ai_difficulty_and_chip_delay(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_initBeastPwrAttackVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastPwrAttackVars;
@@ -6781,6 +7398,77 @@ static u32 init_beast_pwr_attack_vars(u32 attack_vars, u32 context) {
 /* ai_initBeastPwrAttackVars(r5 = battle context, r7 = AIAttackVars ptr, r10) -> r0 */
 Next ai_initBeastPwrAttackVars(void) {
     R0 = init_beast_pwr_attack_vars(R7, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011D54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D54;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D54 call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D54(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D54){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up the AI attack variables for this attack: clear charge/delay/boost, set the
+ * extra damage and the scaled base damage, and mark the vars as initialised.
+ * Always returns 0x1A. */
+static u32 init_attack_vars_8011d54(u32 attackVars, u32 battleObject) {
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 0x8A);
+
+    /* Base damage 0x5A with scaling step 0x14. */
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D54(0x5A, 0x14, battleObject).r0;
+    ST16(attackVars + oAIAttackVars_Damage, damage);
+
+    ST8(attackVars + oAIAttackVars_InitFlag, 0x10);
+    return 0x1A;
+}
+
+/* sub_8011D54(r5 = battle object, r7 = attack vars) -> r0 */
+Next sub_8011D54(void) {
+    R0 = init_attack_vars_8011d54(R7, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011D74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74 call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBase_8012642);
+    return (call_battle_beastPwrAtk_addScaledBase_8012642_result_sub_8011D74){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Initialise the AI attack variables for this attack.
+ * r5 is the attacking object (used by the damage scaling), attackVars its AIAttackVars.
+ * Returns 0x4D. */
+static u32 init_attack_vars_8011D74(u32 object, u32 attackVars) {
+    /* Damage is scaled from base values of 10 and 10 */
+    u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_sub_8011D74(0xA, 0xA, object).r0;
+
+    ST16(attackVars + oAIAttackVars_Damage, damage);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 0x94);
+    ST8(attackVars + oAIAttackVars_InitFlag, 0x10);
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0);
+    ST32(attackVars + oAIAttackVars_AttackBoost2, 0x1800);
+
+    return 0x4D;
+}
+
+/* sub_8011D74(r5 = object, r7 = AIAttackVars) -> r0 (r3, r5 as left by the damage helper) */
+Next sub_8011D74(void) {
+    R0 = init_attack_vars_8011D74(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -6877,6 +7565,233 @@ Next ai_beastSpAtkInit(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8011E40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getAllianceList has no typed C interface yet */
+static inline u32 call_battle_getAllianceList_sub_8011E40(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getAllianceList);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_800F4B2_result_sub_8011E40;
+/* register form: generated wrapper: sub_800F4B2 has no typed C interface yet */
+static inline call_sub_800F4B2_result_sub_8011E40 call_sub_800F4B2_sub_8011E40(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800F4B2);
+    return (call_sub_800F4B2_result_sub_8011E40){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Operands for a CMP that leaves a given carry/overflow pair. */
+typedef struct {
+    u32 left;
+    u32 right;
+} CompareOperands;
+
+typedef struct {
+    u32 difficultyTier;
+    CompareOperands carryOverflow; /* reproduces the C and V flags left on return */
+} AttackVarsSetup;
+
+#define SETUP_RESULT 0x13
+
+/* Return CMP operands that produce exactly the carry and overflow flags given. */
+static CompareOperands compare_for_flags(bool carry, bool overflow) {
+    CompareOperands operands;
+
+    if (overflow) {
+        operands.left = carry ? 0x80000000 : 0x7FFFFFFF;
+        operands.right = carry ? 1 : 0xFFFFFFFF;
+    } else {
+        operands.left = 0;
+        operands.right = carry ? 0 : 1;
+    }
+    return operands;
+}
+
+/* Reset the AI's attack variables and choose its damage and difficulty tier. */
+static AttackVarsSetup init_ai_attack_vars(u32 attackVars, u32 battleObject) {
+    AttackVarsSetup setup;
+    u32 damage;
+    u32 allianceResult;
+
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 20);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 20);
+    ST8(attackVars + oAIAttackVars_InitFlag, 0x80);
+
+    allianceResult = call_battle_getAllianceList_sub_8011E40(battleObject);
+    if ((s32)allianceResult >= 1) {
+        call_sub_800F4B2_result_sub_8011E40 callee = call_sub_800F4B2_sub_8011E40(1, battleObject);
+
+        damage = 200;
+        setup.difficultyTier = 6;
+        /* the callee's C and V survive to the return */
+        setup.carryOverflow = compare_for_flags(callee.c, callee.v);
+    } else {
+        damage = 80;
+        setup.difficultyTier = 0;
+        /* C and V are those of the "result >= 1" comparison */
+        setup.carryOverflow.left = allianceResult;
+        setup.carryOverflow.right = 1;
+    }
+
+    ST16(attackVars + oAIAttackVars_Damage, damage);
+    ST8(attackVars + oAIAttackVars_AiDifficultyTier, setup.difficultyTier);
+    ST32(attackVars + oAIAttackVars_AttackBoost2, 0);
+
+    return setup;
+}
+
+/* sub_8011E40(r5 = battle object, r7 = AI attack vars) -> r0 = 0x13, r1 = difficulty tier */
+Next sub_8011E40(void) {
+    AttackVarsSetup setup = init_ai_attack_vars(R7, R5);
+    R0 = SETUP_RESULT;
+    R1 = setup.difficultyTier;
+    SET_FLAGS_CMP(setup.carryOverflow.left, setup.carryOverflow.right);
+    SET_FLAGS_NZ(SETUP_RESULT);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011E78 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getAllianceList has no typed C interface yet */
+static inline u32 call_battle_getAllianceList_sub_8011E78(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getAllianceList);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_800F4B2_result_sub_8011E78;
+/* register form: generated wrapper: sub_800F4B2 has no typed C interface yet */
+static inline call_sub_800F4B2_result_sub_8011E78 call_sub_800F4B2_sub_8011E78(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_800F4B2);
+    return (call_sub_800F4B2_result_sub_8011E78){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* What the setup leaves for its caller: the value it put in r1, and a pair of
+ * values whose comparison gives the carry/overflow flags it ends with. */
+typedef struct {
+    u32 attackBoost2;
+    u32 flagLhs;
+    u32 flagRhs;
+} sub_8011E78_result;
+
+/* Pick two values whose CMP produces the given carry and overflow flags. */
+static void compare_operands_for_flags(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
+    if (carry) {
+        *lhs = overflow ? 0x80000000u : 0;
+        *rhs = overflow ? 1 : 0;
+    } else {
+        *lhs = overflow ? 0x7FFFFFFFu : 0;
+        *rhs = overflow ? 0xFFFFFFFFu : 1;
+    }
+}
+
+/* Initialise the attack variables for this attack. A non-empty alliance list
+ * (signed count of at least 1) gives the stronger damage setting. */
+static sub_8011E78_result init_attack_vars(u32 battleObject, u32 attackVars) {
+    sub_8011E78_result result;
+    u32 damage;
+    u32 allianceCount;
+
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 20);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 20);
+    ST8(attackVars + oAIAttackVars_InitFlag, 3);
+
+    allianceCount = call_battle_getAllianceList_sub_8011E78(battleObject);
+    if ((s32)allianceCount >= 1) {
+        call_sub_800F4B2_result_sub_8011E78 target = call_sub_800F4B2_sub_8011E78(1, battleObject);
+        damage = 200;
+        result.attackBoost2 = 0x100C02;
+        /* carry and overflow are whatever sub_800F4B2 left */
+        compare_operands_for_flags(target.c, target.v, &result.flagLhs, &result.flagRhs);
+    } else {
+        damage = 40;
+        result.attackBoost2 = 0x100501;
+        /* carry and overflow still come from the count check */
+        result.flagLhs = allianceCount;
+        result.flagRhs = 1;
+    }
+
+    ST16(attackVars + oAIAttackVars_Damage, damage);
+    ST32(attackVars + oAIAttackVars_AttackBoost2, result.attackBoost2);
+    return result;
+}
+
+/* sub_8011E78(r5 = battle object, r7 = attack vars) -> r0 = 0x1F, r1 = AttackBoost2, flags */
+Next sub_8011E78(void) {
+    sub_8011E78_result result = init_attack_vars(R5, R7);
+    R0 = 0x1F;
+    R1 = result.attackBoost2;
+    SET_FLAGS_CMP(result.flagLhs, result.flagRhs);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011EAC ── */
+enum {
+    DEFAULT_CHIP_USE_DELAY     = 0x14,
+    DEFAULT_EXTRA_DAMAGE       = 0x14,
+    DEFAULT_DAMAGE             = 0x64,
+    DEFAULT_AI_DIFFICULTY_TIER = 8,
+    DEFAULT_ATTACK_BOOST2      = 0x300,
+    INIT_RESULT                = 0x1C
+};
+
+/* Set an AI's attack variables to their starting values.
+ * Returns 0x1C and reports the difficulty tier it assigned through ai_tier. */
+static u32 init_ai_attack_vars_sub_8011EAC(u32 attack_vars, u32 *ai_tier) {
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, DEFAULT_CHIP_USE_DELAY);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, DEFAULT_EXTRA_DAMAGE);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 1);
+    ST16(attack_vars + oAIAttackVars_Damage, DEFAULT_DAMAGE);
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, DEFAULT_AI_DIFFICULTY_TIER);
+    ST32(attack_vars + oAIAttackVars_AttackBoost2, DEFAULT_ATTACK_BOOST2);
+
+    *ai_tier = DEFAULT_AI_DIFFICULTY_TIER;
+    return INIT_RESULT;
+}
+
+/* sub_8011EAC(r7 = AI attack vars) -> r0 = 0x1C, r1 = difficulty tier, flags from r0 */
+Next sub_8011EAC(void) {
+    u32 ai_tier;
+    R0 = init_ai_attack_vars_sub_8011EAC(R7, &ai_tier);
+    R1 = ai_tier;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011ED0 ── */
+/* Set up the AI attack variables (pointed to by r7) with this attack's starting
+ * values: no charge or boosts, a 20-frame chip use delay, 40 damage plus 20 extra,
+ * and init state 2. Always returns 0x32. */
+static u32 init_attack_vars_sub_8011ED0(u32 attackVars) {
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 20);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 20);
+    ST8(attackVars + oAIAttackVars_InitFlag, 2);
+    ST16(attackVars + oAIAttackVars_Damage, 40);
+    ST32(attackVars + oAIAttackVars_AttackBoost2, 0);
+    return 0x32;
+}
+
+/* sub_8011ED0(r7 = AI attack vars) -> r0, nz */
+Next sub_8011ED0(void) {
+    R0 = init_attack_vars_sub_8011ED0(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_resetAIAttackVars ── */
 /* Reset an AI object's per-attack variables to their defaults before a new attack.
  * Always returns 0x42. */
@@ -6894,6 +7809,36 @@ static u32 reset_ai_attack_vars(u32 attack_vars) {
 /* battle_resetAIAttackVars(r7 = AI attack vars) -> r0, nz */
 Next battle_resetAIAttackVars(void) {
     R0 = reset_ai_attack_vars(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8011F10 ── */
+/* Value handed back to the caller in r0; the code here does not show what it selects. */
+#define AI_SETUP_RESULT 0x1C
+
+/* Reset the AI attack variables to this setup's fixed starting values.
+ * Returns AI_SETUP_RESULT and also hands back the difficulty tier it stored. */
+static u32 init_ai_attack_vars_sub_8011F10(u32 attack_vars, u32 *difficulty_tier) {
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 20);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 20);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 4);
+    ST16(attack_vars + oAIAttackVars_Damage, 100);
+
+    *difficulty_tier = 1;
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, *difficulty_tier);
+
+    ST32(attack_vars + oAIAttackVars_AttackBoost2, 0);
+    return AI_SETUP_RESULT;
+}
+
+/* sub_8011F10(r7 = AI attack vars) -> r0, r1, NZ of r0 */
+Next sub_8011F10(void) {
+    u32 difficulty_tier;
+    R0 = init_ai_attack_vars_sub_8011F10(R7, &difficulty_tier);
+    R1 = difficulty_tier;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7002,6 +7947,143 @@ Next ai_megamanChargeShotBPrepAttack(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8011FCE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_setupAIAttackVars_8011AF2_result;
+/* register form: generated wrapper: battle_setupAIAttackVars_8011AF2 has no typed C interface yet */
+static inline call_battle_setupAIAttackVars_8011AF2_result call_battle_setupAIAttackVars_8011AF2(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_setupAIAttackVars_8011AF2);
+    return (call_battle_setupAIAttackVars_8011AF2_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-step shot bytes, stored in AIData right after this offset */
+#define AI_DATA_SHOT_LIST 0x6C
+
+typedef struct {
+    u32 r0, r1, r2;
+    u32 flag_nz;            /* value whose N/Z match the flags on return */
+    u32 flag_add_a;         /* an addition whose C/V match the flags on return */
+    u32 flag_add_b;
+} NextShotResult;
+
+/* Set up the attack variables for the next charge shot. While scripted shots remain in
+ * AIData, take the next one (counting down); otherwise use the normal attack setup. */
+static NextShotResult setup_next_charge_shot(u32 r5, u32 ai_data, u32 attack_vars) {
+    NextShotResult result;
+    u32 step = LD8(ai_data + oAIData_ChargeShotStepIndex);
+
+    if (step == 0) {
+        call_battle_setupAIAttackVars_8011AF2_result setup =
+            call_battle_setupAIAttackVars_8011AF2(r5, attack_vars);
+
+        result.r0 = setup.r0;
+        result.r1 = setup.r1;
+        result.r2 = setup.r2;
+
+        /* hand the callee's flags back unchanged */
+        result.flag_nz = setup.z ? 0 : (setup.n ? 0x80000000u : 1);
+        if (setup.c) {
+            result.flag_add_a = setup.v ? 0x80000000u : 0xFFFFFFFFu;
+            result.flag_add_b = setup.v ? 0x80000000u : 1;
+        } else {
+            result.flag_add_a = setup.v ? 0x7FFFFFFFu : 0;
+            result.flag_add_b = setup.v ? 1 : 0;
+        }
+        return result;
+    }
+
+    step--;
+    ST8(ai_data + oAIData_ChargeShotStepIndex, step);
+
+    /* the shot byte's low nibble selects a halfword from the table */
+    u32 shot = LD8(ai_data + AI_DATA_SHOT_LIST + step);
+    u32 shot_param = LD16(A_byte_80E98C0 + (shot & 0xF) * 2);
+    ST32(attack_vars + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
+
+    ST16(attack_vars + oAIAttackVars_Damage, 200);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0x94);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
+    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
+    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 2);
+
+    result.r0 = 0x11;
+    result.r1 = 2;
+    result.r2 = A_byte_80E98C0;
+    result.flag_nz = 0x11;
+    result.flag_add_a = 0;      /* C and V both clear */
+    result.flag_add_b = 0;
+    return result;
+}
+
+/* sub_8011FCE(r5 = battle object, r6 = AI data, r7 = AI attack vars) */
+Next sub_8011FCE(void) {
+    NextShotResult result = setup_next_charge_shot(R5, R6, R7);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_ADD(result.flag_add_a, result.flag_add_b);
+    SET_FLAGS_NZ(result.flag_nz);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801216E ── */
+/* Reset the attack variables of a battle AI: difficulty tier 3, all damage
+ * values and the charge flag cleared, AttackBoost2 = 0x214 and a chip use
+ * delay of 0x28. Always returns 0x2B. */
+static u32 init_ai_attack_vars_sub_801216E(u32 attackVars) {
+    ST8(attackVars + oAIAttackVars_InitFlag, 0);
+    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 3);
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 0);
+    ST16(attackVars + oAIAttackVars_Damage, 0);
+    ST32(attackVars + oAIAttackVars_AttackBoost2, 0x214);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 0x28);
+    return 0x2B;
+}
+
+/* sub_801216E(r7 = AI attack vars) -> r0, nz */
+Next sub_801216E(void) {
+    R0 = init_ai_attack_vars_sub_801216E(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80121BC ── */
+/* Value handed back to the caller in r0 after the reset (90). */
+#define ATTACK_VARS_INIT_RESULT 0x5A
+
+/* Reset an AI's attack variables to their defaults: clear the init flag,
+ * difficulty tier, charge flag and damage bonuses, then set the base damage,
+ * step timer and chip use delay. */
+static u32 init_ai_attack_vars_sub_80121BC(u32 attackVars) {
+    ST8(attackVars + oAIAttackVars_InitFlag, 0);
+    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 0);
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 0);
+    ST32(attackVars + oAIAttackVars_AttackBoost2, 0);
+
+    ST16(attackVars + oAIAttackVars_Damage, 50);
+    ST16(attackVars + oAIAttackVars_StepTimer, 30);
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, 70);
+
+    return ATTACK_VARS_INIT_RESULT;
+}
+
+/* sub_80121BC(r7 = AI attack vars) -> r0, nz */
+Next sub_80121BC(void) {
+    R0 = init_ai_attack_vars_sub_80121BC(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setupBeastPwrAttackVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_battle_setupBeastPwrAttackVars;
@@ -7049,6 +8131,105 @@ static u32 ai_setup_attack_vars(u32 attack_vars) {
 /* ai_setupAttackVars(r7 = attack vars struct) -> r0 */
 Next ai_setupAttackVars(void) {
     R0 = ai_setup_attack_vars(R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80122C2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool c, v; } call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_sub_80122C2;
+/* register form: generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 has no typed C interface yet */
+static inline call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_sub_80122C2 call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_sub_80122C2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_beastPwrAtk_addScaledBaseFromIndex_8010D04);
+    return (call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_result_sub_80122C2){ R0, R1, R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Arguments of the attack set up here */
+enum {
+    BASE_POWER_INDEX = 0x12,      /* entry used for the Beast power attack's scaled base damage */
+    ATTACK_EXTRA_DAMAGE = 0x8A,
+    ATTACK_SETUP_RESULT = 9       /* value handed back to the caller in r0 */
+};
+
+/* Fill in the attack variables for a Beast power attack: damage scaled from
+ * the attacking object's base, a fixed extra-damage value, and a cleared init
+ * flag so the attack initialises itself on its first run. */
+static u32 setup_beast_power_attack(u32 object, u32 attack_vars) {
+    u32 damage = call_battle_beastPwrAtk_addScaledBaseFromIndex_8010D04_sub_80122C2(BASE_POWER_INDEX, object).r0;
+
+    ST16(attack_vars + oAIAttackVars_Damage, damage);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, ATTACK_EXTRA_DAMAGE);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
+
+    return ATTACK_SETUP_RESULT;
+}
+
+/* sub_80122C2(r5 = battle object, r7 = attack vars) -> r0
+ * C, V and r1-r6 are left as the damage calculation set them. */
+Next sub_80122C2(void) {
+    R0 = setup_beast_power_attack(R5, R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80122F2 ── */
+/* Set up the AI attack variables for this attack: 10 damage with no extra damage,
+ * not yet initialised. Returns 0xB. */
+static u32 init_attack_vars_80122F2(u32 attackVars) {
+    ST16(attackVars + oAIAttackVars_Damage, 10);
+    ST16(attackVars + oAIAttackVars_ExtraDamage, 0);
+    ST8(attackVars + oAIAttackVars_InitFlag, 0);
+    ST8(attackVars + oAIAttackVars_AttackBoost2, 6);
+    ST8(attackVars + oAIAttackVars_TimerOrCycles, 6);
+    return 0xB;
+}
+
+/* sub_80122F2(r7 = AI attack vars) -> r0 */
+Next sub_80122F2(void) {
+    R0 = init_attack_vars_80122F2(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801230C ── */
+/* Set up the AI attack variables for a 10-damage attack with no extra damage,
+ * leaving it uninitialised so it starts fresh. Returns 0xC to the caller
+ * (presumably the id of the attack to run). */
+static u32 setup_attack_vars(u32 attack_vars) {
+    ST16(attack_vars + oAIAttackVars_Damage, 10);
+    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
+    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
+    ST8(attack_vars + oAIAttackVars_AttackBoost2, 6);
+    ST8(attack_vars + oAIAttackVars_TimerOrCycles, 6);
+    return 0xC;
+}
+
+/* sub_801230C(r7 = AI attack vars) -> r0 */
+Next sub_801230C(void) {
+    R0 = setup_attack_vars(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8012586 ── */
+/* Initialise an AI actor's attack variables (struct at `vars`) to this enemy's
+ * starting setup. Returns 0x2B, which the original leaves in r0 for the caller. */
+static u32 init_ai_attack_vars_sub_8012586(u32 vars) {
+    ST8(vars + oAIAttackVars_InitFlag, 0);
+    ST8(vars + oAIAttackVars_AiDifficultyTier, 4);
+    ST8(vars + oAIAttackVars_ChargeReadyFlag, 0);
+    ST8(vars + oAIAttackVars_ChipUseDelay, 0);
+    ST16(vars + oAIAttackVars_AttackBoost, 0);
+    ST16(vars + oAIAttackVars_ExtraDamage, 0);
+    ST16(vars + oAIAttackVars_Damage, 50);
+    ST32(vars + oAIAttackVars_AttackBoost2, 0x114);
+    ST8(vars + oAIAttackVars_ChipUseDelay, 40);
+    return 0x2B;
+}
+
+/* sub_8012586(r7 = AI attack vars) -> r0, N/Z */
+Next sub_8012586(void) {
+    R0 = init_ai_attack_vars_sub_8012586(R7);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7151,6 +8332,100 @@ static u32 compute_beast_damage_cap(u32 battle_object) {
 
 Next computeBeastDamageCap_801265A(void) {
     R0 = compute_beast_damage_cap(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8012792 ── */
+/* r0 = slot index or NO_SEQUENCE; r1-r3 = the last values the search worked with. */
+typedef struct {
+    u32 slot;
+    u32 progress;   /* byte offset reached in the last sequence examined */
+    u32 sequence;   /* address of the last sequence examined */
+    u32 entry;      /* last entry read from that sequence */
+} SequenceMatch;
+
+#define NO_SEQUENCE 0xFF
+
+/*
+ * Feed one value to a set of u16 sequences, checking them from last to first.
+ *   tableBytes:  size in bytes of the table of sequence pointers
+ *   value:       the value to match against each sequence's next entry
+ *   table:       one u32 sequence address per slot
+ *   progressEnd: one past the per-slot progress bytes (byte offset into each sequence)
+ * Stops at the first slot whose sequence is finished and reports its index.
+ * match->progress/sequence/entry are left as passed in if the table is empty.
+ */
+static void advance_input_sequences(u32 tableBytes, u32 value, u32 table, u32 progressEnd,
+                                    SequenceMatch *match) {
+    u32 tableOffset = tableBytes;
+    u32 progressAddr = progressEnd;
+
+    for (;;) {
+        tableOffset -= 4;
+        if ((s32)tableOffset < 0) {
+            match->slot = NO_SEQUENCE;
+            return;
+        }
+        progressAddr -= 1;
+
+        match->sequence = LD32(table + tableOffset);
+        match->progress = LD8(progressAddr);
+        match->entry = LD16(match->sequence + match->progress);
+
+        /* Already at the terminator: this sequence counts as finished */
+        if (match->entry == 0)
+            break;
+
+        if (value != match->entry)
+            continue;
+
+        /* Matched: step to the next entry and remember it */
+        match->progress += 2;
+        ST8(progressAddr, match->progress);
+
+        /* The sequence is finished when the following word is zero */
+        match->entry = LD32(match->sequence + match->progress);
+        if (match->entry == 0)
+            break;
+    }
+
+    match->slot = tableOffset >> 2;
+}
+
+/* sub_8012792(r0 = table size in bytes, r1 = value, r2 = sequence table,
+ *             r3 = end of progress bytes) -> r0 = finished slot or 0xFF */
+Next sub_8012792(void) {
+    SequenceMatch match = { R0, R1, R2, R3 };
+    advance_input_sequences(R0, R1, R2, R3, &match);
+    R0 = match.slot;
+    R1 = match.progress;
+    R2 = match.sequence;
+    R3 = match.entry;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801299C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Size in bytes of the block this function clears. */
+enum { CLEARED_BLOCK_SIZE = 0x10 };
+
+/* Zero the 16-byte block at dest. */
+static void clear_16_byte_block(u32 dest) {
+    call_ZeroFillByWord(dest, CLEARED_BLOCK_SIZE);
+}
+
+/* sub_801299C(r0 = block address); r1-r3, C and V are left as ZeroFillByWord leaves them */
+Next sub_801299C(void) {
+    clear_16_byte_block(R0);
     RETURN_TO_CALLER();
 }
 

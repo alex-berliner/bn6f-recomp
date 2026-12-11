@@ -4955,14 +4955,16 @@ static inline call_object_dispatchByType_8003AFA_result_sub_800555A call_object_
     return (call_object_dispatchByType_8003AFA_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_setRenderFlushState_80027B4 has no typed C interface yet */
+void sprite_set_render_flush_state(void);
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
 static inline void call_sprite_setRenderFlushState_80027B4_sub_800555A(void) {
-    GUEST_CALL(sprite_setRenderFlushState_80027B4);
+    sprite_set_render_flush_state();
 }
 
-/* register form: generated wrapper: sprite_resetPaletteCount_800286C has no typed C interface yet */
+void sprite_resetPaletteCount(void);
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
 static inline void call_sprite_resetPaletteCount_800286C_sub_800555A(void) {
-    GUEST_CALL(sprite_resetPaletteCount_800286C);
+    sprite_resetPaletteCount();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result_sub_800555A;
@@ -4984,14 +4986,16 @@ static inline call_npc_drawSprites_800467C_result_sub_800555A call_npc_drawSprit
     return (call_npc_drawSprites_800467C_result_sub_800555A){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 has no typed C interface yet */
+void finalize_battle_sprite_group_queue(void);
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
 static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_sub_800555A(void) {
-    GUEST_CALL(sprite_finalizeBattleSpriteGroupQueue_8004298);
+    finalize_battle_sprite_group_queue();
 }
 
-/* register form: generated wrapper: sprite_finishGroup_8004590 has no typed C interface yet */
+void finish_sprite_group(void);
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
 static inline void call_sprite_finishGroup_8004590_sub_800555A(void) {
-    GUEST_CALL(sprite_finishGroup_8004590);
+    finish_sprite_group();
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result_sub_800555A;
@@ -5051,37 +5055,34 @@ static inline call_resetAllGraphicsState_8005F40_result_sub_800555A call_resetAl
     return (call_resetAllGraphicsState_8005F40_result_sub_800555A){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_runSetupStepAndClearWorkArea_8005F6C_result;
-/* register form: generated wrapper: runSetupStepAndClearWorkArea_8005F6C has no typed C interface yet */
-static inline call_runSetupStepAndClearWorkArea_8005F6C_result call_runSetupStepAndClearWorkArea_8005F6C_sub_800555A(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
-    return (call_runSetupStepAndClearWorkArea_8005F6C_result){ R2, R3, R4, R5, R6, R7 };
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C_sub_800555A(void) {
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
 }
 
-/* register form: generated wrapper: sprite_initBattleFadeGfxState_80027C4 has no typed C interface yet */
+void init_battle_fade_gfx_state(void);
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
 static inline void call_sprite_initBattleFadeGfxState_80027C4_sub_800555A(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
+    init_battle_fade_gfx_state();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_zeroFill_80024A2_result;
-/* register form: generated wrapper: zeroFill_80024A2 has no typed C interface yet */
-static inline call_zeroFill_80024A2_result call_zeroFill_80024A2_sub_800555A(void) {
-    GUEST_CALL(zeroFill_80024A2);
-    return (call_zeroFill_80024A2_result){ R2, R4, R5, R6, R7 };
+void zero_fill_struct200a6a0(void);
+/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
+static inline void call_zeroFill_80024A2_sub_800555A(void) {
+    zero_fill_struct200a6a0();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_scenario_initEffectState_8003962_result;
-/* register form: generated wrapper: scenario_initEffectState_8003962 has no typed C interface yet */
-static inline call_scenario_initEffectState_8003962_result call_scenario_initEffectState_8003962_sub_800555A(void) {
-    GUEST_CALL(scenario_initEffectState_8003962);
-    return (call_scenario_initEffectState_8003962_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void init_effect_state(void);
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_sub_800555A(void) {
+    init_effect_state();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
-static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_sub_800555A(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-    return (call_zeroFill_8003AB2_result){ R4, R5, R6, R7 };
+void init_struct_2001010(void);
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_sub_800555A(void) {
+    init_struct_2001010();
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_sub_800555A;

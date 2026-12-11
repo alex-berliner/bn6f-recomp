@@ -759,9 +759,9 @@ Next beast_clearSpawnCoords(void) {
  * Finds the current map group in the zero-terminated u16 table at
  * A_byte_81420A8. Returns the entry's index (byte offset / 2), or 0xFF if the
  * map group is not in the table. Reads the game state through the toolkit
- * pointer; the original's push/pop of r4-r7 is unnecessary here. */
-static u32 find_enemy_index_for_map_group(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * pointer; the original's push/pop of the saved registers is unnecessary here. */
+static u32 find_enemy_index_for_map_group(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u16 map_group = LD16(game_state + oGameState_MapGroup);
     u32 offset = 0;
 
@@ -775,10 +775,10 @@ static u32 find_enemy_index_for_map_group(u32 toolkit) {
     }
 }
 
-/* battle_getEnemyIndexFromMapGroup_8142080(r10 = toolkit) -> r0
- * r4-r7 are restored by the original, so only r0 is written. Flags are clobbered. */
+/* battle_getEnemyIndexFromMapGroup_8142080 -> result
+ * The original restores its saved registers, so only the result is written. */
 Next battle_getEnemyIndexFromMapGroup_8142080(void) {
-    R0 = find_enemy_index_for_map_group(R10);
+    R0 = find_enemy_index_for_map_group();
     RETURN_TO_CALLER();
 }
 

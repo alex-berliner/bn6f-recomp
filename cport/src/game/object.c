@@ -3408,6 +3408,58 @@ Next object_getFirstPanelInDirectionFiltered(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800D120 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_sub_800D120;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_sub_800D120 call_object_checkPanelParameters_sub_800D120(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_sub_800D120){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0; } call_object_isValidPanel_result_sub_800D120;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_sub_800D120 call_object_isValidPanel_sub_800D120(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_sub_800D120){ R0 };
+}
+
+/* Scan along a row, starting at (startX, startY) and stepping xStep panels at a time
+ * until leaving the field. Returns the X of the last panel that satisfies the panel
+ * parameters, or 0 if that is still the starting X (including when none matched). */
+static u32 find_last_matching_panel_x(u32 startX, u32 startY, u32 requiredFlags,
+                                      u32 forbiddenFlags, u32 xStep) {
+    u32 panelX = startX;
+    u32 lastMatchX = startX;
+
+    do {
+        if (call_object_checkPanelParameters_sub_800D120(panelX, startY, requiredFlags, forbiddenFlags).r0 != 0)
+            lastMatchX = panelX;
+        panelX += xStep;
+    } while (call_object_isValidPanel_sub_800D120(panelX, startY).r0 != 0);
+
+    if (lastMatchX == startX)
+        return 0;
+    return lastMatchX;
+}
+
+/* sub_800D120(r0 = panel X, r1 = panel Y, r2 = required flags, r3 = forbidden flags,
+ *             r4 = X step) -> r0 = panel X or 0; r1-r3 are left as on entry */
+Next sub_800D120(void) {
+    u32 startX = R0, startY = R1, requiredFlags = R2, forbiddenFlags = R3;
+    R0 = find_last_matching_panel_x(startX, startY, requiredFlags, forbiddenFlags, R4);
+    R1 = startY;
+    R2 = requiredFlags;
+    R3 = forbiddenFlags;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_scanPanelColumnForMatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5; } call_object_checkPanelParameters_result_battle_scanPanelColumnForMatch;
@@ -5686,6 +5738,45 @@ Next object_setCounterTime(void) {
     R2 = res.r2;
     R3 = res.r3;
     SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800E9FA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_object_clearFlag2_result;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result call_object_clearFlag2_sub_800E9FA(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result){ R2 };
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define COLLISION_FLAGS2_TO_CLEAR 0x301FE
+#define COLLISION_CLEAR_OFFSET    0x80
+#define COLLISION_CLEAR_SIZE      0xE
+
+/* Reset part of a battle object's collision state: clear a set of its flag2 bits,
+ * then zero the 0xE bytes at offset 0x80 of its collision data. */
+static void reset_collision_state(u32 obj) {
+    call_object_clearFlag2_sub_800E9FA(COLLISION_FLAGS2_TO_CLEAR, obj);
+
+    u32 collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
+    call_ZeroFillByHalfword(collision_data + COLLISION_CLEAR_OFFSET, COLLISION_CLEAR_SIZE);
+}
+
+/* sub_800E9FA(r5 = battle object); r3 is left as ZeroFillByHalfword leaves it */
+Next sub_800E9FA(void) {
+    reset_collision_state(R5);
     RETURN_TO_CALLER();
 }
 

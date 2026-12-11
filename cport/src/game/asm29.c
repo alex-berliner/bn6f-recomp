@@ -5225,28 +5225,29 @@ Next battleObject_loadMapGroupExtents_80A7514(void) {
 
 /* ── ow_getMapDirAnimTableEntry ── */
 /* Pick the direction-animation table row for the overworld object.
- * Map group 0x81 uses the animation set stored in game state byte 5;
- * every other group uses set 3. Returns the animation table entry
- * (pointer table word) plus the object's offset at +0x30, scaled by 8. */
-static u32 map_dir_anim_table_entry(u32 obj, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * Map group 0x81 uses the animation set stored in the game state at
+ * oGameState_MapNumber (byte 5); every other group uses set 3. Returns the
+ * animation table entry (pointer table word) plus the object's offset at
+ * oOverworldNPCObject_NextX (+0x30), scaled by 8. */
+static u32 map_dir_anim_table_entry(u32 overworld_object) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u8 map_group = LD8(game_state + oGameState_MapGroup);
 
     u32 anim_set;
     if (map_group == 0x81)
-        anim_set = LD8(game_state + 5);
+        anim_set = LD8(game_state + oGameState_MapNumber);
     else
         anim_set = 3;
 
     u32 table_entry = LD32(A_off_80A754C + anim_set * 4);
-    u32 frame_offset = LD32(obj + 0x30) << 3;
-    return frame_offset + table_entry;
+    u32 object_offset = LD32(overworld_object + oOverworldNPCObject_NextX);
+    return (object_offset << 3) + table_entry;
 }
 
-/* ow_getMapDirAnimTableEntry(r5 = object, r10 = toolkit) -> r0
- * r4 is preserved, so it is not written here. */
+/* ow_getMapDirAnimTableEntry(r5 = object) -> r0
+ * The toolkit is always A_eToolkit and r4 is preserved, so neither is written here. */
 Next ow_getMapDirAnimTableEntry(void) {
-    R0 = map_dir_anim_table_entry(R5, R10);
+    R0 = map_dir_anim_table_entry(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9886,7 +9887,8 @@ Next object_cybercrowOrbitUpdate(void) {
  * The angle is rounded to the nearest quarter turn, and the ROM table maps
  * that quadrant to an animation index (2, 3, 0, 1). */
 static u32 dir_to_anim_index(u32 object) {
-    u32 angle = LD16(object + 4) >> 8;
+    /* The angle halfword sits at oBattleObject_Params (+4) of the object. */
+    u32 angle = LD16(object + oBattleObject_Params) >> 8;
     u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
 
     return LD8(A_dword_80A8C94 + quadrant);

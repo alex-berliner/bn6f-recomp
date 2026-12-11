@@ -2559,34 +2559,38 @@ Next battle_setObjectAnim(void) {
 }
 
 /* ── battle_setEntityField11FF ── */
-/* Result of marking an object: the value left in r1 and the value that sets N/Z. */
+/* Result of marking an object: the value left in the output register and the value that sets N/Z. */
 typedef struct {
-    u32 r1;
+    u32 resultValue;
     u32 flagValue;
 } SetField11Result;
 
+/* Byte field at offset 0x11 of a battle object. No named oBattleObject field was available
+ * for this offset in this part, so the number is kept here with a name. */
+#define BATTLE_OBJECT_FLAG_11 0x11
+
 /* Set byte 0x11 of an entity to 0xFF, doing nothing for a null entity.
- * For a null entity r1 is left as it was and the flags reflect the null pointer (Z set);
- * otherwise r1 and the flags reflect the stored 0xFF. */
-static SetField11Result set_entity_field_11_ff(u32 entity, u32 r1) {
+ * For a null entity currentValue is returned unchanged and the flags reflect the null pointer (Z set);
+ * otherwise the returned value and the flags reflect the stored 0xFF. */
+static SetField11Result set_entity_field_11_ff(u32 entity, u32 currentValue) {
     SetField11Result result;
 
     if (entity == 0) {
-        result.r1 = r1;
+        result.resultValue = currentValue;
         result.flagValue = entity;
         return result;
     }
 
-    ST8(entity + 0x11, 0xFF);
-    result.r1 = 0xFF;
+    ST8(entity + BATTLE_OBJECT_FLAG_11, 0xFF);
+    result.resultValue = 0xFF;
     result.flagValue = 0xFF;
     return result;
 }
 
-/* battle_setEntityField11FF(r0 = entity or null) -> r1, nz */
+/* battle_setEntityField11FF(entity or null in R0, current value in R1) -> R1, nz */
 Next battle_setEntityField11FF(void) {
     SetField11Result result = set_entity_field_11_ff(R0, R1);
-    R1 = result.r1;
+    R1 = result.resultValue;
     SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
@@ -24372,11 +24376,10 @@ Next battle_objectDispatchCurAction(void) {
 
 /* ── sprite_syncFromRelatedObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_getPalette has no typed C interface yet */
-static inline u32 call_sprite_getPalette_sprite_syncFromRelatedObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sprite_getPalette);
-    return R0;
+u32 sprite_palette_of_object(u32 object);
+/* generated wrapper: sprite_getPalette calls its typed function sprite_palette_of_object directly (C values, no guest registers) */
+static inline u32 call_sprite_getPalette_sprite_syncFromRelatedObject(u32 object) {
+    return sprite_palette_of_object(object);
 }
 
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */

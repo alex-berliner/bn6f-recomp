@@ -5212,11 +5212,10 @@ static inline call_submenu_isOpen_81355D8_result_battle_checkSpawnCellCost call_
     return (call_submenu_isOpen_81355D8_result_battle_checkSpawnCellCost){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: GetNaviStatsAddrGivenCurPETNavi has no typed C interface yet */
-static inline u32 call_GetNaviStatsAddrGivenCurPETNavi(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetNaviStatsAddrGivenCurPETNavi);
-    return R0;
+u32 navi_stats_addr_for_cur_pet_navi(u32 cur_pet_navi);
+/* generated wrapper: GetNaviStatsAddrGivenCurPETNavi calls its typed function navi_stats_addr_for_cur_pet_navi directly (C values, no guest registers) */
+static inline u32 call_GetNaviStatsAddrGivenCurPETNavi(u32 cur_pet_navi) {
+    return navi_stats_addr_for_cur_pet_navi(cur_pet_navi);
 }
 
 /* Result registers of check_spawn_cell_cost: r0 = unsatisfied check bits,

@@ -44695,45 +44695,51 @@ Next battle_hopToNextPanelBouncing(void) {
 }
 
 /* ── battle_objectWaitClearRelatedAndDestroy ── */
-/* r0 and r1 as left by the routine, plus the timer value it counted down from (if it did). */
+/* Offset of the hold-off word within ExtraVars: no named field of the battle object has this
+ * offset, so it is kept as a local name. */
+#define oBattleObject_ExtraVarsHoldOff (oBattleObject_ExtraVars + 4)
+
+/* The state value the routine returns, the auxiliary value it passes through, and the timer
+ * value it counted down from (if it did). */
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 nextState;
+    u32 auxValue;
     u32 timerBefore;
     bool ticked;
 } WaitClearResult;
 
 /* Wait 30 frames, then clear the related object's header flags and put this battle object
- * into its destroy state. A nonzero ExtraVars+4 word holds off starting the wait. */
-static WaitClearResult wait_clear_related_and_destroy(u32 obj, u32 r1) {
-    WaitClearResult result = { 0, r1, 0, false };
+ * into its destroy state. A nonzero word in ExtraVars holds off starting the wait. */
+static WaitClearResult wait_clear_related_and_destroy(u32 battleObj, u32 auxValue) {
+    WaitClearResult result = { 0, auxValue, 0, false };
     u32 timer;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        u32 holdOff = LD32(obj + (oBattleObject_ExtraVars + 4));
+    if (LD8(battleObj + oBattleObject_PhaseInitialized) == 0) {
+        /* ExtraVars word 1: hold-off flag */
+        u32 holdOff = LD32(battleObj + oBattleObject_ExtraVarsHoldOff);
         if (holdOff != 0) {
-            result.r0 = holdOff;
+            result.nextState = holdOff;
             return result;
         }
-        ST16(obj + oBattleObject_Timer, 0x1E);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        ST16(battleObj + oBattleObject_Timer, 0x1E);
+        ST8(battleObj + oBattleObject_PhaseInitialized, 4);
     }
 
-    timer = LD16(obj + oBattleObject_Timer);
-    ST16(obj + oBattleObject_Timer, timer - 1);
+    timer = LD16(battleObj + oBattleObject_Timer);
+    ST16(battleObj + oBattleObject_Timer, timer - 1);
     result.timerBefore = timer;
     result.ticked = true;
 
     if ((s32)(timer - 1) >= 0) {
-        result.r0 = timer - 1;
+        result.nextState = timer - 1;
         return result;
     }
 
     /* Time is up: remove the related object and destroy this one. */
-    ST8(LD32(obj + oBattleObject_RelatedObject1Ptr) + oObjectHeader_Flags, 0);
-    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
-    result.r0 = CUR_STATE_DESTROY;
-    result.r1 = 0;
+    ST8(LD32(battleObj + oBattleObject_RelatedObject1Ptr) + oObjectHeader_Flags, 0);
+    ST32(battleObj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    result.nextState = CUR_STATE_DESTROY;
+    result.auxValue = 0;
     return result;
 }
 
@@ -44741,12 +44747,12 @@ static WaitClearResult wait_clear_related_and_destroy(u32 obj, u32 r1) {
  * once the timer ticks they come from the countdown, so setting them has to be conditional. */
 Next battle_objectWaitClearRelatedAndDestroy(void) {
     WaitClearResult result = wait_clear_related_and_destroy(R5, R1);
-    R0 = result.r0;
-    R1 = result.r1;
+    R0 = result.nextState;
+    R1 = result.auxValue;
     if (result.ticked) {
         SET_FLAGS_CMP(result.timerBefore, 1);   /* C and V from the countdown */
     }
-    SET_FLAGS_NZ(result.r0);                    /* N and Z always reflect r0 */
+    SET_FLAGS_NZ(result.nextState);             /* N and Z always reflect the state value */
     RETURN_TO_CALLER();
 }
 

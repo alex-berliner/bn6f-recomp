@@ -3307,44 +3307,51 @@ Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
 #define ENTER_MAP_NO_FADE 0xFF
 #define ENTER_MAP_DEFAULT_FADE_PARAM2 0x10
 
-/* r1: the last value the original leaves in r1 (the fade byte if no fade, else 0x10).
- * r2: the game-state pointer. */
+/* Table entry fields (the table entry has no named struct). */
+#define ENTER_MAP_ENTRY_MAP_NUMBER 0x13      /* map number to enter */
+#define ENTER_MAP_ENTRY_GAME_PROGRESS 0x10   /* game progress value */
+#define ENTER_MAP_ENTRY_MAP_SUB_AREA 0x11    /* map sub-area */
+#define ENTER_MAP_ENTRY_FADE_PARAM1 0x12     /* fade byte, or ENTER_MAP_NO_FADE */
+
+/* lastFadeValue: the fade byte if there is no fade, else the default fade param 2.
+ * gameState: the game-state pointer. */
 typedef struct {
-    u32 r1Left;
+    u32 lastFadeValue;
     u32 gameState;
 } EnterMapResult;
 
 /* Copy the table entry for the map index stored in the map entry into the map entry,
  * then, if the entry has a fade byte, set the game's fade parameters. */
-static EnterMapResult load_enter_map_entry(u32 mapEntry, u32 toolkit) {
+static EnterMapResult load_enter_map_entry(u32 mapEntry) {
     EnterMapResult out;
-    u32 index = LD8(mapEntry + 4);
+    u32 index = LD8(mapEntry + oGameState_MapId);
     u32 entry = A_byte_809BF24 + ENTER_MAP_ENTRY_SIZE * index;
 
-    ST32(mapEntry + 0x34, entry);
-    ST8(mapEntry + 5, LD8(entry + 0x13));
-    ST8(mapEntry + 6, LD8(entry + 0x10));
-    ST8(mapEntry + 7, LD8(entry + 0x11));
+    /* Store the table entry pointer, then copy three transition bytes from the table entry. */
+    ST32(mapEntry + oGameState_SavedRealWorldCoords_FacingDirection_MapId, entry);
+    ST8(mapEntry + oGameState_MapNumber, LD8(entry + ENTER_MAP_ENTRY_MAP_NUMBER));
+    ST8(mapEntry + oGameState_GameProgress, LD8(entry + ENTER_MAP_ENTRY_GAME_PROGRESS));
+    ST8(mapEntry + oGameState_MapSubArea, LD8(entry + ENTER_MAP_ENTRY_MAP_SUB_AREA));
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 fadeParam1 = LD8(entry + 0x12);
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u8 fadeParam1 = LD8(entry + ENTER_MAP_ENTRY_FADE_PARAM1);
 
-    out.r1Left = fadeParam1;
+    out.lastFadeValue = fadeParam1;
     if (fadeParam1 != ENTER_MAP_NO_FADE) {
         ST8(gameState + oGameState_EnterMapFadeParam1, fadeParam1);
         ST8(gameState + oGameState_EnterMapFadeParam2, ENTER_MAP_DEFAULT_FADE_PARAM2);
-        out.r1Left = ENTER_MAP_DEFAULT_FADE_PARAM2;
+        out.lastFadeValue = ENTER_MAP_DEFAULT_FADE_PARAM2;
     }
     out.gameState = gameState;
     return out;
 }
 
-/* ow_loadEnterMapEntry(r5 = map entry, r10 = toolkit) -> r1, r2; returns 0 in r0 */
+/* Adapter: R5 holds the map entry; returns the last fade value in R1 and the game state in R2. */
 Next ow_loadEnterMapEntry(void) {
-    EnterMapResult res = load_enter_map_entry(R5, R10);
-    R1 = res.r1Left;
+    EnterMapResult res = load_enter_map_entry(R5);
+    R1 = res.lastFadeValue;
     R2 = res.gameState;
-    SET_FLAGS_NZ(0);   /* the final mov r0, #0 sets N and Z in Thumb */
+    SET_FLAGS_NZ(0);   /* the final move of 0 sets N and Z */
     RETURN_TO_CALLER();
 }
 

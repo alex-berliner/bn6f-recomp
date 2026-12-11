@@ -1649,23 +1649,16 @@ Next chatbox_initWindowReqAndEnqueue(void) {
 
 /* ── ow_updateMarkerProj ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_sub_8006A6C_result;
-/* register form: generated wrapper: sub_8006A6C has no typed C interface yet */
-static inline call_sub_8006A6C_result call_sub_8006A6C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_8006A6C);
-    return (call_sub_8006A6C_result){ R5, R7 };
+void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius);
+/* generated wrapper: sub_8006A6C calls its typed function build_circle_edge_table directly (C values, no guest registers) */
+static inline void call_sub_8006A6C(u32 centerX, u32 centerY, u32 radius) {
+    build_circle_edge_table(centerX, centerY, radius);
 }
 
-/* register form: generated wrapper: sub_8006B3A has no typed C interface yet */
-static inline u32 call_sub_8006B3A(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_8006B3A);
-    return R0;
+u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius);
+/* generated wrapper: sub_8006B3A calls its typed function circle_window_span directly (C values, no guest registers) */
+static inline u32 call_sub_8006B3A(u32 centerX, u32 rowOffset, u32 radius) {
+    return circle_window_span(centerX, rowOffset, radius);
 }
 
 /* State of the overworld marker projectile (unk_20096A0) */
@@ -1863,7 +1856,7 @@ static void put_line_edges(u32 offset, u32 edges) {
 
 /* Build the chatbox window edge table for a circle: the circle's scanlines are written
  * in mirrored pairs, and the lines above and below it get the diagonal edge pattern. */
-static void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
+void build_circle_edge_table(u32 centerX, u32 centerY, u32 radius) {
     u32 line = centerY - radius;                    /* current line of the upper half */
     u32 upperOffset;
     u32 lowerOffset = (centerY + radius) * EDGE_ENTRY_SIZE - EDGE_ENTRY_SIZE;
@@ -1924,7 +1917,7 @@ static u32 bios_sqrt_sub_8006B3A(u32 value) { /* register form: a BIOS call (svc
 /* Horizontal span of a circular window on one scanline, as a WINxH value (left << 8 | right).
  * rowOffset is the line's distance from the circle's center row.
  * Returns 0 if the line is outside the circle's radius. */
-static u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
+u32 circle_window_span(u32 centerX, u32 rowOffset, u32 radius) {
     u32 edgeY, halfWidth, rightSum, leftDiff, left, right;
 
     if ((s32)(rowOffset - radius) >= 0)
@@ -2629,8 +2622,8 @@ Next encryption_zenny_8006f54(void) {
  * the inverted checksum mirror, set bit 0 of the anti-tamper flags. Then compare the
  * protected value, XORed with the key at dword_2000060, against the expected value
  * held by the toolkit. Returns 0 if they match, 1 if not. */
-static u32 check_zenny_encryption(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 check_zenny_encryption(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 protected_zenny = LD32(game_state + oGameState_ProtectedZenny);
     u32 checksum_mirror = LD32(game_state + oGameState_ZennyChecksumMirror);
 
@@ -2641,19 +2634,19 @@ static u32 check_zenny_encryption(u32 toolkit) {
 
     u32 key = LD32(A_dword_2000060);
     u32 decrypted_zenny = protected_zenny ^ key;
-    u32 expected_zenny = LD32(LD32(toolkit + oToolkit_Unk2005028_Ptr));
+    u32 expected_zenny = LD32(LD32(A_eToolkit + oToolkit_Unk2005028_Ptr));
 
     if (decrypted_zenny == expected_zenny)
         return 0;
     return 1;
 }
 
-/* encryption_zenny_8006f78(r10 = toolkit) -> flags only.
- * The original's `mov r0, #1` is undone by the final pop, so only the flags leave
- * this function: Z is set when the values match, N is always clear. Returning 0 or 1
- * from the typed function gives exactly those flags through SET_FLAGS_NZ. */
+/* encryption_zenny_8006f78 -> flags only.
+ * The toolkit is always A_eToolkit. Only the flags leave this function: Z is set when
+ * the values match, N is always clear. Returning 0 or 1 from the typed function gives
+ * exactly those flags through SET_FLAGS_NZ. */
 Next encryption_zenny_8006f78(void) {
-    u32 mismatch = check_zenny_encryption(R10);
+    u32 mismatch = check_zenny_encryption();
     SET_FLAGS_NZ(mismatch);
     RETURN_TO_CALLER();
 }
@@ -2662,24 +2655,25 @@ Next encryption_zenny_8006f78(void) {
 /* Re-encrypt the protected bugfrags counter into the toolkit's output slot.
  * Refreshes the obfuscated copy (~value) unless bit 1 of the anti-tamper flags is set.
  * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
- * stored at toolkit + oToolkit_Unk2005030_Ptr. */
-static void encryption_bugfrags(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * stored at the toolkit's output pointer field. */
+static void encryption_bugfrags(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 protected_bugfrags = LD32(game_state + oGameState_ProtectedBugfrags);
     u32 anti_tamper_flags = LD32(game_state + oGameState_AntiTamperFlags);
 
+    /* Bit 1 of the anti-tamper flags suppresses refreshing the obfuscated copy. */
     if ((anti_tamper_flags & 2) == 0)
         ST32(game_state + oGameState_ProtectedBugfragsObfuscated, ~protected_bugfrags);
 
     u32 key = LD32(A_dword_20018B8);
-    u32 output_ptr = LD32(toolkit + oToolkit_Unk2005030_Ptr);
+    u32 output_ptr = LD32(A_eToolkit + oToolkit_Unk2005030_Ptr);
     ST32(output_ptr, protected_bugfrags ^ key);
 }
 
-/* encryption_bugfrags_8006fac(r10 = toolkit, lr = return address).
- * r0-r7 are saved and restored by the original's push/pop, so they are left unchanged. */
+/* encryption_bugfrags_8006fac(lr = return address). The toolkit is always A_eToolkit.
+ * The saved and restored general registers are left unchanged by the original's push/pop. */
 Next encryption_bugfrags_8006fac(void) {
-    encryption_bugfrags(R10);
+    encryption_bugfrags();
     RETURN_TO_CALLER();
 }
 
@@ -2688,15 +2682,15 @@ Next encryption_bugfrags_8006fac(void) {
  * (cmp_a vs cmp_b) and then the mismatch flag, so N/Z come from the mismatch and
  * C/V from the compare. */
 typedef struct {
-    u32 cmp_a;     /* decoded protected bugfrags (final compare, left side) */
-    u32 cmp_b;     /* expected value from the toolkit (final compare, right side) */
-    u32 mismatch;  /* 1 if they differ, else 0 */
+    u32 decoded_frags;   /* decoded protected bugfrags (final compare, left side) */
+    u32 expected_frags;  /* expected value from the toolkit (final compare, right side) */
+    u32 mismatch;        /* 1 if they differ, else 0 */
 } BugfragCheck;
 
 /* Verifies the protected bugfrags against their obfuscated copy and the XOR key.
  * If the two stored copies disagree, the anti-tamper flag (bit 1) is set. */
-static BugfragCheck verify_protected_bugfrags(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static BugfragCheck verify_protected_bugfrags(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 protected_frags = LD32(game_state + oGameState_ProtectedBugfrags);
     u32 obfuscated = LD32(game_state + oGameState_ProtectedBugfragsObfuscated);
 
@@ -2709,11 +2703,11 @@ static BugfragCheck verify_protected_bugfrags(u32 toolkit) {
     /* Decode with the global key and compare against the toolkit's expected value. */
     u32 key = LD32(A_dword_20018B8);
     u32 decoded = protected_frags ^ key;
-    u32 expected = LD32(LD32(toolkit + oToolkit_Unk2005030_Ptr));
+    u32 expected = LD32(LD32(A_eToolkit + oToolkit_Unk2005030_Ptr));
 
     BugfragCheck check;
-    check.cmp_a = decoded;
-    check.cmp_b = expected;
+    check.decoded_frags = decoded;
+    check.expected_frags = expected;
     check.mismatch = (decoded != expected) ? 1 : 0;
     return check;
 }
@@ -2721,8 +2715,8 @@ static BugfragCheck verify_protected_bugfrags(u32 toolkit) {
 /* encryption_bugfrags_8006fd0: r10 = toolkit. Result is only in the flags;
  * r0-r7 are restored by the original's pop and so are left unchanged. */
 Next encryption_bugfrags_8006fd0(void) {
-    BugfragCheck check = verify_protected_bugfrags(R10);
-    SET_FLAGS_CMP(check.cmp_a, check.cmp_b);
+    BugfragCheck check = verify_protected_bugfrags();
+    SET_FLAGS_CMP(check.decoded_frags, check.expected_frags);
     SET_FLAGS_NZ(check.mismatch);
     RETURN_TO_CALLER();
 }
@@ -3692,29 +3686,30 @@ Next RemoveGivenAliveBattleActorFromList(void) {
 /* ── battle_addObjectToAllianceEntryList_80077D2 ── */
 /* battle_addObjectToAllianceEntryList_80077D2: appends a battle object's name ID to the
  * alliance entry list of the battle state. Increments the per-alliance count byte, then
- * stores the name ID at the next 16-bit slot. Returns the battle state pointer (r3).
- * The original restores r4 and r6 from the stack, so neither is written back. */
-static u32 add_alliance_entry(u32 obj, u32 toolkit) {
+ * stores the name ID at the next 16-bit slot. Returns the battle state pointer.
+ * The original restores the saved registers from the stack, so none are written back. */
+static u32 add_alliance_entry(u32 obj) {
     u32 name_id = LD16(obj + oBattleObject_NameID);
     u32 alliance_flip = LD16(obj + oBattleObject_AllianceAndDirectionFlip);
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
 
-    /* Per-alliance entry count byte; bump it and remember the old value as the slot index. */
+    /* Per-alliance entry count byte; bump it and keep the old value as the slot index. */
     u32 count_addr = battle_state + oBattleState_AllianceEntryCount + alliance_flip;
     u32 slot = LD8(count_addr);
     ST8(count_addr, slot + 1);
 
-    /* Entry table: 8 bytes per alliance, starting at offset 0x4C, 2 bytes per slot. */
+    /* Entry table: 8 bytes per alliance, starting at offset 0x4C, 2 bytes per slot.
+     * 0x4C is the offset of the entry table in the battle state; no named field has it. */
     u32 entry_addr = battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2;
     ST16(entry_addr, name_id);
 
     return battle_state;
 }
 
-/* Thin adapter. Inputs: r5 = object, r10 = toolkit. Output: r3 = battle state pointer.
- * Flags are clobbered by the original and not listed as outputs, so none are set. */
+/* Thin adapter: passes the object on, and returns the battle state pointer
+ * as the result. Flags are clobbered by the original and not listed as outputs, so none are set. */
 Next battle_addObjectToAllianceEntryList_80077D2(void) {
-    R3 = add_alliance_entry(R5, R10);
+    R3 = add_alliance_entry(R5);
     RETURN_TO_CALLER();
 }
 

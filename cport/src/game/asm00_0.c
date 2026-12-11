@@ -1648,17 +1648,17 @@ typedef struct {
 } S2001c04Read;
 
 /* Read the word at +0x18 of the struct the toolkit's S2001c04 pointer refers to. */
-static S2001c04Read read_s2001c04_field_18(u32 toolkit) {
+static S2001c04Read read_s2001c04_field_18(void) {
     S2001c04Read result;
 
-    result.structPtr = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    result.structPtr = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
     result.value = LD32(result.structPtr + S2001C04_FIELD_18);
     return result;
 }
 
-/* sub_8000E28(r10 = toolkit) -> r0 = field value, r3 = struct address */
+/* sub_8000E28(toolkit = A_eToolkit) -> r0 = field value, r3 = struct address */
 Next sub_8000E28(void) {
-    S2001c04Read result = read_s2001c04_field_18(R10);
+    S2001c04Read result = read_s2001c04_field_18();
     R0 = result.value;
     R3 = result.structPtr;
     RETURN_TO_CALLER();
@@ -3306,17 +3306,17 @@ Next bgmap_WriteTileIdAtBlock_800187C(void) {
  * destination moves down one 64-byte row. The loop runs `rows` times
  * (at least once). */
 typedef struct {
-    u32 tile_x2;     /* tileX << 1 (the original's r0 after the shift) */
-    u32 row_dst;     /* destination of the last row + 0x40 (the original's r1) */
-    u32 col_reset;   /* 0 (the original's r2 after the loop) */
-    u32 src_end;     /* source pointer after the last copy (the original's r3) */
+    u32 tile_x2;     /* tileX * 2, the byte offset of the first column */
+    u32 row_dst;     /* destination of the row after the last copied row */
+    u32 col_reset;   /* always 0 after the row loop */
+    u32 src_end;     /* source pointer after the last copy */
     u32 rows_left;   /* rows count after the last decrement, used for the flags */
 } BgCopyResult;
 
 static BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
-                                    u32 width, u32 rows, u32 toolkit) {
+                                    u32 width, u32 rows) {
     BgCopyResult res;
-    u32 row_start = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 row_start = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
     row_start += layer << 11;
     row_start += tileX << 1;
     row_start += tileY << 6;
@@ -3348,7 +3348,7 @@ static BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
 /* bgTileIdBlit_8001890(r0 = tileX, r1 = tileY, r2 = layer, r3 = src, r4 = width,
  *             r5 = rows, r10 = toolkit) -> r0..r3, flags from (rows_left - 0) */
 Next bgTileIdBlit_8001890(void) {
-    BgCopyResult res = copy_tile_block(R0, R1, R2, R3, R4, R5, R10);
+    BgCopyResult res = copy_tile_block(R0, R1, R2, R3, R4, R5);
     R0 = res.tile_x2;
     R1 = res.row_dst;
     R2 = res.col_reset;

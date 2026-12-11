@@ -2936,19 +2936,19 @@ Next sub_8009704(void) {
 }
 
 /* ── sub_8009720 ── */
-/* r2/r3 as left by the routine, plus the two addends of its last flag-setting operation. */
+/* Second and first results of the HP merge, plus the two addends of its last flag-setting operation. */
 typedef struct {
-    u32 total;     /* r2 */
-    u32 added;     /* r3 */
+    u32 total;     /* total HP, written to both objects */
+    u32 added;     /* second object's HP, left in the added output */
     u32 flagLhs;
     u32 flagRhs;
 } PooledHP;
 
-/* Merge the HP of two battle objects: sum their HP/MaxHP words and give both the total.
- * Does nothing if either object is missing. r2 and r3 are then returned unchanged. */
-static PooledHP pool_object_hp(u32 first, u32 second, u32 r2, u32 r3) {
+/* Merge the HP of two battle objects: sum their HP words and give both the total.
+ * Does nothing if either object is missing; the incoming totals are then returned unchanged. */
+static PooledHP pool_object_hp(u32 first, u32 second, u32 totalIn, u32 addedIn) {
     /* 0xFFFFFFFF + 1 gives the same flags as the original's "cmp <null>, #0" */
-    PooledHP result = { r2, r3, 0xFFFFFFFF, 1 };
+    PooledHP result = { totalIn, addedIn, 0xFFFFFFFF, 1 };
 
     if (first == 0 || second == 0)
         return result;
@@ -2966,7 +2966,7 @@ static PooledHP pool_object_hp(u32 first, u32 second, u32 r2, u32 r3) {
     return result;
 }
 
-/* sub_8009720(r0 = first object, r1 = second object) -> r2, r3, flags */
+/* sub_8009720(first object, second object) -> total, added, flags */
 Next sub_8009720(void) {
     PooledHP result = pool_object_hp(R0, R1, R2, R3);
     R2 = result.total;
@@ -5327,6 +5327,33 @@ Next shuffleFolder_800A570(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_800A672 ── */
+/* Insert a chip into a folder (a list of halfwords) at insert_index, shifting the
+ * entries from there to the end up by one slot.
+ * Returns the new length. If insert_index is past the end of the list, nothing is
+ * written and the folder address is returned (the original leaves r0 alone). */
+static u32 insert_folder_entry(u32 folder, s32 length, u32 chip, s32 insert_index) {
+    s32 i;
+
+    if (insert_index > length)
+        return folder;
+
+    /* Work backwards from the last entry so nothing is overwritten early. */
+    for (i = length - 1; i >= insert_index; i--) {
+        u32 entry = folder + (u32)i * 2;
+        ST16(entry + 2, LD16(entry));
+    }
+    ST16(folder + (u32)(i + 1) * 2, chip);
+
+    return (u32)length + 1;
+}
+
+/* sub_800A672(r0 = folder, r1 = length, r2 = chip, r3 = insert index) -> r0 */
+Next sub_800A672(void) {
+    R0 = insert_folder_entry(R0, (s32)R1, R2, (s32)R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_advanceUnk40IfFlagSet_800A6A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_battle_isTimeStop_result;
@@ -6205,6 +6232,70 @@ Next zeroFill_800AB70(void) {
     R0 = A_byte_203EAE0;
     R1 = 0x20;
     GUEST_CALL(ZeroFillByWord);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800ABC6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result call_object_getCoordinatesForPanels(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result call_spawn_t1_0x0_EffectObject(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_800ABC6;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_800ABC6 call_PlaySoundEffect_sub_800ABC6(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_800ABC6){ R1, R2, R3, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    PANEL_EFFECT_ID       = 0x46,
+    PANEL_EFFECT_SOUND    = 0xA5,
+    PANEL_EFFECT_Y_OFFSET = 0x10 << 16,   /* 16 pixels, 16.16 fixed point */
+    PANEL_EFFECT_HEIGHT   = 0x20 << 16    /* 32 pixels, 16.16 fixed point */
+};
+
+/* Spawn effect 0x46 over the given panel, tagged with the player's side, and play its sound. */
+static void spawn_panel_effect(u32 panelX, u32 panelY, u32 toolkit) {
+    call_object_getCoordinatesForPanels_result coords =
+        call_object_getCoordinatesForPanels(panelX, panelY);
+
+    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 playerSide = LD8(battleState + oBattleState_PlayerSide);
+
+    call_spawn_t1_0x0_EffectObject_result spawned = call_spawn_t1_0x0_EffectObject(
+        coords.r0,                            /* x */
+        coords.r1 + PANEL_EFFECT_Y_OFFSET,    /* y */
+        PANEL_EFFECT_HEIGHT,                  /* z */
+        (playerSide << 8) | PANEL_EFFECT_ID);
+
+    /* the sound call takes r2 as the spawn left it */
+    call_PlaySoundEffect_sub_800ABC6(PANEL_EFFECT_SOUND, spawned.r2);
+}
+
+/* sub_800ABC6(r0 = panel x, r1 = panel y, r10 = toolkit) */
+Next sub_800ABC6(void) {
+    u32 savedR4 = R4;   /* the spawn takes its parameter in r4; the caller expects r4 unchanged */
+    spawn_panel_effect(R0, R1, R10);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 
