@@ -676,6 +676,29 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   takes N candidates into a batch (a restart of a running batch loop is needed to pick the option up; the commit
   message says "idiomatic batch"). Pilot, 20 parts (10 register-names-only stubs, 10 offsets-only), nothing
   installed: 20 of 20 passed both checks.
+- **Struct access rule** (2026-12-11, user): idiomatic C reads and writes memory as C struct fields, typed globals and
+  arrays, never with LD*/ST* and never as a base plus an `o<Struct>_<Field>` offset. `A_eToolkit + oToolkit_RenderInfoPtr`
+  read with LD32 is `eToolkit.RenderInfoPtr`; `ST16(render_info + oRenderInfo_BGScrollXOffset, v)` is
+  `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset = v` (a pointer field is a u32 because the host difftest and
+  the farm test are 64-bit; its comment in the header names the pointee, and `G` casts a u32 or a 32-bit pointer so the
+  line builds on both). Hardware registers are `REG_DISPCNT` and the other GBATEK names, not addresses. Memory with no
+  struct yet (a table at `A_byte_2011860`) cannot be level 1 until symbol work gives it one. `north_star.failures()`
+  has three more criteria for it (memory macro, offset constant, hardware by address); the Next adapter and the
+  generated wrappers are not judged. The count 725 idiomatic parts fell to 100 (`rewritten()` 1,710 to 391) on the
+  commit that added them: the rewrite pass (a later task) converts the rest.
+  **The header** is generated: `python3 tools/abi/gen_structs.py` writes `cport/include/bn6f_structs.h` (tracked;
+  game.h includes it) and `cport/bn6f_globals.ld` (tracked; `gba.ld` INCLUDEs it). Rerun it after a change to
+  `bn6f/include/structs/*.inc`, `bn6f_syms.h` or the RAM labels; it fails when an offset differs from `bn6f.elf` or from
+  `bn6f_syms.h`. Every field has `_Static_assert(offsetof(...))`; each struct with a `Size` marker has one on sizeof;
+  u0 names that share a byte with a sized field (`Type`, `TypeAndSpriteOffset`) are members of a union with it;
+  `ObjectHeader` is the common prefix of BattleObject and the overworld objects (asserted per struct; a function that
+  only touches the header takes `ObjectHeader *`, its callers pass `(ObjectHeader *)obj`). A RAM instance
+  (`eToolkit`, 362 of them from `ewram.s`, `iwram.s`, `iwram_data.s`) is `extern` on the GBA, placed by absolute
+  linker symbols (no allocation: `.text` and the ROM are byte-identical with and without the header), and a `*G(T, addr)`
+  macro in the host build. A struct a game file still defines for itself (`StartScreen` in start_screen.c) is left to
+  that file until its copy is deleted; a register the file defines itself is skipped; `LCDControl` and `MosaicSize`
+  (bn6f_equates.h constants that are also field names) are `#undef`ed. Check: `make -C cport` (full build, `./build.sh`
+  to relift), then compare `arm-none-eabi-objcopy -O binary -j .text` of the elf before and after.
 - **Call-graph order** (2026-12-10; `--order unlock`, the default for `--new` and `--idiomatic`): a part is level 1
   only when it makes no GUEST_CALL, so converting a callee frees its callers. `north_star.unlock_counts()` gives, per
   callee, the typed parts that lose their last wrapper if it gets a typed interface, then the 1/k share of the parts
@@ -963,8 +986,8 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   - C conversion (lifted functions): 0 lifted only; 1/3 register form; 2/3 typed C (a thin adapter over a typed
     function); 1 idiomatic, decided by `idiomatic()` = `rewritten()` and no GUEST_CALL in the part. `rewritten()`:
     the part has a typed function, and no typed function in it uses guest registers or flags, GUEST_CALL, goto, a
-    bare numeric offset in an LD/ST address, a hidden offset (below), or a value named like a register (r0..r12,
-    entry_rN, lr, sp, pc);
+    bare numeric offset in an LD/ST address, a hidden offset (below), a value named like a register (r0..r12,
+    entry_rN, lr, sp, pc), or (2026-12-11, Struct access rule) any LD/ST macro, `o<Struct>_<Field>` offset or hardware address;
     the adapter, call_ wrappers and functions with a `register form: why` comment are not judged. Strict part
     (2026-12-10): the part may not call through a generated wrapper either (`untyped_callees()`; `reasons()` adds
     "calls an untyped callee: X, Y"), so every callee is a direct typed call (Unwrap). The strict rule moved the

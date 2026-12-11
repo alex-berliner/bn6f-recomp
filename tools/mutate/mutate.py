@@ -337,7 +337,7 @@ class Worker:
         for link, target in links.items():
             if not os.path.islink(link):
                 os.symlink(target, link)
-        for name in ("Makefile", "gba.ld"):
+        for name in ("Makefile", "gba.ld", "bn6f_globals.ld"):
             shutil.copy2(os.path.join(tree_cport, name), os.path.join(self.cport, name))
         for name in ("game", "host"):
             src = os.path.join(tree_cport, "src", "game") if name == "game" else os.path.join(tree_cport, "host")

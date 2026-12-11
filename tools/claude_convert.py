@@ -335,7 +335,7 @@ Register contract of the original:
 ```c
 {part}
 ```
-{about}The idiomatic check found these places in the typed functions (each one must go):
+{about}The idiomatic check found these places in the typed functions (each one must go; every LD/ST is one):
 {reasons}
 
 Rules:
@@ -344,18 +344,31 @@ Rules:
    entry_r0 ..., lr, sp, pc (not even in a comment: write "the object" and not "r5"). Give each a name that says
    what it holds in game terms; take the meaning from the function's summary and its callees' summaries below, the
    callees' names, the oStruct_Field names it uses, and the surrounding code. Keep the types.
-3. A bare number in the address of LD8/LD16/LD32/LDS*/ST8/ST16/ST32 (`p + 0x1C`, `base + 4`) must become the named
-   offset of the struct the pointer points to: `p + oBattleObject_X`. The names that have the offsets found in
-   this part are listed below. Use a name only when the struct is known from the part, its callees or the summary;
-   when two structs have a field at that offset, pick the one the pointer is. Never invent a constant and never
-   define one with #define. A local `#define X_OFFSET n` (any #define of a field offset) already in the part is a
-   duplicate of a bn6f name when bn6f has the field: delete the define and use the o<Struct>_<Field> name (its
-   value is listed below as well). Keep a define only when no named field has that offset, with a short comment. A scaled index
-   over a real table walk (`i * 4`, `i << 2`, `i * sizeof(T)` with a variable i) and an offset of 0 are fine as they are.
-   When no bn6f name has an offset, KEEP THE PLAIN NUMBER and add a short comment saying what it is (`p + 0x15; /* y
-   coordinate */`). Never hide it: no `(slot + 2) * 4` or `2 * 4`, no `+ sizeof(u8)`, no local array of the values
-   with a loop of stores over it (`u32 w[4] = {{a, b, c, d}}; for (...) ST32(p + i * 4, w[i])`): write the stores out one
-   by one. The check rejects those, and a part that keeps an unnamed number may stay at level 2.
+3. Memory is read and written as C struct fields, typed globals and arrays, never with LD8/LD16/LD32/LDS*/ST8/ST16/ST32
+   and never as an address plus an offset (`A_eX + oX_Y`, `p + oX_Y`, `p + 0x1C`). The generated header
+   cport/include/bn6f_structs.h (already included by game.h; nothing to #include) has the struct types, the RAM globals
+   and the I/O registers; the definitions this part needs are listed below.
+   - A RAM global `A_eToolkit` is the variable `eToolkit` (a Toolkit): `LD32(A_eToolkit + oToolkit_RenderInfoPtr)` is
+     `eToolkit.RenderInfoPtr`; `ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, v)` is
+     `eBGScrollCBCounters.Counter0 = v`. Use `++`, `+=` and `|=` where the original does a load, an operation and a store.
+   - A pointer field is a u32; its comment after `->` says what it points to. Follow it with `G(T, expr)`:
+     `ST16(render_info + oRenderInfo_BGScrollXOffset, x)` is `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset = x`.
+     A parameter that is a pointer to a struct takes the struct pointer type (`BattleObject *obj`, the adapter passes
+     `G(BattleObject, R5)`); a function that only touches the header (Flags, Index, SpriteOffset, ListIndex) of a battle
+     or overworld object takes `ObjectHeader *`. When a u32 parameter is used as the base of oX_Y offsets, its type is
+     struct X (the offsets say which: `p + oBattleObject_X` means p is a BattleObject).
+   - The I/O registers are REG_DISPCNT, REG_BG0CNT, ... (volatile): `REG_DISPCNT = v`, never an address.
+   - Pick the member by the offset: the names that have the offsets found in this part are listed below. Use a member only
+     when the struct is known from the part, its callees or the summary; when two structs have a field at that offset, pick
+     the one the pointer is. Never invent a field or a constant, never add a struct and never #define an offset: a local
+     `#define X_OFFSET n` is a duplicate of a bn6f member when bn6f has the field: delete it and use the member.
+   - A scaled index over a real table walk (`i * 4`, `i << 2`, `i * sizeof(T)` with a variable i) is fine in an array
+     member (`obj->Arr[i]`). Never hide an offset: no `(slot + 2) * 4`, no `+ sizeof(u8)`, no local array of the values
+     with a loop of stores over it.
+   - Memory with no struct (a table at A_byte_2011860, a bare number that no member has): the part cannot reach level 1.
+     Keep the LD/ST there and the number with a short comment (`/* no struct: y coordinate */`); the check rejects the
+     part and it stays as it is. Do not invent a type to get around it.
+   - Keep each access's width and order: a u8 member read where the original did LD8, the stores in the same order.
 4. The generated wrappers at the top: a `call_X_result` struct names its fields r0, r1, ...; reading `.r0` is a
    register name. Rename the fields in the typedef to meaningful names (the typedef only: its wrapper builds the
    struct in order, so the function body stays as it is, and so does its `/* register form: ... */` note) and use
@@ -364,8 +377,8 @@ Rules:
    one call and writes the result back. Its own code is not judged; the typed functions are.
 6. No goto, no GUEST_CALL, no register macros (R0..R12, SP, LR, flag macros) in the typed functions, as before.
 7. Where a typed function has a `/* register form: why */` note, leave that function as it is.
-8. r10 is the toolkit and is always A_eToolkit (the test pins it). A typed function takes no toolkit or r10
-   parameter: read its fields as `A_eToolkit + oToolkit_Field`, and the adapter stops passing R10 on.
+8. r10 is the toolkit and is always the global `eToolkit`. A typed function takes no toolkit or r10 parameter: it reads
+   `eToolkit.Field`, and the adapter stops passing R10 on.
 {offsets}
 Reply with one ```c code block holding the complete rewritten part: every wrapper, helper, typed function and the
 adapter, in the order of the current part. No #include lines, nothing outside the block.
@@ -400,6 +413,58 @@ def symbol_note(name: str, limit: int) -> str:
     return text[:limit]
 
 
+_STRUCTS: dict[str, list[str]] | None = None
+_GLOBALS: dict[str, str] | None = None
+
+
+def struct_header() -> tuple[dict[str, list[str]], dict[str, str]]:
+    """(struct name -> its definition lines, global name -> its struct) from cport/include/bn6f_structs.h
+    (tools/abi/gen_structs.py)."""
+    global _STRUCTS, _GLOBALS
+    if _STRUCTS is None:
+        _STRUCTS, _GLOBALS = {}, {}
+        path = ROOT / "cport" / "include" / "bn6f_structs.h"
+        if path.exists():
+            text = path.read_text()
+            for m in re.finditer(r"^struct (\w+) \{\n(.*?)^\};", text, re.M | re.S):
+                _STRUCTS[m[1]] = m[2].rstrip().splitlines()
+            for m in re.finditer(r"^extern (\w+) (\w+);", text, re.M):
+                _GLOBALS[m[2]] = m[1]
+    return _STRUCTS, _GLOBALS
+
+
+def struct_definitions(part: str, _unused: list[str]) -> str:
+    """The generated struct definitions a part needs: the structs of the o<Struct>_<Field> names and the A_e<Name>
+    globals it uses (whole when short, else the lines of the fields it names), as the model's reference."""
+    structs, globals_ = struct_header()
+    if not structs:
+        return ""
+    want: dict[str, set[str]] = {}
+    for m in re.finditer(r"\bo([A-Z][A-Za-z0-9]*)_(\w+)", part):
+        want.setdefault(m[1], set()).add(m[2].split("_")[0])
+    for m in re.finditer(r"\bA_(e\w+)", part):
+        if m[1] in globals_:
+            want.setdefault(globals_[m[1]], set())
+            want.setdefault("__globals__", set()).add(m[1])
+    blocks, shown = [], 0
+    for name in [n for n in want if n != "__globals__"]:
+        body = structs.get(name)
+        if body is None:
+            continue
+        keep = body if len(body) <= 40 else [l for l in body if any(re.search(rf"\b{f}\b", l) for f in want[name])]
+        blocks.append(f"struct {name} {{" + ("  /* only the members this part names; the rest is in the header */" if keep is not body else "")
+                      + "\n" + "\n".join(keep) + "\n};")
+        shown += 1
+        if shown >= 6:
+            break
+    globs = sorted(want.get("__globals__", ()))
+    head = ("Typed globals this part uses: " + ", ".join(f"`{g}` is a {globals_[g]}" for g in globs) + "\n") if globs else ""
+    if not blocks and not head:
+        return ""
+    return ("Generated definitions (cport/include/bn6f_structs.h; a u32 `->` T member is a pointer to T: follow it with G(T, ...)):\n"
+            + head + "\n".join(blocks) + "\n")
+
+
 def idiomatic_hints(name: str, lifted: str, part: str, fns: list[Any]) -> tuple[str, str]:
     """(the about block, the offsets block) of an idiomatic prompt."""
     import north_star
@@ -428,6 +493,7 @@ def idiomatic_hints(name: str, lifted: str, part: str, fns: list[Any]) -> tuple[
                                                   "leave the number and add a short comment"))
     offsets = ("Named offsets with the values found in the bare offsets and in the part's own #define offsets (structs this part mentions first; "
                "bn6f/include/structs):\n" + "\n".join(lines) + "\n") if lines else ""
+    offsets += struct_definitions(part, [t for t in lines])
     return about_text, offsets
 
 

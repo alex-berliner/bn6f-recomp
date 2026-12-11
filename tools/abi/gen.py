@@ -426,7 +426,7 @@ def self_test() -> dict:
     tmp = os.path.join(ROOT, "cport", "build-abi", "gen-test")
     inc = os.path.join(tmp, "inc")
     generate(specs, inc)
-    subprocess.run([sys.executable, os.path.join(HERE, "gen_structs.py"), "--out",
+    subprocess.run([sys.executable, os.path.join(HERE, "gen_structs.py"), "--ld", "", "--out",
                     os.path.join(inc, "gen", "structs.h")], check=True, capture_output=True)
     lifted = os.path.join(ROOT, "cport", "include", "lifted.h")
     if not os.path.exists(lifted):

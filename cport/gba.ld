@@ -16,6 +16,9 @@ MEMORY {
     iwram (rwx) : ORIGIN = 0x03005700, LENGTH = 0x22D0
 }
 
+/* Typed RAM globals at their GBA addresses (generated: absolute symbols, nothing allocated). */
+INCLUDE bn6f_globals.ld
+
 SECTIONS {
     .base 0x08000000 : { KEEP(*(.base)) } > rom
     .text 0x08800000 : {

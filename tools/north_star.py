@@ -95,7 +95,26 @@ MEMORY_ACCESS = re.compile(r"\b(?:LD|LDS|ST)(?:8|16|32)\s*\(")
 BARE_OFFSET = re.compile(r"(?<![\w.*<])[+-]\s*(?:\(\w+\)\s*)?(0[xX][0-9A-Fa-f]+|[1-9]\d*)[uUlL]*\b(?!\s*(?:<<|\*))")
 REGISTER_NAME = re.compile(r"\b(?:entry_)?(?:r(?:1[0-2]|\d)|lr|sp|pc)\b")
 CRITERIA = ("guest register or flag", "GUEST_CALL", "bare numeric offset in LD/ST", "goto", "register-named value",
-            "hidden offset in LD/ST", "toolkit parameter (r10 is the global A_eToolkit)")
+            "hidden offset in LD/ST", "toolkit parameter (r10 is the global A_eToolkit)",
+            "LD/ST memory macro (read and write struct fields, typed globals and arrays)",
+            "address arithmetic with an o<Struct>_<Field> offset (use the struct member)",
+            "hardware register by address (use the REG_* definitions)")
+# The struct rule (2026-12-11): memory is read and written as C struct fields, typed globals and arrays
+# (cport/include/bn6f_structs.h, tools/abi/gen_structs.py). An o<Struct>_<Field> constant is an offset into a
+# struct: `A_eX + oX_Y`, `base + oX_Y` and `LD32(p + oX_Y)` all stand for `x.Y` / `p->Y`.
+OFFSET_NAME = re.compile(r"\bo[A-Z][A-Za-z0-9]*_\w+\b")
+IO_ADDRESS = re.compile(r"\b0[xX]04[0-9A-Fa-f]{6}[uU]?\b")
+_IO_NAMES: re.Pattern | None = None
+
+
+def io_names() -> re.Pattern:
+    """A_<name> of the I/O registers bn6f names (addresses 0x04000000 to 0x040003FF in bn6f_syms.h)."""
+    global _IO_NAMES
+    if _IO_NAMES is None:
+        syms = (ROOT / "cport" / "include" / "bn6f_syms.h")
+        names = re.findall(r"^#define (A_\w+) 0x04[0-9A-Fa-f]{6}u", syms.read_text(), re.M) if syms.exists() else []
+        _IO_NAMES = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\b" if names else r"(?!)")
+    return _IO_NAMES
 NUM = r"(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*"
 # An offset that is a constant in disguise, inside the address of an LD/ST (kinds a, b of hidden_offsets()):
 CONST_SCALED = re.compile(rf"\(\s*\w+\s*\+\s*{NUM}\s*\)\s*(?:\*|<<)\s*\w|(?<![\w.])\(?\s*{NUM}\s*(?:\*|<<)\s*(?:{NUM}|sizeof)\b"
@@ -278,6 +297,12 @@ def failures(fn) -> list[str]:
         out.append(CRITERIA[5])
     if TOOLKIT_PARAM.search(parameters(fn)):
         out.append(CRITERIA[6])
+    if MEMORY_ACCESS.search(fn.text):
+        out.append(CRITERIA[7])
+    if OFFSET_NAME.search(fn.text):
+        out.append(CRITERIA[8])
+    if IO_ADDRESS.search(fn.text) or io_names().search(fn.text):
+        out.append(CRITERIA[9])
     return out
 
 
@@ -298,7 +323,11 @@ def snippets(fn) -> list[str]:
                            if BARE_OFFSET.search(first_argument(fn.text, m.end()))]),
             (CRITERIA[3], [at(m.start()) for m in re.finditer(r"\bgoto\b", fn.text)]),
             (CRITERIA[4], sorted({at(m.start()) for m in REGISTER_NAME.finditer(fn.text)})),
-            (CRITERIA[5], [at(o) for _, o in hidden_offsets(fn.text)])):
+            (CRITERIA[5], [at(o) for _, o in hidden_offsets(fn.text)]),
+            (CRITERIA[7], [at(m.start()) for m in MEMORY_ACCESS.finditer(fn.text)]),
+            (CRITERIA[8], sorted({at(m.start()) for m in OFFSET_NAME.finditer(fn.text)})),
+            (CRITERIA[9], sorted({at(m.start()) for m in IO_ADDRESS.finditer(fn.text)}
+                                 | {at(m.start()) for m in io_names().finditer(fn.text)}))):
         out += [f"{criterion}: `{shown(n)}` (line {n})" for n in dict.fromkeys(hit)][:4]
     for criterion in failures(fn):
         if criterion in (CRITERIA[0], CRITERIA[1]):
@@ -358,8 +387,13 @@ def idiomatic(name: str) -> bool:
       4. no goto;
       5. no value named like a guest register (r0..r12, entry_r1, lr, sp, pc): a typed function that takes or
          returns the register file is the guest ABI in C syntax.
+      6. (2026-12-11) no LD8/LD16/LD32/ST8/ST16/ST32 (or LDS*) at all, no o<Struct>_<Field> offset constant
+         (`A_eX + oX_Y`, `base + oX_Y`) and no hardware register by address (0x04xxxxxx, A_<io name>): memory is read
+         and written as struct fields, typed globals and arrays from cport/include/bn6f_structs.h
+         (`eToolkit.X`, `G(RenderInfo, eToolkit.RenderInfoPtr)->Y`), registers as `REG_DISPCNT`. Memory with no
+         struct yet (a table at A_byte_2011860) cannot be level 1 until symbol work gives it one.
     A function with a `register form: why` comment is an excepted one and is not judged (lint.py's rule).
-    Guest memory itself is reached through the LD/ST macros by design, so they are not a failure.
+    The Next adapter is not judged: it may still move guest registers and use LD/ST.
     The strict part: the call_ wrappers are not judged by 1 to 5, but a part that calls through one is not
     idiomatic until its callee has a typed interface and the wrapper is a direct call (tools/unwrap.py), and
     the part uses no guest state outside its adapter's argument and result registers (guest_state(): no call_

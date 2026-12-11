@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Typed C structs for the game's memory, generated from bn6f/include/structs/*.inc.
 
-    python3 tools/abi/gen_structs.py [--bn6f bn6f] [--out cport/include/gen/structs.h] [--json]
+    python3 tools/abi/gen_structs.py [--bn6f bn6f] [--out cport/include/bn6f_structs.h] [--ld cport/bn6f_globals.ld] [--json]
 
 Each `.inc` defines a struct as an assembler macro (`u8 Name`, `ptr Name`,
 `union`/`nextu`/`endu`, `struct_org`, `.space`, nested `*_struct` macros) and
@@ -45,14 +45,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # field macro -> (size, C type); u8_arr is handled on its own
 PRIMS: dict[str, tuple[int, str]] = {
     "u0": (0, ""), "u8": (1, "u8"), "u16": (2, "u16"), "u32": (4, "u32"),
-    "s8": (1, "s8"), "s16": (2, "s16"), "s32": (4, "s32"), "ptr": (4, "u32"),
+    "s8": (1, "s8"), "s16": (2, "s16"), "s32": (4, "s32"), "ptr": (4, "ptr"),
     "enum8": (1, "u8"), "enum16": (2, "u16"), "enum32": (4, "u32"),
     "flags8": (1, "u8"), "flags16": (2, "u16"), "flags32": (4, "u32"),
     "bool": (1, "u8"), "bool8": (1, "u8"),
 }
 STD_PARAMS = 3          # label, struct_entry, set_struct_start_address
 INSTANCE_FILES = ("ewram.s", "iwram.s", "iwram_data.s")
-ALIASES = {"eToolkit": "toolkit"}      # doc §1: readable code says toolkit.X
 
 
 @dataclass
@@ -310,9 +309,58 @@ def elf_symbols(elf: str) -> tuple[dict[str, set[int]], dict[str, int]]:
     return absolute, labels
 
 
+# What a `ptr` field points to: the struct its name says (RenderInfoPtr -> RenderInfo), or an entry here.
+# Resolved against the structs that were generated; anything else is `void *`.
+PTR_OVERRIDES = {
+    "RelatedObject1Ptr": "BattleObject", "RelatedObject2Ptr": "BattleObject", "BattleObjectPtr": "BattleObject",
+    "ReserverObjectPtr": "BattleObject", "OverworldPlayerObjectPtr": "OWPlayerObject",
+    "Prev": "BattleObjectsLinkedListSentinel", "Next": "BattleObjectsLinkedListSentinel",
+    "CurBattleDataPtr": "BattleState", "SubmenuPtr": "SubMenu", "S2001c04_Ptr": "S2001c04",
+    "Warp2011bb0_Ptr": "Warp2011bb0",
+}
+
+
+def pointee(field_name: str) -> str:
+    if field_name in PTR_OVERRIDES:
+        return PTR_OVERRIDES[field_name]
+    return field_name[:-3] if field_name.endswith("Ptr") else ""
+
+
+# GBA I/O registers (GBATEK, libgba/tonc names): name, offset from 0x04000000, bits.
+IO_REGS = [
+    ("DISPCNT", 0x000, 16), ("DISPSTAT", 0x004, 16), ("VCOUNT", 0x006, 16),
+    ("BG0CNT", 0x008, 16), ("BG1CNT", 0x00A, 16), ("BG2CNT", 0x00C, 16), ("BG3CNT", 0x00E, 16),
+    ("BG0HOFS", 0x010, 16), ("BG0VOFS", 0x012, 16), ("BG1HOFS", 0x014, 16), ("BG1VOFS", 0x016, 16),
+    ("BG2HOFS", 0x018, 16), ("BG2VOFS", 0x01A, 16), ("BG3HOFS", 0x01C, 16), ("BG3VOFS", 0x01E, 16),
+    ("BG2PA", 0x020, 16), ("BG2PB", 0x022, 16), ("BG2PC", 0x024, 16), ("BG2PD", 0x026, 16),
+    ("BG2X", 0x028, 32), ("BG2Y", 0x02C, 32),
+    ("BG3PA", 0x030, 16), ("BG3PB", 0x032, 16), ("BG3PC", 0x034, 16), ("BG3PD", 0x036, 16),
+    ("BG3X", 0x038, 32), ("BG3Y", 0x03C, 32),
+    ("WIN0H", 0x040, 16), ("WIN1H", 0x042, 16), ("WIN0V", 0x044, 16), ("WIN1V", 0x046, 16),
+    ("WININ", 0x048, 16), ("WINOUT", 0x04A, 16), ("MOSAIC", 0x04C, 16),
+    ("BLDCNT", 0x050, 16), ("BLDALPHA", 0x052, 16), ("BLDY", 0x054, 16),
+    ("SOUND1CNT_L", 0x060, 16), ("SOUND1CNT_H", 0x062, 16), ("SOUND1CNT_X", 0x064, 16),
+    ("SOUND2CNT_L", 0x068, 16), ("SOUND2CNT_H", 0x06C, 16),
+    ("SOUND3CNT_L", 0x070, 16), ("SOUND3CNT_H", 0x072, 16), ("SOUND3CNT_X", 0x074, 16),
+    ("SOUND4CNT_L", 0x078, 16), ("SOUND4CNT_H", 0x07C, 16),
+    ("SOUNDCNT_L", 0x080, 16), ("SOUNDCNT_H", 0x082, 16), ("SOUNDCNT_X", 0x084, 16), ("SOUNDBIAS", 0x088, 16),
+    ("WAVE_RAM", 0x090, 32), ("FIFO_A", 0x0A0, 32), ("FIFO_B", 0x0A4, 32),
+    ("DMA0SAD", 0x0B0, 32), ("DMA0DAD", 0x0B4, 32), ("DMA0CNT_L", 0x0B8, 16), ("DMA0CNT_H", 0x0BA, 16),
+    ("DMA1SAD", 0x0BC, 32), ("DMA1DAD", 0x0C0, 32), ("DMA1CNT_L", 0x0C4, 16), ("DMA1CNT_H", 0x0C6, 16),
+    ("DMA2SAD", 0x0C8, 32), ("DMA2DAD", 0x0CC, 32), ("DMA2CNT_L", 0x0D0, 16), ("DMA2CNT_H", 0x0D2, 16),
+    ("DMA3SAD", 0x0D4, 32), ("DMA3DAD", 0x0D8, 32), ("DMA3CNT_L", 0x0DC, 16), ("DMA3CNT_H", 0x0DE, 16),
+    ("TM0CNT_L", 0x100, 16), ("TM0CNT_H", 0x102, 16), ("TM1CNT_L", 0x104, 16), ("TM1CNT_H", 0x106, 16),
+    ("TM2CNT_L", 0x108, 16), ("TM2CNT_H", 0x10A, 16), ("TM3CNT_L", 0x10C, 16), ("TM3CNT_H", 0x10E, 16),
+    ("SIOMULTI0", 0x120, 16), ("SIOMULTI1", 0x122, 16), ("SIOMULTI2", 0x124, 16), ("SIOMULTI3", 0x126, 16),
+    ("SIOCNT", 0x128, 16), ("SIOMLT_SEND", 0x12A, 16), ("KEYINPUT", 0x130, 16), ("KEYCNT", 0x132, 16),
+    ("RCNT", 0x134, 16), ("JOYCNT", 0x140, 16), ("JOY_RECV", 0x150, 32), ("JOY_TRANS", 0x154, 32),
+    ("JOYSTAT", 0x158, 16), ("IE", 0x200, 16), ("IF", 0x202, 16), ("WAITCNT", 0x204, 16), ("IME", 0x208, 16),
+    ("POSTFLG", 0x300, 8), ("HALTCNT", 0x301, 8),
+]
+
 # ── C layout ────────────────────────────────────────────────────────────────
 
-NATURAL = {"u8": 1, "s8": 1, "u16": 2, "s16": 2, "u32": 4, "s32": 4}
+NATURAL = {"u8": 1, "s8": 1, "u16": 2, "s16": 2, "u32": 4, "s32": 4, "ptr": 4}
 
 
 def align_for(ctype: str, *offsets: int) -> int:
@@ -343,7 +391,18 @@ class Layout:
     def decl(self, f: Field, *offsets: int) -> tuple[str, int]:
         a = align_for(f.ctype, f.offset, *offsets)
         t = f.ctype
-        if a < NATURAL[t]:
+        if t == "ptr":
+            # a guest pointer: a u32, the pointee named in a comment; it is
+            # resolved when the header is written, once every struct exists
+            # a guest pointer is a u32 (the 64-bit host build); the pointee goes in the comment
+            t = "u32" if a == 4 else f"u32_a{a}"
+            if a < 4:
+                self.used_aligned.add(t)
+            mark = f"@PTR({pointee(f.name)})@"
+            if f.count:
+                return f"{t} {mark}{f.name}[{f.count}];", a
+            return f"{t} {mark}{f.name};", a
+        elif a < NATURAL[t]:
             t = f"{t}_a{a}"
             self.used_aligned.add(t)
         if f.count:
@@ -376,7 +435,19 @@ class Layout:
                 ct.lines.append(f"    u8 pad_{loc:02X}[0x{off - loc:X}];")
             if kind == "field":
                 text, a = self.decl(item, sizef.offset if sizef else 0)  # type: ignore[arg-type]
-                ct.lines.append(f"    {text:<40} /* 0x{off:02X} */")
+                alias = [g.name for g in own if not g.ctype and g.name != "Size" and g.union < 0
+                         and g.offset == off and g.name != item.name]  # type: ignore[union-attr]
+                if alias and not item.count:  # type: ignore[union-attr]
+                    # u0 names for the same bytes (Type, TypeAndSpriteOffset): one union, one member each
+                    typ = text.rsplit(" ", 1)[0]
+                    ct.lines.append("    union {")
+                    ct.lines.append(f"        {text:<36} /* 0x{off:02X} */")
+                    for al in alias:
+                        ct.lines.append(f"        {typ + ' ' + al + ';':<36} /* 0x{off:02X}: alias */")
+                    ct.lines.append("    };")
+                    ct.asserts += [(al, off) for al in alias]
+                else:
+                    ct.lines.append(f"    {text:<40} /* 0x{off:02X} */")
                 ct.asserts.append((item.name, off))  # type: ignore[union-attr]
                 loc = off + item.size  # type: ignore[union-attr]
             elif kind == "union":
@@ -496,17 +567,35 @@ def instance_check(label: str, ct: CType, labels: dict[str, int]) -> tuple[int |
 # ── output ──────────────────────────────────────────────────────────────────
 
 HEADER = """\
-/* Generated by tools/abi/gen_structs.py from the bn6f/include/structs .inc files: do not edit.
- * Every offset below is asserted against the one the assembler gave the
- * field (the oStruct_Field symbols in bn6f.elf); guest pointers are u32. */
+/* Generated by tools/abi/gen_structs.py from the bn6f/include/structs .inc files: do not edit
+ * (regenerate: python3 tools/abi/gen_structs.py).
+ * Every offset below is asserted against the one the assembler gave the field (the oStruct_Field
+ * symbols in bn6f.elf), and against cport/include/bn6f_syms.h when the generator ran.
+ *
+ * Idiomatic code reads and writes memory through these types (eToolkit.Field, G(Joypad, eToolkit.JoypadPtr)->Field), not
+ * the LD and ST macros with a base plus an oStruct_Field offset.
+ *  - A `ptr` field is a u32 (the host difftest and the farm test build are 64-bit, so a C pointer
+ *    would change the layout); its comment says what it points to. Follow it with
+ *    G(T, ptr_field): `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset`. G casts a u32 or
+ *    a 32-bit pointer, so the same line builds on the GBA and on the host.
+ *  - RAM globals (eToolkit, ...): `extern` on the GBA, placed by cport/bn6f_globals.ld (gba.ld
+ *    INCLUDEs it; it allocates nothing); a `*G(T, addr)` macro on the host, whose memory is mapped
+ *    at the GBA addresses.
+ *  - ObjectHeader is the prefix of BattleObject and the overworld objects: a function that only
+ *    touches the header takes `ObjectHeader *` and its callers pass `(ObjectHeader *)obj` (the
+ *    prefix asserts below pin that). */
 #pragma once
-#include <stddef.h>
 #include <stdint.h>
 #include "cpu.h"
 
+/* Not <stddef.h>: it would redefine NULL, which bn6f_equates.h defines as the constant 0. */
+#ifndef offsetof
+#define offsetof(T, member) __builtin_offsetof(T, member)
+#endif
+
 /* A guest address as a typed pointer. Guest memory sits at its GBA
  * addresses on hardware and in the host test build (TARGET_FLAT), so this
- * is a cast (ordinary, non-volatile access: use LD/ST for I/O registers). */
+ * is a cast (ordinary, non-volatile access: use REG_* for I/O registers). */
 #ifndef G
 #define G(T, addr) ((T *)(uintptr_t)(u32)(addr))
 #endif
@@ -515,23 +604,46 @@ HEADER = """\
 
 def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict[str, int],
            instances: list[tuple[str, str, int]], used_aligned: set[str]) -> str:
+    names = {ct.name for ct in types}
+
+    def resolve(line: str) -> str:
+        m = re.search(r"@PTR\((\w*)\)@", line)
+        if not m:
+            return line
+        to = m.group(1) if m.group(1) in names else "void"
+        pad = " " * len(m.group(0))      # the marker was part of the padded text: keep the comments in a column
+        line = re.sub(r"(;)( *)(/\*)", lambda x: x.group(1) + x.group(2) + pad + x.group(3), line.replace(m.group(0), ""), count=1)
+        return re.sub(r"\s*\*/\s*$", f" -> {to} */", line)
+
     out = [HEADER]
+    clash = macro_clashes(types, instances)
+    if clash:
+        out.append("/* bn6f_equates.h defines these names as constants (I/O labels); a field has the same name, and a macro would\n"
+                   " * rewrite the field. Nothing in cport/src uses the bare constants (A_<name> is the address). */")
+        out += [f"#undef {n}" for n in clash]
+        out.append("")
+    out.append("/* Forward declarations: pointer fields name structs defined later. */")
+    for ct in types:
+        out.append(f"typedef struct {ct.name} {ct.name};")
+    out.append("")
     if used_aligned:
         out.append("/* Fields the assembler placed off their natural alignment: byte/halfword access. */")
         for t in sorted(used_aligned):
+            if t.startswith("@"):
+                continue
             base, a = t.split("_a")
             out.append(f"typedef {base} {t} __attribute__((aligned({a})));")
         out.append("")
     if consts:
-        out.append("/* struct_const and .equiv constants (spelled as bn6f_syms.h does). */")
+        out.append("/* struct_const and .equiv constants (spelled as bn6f_syms.h does, so both can be included). */")
         for name, v in sorted(consts.items()):
             out.append(f"#ifndef {name}\n#define {name} 0x{v & 0xFFFFFFFF:X}u\n#endif")
         out.append("")
     for ct in types:
         out.append(f"/* {ct.exp.prefix}: {ct.exp.macro} (bn6f/include/structs/{ct.exp.file}) */")
-        out.append(f"typedef struct {ct.name} {{")
-        out += ct.lines
-        out.append(f"}} {ct.name};")
+        out.append(f"struct {ct.name} {{")
+        out += [resolve(l) for l in ct.lines]
+        out.append("};")
         for d, off in ct.asserts:
             out.append(f'_Static_assert(offsetof({ct.name}, {d}) == 0x{off:X}, "{ct.name}.{d}");')
         if any(f.name == "Size" and not f.ctype for f in ct.exp.fields if f.label == ct.exp.prefix):
@@ -542,13 +654,104 @@ def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict
         out.append(f"typedef {orig} {alias};")
     if aliases:
         out.append("")
-    out.append("/* RAM instances (bn6f ewram.s / iwram.s), checked against their field labels. */")
+    hdr = next((ct for ct in types if ct.name == "ObjectHeader"), None)
+    if hdr:
+        out.append("/* ObjectHeader is the common prefix: same members at the same offsets. */")
+        hdr_members = [d for d, _ in hdr.asserts]
+        for ct in types:
+            if ct is hdr or any(d not in {x for x, _ in ct.asserts} for d in hdr_members):
+                continue
+            if all(dict(ct.asserts)[d] == dict(hdr.asserts)[d] for d in hdr_members):
+                for d in hdr_members:
+                    out.append(f'_Static_assert(offsetof({ct.name}, {d}) == offsetof(ObjectHeader, {d}), '
+                               f'"{ct.name} starts with an ObjectHeader");')
+        out.append("")
+    out.append("/* RAM instances (bn6f ewram.s / iwram.s / iwram_data.s), checked against their field labels. */")
+    out.append("#ifdef TARGET_GBA")
+    for label, tname, addr in instances:
+        out.append(f"extern {tname} {label};   /* 0x{addr:08X} */")
+    out.append("#else")
     for label, tname, addr in instances:
         out.append(f"#define {label} (*G({tname}, 0x{addr:08X}u))")
-        if label in ALIASES:
-            out.append(f"#define {ALIASES[label]} {label}")
+    out.append("#endif")
+    out.append("")
+    out.append("/* I/O registers (GBATEK names). Each is the memory-mapped register itself: `REG_DISPCNT = x`.")
+    out.append(" * Host test builds map the I/O page like guest RAM (host/memmap.c), so the same cast works there. */")
+    own = local_macros(r"REG_\w+")
+    for name, off, bits in IO_REGS:
+        if f"REG_{name}" in own:
+            continue            # a file or header in cport/src defines it for itself (as an address, or as a register)
+        out.append(f"#ifndef REG_{name}\n#define REG_{name} (*(volatile u{bits} *)0x{0x04000000 + off:08X}u)\n#endif")
     out.append("")
     return "\n".join(out)
+
+
+def macro_clashes(types: list[CType], instances: list[tuple[str, str, int]]) -> list[str]:
+    """Names this header declares (members, types, globals) that a generated header already #defines."""
+    macros: set[str] = set()
+    for h in ("bn6f_equates.h", "bn6f_syms.h"):
+        path = os.path.join(ROOT, "cport", "include", h)
+        if os.path.exists(path):
+            macros |= set(re.findall(r"^#define (\w+)", open(path).read(), re.M))
+    names = {ct.name for ct in types} | {l for l, _t, _a in instances}
+    for ct in types:
+        for d, _off in ct.asserts:
+            names |= set(d.split("."))
+    return sorted(names & macros)
+
+
+def local_types(names: set[str]) -> set[str]:
+    """The struct names among NAMES that a file in cport/src/game or cport/include defines itself."""
+    found: set[str] = set()
+    for sub in ("src/game", "src/runtime", "src/gba", "include"):
+        d = os.path.join(ROOT, "cport", sub)
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if not f.endswith((".c", ".h")) or f == "bn6f_structs.h":
+                continue
+            text = open(os.path.join(d, f), errors="replace").read()
+            for m in re.finditer(r"^(?:typedef\s+)?struct\s+(\w+)\s*\{|^\}\s*(\w+)\s*;", text, re.M):
+                n = m.group(1) or m.group(2)
+                if n in names:
+                    found.add(n)
+    return found
+
+
+def local_macros(pattern: str) -> set[str]:
+    """Macro names matching PATTERN that a file under cport/src #defines."""
+    found: set[str] = set()
+    for dirpath, _dirs, files in os.walk(os.path.join(ROOT, "cport", "src")):
+        for f in files:
+            if f.endswith((".c", ".h")):
+                found |= set(re.findall(rf"^[ \t]*#[ \t]*define[ \t]+({pattern})\b",
+                                       open(os.path.join(dirpath, f), errors="replace").read(), re.M))
+    return found
+
+
+def linker_fragment(instances: list[tuple[str, str, int]]) -> str:
+    out = ["/* Generated by tools/abi/gen_structs.py: do not edit.",
+           " * Places the typed RAM globals of cport/include/bn6f_structs.h at their GBA addresses.",
+           " * Absolute symbols only: this allocates nothing and moves nothing. */"]
+    out += [f"{label} = 0x{addr:08X};" for label, _t, addr in instances]
+    return "\n".join(out) + "\n"
+
+
+def check_syms(types: list[CType], syms_path: str) -> tuple[int, list[str]]:
+    """Every generated field offset against bn6f_syms.h's oStruct_Field (the lifter's copy of the
+    assembler's values): (fields compared, mismatches)."""
+    if not os.path.exists(syms_path):
+        return 0, []
+    have: dict[str, int] = {}
+    for m in re.finditer(r"#define (o\w+) (0x[0-9A-Fa-f]+)u", open(syms_path).read()):
+        have[m.group(1)] = int(m.group(2), 16)
+    n, bad = 0, []
+    for ct in types:
+        for d, off in ct.asserts:
+            sym = f"{ct.exp.prefix}_{d.replace('.', '_')}"
+            if sym in have:
+                n += 1
+                if have[sym] != off:
+                    bad.append(f"{sym}: generated {off:#x}, bn6f_syms.h {have[sym]:#x}")
+    return n, bad
 
 
 def generate(bn6f: str) -> tuple[str, dict]:
@@ -637,22 +840,41 @@ def generate(bn6f: str) -> tuple[str, dict]:
             if labels.get(label, addr) != addr:
                 entry["label_address"] = f"{labels[label]:#010x}"
             report["instances"].append(entry)
+    # a struct a game file still defines for itself (a pilot copy, start_screen.c's StartScreen) is left to
+    # that file until the copy is deleted: the same typedef twice would not compile
+    local = local_types({ct.name for ct in ordered})
+    report["local_copies"] = sorted(local)
+    ordered = [ct for ct in ordered if ct.name not in local]
+    instances = [i for i in instances if i[1] not in local]
     keep = {n: v for n, v in consts.items()
             if not re.match(r"o[A-Z]", n) and not re.fullmatch(r"STRUCT_\w+_INC", n)}
     report["constants"] = len(keep)
+    n, bad = check_syms(ordered, os.path.join(ROOT, "cport", "include", "bn6f_syms.h"))
+    report["syms_compared"] = n
+    if bad:
+        raise SystemExit("bn6f_syms.h disagrees with the .inc files (regenerate it with the lifter):\n  " + "\n  ".join(bad[:20]))
+    report["fields_asserted"] = sum(len(ct.asserts) for ct in ordered)
+    report["ptr_typed"] = 0
+    report["linker"] = linker_fragment(instances)
     return render(ordered, aliases, keep, instances, used_aligned), report
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--bn6f", default=os.path.join(ROOT, "bn6f"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "cport", "include", "gen", "structs.h"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "cport", "include", "bn6f_structs.h"))
+    ap.add_argument("--ld", default=os.path.join(ROOT, "cport", "bn6f_globals.ld"),
+                    help="linker script fragment placing the globals ('' to skip)")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
     args = ap.parse_args()
     text, report = generate(args.bn6f)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as fh:
         fh.write(text)
+    ld = report.pop("linker")
+    if args.ld:
+        with open(args.ld, "w") as fh:
+            fh.write(ld)
     rel = os.path.relpath(args.out, ROOT)
     report["out"] = args.out if rel.startswith("..") else rel
     if args.json:
