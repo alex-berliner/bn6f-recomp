@@ -2603,23 +2603,25 @@ Next ReadOWPlayerObjectCoords(void) {
 
 /* ── ow_getPlayerPosition ── */
 /* ow_getPlayerPosition reads the overworld player object's position.
- * Input:  r10 = toolkit pointer
- * Outputs: r1 = player X, r2 = player Y, r3 = player Z (object fields 0x1C/0x20/0x24) */
+ * Returns the player's X, Y and Z (object fields 0x1C, 0x20 and 0x24). */
+
+/* No named field of the overworld player object sits at 0x1C, so it keeps a local name. */
+#define oOWPlayerObject_X 0x1C /* X coordinate */
 
 typedef struct { u32 x, y, z; } PlayerPos;
 
-static PlayerPos read_player_position(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+static PlayerPos read_player_position(void) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     PlayerPos pos;
-    pos.x = LD32(player + 0x1C);
-    pos.y = LD32(player + 0x20);
-    pos.z = LD32(player + 0x24);
+    pos.x = LD32(player + oOWPlayerObject_X);
+    pos.y = LD32(player + oOWPlayerObject_Y);
+    pos.z = LD32(player + oOWPlayerObject_Z);
     return pos;
 }
 
 Next ow_getPlayerPosition(void) {
-    PlayerPos pos = read_player_position(R10);
+    PlayerPos pos = read_player_position();
     R1 = pos.x;
     R2 = pos.y;
     R3 = pos.z;
@@ -2698,65 +2700,72 @@ Next owPlayer_clearInteractionLocked_809e23c(void) {
 }
 
 /* ── owPlayer_enableWallCollision_809e248 ── */
-/* Mark the overworld player as wall-collidable.
- * toolkit is the game toolkit pointer; returns the player object pointer. */
-u32 enable_player_wall_collision(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+/* Mark the overworld player as wall-collidable and return the player object pointer.
+ * The toolkit is read from its fixed address. The parameter is unused: it remains only because
+ * other files call this function with this signature. Removing it requires updating those callers
+ * at the same time. */
+u32 enable_player_wall_collision(u32 unused) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     ST8(playerObject + oOWPlayerObject_wallCollision_0c, TRUE);
     return playerObject;
 }
 
-/* owPlayer_enableWallCollision_809e248(r10 = toolkit) -> r3 = player object */
+/* owPlayer_enableWallCollision_809e248() -> r3 = player object */
 Next owPlayer_enableWallCollision_809e248(void) {
-    R3 = enable_player_wall_collision(R10);
+    R3 = enable_player_wall_collision(A_eToolkit);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_disableWallCollision_809e254 ── */
-/* Clear the wall-collision flag on the overworld player object.
- * Reached from the toolkit pointer; returns the player object pointer (left in r3). */
-u32 owPlayer_clearWallCollision(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+/* Clear the wall-collision flag on the overworld player object, letting the player
+ * walk through walls. Returns the player object.
+ * The toolkit is always read from its global address. The parameter is unused and
+ * remains only because other files call this signature; removing it requires
+ * updating those callers too. */
+u32 owPlayer_clearWallCollision(u32 callerToolkit) {
+    (void)callerToolkit;
+
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
     ST8(playerObject + oOWPlayerObject_wallCollision_0c, FALSE);
     return playerObject;
 }
 
-/* owPlayer_disableWallCollision_809e254(r10 = toolkit) -> r3 = player object */
+/* owPlayer_disableWallCollision_809e254() -> r3 = player object */
 Next owPlayer_disableWallCollision_809e254(void) {
-    R3 = owPlayer_clearWallCollision(R10);
+    R3 = owPlayer_clearWallCollision(A_eToolkit);
     RETURN_TO_CALLER();
 }
 
 /* ── ClearOWPlayerLayerIndexOverride ── */
 /* Clear the overworld player's layer-index override so it renders with its
- * default layer again. Returns the overworld player object pointer (r3). */
-static u32 clear_ow_player_layer_index_override(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * default layer again. Returns the overworld player object pointer. */
+static u32 clear_ow_player_layer_index_override(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
     ST8(player + oOWPlayerObject_LayerIndexOverride, 0);
     return player;
 }
 
 Next ClearOWPlayerLayerIndexOverride(void) {
-    R3 = clear_ow_player_layer_index_override(R10);
+    R3 = clear_ow_player_layer_index_override();
     RETURN_TO_CALLER();
 }
 
 /* ── SetOWPlayerFacingDirection ── */
 /* Store the facing direction (low byte of the value) into the overworld player object.
- * Returns the player object pointer, which the original leaves in r3. */
-static u32 set_ow_player_facing_direction(u8 facing, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * Returns the player object pointer. */
+static u32 set_ow_player_facing_direction(u8 facing) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
     ST8(player_object + oOWPlayerObject_FacingDirection, facing);
     return player_object;
 }
 
-/* SetOWPlayerFacingDirection(r0 = facing, r10 = toolkit) -> r3 = player object */
+/* SetOWPlayerFacingDirection(facing, toolkit) -> player object pointer */
 Next SetOWPlayerFacingDirection(void) {
-    R3 = set_ow_player_facing_direction((u8)R0, R10);
+    R3 = set_ow_player_facing_direction((u8)R0);
     RETURN_TO_CALLER();
 }
 

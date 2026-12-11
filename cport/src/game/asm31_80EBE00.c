@@ -4374,6 +4374,99 @@ Next ai_attack_stepTick_80EDD5C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── riskyHoneyAttack_80EDD80 ── */
+/* Call one phase handler of the attack. It receives the phase offset in r0 and its own
+ * address in r1, as left by the dispatch. The handler's registers and flags pass straight
+ * back to our caller. */
+static void call_attack_phase(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current phase of the Risky Honey attack: init, update or exit.
+ * The HitElement byte of the attack vars holds the phase as a byte offset into the
+ * handler table (0, 4 or 8). */
+static void risky_honey_attack(u32 attack_vars) {
+    u32 phase = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80EDD94 + phase);
+
+    call_attack_phase(phase, handler);
+}
+
+/* riskyHoneyAttack_80EDD80(r7 = AI attack vars) */
+Next riskyHoneyAttack_80EDD80(void) {
+    risky_honey_attack(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyAttack_update_80EDDE0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r7, r10; bool c, v; } call_riskyHoneyAttack_update_sub_80EDE4A_result;
+/* register form: generated wrapper: riskyHoneyAttack_update_sub_80EDE4A has no typed C interface yet */
+static inline call_riskyHoneyAttack_update_sub_80EDE4A_result call_riskyHoneyAttack_update_sub_80EDE4A(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(riskyHoneyAttack_update_sub_80EDE4A);
+    return (call_riskyHoneyAttack_update_sub_80EDE4A_result){ R1, R2, R3, R5, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Two operands whose ADDS leaves a wanted carry/overflow pair. */
+typedef struct {
+    u32 a, b;
+} RiskyHoneyCarryOverflow;
+
+/* Operands for ADDS that produce the given C and V flags. */
+static RiskyHoneyCarryOverflow riskyHoney_flag_operands(bool carry, bool overflow) {
+    RiskyHoneyCarryOverflow ops = { 0, 0 };
+
+    if (carry && overflow) {
+        ops.a = 0x80000000u;
+        ops.b = 0x80000000u;
+    } else if (carry) {
+        ops.a = 0xFFFFFFFFu;
+        ops.b = 1;
+    } else if (overflow) {
+        ops.a = 0x7FFFFFFFu;
+        ops.b = 1;
+    }
+    return ops;
+}
+
+/* RiskyHoney attack update: while the timer is running, reset the movement
+ * sub-state; once it reaches 0, run the follow-up step. Either way, reload the
+ * charge cycles and the first attack-var halfword. */
+static RiskyHoneyCarryOverflow riskyHoney_attack_update(u32 obj, u32 vars) {
+    bool carry = true;      /* comparing the timer with 0 never borrows... */
+    bool overflow = false;  /* ...and never overflows */
+
+    if (LD8(vars + oAIAttackVars_TimerOrCycles) != 0) {
+        ST8(obj + oBattleObject_MoveSubState, 0);
+    } else {
+        call_riskyHoneyAttack_update_sub_80EDE4A_result step =
+            call_riskyHoneyAttack_update_sub_80EDE4A(obj, vars);
+        vars = step.r7;
+        carry = step.c;
+        overflow = step.v;
+    }
+
+    ST16(vars + oAIAttackVars_ChargeCycles, 3);
+    ST16(vars + oAIAttackVars_HitElement, 8);
+
+    return riskyHoney_flag_operands(carry, overflow);
+}
+
+/* riskyHoneyAttack_update_80EDDE0(r5 = battle object, r7 = attack vars) */
+Next riskyHoneyAttack_update_80EDDE0(void) {
+    u32 vars = R7;
+    RiskyHoneyCarryOverflow flags = riskyHoney_attack_update(R5, vars);
+    R0 = 8;
+    R7 = vars;
+    SET_FLAGS_ADD(flags.a, flags.b);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── aquaSpiralAiAttack_80EDE7E ── */
 /* Run one Aqua Spiral state handler. The handler also receives the state offset
  * in r0 and its own address in r1; r1 can still hold that address on return. */

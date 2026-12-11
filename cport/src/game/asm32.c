@@ -9139,6 +9139,38 @@ Next battle_spawnLinkedObj27AtOwnPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── snakearmAI_attack0xa_0xc_81146BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_genericAI_exitAttackStateAfterDelay_81097BA_result;
+/* register form: generated wrapper: genericAI_exitAttackStateAfterDelay_81097BA has no typed C interface yet */
+static inline call_genericAI_exitAttackStateAfterDelay_81097BA_result call_genericAI_exitAttackStateAfterDelay_81097BA(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(genericAI_exitAttackStateAfterDelay_81097BA);
+    return (call_genericAI_exitAttackStateAfterDelay_81097BA_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Object header flag bit that makes the object get drawn. */
+#define SNAKEARM_FLAG_VISIBLE 0x02
+
+/* Snake Arm attack states 0xa and 0xc: hide the object, then wait out the
+ * attack's delay and leave the attack state. */
+static void snakearm_hide_and_wait(u32 obj, u32 aiData, u32 attackVars) {
+    u8 flags = LD8(obj + oObjectHeader_Flags);
+    ST8(obj + oObjectHeader_Flags, flags & ~SNAKEARM_FLAG_VISIBLE);
+    call_genericAI_exitAttackStateAfterDelay_81097BA(obj, aiData, attackVars);
+}
+
+/* snakearmAI_attack0xa_0xc_81146BC(r5 = object, r6, r7 = attack vars) */
+Next snakearmAI_attack0xa_0xc_81146BC(void) {
+    /* The original leaves the flag mask in r1 going into the delay routine,
+     * so it is still the r1 result if that routine does not change r1. */
+    R1 = SNAKEARM_FLAG_VISIBLE;
+    snakearm_hide_and_wait(R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_stepCycleCounter3 ── */
 #define CYCLE_COUNTER_OFFSET 0x69
 #define CYCLE_COUNTER_MAX    3
@@ -9172,6 +9204,69 @@ Next battle_stepCycleCounter3(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── snakearmAI_updateDirectionFlip ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_snakearmAI_updateDirectionFlip;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_snakearmAI_updateDirectionFlip call_object_getFrontDirection_snakearmAI_updateDirectionFlip(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_snakearmAI_updateDirectionFlip){ R0 };
+}
+
+/* Object byte compared against PanelX: the panel column the snake arm should be facing
+ * (name inferred from how it is used here). */
+#define SNAKEARM_FACING_PANEL_X 0x62
+
+/* Flip the snake arm's sprite direction unless the column offset from its panel to the
+ * facing column equals its normal front direction. */
+static void update_direction_flip(u32 object) {
+    u32 frontDirection = call_object_getFrontDirection_snakearmAI_updateDirectionFlip(object).r0;
+    u32 panelX = LD8(object + oBattleObject_PanelX);
+    u32 facingX = LD8(object + SNAKEARM_FACING_PANEL_X);
+    u32 columnOffset = facingX - panelX;
+    bool flip = frontDirection != columnOffset;
+
+    ST8(object + oBattleObject_DirectionFlip, flip);
+}
+
+/* snakearmAI_updateDirectionFlip(r5 = battle object) */
+Next snakearmAI_updateDirectionFlip(void) {
+    update_direction_flip(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E ── */
+typedef struct {
+    u32 x;
+    u32 y;
+} SnakeArmPanel;
+
+/* Pick the panel two columns from the Snake Arm user, on the side where the
+ * targeted enemy is (same column counts as the +X side), in the user's row. */
+static SnakeArmPanel snakearm_panel_toward_target(u32 self, u32 attack_vars) {
+    s32 self_x = LD8(self + oBattleObject_PanelX);
+    u32 target = LD32(attack_vars + oAIAttackVars_TargetObjectPtr);
+    s32 target_x = LD8(target + oBattleObject_PanelX);
+    SnakeArmPanel panel;
+
+    if (target_x - self_x >= 0)
+        panel.x = self_x + 2;
+    else
+        panel.x = self_x - 2;
+    panel.y = LD8(self + oBattleObject_PanelY);
+    return panel;
+}
+
+/* snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E(r5 = self, r7 = attack vars)
+ *   -> r0 = panel X, r1 = panel Y */
+Next snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E(void) {
+    SnakeArmPanel panel = snakearm_panel_toward_target(R5, R7);
+    R0 = panel.x;
+    R1 = panel.y;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setStaminaDamageDisablerFromAiVersion ── */
 /* Look up the stamina damage counter disabler for the object's AI version and
  * store it on the battle object. Returns the stored value. */
@@ -9189,6 +9284,95 @@ static u32 set_stamina_damage_disabler(u32 object) {
 Next battle_setStaminaDamageDisablerFromAiVersion(void) {
     R0 = set_stamina_damage_disabler(R5);
     R1 = A_byte_8114758;
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmAI_setMovingThenCall_sub_80165B8_8114FAA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA call_object_setFlag1_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA){ R1, R2 };
+}
+
+typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA;
+/* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
+static inline call_battle_ResetObjectActionState_80165B8_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA call_battle_ResetObjectActionState_80165B8_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+    return (call_battle_ResetObjectActionState_80165B8_result_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Snake arm AI: mark the arm as unable to be slid (it is on the move), then
+ * reset the object's action state. */
+static void snake_arm_set_moving(u32 object) {
+    call_object_setFlag1_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(OBJECT_FLAGS_CANNOT_SLIDE, object);
+    call_battle_ResetObjectActionState_80165B8_snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(object);
+}
+
+/* snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(r5 = battle object)
+ * r1 is left as the callees leave it; r5 is unchanged. */
+Next snakearmAI_setMovingThenCall_sub_80165B8_8114FAA(void) {
+    snake_arm_set_moving(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmAI_spawnCollisionRegionIfPanelTest_8115028 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r5, r6; } call_convertXYToPanelXY_800E258_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028;
+/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
+static inline call_convertXYToPanelXY_800E258_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028 call_convertXYToPanelXY_800E258_snakearmAI_spawnCollisionRegionIfPanelTest_8115028(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(convertXYToPanelXY_800E258);
+    return (call_convertXYToPanelXY_800E258_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028){ R0, R1, R5, R6 };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_object_getPanelParameters_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028 call_object_getPanelParameters_snakearmAI_spawnCollisionRegionIfPanelTest_8115028(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r3; } call_snakearmAI_spawnCollisionRegion_811504C_result;
+/* register form: generated wrapper: snakearmAI_spawnCollisionRegion_811504C has no typed C interface yet */
+static inline call_snakearmAI_spawnCollisionRegion_811504C_result call_snakearmAI_spawnCollisionRegion_811504C(u32 r0, u32 r1, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(snakearmAI_spawnCollisionRegion_811504C);
+    return (call_snakearmAI_spawnCollisionRegion_811504C_result){ R1, R3 };
+}
+
+/* Panel parameter flag that must be set for the collision region to spawn. */
+#define SNAKEARM_PANEL_TEST_MASK 0x800000
+
+/* Looks up the panel the snake arm is moving onto (its X plus X velocity, and its Y)
+ * and spawns a collision region there if that panel has the tested flag.
+ * Returns the value left in r1: the panel Y, or whatever the spawn routine leaves. */
+static u32 spawn_collision_region_if_panel_test(u32 object, u32 r7) {
+    u32 next_x = LD32(object + oBattleObject_X) + LD32(object + oBattleObject_XVelocity);
+    u32 y = LD32(object + oBattleObject_Y);
+    call_convertXYToPanelXY_800E258_result_snakearmAI_spawnCollisionRegionIfPanelTest_8115028 panel = call_convertXYToPanelXY_800E258_snakearmAI_spawnCollisionRegionIfPanelTest_8115028(next_x, y);
+
+    u32 panel_flags = call_object_getPanelParameters_snakearmAI_spawnCollisionRegionIfPanelTest_8115028(panel.r0, panel.r1).r0;
+    if (!(panel_flags & SNAKEARM_PANEL_TEST_MASK))
+        return panel.r1;
+
+    return call_snakearmAI_spawnCollisionRegion_811504C(panel.r0, panel.r1, object, r7).r1;
+}
+
+/* snakearmAI_spawnCollisionRegionIfPanelTest_8115028(r5 = snake arm object, r7) -> r1
+ * r3 is left as the last callee set it; r5 is unchanged. */
+Next snakearmAI_spawnCollisionRegionIfPanelTest_8115028(void) {
+    R1 = spawn_collision_region_if_panel_test(R5, R7);
     RETURN_TO_CALLER();
 }
 

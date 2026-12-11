@@ -12783,6 +12783,38 @@ Next object_clearType25AndAdvance(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── scriptCmdFadeScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_scriptCmdFadeScreen;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_scriptCmdFadeScreen call_SetScreenFade_scriptCmdFadeScreen(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_scriptCmdFadeScreen){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset in the script state (r5) of the pointer to the next script command */
+#define SCRIPT_CMD_PTR 0x18
+
+/* Script command: start a screen fade.
+ * Format: [opcode][fade speed], 2 bytes. The fade type is always 0xC.
+ * Returns 0. */
+static u32 run_fade_screen_command(u32 script_state, u32 cmd) {
+    u32 fade_speed = LD8(cmd + 1);
+
+    /* advance past this command before starting the fade */
+    ST32(script_state + SCRIPT_CMD_PTR, cmd + 2);
+    call_SetScreenFade_scriptCmdFadeScreen(0xC, fade_speed);
+    return 0;
+}
+
+/* scriptCmdFadeScreen(r5 = script state, r3 = current command) -> r0 = 0 */
+Next scriptCmdFadeScreen(void) {
+    R0 = run_fade_screen_command(R5, R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setStateAndWaitFrames ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_countdownTimer has no typed C interface yet */

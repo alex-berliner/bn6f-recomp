@@ -111,6 +111,119 @@ Next reqBBS_813E616(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_static_813EC54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_reqBBS_static_813EC54;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_reqBBS_static_813EC54 call_SetScreenFade_reqBBS_static_813EC54(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_reqBBS_static_813EC54){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r2, r3, r10; bool v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R3, R10, OVERFLOW_FLAG() };
+}
+
+enum {
+    REQBBS_CLOSE_FADE_MODE = 0xC,
+    REQBBS_CLOSE_FADE_SPEED = 0x10,
+    REQBBS_STATE_CLOSING = 8
+};
+
+/* Leave the request BBS: start the closing screen fade, switch the menu to
+ * its closing state and play the cancel sound. */
+static void reqbbs_begin_close(u32 menu_state_addr) {
+    call_SetScreenFade_result_reqBBS_static_813EC54 fade =
+        call_SetScreenFade_reqBBS_static_813EC54(REQBBS_CLOSE_FADE_MODE, REQBBS_CLOSE_FADE_SPEED);
+
+    ST8(menu_state_addr, REQBBS_STATE_CLOSING);
+
+    /* PlaySoundEffect also takes r2, as SetScreenFade left it */
+    call_PlaySoundEffect(SOUND_UNSELECT_68, fade.r2);
+}
+
+/* reqBBS_static_813EC54(r5 = menu state); r10 is left as PlaySoundEffect leaves it */
+Next reqBBS_static_813EC54(void) {
+    reqbbs_begin_close(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_draw_chatbox ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_reqBBS_draw_chatbox(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+enum {
+    CHATBOX_TILE_X = 2,
+    CHATBOX_TILE_Y = 5,
+    CHATBOX_TILE_BLOCK = 1,
+    CHATBOX_WIDTH_TILES = 26,
+    CHATBOX_HEIGHT_TILES = 10,
+};
+
+/* Draw the request BBS chatbox onto the background from its prepared tile IDs.
+ * Returns kept_r5 unchanged: the caller's r5 survives the draw. */
+static u32 draw_reqbbs_chatbox(u32 kept_r5) {
+    call_CopyBackgroundTiles_reqBBS_draw_chatbox(CHATBOX_TILE_X, CHATBOX_TILE_Y, CHATBOX_TILE_BLOCK,
+                             A_eTileIds2018A04,
+                             CHATBOX_WIDTH_TILES, CHATBOX_HEIGHT_TILES);
+    return kept_r5;
+}
+
+/* reqBBS_draw_chatbox() -> r5 (unchanged); r4 is preserved too */
+Next reqBBS_draw_chatbox(void) {
+    u32 entry_r4 = R4;
+    R5 = draw_reqbbs_chatbox(R5);
+    R4 = entry_r4; /* the copy's width argument went through r4 */
+    RETURN_TO_CALLER();
+}
+
+/* ── reqBBS_813ED40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40 call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset into the BG tile ID blocks that receives the graphics, and the transfer size. */
+#define BBS_TILE_BLOCK_OFFSET (6 << 6)
+#define BBS_TRANSFER_SIZE     0x80
+
+/* Queue the BBS graphics at byte_813DEC4 for transfer into the BG tile ID blocks. */
+static void queue_bbs_tile_transfer(u32 toolkit) {
+    u32 tileIdBlocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+
+    call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(A_byte_813DEC4,
+                                          tileIdBlocks + BBS_TILE_BLOCK_OFFSET,
+                                          BBS_TRANSFER_SIZE);
+}
+
+/* reqBBS_813ED40(r10 = toolkit) */
+Next reqBBS_813ED40(void) {
+    queue_bbs_tile_transfer(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_init_s_2005780 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -3508,15 +3621,14 @@ Next reqBBS_81409E4(void) {
 
 /* ── reqBBS_81409F4 ── */
 /* reqBBS_81409F4: read the coord-interaction value from the current game state.
- * Inputs:  r10 = toolkit pointer
- * Outputs: r0 = CoordInteractionValue (u8, zero-extended) */
-static u32 reqBBS_81409F4_typed(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+ * Returns CoordInteractionValue (u8, zero-extended). */
+static u32 reqBBS_81409F4_typed(void) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     return LD8(gameState + oGameState_CoordInteractionValue);
 }
 
 Next reqBBS_81409F4(void) {
-    R0 = reqBBS_81409F4_typed(R10);
+    R0 = reqBBS_81409F4_typed();
     RETURN_TO_CALLER();
 }
 

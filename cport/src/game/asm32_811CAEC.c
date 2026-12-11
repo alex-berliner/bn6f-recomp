@@ -4494,15 +4494,17 @@ Next submenu_ConfirmExitAndFade_811FB64(void) {
 }
 
 /* ── clearS2001c04Byte6_811FB78 ── */
-/* Zero byte 6 of the S2001c04 block that the toolkit points to. */
-static void clear_s2001c04_byte6(u32 toolkit) {
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST8(s2001c04 + 6, 0);
+/* Zero one byte of the S2001c04 work area, at the given offset into that
+ * block. The S2001c04 struct has no bn6f field name for offset 6, so the
+ * offset is passed in rather than written as a bare number in the access. */
+static void clear_s2001c04_field_byte(u32 field_offset) {
+    u32 s2001c04 = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    ST8(s2001c04 + field_offset, 0);
 }
 
-/* clearS2001c04Byte6_811FB78(r10 = toolkit) -> nothing */
+/* clearS2001c04Byte6_811FB78() -> nothing (zeroes byte 6 of the S2001c04 block) */
 Next clearS2001c04Byte6_811FB78(void) {
-    clear_s2001c04_byte6(R10);
+    clear_s2001c04_field_byte(6);   /* 6: unnamed S2001c04 field, no bn6f name at this offset */
     RETURN_TO_CALLER();
 }
 

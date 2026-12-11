@@ -10,12 +10,10 @@
 
 /* ── ow_restoreTilemapFromSnapshot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r8, r9, r12; bool c, v; } call_ow_blitTilemapBlockAndRedraw_result;
-/* register form: generated wrapper: ow_blitTilemapBlockAndRedraw has no typed C interface yet */
-static inline call_ow_blitTilemapBlockAndRedraw_result call_ow_blitTilemapBlockAndRedraw(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_blitTilemapBlockAndRedraw);
-    return (call_ow_blitTilemapBlockAndRedraw_result){ R1, R2, R3, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void blit_tilemap_block_and_redraw(u32 block);
+/* generated wrapper: ow_blitTilemapBlockAndRedraw calls its typed function blit_tilemap_block_and_redraw directly (C values, no guest registers) */
+static inline void call_ow_blitTilemapBlockAndRedraw(u32 block) {
+    blit_tilemap_block_and_redraw(block);
 }
 
 /* Restore the overworld tilemap from its saved snapshot block and redraw it.
@@ -59,7 +57,7 @@ static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera
 
 /* Paste a tilemap block into the current overworld map, then redraw the
  * visible tiles at the camera position. */
-static void blit_tilemap_block_and_redraw(u32 block) {
+void blit_tilemap_block_and_redraw(u32 block) {
     u32 map_header = LD32(A_eMapTilesState200be70 + 0xC);
     u32 tilemap = map_header + LD32(map_header + 8);
     u32 map_row_size = LD8(A_eMapTilesState200be70) * 2;   /* map width in tiles, 2 bytes each */

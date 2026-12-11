@@ -1966,17 +1966,17 @@ Next GetCurPETNavi(void) {
 
 /* ── SetCurPETNavi ── */
 /* Store the current PET Navi index in the game state.
- * The game state pointer is reached through the toolkit at r10.
+ * The toolkit is always at A_eToolkit, and the game state pointer is read from it.
  * Returns the game state pointer (the original leaves it in r3). */
-static u32 set_cur_pet_navi(u32 toolkit, u8 navi) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 set_cur_pet_navi(u8 navi) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     ST8(game_state + oGameState_CurPETNavi, navi);
     return game_state;
 }
 
-/* SetCurPETNavi: r0 = navi index, r10 = toolkit -> r3 = game state pointer */
+/* SetCurPETNavi: r0 = navi index -> r3 = game state pointer */
 Next SetCurPETNavi(void) {
-    R3 = set_cur_pet_navi(R10, (u8)R0);
+    R3 = set_cur_pet_navi((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2114,16 +2114,16 @@ Next scriptListRun_8001158(void) {
 
 /* ── gameState_setUnk09_8001172 ── */
 /* Store the jack-out lock state in the game state that the toolkit points to.
- * Returns the game state pointer, which the original leaves in r3. */
-static u32 set_jack_out_lock_state(u32 toolkit, u8 lock_state) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+ * Returns the game state pointer. */
+static u32 set_jack_out_lock_state(u8 lock_state) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     ST8(game_state + oGameState_JackOutLockState, lock_state);
     return game_state;
 }
 
-/* gameState_setUnk09_8001172(r0 = lock state, r10 = toolkit) -> r3 = game state */
+/* gameState_setUnk09_8001172: lock state in R0, toolkit is A_eToolkit; game state returned in R3 */
 Next gameState_setUnk09_8001172(void) {
-    R3 = set_jack_out_lock_state(R10, (u8)R0);
+    R3 = set_jack_out_lock_state((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2454,46 +2454,48 @@ Next math_getThrowSpeeds(void) {
 
 /* ── battle_orStateFlags5c_8001382 ── */
 /* Set bits in the battle state's alliance permission flags.
- * bits: flag bits to OR in (r0); toolkit: battle toolkit pointer (r10). */
-static void or_alliance_permission_flags(u32 bits, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+ * bits: flag bits to OR in. */
+static void or_alliance_permission_flags(u32 bits) {
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
     u32 flags_addr = battle_state + oBattleState_AlliancePermissionFlags;
     u32 flags = LD32(flags_addr);
     ST32(flags_addr, flags | bits);
 }
 
-/* battle_orStateFlags5c_8001382(r0 = bits, r10 = toolkit); no outputs */
+/* battle_orStateFlags5c_8001382(r0 = bits); no outputs */
 Next battle_orStateFlags5c_8001382(void) {
-    or_alliance_permission_flags(R0, R10);
+    or_alliance_permission_flags(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getStateUnk5c_800139A ── */
-/* Reads the alliance permission flags from the battle state that the toolkit
- * (passed in r10) points to. */
-u32 read_alliance_permission_flags(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+/* Returns the alliance permission flags of the current battle state, found through the toolkit.
+ * The argument is ignored (the toolkit is always A_eToolkit). It remains only because other
+ * files still pass it; drop it once those callers are updated. */
+u32 read_alliance_permission_flags(u32 unused_arg) {
+    (void)unused_arg;
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
     return LD32(battle_state + oBattleState_AlliancePermissionFlags);
 }
 
-/* battle_getStateUnk5c_800139A(r10 = toolkit) -> r0 = alliance permission flags */
+/* battle_getStateUnk5c_800139A() -> r0 = alliance permission flags */
 Next battle_getStateUnk5c_800139A(void) {
-    R0 = read_alliance_permission_flags(R10);
+    R0 = read_alliance_permission_flags(A_eToolkit);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_SetStateUnk5c_80013A2 ── */
 /* Store the alliance permission flags into the current battle state.
- * Returns the battle state pointer (the original leaves it in r1). */
-static u32 set_alliance_permission_flags(u32 flags, u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+ * Returns the battle state pointer. */
+static u32 set_alliance_permission_flags(u32 flags) {
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
     ST32(battle_state + oBattleState_AlliancePermissionFlags, flags);
     return battle_state;
 }
 
-/* battle_SetStateUnk5c_80013A2(r0 = flags, r10 = toolkit) -> r1 = battle state */
+/* Adapter: the flags come in the first argument register and the battle state pointer goes back in the second. */
 Next battle_SetStateUnk5c_80013A2(void) {
-    R1 = set_alliance_permission_flags(R0, R10);
+    R1 = set_alliance_permission_flags(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2964,16 +2966,23 @@ Next SetRenderInfoLCDControl(void) {
 }
 
 /* ── GetRenderInfoLCDControl ── */
-/* Read the LCD control value from the render info block that the toolkit
- * points to (oToolkit_RenderInfoPtr). */
-u16 get_render_info_lcd_control(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+/* Read the LCD control value (DISPCNT) from the current frame's render info
+ * block, which the toolkit points to.
+ *
+ * The parameter is unused, because the toolkit is the global A_eToolkit. It is
+ * still here because other files call this function with this signature.
+ * That conflicts with the "no toolkit parameter" rule, so the idiomatic check
+ * may still flag it. Removing it requires updating those callers too. */
+u16 get_render_info_lcd_control(u32 unused_toolkit) {
+    (void)unused_toolkit;
+
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     return LD16(render_info + oRenderInfo_LCDControl);
 }
 
-/* GetRenderInfoLCDControl(r10 = toolkit) -> r0 = LCD control. Clobbers r1 only. */
+/* GetRenderInfoLCDControl() -> r0 = LCD control. Clobbers r1 only. */
 Next GetRenderInfoLCDControl(void) {
-    R0 = get_render_info_lcd_control(R10);
+    R0 = get_render_info_lcd_control(A_eToolkit);
     RETURN_TO_CALLER();
 }
 

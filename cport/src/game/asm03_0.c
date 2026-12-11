@@ -4882,6 +4882,40 @@ Next battle_queueGfxVariant(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── queueIndexedGfxChunk ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_queueIndexedGfxChunk;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_queueIndexedGfxChunk call_QueueEightWordAlignedGFXTransfer_queueIndexedGfxChunk(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_queueIndexedGfxChunk){ R3, R4, R5, R6, R7 };
+}
+
+#define GFX_CHUNK_SIZE     0x180
+#define HALF_CHUNK_SIZE    0xC0
+#define OWNER_GFX_CHUNK_ID 7    /* byte in the caller's struct selecting the chunk */
+
+/* Queue the owner's battle graphics chunk for transfer to dest.
+ * Returns the destination just past the chunk, ready for the next one. */
+static u32 queue_indexed_gfx_chunk_queueIndexedGfxChunk(u32 owner, u32 dest) {
+    u32 chunk_id = LD8(owner + OWNER_GFX_CHUNK_ID);
+    u32 src = A_IndexedBattleGfxChunks + chunk_id * GFX_CHUNK_SIZE;
+
+    call_QueueEightWordAlignedGFXTransfer_queueIndexedGfxChunk(src, dest, GFX_CHUNK_SIZE);
+    return dest + GFX_CHUNK_SIZE;
+}
+
+/* queueIndexedGfxChunk(r4 = owner struct, r1 = destination) -> r1 = next destination */
+Next queueIndexedGfxChunk(void) {
+    R1 = queue_indexed_gfx_chunk_queueIndexedGfxChunk(R4, R1);
+    /* the original advances r1 in two 0xC0 steps; flags come from the second */
+    SET_FLAGS_ADD(R1 - HALF_CHUNK_SIZE, HALF_CHUNK_SIZE);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_endActionSetup_8028310 ── */
 /* battle_endActionSetup_8028310: apply the two standard "end of battle action" setup calls.
  * First resets something with the value 0x1FF, then triggers action 0x1D.

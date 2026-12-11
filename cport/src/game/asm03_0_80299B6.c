@@ -3464,6 +3464,82 @@ Next battle_renderChipSelectNames(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── queueBcdDigitTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_memory_bcdConvert_result_queueBcdDigitTiles;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result_queueBcdDigitTiles call_memory_bcdConvert_queueBcdDigitTiles(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result_queueBcdDigitTiles){ R0, R4 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueWordAlignedGFXTransfer_result call_QueueWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueWordAlignedGFXTransfer);
+    return (call_QueueWordAlignedGFXTransfer_result){ R3, R4, R5, R6, R7 };
+}
+
+enum {
+    BCD_NUMBER_ROWS = 3,          /* numbers shown per list entry */
+    BCD_TILE_BYTES = 0x20,        /* one 4bpp 8x8 tile */
+    BCD_BLANK_TILE = 10,          /* tile after digits 0-9 */
+    BCD_EMPTY_ENTRY = 0xFFFF,     /* list slot with nothing in it */
+    BCD_DIGIT_VRAM = 0x6009A80
+};
+
+/* Draw the three 4-digit numbers of the selected list entry into VRAM.
+ * digit_tiles: graphics for 0-9 followed by a blank tile.
+ * entry_list:  u16 entry ids.
+ * menu:        holds the list position as two halfwords (+0x20 and +0x24).
+ * Returns the number of rows drawn (the final loop counter, used for the flags). */
+static u32 queue_bcd_digit_tiles(u32 digit_tiles, u32 entry_list, u32 menu) {
+    u32 tile_count = 0;
+    u32 row = 0;
+
+    do {
+        u32 index = LD16(menu + 0x24) + LD16(menu + 0x20);
+        u32 entry = LD16(entry_list + index * 2);
+        u32 bcd = 0;
+        bool digit_shown = false;
+        s32 shift;
+
+        if (entry != BCD_EMPTY_ENTRY)
+            bcd = call_memory_bcdConvert_queueBcdDigitTiles(LD16(A_byte_802B5FC + entry * 8 + row * 2)).r0;
+
+        /* Most significant digit first; leading zeros are blank, the ones digit always shows. */
+        for (shift = 12; shift >= 0; shift -= 4) {
+            u32 tile = (bcd >> shift) & 0xF;
+
+            if (tile == 0 && !digit_shown && shift != 0)
+                tile = BCD_BLANK_TILE;
+            else
+                digit_shown = true;
+
+            call_QueueWordAlignedGFXTransfer(digit_tiles + tile * BCD_TILE_BYTES,
+                                             BCD_DIGIT_VRAM + tile_count * BCD_TILE_BYTES,
+                                             BCD_TILE_BYTES);
+            tile_count++;
+        }
+        row++;
+    } while (row < BCD_NUMBER_ROWS);
+
+    return row;
+}
+
+/* queueBcdDigitTiles(r0 = digit tile graphics, r1 = entry list, r5 = menu state) */
+Next queueBcdDigitTiles(void) {
+    u32 saved_r4 = R4;   /* memory_bcdConvert changes r4; the original restores it */
+    u32 rows = queue_bcd_digit_tiles(R0, R1, R5);
+    R4 = saved_r4;
+    SET_FLAGS_CMP(rows, BCD_NUMBER_ROWS);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_subtractLookupValue ── */
 /* Byte of the object (r5) that the looked-up amount is taken from. */
 #define OBJECT_VALUE_OFFSET 0x12
@@ -3992,8 +4068,8 @@ Next copy_queue8Bytes(void) {
 /* ── get_bg2ScrollXTile ── */
 /* The tile column just past the one BG2's horizontal scroll is in:
  * scroll position in pixels / 8 (the tile width), plus one. */
-static u32 bg2_scroll_x_tile(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+static u32 bg2_scroll_x_tile(void) {
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     u16 scroll_x = LD16(render_info + oRenderInfo_BG2ScrollX);
 
     return (scroll_x >> 3) + 1;
@@ -4001,7 +4077,7 @@ static u32 bg2_scroll_x_tile(u32 toolkit) {
 
 /* get_bg2ScrollXTile(r10 = toolkit) -> r0 */
 Next get_bg2ScrollXTile(void) {
-    R0 = bg2_scroll_x_tile(R10);
+    R0 = bg2_scroll_x_tile();
     RETURN_TO_CALLER();
 }
 
@@ -6993,6 +7069,148 @@ void tick_player_custom_state(u32 object) {
 /* ai_tickPlayerCustomState(r5 = battle object); r0, r1, r3 etc. are left by the step handler */
 Next ai_tickPlayerCustomState(void) {
     tick_player_custom_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── playerAI_stepTryAttackChipOnTarget ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_ai_getTargetObjectPos_result;
+/* register form: generated wrapper: ai_getTargetObjectPos has no typed C interface yet */
+static inline call_ai_getTargetObjectPos_result call_ai_getTargetObjectPos(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ai_getTargetObjectPos);
+    return (call_ai_getTargetObjectPos_result){ R0, R1 };
+}
+
+typedef struct { u32 r0, r2, r3, r6; } call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result;
+/* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
+static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486);
+    return (call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result){ R0, R2, R3, R6 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_getCurChipInBattleHand_8010004_result;
+/* register form: generated wrapper: getCurChipInBattleHand_8010004 has no typed C interface yet */
+static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattleHand_8010004(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(getCurChipInBattleHand_8010004);
+    return (call_getCurChipInBattleHand_8010004_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r3; } call_SetAIData_Unk_44_Flag_result_playerAI_stepTryAttackChipOnTarget;
+/* register form: generated wrapper: SetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_SetAIData_Unk_44_Flag_result_playerAI_stepTryAttackChipOnTarget call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SetAIData_Unk_44_Flag);
+    return (call_SetAIData_Unk_44_Flag_result_playerAI_stepTryAttackChipOnTarget){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_playerAI_tryExecuteAttackChip_800FB54_result;
+/* register form: generated wrapper: playerAI_tryExecuteAttackChip_800FB54 has no typed C interface yet */
+static inline call_playerAI_tryExecuteAttackChip_800FB54_result call_playerAI_tryExecuteAttackChip_800FB54(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(playerAI_tryExecuteAttackChip_800FB54);
+    return (call_playerAI_tryExecuteAttackChip_800FB54_result){ R0, R1, R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Object flag (ObjectFlags1 bit 9): a target with this set is not attacked */
+#define TARGET_NO_ATTACK_FLAG 0x200u
+#define NO_CHIP 0xFFFFu
+
+/* Halfword fields of the AI step state (r6) */
+#define AI_STEP_ID 0
+#define AI_STEP_PHASE 4
+
+enum {
+    AI_STEP_GIVE_UP = 4,
+    AI_STEP_ATTACK_STARTED = 8
+};
+
+typedef struct {
+    u32 started;            /* r0: 1 if a chip attack was started, else 0 */
+    u32 r1, r3;             /* values left in r1 and r3 */
+    u32 cmpLeft, cmpRight;  /* comparison that determines the final C and V flags */
+} AttackStepResult;
+
+/* AI step: unless the object at the target's panel is flagged as not attackable,
+ * try to use the current chip. Moves to the "attack started" step on success,
+ * otherwise to the "give up" step. */
+static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj, u32 r8, u32 r9,
+                                                  u32 r11, u32 r12) {
+    AttackStepResult result;
+
+    /* The target is only checked during the first phases */
+    if (LD16(aiState + AI_STEP_PHASE) <= 3) {
+        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos(obj);
+        u32 alliance = LD8(obj + oBattleObject_Alliance);
+        call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result found =
+            call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(pos.r0, pos.r1,
+                                                                             alliance);
+        u32 target = found.r0;
+
+        if (target != 0) {
+            u32 collision = LD32(target + oBattleObject_CollisionDataPtr);
+
+            if (LD32(collision + oCollisionData_ObjectFlags1) & TARGET_NO_ATTACK_FLAG) {
+                ST16(aiState + AI_STEP_ID, AI_STEP_GIVE_UP);
+                result.started = 0;
+                result.r1 = TARGET_NO_ATTACK_FLAG;
+                result.r3 = found.r3;
+                result.cmpLeft = 0;     /* C clear, V clear */
+                result.cmpRight = 1;
+                return result;
+            }
+        }
+    }
+
+    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004(obj);
+    u32 r1 = chip.r1;
+
+    result.r3 = NO_CHIP;
+
+    if (chip.r0 != NO_CHIP) {
+        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, obj);
+
+        call_playerAI_tryExecuteAttackChip_800FB54_result attack =
+            call_playerAI_tryExecuteAttackChip_800FB54(obj, r8, r9, r11, r12);
+        r1 = attack.r1;
+
+        if (attack.r0 != NO_CHIP) {
+            ST16(aiState + AI_STEP_PHASE, 0);
+            ST16(aiState + AI_STEP_ID, AI_STEP_ATTACK_STARTED);
+            result.started = 1;
+            result.r1 = r1;
+            result.cmpLeft = attack.r0;
+            result.cmpRight = NO_CHIP;
+            return result;
+        }
+    }
+
+    /* No chip in hand, or it could not be executed */
+    ST16(aiState + AI_STEP_ID, AI_STEP_GIVE_UP);
+    result.started = 0;
+    result.r1 = r1;
+    result.cmpLeft = NO_CHIP;           /* C set, V clear */
+    result.cmpRight = NO_CHIP;
+    return result;
+}
+
+/* playerAI_stepTryAttackChipOnTarget(r5 = battle object, r6 = AI step state) -> r0 */
+Next playerAI_stepTryAttackChipOnTarget(void) {
+    AttackStepResult result = try_attack_chip_on_target(R6, R5, R8, R9, R11, R12);
+    R0 = result.started;
+    R1 = result.r1;
+    R3 = result.r3;
+    SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
+    SET_FLAGS_NZ(result.started);
     RETURN_TO_CALLER();
 }
 

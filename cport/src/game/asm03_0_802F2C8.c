@@ -682,19 +682,19 @@ Next camera_writeUnk03_14_80301b2(void) {
 }
 
 /* ── GetCameraXYZ ── */
-/* Read the current camera position into r0/r1/r2 (X/Y/Z).
- * r10 holds the toolkit base; the camera pointer lives at oToolkit_CameraPtr. */
-static void get_camera_xyz(u32 toolkit, u32 *out_x, u32 *out_y, u32 *out_z) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+/* Read the current camera position (X/Y/Z) from the toolkit's active camera object.
+ * The toolkit is the global A_eToolkit; its camera pointer is at oToolkit_CameraPtr. */
+static void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z) {
+    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
     *out_x = LD32(camera + oCamera_X);
     *out_y = LD32(camera + oCamera_Y);
     *out_z = LD32(camera + oCamera_Z);
 }
 
-/* GetCameraXYZ(inputs: r10, lr; outputs: r0 r1 r2; clobbers: r3) */
+/* GetCameraXYZ(inputs: lr; outputs: r0 r1 r2; clobbers: r3) */
 Next GetCameraXYZ(void) {
     u32 x, y, z;
-    get_camera_xyz(R10, &x, &y, &z);
+    get_camera_xyz(&x, &y, &z);
     R0 = x;
     R1 = y;
     R2 = z;
@@ -739,16 +739,16 @@ Next camera_initShakeEffect_80302a8(void) {
 /* ── cameraSetShake ── */
 /* cameraSetShake: store the shake index and frame count in the camera object.
  * Returns the camera pointer, which the original leaves in r2. */
-static u32 camera_set_shake(u32 shake_index, u32 shake_frames, u32 toolkit) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+static u32 camera_set_shake(u32 shake_index, u32 shake_frames) {
+    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
     ST16(camera + oCamera_ShakeIndex, (u16)shake_index);
     ST16(camera + oCamera_ShakeFrames, (u16)shake_frames);
     return camera;
 }
 
-/* cameraSetShake(r0 = shake index, r1 = shake frames, r10 = toolkit) -> r2 = camera */
+/* cameraSetShake(shake index, shake frames) -> camera pointer */
 Next cameraSetShake(void) {
-    R2 = camera_set_shake(R0, R1, R10);
+    R2 = camera_set_shake(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -759,31 +759,33 @@ Next cameraSetShake(void) {
  * and the limit value that was read, which the original leaves in r2 and r3.
  */
 typedef struct {
-    u32 camera;    /* r2 on return: camera struct pointer */
-    u32 limitY;    /* r3 on return: halfword read from camera+0xE */
+    u32 cameraPtr;     /* camera struct pointer, read from the toolkit */
+    u32 previousLimitY; /* Y limit read before any update */
 } CameraRaiseResult;
 
-static CameraRaiseResult camera_raiseYWithLimit_core(u32 toolkit, u32 newY, u32 companion) {
+static CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue) {
     CameraRaiseResult result;
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u16 currentLimit = LD16(camera + 0xE);
+    u32 cameraPtr = LD32(A_eToolkit + oToolkit_CameraPtr);
+    /* The summary calls the 0xE slot the camera's Y limit; the field name is the struct's name at that offset */
+    u16 currentLimitY = LD16(cameraPtr + oCamera_ShakeMagnitude);
 
-    result.camera = camera;
-    result.limitY = currentLimit;
+    result.cameraPtr = cameraPtr;
+    result.previousLimitY = currentLimitY;
 
     /* Only raise the limit when the new value is not below the current one */
-    if ((s32)newY >= (s32)currentLimit) {
-        ST16(camera + 0xE, newY);
-        ST16(camera + 0xC, companion);
+    if ((s32)candidateY >= (s32)currentLimitY) {
+        /* 0xE: Y limit; 0xC: companion value written alongside it */
+        ST16(cameraPtr + oCamera_ShakeMagnitude, candidateY);
+        ST16(cameraPtr + oCamera_ShakeDuration, companionValue);
     }
     return result;
 }
 
-/* camera_raiseYWithLimit(r0 = newY, r1 = companion, r10 = toolkit) -> r2, r3 */
+/* camera_raiseYWithLimit(r0 = newY, r1 = companion) -> r2, r3 */
 Next camera_raiseYWithLimit(void) {
-    CameraRaiseResult result = camera_raiseYWithLimit_core(R10, R0, R1);
-    R2 = result.camera;
-    R3 = result.limitY;
+    CameraRaiseResult result = camera_raiseYWithLimit_core(R0, R1);
+    R2 = result.cameraPtr;
+    R3 = result.previousLimitY;
     RETURN_TO_CALLER();
 }
 

@@ -8483,14 +8483,12 @@ Next battle_spawnRelatedType4Object(void) {
 }
 
 /* ── battle_markObjectDead_80E71B8 ── */
-/* Write the value 8 to object+8 when the object pointer is non-NULL.
- * This is the usual "flag object as destroyed" setter used all over the battle code.
- * r1 is an output: it becomes 8 on a successful store and keeps its incoming
- * value when the pointer is NULL (the original leaves it untouched there). */
-static u32 mark_object_at(u32 obj, u32 r1) {
-    if (obj == 0)
-        return r1;              /* NULL pointer: nothing to write */
-    ST32(obj + 8, 8);
+/* Flag a battle object as destroyed by storing 8 in its current-state field.
+ * A NULL object is left alone, and the caller's unchanged value is returned. */
+static u32 mark_object_at(u32 object, u32 unchanged_value) {
+    if (object == 0)
+        return unchanged_value;     /* NULL pointer: nothing to write */
+    ST32(object + oBattleObject_CurState, 8);
     return 8;
 }
 
@@ -9400,6 +9398,55 @@ static void restore_panel_positions(u32 object, u32 r2, u32 r5) {
 /* object_restorePanelPositions(r0 = object or 0, r2, r5) -> r5 (as left by the last call) */
 Next object_restorePanelPositions(void) {
     restore_panel_positions(R0, R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── setRelatedObject1FromR5 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_setRelatedObject1FromR5;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_setRelatedObject1FromR5 call_object_spawnType4_setRelatedObject1FromR5(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_setRelatedObject1FromR5){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+#define RELATED_OBJECT_SPAWN_ID 0x71
+
+typedef struct {
+    u32 object; /* spawned object, or 0 if none could be spawned */
+    u32 r1;     /* the copied alliance/flip halfword, or what the spawner left in r1 */
+} RelatedObjectSpawn;
+
+/* Spawn type 4 object 0x71 as a child of `parent`: link it back to the parent
+ * and give it the parent's alliance and facing direction. */
+static RelatedObjectSpawn spawn_related_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 parent) {
+    call_object_spawnType4_result_setRelatedObject1FromR5 spawned =
+        call_object_spawnType4_setRelatedObject1FromR5(RELATED_OBJECT_SPAWN_ID, r1, r2, r3, r4);
+    RelatedObjectSpawn result;
+
+    result.object = spawned.r5;
+    result.r1 = spawned.r1;
+    if (result.object != 0) {
+        ST32(result.object + oBattleObject_RelatedObject1Ptr, parent);
+        result.r1 = LD16(parent + oBattleObject_AllianceAndDirectionFlip);
+        ST16(result.object + oBattleObject_AllianceAndDirectionFlip, result.r1);
+    }
+    return result;
+}
+
+/* setRelatedObject1FromR5(r1..r4 = spawn arguments, r5 = parent object) -> r0 = child or 0 */
+Next setRelatedObject1FromR5(void) {
+    u32 parent = R5;
+    RelatedObjectSpawn spawn = spawn_related_object(R1, R2, R3, R4, parent);
+    R0 = spawn.object;
+    R1 = spawn.r1;
+    R5 = parent; /* the spawner returns the child in r5; give the caller its own back */
+    SET_FLAGS_ADD(spawn.object, 0); /* `mov r0, r5` clears C and V */
     RETURN_TO_CALLER();
 }
 

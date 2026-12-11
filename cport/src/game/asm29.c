@@ -13872,11 +13872,10 @@ static inline void call_sprite_setPalette_ow_initObjectSprite(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-/* register form: generated wrapper: ow_getApproachTarget has no typed C interface yet */
-static inline u32 call_ow_getApproachTarget(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_getApproachTarget);
-    return R0;
+u32 get_approach_target(u32 index);
+/* generated wrapper: ow_getApproachTarget calls its typed function get_approach_target directly (C values, no guest registers) */
+static inline u32 call_ow_getApproachTarget(u32 index) {
+    return get_approach_target(index);
 }
 
 typedef struct { u32 r2, r4, r5; } call_ow_updateApproachObject_result;
@@ -13928,11 +13927,10 @@ Next ow_initObjectSprite(void) {
 
 /* ── ow_updateApproachObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ow_getApproachTarget has no typed C interface yet */
-static inline u32 call_ow_getApproachTarget_ow_updateApproachObject(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_getApproachTarget);
-    return R0;
+u32 get_approach_target(u32 index);
+/* generated wrapper: ow_getApproachTarget calls its typed function get_approach_target directly (C values, no guest registers) */
+static inline u32 call_ow_getApproachTarget_ow_updateApproachObject(u32 index) {
+    return get_approach_target(index);
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
@@ -14029,7 +14027,7 @@ Next copyOamEntry_80AA004(void) {
 /* ── ow_getApproachTarget ── */
 /* Look up the signed byte at the given index of the table at byte_2001130
  * and return it shifted into the upper halfword (an integer in 16.16 fixed point). */
-static u32 get_approach_target(u32 index) {
+u32 get_approach_target(u32 index) {
     s32 target = LDS8(A_byte_2001130 + index);
 
     return (u32)target << 16;

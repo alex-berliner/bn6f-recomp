@@ -30898,23 +30898,25 @@ Next battle_initPanelObject(void) {
 /* ── object_waitTimerThenSetAction4 ── */
 /* Count down a battle object's wait timer, then switch it to action 4.
  * On the first call (phase 0) the timer is loaded from Param1 and the phase advances to 4.
- * Returns 4 if the timer was set up on this call, else r1 unchanged. */
-static u32 wait_timer_then_set_action4(u32 obj, u32 r1) {
+ * Returns 4 if the timer was set up on this call, else previous_result unchanged. */
+static u32 wait_timer_then_set_action4(u32 obj, u32 previous_result) {
+    u32 result = previous_result;
+
     if (LD8(obj + oBattleObject_CurPhase) == 0) {
-        r1 = 4;
-        ST8(obj + oBattleObject_CurPhase, r1);
+        result = 4;
+        ST8(obj + oBattleObject_CurPhase, result);
         ST16(obj + oBattleObject_Timer, LD8(obj + oBattleObject_Param1));
     }
 
     /* signed 32-bit result: a timer of 0 or 1 has expired */
-    s32 remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
-    ST16(obj + oBattleObject_Timer, remaining);
+    s32 frames_left = (s32)LD16(obj + oBattleObject_Timer) - 1;
+    ST16(obj + oBattleObject_Timer, frames_left);
 
-    if (remaining <= 0) {
+    if (frames_left <= 0) {
         ST8(obj + oBattleObject_CurAction, 4);
         ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
     }
-    return r1;
+    return result;
 }
 
 /* object_waitTimerThenSetAction4(r5 = battle object) -> r1 */
@@ -35037,6 +35039,879 @@ static void free_extra_vars_child(u32 object) {
 /* object_freeExtraVarsChild(r5 = battle object) */
 Next object_freeExtraVarsChild(void) {
     free_extra_vars_child(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_80D30D0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_riskyHoneyObject_80D30D0;
+/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
+static inline call_object_updateSpritePaused_result_riskyHoneyObject_80D30D0 call_object_updateSpritePaused_riskyHoneyObject_80D30D0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpritePaused);
+    return (call_object_updateSpritePaused_result_riskyHoneyObject_80D30D0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the handler for the object's current state. The handlers are entered with
+ * r0 = state offset and r1 = their own address, and take the object in r5. */
+static void call_state_handler_riskyHoneyObject_80D30D0(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame routine of the Risky Honey object: run its current state
+ * (init, update or destroy), then update its sprite. */
+static void risky_honey_object_main(u32 obj) {
+    /* CurState is a byte offset into the table of state handlers */
+    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80D30E8 + state);
+
+    call_state_handler_riskyHoneyObject_80D30D0(state, handler);
+    call_object_updateSpritePaused_riskyHoneyObject_80D30D0(obj);
+}
+
+/* riskyHoneyObject_80D30D0(r5 = battle object) */
+Next riskyHoneyObject_80D30D0(void) {
+    risky_honey_object_main(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_init_80D30F4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_riskyHoneyObject_init_80D30F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r0, r2, r4, r5, r6, r7; bool c, v; } call_battleObject_initSpriteAndCollision_8011504_result_riskyHoneyObject_init_80D30F4;
+/* register form: generated wrapper: battleObject_initSpriteAndCollision_8011504 has no typed C interface yet */
+static inline call_battleObject_initSpriteAndCollision_8011504_result_riskyHoneyObject_init_80D30F4 call_battleObject_initSpriteAndCollision_8011504_riskyHoneyObject_init_80D30F4(u32 r0, u32 r1, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_initSpriteAndCollision_8011504);
+    return (call_battleObject_initSpriteAndCollision_8011504_result_riskyHoneyObject_init_80D30F4){ R0, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_riskyHoneyObject_init_80D30F4;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_riskyHoneyObject_init_80D30F4 call_spawn_t1_0x0_EffectObject_riskyHoneyObject_init_80D30F4(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_riskyHoneyObject_init_80D30F4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_riskyHoneyObject_init_80D30F4;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_riskyHoneyObject_init_80D30F4 call_object_freeMemory_riskyHoneyObject_init_80D30F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_riskyHoneyObject_init_80D30F4){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_setCollisionHitEffect has no typed C interface yet */
+static inline void call_object_setCollisionHitEffect_riskyHoneyObject_init_80D30F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionHitEffect);
+}
+
+typedef struct { u32 r3; } call_sprite_setPalette_result_riskyHoneyObject_init_80D30F4;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_riskyHoneyObject_init_80D30F4 call_sprite_setPalette_riskyHoneyObject_init_80D30F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_riskyHoneyObject_init_80D30F4){ R3 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_object_presentCollisionData_result_riskyHoneyObject_init_80D30F4;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_riskyHoneyObject_init_80D30F4 call_object_presentCollisionData_riskyHoneyObject_init_80D30F4(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_riskyHoneyObject_init_80D30F4){ R2, R3, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r0; bool c, v; } call_object_getFrontDirection_result_riskyHoneyObject_init_80D30F4;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_riskyHoneyObject_init_80D30F4 call_object_getFrontDirection_riskyHoneyObject_init_80D30F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_riskyHoneyObject_init_80D30F4){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define HONEY_EFFECT_ID       0x14
+#define HONEY_EFFECT_Z_OFFSET 0x100000
+#define HONEY_FLIGHT_DISTANCE 0x280000
+#define HONEY_FLAG_VISIBLE    0x02
+#define HONEY_HIT_EFFECT      4
+
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nzValue;  /* a value whose N/Z flags match the ones left on exit */
+} HoneyInitResult;
+
+/* BIOS Div (svc 6): returns the quotient; the remainder and |quotient| stay in r1/r3. */
+static u32 bios_divide_riskyHoneyObject_init_80D30F4(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Set up a RiskyHoney attack object: sprite, collision, palette, speed and lifetime.
+ * If the sprite/collision setup fails, spawn an effect above it and free the object. */
+static HoneyInitResult risky_honey_init(u32 object, u32 r6, u32 r7, u32 r8) {
+    HoneyInitResult result;
+
+    call_object_setCoordinatesFromPanels_riskyHoneyObject_init_80D30F4(object);
+
+    if (call_battleObject_initSpriteAndCollision_8011504_riskyHoneyObject_init_80D30F4(0x1001031, 0x4050100, object, r6, r7).r0 == 0) {
+        u32 x = LD32(object + oBattleObject_X);
+        u32 y = LD32(object + oBattleObject_Y);
+        u32 z = LD32(object + oBattleObject_Z);
+
+        call_spawn_t1_0x0_EffectObject_riskyHoneyObject_init_80D30F4(x, y, z + HONEY_EFFECT_Z_OFFSET, HONEY_EFFECT_ID);
+
+        call_object_freeMemory_result_riskyHoneyObject_init_80D30F4 freed = call_object_freeMemory_riskyHoneyObject_init_80D30F4(object);
+        result.r0 = freed.r0;
+        result.nzValue = freed.z ? 0 : (freed.n ? 0x80000000u : 1);
+        return result;
+    }
+
+    ST8(object + oObjectHeader_Flags, LD8(object + oObjectHeader_Flags) | HONEY_FLAG_VISIBLE);
+    call_object_setCollisionHitEffect_riskyHoneyObject_init_80D30F4(HONEY_HIT_EFFECT, object);
+    call_sprite_setPalette_riskyHoneyObject_init_80D30F4(LD8(object + oBattleObject_Param1), object);
+
+    /* Per-variant data: speed at table[variant], second value three words later */
+    u32 tableOffset = LD8(object + oBattleObject_Param1) * 4;
+    ST32(object + oBattleObject_ExtraVars, LD32(A_byte_80D3164 + tableOffset));
+    tableOffset += 0xC;
+    ST32(object + oBattleObject_ExtraVars + 4, LD32(A_byte_80D3164 + tableOffset));
+
+    call_object_presentCollisionData_riskyHoneyObject_init_80D30F4(tableOffset, object, r8);
+
+    /* Fly forward; the timer is the number of frames needed to cover the distance */
+    u32 direction = call_object_getFrontDirection_riskyHoneyObject_init_80D30F4(object).r0;
+    u32 velocity = direction * LD32(object + oBattleObject_ExtraVars);
+    ST32(object + oBattleObject_XVelocity, velocity);
+    ST16(object + oBattleObject_Timer2, bios_divide_riskyHoneyObject_init_80D30F4(HONEY_FLIGHT_DISTANCE, velocity));
+
+    ST8(object + oBattleObject_CurState, CUR_STATE_UPDATE);
+
+    result.r0 = CUR_STATE_UPDATE;
+    result.nzValue = CUR_STATE_UPDATE;
+    return result;
+}
+
+/* riskyHoneyObject_init_80D30F4(r5 = object, r6, r7, r8) */
+Next riskyHoneyObject_init_80D30F4(void) {
+    u32 callerR4 = R4;  /* r4 is preserved, but the effect spawn takes it as an argument */
+    HoneyInitResult result = risky_honey_init(R5, R6, R7, R8);
+    R0 = result.r0;
+    R4 = callerR4;
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_80D317C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_riskyHoneyObject_update_80D317C call_object_removeCollisionData_riskyHoneyObject_update_80D317C(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_riskyHoneyObject_update_80D317C){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
+static inline call_object_spawnCollisionEffect_result_riskyHoneyObject_update_80D317C call_object_spawnCollisionEffect_riskyHoneyObject_update_80D317C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_spawnCollisionEffect);
+    return (call_object_spawnCollisionEffect_result_riskyHoneyObject_update_80D317C){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_riskyHoneyObject_update_80D317C call_battle_isBattleOver_riskyHoneyObject_update_80D317C(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_riskyHoneyObject_update_80D317C){ R0, R3 };
+}
+
+typedef struct { u32 r0; bool c, v; } call_object_isCurrentPanelValid_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_riskyHoneyObject_update_80D317C call_object_isCurrentPanelValid_riskyHoneyObject_update_80D317C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_riskyHoneyObject_update_80D317C){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_riskyHoneyObject_update_80D317C call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_riskyHoneyObject_update_80D317C){ R1 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_riskyHoneyObject_update_80D317C call_battle_isTimeStop_riskyHoneyObject_update_80D317C(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_riskyHoneyObject_update_80D317C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r8; bool z, n, c, v; } call_object_presentCollisionData_result_riskyHoneyObject_update_80D317C;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_riskyHoneyObject_update_80D317C call_object_presentCollisionData_riskyHoneyObject_update_80D317C(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_riskyHoneyObject_update_80D317C){ R0, R1, R2, R3, R5, R6, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Collision flags that destroy the object outright. */
+#define HONEY_DESTROY_HIT_FLAGS 0xF3800000
+/* Collision flags that knock the object into action 4. */
+#define HONEY_REACT_HIT_FLAGS 0x0C000000
+/* Offset into the action table (CurAction is a byte offset). */
+#define HONEY_ACTION_HIT 4
+
+typedef struct {
+    u32 r0;       /* r0 as left on return */
+    u32 nzValue;  /* a value with the N/Z flags left on return */
+} HoneyUpdateResult;
+
+/* Run the current action's handler through the jump table.
+ * The handler gets the action offset in r0, its own address in r1 and the
+ * collision data in r7; returns the r1 it leaves behind. */
+static u32 run_honey_action(u32 action, u32 handler, u32 collision) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action;
+    R1 = handler;
+    R7 = collision;
+    GUEST_CALL_ADDR(handler);
+    return R1;
+}
+
+static HoneyUpdateResult destroy_honey(u32 obj) {
+    HoneyUpdateResult result;
+
+    call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C(obj);
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+
+    result.r0 = CUR_STATE_DESTROY;
+    result.nzValue = CUR_STATE_DESTROY;
+    return result;
+}
+
+/* Per-frame update of the RiskyHoney object: handle hits, run the current
+ * action (unless time is stopped), then present the collision data. */
+static HoneyUpdateResult update_risky_honey(u32 r4, u32 obj, u32 r7, u32 r8) {
+    call_object_removeCollisionData_riskyHoneyObject_update_80D317C(r4, obj, r7);
+    call_object_spawnCollisionEffect_riskyHoneyObject_update_80D317C(obj);
+
+    if (call_battle_isBattleOver_riskyHoneyObject_update_80D317C().r0 != 0)
+        return destroy_honey(obj);
+    if (call_object_isCurrentPanelValid_riskyHoneyObject_update_80D317C(obj).r0 == 0)
+        return destroy_honey(obj);
+
+    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 hitFlags = LD32(collision + oCollisionData_FlagsFromCollision);
+    if (hitFlags != 0) {
+        if (hitFlags & HONEY_DESTROY_HIT_FLAGS)
+            return destroy_honey(obj);
+
+        if (hitFlags & HONEY_REACT_HIT_FLAGS) {
+            call_object_clearCollisionRegion_riskyHoneyObject_update_80D317C(obj);
+            if (LD8(obj + oBattleObject_CurAction) != HONEY_ACTION_HIT) {
+                ST8(obj + oBattleObject_CurAction, HONEY_ACTION_HIT);
+                ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+            }
+        }
+    }
+
+    call_battle_isTimeStop_result_riskyHoneyObject_update_80D317C timeStop = call_battle_isTimeStop_riskyHoneyObject_update_80D317C();
+    u32 r1 = timeStop.r1;
+    if (timeStop.z) {
+        u32 action = LD8(obj + oBattleObject_CurAction);
+        u32 handler = LD32(A_off_80D31E0 + action);
+        r1 = run_honey_action(action, handler, collision);
+    }
+
+    call_object_presentCollisionData_result_riskyHoneyObject_update_80D317C present =
+        call_object_presentCollisionData_riskyHoneyObject_update_80D317C(r1, obj, r8);
+
+    HoneyUpdateResult result;
+    result.r0 = present.r0;
+    result.nzValue = present.z ? 0 : (present.n ? 0x80000000 : 1);
+    return result;
+}
+
+Next riskyHoneyObject_update_80D317C(void) {
+    u32 savedR4 = R4;
+    u32 savedR7 = R7;
+    HoneyUpdateResult result = update_risky_honey(savedR4, R5, savedR7, R8);
+    R0 = result.r0;
+    R4 = savedR4;
+    R7 = savedR7;
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x0_80D31EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_object_isCurrentPanelValid_result_riskyHoneyObject_update_0x0_80D31EC;
+/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
+static inline call_object_isCurrentPanelValid_result_riskyHoneyObject_update_0x0_80D31EC call_object_isCurrentPanelValid_riskyHoneyObject_update_0x0_80D31EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_isCurrentPanelValid);
+    return (call_object_isCurrentPanelValid_result_riskyHoneyObject_update_0x0_80D31EC){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_riskyHoneyObject_update_0x0_80D31EC;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_riskyHoneyObject_update_0x0_80D31EC call_object_clearCollisionRegion_riskyHoneyObject_update_0x0_80D31EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_riskyHoneyObject_update_0x0_80D31EC){ R1 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_riskyHoneyObject_update_0x0_sub_80D3326_result;
+/* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D3326 has no typed C interface yet */
+static inline call_riskyHoneyObject_update_0x0_sub_80D3326_result call_riskyHoneyObject_update_0x0_sub_80D3326(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D3326);
+    return (call_riskyHoneyObject_update_0x0_sub_80D3326_result){ R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_riskyHoneyObject_update_0x0_80D31EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_riskyHoneyObject_update_0x0_80D31EC;
+/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
+static inline call_object_setPanelsFromCoordinates_result_riskyHoneyObject_update_0x0_80D31EC call_object_setPanelsFromCoordinates_riskyHoneyObject_update_0x0_80D31EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setPanelsFromCoordinates);
+    return (call_object_setPanelsFromCoordinates_result_riskyHoneyObject_update_0x0_80D31EC){ R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_riskyHoneyObject_update_0x0_80D31EC;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_riskyHoneyObject_update_0x0_80D31EC call_object_updateCollisionPanels_riskyHoneyObject_update_0x0_80D31EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_riskyHoneyObject_update_0x0_80D31EC){ R1, R2, R3, R4, R6 };
+}
+
+/* Result of one honey update: r0, plus the operands of a compare that leaves
+ * the C and V flags the original returns with (N and Z always follow r0). */
+typedef struct {
+    u32 r0;
+    u32 cmpLhs;
+    u32 cmpRhs;
+} RiskyHoneyUpdateResult;
+
+/* Pick CMP operands that produce exactly the given carry and overflow flags. */
+static void honey_operands_for_carry_overflow(bool carry, bool overflow,
+                                              RiskyHoneyUpdateResult *result) {
+    if (overflow) {
+        result->cmpLhs = carry ? 0x80000000u : 0x7FFFFFFFu;
+        result->cmpRhs = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        result->cmpLhs = 0;
+        result->cmpRhs = carry ? 0u : 1u;
+    }
+}
+
+/* Fly the honey one frame along its velocity; destroy it once it is off the field.
+ * Each time the flight timer runs out, the phase resets so a new leg is set up. */
+static void honey_update_flight(u32 obj, RiskyHoneyUpdateResult *result) {
+    call_object_isCurrentPanelValid_result_riskyHoneyObject_update_0x0_80D31EC panel = call_object_isCurrentPanelValid_riskyHoneyObject_update_0x0_80D31EC(obj);
+    u32 timer, timeLeft;
+
+    if (panel.r0 == 0) {
+        /* Left the field: drop the hitbox and move to the destroy state. */
+        call_object_clearCollisionRegion_riskyHoneyObject_update_0x0_80D31EC(obj);
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        ST8(obj + oBattleObject_CurAction, 2);
+        result->r0 = 2;
+        honey_operands_for_carry_overflow(panel.c, panel.v, result);
+        return;
+    }
+
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        /* Start a new leg of the flight. */
+        ST8(obj + oBattleObject_CurPhase, 1);
+        call_riskyHoneyObject_update_0x0_sub_80D3326(obj);
+        ST16(obj + oBattleObject_Timer, LD16(obj + oBattleObject_Timer2));
+        call_object_setCoordinatesFromPanels_riskyHoneyObject_update_0x0_80D31EC(obj);
+    }
+
+    ST32(obj + oBattleObject_X,
+         LD32(obj + oBattleObject_X) + LD32(obj + oBattleObject_XVelocity));
+    ST32(obj + oBattleObject_Y,
+         LD32(obj + oBattleObject_Y) + LD32(obj + oBattleObject_YVelocity));
+    call_object_setPanelsFromCoordinates_riskyHoneyObject_update_0x0_80D31EC(obj);
+    call_object_updateCollisionPanels_riskyHoneyObject_update_0x0_80D31EC(obj);
+
+    timer = LD16(obj + oBattleObject_Timer);
+    timeLeft = timer - 1;
+    ST16(obj + oBattleObject_Timer, timeLeft);
+
+    result->r0 = timeLeft;
+    result->cmpLhs = timer;
+    result->cmpRhs = 1;
+
+    if ((s32)timeLeft <= 0) {
+        ST8(obj + oBattleObject_CurPhase, 0);
+        result->r0 = 0;
+    }
+}
+
+/* riskyHoneyObject_update_0x0_80D31EC(r5 = battle object) -> r0, nz c v */
+Next riskyHoneyObject_update_0x0_80D31EC(void) {
+    RiskyHoneyUpdateResult result;
+    honey_update_flight(R5, &result);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
+    SET_FLAGS_NZ(result.r0);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x4_80D3240 ── */
+/* Call a phase handler through its code address, with r0 = phase and r1 = handler
+ * as the original leaves them at the call. */
+static void call_phase_handler_riskyHoneyObject_update_0x4_80D3240(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the update routine for the Risky Honey object's current phase.
+ * CurPhase is a byte offset into the two-entry jump table (0x0 or 0x4). */
+static void update_risky_honey_phase(u32 object) {
+    u32 phase = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_jt_80D3254 + phase);
+
+    call_phase_handler_riskyHoneyObject_update_0x4_80D3240(phase, handler);
+}
+
+/* riskyHoneyObject_update_0x4_80D3240(r5 = battle object); results are the phase handler's */
+Next riskyHoneyObject_update_0x4_80D3240(void) {
+    update_risky_honey_phase(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x4_0x0_80D325C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r6; } call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_riskyHoneyObject_update_0x4_0x0_80D325C;
+/* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
+static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_riskyHoneyObject_update_0x4_0x0_80D325C call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_riskyHoneyObject_update_0x4_0x0_80D325C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486);
+    return (call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result_riskyHoneyObject_update_0x4_0x0_80D325C){ R0, R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_riskyHoneyObject_update_0x4_0x4_80D3278_result;
+/* register form: generated wrapper: riskyHoneyObject_update_0x4_0x4_80D3278 has no typed C interface yet */
+static inline call_riskyHoneyObject_update_0x4_0x4_80D3278_result call_riskyHoneyObject_update_0x4_0x4_80D3278(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(riskyHoneyObject_update_0x4_0x4_80D3278);
+    return (call_riskyHoneyObject_update_0x4_0x4_80D3278_result){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Look for an actor with collision on the object's panel and remember it, then
+ * move on to the next phase and run its update in the same frame. */
+static void risky_honey_find_target(u32 obj) {
+    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+    u32 panel_y = LD8(obj + oBattleObject_PanelY);
+    u32 alliance = LD8(obj + oBattleObject_Alliance);
+    u32 target = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_riskyHoneyObject_update_0x4_0x0_80D325C(panel_x, panel_y, alliance).r0;
+
+    ST32(obj + (oBattleObject_ExtraVars + 8), target);
+    ST16(obj + oBattleObject_Timer2, 5);
+    /* phase 4, with its "initialized" byte cleared */
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 4);
+
+    call_riskyHoneyObject_update_0x4_0x4_80D3278(obj);
+}
+
+/* riskyHoneyObject_update_0x4_0x0_80D325C(r5 = battle object) */
+Next riskyHoneyObject_update_0x4_0x0_80D325C(void) {
+    risky_honey_find_target(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x4_0x4_80D3278 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_riskyHoneyObject_update_0x4_0x4_80D3278(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_riskyHoneyObject_update_0x4_0x4_80D3278;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_riskyHoneyObject_update_0x4_0x4_80D3278 call_object_updateCollisionPanels_riskyHoneyObject_update_0x4_0x4_80D3278(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_riskyHoneyObject_update_0x4_0x4_80D3278){ R1, R2, R3, R4, R6 };
+}
+
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_riskyHoneyObject_update_0x4_0x4_80D3278;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_riskyHoneyObject_update_0x4_0x4_80D3278 call_object_clearCollisionRegion_riskyHoneyObject_update_0x4_0x4_80D3278(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_riskyHoneyObject_update_0x4_0x4_80D3278){ R1 };
+}
+
+typedef struct { u32 r1; } call_object_setCollisionRegion_result_riskyHoneyObject_update_0x4_0x4_80D3278;
+/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
+static inline call_object_setCollisionRegion_result_riskyHoneyObject_update_0x4_0x4_80D3278 call_object_setCollisionRegion_riskyHoneyObject_update_0x4_0x4_80D3278(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionRegion);
+    return (call_object_setCollisionRegion_result_riskyHoneyObject_update_0x4_0x4_80D3278){ R1 };
+}
+
+/* Final r0 and r1, plus the countdown value that was last decremented (it decides C and V). */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 lastCount;
+} RiskyHoneyUpdateResult_riskyHoneyObject_update_0x4_0x4_80D3278;
+
+/* Follow the linked object's panel (if there is one) and tick the attack's timers:
+ * every 5 frames, re-arm the collision region, or destroy the object once Timer2 runs out. */
+static RiskyHoneyUpdateResult_riskyHoneyObject_update_0x4_0x4_80D3278 risky_honey_follow_and_tick(u32 obj) {
+    RiskyHoneyUpdateResult_riskyHoneyObject_update_0x4_0x4_80D3278 result;
+    u32 linkedObj;
+    u32 timer;
+    u32 timer2;
+
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        ST8(obj + oBattleObject_PhaseInitialized, 1);
+        ST16(obj + oBattleObject_Timer, 5);
+    }
+
+    /* Stay on the same panel as the linked object */
+    linkedObj = LD32(obj + (oBattleObject_ExtraVars + 8));
+    result.r1 = linkedObj;
+    if (linkedObj != 0) {
+        u32 panelX = LD8(linkedObj + oBattleObject_PanelX);
+        u32 panelY = LD8(linkedObj + oBattleObject_PanelY);
+
+        ST8(obj + oBattleObject_PanelX, panelX);
+        ST8(obj + oBattleObject_PanelY, panelY);
+        call_object_setCoordinatesFromPanels_riskyHoneyObject_update_0x4_0x4_80D3278(obj);
+        result.r1 = call_object_updateCollisionPanels_riskyHoneyObject_update_0x4_0x4_80D3278(obj).r1;
+    }
+
+    timer = LD16(obj + oBattleObject_Timer);
+    ST16(obj + oBattleObject_Timer, timer - 1);
+    result.lastCount = timer;
+    result.r0 = timer - 1;
+    if ((s32)(timer - 1) > 0)
+        return result;
+
+    timer2 = LD16(obj + oBattleObject_Timer2);
+    ST16(obj + oBattleObject_Timer2, timer2 - 1);
+    result.lastCount = timer2;
+
+    if ((s32)(timer2 - 1) > 0) {
+        /* More periods left: set the collision region and restart the 5-frame timer */
+        result.r1 = call_object_setCollisionRegion_riskyHoneyObject_update_0x4_0x4_80D3278(1, obj).r1;
+        ST8(obj + oBattleObject_PhaseInitialized, 0);
+        result.r0 = 0;
+    } else {
+        /* Expired: remove the collision region and destroy the object */
+        result.r1 = call_object_clearCollisionRegion_riskyHoneyObject_update_0x4_0x4_80D3278(obj).r1;
+        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        result.r0 = CUR_STATE_DESTROY;
+    }
+    return result;
+}
+
+/* riskyHoneyObject_update_0x4_0x4_80D3278(r5 = battle object) -> r0, r1, flags */
+Next riskyHoneyObject_update_0x4_0x4_80D3278(void) {
+    RiskyHoneyUpdateResult_riskyHoneyObject_update_0x4_0x4_80D3278 result = risky_honey_follow_and_tick(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_CMP(result.lastCount, 1);  /* C and V from the last countdown's subtract */
+    SET_FLAGS_NZ(result.r0);             /* N and Z from the last value put in r0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x0_sub_80D3326 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_riskyHoneyObject_update_0x0_sub_80D3342_result;
+/* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D3342 has no typed C interface yet */
+static inline call_riskyHoneyObject_update_0x0_sub_80D3342_result call_riskyHoneyObject_update_0x0_sub_80D3342(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D3342);
+    return (call_riskyHoneyObject_update_0x0_sub_80D3342_result){ R0, R1, R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D3404 has no typed C interface yet */
+static inline void call_riskyHoneyObject_update_0x0_sub_80D3404(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D3404);
+}
+
+/* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D343C has no typed C interface yet */
+static inline void call_riskyHoneyObject_update_0x0_sub_80D343C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D343C);
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_riskyHoneyObject_update_0x0_sub_80D3474_result;
+/* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D3474 has no typed C interface yet */
+static inline call_riskyHoneyObject_update_0x0_sub_80D3474_result call_riskyHoneyObject_update_0x0_sub_80D3474(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D3474);
+    return (call_riskyHoneyObject_update_0x0_sub_80D3474_result){ R4, R5, R6, R7 };
+}
+
+/* One frame of the Risky Honey object's first update state: run the shared setup, then
+ * pick the step for a hive that is standing still or one that has horizontal speed. */
+static void risky_honey_update_state0(u32 obj) {
+    call_riskyHoneyObject_update_0x0_sub_80D3342_result setup =
+        call_riskyHoneyObject_update_0x0_sub_80D3342(obj);
+    u32 self = setup.r5;
+
+    if (LD32(self + oBattleObject_XVelocity) == 0)
+        call_riskyHoneyObject_update_0x0_sub_80D3404(setup.r0, setup.r1, self);
+    else
+        call_riskyHoneyObject_update_0x0_sub_80D343C(setup.r0, setup.r1, self);
+
+    call_riskyHoneyObject_update_0x0_sub_80D3474(self);
+}
+
+/* riskyHoneyObject_update_0x0_sub_80D3326(r5 = battle object); r4-r7 are left as the callees set them */
+Next riskyHoneyObject_update_0x0_sub_80D3326(void) {
+    risky_honey_update_state0(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x0_sub_80D3342 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_object_getFrontDirection_result_riskyHoneyObject_update_0x0_sub_80D3342;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_riskyHoneyObject_update_0x0_sub_80D3342 call_object_getFrontDirection_riskyHoneyObject_update_0x0_sub_80D3342(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_riskyHoneyObject_update_0x0_sub_80D3342){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r4, r5; } call_sub_80D3374_result;
+/* register form: generated wrapper: sub_80D3374 has no typed C interface yet */
+static inline call_sub_80D3374_result call_sub_80D3374(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_80D3374);
+    return (call_sub_80D3374_result){ R0, R1, R4, R5 };
+}
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+} HoneyTarget;
+
+/* Run the sub_80D3374 search from the related object's column, first toward the
+ * front and then the other way. A non-zero hit is returned as it came back.
+ * If neither direction finds anything, return the fallback pair: the column past
+ * the opposing side's edge (7 for alliance 0, 0 for alliance 1) and 2. */
+static HoneyTarget find_risky_honey_target(u32 obj) {
+    u32 front_step = call_object_getFrontDirection_riskyHoneyObject_update_0x0_sub_80D3342(obj).r0;
+    u32 related = LD32(obj + oBattleObject_RelatedObject1Ptr);
+    u32 column = LD8(related + oBattleObject_PanelX);
+
+    call_sub_80D3374_result search =
+        call_sub_80D3374(column + front_step, front_step, obj);
+
+    if (search.r0 == 0) {
+        u32 back_step = 0 - search.r4;
+
+        obj = search.r5;
+        related = LD32(obj + oBattleObject_RelatedObject1Ptr);
+        column = LD8(related + oBattleObject_PanelX);
+        search = call_sub_80D3374(column, back_step, obj);
+
+        if (search.r0 == 0) {
+            u32 opposing_side = LD8(search.r5 + oBattleObject_Alliance) ^ 1;
+            return (HoneyTarget){ opposing_side * 7, 2 };
+        }
+    }
+
+    return (HoneyTarget){ search.r0, search.r1 };
+}
+
+/* riskyHoneyObject_update_0x0_sub_80D3342(r5 = object) -> r0, r1; r4 is preserved */
+Next riskyHoneyObject_update_0x0_sub_80D3342(void) {
+    u32 saved_r4 = R4; /* the sub_80D3374 calls use r4 for the search step */
+    HoneyTarget target = find_risky_honey_target(R5);
+    R0 = target.r0;
+    R1 = target.r1;
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x0_sub_80D3404 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n, v; } call_object_incParam3CycleCounter_result;
+/* register form: generated wrapper: object_incParam3CycleCounter has no typed C interface yet */
+static inline call_object_incParam3CycleCounter_result call_object_incParam3CycleCounter(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_incParam3CycleCounter);
+    return (call_object_incParam3CycleCounter_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Once the honey has reached the target row in its direction of travel and the
+ * cycle counter has run out, turn it toward the counter's column: sweep sideways
+ * if the column differs from its own, or bounce back vertically if it matches. */
+static void honey_turn_at_target_row(s32 targetRow, u32 obj) {
+    s32 row = LD8(obj + oBattleObject_PanelY);
+
+    /* Moving up: negate both rows so "not yet there" is the same comparison. */
+    if ((s32)LD32(obj + oBattleObject_YVelocity) < 0) {
+        targetRow = (s32)(0 - (u32)targetRow);
+        row = -row;
+    }
+    if (targetRow > row)
+        return;
+
+    call_object_incParam3CycleCounter_result counter = call_object_incParam3CycleCounter(obj);
+    if (counter.n == counter.v)    /* signed >= : keep going */
+        return;
+
+    s32 column = (s32)counter.r0;
+    s32 panelX = LD8(obj + oBattleObject_PanelX);
+
+    if (column == panelX) {
+        ST32(obj + oBattleObject_YVelocity, 0 - LD32(obj + oBattleObject_YVelocity));
+    } else {
+        u32 direction = column > panelX ? 1 : (u32)-1;
+        ST32(obj + oBattleObject_XVelocity, LD32(obj + oBattleObject_ExtraVars) * direction);
+        ST32(obj + oBattleObject_YVelocity, 0);
+    }
+}
+
+/* riskyHoneyObject_update_0x0_sub_80D3404(r1 = target row, r5 = battle object) */
+Next riskyHoneyObject_update_0x0_sub_80D3404(void) {
+    honey_turn_at_target_row((s32)R1, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x0_sub_80D343C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n, v; } call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0x0_sub_80D343C;
+/* register form: generated wrapper: object_incParam3CycleCounter has no typed C interface yet */
+static inline call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0x0_sub_80D343C call_object_incParam3CycleCounter_riskyHoneyObject_update_0x0_sub_80D343C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_incParam3CycleCounter);
+    return (call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0x0_sub_80D343C){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Turn the Risky Honey object once it has reached the turning column in its
+ * direction of travel. On the target row it bounces back horizontally.
+ * Otherwise it stops moving sideways and heads up or down towards that row.
+ * The target row is in r1, which is read back after the cycle counter call. */
+static void risky_honey_turn_at_column(u32 obj, u32 turnPanelX) {
+    u32 panelX = LD8(obj + oBattleObject_PanelX);
+
+    /* Mirror both columns when moving left, so one comparison covers both directions. */
+    if ((s32)LD32(obj + oBattleObject_XVelocity) < 0) {
+        turnPanelX = 0 - turnPanelX;
+        panelX = 0 - panelX;
+    }
+    if ((s32)turnPanelX > (s32)panelX)
+        return; /* not there yet */
+
+    call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0x0_sub_80D343C counter = call_object_incParam3CycleCounter_riskyHoneyObject_update_0x0_sub_80D343C(obj);
+    if (counter.n == counter.v)
+        return; /* signed >= : no turn this time */
+
+    s32 targetPanelY = (s32)counter.r1;
+    s32 panelY = LD8(obj + oBattleObject_PanelY);
+
+    if (targetPanelY == panelY) {
+        ST32(obj + oBattleObject_XVelocity, 0 - LD32(obj + oBattleObject_XVelocity));
+    } else {
+        u32 direction = targetPanelY > panelY ? 1 : (u32)-1;
+        u32 speed = LD32(obj + (oBattleObject_ExtraVars + 4));
+
+        ST32(obj + oBattleObject_YVelocity, speed * direction);
+        ST32(obj + oBattleObject_XVelocity, 0);
+    }
+}
+
+/* riskyHoneyObject_update_0x0_sub_80D343C(r0 = turning column, r1 = target row, r5 = object) */
+Next riskyHoneyObject_update_0x0_sub_80D343C(void) {
+    risky_honey_turn_at_column(R5, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── riskyHoneyObject_update_0x0_sub_80D3474 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474;
+/* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
+static inline call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474 call_object_getEnemyDirection_riskyHoneyObject_update_0x0_sub_80D3474(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getEnemyDirection);
+    return (call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474){ R0 };
+}
+
+typedef struct { u32 r3, r5, r6, r7; } call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObject_update_0x0_sub_80D3474;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObject_update_0x0_sub_80D3474 call_battleObject_refreshSpriteAndArm_800F2C6_riskyHoneyObject_update_0x0_sub_80D3474(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObject_update_0x0_sub_80D3474){ R3, R5, R6, R7 };
+}
+
+/* While the honey object is moving horizontally, flip it when its X velocity
+ * points the opposite way to its enemy direction, then refresh its sprite.
+ * A stationary object is left untouched. */
+static void update_risky_honey_facing(u32 object) {
+    s32 enemy_direction = (s32)call_object_getEnemyDirection_riskyHoneyObject_update_0x0_sub_80D3474(object).r0;
+    s32 x_velocity = (s32)LD32(object + oBattleObject_XVelocity);
+
+    if (x_velocity == 0)
+        return;
+
+    bool flipped = (enemy_direction < 0) != (x_velocity < 0);
+    ST8(object + oBattleObject_DirectionFlip, flipped);
+    call_battleObject_refreshSpriteAndArm_800F2C6_riskyHoneyObject_update_0x0_sub_80D3474(object);
+}
+
+/* riskyHoneyObject_update_0x0_sub_80D3474(r5 = battle object) */
+Next riskyHoneyObject_update_0x0_sub_80D3474(void) {
+    update_risky_honey_facing(R5);
     RETURN_TO_CALLER();
 }
 
@@ -60390,6 +61265,43 @@ Next battle_spawnObjectIllusion(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sandwormObject_80DEA7C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_sandwormObject_80DEA7C;
+/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
+static inline call_object_updateSpritePaused_result_sandwormObject_80DEA7C call_object_updateSpritePaused_sandwormObject_80DEA7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpritePaused);
+    return (call_object_updateSpritePaused_result_sandwormObject_80DEA7C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the sandworm's current state handler through its code address.
+ * The handlers get the object in r5; r0 holds the state and r1 the handler address, as in the
+ * original's dispatch. */
+static void call_sandworm_state(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of the sandworm object: run its current state, then advance its sprite. */
+static void update_sandworm_object(u32 object) {
+    /* CurState is a byte offset into the handler table (0, 4 or 8). */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80DEA94 + state);
+
+    call_sandworm_state(state, handler);
+
+    /* Its result registers and flags are also this function's results. */
+    call_object_updateSpritePaused_sandwormObject_80DEA7C(object);
+}
+
+/* sandwormObject_80DEA7C(r5 = battle object) */
+Next sandwormObject_80DEA7C(void) {
+    update_sandworm_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnTypeCCObjectPattern ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r7; } call_battle_spawnRelatedTypeCCObject_result;
@@ -60442,6 +61354,126 @@ Next battle_spawnTypeCCObjectPattern(void) {
     u32 saved_r4 = R4;          /* the spawner takes its parameter word in r4 */
     spawn_type_cc_pattern(R5);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sandwormAttack_80DEDE0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_sandwormAttack_80DEDE0;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_sandwormAttack_80DEDE0 call_object_getFrontDirection_sandwormAttack_80DEDE0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_sandwormAttack_80DEDE0){ R0 };
+}
+
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_sandwormAttack_80DEDE0;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_sandwormAttack_80DEDE0 call_GetAllianceDependentPanelParamArgs_sandwormAttack_80DEDE0(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_sandwormAttack_80DEDE0){ R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5; } call_object_checkPanelParameters_result_sandwormAttack_80DEDE0;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_sandwormAttack_80DEDE0 call_object_checkPanelParameters_sandwormAttack_80DEDE0(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_sandwormAttack_80DEDE0){ R0, R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r7; } call_spawnSandwormObject_80DEC84_result;
+/* register form: generated wrapper: spawnSandwormObject_80DEC84 has no typed C interface yet */
+static inline call_spawnSandwormObject_80DEC84_result call_spawnSandwormObject_80DEC84(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(spawnSandwormObject_80DEC84);
+    return (call_spawnSandwormObject_80DEC84_result){ R0, R1, R2, R3, R5, R7 };
+}
+
+#define ACTORS_PER_ALLIANCE 4
+#define ACTOR_LIST_SIZE 0x10   /* bytes in one alliance's list of actor pointers */
+
+/* The values the attack leaves in r0-r3 (whatever the last step worked with),
+ * plus the caller's r4, which spawning overwrites and must be put back. */
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+} SandwormAttackResult;
+
+/* Spawn a sandworm object on the panel in front of each living opponent,
+ * provided that panel passes the alliance-dependent panel check.
+ * spawnArg2/3/4/6 are handed on unchanged to every spawned object. */
+static SandwormAttackResult spawn_sandworms_before_opponents(u32 spawnArg2, u32 spawnArg3,
+                                                             u32 spawnArg4, u32 self,
+                                                             u32 spawnArg6) {
+    SandwormAttackResult result;
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 opposingAlliance = LD8(self + oBattleObject_Alliance) ^ 1;
+    u32 listOffset = opposingAlliance * ACTOR_LIST_SIZE;
+    u32 actorSlot = battleState + oBattleState_AliveBattleActors + listOffset;
+
+    result.r0 = listOffset;
+    result.r1 = ACTOR_LIST_SIZE;
+    result.r2 = spawnArg2;
+    result.r3 = spawnArg3;
+    result.r4 = spawnArg4;
+
+    for (int i = 0; i < ACTORS_PER_ALLIANCE; i++, actorSlot += 4) {
+        u32 actor = LD32(actorSlot);
+        if (actor == 0) {
+            result.r2 = 0;
+            continue;
+        }
+
+        /* the panel one step ahead (in the attacker's direction) of the opponent */
+        u32 frontDirection = call_object_getFrontDirection_sandwormAttack_80DEDE0(self).r0;
+        actor = LD32(actorSlot);
+        u32 panelX = frontDirection + LD8(actor + oBattleObject_PanelX);
+        u32 panelY = LD8(actor + oBattleObject_PanelY);
+
+        call_GetAllianceDependentPanelParamArgs_result_sandwormAttack_80DEDE0 params =
+            call_GetAllianceDependentPanelParamArgs_sandwormAttack_80DEDE0(A_byte_80DEE44, self);
+        call_object_checkPanelParameters_result_sandwormAttack_80DEDE0 check =
+            call_object_checkPanelParameters_sandwormAttack_80DEDE0(panelX, panelY, params.r2, params.r3);
+
+        result.r0 = panelX;
+        result.r1 = panelY;
+        result.r2 = check.r2;
+        result.r3 = check.r3;
+
+        if (check.r0 != 0) {
+            call_spawnSandwormObject_80DEC84_result spawned =
+                call_spawnSandwormObject_80DEC84(panelX, panelY, spawnArg2, spawnArg3,
+                                                 spawnArg4, self, spawnArg6);
+            result.r0 = spawned.r0;
+            result.r1 = spawned.r1;
+            result.r2 = spawned.r2;
+            result.r3 = spawned.r3;
+        }
+    }
+
+    return result;
+}
+
+/* sandwormAttack_80DEDE0(r2, r3, r4, r6 = spawn arguments, r5 = attacking object) -> r0-r3 */
+Next sandwormAttack_80DEDE0(void) {
+    SandwormAttackResult result = spawn_sandworms_before_opponents(R2, R3, R4, R5, R6);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    R4 = result.r4;        /* unchanged for the caller */
+    SET_FLAGS_CMP(1, 1);   /* the loop counter's final decrement to zero */
     RETURN_TO_CALLER();
 }
 

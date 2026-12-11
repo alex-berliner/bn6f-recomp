@@ -496,6 +496,104 @@ Next bitmapRevealStep_8046356(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── printNumberCmd ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5, r6, r8, r10, r12; } call_sprite_blitTileEntryToBitBuffer_result;
+/* register form: generated wrapper: sprite_blitTileEntryToBitBuffer has no typed C interface yet */
+static inline call_sprite_blitTileEntryToBitBuffer_result call_sprite_blitTileEntryToBitBuffer(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(sprite_blitTileEntryToBitBuffer);
+    return (call_sprite_blitTileEntryToBitBuffer_result){ R0, R3, R4, R5, R6, R8, R10, R12 };
+}
+
+/* Print-number text script command: [cmd, variable index, width].
+ * The variable is converted to BCD and drawn one tile per digit.
+ *
+ * Width byte:
+ *   bit 7  (0x80): padding goes before the digits (right-aligned), else after them
+ *   bit 6  (0x40): pad with '0' tiles instead of blank tiles
+ *   low bits:      minimum number of characters
+ */
+enum {
+    PRINT_NUM_VARS_OFFSET = 8,      /* variable words start here in byte_200A220 */
+    PRINT_NUM_ALIGN_RIGHT = 0x80,
+    PRINT_NUM_ZERO_PAD    = 0x40,
+    PRINT_NUM_TILE_BLANK  = 0,
+    PRINT_NUM_TILE_ZERO   = 1,      /* digit d is drawn with tile 1 + d */
+    PRINT_NUM_CMD_SIZE    = 3
+};
+
+static u32 convert_to_bcd(u32 value) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = value;
+    GUEST_CALL_ADDR(A_memory_bcdConvert + 1);
+    return R0;
+}
+
+static u32 count_hex_digits(u32 value) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = value;
+    GUEST_CALL_ADDR(A_countHexDigits_8000C5C + 1);
+    return R0;
+}
+
+/* Draw the BCD digits from the most significant (at bit `shift`) down to the ones digit. */
+static void draw_bcd_digits(u32 bcd, s32 shift) {
+    do {
+        u32 amount = (u32)shift & 0xFF;     /* ARM register shift: 32 or more gives 0 */
+        u32 digit = amount < 32 ? (bcd >> amount) & 0xF : 0;
+
+        call_sprite_blitTileEntryToBitBuffer(PRINT_NUM_TILE_ZERO + digit);
+        shift -= 4;
+    } while (shift >= 0);
+}
+
+static void draw_padding(u32 tile, s32 count) {
+    while (count > 0) {
+        count--;
+        call_sprite_blitTileEntryToBitBuffer(tile);
+    }
+}
+
+/* Returns the address of the next script command; *bcd_out receives the printed BCD value. */
+static u32 print_number_cmd(u32 cmd, u32 *bcd_out) {
+    u32 var_offset = LD8(cmd + 1) * 4 + PRINT_NUM_VARS_OFFSET;
+    u32 bcd = convert_to_bcd(LD32(A_byte_200A220 + var_offset));
+    u32 num_digits = count_hex_digits(bcd);
+    s32 top_shift = (s32)((num_digits - 1) * 4);
+    s32 width = LD8(cmd + 2);
+    bool align_right = width >= PRINT_NUM_ALIGN_RIGHT;
+    u32 pad_tile = PRINT_NUM_TILE_BLANK;
+    s32 pad_count;
+
+    if (align_right)
+        width -= PRINT_NUM_ALIGN_RIGHT;
+    pad_count = (s32)((u32)width - num_digits);
+    if (pad_count >= PRINT_NUM_ZERO_PAD) {
+        pad_count -= PRINT_NUM_ZERO_PAD;
+        pad_tile = PRINT_NUM_TILE_ZERO;
+    }
+
+    if (align_right) {
+        draw_padding(pad_tile, pad_count);
+        draw_bcd_digits(bcd, top_shift);
+    } else {
+        draw_bcd_digits(bcd, top_shift);
+        draw_padding(pad_tile, pad_count);
+    }
+
+    *bcd_out = bcd;
+    return cmd + PRINT_NUM_CMD_SIZE;
+}
+
+/* printNumberCmd(r0 = script pointer) -> r0 = next command, r8 = BCD value; r3 is preserved */
+Next printNumberCmd(void) {
+    u32 saved_r3 = R3;      /* the BCD conversion overwrites r3 */
+    u32 bcd;
+    R0 = print_number_cmd(R0, &bcd);
+    R8 = bcd;
+    R3 = saved_r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── entity_runStateHandler_8046450 ── */
 /* entity_runStateHandler_8046450: run an entity's per-state handler.
  *
@@ -2312,6 +2410,193 @@ Next chatbox_stepContextScript_8047028(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── shopBuyMenu_confirmPurchase ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result;
+/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
+static inline call_shopBuyMenu_updateFrame_8047134_result call_shopBuyMenu_updateFrame_8047134(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_shopBuyMenu_updateFrame_8047134_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_shopBuyMenu_confirmPurchase;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_shopBuyMenu_confirmPurchase call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_shopBuyMenu_confirmPurchase){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_checkScrambledCounter_8047366_result;
+/* register form: generated wrapper: checkScrambledCounter_8047366 has no typed C interface yet */
+static inline call_checkScrambledCounter_8047366_result call_checkScrambledCounter_8047366(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(checkScrambledCounter_8047366);
+    return (call_checkScrambledCounter_8047366_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r5, r7, r8, r9; bool z, n; } call_chatbox_processPurchaseIfNotOwned_result;
+/* register form: generated wrapper: chatbox_processPurchaseIfNotOwned has no typed C interface yet */
+static inline call_chatbox_processPurchaseIfNotOwned_result call_chatbox_processPurchaseIfNotOwned(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_processPurchaseIfNotOwned);
+    return (call_chatbox_processPurchaseIfNotOwned_result){ R0, R1, R5, R7, R8, R9, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_GiveChips_result_shopBuyMenu_confirmPurchase;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result_shopBuyMenu_confirmPurchase call_GiveChips_shopBuyMenu_confirmPurchase(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result_shopBuyMenu_confirmPurchase){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1; } call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase;
+/* register form: generated wrapper: storeObfuscatedRandomToken_804733C has no typed C interface yet */
+static inline call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(storeObfuscatedRandomToken_804733C);
+    return (call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase){ R1 };
+}
+
+typedef struct { u32 r5; } call_shop_consumeMatchingEntry_8048DAE_result;
+/* register form: generated wrapper: shop_consumeMatchingEntry_8048DAE has no typed C interface yet */
+static inline call_shop_consumeMatchingEntry_8048DAE_result call_shop_consumeMatchingEntry_8048DAE(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(shop_consumeMatchingEntry_8048DAE);
+    return (call_shop_consumeMatchingEntry_8048DAE_result){ R5 };
+}
+
+typedef struct { u32 r0, r5; } call_shop_buildFilteredList_8047B88_result;
+/* register form: generated wrapper: shop_buildFilteredList_8047B88 has no typed C interface yet */
+static inline call_shop_buildFilteredList_8047B88_result call_shop_buildFilteredList_8047B88(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(shop_buildFilteredList_8047B88);
+    return (call_shop_buildFilteredList_8047B88_result){ R0, R5 };
+}
+
+/* register form: generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 has no typed C interface yet */
+static inline void call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_clampListScrollAfterCountChange_8047CB6);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_shopBuyMenu_confirmPurchase;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_shopBuyMenu_confirmPurchase call_chatbox_runScript_shopBuyMenu_confirmPurchase(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_shopBuyMenu_confirmPurchase){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_shopBuyMenu_confirmPurchase;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_shopBuyMenu_confirmPurchase call_PlaySoundEffect_shopBuyMenu_confirmPurchase(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_shopBuyMenu_confirmPurchase){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the shop menu state (r5) */
+enum {
+    SHOP_MENU_STATE          = 0x00,  /* u8: current menu state */
+    SHOP_MENU_SHOP_INDEX     = 0x04,  /* u8 */
+    SHOP_MENU_UNK_0D         = 0x0D,  /* u8: set to 0xFF after a purchase */
+    SHOP_MENU_ITEM_COUNT     = 0x12,  /* u16: entries in the filtered item list */
+    SHOP_MENU_SELECTED_ITEM  = 0x20,  /* pointer to the highlighted shop entry */
+    SHOP_MENU_TEXT_ARCHIVE   = 0x24,  /* pointer to the shopkeeper's text scripts */
+    SHOP_MENU_MONEY_BACKUP   = 0x28,  /* u32: scrambled value from before the purchase */
+    SHOP_MENU_MONEY          = 0x2C,  /* u32: scrambled counter paid from */
+};
+
+/* Fields of a shop entry */
+enum {
+    SHOP_ENTRY_TYPE = 0x0,  /* u8 */
+    SHOP_ENTRY_ID   = 0x2,  /* u16: chip/item id */
+    SHOP_ENTRY_CODE = 0x4,  /* u8: chip code */
+};
+
+/* Confirm the purchase of the highlighted shop entry. Chips are handed over here;
+ * if they can't be given, the money is restored and the shopkeeper says so. */
+static void confirm_shop_purchase(u32 menu) {
+    call_shopBuyMenu_updateFrame_8047134(menu);
+
+    /* wait until the chatbox flag is set */
+    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_confirmPurchase(8).z)
+        return;
+
+    /* stop if the scrambled counter fails its check */
+    if (!call_checkScrambledCounter_8047366(LD32(menu + SHOP_MENU_MONEY), menu).z)
+        return;
+
+    u32 item = LD32(menu + SHOP_MENU_SELECTED_ITEM);
+    call_chatbox_processPurchaseIfNotOwned_result purchase =
+        call_chatbox_processPurchaseIfNotOwned(LD16(item + SHOP_ENTRY_ID),
+                                               LD8(item + SHOP_ENTRY_CODE), menu);
+    if (!purchase.z) {
+        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32(menu + SHOP_MENU_TEXT_ARCHIVE), 1);
+        ST8(menu + SHOP_MENU_STATE, 8);
+        return;
+    }
+
+    if (call_GiveChips_shopBuyMenu_confirmPurchase(purchase.r0, purchase.r1, 1).r0 != 0) {
+        /* the chip couldn't be given: refund */
+        u32 refund = LD32(menu + SHOP_MENU_MONEY_BACKUP);
+        ST32(menu + SHOP_MENU_MONEY, refund);
+        /* the script index is whatever the token routine leaves in r1 */
+        u32 script = call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(refund, menu).r1;
+        call_chatbox_runScript_result_shopBuyMenu_confirmPurchase text =
+            call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32(menu + SHOP_MENU_TEXT_ARCHIVE), script);
+        call_PlaySoundEffect_shopBuyMenu_confirmPurchase(SOUND_CANT_JACK_IN, text.r2);
+        ST8(menu + SHOP_MENU_STATE, 0x1C);
+        return;
+    }
+
+    /* purchase succeeded: commit the new money value */
+    u32 money = LD32(menu + SHOP_MENU_MONEY);
+    ST32(menu + SHOP_MENU_MONEY_BACKUP, money);
+    call_storeObfuscatedRandomToken_804733C_shopBuyMenu_confirmPurchase(money, menu);
+
+    /* take the bought entry out of the shop's stock */
+    item = LD32(menu + SHOP_MENU_SELECTED_ITEM);
+    u32 shop_index = LD8(menu + SHOP_MENU_SHOP_INDEX);
+    call_shop_consumeMatchingEntry_8048DAE(shop_index,
+                                           LD8(item + SHOP_ENTRY_TYPE),
+                                           LD16(item + SHOP_ENTRY_ID),
+                                           LD8(item + SHOP_ENTRY_CODE));
+
+    /* rebuild the item list and keep the cursor in range */
+    item = LD32(menu + SHOP_MENU_SELECTED_ITEM);
+    u32 item_count = call_shop_buildFilteredList_8047B88(LD16(item + SHOP_ENTRY_ID), menu).r0;
+    ST16(menu + SHOP_MENU_ITEM_COUNT, item_count);
+    call_menu_clampListScrollAfterCountChange_8047CB6_shopBuyMenu_confirmPurchase(menu);
+
+    ST8(menu + SHOP_MENU_STATE, 0x1C);
+    call_chatbox_runScript_result_shopBuyMenu_confirmPurchase text =
+        call_chatbox_runScript_shopBuyMenu_confirmPurchase(LD32(menu + SHOP_MENU_TEXT_ARCHIVE), 7);
+    ST8(menu + SHOP_MENU_UNK_0D, 0xFF);
+    call_PlaySoundEffect_shopBuyMenu_confirmPurchase(SOUND_UNK_73, text.r2);
+}
+
+/* shopBuyMenu_confirmPurchase(r5 = shop menu state) */
+Next shopBuyMenu_confirmPurchase(void) {
+    confirm_shop_purchase(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── shopBuyMenu_updateFrame_8047134 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r6, r7; bool v; } call_call_sub_3005EBA_result;
@@ -2561,6 +2846,49 @@ Next text_decompressMessageAssets_80471F8(void) {
     R1 = A_eDecompressedTextArchive202DA00;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
 
+    RETURN_TO_CALLER();
+}
+
+/* ── shopBuyMenu_queueScrollArrowOam_804722C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset in the shop menu state (r5): nonzero while the scroll arrow is hidden. */
+#define SHOP_MENU_HIDE_ARROW_OFFSET 5
+
+/* Queue the sprite for one of the shop buy list's scroll arrows.
+ * x and attr0 form the first two OAM attributes; arrow picks the arrow's tile
+ * (two tiles apart). The base tile cycles over a 32-frame animation.
+ * If the arrow is hidden, nothing is queued and the nonzero hide byte is stored
+ * in *hiddenOut (the original leaves it in r3). */
+static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, u32 toolkit,
+                               u32 *hiddenOut) {
+    u32 hidden = LD8(menu + SHOP_MENU_HIDE_ARROW_OFFSET);
+    if (hidden != 0) {
+        *hiddenOut = hidden;
+        return;
+    }
+
+    u32 attr01 = (x << 16) | attr0;
+    u32 animFrame = LD16(LD32(toolkit + oToolkit_CurFramePtr)) & 0x1F;
+    /* byte_8047268: one halfword of OAM attr2 per animation frame */
+    u32 attr2 = LD16(A_byte_8047268 + animFrame * 2) + (arrow << 1);
+
+    call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 1);
+}
+
+/* shopBuyMenu_queueScrollArrowOam_804722C(r0 = x, r1 = attr0, r2 = arrow, r5 = menu state) */
+Next shopBuyMenu_queueScrollArrowOam_804722C(void) {
+    queue_scroll_arrow(R0, R1, R2, R5, R10, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -4329,6 +4657,47 @@ Next shop_addItemStockEntry(void) {
     R2 = out.r2;
     R3 = out.r3;
     SET_FLAGS_CMP(out.cmpA, out.cmpB);
+    RETURN_TO_CALLER();
+}
+
+/* ── shop_incrementPurchaseCount ── */
+/* Shop table in ROM: one 16-byte record per shop. */
+#define SHOP_RECORD_SIZE        0x10
+#define oShopRecord_ItemsOffset 0x8   /* start of the shop's item list within shop data */
+#define oShopRecord_ItemCount   0xC
+
+/* Item list entries in shop data. */
+#define SHOP_ITEM_SIZE          8
+#define oShopItem_Type          0x0   /* 0 = empty slot */
+#define oShopItem_PurchaseCount 0x1
+#define oShopItem_Id            0x2
+
+/* Count one more purchase of an item in a shop (saturating at 255).
+ * Only the first non-empty entry with a matching id is updated. */
+static void increment_purchase_count(u32 shopIndex, u32 itemId, u32 toolkit) {
+    u32 shop = A_dword_8046B98 + shopIndex * SHOP_RECORD_SIZE;
+    s32 itemCount = (s32)LD32(shop + oShopRecord_ItemCount);
+    u32 item = LD32(shop + oShopRecord_ItemsOffset) + LD32(toolkit + oToolkit_ShopDataPtr);
+    s32 i = 0;
+
+    /* The first entry is checked even if the count is not positive. */
+    do {
+        if (LD8(item + oShopItem_Type) != 0 && itemId == LD16(item + oShopItem_Id)) {
+            u32 count = LD8(item + oShopItem_PurchaseCount) + 1;
+            if (count > 0xFF)
+                count = 0xFF;
+            ST8(item + oShopItem_PurchaseCount, count);
+            return;
+        }
+        item += SHOP_ITEM_SIZE;
+        i++;
+    } while (i < itemCount);
+}
+
+/* shop_incrementPurchaseCount(r0 = shop index, r1 = item id, r10 = toolkit);
+ * r4-r7 are left as the caller had them. */
+Next shop_incrementPurchaseCount(void) {
+    increment_purchase_count(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
@@ -7210,6 +7579,59 @@ Next battle_drawChipSelectNameAndIconRows(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── req_takeOrderedChips ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r7; } call_TakeChips_result;
+/* register form: generated wrapper: TakeChips has no typed C interface yet */
+static inline call_TakeChips_result call_TakeChips(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(TakeChips);
+    return (call_TakeChips_result){ R3, R4, R7 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_shop_incrementPurchaseCount_result;
+/* register form: generated wrapper: shop_incrementPurchaseCount has no typed C interface yet */
+static inline call_shop_incrementPurchaseCount_result call_shop_incrementPurchaseCount(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(shop_incrementPurchaseCount);
+    return (call_shop_incrementPurchaseCount_result){ R4, R6, R7 };
+}
+
+#define ORDER_ENTRY_SIZE      0x20
+#define ORDER_ENTRY_KEY       0x00  /* u16: id passed to the purchase counter */
+#define ORDER_ENTRY_CHIP      0x1C  /* packed: bits 0-6 chip code, bits 7-15 chip id */
+#define ORDER_COUNT_OFFSET    0x1E  /* u16 in the caller's state: number of ordered entries */
+#define ORDER_PURCHASE_SHOP   9     /* shop whose purchase counts are updated */
+
+/* Take one of each ordered chip and record the purchase.
+ * The first entry is always processed, even if the count is 0. */
+static void take_ordered_chips(u32 state) {
+    u32 entry = A_word_202A020;
+    s32 count = LD16(state + ORDER_COUNT_OFFSET);
+    s32 i = 0;
+
+    do {
+        u32 chip = LD32(entry + ORDER_ENTRY_CHIP);
+        u32 chipId = (chip << 16) >> 23;
+        u32 chipCode = chip & 0x7F;
+
+        call_TakeChips(chipId, chipCode, 1);
+        call_shop_incrementPurchaseCount(ORDER_PURCHASE_SHOP, LD16(entry + ORDER_ENTRY_KEY));
+
+        entry += ORDER_ENTRY_SIZE;
+        i++;
+    } while (i < count);
+}
+
+/* req_takeOrderedChips(r5 = state holding the order count) */
+Next req_takeOrderedChips(void) {
+    take_ordered_chips(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── menu_queueScrollKnob_804AA58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_queueOamEntryPacked_result;
@@ -7288,6 +7710,168 @@ Next object_queueOamEntryPacked(void) {
     R4 = savedR4;
     R6 = savedR6;
     R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_menuCancel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_pet_menuCancel;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_pet_menuCancel call_IsButtonPressed_pet_menuCancel(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_pet_menuCancel){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r10; bool z, n; } call_pet_menuSpinCursorStep_result_pet_menuCancel;
+/* register form: generated wrapper: pet_menuSpinCursorStep has no typed C interface yet */
+static inline call_pet_menuSpinCursorStep_result_pet_menuCancel call_pet_menuSpinCursorStep_pet_menuCancel(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(pet_menuSpinCursorStep);
+    return (call_pet_menuSpinCursorStep_result_pet_menuCancel){ R2, R5, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_menuCancel;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_menuCancel call_PlaySoundEffect_pet_menuCancel(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_menuCancel){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_pet_menuCancel;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_pet_menuCancel call_SetScreenFade_pet_menuCancel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_pet_menuCancel){ R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* A value whose N and Z flags match the ones a callee returned. */
+static u32 flags_value(bool z, bool n) {
+    if (z)
+        return 0;
+    return n ? 0x80000000u : 1;
+}
+
+/* PET menu: handle the B (cancel) button.
+ * menu points to the menu's state block; its first byte is the menu state.
+ * While the halfword at +0x1E is nonzero, B only steps the cursor spin along.
+ * Otherwise B plays the cancel sound, switches to state 8 and starts the screen fade.
+ * sound_r2 is the caller's r2, handed on to PlaySoundEffect.
+ * Returns a value carrying the N/Z flags of the last callee, which callers test. */
+static u32 pet_menu_cancel(u32 sound_r2, u32 menu) {
+    call_IsButtonPressed_result_pet_menuCancel button = call_IsButtonPressed_pet_menuCancel(JOYPAD_B);
+    if (button.z)
+        return flags_value(button.z, button.n);
+
+    u32 spin = LD16(menu + 0x1E);
+    if (spin != 0) {
+        call_pet_menuSpinCursorStep_result_pet_menuCancel step = call_pet_menuSpinCursorStep_pet_menuCancel(spin, menu);
+        return flags_value(step.z, step.n);
+    }
+
+    call_PlaySoundEffect_pet_menuCancel(SOUND_UNSELECT_68, sound_r2);
+    ST8(menu, 8);
+    call_SetScreenFade_result_pet_menuCancel fade = call_SetScreenFade_pet_menuCancel(0xC, 0x10);
+    return flags_value(fade.z, fade.n);
+}
+
+/* pet_menuCancel(r2, r5 = menu state) -> nz; r2/r5 are left as the callees leave them */
+Next pet_menuCancel(void) {
+    SET_FLAGS_NZ(pet_menu_cancel(R2, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_menuSpinCursorStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_804AB4C has no typed C interface yet */
+static inline void call_sub_804AB4C(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_804AB4C);
+}
+
+typedef struct { u32 r2, r5, r6, r7, r10; } call_submenu_stageEntry_result;
+/* register form: generated wrapper: submenu_stageEntry has no typed C interface yet */
+static inline call_submenu_stageEntry_result call_submenu_stageEntry(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_stageEntry);
+    return (call_submenu_stageEntry_result){ R2, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r10; bool z, n, c, v; } call_PlaySoundEffect_result_pet_menuSpinCursorStep;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_pet_menuSpinCursorStep call_PlaySoundEffect_pet_menuSpinCursorStep(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_pet_menuSpinCursorStep){ R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* eS200AC80 + 0x30: the value the submenu counter is compared against */
+#define oS200AC80_ExitCount 0x30
+
+/* Fields of the menu state pointed to by r5 (offsets as in the original) */
+#define MENU_PHASE        0x03   /* byte: its value / 4 + 1 goes to the stage slot */
+#define MENU_COUNT        0x1E   /* halfword: counts down once per step */
+#define MENU_CURSOR_pet_menuSpinCursorStep       0x20   /* halfword: cursor position, 0..6 */
+#define MENU_SCROLL       0x24   /* halfword: scroll offset */
+#define MENU_STAGE_SLOT   0x44   /* byte */
+#define MENU_STAGE_COPY   0x45   /* byte */
+
+#define CURSOR_VISIBLE_ROWS 7
+
+/* Spin the PET menu cursor by one step, starting from list position `position` (1-based).
+ * Positions past the seventh row pin the cursor to the bottom row and scroll the list.
+ * Plays the exit-submenu sound unless the counter has reached its target.
+ * Returns a value whose N/Z flags are the ones the original leaves behind. */
+static u32 spin_menu_cursor(s32 position, u32 menu) {
+    bool scrolled = position > CURSOR_VISIBLE_ROWS;
+
+    if (scrolled) {
+        ST16(menu + MENU_SCROLL, position - CURSOR_VISIBLE_ROWS);
+        ST16(menu + MENU_CURSOR_pet_menuSpinCursorStep, CURSOR_VISIBLE_ROWS - 1);
+    } else {
+        ST16(menu + MENU_CURSOR_pet_menuSpinCursorStep, position - 1);
+        ST16(menu + MENU_SCROLL, 0);
+    }
+
+    u32 stage = (LD8(menu + MENU_PHASE) >> 2) + 1;
+    ST8(menu + MENU_STAGE_SLOT, stage);
+    call_sub_804AB4C(stage, MENU_STAGE_SLOT, menu);
+
+    ST8(menu + MENU_STAGE_COPY, LD8(menu + MENU_STAGE_SLOT));
+    call_submenu_stageEntry_result entry = call_submenu_stageEntry(menu);
+    menu = entry.r5;
+
+    ST16(menu + MENU_COUNT, LD16(menu + MENU_COUNT) - 1);
+    if (scrolled)
+        ST16(menu + MENU_SCROLL, LD16(menu + MENU_SCROLL) - 1);
+
+    u32 target = LD32(A_eS200AC80 + oS200AC80_ExitCount) - 1;
+    if (target == LD16(menu + MENU_COUNT))
+        return 0;   /* flags of an equal compare: Z set, N clear */
+
+    call_PlaySoundEffect_result_pet_menuSpinCursorStep sound = call_PlaySoundEffect_pet_menuSpinCursorStep(SOUND_EXIT_SUBMENU, entry.r2);
+    if (sound.z)
+        return 0;
+    return sound.n ? 0x80000000u : 1;
+}
+
+/* pet_menuSpinCursorStep(r0 = list position, r5 = menu state) -> nz; r4-r7 are preserved */
+Next pet_menuSpinCursorStep(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    u32 flags = spin_menu_cursor((s32)R0, r5);
+    SET_FLAGS_NZ(flags);
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     RETURN_TO_CALLER();
 }
 
@@ -7791,6 +8375,52 @@ Next chipTraderGetRewardFromRedraw_804BF94(void) {
     TraderReward reward = draw_redraw_reward(R0, R5);
     R0 = reward.chip_id;
     R1 = reward.code;
+    RETURN_TO_CALLER();
+}
+
+/* ── selectChipTraderRewardList_804BFF0 ── */
+#define CHIP_TRADER_ENTRY_SIZE  0xC
+#define CHIP_TRADER_TABLE_SIZE  (5 * CHIP_TRADER_ENTRY_SIZE)
+
+/* The two reward list pointers of a chip trader.
+ * If the current map has no trader entry, `first` is the key of the last table entry
+ * and `second` is the current map id (what the original leaves in r0/r1). */
+typedef struct {
+    u32 first;
+    u32 second;
+} ChipTraderRewardLists;
+
+/* Look up the chip trader reward lists for the current map.
+ * Table entries are { (map group << 8) | map number, list pointer, list pointer }. */
+static ChipTraderRewardLists select_chip_trader_reward_lists(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 map_id = (map_group << 8) | map_number;
+    ChipTraderRewardLists result;
+    u32 offset;
+
+    for (offset = 0; offset < CHIP_TRADER_TABLE_SIZE; offset += CHIP_TRADER_ENTRY_SIZE) {
+        u32 entry = A_off_804C01C + offset;
+        u32 entry_map_id = LD32(entry);
+
+        if (entry_map_id == map_id) {
+            result.first = LD32(entry + 4);
+            result.second = LD32(entry + 8);
+            return result;
+        }
+        result.first = entry_map_id;
+    }
+
+    result.second = map_id;
+    return result;
+}
+
+/* selectChipTraderRewardList_804BFF0(r10 = toolkit) -> r0, r1 = reward lists */
+Next selectChipTraderRewardList_804BFF0(void) {
+    ChipTraderRewardLists lists = select_chip_trader_reward_lists(R10);
+    R0 = lists.first;
+    R1 = lists.second;
     RETURN_TO_CALLER();
 }
 
@@ -8373,18 +9003,18 @@ Next battle_dispatchJumpByActorSlotAndAction_804C404(void) {
 #define RENDER_FLAGS_CLEAR_MASK 0x4800
 
 /* Clears the mask bits in the 16-bit render flags word that the toolkit's
- * RenderInfo block points to. Returns the mask so the adapter can set r2. */
-static u32 clear_render_flags(u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+ * RenderInfo block points to. Returns the mask so the adapter can set the output. */
+static u32 clear_render_flags(void) {
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     u16 flags = LD16(render_info);
     ST16(render_info, (u16)(flags & ~RENDER_FLAGS_CLEAR_MASK));
     return RENDER_FLAGS_CLEAR_MASK;
 }
 
-/* clearRenderFlags: r10 = toolkit pointer, lr = return address. Outputs r2 (mask).
- * r5 is preserved by the original, so it is left untouched. r0, r1 and the flags are clobbered. */
+/* clearRenderFlags: the toolkit is always A_eToolkit. Outputs the mask in the output register.
+ * The saved registers are left untouched by the original; the scratch registers and the flags are clobbered. */
 Next clearRenderFlags(void) {
-    R2 = clear_render_flags(R10);
+    R2 = clear_render_flags();
     RETURN_TO_CALLER();
 }
 

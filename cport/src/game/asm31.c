@@ -13815,6 +13815,325 @@ Next battle_spawnLinkedType1b(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── snakearmRelatedObject_80BC87C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_snakearmRelatedObject_80BC87C;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_snakearmRelatedObject_80BC87C call_battle_isBattleOver_snakearmRelatedObject_80BC87C(void) {
+    GUEST_CALL(battle_isBattleOver);
+    return (call_battle_isBattleOver_result_snakearmRelatedObject_80BC87C){ R0, R3 };
+}
+
+/* Call a snake arm state handler through its code address (r5 = the object, as on entry).
+ * r0 and r1 hold the state offset and handler address, as the original leaves them. */
+static void run_state_handler_snakearmRelatedObject_80BC87C(u32 state_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of the snake arm object: force it into the destroy state once the
+ * battle is over, then run the handler for its current state (init, update or free). */
+static void update_snake_arm_object(u32 object) {
+    if (call_battle_isBattleOver_snakearmRelatedObject_80BC87C().r0 != 0) {
+        /* also resets the action, phase and phase-initialized bytes */
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    }
+
+    /* CurState is a byte offset into the table of handlers */
+    u32 state_offset = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80BC89C + state_offset);
+    run_state_handler_snakearmRelatedObject_80BC87C(state_offset, handler);
+}
+
+/* snakearmRelatedObject_80BC87C(r5 = battle object) */
+Next snakearmRelatedObject_80BC87C(void) {
+    update_snake_arm_object(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmRelatedObject_init_80BC8A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_snakearmRelatedObject_init_80BC8A8;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_snakearmRelatedObject_init_80BC8A8 call_sprite_load_snakearmRelatedObject_init_80BC8A8(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_snakearmRelatedObject_init_80BC8A8){ R4, R5 };
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_snakearmRelatedObject_init_80BC8A8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_snakearmRelatedObject_init_80BC8A8 call_sprite_loadAnimationData_snakearmRelatedObject_init_80BC8A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_snakearmRelatedObject_init_80BC8A8){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result_snakearmRelatedObject_init_80BC8A8;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_snakearmRelatedObject_init_80BC8A8 call_sprite_noShadow_snakearmRelatedObject_init_80BC8A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_snakearmRelatedObject_init_80BC8A8){ R1 };
+}
+
+/* register form: generated wrapper: sprite_getPalette has no typed C interface yet */
+static inline u32 call_sprite_getPalette_snakearmRelatedObject_init_80BC8A8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_getPalette);
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_snakearmRelatedObject_init_80BC8A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_snakearmRelatedObject_init_80BC8A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r3, r4, r5; } call_sprite_update_result_snakearmRelatedObject_init_80BC8A8;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_snakearmRelatedObject_init_80BC8A8 call_sprite_update_snakearmRelatedObject_init_80BC8A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_snakearmRelatedObject_init_80BC8A8){ R3, R4, R5 };
+}
+
+typedef struct { u32 r2; bool c, v; } call_object_setCoordinatesFromPanels_result_snakearmRelatedObject_init_80BC8A8;
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline call_object_setCoordinatesFromPanels_result_snakearmRelatedObject_init_80BC8A8 call_object_setCoordinatesFromPanels_snakearmRelatedObject_init_80BC8A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_setCoordinatesFromPanels);
+    return (call_object_setCoordinatesFromPanels_result_snakearmRelatedObject_init_80BC8A8){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r8, r9, r10, r11, r12; } call_snakearmRelatedObject_update_80BC8EC_result;
+/* register form: generated wrapper: snakearmRelatedObject_update_80BC8EC has no typed C interface yet */
+static inline call_snakearmRelatedObject_update_80BC8EC_result call_snakearmRelatedObject_update_80BC8EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(snakearmRelatedObject_update_80BC8EC);
+    return (call_snakearmRelatedObject_update_80BC8EC_result){ R8, R9, R10, R11, R12 };
+}
+
+/* Init state of a snake-arm related battle object: shows it, loads its sand sprite
+ * with the palette chosen by its spawner, places it on its panel, then switches to
+ * the update state and runs the first update right away. */
+static void snakearm_related_object_init(u32 object) {
+    enum {
+        OBJECT_VISIBLE_BIT = 0x02,
+        SAND_SPRITE_LOAD_MODE = 0x80,
+        SAND_SPRITE_CATEGORY = 0x10,
+        SAND_SPRITE_INDEX = 0x48
+    };
+
+    u8 flags = LD8(object + oObjectHeader_Flags);
+    ST8(object + oObjectHeader_Flags, flags | OBJECT_VISIBLE_BIT);
+
+    call_sprite_load_snakearmRelatedObject_init_80BC8A8(SAND_SPRITE_LOAD_MODE, SAND_SPRITE_CATEGORY, SAND_SPRITE_INDEX, object);
+    call_sprite_loadAnimationData_snakearmRelatedObject_init_80BC8A8(object);
+    call_sprite_noShadow_snakearmRelatedObject_init_80BC8A8(object);
+
+    u32 palette = call_sprite_getPalette_snakearmRelatedObject_init_80BC8A8(LD32(object + oBattleObject_ExtraVars));
+    call_sprite_setPalette_snakearmRelatedObject_init_80BC8A8(palette, object);
+
+    call_sprite_setAnimation_snakearmRelatedObject_init_80BC8A8(0, object);
+    call_sprite_loadAnimationData_snakearmRelatedObject_init_80BC8A8(object);
+    call_sprite_update_snakearmRelatedObject_init_80BC8A8(object);
+    call_object_setCoordinatesFromPanels_snakearmRelatedObject_init_80BC8A8(object);
+
+    /* Also resets the action, phase and phase-initialized bytes. */
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_snakearmRelatedObject_update_80BC8EC(object);
+}
+
+/* snakearmRelatedObject_init_80BC8A8(r5 = object); r8-r12 are left as the first update leaves them */
+Next snakearmRelatedObject_init_80BC8A8(void) {
+    snakearm_related_object_init(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmRelatedObject_action0x0_80BC920 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_GetRelatedObject1HP_result;
+/* register form: generated wrapper: GetRelatedObject1HP has no typed C interface yet */
+static inline call_GetRelatedObject1HP_result call_GetRelatedObject1HP(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetRelatedObject1HP);
+    return (call_GetRelatedObject1HP_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r5; } call_UpdateBattleObjectSpriteIfStatusPermits_result;
+/* register form: generated wrapper: UpdateBattleObjectSpriteIfStatusPermits has no typed C interface yet */
+static inline call_UpdateBattleObjectSpriteIfStatusPermits_result call_UpdateBattleObjectSpriteIfStatusPermits(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(UpdateBattleObjectSpriteIfStatusPermits);
+    return (call_UpdateBattleObjectSpriteIfStatusPermits_result){ R0, R5 };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920 call_sprite_getFrameParameters_snakearmRelatedObject_action0x0_80BC920(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit of the sprite's frame parameters that marks the last frame of the animation. */
+#define SNAKEARM_FRAME_ANIM_END 0x80
+
+/* Switch the object to a new animation and action, restarting the action's phase. */
+static void set_snakearm_state(u32 obj, u8 anim, u8 action) {
+    ST8(obj + oBattleObject_CurAnim, anim);
+    ST8(obj + oBattleObject_CurAction, action);
+    ST8(obj + oBattleObject_CurPhase, 0);
+}
+
+/* First action of the snake arm's related object: destroy it once its related
+ * object has no HP left; otherwise animate it and move on to the next action
+ * when the animation ends. Returns the object pointer, which is left unchanged. */
+static u32 snakearm_related_object_action0(u32 obj) {
+    call_GetRelatedObject1HP_result related = call_GetRelatedObject1HP(obj);
+    u32 self = related.r5;
+
+    if (related.r0 == 0) {
+        set_snakearm_state(self, 2, 8);     /* destroy */
+        return obj;
+    }
+
+    call_UpdateBattleObjectSpriteIfStatusPermits_result update =
+        call_UpdateBattleObjectSpriteIfStatusPermits(self);
+    self = update.r5;
+    if (update.r0 == 0)
+        return obj;                         /* sprite was not updated */
+
+    if (call_sprite_getFrameParameters_snakearmRelatedObject_action0x0_80BC920(self).r0 & SNAKEARM_FRAME_ANIM_END)
+        set_snakearm_state(self, 1, 4);
+
+    return obj;
+}
+
+Next snakearmRelatedObject_action0x0_80BC920(void) {
+    R5 = snakearm_related_object_action0(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmRelatedObject_action0x4_80BC958 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958;
+/* register form: generated wrapper: GetRelatedObject1HP has no typed C interface yet */
+static inline call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958 call_GetRelatedObject1HP_snakearmRelatedObject_action0x4_80BC958(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetRelatedObject1HP);
+    return (call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958){ R0, R5 };
+}
+
+typedef struct { u32 r0; } call_UpdateBattleObjectSpriteIfStatusPermits_result_snakearmRelatedObject_action0x4_80BC958;
+/* register form: generated wrapper: UpdateBattleObjectSpriteIfStatusPermits has no typed C interface yet */
+static inline call_UpdateBattleObjectSpriteIfStatusPermits_result_snakearmRelatedObject_action0x4_80BC958 call_UpdateBattleObjectSpriteIfStatusPermits_snakearmRelatedObject_action0x4_80BC958(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(UpdateBattleObjectSpriteIfStatusPermits);
+    return (call_UpdateBattleObjectSpriteIfStatusPermits_result_snakearmRelatedObject_action0x4_80BC958){ R0 };
+}
+
+/* Battle object state values written when the related object has no HP left. */
+enum {
+    SNAKEARM_ANIM_DESTROY = 2,
+    SNAKEARM_ACTION_DESTROY = 8
+};
+
+/* Keep the sprite updating while the related object is alive; once its HP is 0,
+ * switch this object to its destroy action.
+ * Returns the caller's object pointer, which the original saves and restores
+ * around the calls. */
+static u32 snakearm_related_update(u32 object) {
+    call_GetRelatedObject1HP_result_snakearmRelatedObject_action0x4_80BC958 related = call_GetRelatedObject1HP_snakearmRelatedObject_action0x4_80BC958(object);
+    u32 self = related.r5; /* r5 as the HP lookup leaves it */
+
+    if (related.r0 != 0) {
+        call_UpdateBattleObjectSpriteIfStatusPermits_snakearmRelatedObject_action0x4_80BC958(self);
+    } else {
+        ST8(self + oBattleObject_CurAnim, SNAKEARM_ANIM_DESTROY);
+        ST8(self + oBattleObject_CurAction, SNAKEARM_ACTION_DESTROY);
+        ST8(self + oBattleObject_CurPhase, 0);
+    }
+
+    return object;
+}
+
+/* snakearmRelatedObject_action0x4_80BC958(r5 = battle object) -> r5 (unchanged) */
+Next snakearmRelatedObject_action0x4_80BC958(void) {
+    R5 = snakearm_related_update(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmRelatedObject_action0x8_80BC976 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976 call_battle_isPaused_snakearmRelatedObject_action0x8_80BC976(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_snakearmRelatedObject_action0x8_80BC976){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976 call_battle_isTimeStop_snakearmRelatedObject_action0x8_80BC976(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_snakearmRelatedObject_action0x8_80BC976){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5; } call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976;
+/* register form: generated wrapper: UpdateBattleObjectSprite has no typed C interface yet */
+static inline call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976 call_UpdateBattleObjectSprite_snakearmRelatedObject_action0x8_80BC976(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(UpdateBattleObjectSprite);
+    return (call_UpdateBattleObjectSprite_result_snakearmRelatedObject_action0x8_80BC976){ R5 };
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976 call_sprite_getFrameParameters_snakearmRelatedObject_action0x8_80BC976(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x8_80BC976){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Frame-parameter flag in r0 of sprite_getFrameParameters: the animation has reached its last frame. */
+#define SNAKEARM_FRAME_ANIM_END_snakearmRelatedObject_action0x8_80BC976 0x80
+
+/* Action of a snake-arm object: advance its sprite and destroy the object once the animation ends.
+ * Nothing happens while the battle is paused or time is stopped.
+ * Returns the object pointer as it was on entry (the original restores r5). */
+static u32 snakearm_destroy_when_anim_ends(u32 obj) {
+    if (!call_battle_isPaused_snakearmRelatedObject_action0x8_80BC976().z)
+        return obj;
+    if (!call_battle_isTimeStop_snakearmRelatedObject_action0x8_80BC976().z)
+        return obj;
+
+    u32 sprite_obj = call_UpdateBattleObjectSprite_snakearmRelatedObject_action0x8_80BC976(obj).r5;
+    u32 frame_params = call_sprite_getFrameParameters_snakearmRelatedObject_action0x8_80BC976(sprite_obj).r0;
+
+    if (frame_params & SNAKEARM_FRAME_ANIM_END_snakearmRelatedObject_action0x8_80BC976)
+        ST32(sprite_obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return obj;
+}
+
+Next snakearmRelatedObject_action0x8_80BC976(void) {
+    R5 = snakearm_destroy_when_anim_ends(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── UpdateBattleObjectSpriteIfStatusPermits ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_battle_isPaused_result_UpdateBattleObjectSpriteIfStatusPermits;
@@ -19161,6 +19480,30 @@ Next object_findPlacementPanelAhead(void) {
     R1 = panel.row;
     R2 = panel.stopColumn;
     R3 = panel.stopRow;
+    RETURN_TO_CALLER();
+}
+
+/* ── snakearmRelatedObject_t1_0x22_80BE4D8 ── */
+/* Call a state handler by its code address. r0 (state) and r1 (handler address)
+ * are set as the original dispatcher leaves them on entry to the handler. */
+static void call_state_handler_snakearmRelatedObject_t1_0x22_80BE4D8(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame entry of the snake arm related object: run the handler for its
+ * current state (init, update or free). CurState is a byte offset into the
+ * table of handler pointers. The object itself stays in r5 for the handler. */
+static void snakearm_related_object_run_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80BE4EC + state);
+
+    call_state_handler_snakearmRelatedObject_t1_0x22_80BE4D8(state, handler);
+}
+
+Next snakearmRelatedObject_t1_0x22_80BE4D8(void) {
+    snakearm_related_object_run_state(R5);
     RETURN_TO_CALLER();
 }
 

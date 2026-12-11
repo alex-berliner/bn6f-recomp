@@ -2077,18 +2077,18 @@ Next encryption_initAll_8006d00(void) {
 /* gameState_GetUnk74_8006DEC: 08006DEC-08006DF6 THUMB, bn6f asm00_1.s:8268
  *
  * Returns the anti-tamper flags of the current game state.
- * r4, r5, r6 and r7 are saved and restored by the original's push/pop, so
- * the adapter leaves them alone. */
+ * The original saves and restores the callee-saved registers with push/pop,
+ * so the adapter leaves them alone. */
 
 /* Follows the toolkit's game state pointer and reads its anti-tamper flags. */
-static u32 read_anti_tamper_flags(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 read_anti_tamper_flags(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
     return LD32(game_state + oGameState_AntiTamperFlags);
 }
 
-/* gameState_GetUnk74_8006DEC(r10 = toolkit) -> r0 = anti-tamper flags */
+/* gameState_GetUnk74_8006DEC(toolkit = A_eToolkit) -> anti-tamper flags */
 Next gameState_GetUnk74_8006DEC(void) {
-    R0 = read_anti_tamper_flags(R10);
+    R0 = read_anti_tamper_flags();
     RETURN_TO_CALLER();
 }
 
