@@ -1,0 +1,35 @@
+name: word_200A6F0
+address: '0x0200A6F0'
+kind: ram
+previous_names: []
+status: hypothesis
+summary: 'Proposed name: eSpriteAffineEntries. Array of 12-byte sprite affine transform entries, indexed
+  by sprite index.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: word_200A6F0 is typed as struct S200A6F0 (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/S200A6F0.inc
+  reproduce: grep -n -B1 -A3 -E '^word_200A6F0::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/S200A6F0.inc
+  result: "929-\t.space 68 / 930:word_200A6F0:: // 0x200a6f0 / 931-\ts_200a6f0_struct word_200A6F0 / 932-\t\
+    .space 372 / 933-\t.global word_200A6F2 || 1:\t.macro s_200a6f0_struct, label:req, struct_entry=label_struct_entry\
+    \ / 20:\tdef_struct_offsets s_200a6f0_struct, oS200A6F0"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '2 functions of the readable C reach it: sprite_setAffineTransform_802FE7A, cleareMemory_802FF2C.'
+  reproduce: grep -rlE 'A_word_200A6F0\b' cport/src/game | wc -l
+  result: 1 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of sprite_setAffineTransform_802FE7A, cleareMemory_802FF2C: Array of
+    12-byte sprite affine transform entries, indexed by sprite index.'
+open_questions:
+- The two index ranges may cover two banks of entries, which is not confirmed.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

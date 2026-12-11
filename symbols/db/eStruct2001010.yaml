@@ -1,0 +1,37 @@
+name: eStruct2001010
+address: '0x02001010'
+kind: ram
+previous_names: []
+status: hypothesis
+summary: 'Proposed name: eBeastEffectState. Battle and effect state block of about 0x48 bytes holding
+  beast spawn coordinates, flags, a work area and minigame effect slots.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: eStruct2001010 is typed as struct Struct2001010 (size from the largest offset and width the
+    readable C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay
+    as aliases, the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/Struct2001010.inc
+  reproduce: grep -n -B1 -A3 -E '^eStruct2001010::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/Struct2001010.inc
+  result: "199-\t.space 32 / 200:eStruct2001010:: // 0x2001010 / 201-\tstruct2001010_struct eStruct2001010\
+    \ / 202-\t.space 36 / 203-\t.global byte_2001011 || 1:\t.macro struct2001010_struct, label:req, struct_entry=label_struct_e\
+    \ / 38:\tdef_struct_offsets struct2001010_struct, oStruct2001010"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '16 functions of the readable C reach it: clear_eStruct2001010_flagByte0D_81418B6, beast_setSpawnCoords,
+    ow_setWarpTrigger, battle_performBeastOutBattleAiTick_81419A0, e_resetEffectStruct.'
+  reproduce: grep -rlE 'A_eStruct2001010\b' cport/src/game | wc -l
+  result: 3 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of beast_setSpawnCoords, battle_ClearEStruct2001010_8003A58, endMinigameEffectMaybe_8003a90,
+    battle_performBeastOutBattleAiTick_81419A0: Battle and effect state block of about 0x48 bytes holding
+    beast spawn coordinates, flags, a work area and minigame effect slots.'
+open_questions:
+- The beast, warp and minigame uses look like they may belong to different subsystems that share one block.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

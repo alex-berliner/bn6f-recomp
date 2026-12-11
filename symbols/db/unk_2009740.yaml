@@ -1,0 +1,37 @@
+name: unk_2009740
+address: '0x02009740'
+kind: ram
+previous_names: []
+status: probable
+summary: 'Proposed name: eBbsMenuState. State block for the BBS request menu, holding its animation, scroll,
+  control and chip-page counter values.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: unk_2009740 is typed as struct S2009740 (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/S2009740.inc
+  reproduce: grep -n -B1 -A3 -E '^unk_2009740::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/S2009740.inc
+  result: "714-\t.space 96 / 715:unk_2009740:: // 0x2009740 / 716-\ts_2009740_struct unk_2009740 / 717-\t\
+    .space 8 / 718-unk_2009750:: // 0x2009750 || 1:\t.macro s_2009740_struct, label:req, struct_entry=label_struct_entry\
+    \ / 20:\tdef_struct_offsets s_2009740_struct, oS2009740"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '18 functions of the readable C reach it (also through Toolkit.Unk2009740_Ptr): UpdateReqBBSMenu813F550,
+    reqBBS_813F5EC, reqBBS_813F65C, reqBBS_813F6F8, reqBBS_813F754.'
+  reproduce: grep -rlE 'A_unk_2009740\b|oToolkit_Unk2009740_Ptr\b' cport/src/game | wc -l
+  result: 5 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of reqBBS_813F868, UpdateReqBBSMenu813F550, reqBBS_813F5EC: State block
+    for the BBS request menu, holding its animation, scroll, control and chip-page counter values.'
+open_questions:
+- Which fields belong to the menu and which are shared with the scroll and fade block at unk_200F3A0 is
+  unclear.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

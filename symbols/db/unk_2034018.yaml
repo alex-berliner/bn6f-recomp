@@ -1,0 +1,35 @@
+name: unk_2034018
+address: '0x02034018'
+kind: ram
+previous_names: []
+status: hypothesis
+summary: 'Proposed name: eBattlePanelTeamBase. Base address of the per-team panel data used when battle
+  panels are updated.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: unk_2034018 is typed as struct S2034018 (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/S2034018.inc
+  reproduce: grep -n -B1 -A3 -E '^unk_2034018::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/S2034018.inc
+  result: "2734-\t.space 8 / 2735:unk_2034018:: // 0x2034018 / 2736-\ts_2034018_struct unk_2034018 / 2737-\t\
+    .space 96 / 2738-// symdb: Per-battle-object AI data, 8 slots of 0x100 b || 1:\t.macro s_2034018_struct,\
+    \ label:req, struct_entry=label_struct_entry / 19:\tdef_struct_offsets s_2034018_struct, oS2034018"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '1 functions of the readable C reach it: battle_updatePanels_800C746.'
+  reproduce: grep -rlE 'A_unk_2034018\b' cport/src/game | wc -l
+  result: 1 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of battle_updatePanels_800C746: Base address of the per-team panel data
+    used when battle panels are updated.'
+open_questions:
+- Only one caller is shown, and the record layout is not visible.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

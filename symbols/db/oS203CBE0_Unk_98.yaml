@@ -1,0 +1,21 @@
+name: oS203CBE0_Unk_98
+address: '0x98'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_98 of struct S203CBE0, still a placeholder name.)
+struct: S203CBE0
+offset: '0x98'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS203CBE0_Unk_98 is a 1-byte field at offset 0x98 of struct S203CBE0.
+  refs:
+  - bn6f/include/structs/S203CBE0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_98[[:space:]].*loc=0x98$' bn6f/include/structs/S203CBE0.inc
+  result: "23:\tu8 Unk_98 // loc=0x98"
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS203CBE0_Unk_98)

@@ -1,0 +1,35 @@
+name: unk_2000AC0
+address: '0x02000AC0'
+kind: ram
+previous_names: []
+status: hypothesis
+summary: 'Proposed name: eNaviSpriteStateBuffer. Staging buffer used when copying navi sprite state to
+  and from another location.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: unk_2000AC0 is typed as struct S2000AC0 (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/S2000AC0.inc
+  reproduce: grep -n -B1 -A3 -E '^unk_2000AC0::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/S2000AC0.inc
+  result: "105-\t.space 4 / 106:unk_2000AC0:: // 0x2000ac0 / 107-\ts_2000ac0_struct unk_2000AC0 / 108-\t\
+    .global byte_2000ACF / 109-\t.set byte_2000ACF, unk_2000AC0 + 0xf || 1:\t.macro s_2000ac0_struct,\
+    \ label:req, struct_entry=label_struct_entry / 34:\tdef_struct_offsets s_2000ac0_struct, oS2000AC0"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '3 functions of the readable C reach it: struct_copy_80840C4, struct_copy_8084120, chatbox_copyNaviSpriteState_804C298.'
+  reproduce: grep -rlE 'A_unk_2000AC0\b' cport/src/game | wc -l
+  result: 2 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of chatbox_copyNaviSpriteState_804C298, struct_copy_80840C4, struct_copy_8084120:
+    Staging buffer used when copying navi sprite state to and from another location.'
+open_questions:
+- The size and layout of the buffer are not visible in the context.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

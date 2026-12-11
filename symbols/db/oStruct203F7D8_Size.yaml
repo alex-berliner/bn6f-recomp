@@ -1,0 +1,21 @@
+name: oStruct203F7D8_Size
+address: '0x4'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct Struct203F7D8 (0 byte(s) at 0x4); meaning not yet established.
+struct: Struct203F7D8
+offset: '0x4'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oStruct203F7D8_Size is a 0-byte field at offset 0x4 of struct Struct203F7D8.
+  refs:
+  - bn6f/include/structs/Struct203F7D8.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x4$' bn6f/include/structs/Struct203F7D8.inc
+  result: "12:\tu0 Size // loc=0x4"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oStruct203F7D8_Size)

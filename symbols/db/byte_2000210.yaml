@@ -1,0 +1,37 @@
+name: byte_2000210
+address: '0x02000210'
+kind: ram
+previous_names: []
+status: probable
+summary: 'Proposed name: eMysteryDataState. State block for the mystery data system, holding the mystery
+  record ID, a map value, and a count of stored entries.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: byte_2000210 is typed as struct S2000210 (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/S2000210.inc
+  reproduce: grep -n -B1 -A3 -E '^byte_2000210::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/S2000210.inc
+  result: "20-\t.space 16 / 21:byte_2000210:: // 0x2000210 / 22-\ts_2000210_struct byte_2000210 / 23-\t\
+    .space 68 / 24-// symdb: Proposed name: battleBestTimes. Best recorded c || 1:\t.macro s_2000210_struct,\
+    \ label:req, struct_entry=label_struct_entry / 19:\tdef_struct_offsets s_2000210_struct, oS2000210"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '9 functions of the readable C reach it: mysteryData_rollGoldMysteryData_809FD70, record_writeU16IfIdMatches_809FDCE,
+    rollInternetMysteryData_809FDE0, sub_809FE36, goldMysteryData_GetEntryDataIfIdMatches_809FE44.'
+  reproduce: grep -rlE 'A_byte_2000210\b' cport/src/game | wc -l
+  result: 2 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of rollInternetMysteryData_809FDE0, mysteryData_rollGoldMysteryData_809FD70,
+    goldMysteryData_GetEntryDataIfIdMatches_809FE44, record_writeU16IfIdMatches_809FDCE: State block for
+    the mystery data system, holding the mystery record ID, a map value, and a count of stored entries.'
+open_questions:
+- The recordCapsule and npc proximity functions may be separate uses of the same block.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

@@ -1,0 +1,21 @@
+name: oStruct2001010_Size
+address: '0x2c'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct Struct2001010 (0 byte(s) at 0x2c); meaning not yet established.
+struct: Struct2001010
+offset: '0x2c'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oStruct2001010_Size is a 0-byte field at offset 0x2c of struct Struct2001010.
+  refs:
+  - bn6f/include/structs/Struct2001010.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x2c$' bn6f/include/structs/Struct2001010.inc
+  result: "34:\tu0 Size // loc=0x2c"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oStruct2001010_Size)

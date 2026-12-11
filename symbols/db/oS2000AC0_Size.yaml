@@ -1,0 +1,21 @@
+name: oS2000AC0_Size
+address: '0x30'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct S2000AC0 (0 byte(s) at 0x30); meaning not yet established.
+struct: S2000AC0
+offset: '0x30'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000AC0_Size is a 0-byte field at offset 0x30 of struct S2000AC0.
+  refs:
+  - bn6f/include/structs/S2000AC0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0x30$' bn6f/include/structs/S2000AC0.inc
+  result: "30:\tu0 Size // loc=0x30"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000AC0_Size)

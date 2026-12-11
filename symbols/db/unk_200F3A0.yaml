@@ -1,0 +1,36 @@
+name: unk_200F3A0
+address: '0x0200F3A0'
+kind: ram
+previous_names: []
+status: hypothesis
+summary: 'Proposed name: eBbsMenuFadeState. Second state block for the BBS menu, holding the fade values
+  and a secondary scroll position.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: unk_200F3A0 is typed as struct S200F3A0 (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/S200F3A0.inc
+  reproduce: grep -n -B1 -A3 -E '^unk_200F3A0::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/S200F3A0.inc
+  result: "1266-\t.space 16 / 1267:unk_200F3A0:: // 0x200f3a0 / 1268-\ts_200f3a0_struct unk_200F3A0 /\
+    \ 1269-\t.space 4 / 1270-// symdb: Proposed name: eBattleResult. Byte written wh || 1:\t.macro s_200f3a0_struct,\
+    \ label:req, struct_entry=label_struct_entry / 22:\tdef_struct_offsets s_200f3a0_struct, oS200F3A0"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '18 functions of the readable C reach it (also through Toolkit.Unk200f3a0_Ptr): reqBBS_813F5EC,
+    reqBBS_813F65C, reqBBS_813F6F8, reqBBS_813F754, reqBBS_813F7B0.'
+  reproduce: grep -rlE 'A_unk_200F3A0\b|oToolkit_Unk200f3a0_Ptr\b' cport/src/game | wc -l
+  result: 5 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of reqBBS_813F8B0, reqBBS_813F754, reqBBS_813F5EC: Second state block
+    for the BBS menu, holding the fade values and a secondary scroll position.'
+open_questions:
+- The exact fade format and the meaning of the byte at +9 are not shown.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

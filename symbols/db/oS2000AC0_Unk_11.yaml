@@ -1,0 +1,37 @@
+name: oS2000AC0_Unk_11
+address: '0x11'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: FacingDirectionCopy. A one-byte copy of the player''s facing direction, written
+  with the same value as FacingDirection in the overworld player code. (field Unk_11 of struct S2000AC0,
+  still a placeholder name.)'
+struct: S2000AC0
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000AC0_Unk_11 is a 1-byte field at offset 0x11 of struct S2000AC0.
+  refs:
+  - bn6f/include/structs/S2000AC0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_11[[:space:]].*loc=0x11$' bn6f/include/structs/S2000AC0.inc
+  result: "11:\tu8 Unk_11 // loc=0x11"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Unk_11 of struct S2000AC0); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_11\b|\boS2000AC0_Unk_11\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/ow_player.c:1499:    player->Unk_11 = facing;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_player_set_facing_and_state stores the same facing value into player->FacingDirection and
+    into player->Unk_11. The field is only written in this context, so the copy relationship is inferred
+    from that single write.
+open_questions:
+- No read of this field appears in the context, so it is unclear whether the game uses it at all. It is
+  also unknown whether the two bytes ever hold different values, or whether the copy serves a separate
+  purpose such as a previous or animation facing.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000AC0_Unk_11)

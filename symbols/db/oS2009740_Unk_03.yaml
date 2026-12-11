@@ -1,0 +1,21 @@
+name: oS2009740_Unk_03
+address: '0x3'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_03 of struct S2009740, still a placeholder name.)
+struct: S2009740
+offset: '0x3'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2009740_Unk_03 is a 1-byte field at offset 0x3 of struct S2009740.
+  refs:
+  - bn6f/include/structs/S2009740.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_03[[:space:]].*loc=0x3$' bn6f/include/structs/S2009740.inc
+  result: "11:\tu8 Unk_03 // loc=0x3"
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2009740_Unk_03)

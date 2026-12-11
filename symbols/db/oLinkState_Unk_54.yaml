@@ -1,0 +1,21 @@
+name: oLinkState_Unk_54
+address: '0x54'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_54 of struct LinkState, still a placeholder name.)
+struct: LinkState
+offset: '0x54'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oLinkState_Unk_54 is a 4-byte field at offset 0x54 of struct LinkState.
+  refs:
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_54[[:space:]].*loc=0x54$' bn6f/include/structs/LinkState.inc
+  result: "24:\tu32 Unk_54 // loc=0x54"
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oLinkState_Unk_54)

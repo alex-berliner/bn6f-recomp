@@ -1,0 +1,37 @@
+name: eLinkState
+address: '0x020099D0'
+kind: ram
+previous_names: []
+status: hypothesis
+summary: Link cable session state block, holding the link state machine, the mode selector at +0x48 and
+  the connection state.
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: eLinkState is typed as struct LinkState (size from the largest offset and width the readable
+    C uses, placeholder field names Unk_xx); the old placeholder labels inside the block stay as aliases,
+    the ROM is byte-identical.
+  refs:
+  - bn6f/ewram.s
+  - bn6f/include/structs/LinkState.inc
+  reproduce: grep -n -B1 -A3 -E '^eLinkState::' bn6f/ewram.s ; grep -nE '(\.macro|def_struct_offsets)'
+    bn6f/include/structs/LinkState.inc
+  result: "768- / 769:eLinkState:: // 0x20099d0 / 770-\tlink_state_struct eLinkState / 771-\t.global dword_2009A10\
+    \ / 772-\t.set dword_2009A10, eLinkState + 0x40 || 1:\t.macro link_state_struct, label:req, struct_entry=label_struct_entr\
+    \ / 30:\tdef_struct_offsets link_state_struct, oLinkState"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: '11 functions of the readable C reach it: sub_803DCD8, sub_803DCE8, link_getModeSelector_803DD30,
+    eLinkState_ResetForNewUse_803DE88, battle_updateLinkState_803DEB4.'
+  reproduce: grep -rlE 'A_eLinkState\b' cport/src/game | wc -l
+  result: 2 files of cport/src/game
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Haiku read the C lines of eLinkState_ResetForNewUse_803DE88, battle_updateLinkState_803DEB4,
+    link_getModeSelector_803DD30, net_isLinkConnected_803EA2C: Link cable session state block, holding
+    the link state machine, the mode selector at +0x48 and the connection state.'
+open_questions:
+- The meanings of the fields at +0xA, +0xE, +0x1C and +0x34 are not shown.
+sources:
+- 'struct batch 2026-12-11 (tools/struct_pass.py backlog: new structs for memory without one); name proposed
+  by claude haiku from the C uses, checked: unique identifier, cited functions use the block'

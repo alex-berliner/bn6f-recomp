@@ -1,0 +1,21 @@
+name: oS203CBE0_Size
+address: '0xf8'
+kind: struct-field
+status: hypothesis
+summary: Field Size of struct S203CBE0 (0 byte(s) at 0xf8); meaning not yet established.
+struct: S203CBE0
+offset: '0xf8'
+size: 0
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS203CBE0_Size is a 0-byte field at offset 0xf8 of struct S203CBE0.
+  refs:
+  - bn6f/include/structs/S203CBE0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Size[[:space:]].*loc=0xf8$' bn6f/include/structs/S203CBE0.inc
+  result: "35:\tu0 Size // loc=0xf8"
+open_questions:
+- 'Kept hypothesis: nothing uses it by name.'
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS203CBE0_Size)

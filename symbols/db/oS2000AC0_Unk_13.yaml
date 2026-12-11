@@ -1,0 +1,37 @@
+name: oS2000AC0_Unk_13
+address: '0x13'
+kind: struct-field
+status: hypothesis
+summary: 'Proposed name: KnockbackState. A one-byte player state flag. It is set to 2 when the knockback
+  or snap branch runs, which suggests it marks the player''s movement state during that event. (field
+  Unk_13 of struct S2000AC0, still a placeholder name.)'
+struct: S2000AC0
+offset: '0x13'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oS2000AC0_Unk_13 is a 1-byte field at offset 0x13 of struct S2000AC0.
+  refs:
+  - bn6f/include/structs/S2000AC0.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_13[[:space:]].*loc=0x13$' bn6f/include/structs/S2000AC0.inc
+  result: "13:\tu8 Unk_13 // loc=0x13"
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 lines of readable C name the field (Unk_13 of struct S2000AC0); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Unk_13\b|\boS2000AC0_Unk_13\b' cport/src/game --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/ow_player.c:1111:        player->Unk_13 = 2;'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: apply_knockback_or_snap writes the constant 2 to player->Unk_13 in the same branch where it
+    sets player->Y to new_y. The field is written only here and never read in the provided code, so the
+    value's meaning is inferred from the function name alone.
+open_questions:
+- Only one function writes this field and none reads it. The meaning of the value 2, and what other values
+  the field takes, are unknown. Other functions that read or write the field in the full game are not
+  in the context.
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oS2000AC0_Unk_13)

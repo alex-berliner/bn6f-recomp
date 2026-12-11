@@ -52,6 +52,7 @@ typedef struct CutsceneState CutsceneState;
 typedef struct GFXAnimState GFXAnimState;
 typedef struct GameState GameState;
 typedef struct Joypad Joypad;
+typedef struct LinkState LinkState;
 typedef struct LogoScreenState LogoScreenState;
 typedef struct MapScriptState MapScriptState;
 typedef struct MapTilesState200be70 MapTilesState200be70;
@@ -67,16 +68,27 @@ typedef struct PanelData PanelData;
 typedef struct RenderInfo RenderInfo;
 typedef struct ReqBBS2001150 ReqBBS2001150;
 typedef struct ReqBBSGui ReqBBSGui;
+typedef struct S2000210 S2000210;
+typedef struct S2000AC0 S2000AC0;
 typedef struct S2000aa0 S2000aa0;
 typedef struct S2001c04 S2001c04;
+typedef struct S2009740 S2009740;
+typedef struct S200A220 S200A220;
 typedef struct S200A290 S200A290;
+typedef struct S200A6F0 S200A6F0;
 typedef struct S200BC50 S200BC50;
 typedef struct S200F348 S200F348;
+typedef struct S200F3A0 S200F3A0;
 typedef struct S200ace0 S200ace0;
 typedef struct S2011E30 S2011E30;
+typedef struct S2034018 S2034018;
 typedef struct S20364C0 S20364C0;
+typedef struct S2036720 S2036720;
+typedef struct S203CBE0 S203CBE0;
 typedef struct ScreenFade ScreenFade;
+typedef struct Struct2001010 Struct2001010;
 typedef struct Struct2035280 Struct2035280;
+typedef struct Struct203F7D8 Struct203F7D8;
 typedef struct SubMenu SubMenu;
 typedef struct Toolkit Toolkit;
 typedef struct Warp2011bb0 Warp2011bb0;
@@ -2459,6 +2471,39 @@ _Static_assert(offsetof(Joypad, Undetected_12) == 0x12, "Joypad.Undetected_12");
 _Static_assert(offsetof(Joypad, LowSensitivityTimer) == 0x13, "Joypad.LowSensitivityTimer");
 _Static_assert(sizeof(Joypad) == 0x14, "sizeof Joypad");
 
+/* oLinkState: link_state_struct (bn6f/include/structs/LinkState.inc) */
+struct LinkState {
+    u8 Unk_00;                               /* 0x00 */
+    u8 pad_01[0x4];
+    u8 Unk_05;                               /* 0x05 */
+    u8 pad_06[0x4];
+    u16 Unk_0a;                              /* 0x0A */
+    u8 pad_0C[0x2];
+    u16 Unk_0e;                              /* 0x0E */
+    u8 pad_10[0xC];
+    u32 Unk_1c;                              /* 0x1C */
+    u8 pad_20[0x14];
+    u32 Unk_34;                              /* 0x34 */
+    u8 pad_38[0x8];
+    u32 Unk_40;                              /* 0x40 */
+    u8 pad_44[0x4];
+    u32 Unk_48;                              /* 0x48 */
+    u8 pad_4C[0x8];
+    u32 Unk_54;                              /* 0x54 */
+    u32 Unk_58;                              /* 0x58 */
+};
+_Static_assert(offsetof(LinkState, Unk_00) == 0x0, "LinkState.Unk_00");
+_Static_assert(offsetof(LinkState, Unk_05) == 0x5, "LinkState.Unk_05");
+_Static_assert(offsetof(LinkState, Unk_0a) == 0xA, "LinkState.Unk_0a");
+_Static_assert(offsetof(LinkState, Unk_0e) == 0xE, "LinkState.Unk_0e");
+_Static_assert(offsetof(LinkState, Unk_1c) == 0x1C, "LinkState.Unk_1c");
+_Static_assert(offsetof(LinkState, Unk_34) == 0x34, "LinkState.Unk_34");
+_Static_assert(offsetof(LinkState, Unk_40) == 0x40, "LinkState.Unk_40");
+_Static_assert(offsetof(LinkState, Unk_48) == 0x48, "LinkState.Unk_48");
+_Static_assert(offsetof(LinkState, Unk_54) == 0x54, "LinkState.Unk_54");
+_Static_assert(offsetof(LinkState, Unk_58) == 0x58, "LinkState.Unk_58");
+_Static_assert(sizeof(LinkState) == 0x5C, "sizeof LinkState");
+
 /* oLogoScreenState: LogoScreenState_struct (bn6f/include/structs/LogoScreenState.inc) */
 struct LogoScreenState {
     u8 Index_00;                             /* 0x00 */
@@ -3274,6 +3319,68 @@ _Static_assert(offsetof(ReqBBSGui, PagePosUpdate) == 0x26, "ReqBBSGui.PagePosUpd
 _Static_assert(offsetof(ReqBBSGui, TwoTextRelatedPointers) == 0x28, "ReqBBSGui.TwoTextRelatedPointers");
 _Static_assert(sizeof(ReqBBSGui) == 0x2C, "sizeof ReqBBSGui");
 
+/* oS2000210: s_2000210_struct (bn6f/include/structs/S2000210.inc) */
+struct S2000210 {
+    u8 Unk_00;                               /* 0x00 */
+    u8 pad_01[0x1];
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+    u16 Unk_04;                              /* 0x04 */
+    u16 Unk_06;                              /* 0x06 */
+    u32 Unk_08;                              /* 0x08 */
+};
+_Static_assert(offsetof(S2000210, Unk_00) == 0x0, "S2000210.Unk_00");
+_Static_assert(offsetof(S2000210, Unk_02) == 0x2, "S2000210.Unk_02");
+_Static_assert(offsetof(S2000210, Unk_03) == 0x3, "S2000210.Unk_03");
+_Static_assert(offsetof(S2000210, Unk_04) == 0x4, "S2000210.Unk_04");
+_Static_assert(offsetof(S2000210, Unk_06) == 0x6, "S2000210.Unk_06");
+_Static_assert(offsetof(S2000210, Unk_08) == 0x8, "S2000210.Unk_08");
+_Static_assert(sizeof(S2000210) == 0xC, "sizeof S2000210");
+
+/* oS2000AC0: s_2000ac0_struct (bn6f/include/structs/S2000AC0.inc) */
+struct S2000AC0 {
+    u8 pad_00[0xF];
+    u8 Unk_0f;                               /* 0x0F */
+    u8 pad_10[0x1];
+    u8 Unk_11;                               /* 0x11 */
+    u8 pad_12[0x1];
+    u8 Unk_13;                               /* 0x13 */
+    u8 pad_14[0x1];
+    u8 Unk_15;                               /* 0x15 */
+    u8 Unk_16;                               /* 0x16 */
+    u8 Unk_17;                               /* 0x17 */
+    u8 Unk_18;                               /* 0x18 */
+    u8 Unk_19;                               /* 0x19 */
+    u16 Unk_1a;                              /* 0x1A */
+    u16 Unk_1c;                              /* 0x1C */
+    u8 Unk_1e;                               /* 0x1E */
+    u8 Unk_1f;                               /* 0x1F */
+    u16 Unk_20;                              /* 0x20 */
+    u16 Unk_22;                              /* 0x22 */
+    u16 Unk_24;                              /* 0x24 */
+    u8 pad_26[0x2];
+    u32 Unk_28;                              /* 0x28 */
+    u32 Unk_2c;                              /* 0x2C */
+};
+_Static_assert(offsetof(S2000AC0, Unk_0f) == 0xF, "S2000AC0.Unk_0f");
+_Static_assert(offsetof(S2000AC0, Unk_11) == 0x11, "S2000AC0.Unk_11");
+_Static_assert(offsetof(S2000AC0, Unk_13) == 0x13, "S2000AC0.Unk_13");
+_Static_assert(offsetof(S2000AC0, Unk_15) == 0x15, "S2000AC0.Unk_15");
+_Static_assert(offsetof(S2000AC0, Unk_16) == 0x16, "S2000AC0.Unk_16");
+_Static_assert(offsetof(S2000AC0, Unk_17) == 0x17, "S2000AC0.Unk_17");
+_Static_assert(offsetof(S2000AC0, Unk_18) == 0x18, "S2000AC0.Unk_18");
+_Static_assert(offsetof(S2000AC0, Unk_19) == 0x19, "S2000AC0.Unk_19");
+_Static_assert(offsetof(S2000AC0, Unk_1a) == 0x1A, "S2000AC0.Unk_1a");
+_Static_assert(offsetof(S2000AC0, Unk_1c) == 0x1C, "S2000AC0.Unk_1c");
+_Static_assert(offsetof(S2000AC0, Unk_1e) == 0x1E, "S2000AC0.Unk_1e");
+_Static_assert(offsetof(S2000AC0, Unk_1f) == 0x1F, "S2000AC0.Unk_1f");
+_Static_assert(offsetof(S2000AC0, Unk_20) == 0x20, "S2000AC0.Unk_20");
+_Static_assert(offsetof(S2000AC0, Unk_22) == 0x22, "S2000AC0.Unk_22");
+_Static_assert(offsetof(S2000AC0, Unk_24) == 0x24, "S2000AC0.Unk_24");
+_Static_assert(offsetof(S2000AC0, Unk_28) == 0x28, "S2000AC0.Unk_28");
+_Static_assert(offsetof(S2000AC0, Unk_2c) == 0x2C, "S2000AC0.Unk_2c");
+_Static_assert(sizeof(S2000AC0) == 0x30, "sizeof S2000AC0");
+
 /* oS2000aa0: s_2000aa0_struct (bn6f/include/structs/S2000aa0.inc) */
 struct S2000aa0 {
     u8 OWPlayerNaviHorizontalCompress;       /* 0x00 */
@@ -3326,6 +3433,68 @@ _Static_assert(offsetof(S2001c04, OptCurBattleDataPtr) == 0x2C, "S2001c04.OptCur
 _Static_assert(offsetof(S2001c04, BuildString) == 0x6C, "S2001c04.BuildString");
 _Static_assert(sizeof(S2001c04) == 0x84, "sizeof S2001c04");
 
+/* oS2009740: s_2009740_struct (bn6f/include/structs/S2009740.inc) */
+struct S2009740 {
+    u8 Unk_00;                               /* 0x00 */
+    u8 Unk_01;                               /* 0x01 */
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+    u8 Unk_04;                               /* 0x04 */
+    u8 pad_05[0x1];
+    u8 Unk_06;                               /* 0x06 */
+    u8 pad_07[0x1];
+};
+_Static_assert(offsetof(S2009740, Unk_00) == 0x0, "S2009740.Unk_00");
+_Static_assert(offsetof(S2009740, Unk_01) == 0x1, "S2009740.Unk_01");
+_Static_assert(offsetof(S2009740, Unk_02) == 0x2, "S2009740.Unk_02");
+_Static_assert(offsetof(S2009740, Unk_03) == 0x3, "S2009740.Unk_03");
+_Static_assert(offsetof(S2009740, Unk_04) == 0x4, "S2009740.Unk_04");
+_Static_assert(offsetof(S2009740, Unk_06) == 0x6, "S2009740.Unk_06");
+_Static_assert(sizeof(S2009740) == 0x8, "sizeof S2009740");
+
+/* oS200A220: s_200a220_struct (bn6f/include/structs/S200A220.inc) */
+struct S200A220 {
+    u8 Unk_00;                               /* 0x00 */
+    u8 Unk_01;                               /* 0x01 */
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+    u8 Unk_04;                               /* 0x04 */
+    u8 pad_05[0x3];
+    u32 Unk_08;                              /* 0x08 */
+    u32 Unk_0c;                              /* 0x0C */
+    u32 Unk_10;                              /* 0x10 */
+    u32 Unk_14;                              /* 0x14 */
+    u32 Unk_18;                              /* 0x18 */
+    u32 Unk_1c;                              /* 0x1C */
+    u32 Unk_20;                              /* 0x20 */
+    u32 Unk_24;                              /* 0x24 */
+    u8 pad_28[0x8];
+    u32 Unk_30;                              /* 0x30 */
+    u32 Unk_34;                              /* 0x34 */
+    u32 Unk_38;                              /* 0x38 */
+    u32 Unk_3c;                              /* 0x3C */
+    u32 Unk_40;                              /* 0x40 */
+};
+_Static_assert(offsetof(S200A220, Unk_00) == 0x0, "S200A220.Unk_00");
+_Static_assert(offsetof(S200A220, Unk_01) == 0x1, "S200A220.Unk_01");
+_Static_assert(offsetof(S200A220, Unk_02) == 0x2, "S200A220.Unk_02");
+_Static_assert(offsetof(S200A220, Unk_03) == 0x3, "S200A220.Unk_03");
+_Static_assert(offsetof(S200A220, Unk_04) == 0x4, "S200A220.Unk_04");
+_Static_assert(offsetof(S200A220, Unk_08) == 0x8, "S200A220.Unk_08");
+_Static_assert(offsetof(S200A220, Unk_0c) == 0xC, "S200A220.Unk_0c");
+_Static_assert(offsetof(S200A220, Unk_10) == 0x10, "S200A220.Unk_10");
+_Static_assert(offsetof(S200A220, Unk_14) == 0x14, "S200A220.Unk_14");
+_Static_assert(offsetof(S200A220, Unk_18) == 0x18, "S200A220.Unk_18");
+_Static_assert(offsetof(S200A220, Unk_1c) == 0x1C, "S200A220.Unk_1c");
+_Static_assert(offsetof(S200A220, Unk_20) == 0x20, "S200A220.Unk_20");
+_Static_assert(offsetof(S200A220, Unk_24) == 0x24, "S200A220.Unk_24");
+_Static_assert(offsetof(S200A220, Unk_30) == 0x30, "S200A220.Unk_30");
+_Static_assert(offsetof(S200A220, Unk_34) == 0x34, "S200A220.Unk_34");
+_Static_assert(offsetof(S200A220, Unk_38) == 0x38, "S200A220.Unk_38");
+_Static_assert(offsetof(S200A220, Unk_3c) == 0x3C, "S200A220.Unk_3c");
+_Static_assert(offsetof(S200A220, Unk_40) == 0x40, "S200A220.Unk_40");
+_Static_assert(sizeof(S200A220) == 0x44, "sizeof S200A220");
+
 /* oS200A290: s_200A290_struct (bn6f/include/structs/S200A290.inc) */
 struct S200A290 {
     u8 Index_00;                             /* 0x00 */
@@ -3333,6 +3502,26 @@ struct S200A290 {
 };
 _Static_assert(offsetof(S200A290, Index_00) == 0x0, "S200A290.Index_00");
 _Static_assert(sizeof(S200A290) == 0x1B0, "sizeof S200A290");
+
+/* oS200A6F0: s_200a6f0_struct (bn6f/include/structs/S200A6F0.inc) */
+struct S200A6F0 {
+    u16 Unk_00;                              /* 0x00 */
+    u16 Unk_02;                              /* 0x02 */
+    u16 Unk_04;                              /* 0x04 */
+    u16 Unk_06;                              /* 0x06 */
+    u8 Unk_08;                               /* 0x08 */
+    u8 Unk_09;                               /* 0x09 */
+    u8 Unk_0a;                               /* 0x0A */
+    u8 pad_0B[0x1];
+};
+_Static_assert(offsetof(S200A6F0, Unk_00) == 0x0, "S200A6F0.Unk_00");
+_Static_assert(offsetof(S200A6F0, Unk_02) == 0x2, "S200A6F0.Unk_02");
+_Static_assert(offsetof(S200A6F0, Unk_04) == 0x4, "S200A6F0.Unk_04");
+_Static_assert(offsetof(S200A6F0, Unk_06) == 0x6, "S200A6F0.Unk_06");
+_Static_assert(offsetof(S200A6F0, Unk_08) == 0x8, "S200A6F0.Unk_08");
+_Static_assert(offsetof(S200A6F0, Unk_09) == 0x9, "S200A6F0.Unk_09");
+_Static_assert(offsetof(S200A6F0, Unk_0a) == 0xA, "S200A6F0.Unk_0a");
+_Static_assert(sizeof(S200A6F0) == 0xC, "sizeof S200A6F0");
 
 /* oS200BC50: s_200BC50_struct (bn6f/include/structs/S200BC50.inc) */
 struct S200BC50 {
@@ -3352,6 +3541,31 @@ struct S200F348 {
 _Static_assert(offsetof(S200F348, Index_00) == 0x0, "S200F348.Index_00");
 _Static_assert(offsetof(S200F348, DownCounter) == 0x4, "S200F348.DownCounter");
 _Static_assert(sizeof(S200F348) == 0x8, "sizeof S200F348");
+
+/* oS200F3A0: s_200f3a0_struct (bn6f/include/structs/S200F3A0.inc) */
+struct S200F3A0 {
+    u16 Unk_00;                              /* 0x00 */
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+    u16 Unk_04;                              /* 0x04 */
+    u8 Unk_06;                               /* 0x06 */
+    u8 Unk_07;                               /* 0x07 */
+    u8 Unk_08;                               /* 0x08 */
+    u8 Unk_09;                               /* 0x09 */
+    u8 Unk_0a;                               /* 0x0A */
+    u8 Unk_0b;                               /* 0x0B */
+};
+_Static_assert(offsetof(S200F3A0, Unk_00) == 0x0, "S200F3A0.Unk_00");
+_Static_assert(offsetof(S200F3A0, Unk_02) == 0x2, "S200F3A0.Unk_02");
+_Static_assert(offsetof(S200F3A0, Unk_03) == 0x3, "S200F3A0.Unk_03");
+_Static_assert(offsetof(S200F3A0, Unk_04) == 0x4, "S200F3A0.Unk_04");
+_Static_assert(offsetof(S200F3A0, Unk_06) == 0x6, "S200F3A0.Unk_06");
+_Static_assert(offsetof(S200F3A0, Unk_07) == 0x7, "S200F3A0.Unk_07");
+_Static_assert(offsetof(S200F3A0, Unk_08) == 0x8, "S200F3A0.Unk_08");
+_Static_assert(offsetof(S200F3A0, Unk_09) == 0x9, "S200F3A0.Unk_09");
+_Static_assert(offsetof(S200F3A0, Unk_0a) == 0xA, "S200F3A0.Unk_0a");
+_Static_assert(offsetof(S200F3A0, Unk_0b) == 0xB, "S200F3A0.Unk_0b");
+_Static_assert(sizeof(S200F3A0) == 0xC, "sizeof S200F3A0");
 
 /* oS200ace0: s_200ace0_struct (bn6f/include/structs/S200ace0.inc) */
 struct S200ace0 {
@@ -3399,6 +3613,24 @@ _Static_assert(offsetof(S2011E30, Idx_04) == 0x4, "S2011E30.Idx_04");
 _Static_assert(offsetof(S2011E30, EffectPending) == 0x7, "S2011E30.EffectPending");
 _Static_assert(offsetof(S2011E30, CurPETNaviMaxHP) == 0x8, "S2011E30.CurPETNaviMaxHP");
 _Static_assert(sizeof(S2011E30) == 0x10, "sizeof S2011E30");
+
+/* oS2034018: s_2034018_struct (bn6f/include/structs/S2034018.inc) */
+struct S2034018 {
+    u8 pad_00[0x1];
+    u8 Unk_01;                               /* 0x01 */
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+    u8 Unk_04;                               /* 0x04 */
+    u8 Unk_05;                               /* 0x05 */
+    u16 Unk_06;                              /* 0x06 */
+};
+_Static_assert(offsetof(S2034018, Unk_01) == 0x1, "S2034018.Unk_01");
+_Static_assert(offsetof(S2034018, Unk_02) == 0x2, "S2034018.Unk_02");
+_Static_assert(offsetof(S2034018, Unk_03) == 0x3, "S2034018.Unk_03");
+_Static_assert(offsetof(S2034018, Unk_04) == 0x4, "S2034018.Unk_04");
+_Static_assert(offsetof(S2034018, Unk_05) == 0x5, "S2034018.Unk_05");
+_Static_assert(offsetof(S2034018, Unk_06) == 0x6, "S2034018.Unk_06");
+_Static_assert(sizeof(S2034018) == 0x8, "sizeof S2034018");
 
 /* oS20364C0: s_20364C0_struct (bn6f/include/structs/S20364C0.inc) */
 struct S20364C0 {
@@ -3468,6 +3700,71 @@ _Static_assert(offsetof(S20364C0, PuppeteerSwitchElement) == 0x38, "S20364C0.Pup
 _Static_assert(offsetof(S20364C0, CursorAnimPhase) == 0x3A, "S20364C0.CursorAnimPhase");
 _Static_assert(sizeof(S20364C0) == 0x40, "sizeof S20364C0");
 
+/* oS2036720: s_2036720_struct (bn6f/include/structs/S2036720.inc) */
+struct S2036720 {
+    u16 Unk_00;                              /* 0x00 */
+    u16 Unk_02;                              /* 0x02 */
+    u32 Unk_04;                              /* 0x04 */
+    u32 Unk_08;                              /* 0x08 */
+    u32 Unk_0c;                              /* 0x0C */
+};
+_Static_assert(offsetof(S2036720, Unk_00) == 0x0, "S2036720.Unk_00");
+_Static_assert(offsetof(S2036720, Unk_02) == 0x2, "S2036720.Unk_02");
+_Static_assert(offsetof(S2036720, Unk_04) == 0x4, "S2036720.Unk_04");
+_Static_assert(offsetof(S2036720, Unk_08) == 0x8, "S2036720.Unk_08");
+_Static_assert(offsetof(S2036720, Unk_0c) == 0xC, "S2036720.Unk_0c");
+_Static_assert(sizeof(S2036720) == 0x10, "sizeof S2036720");
+
+/* oS203CBE0: s_203cbe0_struct (bn6f/include/structs/S203CBE0.inc) */
+struct S203CBE0 {
+    u32 Unk_00;                              /* 0x00 */
+    u32 Unk_04;                              /* 0x04 */
+    u32 Unk_08;                              /* 0x08 */
+    u8 pad_0C[0x17];
+    u8 Unk_23;                               /* 0x23 */
+    u8 pad_24[0x9];
+    u8 Unk_2d;                               /* 0x2D */
+    u8 pad_2E[0x1C];
+    u16 Unk_4a;                              /* 0x4A */
+    u8 Unk_4c;                               /* 0x4C */
+    u8 pad_4D[0x7];
+    u8 Unk_54;                               /* 0x54 */
+    u8 pad_55[0x1B];
+    u8 Unk_70;                               /* 0x70 */
+    u8 pad_71[0x27];
+    u8 Unk_98;                               /* 0x98 */
+    u8 pad_99[0x1F];
+    u8 Unk_b8;                               /* 0xB8 */
+    u8 pad_B9[0x7];
+    u32 Unk_c0;                              /* 0xC0 */
+    u32 Unk_c4;                              /* 0xC4 */
+    u8 Unk_c8;                               /* 0xC8 */
+    u8 Unk_c9;                               /* 0xC9 */
+    u8 Unk_ca;                               /* 0xCA */
+    u8 Unk_cb;                               /* 0xCB */
+    u8 pad_CC[0x28];
+    u32 Unk_f4;                              /* 0xF4 */
+};
+_Static_assert(offsetof(S203CBE0, Unk_00) == 0x0, "S203CBE0.Unk_00");
+_Static_assert(offsetof(S203CBE0, Unk_04) == 0x4, "S203CBE0.Unk_04");
+_Static_assert(offsetof(S203CBE0, Unk_08) == 0x8, "S203CBE0.Unk_08");
+_Static_assert(offsetof(S203CBE0, Unk_23) == 0x23, "S203CBE0.Unk_23");
+_Static_assert(offsetof(S203CBE0, Unk_2d) == 0x2D, "S203CBE0.Unk_2d");
+_Static_assert(offsetof(S203CBE0, Unk_4a) == 0x4A, "S203CBE0.Unk_4a");
+_Static_assert(offsetof(S203CBE0, Unk_4c) == 0x4C, "S203CBE0.Unk_4c");
+_Static_assert(offsetof(S203CBE0, Unk_54) == 0x54, "S203CBE0.Unk_54");
+_Static_assert(offsetof(S203CBE0, Unk_70) == 0x70, "S203CBE0.Unk_70");
+_Static_assert(offsetof(S203CBE0, Unk_98) == 0x98, "S203CBE0.Unk_98");
+_Static_assert(offsetof(S203CBE0, Unk_b8) == 0xB8, "S203CBE0.Unk_b8");
+_Static_assert(offsetof(S203CBE0, Unk_c0) == 0xC0, "S203CBE0.Unk_c0");
+_Static_assert(offsetof(S203CBE0, Unk_c4) == 0xC4, "S203CBE0.Unk_c4");
+_Static_assert(offsetof(S203CBE0, Unk_c8) == 0xC8, "S203CBE0.Unk_c8");
+_Static_assert(offsetof(S203CBE0, Unk_c9) == 0xC9, "S203CBE0.Unk_c9");
+_Static_assert(offsetof(S203CBE0, Unk_ca) == 0xCA, "S203CBE0.Unk_ca");
+_Static_assert(offsetof(S203CBE0, Unk_cb) == 0xCB, "S203CBE0.Unk_cb");
+_Static_assert(offsetof(S203CBE0, Unk_f4) == 0xF4, "S203CBE0.Unk_f4");
+_Static_assert(sizeof(S203CBE0) == 0xF8, "sizeof S203CBE0");
+
 /* oScreenFade: screen_fade_struct (bn6f/include/structs/ScreenFade.inc) */
 struct ScreenFade {
     u8 pad_00[0x3];
@@ -3476,6 +3773,60 @@ struct ScreenFade {
 };
 _Static_assert(offsetof(ScreenFade, ActiveFlag) == 0x3, "ScreenFade.ActiveFlag");
 _Static_assert(sizeof(ScreenFade) == 0x20, "sizeof ScreenFade");
+
+/* oStruct2001010: struct2001010_struct (bn6f/include/structs/Struct2001010.inc) */
+struct Struct2001010 {
+    u8 Unk_00;                               /* 0x00 */
+    u8 Unk_01;                               /* 0x01 */
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+    u32 Unk_04;                              /* 0x04 */
+    u8 Unk_08;                               /* 0x08 */
+    u8 Unk_09;                               /* 0x09 */
+    u8 Unk_0a;                               /* 0x0A */
+    u8 pad_0B[0x2];
+    u8 Unk_0d;                               /* 0x0D */
+    u8 pad_0E[0x2];
+    u32 Unk_10;                              /* 0x10 */
+    u8 Unk_14;                               /* 0x14 */
+    u8 Unk_15;                               /* 0x15 */
+    u8 pad_16[0x2];
+    u8 Unk_18;                               /* 0x18 */
+    u8 Unk_19;                               /* 0x19 */
+    u8 Unk_1a;                               /* 0x1A */
+    u8 Unk_1b;                               /* 0x1B */
+    u32 Unk_1c;                              /* 0x1C */
+    u32 Unk_20;                              /* 0x20 */
+    u32 Unk_24;                              /* 0x24 */
+    u8 Unk_28;                               /* 0x28 */
+    u8 Unk_29;                               /* 0x29 */
+    u8 Unk_2a;                               /* 0x2A */
+    u8 Unk_2b;                               /* 0x2B */
+};
+_Static_assert(offsetof(Struct2001010, Unk_00) == 0x0, "Struct2001010.Unk_00");
+_Static_assert(offsetof(Struct2001010, Unk_01) == 0x1, "Struct2001010.Unk_01");
+_Static_assert(offsetof(Struct2001010, Unk_02) == 0x2, "Struct2001010.Unk_02");
+_Static_assert(offsetof(Struct2001010, Unk_03) == 0x3, "Struct2001010.Unk_03");
+_Static_assert(offsetof(Struct2001010, Unk_04) == 0x4, "Struct2001010.Unk_04");
+_Static_assert(offsetof(Struct2001010, Unk_08) == 0x8, "Struct2001010.Unk_08");
+_Static_assert(offsetof(Struct2001010, Unk_09) == 0x9, "Struct2001010.Unk_09");
+_Static_assert(offsetof(Struct2001010, Unk_0a) == 0xA, "Struct2001010.Unk_0a");
+_Static_assert(offsetof(Struct2001010, Unk_0d) == 0xD, "Struct2001010.Unk_0d");
+_Static_assert(offsetof(Struct2001010, Unk_10) == 0x10, "Struct2001010.Unk_10");
+_Static_assert(offsetof(Struct2001010, Unk_14) == 0x14, "Struct2001010.Unk_14");
+_Static_assert(offsetof(Struct2001010, Unk_15) == 0x15, "Struct2001010.Unk_15");
+_Static_assert(offsetof(Struct2001010, Unk_18) == 0x18, "Struct2001010.Unk_18");
+_Static_assert(offsetof(Struct2001010, Unk_19) == 0x19, "Struct2001010.Unk_19");
+_Static_assert(offsetof(Struct2001010, Unk_1a) == 0x1A, "Struct2001010.Unk_1a");
+_Static_assert(offsetof(Struct2001010, Unk_1b) == 0x1B, "Struct2001010.Unk_1b");
+_Static_assert(offsetof(Struct2001010, Unk_1c) == 0x1C, "Struct2001010.Unk_1c");
+_Static_assert(offsetof(Struct2001010, Unk_20) == 0x20, "Struct2001010.Unk_20");
+_Static_assert(offsetof(Struct2001010, Unk_24) == 0x24, "Struct2001010.Unk_24");
+_Static_assert(offsetof(Struct2001010, Unk_28) == 0x28, "Struct2001010.Unk_28");
+_Static_assert(offsetof(Struct2001010, Unk_29) == 0x29, "Struct2001010.Unk_29");
+_Static_assert(offsetof(Struct2001010, Unk_2a) == 0x2A, "Struct2001010.Unk_2a");
+_Static_assert(offsetof(Struct2001010, Unk_2b) == 0x2B, "Struct2001010.Unk_2b");
+_Static_assert(sizeof(Struct2001010) == 0x2C, "sizeof Struct2001010");
 
 /* oStruct2035280: s_2035280_struct (bn6f/include/structs/Struct2035280.inc) */
 struct Struct2035280 {
@@ -3488,6 +3839,19 @@ struct Struct2035280 {
 _Static_assert(offsetof(Struct2035280, NaviStatusGfxIdx) == 0x17, "Struct2035280.NaviStatusGfxIdx");
 _Static_assert(offsetof(Struct2035280, UnkFlags_44) == 0x44, "Struct2035280.UnkFlags_44");
 _Static_assert(sizeof(Struct2035280) == 0x60, "sizeof Struct2035280");
+
+/* oStruct203F7D8: struct203_f7_d8_struct (bn6f/include/structs/Struct203F7D8.inc) */
+struct Struct203F7D8 {
+    u8 Unk_00;                               /* 0x00 */
+    u8 Unk_01;                               /* 0x01 */
+    u8 Unk_02;                               /* 0x02 */
+    u8 Unk_03;                               /* 0x03 */
+};
+_Static_assert(offsetof(Struct203F7D8, Unk_00) == 0x0, "Struct203F7D8.Unk_00");
+_Static_assert(offsetof(Struct203F7D8, Unk_01) == 0x1, "Struct203F7D8.Unk_01");
+_Static_assert(offsetof(Struct203F7D8, Unk_02) == 0x2, "Struct203F7D8.Unk_02");
+_Static_assert(offsetof(Struct203F7D8, Unk_03) == 0x3, "Struct203F7D8.Unk_03");
+_Static_assert(sizeof(Struct203F7D8) == 0x4, "sizeof Struct203F7D8");
 
 /* oSubMenu: sub_menu_struct (bn6f/include/structs/SubMenu.inc) */
 struct SubMenu {
@@ -3506,14 +3870,14 @@ struct Toolkit {
     u32 CutsceneStatePtr;                     /* 0x10 -> CutsceneState */
     u32 Warp2011bb0_Ptr;                     /* 0x14 -> Warp2011bb0 */
     u32 BattleStatePtr;                      /* 0x18 -> BattleState */
-    u32 Unk200f3a0_Ptr;                      /* 0x1C -> void */
-    u32 Unk2009740_Ptr;                      /* 0x20 -> void */
+    u32 Unk200f3a0_Ptr;                      /* 0x1C -> S200F3A0 */
+    u32 Unk2009740_Ptr;                      /* 0x20 -> S2009740 */
     u32 CurFramePtr;                         /* 0x24 -> void */
     u32 iBGTileIdBlocks_Ptr;                        /* 0x28 -> void */
     u32 ChatboxPtr;                          /* 0x2C -> Chatbox */
     u32 CollisionDataPtr;                     /* 0x30 -> CollisionData */
     u32 SubmenuPtr;                          /* 0x34 -> SubMenu */
-    u32 Unk200a220_Ptr;                      /* 0x38 -> void */
+    u32 Unk200a220_Ptr;                      /* 0x38 -> S200A220 */
     u32 GameStatePtr;                        /* 0x3C -> GameState */
     u32 S2001c04_Ptr;                        /* 0x40 -> S2001c04 */
     u32 EventFlagsPtr;                       /* 0x44 -> void */
@@ -4349,7 +4713,10 @@ _Static_assert(offsetof(T4BattleObject, ListIndex) == offsetof(ObjectHeader, Lis
 
 /* RAM instances (bn6f ewram.s / iwram.s / iwram_data.s), checked against their field labels. */
 #ifdef TARGET_GBA
+extern S2000210 byte_2000210;   /* 0x02000210 */
 extern S2000aa0 eStruct2000aa0;   /* 0x02000AA0 */
+extern S2000AC0 unk_2000AC0;   /* 0x02000AC0 */
+extern Struct2001010 eStruct2001010;   /* 0x02001010 */
 extern GameState eGameState;   /* 0x02001B80 */
 extern S2001c04 eStruct2001c04;   /* 0x02001C04 */
 extern NaviStats eNaviStats0;   /* 0x020047CC */
@@ -4424,6 +4791,7 @@ extern GFXAnimState eGFXAnimState15;   /* 0x02009628 */
 extern GFXAnimState eGFXAnimState16;   /* 0x02009640 */
 extern GFXAnimState eGFXAnimState17;   /* 0x02009658 */
 extern BGScrollCBCounters eBGScrollCBCounters;   /* 0x02009690 */
+extern S2009740 unk_2009740;   /* 0x02009740 */
 extern Palette20097a0 ePalette20097a0_0;   /* 0x020097A0 */
 extern Palette20097a0 ePalette20097a0_1;   /* 0x020097AC */
 extern Palette20097a0 ePalette20097a0_2;   /* 0x020097B8 */
@@ -4447,13 +4815,16 @@ extern Palette20097a0 ePalette20097a0_19;   /* 0x02009884 */
 extern Palette20097a0 ePalette20097a0_20;   /* 0x02009890 */
 extern Palette20097a0 ePalette20097a0_21;   /* 0x0200989C */
 extern Camera eCamera;   /* 0x02009980 */
+extern LinkState eLinkState;   /* 0x020099D0 */
 extern SubMenu sSubmenu;   /* 0x02009A30 */
 extern BattleObjectsLinkedListSentinel eBattleObjectsLinkedListSentinel;   /* 0x02009AB0 */
 extern Chatbox eChatbox;   /* 0x02009CD0 */
 extern OWPlayerObject eOWPlayerObject;   /* 0x02009F40 */
+extern S200A220 byte_200A220;   /* 0x0200A220 */
 extern Joypad eJoypad;   /* 0x0200A270 */
 extern ScreenFade eScreenFade;   /* 0x0200A440 */
 extern ScreenFade eScreenFade2;   /* 0x0200A460 */
+extern S200A6F0 word_200A6F0;   /* 0x0200A6F0 */
 extern BGScrollCallbacks eBGScrollCallbacks;   /* 0x0200A880 */
 extern RenderInfo eRenderInfo;   /* 0x0200AC40 */
 extern S200ace0 eStruct200ace0;   /* 0x0200ACE0 */
@@ -4461,6 +4832,7 @@ extern BattleObjectsLinkedListSentinel eUnkBattleObjectLinkedList;   /* 0x0200AF
 extern S200BC50 eS200BC50;   /* 0x0200BC50 */
 extern MapTilesState200be70 eMapTilesState200be70;   /* 0x0200BE70 */
 extern S200F348 eS200F348;   /* 0x0200F348 */
+extern S200F3A0 unk_200F3A0;   /* 0x0200F3A0 */
 extern LogoScreenState eLogoScreenState;   /* 0x02011800 */
 extern Warp2011bb0 eWarp2011bb0;   /* 0x02011BB0 */
 extern CutsceneCameraInfo eCutsceneCameraInfo;   /* 0x02011BD0 */
@@ -4523,6 +4895,7 @@ extern OverworldMapObject eOverworldMapObject52;   /* 0x02013740 */
 extern OverworldMapObject eOverworldMapObject53;   /* 0x020137B8 */
 extern OverworldMapObject eOverworldMapObject54;   /* 0x02013830 */
 extern OverworldMapObject eOverworldMapObject55;   /* 0x020138A8 */
+extern S2034018 unk_2034018;   /* 0x02034018 */
 extern AIData eAIData0;   /* 0x02034080 */
 extern AIData eAIData1;   /* 0x02034180 */
 extern AIData eAIData2;   /* 0x02034280 */
@@ -4536,6 +4909,7 @@ extern NaviStats eBattleNaviStats2034A60;   /* 0x02034A60 */
 extern NaviStats eBattleNaviStats2034AC4;   /* 0x02034AC4 */
 extern Struct2035280 eStruct2035280;   /* 0x02035280 */
 extern S20364C0 eS20364C0;   /* 0x020364C0 */
+extern S2036720 unk_2036720;   /* 0x02036720 */
 extern T4BattleObject eT4BattleObject0;   /* 0x02036870 */
 extern T4BattleObject eT4BattleObject1;   /* 0x02036938 */
 extern T4BattleObject eT4BattleObject2;   /* 0x02036A00 */
@@ -4676,6 +5050,7 @@ extern NaviStats eBattleNaviStats203C980;   /* 0x0203C980 */
 extern NaviStats eBattleNaviStats203C9E4;   /* 0x0203C9E4 */
 extern NaviStats eBattleNaviStats203CB10;   /* 0x0203CB10 */
 extern NaviStats eBattleNaviStats203CB74;   /* 0x0203CB74 */
+extern S203CBE0 dword_203CBE0;   /* 0x0203CBE0 */
 extern NaviStats eBattleNaviStats0;   /* 0x0203CE00 */
 extern NaviStats eBattleNaviStats1;   /* 0x0203CE64 */
 extern T1BattleObject eT3BattleObject0;   /* 0x0203CFE0 */
@@ -4710,8 +5085,12 @@ extern T1BattleObject eT3BattleObject28;   /* 0x0203E780 */
 extern T1BattleObject eT3BattleObject29;   /* 0x0203E858 */
 extern T1BattleObject eT3BattleObject30;   /* 0x0203E930 */
 extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
+extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #else
+#define byte_2000210 (*G(S2000210, 0x02000210u))
 #define eStruct2000aa0 (*G(S2000aa0, 0x02000AA0u))
+#define unk_2000AC0 (*G(S2000AC0, 0x02000AC0u))
+#define eStruct2001010 (*G(Struct2001010, 0x02001010u))
 #define eGameState (*G(GameState, 0x02001B80u))
 #define eStruct2001c04 (*G(S2001c04, 0x02001C04u))
 #define eNaviStats0 (*G(NaviStats, 0x020047CCu))
@@ -4786,6 +5165,7 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define eGFXAnimState16 (*G(GFXAnimState, 0x02009640u))
 #define eGFXAnimState17 (*G(GFXAnimState, 0x02009658u))
 #define eBGScrollCBCounters (*G(BGScrollCBCounters, 0x02009690u))
+#define unk_2009740 (*G(S2009740, 0x02009740u))
 #define ePalette20097a0_0 (*G(Palette20097a0, 0x020097A0u))
 #define ePalette20097a0_1 (*G(Palette20097a0, 0x020097ACu))
 #define ePalette20097a0_2 (*G(Palette20097a0, 0x020097B8u))
@@ -4809,13 +5189,16 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define ePalette20097a0_20 (*G(Palette20097a0, 0x02009890u))
 #define ePalette20097a0_21 (*G(Palette20097a0, 0x0200989Cu))
 #define eCamera (*G(Camera, 0x02009980u))
+#define eLinkState (*G(LinkState, 0x020099D0u))
 #define sSubmenu (*G(SubMenu, 0x02009A30u))
 #define eBattleObjectsLinkedListSentinel (*G(BattleObjectsLinkedListSentinel, 0x02009AB0u))
 #define eChatbox (*G(Chatbox, 0x02009CD0u))
 #define eOWPlayerObject (*G(OWPlayerObject, 0x02009F40u))
+#define byte_200A220 (*G(S200A220, 0x0200A220u))
 #define eJoypad (*G(Joypad, 0x0200A270u))
 #define eScreenFade (*G(ScreenFade, 0x0200A440u))
 #define eScreenFade2 (*G(ScreenFade, 0x0200A460u))
+#define word_200A6F0 (*G(S200A6F0, 0x0200A6F0u))
 #define eBGScrollCallbacks (*G(BGScrollCallbacks, 0x0200A880u))
 #define eRenderInfo (*G(RenderInfo, 0x0200AC40u))
 #define eStruct200ace0 (*G(S200ace0, 0x0200ACE0u))
@@ -4823,6 +5206,7 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define eS200BC50 (*G(S200BC50, 0x0200BC50u))
 #define eMapTilesState200be70 (*G(MapTilesState200be70, 0x0200BE70u))
 #define eS200F348 (*G(S200F348, 0x0200F348u))
+#define unk_200F3A0 (*G(S200F3A0, 0x0200F3A0u))
 #define eLogoScreenState (*G(LogoScreenState, 0x02011800u))
 #define eWarp2011bb0 (*G(Warp2011bb0, 0x02011BB0u))
 #define eCutsceneCameraInfo (*G(CutsceneCameraInfo, 0x02011BD0u))
@@ -4885,6 +5269,7 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define eOverworldMapObject53 (*G(OverworldMapObject, 0x020137B8u))
 #define eOverworldMapObject54 (*G(OverworldMapObject, 0x02013830u))
 #define eOverworldMapObject55 (*G(OverworldMapObject, 0x020138A8u))
+#define unk_2034018 (*G(S2034018, 0x02034018u))
 #define eAIData0 (*G(AIData, 0x02034080u))
 #define eAIData1 (*G(AIData, 0x02034180u))
 #define eAIData2 (*G(AIData, 0x02034280u))
@@ -4898,6 +5283,7 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define eBattleNaviStats2034AC4 (*G(NaviStats, 0x02034AC4u))
 #define eStruct2035280 (*G(Struct2035280, 0x02035280u))
 #define eS20364C0 (*G(S20364C0, 0x020364C0u))
+#define unk_2036720 (*G(S2036720, 0x02036720u))
 #define eT4BattleObject0 (*G(T4BattleObject, 0x02036870u))
 #define eT4BattleObject1 (*G(T4BattleObject, 0x02036938u))
 #define eT4BattleObject2 (*G(T4BattleObject, 0x02036A00u))
@@ -5038,6 +5424,7 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define eBattleNaviStats203C9E4 (*G(NaviStats, 0x0203C9E4u))
 #define eBattleNaviStats203CB10 (*G(NaviStats, 0x0203CB10u))
 #define eBattleNaviStats203CB74 (*G(NaviStats, 0x0203CB74u))
+#define dword_203CBE0 (*G(S203CBE0, 0x0203CBE0u))
 #define eBattleNaviStats0 (*G(NaviStats, 0x0203CE00u))
 #define eBattleNaviStats1 (*G(NaviStats, 0x0203CE64u))
 #define eT3BattleObject0 (*G(T1BattleObject, 0x0203CFE0u))
@@ -5072,6 +5459,7 @@ extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 #define eT3BattleObject29 (*G(T1BattleObject, 0x0203E858u))
 #define eT3BattleObject30 (*G(T1BattleObject, 0x0203E930u))
 #define eT3BattleObject31 (*G(T1BattleObject, 0x0203EA08u))
+#define eStruct203F7D8 (*G(Struct203F7D8, 0x0203F7D8u))
 #endif
 
 /* I/O registers (GBATEK names). Each is the memory-mapped register itself: `REG_DISPCNT = x`.

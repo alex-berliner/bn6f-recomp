@@ -1,0 +1,21 @@
+name: oStruct2001010_Unk_1c
+address: '0x1c'
+kind: struct-field
+status: hypothesis
+summary: meaning not yet established (field Unk_1c of struct Struct2001010, still a placeholder name.)
+struct: Struct2001010
+offset: '0x1c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: oStruct2001010_Unk_1c is a 4-byte field at offset 0x1c of struct Struct2001010.
+  refs:
+  - bn6f/include/structs/Struct2001010.inc
+  reproduce: grep -n -E '(u0|u8|u16|u32)[[:space:]]+Unk_1c[[:space:]].*loc=0x1c$' bn6f/include/structs/Struct2001010.inc
+  result: "27:\tu32 Unk_1c // loc=0x1c"
+open_questions:
+- The field still has a placeholder name; a rename needs review.
+sources:
+- tools/name_data.py field-judge 20261211-151447 (claude haiku judged the assembly and the readable C
+  uses of oStruct2001010_Unk_1c)
