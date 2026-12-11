@@ -1,0 +1,80 @@
+name: battleObject_selectDirectionTableValue_80A59B8
+address: '0x080A59B8'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_selectDirectionTableValue_80A59B8. Picks one of two word table entries
+  by the object''s angle to the target (index 1 for angle 0x20 or 0xA0), switches to a second table when
+  joypad low nibble is 2 or event flag 0x1716 is set, stores the alternate value at obj+0x34 in that case,
+  and returns the chosen value.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: git log -1 --format=%h -S'Next sub_80A59B8(' -- cport/src/game
+  result: ea6a29c6
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is owPlayer_setupPrologue_80A58E0, which runs overworld player direction-animation
+    setup, so the returned value is likely an animation or direction setting.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A59B8|battleObject_selectDirectionTableValue_80A59B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It computes an angle from the object's current and destination X/Y fields via calcAngle_800117C,
+    uses 0x20 or 0xA0 to choose the second table entry, then returns a table word. The alternate case
+    is gated by joypad low nibble 2 or event flag 0x1716.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly computes dx and dy from obj+0x24/+0x28 minus obj+0x0C/+0x10, calls calcAngle_800117C,
+    and sets the table index to 1 only when the angle is 0x20 or 0xA0. The shift by 2 gives a word offset,
+    which matches the C.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A59B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The joypad check compares the low nibble of the pad state with 2, and the event flag path tests
+    bne after TestEventFlagFromImmediate, so the alternate table is used when the flag is set. This matches
+    the C branch and the str to obj+0x34 on the alternate path.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The confirmed status of calcAngle_800117C (direction from a vector) and TestEventFlagFromImmediate
+    (story flag test) supports the angle and flag reading. The caller owPlayer_setupPrologue_80A58E0 is
+    overworld code, so the battleObject prefix in the name is not confirmed by the context.
+  refs:
+  - cport/src/game/asm29.c
+readable_c: cport/src/game/asm29.c
+open_questions:
+- The exact game meaning of the two tables and of the 0x34 field is not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80A59B8 -> battleObject_selectDirectionTableValue_80A59B8
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80A59B8

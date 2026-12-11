@@ -20,7 +20,7 @@
  * none: kind 2 counts the pack (GetChipCountOfCode of chip and code),
  * kind 3 the chip+0x90 collection (npc_checkKeyItemTrampoline_803D138).  Kinds 1-3 then get
  * their strip (sub_8047790): the entry's value halfword (+6) goes
- * through sub_8047CDC, which leaves it times 100 (unchanged in view 1),
+ * through menu_scaleValueUnlessModeOne_8047CDC, which leaves it times 100 (unchanged in view 1),
  * and that result is stored at the toolkit's 200A220 struct (+8) — what
  * the number means is not shown by this code.  The strip itself takes
  * its variant from the screen's view word ([menu+0x1C] deref: 1 = the
@@ -55,7 +55,7 @@ enum {  /* one 8-byte row of the list (asm03_2.s, not in the shared header) */
     ENTRY_CHIP      = 0x02,  /* u16: chip id = bank << 8 | name index */
     ENTRY_CODE      = 0x04,  /* u8: the code letter, index into the code script */
     ENTRY_PALETTE   = 0x05,  /* u8: added to the strip's tiles as palette << 13 */
-    ENTRY_VALUE     = 0x06,  /* u16: a number; sub_8047CDC leaves it times 100
+    ENTRY_VALUE     = 0x06,  /* u16: a number; menu_scaleValueUnlessModeOne_8047CDC leaves it times 100
                                 (view 1: unchanged) and that result goes to Unk200a220+8 */
     ENTRY_SIZE      = 0x08,
 };
@@ -174,8 +174,8 @@ static void draw_blank_chip_row(u32 slot, u32 menu) {
 /* ── the strip and the dimming ────────────────────────────────────── */
 
 /* sub_8047790: the row's 7-tile strip.  The entry's value (+6) goes to
- * sub_8047CDC in r1 and comes back times 100 (unchanged when the view
- * word is 1); sub_8047CDC preserves r0 and r2-r7.  That result is
+ * menu_scaleValueUnlessModeOne_8047CDC in r1 and comes back times 100 (unchanged when the view
+ * word is 1); menu_scaleValueUnlessModeOne_8047CDC preserves r0 and r2-r7.  That result is
  * stored at the toolkit's 200A220 struct (+8) — what the number means
  * is not shown by this code.  The strip itself takes the dim variant in
  * view 1, a blank strip in the library view for chips whose chip+0x2420
@@ -184,7 +184,7 @@ static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip,
                                 u32 palette, u32 menu, u32 toolkit) {
     R0 = slot; R1 = value; R2 = has_code; R3 = chip; R4 = palette; R5 = menu;
     R7 = palette << 3;                 /* as the original passes it on */
-    GUEST_CALL(sub_8047CDC);
+    GUEST_CALL(menu_scaleValueUnlessModeOne_8047CDC);
     u32 row = ROW_BYTES * slot;
     ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, R1);
 

@@ -1,0 +1,174 @@
+name: naviSelect_queueFixedOamEntries_811F214
+address: '0x0811F214'
+kind: function
+status: probable
+summary: 'Proposed name: naviSelect_queueFixedOamEntries_811F214. Queues three fixed OAM entries by walking
+  an 8-byte-per-entry table at dword_811F234 and calling sprite_queueOamEntryThunk_802FE28 with (word0,
+  word1, 0, 1) for each.'
+interface: void runEntryTableTriple_811F214(void)
+details: 'No-argument, no-result helper. It walks a three-entry, eight-bytes-per-entry table stored right
+  after the function''s literal pool (dword_811F234). Every entry shares the same word0 (0x80804076) while
+  word1 steps by 8 each time (0x0000E2BC, 0x0000E2C4, 0x0000E2CC), which reads like three instances of
+  the same resource with successive offsets/ids. Each entry is handed to sub_802FE28 as (u32 a1 = word0,
+  u16 a2 = low half of word1, notUsed = 0, a4 = 1). The loop counter is kept in r6 and the table cursor
+  in r7; r4 and r5 are pushed and popped but never touched, matching the original''s register discipline.
+  The function preserves r4-r7 and only clobbers r0-r3, lr and flags, so it is safe to call from any context
+  that keeps those. Because the table data is embedded with the function rather than referenced from a
+  data structure, this looks like a fixed one-shot setup call (e.g. three sprites/texts/objects of the
+  same kind spawned or registered at once), but the purpose of sub_802FE28''s arguments is not confirmed
+  from this function alone.
+
+  '
+evidence:
+- method: readable-c
+  date: '2026-10-09'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (10 attempt(s), run convert-20261009-035817);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 24' --file leaves_farm_24.c
+    sub_811F214
+- method: difftest
+  date: '2026-10-09'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_811F214
+
+    ./wf verify --function sub_811F214 --snapshots build-snapshots'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    73 out of domain (verify run convert-20261009-035817-verify-10)'
+- method: cpu-oracle
+  date: '2026-10-09'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_811F214
+
+    ./wf verify --function sub_811F214 --snapshots build-snapshots'
+  result: 24 compared, 0 differed, 0 out of domain (verify run convert-20261009-035817-verify-10)
+- method: lockstep
+  date: '2026-10-09'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_811F214
+
+    ./wf verify --function sub_811F214 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261009-035817-verify-10)
+- method: coverage
+  date: '2026-10-09'
+  detail: 'Executed by: battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3.'
+  reproduce: grep -l '^0811f214 ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Both naviSelect_SetupBackgrounds_811EF0C and initPetSelectScreen_811EF28 call this routine while
+    setting up the PET and navi select screen, so it belongs to that screen's setup.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F214|naviSelect_queueFixedOamEntries_811F214'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loops three times over an 8-byte table, passing each word pair to sprite_queueOamEntryThunk_802FE28
+    with notUsed 0 and list position 1.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly loops three times (r6 from 0 to 3). Each pass loads r0 from [r7], r1 from [r7,#4],
+    sets r2 = 0 and r3 = 1, calls the thunk, then advances r7 by 8. The C does the same with LD32(entry),
+    LD32(entry + 4), 0, 1 and entry += 8.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F214' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The thunk is a confirmed callee that forwards r0 to r3 to the OAM queueing routine, which matches
+    the 'queue OAM entries' meaning.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are PET/navi-select screen setup routines (naviSelect_SetupBackgrounds_811EF0C
+    and initPetSelectScreen_811EF28), so the naviSelect prefix in the name fits the context.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+changes:
+- date: '2026-10-09'
+  what: readable C replacement in cport/src/game/leaves_farm_24.c
+  where: recomp fa68414
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f f5b08caa
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_24.c to cport/src/game/asm32_811CAEC.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 68d712e5
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_811F214 -> naviSelect_queueFixedOamEntries_811F214
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm32_811CAEC.c
+coverage:
+- battles1
+- battlesweep
+- fuzz
+- maps
+- menus2
+- story1
+- story2
+- story3
+open_questions:
+- what sub_802FE28 does with (word0, word1, 0, 1) — registration, spawn, or state change
+- what resource 0x80804076 identifies (word0 is identical for all three entries)
+- what the three word1 values 0x0000E2BC / 0x0000E2C4 / 0x0000E2CC index (they differ by 8, suggesting
+  slots in a larger table or buffer)
+- which game screen or subsystem calls this helper
+sources:
+- tools/wf run convert-20261009-035817
+signature:
+  c: void sub_811F214(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:d24af798bff97da8
+  range: 0x0811F214-0x0811F24C
+  contract: lr -> r5 r7; clobbers nz c v r0 r1 r2 r3 lr
+  callees:
+    sub_802FE28: nz c v r0 r4 r5 r6 r7 lr
+  headers: e25ae0ebf6a2
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261009-035817
+  body: 03aea0fe9c19c8ff
+  installed: fa68414
+  stamped: '2026-10-12'
+previous_names:
+- sub_811F214

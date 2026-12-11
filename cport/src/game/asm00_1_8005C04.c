@@ -277,9 +277,9 @@ static void zero_fill_8003AB2(void) {
     GUEST_CALL(zeroFill_8003AB2);
 }
 
-/* register form: calls sub_803FB28 outside this file, which has no typed C interface yet */
+/* register form: calls battle_resetS200F348StateAndDispatch_803FB28 outside this file, which has no typed C interface yet */
 static void call_sub_803FB28(void) {
-    GUEST_CALL(sub_803FB28);
+    GUEST_CALL(battle_resetS200F348StateAndDispatch_803FB28);
 }
 
 /* register form: calls reloadCurNaviStatBoosts_813c3ac outside this file, which has no typed C interface yet */
@@ -3809,9 +3809,9 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_f
     return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_battle_finishBattle_8007850){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_801FE64 has no typed C interface yet */
+/* register form: generated wrapper: battle_clearSubstateFlag_801FE64 has no typed C interface yet */
 static inline void call_sub_801FE64_battle_finishBattle_8007850(void) {
-    GUEST_CALL(sub_801FE64);
+    GUEST_CALL(battle_clearSubstateFlag_801FE64);
 }
 
 /* register form: generated wrapper: eStruct200BC30_getRef has no typed C interface yet */
@@ -4996,9 +4996,9 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_lin
 }
 
 typedef struct { u32 r1; } call_sub_801FE64_result;
-/* register form: generated wrapper: sub_801FE64 has no typed C interface yet */
+/* register form: generated wrapper: battle_clearSubstateFlag_801FE64 has no typed C interface yet */
 static inline call_sub_801FE64_result call_sub_801FE64(void) {
-    GUEST_CALL(sub_801FE64);
+    GUEST_CALL(battle_clearSubstateFlag_801FE64);
     return (call_sub_801FE64_result){ R1 };
 }
 

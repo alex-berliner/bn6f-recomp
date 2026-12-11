@@ -2,8 +2,8 @@ name: t3_0xb1_80DB8CC
 address: '0x080DB8CC'
 kind: function
 status: probable
-summary: 'State dispatcher for a battle object that is placed on a panel and can be destroyed by a hit.
-  It runs the handler for the current state: place on panel, kill on collision, or generic destroy.'
+summary: 'State dispatcher for a battle object that is placed on a panel and can be destroyed by a hit. It runs
+  the handler for the current state: place on panel, kill on collision, or generic destroy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -27,13 +27,11 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee summaries match the stated roles. battle_initObjectAtPanel positions the object on
-    its panel, battle_killObjectOnCollision tears it down after a hit, and object_genericDestroy releases
-    its resources.
+  detail: The callee summaries match the stated roles. battle_initObjectAtPanel positions the object on its panel,
+    battle_killObjectOnCollision tears it down after a hit, and object_genericDestroy releases its resources.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The routine makes no sprite or timer call of its own, so it only dispatches on state, as the
-    summary says.
+  detail: The routine makes no sprite or timer call of its own, so it only dispatches on state, as the summary says.
 open_questions:
 - Which battle object uses this dispatcher, and whether battle_killObjectOnCollision is triggered by the player
   or by an enemy hit.
@@ -48,3 +46,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py

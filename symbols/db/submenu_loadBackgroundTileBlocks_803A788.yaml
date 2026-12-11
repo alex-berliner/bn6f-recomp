@@ -1,0 +1,53 @@
+name: submenu_loadBackgroundTileBlocks_803A788
+address: '0x0803A788'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_loadBackgroundTileBlocks_803A788. Loads background tile blocks 0x21 through
+  0x25 (five blocks) by calling battle_loadBackgroundTileBlockByIndex_803B674 for each index in turn.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loops the index from 0x21 up to 0x25 and calls battle_loadBackgroundTileBlockByIndex_803B674
+    on each value, so it loads one contiguous group of five tile blocks.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_toggleMode calls it when it reconfigures menu slots, which suggests it refreshes the
+    submenu graphics when the mode changes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A788|submenu_loadBackgroundTileBlocks_803A788'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The loop starts r4 at 0x21, calls the loader with r0 = r4, adds 1, and repeats while r4 <= 0x25
+    (ble). That is five calls, indices 0x21 to 0x25 inclusive.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A788' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The loader is confirmed to load a 32x32 background tile block by index, so the function batch-loads
+    background tile blocks and has no other effect.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers, submenu_toggleMode and sub_803ADDA, are menu or chip-select layout routines, which
+    fits a submenu background setup.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_803A788 -> submenu_loadBackgroundTileBlocks_803A788
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- The second caller sub_803ADDA is unnamed, and the exact tile blocks and their meaning are not shown
+  in the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_803A788

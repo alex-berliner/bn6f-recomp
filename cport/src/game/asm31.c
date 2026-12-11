@@ -1829,7 +1829,7 @@ Next battle_spawnType2LinkedChild(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80B87A6 ── */
+/* ── battleObject_setPhaseToEight_80B87A6 ── */
 /* Reset the phase field of the battle object pointed to by `object` to 8.
  * Returns the stored value. */
 static u32 set_field_to_8(u32 object_addr) {
@@ -1838,8 +1838,8 @@ static u32 set_field_to_8(u32 object_addr) {
     return 8;
 }
 
-/* sub_80B87A6(r0 = object) -> r1 = 8, nz from the stored value */
-Next sub_80B87A6(void) {
+/* battleObject_setPhaseToEight_80B87A6(r0 = object) -> r1 = 8, nz from the stored value */
+Next battleObject_setPhaseToEight_80B87A6(void) {
     R1 = set_field_to_8(R0);
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
@@ -19559,10 +19559,10 @@ static inline call_battle_tryUpdateObjectSprite_result_battle_objectTimerExpire 
 }
 
 typedef struct { u32 r1; } call_sub_80E1A86_result_battle_objectTimerExpire;
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline call_sub_80E1A86_result_battle_objectTimerExpire call_sub_80E1A86_battle_objectTimerExpire(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
     return (call_sub_80E1A86_result_battle_objectTimerExpire){ R1 };
 }
 
@@ -29093,15 +29093,15 @@ static inline call_snakearmRelatedObject_t1_0x22_sub_80BE73E_result_snakearmRela
 }
 
 typedef struct { u32 r1; } call_sub_80E1A86_result_snakearmRelatedObject_t1_0x22_update_0x8_80BE6BC;
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline call_sub_80E1A86_result_snakearmRelatedObject_t1_0x22_update_0x8_80BE6BC call_sub_80E1A86_snakearmRelatedObject_t1_0x22_update_0x8_80BE6BC(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
     return (call_sub_80E1A86_result_snakearmRelatedObject_t1_0x22_update_0x8_80BE6BC){ R1 };
 }
 
 /* Run the object's per-frame routine, then count down its lifetime. When the timer
- * runs out, call sub_80E1A86 on the object that spawned it and mark itself for
+ * runs out, call battle_notifySpawnerIfPresent_80E1A86 on the object that spawned it and mark itself for
  * destruction.
  * Returns the caller's object pointer, which the original restores on exit. */
 static u32 snakearm_related_object_update(u32 entry_object) {
@@ -35327,10 +35327,10 @@ static inline call_sprite_updateRelatedObjectIfActive_result call_sprite_updateR
 }
 
 typedef struct { u32 r1; } call_sub_80E1A86_result_battle_objectTimerDestroyTick;
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline call_sub_80E1A86_result_battle_objectTimerDestroyTick call_sub_80E1A86_battle_objectTimerDestroyTick(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
     return (call_sub_80E1A86_result_battle_objectTimerDestroyTick){ R1 };
 }
 
@@ -38332,10 +38332,10 @@ static inline call_battle_updateRelatedObjectSprite_result call_battle_updateRel
 }
 
 typedef struct { u32 r1; } call_sub_80E1A86_result_battle_countdownNotifySourceThenDestroy;
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline call_sub_80E1A86_result_battle_countdownNotifySourceThenDestroy call_sub_80E1A86_battle_countdownNotifySourceThenDestroy(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
     return (call_sub_80E1A86_result_battle_countdownNotifySourceThenDestroy){ R1 };
 }
 
@@ -39211,10 +39211,10 @@ static inline call_sub_80C1466_result call_sub_80C1466(u32 r5) {
 }
 
 typedef struct { u32 r1; } call_sub_80E1A86_result;
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline call_sub_80E1A86_result call_sub_80E1A86(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
     return (call_sub_80E1A86_result){ R1 };
 }
 
@@ -54973,7 +54973,7 @@ Next object_blinkTimedDespawn(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C59F6 ── */
+/* ── battleObject_spawnType6Copy_80C59F6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType3_result_sub_80C59F6;
 /* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
@@ -54987,7 +54987,7 @@ static inline call_object_spawnType3_result_sub_80C59F6 call_object_spawnType3_s
     return (call_object_spawnType3_result_sub_80C59F6){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* sub_80C59F6: spawn a type-6 object. If the spawn succeeds, copy the caller's
+/* battleObject_spawnType6Copy_80C59F6: spawn a type-6 object. If the spawn succeeds, copy the caller's
  * alliance/direction flip into it, set its element to 2, and store the r6
  * counter-disabler value. Returns the caller's object in r5 (restored) and r1
  * (2 if the copy was made, otherwise the spawn's r1). */
@@ -55017,8 +55017,8 @@ static SpawnCopyResult spawn_copy_of_object(u32 r1, u32 r2, u32 r3, u32 r4, u32 
     return result;
 }
 
-/* sub_80C59F6(r1 r2 r3 r4 = spawn args, r5 = source object, r6 = counter value) */
-Next sub_80C59F6(void) {
+/* battleObject_spawnType6Copy_80C59F6(r1 r2 r3 r4 = spawn args, r5 = source object, r6 = counter value) */
+Next battleObject_spawnType6Copy_80C59F6(void) {
     SpawnCopyResult result = spawn_copy_of_object(R1, R2, R3, R4, R5);
     R1 = result.r1;
     R5 = result.r5;

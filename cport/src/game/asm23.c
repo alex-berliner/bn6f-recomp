@@ -182,13 +182,13 @@ Next owPlayer_beastOutFacingStep(void) {
 /* ── sub_80896B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; } call_sub_8089CF8_result;
-/* register form: generated wrapper: sub_8089CF8 has no typed C interface yet */
+/* register form: generated wrapper: ow_allocateThreeMapObjects_8089CF8 has no typed C interface yet */
 static inline call_sub_8089CF8_result call_sub_8089CF8(u32 r1, u32 r2, u32 r3, u32 r7) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R7 = r7;
-    GUEST_CALL(sub_8089CF8);
+    GUEST_CALL(ow_allocateThreeMapObjects_8089CF8);
     return (call_sub_8089CF8_result){ R1, R2, R3, R5 };
 }
 
@@ -197,7 +197,7 @@ typedef struct {
     u32 r1, r2, r3;
 } RegTriple;
 
-/* If the byte at [obj+0x13] is zero, run the sub_8089CF8 step, then mark the
+/* If the byte at [obj+0x13] is zero, run the ow_allocateThreeMapObjects_8089CF8 step, then mark the
  * object with state 0xC (the byte at [obj] is written through the object pointer
  * that the callee returns in r5). Otherwise leave everything as it is.
  * The r1..r3 values are the callee's results when the step runs, and the
@@ -544,7 +544,7 @@ Next battle_tickChipLockoutAndFade_80897E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089808 ── */
+/* ── battleObject_startFadeIfNoneActive_8089808 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8089808;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
@@ -569,7 +569,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_sub_8089808(u32 r0, u32 r5) {
     GUEST_CALL(ai_setAIDataUnk18_8089CB0);
 }
 
-/* sub_8089808: if no screen fade is running, start a 0x10-step fade,
+/* battleObject_startFadeIfNoneActive_8089808: if no screen fade is running, start a 0x10-step fade,
  * queue AI data unit 0x18 with type 5, and set the byte at the object's
  * offset 0 to 0x28. Always returns 1 (the original sets r0 = 1 on both paths). */
 static u32 start_fade_if_inactive(u32 objectPtr) {
@@ -581,8 +581,8 @@ static u32 start_fade_if_inactive(u32 objectPtr) {
     return 1;
 }
 
-/* sub_8089808: r5 = object pointer -> r0 = 1 */
-Next sub_8089808(void) {
+/* battleObject_startFadeIfNoneActive_8089808: r5 = object pointer -> r0 = 1 */
+Next battleObject_startFadeIfNoneActive_8089808(void) {
     R0 = start_fade_if_inactive(R5);
     RETURN_TO_CALLER();
 }
@@ -1581,7 +1581,7 @@ Next camera_startCutsceneScript(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089CF8 ── */
+/* ── ow_allocateThreeMapObjects_8089CF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5; } call_map_allocObject_8004822_result;
 /* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
@@ -1619,10 +1619,10 @@ static AllocRegs alloc_three_objects(u32 dst, u32 r1, u32 r2, u32 r3) {
     return (AllocRegs){ r1, r2, r3 };
 }
 
-/* sub_8089CF8(r1, r2, r3, r7 = dst) -> r1, r2, r3 from the last allocation.
+/* ow_allocateThreeMapObjects_8089CF8(r1, r2, r3, r7 = dst) -> r1, r2, r3 from the last allocation.
  * The original's pop restores r4 and r5 to their entry values, and r6 and r7
  * are never modified here. */
-Next sub_8089CF8(void) {
+Next ow_allocateThreeMapObjects_8089CF8(void) {
     u32 entry_r4 = R4, entry_r5 = R5;
     AllocRegs last = alloc_three_objects(R7, R1, R2, R3);
     R1 = last.r1;

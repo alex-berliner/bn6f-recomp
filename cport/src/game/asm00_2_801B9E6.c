@@ -3375,7 +3375,7 @@ Next state_dispatchHandler_801CF0E(void) {
     R1 = A_off_801CF28;
     R7 = A_byte_2036840;
 
-    /* off_801CF28: entries 0-2 share dmaFillMapTiles_801CF3C, 3 is sub_801CF9E,
+    /* off_801CF28: entries 0-2 share dmaFillMapTiles_801CF3C, 3 is sprite_queueObjectOamParts_801CF9E,
      * 4 is eBgCounterDrawStep. */
     switch (state) {
     case 0:
@@ -3384,7 +3384,7 @@ Next state_dispatchHandler_801CF0E(void) {
         GUEST_CALL(dmaFillMapTiles_801CF3C);
         break;
     case 3:
-        GUEST_CALL(sub_801CF9E);
+        GUEST_CALL(sprite_queueObjectOamParts_801CF9E);
         break;
     case 4:
         GUEST_CALL(eBgCounterDrawStep);
@@ -3464,7 +3464,7 @@ Next dmaFillMapTiles_801CF3C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801CF9E ── */
+/* ── sprite_queueObjectOamParts_801CF9E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sub_801CF9E;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
@@ -3523,9 +3523,9 @@ static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 
     return out;
 }
 
-/* sub_801CF9E: inputs r7 lr; outputs r3 r4 r5 r6; r3 is left by the queue thunk
+/* sprite_queueObjectOamParts_801CF9E: inputs r7 lr; outputs r3 r4 r5 r6; r3 is left by the queue thunk
  * (always 6), r7 is unchanged, and the adapter restores r4-r6 to their entry values. */
-Next sub_801CF9E(void) {
+Next sprite_queueObjectOamParts_801CF9E(void) {
     queue_regs regs = queue_object_sprites(R7, R4, R5, R6);
     R4 = regs.r4;
     R5 = regs.r5;
@@ -3936,9 +3936,9 @@ Next dispatch_801DACC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DB54 ── */
-/* sub_801DB54: call flags_clearBits_20352C4_801BEC2 with r0 = 1 (flags and r0-r2 come from the callee). */
-Next sub_801DB54(void) {
+/* ── flags_clearBitMaskOne_801DB54 ── */
+/* flags_clearBitMaskOne_801DB54: call flags_clearBits_20352C4_801BEC2 with r0 = 1 (flags and r0-r2 come from the callee). */
+Next flags_clearBitMaskOne_801DB54(void) {
     R0 = 1;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
     RETURN_TO_CALLER();
@@ -3958,14 +3958,14 @@ Next battle_setUnkFlagBit0_eStruct2035280_801DB60(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DB6C ── */
-/* sub_801DB6C: call flags_clearBits_20352C4_801BEC2 with r0 = 2, built as
+/* ── flags_clearBitMaskTwo_801DB6C ── */
+/* flags_clearBitMaskTwo_801DB6C: call flags_clearBits_20352C4_801BEC2 with r0 = 2, built as
  *     mov r0, #1 ; lsl r0, r0, #1
  * flags_clearBits_20352C4_801BEC2 performs no flag-setting instruction on its return path,
  * so the flags the caller sees are the ones that lsl leaves behind:
  * result 2 gives N=0, Z=0, and the carry out of a 1-bit left shift of 1
  * (old bit 31) is 0. */
-Next sub_801DB6C(void) {
+Next flags_clearBitMaskTwo_801DB6C(void) {
     R0 = 2;              /* 1 << 1 */
     SET_FLAGS_NZ(R0);    /* N=0, Z=0 from the shifted result */
     cpu.c = 0;           /* carry out of lsl r0, #1: bit 31 of 1 was clear */
@@ -3973,7 +3973,7 @@ Next sub_801DB6C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801DB78 ── */
+/* ── flags_setBitMaskTwo_801DB78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DB78;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
@@ -3983,14 +3983,14 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DB78 call_fl
     return (call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DB78){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* sub_801DB78: calls flagSetBits with r0 = 1 << 1 (= 2). The callee's results
+/* flags_setBitMaskTwo_801DB78: calls flagSetBits with r0 = 1 << 1 (= 2). The callee's results
  * (r1, r2, flags) stay in the guest registers, so nothing is written here. */
 static void set_flag_bits_bit1(void) {
     call_flagSetBits_eStruct2035280_801BEB8_sub_801DB78(1u << 1);
 }
 
-/* sub_801DB78() -> (callee's r1, r2; lr restored by the return) */
-Next sub_801DB78(void) {
+/* flags_setBitMaskTwo_801DB78() -> (callee's r1, r2; lr restored by the return) */
+Next flags_setBitMaskTwo_801DB78(void) {
     set_flag_bits_bit1();
     RETURN_TO_CALLER();
 }
@@ -5197,7 +5197,7 @@ Next background_applyFixedTilePatch_801E03E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E060 ── */
+/* ── battle_hudRedrawClearFlag_801E060 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E060;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -5250,7 +5250,7 @@ static Sub801E060Result sub_801E060_run(u32 savedR4, u32 savedR5) {
     return result;
 }
 
-Next sub_801E060(void) {
+Next battle_hudRedrawClearFlag_801E060(void) {
     Sub801E060Result result = sub_801E060_run(R4, R5);
     R4 = result.r4;
     R5 = result.r5;
@@ -6108,7 +6108,7 @@ Next RetrieveAndRenderEnemyVirusNamesInBattle_801E574(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E5E0 ── */
+/* ── flags_clearBit14Thunk_801E5E0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0;
 /* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
@@ -6134,8 +6134,8 @@ static ClearBitsResult clear_flag_bit_14(void) {
     return out;
 }
 
-/* sub_801E5E0(lr) -> r0 r1 r2: clears bit 14 of the flag word and returns. */
-Next sub_801E5E0(void) {
+/* flags_clearBit14Thunk_801E5E0(lr) -> r0 r1 r2: clears bit 14 of the flag word and returns. */
+Next flags_clearBit14Thunk_801E5E0(void) {
     ClearBitsResult res = clear_flag_bit_14();
     R0 = res.r0;
     R1 = res.r1;
@@ -6143,7 +6143,7 @@ Next sub_801E5E0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E5EC ── */
+/* ── flags_setBit14Thunk_801E5EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E5EC;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
@@ -6170,9 +6170,9 @@ static FlagSetBitsResult set_flag_bit_14(void) {
     return out;
 }
 
-/* sub_801E5EC: tail-style call that sets flag bit 14, then returns to the caller.
+/* flags_setBit14Thunk_801E5EC: tail-style call that sets flag bit 14, then returns to the caller.
  * Outputs: r1, r2 from the callee; r0 and lr are left as the callee leaves them. */
-Next sub_801E5EC(void) {
+Next flags_setBit14Thunk_801E5EC(void) {
     FlagSetBitsResult res = set_flag_bit_14();
     R1 = res.r1;
     R2 = res.r2;
@@ -6396,7 +6396,7 @@ Next sub_801E73C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E748 ── */
+/* ── flags_setBit15_801E748 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_sub_801E748;
 /* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
@@ -6413,9 +6413,9 @@ static void set_flag_bit_15(void) {
     call_flagSetBits_eStruct2035280_801BEB8_sub_801E748(0x8000);
 }
 
-/* sub_801E748: set flag bit 15, then return to the caller.
+/* flags_setBit15_801E748: set flag bit 15, then return to the caller.
  * inputs: lr, outputs: r0 r1 r2 lr, clobbers: nz c */
-Next sub_801E748(void) {
+Next flags_setBit15_801E748(void) {
     set_flag_bit_15();
     RETURN_TO_CALLER();
 }
@@ -6474,7 +6474,7 @@ Next comm_checkCrossNetBattleReady_801E754(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E780 ── */
+/* ── object_readStateSetMarker_801E780 ── */
 /* If the state byte of the block at byte_2036840 is 2 or 4, set the byte just
  * before it (+7) to 0x2D. Returns the state byte that was read. */
 static u8 set_byte_2036847_for_state(u32 block) {
@@ -6486,8 +6486,8 @@ static u8 set_byte_2036847_for_state(u32 block) {
     return state;
 }
 
-/* sub_801E780() -> r1 = state byte, r2 = address of the block */
-Next sub_801E780(void) {
+/* object_readStateSetMarker_801E780() -> r1 = state byte, r2 = address of the block */
+Next object_readStateSetMarker_801E780(void) {
     R1 = set_byte_2036847_for_state(A_byte_2036840);
     R2 = A_byte_2036840;
     RETURN_TO_CALLER();

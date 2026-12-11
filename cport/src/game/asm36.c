@@ -60,7 +60,7 @@ Next menu_dispatchStateHandler(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81322B8 ── */
+/* ── menu_lookupStateTableEntry_81322B8 ── */
 /* Reads the byte at offset 0x12 of the object in r5 and uses it as an index
  * into the 4-byte table at byte_81322C4. Returns the table entry. */
 static u32 lookup_table_by_object_index(u32 object) {
@@ -68,14 +68,14 @@ static u32 lookup_table_by_object_index(u32 object) {
     return LD8(A_byte_81322C4 + index);
 }
 
-/* sub_81322B8(r5 = object) -> r0 = table entry, r1 = table address */
-Next sub_81322B8(void) {
+/* menu_lookupStateTableEntry_81322B8(r5 = object) -> r0 = table entry, r1 = table address */
+Next menu_lookupStateTableEntry_81322B8(void) {
     R0 = lookup_table_by_object_index(R5);
     R1 = A_byte_81322C4;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81322C8 ── */
+/* ── menu_lookupStateTableByte_81322C8 ── */
 /* Result of the table lookup: r0 = looked-up byte, r1 = table address. */
 typedef struct {
     u32 value;
@@ -95,8 +95,8 @@ static TableLookup lookup_table_byte(u32 object) {
     return result;
 }
 
-/* sub_81322C8(r5 = object) -> r0 = table entry, r1 = table address */
-Next sub_81322C8(void) {
+/* menu_lookupStateTableByte_81322C8(r5 = object) -> r0 = table entry, r1 = table address */
+Next menu_lookupStateTableByte_81322C8(void) {
     TableLookup lookup = lookup_table_byte(R5);
     R0 = lookup.value;
     R1 = lookup.table;
@@ -1361,10 +1361,10 @@ static inline call_battleObject_queueOamPanelGrid_8134610_result call_battleObje
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_81345FC_result;
-/* register form: generated wrapper: sub_81345FC has no typed C interface yet */
+/* register form: generated wrapper: battleObject_applyShieldStatusEffect_81345FC has no typed C interface yet */
 static inline call_sub_81345FC_result call_sub_81345FC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_81345FC);
+    GUEST_CALL(battleObject_applyShieldStatusEffect_81345FC);
     return (call_sub_81345FC_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -4471,7 +4471,7 @@ Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81345FC ── */
+/* ── battleObject_applyShieldStatusEffect_81345FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_813468C_result;
 /* register form: generated wrapper: battleObject_updateShieldOrStatusEffect_813468C has no typed C interface yet */
@@ -4487,7 +4487,7 @@ static inline call_sub_813468C_result call_sub_813468C(u32 r0, u32 r1, u32 r2, u
     return (call_sub_813468C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_81345FC: fixed-argument front end for battleObject_updateShieldOrStatusEffect_813468C.
+/* battleObject_applyShieldStatusEffect_81345FC: fixed-argument front end for battleObject_updateShieldOrStatusEffect_813468C.
  *
  * It always invokes the callee with r0=0x5A, r1=r2=0x20, r3=0x13,
  * r4=&byte_81331F4 (data table address) and r6=0x40000000 (the literal
@@ -4518,8 +4518,8 @@ static void run_sub_81345FC_body(u32 caller_r4, u32 caller_r5, u32 caller_r6, u3
     pop_saved_r4_to_r7(caller_r4, caller_r5, caller_r6, caller_r7);
 }
 
-/* sub_81345FC(r5 forwarded, r10 untouched) -> r0 r1 r2 r3 nz c v lr from the callee */
-Next sub_81345FC(void) {
+/* battleObject_applyShieldStatusEffect_81345FC(r5 forwarded, r10 untouched) -> r0 r1 r2 r3 nz c v lr from the callee */
+Next battleObject_applyShieldStatusEffect_81345FC(void) {
     run_sub_81345FC_body(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -7580,7 +7580,7 @@ Next navicust_stepSnapshotCoordsThenInput_81358FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8135938 ── */
+/* ── beastsp_clearObjectState_8135938 ── */
 /* Clear the move sub-state of a battle object (PanelY is the state byte at +0x13).
  * If the move sub-state at +0x0D is set, first store 0x14 to the object's type byte at +0x02.
  * Callers do not read the return value or the flags. */
@@ -7591,8 +7591,8 @@ static void clear_object_state(u32 obj_addr) {
     obj->PanelY = 0;
 }
 
-/* sub_8135938(object) -> nothing; clobbers nz, r0 */
-Next sub_8135938(void) {
+/* beastsp_clearObjectState_8135938(object) -> nothing; clobbers nz, r0 */
+Next beastsp_clearObjectState_8135938(void) {
     clear_object_state(R5);
     RETURN_TO_CALLER();
 }
@@ -8542,11 +8542,11 @@ static inline call_sub_813633C_result call_sub_813633C(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r0, r1, r4, r5, r8, r9, r10, r11, r12; } call_sub_8136318_result;
-/* register form: generated wrapper: sub_8136318 has no typed C interface yet */
+/* register form: generated wrapper: navicust_getPlacementGridOffset_8136318 has no typed C interface yet */
 static inline call_sub_8136318_result call_sub_8136318(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_8136318);
+    GUEST_CALL(navicust_getPlacementGridOffset_8136318);
     return (call_sub_8136318_result){ R0, R1, R4, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -8704,7 +8704,7 @@ static inline void call_object_beastOutSetup(u32 r5) {
 }
 
 void copy_state_to_work_buffer(void);
-/* generated wrapper: sub_813677C calls its typed function copy_state_to_work_buffer directly (C values, no guest registers) */
+/* generated wrapper: battle_copyTrackedTagsToWorkBuffer_813677C calls its typed function copy_state_to_work_buffer directly (C values, no guest registers) */
 static inline void call_sub_813677C(void) {
     copy_state_to_work_buffer();
 }
@@ -8832,7 +8832,7 @@ Next navicust_setObjPoseFromTable_81362F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8136318 ── */
+/* ── navicust_getPlacementGridOffset_8136318 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 beastsp_code_entry_address(u32 index);
 /* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
@@ -8874,8 +8874,8 @@ static GridMarginPos grid_margin_position(u32 obj, u32 entry_r0, u32 saved_r4) {
     return pos;
 }
 
-/* sub_8136318(r0 = entry value, r4 = caller's r4, r5 = object) -> r0, r1; r4 is restored. */
-Next sub_8136318(void) {
+/* navicust_getPlacementGridOffset_8136318(r0 = entry value, r4 = caller's r4, r5 = object) -> r0, r1; r4 is restored. */
+Next navicust_getPlacementGridOffset_8136318(void) {
     GridMarginPos pos = grid_margin_position(R5, R0, R4);
     R0 = pos.r0;
     R1 = pos.r1;
@@ -9446,7 +9446,7 @@ Next battle_copyWorkBlockToBattleWork_813676C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813677C ── */
+/* ── battle_copyTrackedTagsToWorkBuffer_813677C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool c, v; } call_CopyBytes_result_sub_813677C;
 /* register form: generated wrapper: CopyBytes has no typed C interface yet */
@@ -9463,8 +9463,8 @@ void copy_state_to_work_buffer(void) {
     call_CopyBytes_sub_813677C(A_eBattleState_TrackedObjectTags, A_unk_2000090, 8);
 }
 
-/* sub_813677C() -> void */
-Next sub_813677C(void) {
+/* battle_copyTrackedTagsToWorkBuffer_813677C() -> void */
+Next battle_copyTrackedTagsToWorkBuffer_813677C(void) {
     copy_state_to_work_buffer();
     RETURN_TO_CALLER();
 }

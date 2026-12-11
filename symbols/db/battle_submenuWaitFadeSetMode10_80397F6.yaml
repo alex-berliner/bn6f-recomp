@@ -1,0 +1,57 @@
+name: battle_submenuWaitFadeSetMode10_80397F6
+address: '0x080397F6'
+kind: function
+status: probable
+summary: 'Proposed name: battle_submenuWaitFadeSetMode10_80397F6. Once the screen fade has ended, clears
+  the shared scratch buffer, zeroes the bytes at +0x8 and +0xA, sets the mode byte to 0x10 and zeroes
+  the sub-state byte. It calls the submenu draw routine every frame.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchModeAndRunUpdates dispatches to this handler as one of its 8 mode steps, and
+    the sibling handlers have the same structure.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80397F6|battle_submenuWaitFadeSetMode10_80397F6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the IsScreenFadeActive check it calls cleareMemory_802FF2C, zeroes the bytes at [r5,#8]
+    and [r5,#0xa], writes 0x10 to [r5] and 0 to [r5,#1], then always calls submenu_drawNumbersAndCursor.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code branches on IsScreenFadeActive to loc_8039810, so the work runs only after the fade
+    has ended, the same gate as sub_80397DC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80397F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: After cleareMemory_802FF2C, the code stores 0 at [r5,#8] and [r5,#0xa], then 0x10 at [r5] and
+    0 at [r5,#1]. This matches the summary's order of operations and the two zeroed fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_drawNumbersAndCursor runs at loc_8039810 on every path, which matches the per-frame
+    drawing claim.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The fields at +0x8 and +0xA are only shown being cleared. Calling them menu fields is an interpretation
+    from the submenu draw routine, not something the assembly proves.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80397F6 -> battle_submenuWaitFadeSetMode10_80397F6
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of mode 0x10 and of the two extra cleared fields at offsets 8 and 0xA is not visible here.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_80397F6

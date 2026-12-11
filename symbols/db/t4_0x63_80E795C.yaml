@@ -2,9 +2,9 @@ name: t4_0x63_80E795C
 address: '0x080E795C'
 kind: function
 status: probable
-summary: State-driven battle object that loads its sprite on entry, runs a middle state through sub_80E79CE,
-  frees itself at the end, and steps its sprite with the paused update when Param1 is zero or the time
-  stop update when Param1 is nonzero.
+summary: State-driven battle object that loads its sprite on entry, runs a middle state through sub_80E79CE, frees
+  itself at the end, and steps its sprite with the paused update when Param1 is zero or the time stop update when
+  Param1 is nonzero.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -23,19 +23,18 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: The state table at off_80E7980 holds battle_initSpriteEnterUpdate, sub_80E79CE and object_freeMemory,
-    in that order. The first state loads the sprite, the middle state is unnamed and the last state frees
-    the object.
+    in that order. The first state loads the sprite, the middle state is unnamed and the last state frees the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x63_80E795C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: After the state call, the code compares Param1 with zero. A zero value branches to object_updateSpritePaused
-    and a nonzero value branches to object_updateSpriteTimestop, so the sprite update choice depends on
-    Param1 as the summary says.
+    and a nonzero value branches to object_updateSpriteTimestop, so the sprite update choice depends on Param1 as
+    the summary says.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_freeMemory is confirmed to release the object's slot, which supports the self-free step
-    at the end.
+  detail: object_freeMemory is confirmed to release the object's slot, which supports the self-free step at the
+    end.
 open_questions:
 - What sub_80E79CE does and which battle object this is. The middle state is the key to the object's game role.
 sources:
@@ -49,3 +48,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py

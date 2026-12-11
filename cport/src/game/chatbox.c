@@ -5538,7 +5538,7 @@ Next chatbox_F7_move(void) {
     case 2: R0 = 0x080428C0; GUEST_CALL(chatbox_initFromScriptEntry_80428C0); break;
     case 3: R0 = 0x080428E4; GUEST_CALL(sub_80428E4); break;
     case 4: R0 = 0x080428EC; GUEST_CALL(chatbox_copyCursorEntryAndAdvance_80428EC); break;
-    case 5: R0 = 0x080428FC; GUEST_CALL(sub_80428FC); break;
+    case 5: R0 = 0x080428FC; GUEST_CALL(chatbox_copyRecordPairAndAdvance_80428FC); break;
     case 6: R0 = 0x08042910; GUEST_CALL(sub_8042910); break;
     case 7: R0 = 0x0804293C; GUEST_CALL(chatbox_placeCenteredTextRun_804293C); break;
     case 8: R0 = 0x08042990; GUEST_CALL(chatbox_centerTextX); break;
@@ -5679,7 +5679,7 @@ Next chatbox_copyCursorEntryAndAdvance_80428EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80428FC ── */
+/* ── chatbox_copyRecordPairAndAdvance_80428FC ── */
 /* Copies byte 2 and byte 3 of the source record into two 32-bit fields of the
  * target structure, then advances the record cursor by 4.
  * Returns 1 (true) and the advanced cursor.
@@ -5705,7 +5705,7 @@ static CopyStep copy_record_bytes(u32 record_addr, u32 target_addr) {
 }
 
 /* Entry point: reads the record cursor and target, writes back the result and the advanced cursor. */
-Next sub_80428FC(void) {
+Next chatbox_copyRecordPairAndAdvance_80428FC(void) {
     CopyStep step = copy_record_bytes(R4, R5);
     R0 = step.result;
     R4 = step.cursor;
@@ -6546,7 +6546,7 @@ Next chatbox_setCutsceneStateByte_8042FF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804312C ── */
+/* ── chatbox_queueEntryToTable_804312C ── */
 /* Field offsets and layout constants for the chatbox entry table (bn6f). */
 #define CHATBOX_ENTRY_COUNT_OFF   0x1CC  /* u32 running count of queued entries (no named field) */
 #define CHATBOX_ENTRY_TABLE_OFF   0x154  /* start of the 12-byte entry table (no named field) */
@@ -6600,8 +6600,8 @@ static ChatboxQueueResult queue_chatbox_entry(u32 chatbox_addr, u32 record) {
     return result;
 }
 
-/* Adapter for sub_804312C: queues the record into the chatbox entry table. */
-Next sub_804312C(void) {
+/* Adapter for chatbox_queueEntryToTable_804312C: queues the record into the chatbox entry table. */
+Next chatbox_queueEntryToTable_804312C(void) {
     ChatboxQueueResult res = queue_chatbox_entry(R5, R4);
     R0 = res.status;
     R2 = res.cursor;

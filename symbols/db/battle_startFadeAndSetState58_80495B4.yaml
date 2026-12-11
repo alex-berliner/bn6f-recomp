@@ -1,0 +1,55 @@
+name: battle_startFadeAndSetState58_80495B4
+address: '0x080495B4'
+kind: function
+status: probable
+summary: 'Proposed name: battle_startFadeAndSetState58_80495B4. If the link check sub_80496B4 succeeds,
+  starts screen fade 0x0C with parameter 0x10, sets the scene state byte at offset 1 to 0x58, then runs
+  the frame tick.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls sub_80496B4, and on the taken branch calls SetScreenFade with fade id 0xc and parameter
+    0x10, then stores 0x58 into the state byte at [r5,#1]. It always ends by calling battle_stepFrame.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Sibling sub_80495EC has the same shape with state 0x60, and sub_8049080 refers to both, so this
+    looks like one state of a shared battle phase dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80495B4|battle_startFadeAndSetState58_80495B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The beq after the call to sub_80496B4 skips the fade and state write when the check fails. The
+    fade and state write run only when the check succeeds, as the summary says.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80495B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The fade call uses r0=0x0C and r1=0x10 to SetScreenFade, which is the fade the summary describes.
+    The state write is strb 0x58 to [r5,#1]. The caller sub_8049080 says the state byte is at offset 1
+    of the scene object, so this matches.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function ends by calling battle_stepFrame on both paths, which matches the frame tick in
+    the summary.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80495B4 -> battle_startFadeAndSetState58_80495B4
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- What sub_80496B4 tests, and what fade 0xc is in game terms. The 0x58 state value is not tied to a named
+  phase.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_80495B4

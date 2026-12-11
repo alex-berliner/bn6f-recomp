@@ -2,23 +2,28 @@ name: sub_814FD74
 address: '0x0814FD74'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mplay_invokeSoundDriverHook_814FD74. Calls the sound driver hook stored in the
-  sound driver function table through a tail call.'
+summary: 'Proposed name: mplay_invokeSoundDriverHook_814FD74. Calls the sound driver hook stored in the sound driver
+  function table through a tail call.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is mplayCommandHandlerTable_81C06C0, a jump table of music player track command
-    handlers. That places this function inside the music player command path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD74|mplay_invokeSoundDriverHook_814FD74'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is mplayCommandHandlerTable_81C06C0, a jump table of music player track command handlers.
+    That places this function inside the music player command path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD74|mplay_invokeSoundDriverHook_814FD74' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address iSoundDriverFunctionTable, reads the pointer stored there into
-    r2, and tail-calls rfu_callFuncByPtr_814DA68. It does not do any work of its own beyond this dispatch.
+  detail: The function loads the address iSoundDriverFunctionTable, reads the pointer stored there into r2, and
+    tail-calls rfu_callFuncByPtr_814DA68. It does not do any work of its own beyond this dispatch.
 open_questions:
-- Which command or driver function is reached through the table pointer is not shown here. The name only
-  describes the trampoline.
+- Which command or driver function is reached through the table pointer is not shown here. The name only describes
+  the trampoline.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py

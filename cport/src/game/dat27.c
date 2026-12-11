@@ -455,7 +455,7 @@ Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80988CC ── */
+/* ── ow_attachObjectRecordTableEntry_80988CC ── */
 /* Fields of the object in r5 that this function touches */
 #define OBJECT_RECORD_INDEX 0x04    /* u8: which table record the object uses */
 #define OBJECT_RECORD_BYTE  0x05    /* u8: copy of the record's byte at +0x10 */
@@ -485,8 +485,8 @@ static RecordSetup attach_object_record(u32 object) {
     return setup;
 }
 
-/* sub_80988CC(r5 = object) -> r1, r2, flags of `mov r0, #0` */
-Next sub_80988CC(void) {
+/* ow_attachObjectRecordTableEntry_80988CC(r5 = object) -> r1, r2, flags of `mov r0, #0` */
+Next ow_attachObjectRecordTableEntry_80988CC(void) {
     RecordSetup setup = attach_object_record(R5);
     R1 = setup.copied_byte;
     R2 = setup.record_offset;
@@ -494,7 +494,7 @@ Next sub_80988CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8098950 ── */
+/* ── cutsceneScript_copyLinkedStateToObject_8098950 ── */
 /* Copy byte 9 of the struct the toolkit holds at offset 0x3C into byte 4 of the
  * object at r5. Returns that struct pointer; the original leaves it in r3. */
 static u32 copy_toolkit_byte_to_object(u32 object, u32 toolkit) {
@@ -503,8 +503,8 @@ static u32 copy_toolkit_byte_to_object(u32 object, u32 toolkit) {
     return source;
 }
 
-/* sub_8098950(r5 = object, r10 = toolkit) -> r3 = source struct; flags as after "mov r0, #0" */
-Next sub_8098950(void) {
+/* cutsceneScript_copyLinkedStateToObject_8098950(r5 = object, r10 = toolkit) -> r3 = source struct; flags as after "mov r0, #0" */
+Next cutsceneScript_copyLinkedStateToObject_8098950(void) {
     R3 = copy_toolkit_byte_to_object(R5, R10);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();

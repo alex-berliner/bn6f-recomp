@@ -1,0 +1,80 @@
+name: cutscene_storeIndexedTableEntryPtr_808EA78
+address: '0x0808EA78'
+kind: function
+status: probable
+summary: 'Proposed name: cutscene_storeIndexedTableEntryPtr_808EA78. Looks up fixed table entry 0x15 with
+  getIndexed20ByteTableEntry_80355DE and stores the returned pointer in the object at offset 0x34 of r5.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/dat24.c, installed by recomp f8202096; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/dat24.c
+  reproduce: git log -1 --format=%h -S'Next sub_808EA78(' -- cport/src/game
+  result: f8202096
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function sets r0 to 0x15, calls getIndexed20ByteTableEntry_80355DE, and stores r0 at [r5
+    plus 0x34]. It then clears r0 and returns.
+  refs:
+  - cport/src/game/dat24.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The callee returns a pointer into a fixed 20-byte table. The caller is a cutscene script routine,
+    which fits a cutscene object caching a table entry pointer.
+  refs:
+  - cport/src/game/dat24.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78|cutscene_storeIndexedTableEntryPtr_808EA78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The assembly sets r0 = 0x15, calls getIndexed20ByteTableEntry_80355DE, and then runs str r0,
+    [r5, #0x34]. The object pointer in r5 receives the lookup result at offset 0x34.'
+  refs:
+  - cport/src/game/dat24.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808EA78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee is confirmed as returning a pointer to entry index of a fixed 20-byte-per-entry table,
+    which matches the lookup and the stored pointer.
+  refs:
+  - cport/src/game/dat24.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function returns with r0 = 0 and pops pc. The return value is not used in any way that changes
+    the stored pointer.
+  refs:
+  - cport/src/game/dat24.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller cutscenescript_808EA33 is a probable cutscene script. That supports the cutscene
+    prefix in the proposed name, but only as a probable link.
+  refs:
+  - cport/src/game/dat24.c
+readable_c: cport/src/game/dat24.c
+open_questions:
+- The meaning of table entry 0x15 and the exact role of the object at r5 are not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_808EA78 -> cutscene_storeIndexedTableEntryPtr_808EA78
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_808EA78

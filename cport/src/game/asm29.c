@@ -2404,10 +2404,10 @@ static inline call_sub_80A596C_result call_sub_80A596C(u32 r4, u32 r5) {
 }
 
 typedef struct { u32 r0, r4; } call_sub_80A59B8_result;
-/* register form: generated wrapper: sub_80A59B8 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_selectDirectionTableValue_80A59B8 has no typed C interface yet */
 static inline call_sub_80A59B8_result call_sub_80A59B8(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80A59B8);
+    GUEST_CALL(battleObject_selectDirectionTableValue_80A59B8);
     return (call_sub_80A59B8_result){ R0, R4 };
 }
 
@@ -2419,7 +2419,7 @@ static inline call_sub_80A59B8_result call_sub_80A59B8(u32 r5) {
  * initialisation steps:
  *   1. owPlayer_copyPositionOffset with the incoming r5/r6,
  *   2. owPlayer_setDirectionAnimThunk with its counter argument r4 cleared to 0,
- *   3. sub_80A59B8 with the r5 value step 2 produced.
+ *   3. battleObject_selectDirectionTableValue_80A59B8 with the r5 value step 2 produced.
  * Finally it copies the step 3 result into r2 and branches into the shared
  * body at loc_80A58FA, which produces the outgoing r0/r5/r6/r8-r12 and
  * returns straight to owPlayer_setupPrologue_80A58E0's caller through the saved lr.
@@ -2552,7 +2552,7 @@ Next owPlayer_setDirectionAnimThunk(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A59B8 ── */
+/* ── battleObject_selectDirectionTableValue_80A59B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80A59B8;
 /* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
@@ -2603,10 +2603,10 @@ static u32 pick_direction_value(u32 obj, u32 toolkit) {
     return LD32(A_byte_80A5A0C + offset);
 }
 
-/* sub_80A59B8(r5 = object, r10 = toolkit) -> r0.
+/* battleObject_selectDirectionTableValue_80A59B8(r5 = object, r10 = toolkit) -> r0.
  * The original saves r4 on entry and restores it before returning, so r4 is
  * left untouched here; no flags are part of the result. */
-Next sub_80A59B8(void) {
+Next battleObject_selectDirectionTableValue_80A59B8(void) {
     R0 = pick_direction_value(R5, R10);
     RETURN_TO_CALLER();
 }
@@ -5616,7 +5616,7 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A75A4 ── */
+/* ── battleObject_lookupBeastOutRow_80A75A4 ── */
 /* Map group 0x81 picks the table slot by map number; every other group uses slot 3.
  * Returns that slot's table entry, advanced by 8 bytes per row of the object. */
 static u32 lookup_map_table_entry(u32 entity_addr) {
@@ -5636,8 +5636,8 @@ static u32 lookup_map_table_entry(u32 entity_addr) {
     return base + row_offset;
 }
 
-/* sub_80A75A4(r5 = entity) -> r0 */
-Next sub_80A75A4(void) {
+/* battleObject_lookupBeastOutRow_80A75A4(r5 = entity) -> r0 */
+Next battleObject_lookupBeastOutRow_80A75A4(void) {
     R0 = lookup_map_table_entry(R5);
     RETURN_TO_CALLER();
 }
@@ -7509,7 +7509,7 @@ Next battleObject_clearActionPhaseUnk09_80A7E44(void) {
 /* battle_dispatchAIActionByAction_80A7E4C
  *
  * Dispatches to one of three AI-action handlers (ow_animWaitStep,
- * object_waitThenSetAnim, sub_80A7EBE) chosen by a byte-offset into a
+ * object_waitThenSetAnim, battle_aiEntry_updateStateFromLevel_80A7EBE) chosen by a byte-offset into a
  * jump table at A_off_80A7E60.  The byte at [r5+9] holds the table
  * byte-offset directly (0, 4, or 8), not an index.
  *
@@ -7716,7 +7716,7 @@ Next object_waitThenSetAnim(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7EBE ── */
+/* ── battle_aiEntry_updateStateFromLevel_80A7EBE ── */
 /* Updates the AI entry at `entry` from its level byte (stored in the SubState field) and clears
  * the CurAction byte of the owning battle object. Sets the entry's StepCounter byte to 0 if the
  * level is positive, else to 8. Writes happen in the original order. */
@@ -7735,7 +7735,7 @@ static void update_entry_state(u32 owner_addr, u32 entry_addr) {
 
 /* Adapter: the owner object and the AI entry are passed in; no results, so only the clobbered
  * scratch register and the flags change. */
-Next sub_80A7EBE(void) {
+Next battle_aiEntry_updateStateFromLevel_80A7EBE(void) {
     update_entry_state(R5, R7);
     RETURN_TO_CALLER();
 }
@@ -15966,7 +15966,7 @@ Next ow_npc_updateSpriteForCutscene_80AA322(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA374 ── */
+/* ── npc_dispatchHandlerBySelector_80AA374 ── */
 /* Jump-table dispatch: the byte at record+8 is a byte offset into a table of
  * handler code addresses. Each handler is called with r0 = handler address and
  * r1 = that offset. */
@@ -15991,8 +15991,8 @@ static void dispatch_record_handler(u32 record) {
     call_table_handler_sub_80AA374(handler, index);
 }
 
-/* sub_80AA374(r5 = record) */
-Next sub_80AA374(void) {
+/* npc_dispatchHandlerBySelector_80AA374(r5 = record) */
+Next npc_dispatchHandlerBySelector_80AA374(void) {
     dispatch_record_handler(R5);
     RETURN_TO_CALLER();
 }

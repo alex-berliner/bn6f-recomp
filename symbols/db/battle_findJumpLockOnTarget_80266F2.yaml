@@ -1,0 +1,55 @@
+name: battle_findJumpLockOnTarget_80266F2
+address: '0x080266F2'
+kind: function
+status: probable
+summary: 'Proposed name: battle_findJumpLockOnTarget_80266F2. Finds a targetable panel by walking a facing-mirrored
+  offset table, then runs the alliance check on that panel and returns its result, for a Beast Out jump
+  lock-on.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, battle_beastJumpLockOn_8026554, dispatches Beast Out jump lock-on checks for
+    a panel coordinate. This routine is one of those lock-on steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80266F2|battle_findJumpLockOnTarget_80266F2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It passes the panel coordinates in r6 and r7 and a fixed offset table (byte_802679B) to battle_findTargetablePanelInOffsets_8026450,
+    then calls sub_80265FE to validate the result. It is a short two-step pipeline with no other logic.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly passes the current panel registers r6 and r7 along with the table byte_802679B
+    to battle_findTargetablePanelInOffsets_8026450, so the first step is a search over an offset table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80266F2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It then calls sub_80265FE with no extra setup and returns straight after, so the second step
+    is the alliance check on the panel that was found.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_beastJumpLockOn_8026554 is confirmed to dispatch Beast Out jump lock-on checks,
+    which supports the lock-on purpose. The alliance part depends on sub_80265FE, which is still only
+    a hypothesis.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80266F2 -> battle_findJumpLockOnTarget_80266F2
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- The result is not returned directly, so the exact output register and how the caller uses it are not
+  confirmed. sub_80265FE is also unnamed in this context beyond its proposed name.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_80266F2

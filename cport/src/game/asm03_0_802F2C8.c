@@ -3559,7 +3559,7 @@ Next table_GetCurrentEntryHeader_8031760(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80317C2 ── */
+/* ── textbox_sumCursorEntryHeader_80317C2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_sub_80317C2;
 /* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
@@ -3616,10 +3616,10 @@ static EntrySumResult compute_cursor_entry_sum(u32 target, u32 slot) {
     return result;
 }
 
-/* sub_80317C2(r0 = target, r5 = slot) -> r0 = sum, r1 = 0.
+/* textbox_sumCursorEntryHeader_80317C2(r0 = target, r5 = slot) -> r0 = sum, r1 = 0.
  * Flags: N/Z from the final MOV of r1 = 0, C/V from the add.
  * r2/r3 are left as the table lookup left them. */
-Next sub_80317C2(void) {
+Next textbox_sumCursorEntryHeader_80317C2(void) {
     EntrySumResult res = compute_cursor_entry_sum(R0, R5);
     R0 = res.sum;
     SET_FLAGS_ADD(res.lhs, res.rhs);

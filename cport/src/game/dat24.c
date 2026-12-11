@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_808EA78 ── */
+/* ── cutscene_storeIndexedTableEntryPtr_808EA78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_808EA78;
 /* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
@@ -30,8 +30,8 @@ static void store_table_entry_0x15(u32 object) {
     ST32(object + OBJ_TABLE_ENTRY_PTR, entry);
 }
 
-/* sub_808EA78(r5 = object) -> r1, r2 (left by the lookup), flags from "mov r0, #0" */
-Next sub_808EA78(void) {
+/* cutscene_storeIndexedTableEntryPtr_808EA78(r5 = object) -> r1, r2 (left by the lookup), flags from "mov r0, #0" */
+Next cutscene_storeIndexedTableEntryPtr_808EA78(void) {
     store_table_entry_0x15(R5);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();

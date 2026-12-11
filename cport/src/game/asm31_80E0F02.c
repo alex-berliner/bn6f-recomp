@@ -2484,7 +2484,7 @@ Next battle_spawnLinkedObject_80E1A6A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E1A86 ── */
+/* ── battle_notifySpawnerIfPresent_80E1A86 ── */
 /* Stores 8 at offset 8 of the object at `obj` when it is non-null.
  * Returns 8 in that case; otherwise returns `r1_in` unchanged
  * (the original leaves r1 alone when r0 is zero). */
@@ -2495,8 +2495,8 @@ static u32 set_field8_if_present(u32 obj, u32 r1_in) {
     return 8;
 }
 
-/* sub_80E1A86(r0 = object pointer, r1 = value in) -> r1 */
-Next sub_80E1A86(void) {
+/* battle_notifySpawnerIfPresent_80E1A86(r0 = object pointer, r1 = value in) -> r1 */
+Next battle_notifySpawnerIfPresent_80E1A86(void) {
     R1 = set_field8_if_present(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -12457,14 +12457,14 @@ Next battle_aiAttackDispatch_80EB436(void) {
     R1 = LD32(A_jt_80EB448 + 4 * slot);     /* table entry (Thumb | 1) */
 
     if (slot == 0)
-        GUEST_CALL(sub_80EB450);
+        GUEST_CALL(aiAttack_busterFireStep_80EB450);
     else
         GUEST_CALL(aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502);
 
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80EB450 ── */
+/* ── aiAttack_busterFireStep_80EB450 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setAnimation has no typed C interface yet */
 static inline void call_object_setAnimation_sub_80EB450(u32 r0, u32 r5) {
@@ -12655,10 +12655,10 @@ static void ai_attackStep(u32 arg2, u32 obj, u32 vars)
         ST16(vars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
 }
 
-/* sub_80EB450: inputs r2 r5 r7. Outputs are left by the wrapper calls.
+/* aiAttack_busterFireStep_80EB450: inputs r2 r5 r7. Outputs are left by the wrapper calls.
  * The original pushes and pops r4, r6 and r7, so the wrapper calls (which set
  * those registers as arguments) must be undone here: restore their entry values. */
-Next sub_80EB450(void) {
+Next aiAttack_busterFireStep_80EB450(void) {
     u32 entryR4 = R4;
     u32 entryR6 = R6;
     u32 entryR7 = R7;

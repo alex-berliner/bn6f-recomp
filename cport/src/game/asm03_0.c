@@ -248,7 +248,7 @@ Next battle_checkFacingOffsets(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80265FE ── */
+/* ── battle_validateFacingPanelAlliance_80265FE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE;
 /* register form: generated wrapper: object_checkEnemyOrAllyPanel_800E680 has no typed C interface yet */
@@ -260,7 +260,7 @@ static inline call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE call_
     return (call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
-/* sub_80265FE: calls object_checkEnemyOrAllyPanel_800E680(r0, 2, r5).
+/* battle_validateFacingPanelAlliance_80265FE: calls object_checkEnemyOrAllyPanel_800E680(r0, 2, r5).
  * If the result is nonzero, returns r0 unchanged and r1 = 2.
  * If it is zero, returns r0 and r1 unchanged.
  *
@@ -317,8 +317,8 @@ static PanelCheckResult check_enemy_or_ally_panel(u32 r0, u32 r1, u32 r5) {
     return out;
 }
 
-/* sub_80265FE: thin adapter; the typed function does the work. */
-Next sub_80265FE(void) {
+/* battle_validateFacingPanelAlliance_80265FE: thin adapter; the typed function does the work. */
+Next battle_validateFacingPanelAlliance_80265FE(void) {
     PanelCheckResult res = check_enemy_or_ally_panel(R0, R1, R5);
     R0 = res.r0;
     R1 = res.r1;
@@ -453,19 +453,19 @@ static inline call_battle_checkFacingOffsets_result_sub_802665A call_battle_chec
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80265FE_result;
-/* register form: generated wrapper: sub_80265FE has no typed C interface yet */
+/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
 static inline call_sub_80265FE_result call_sub_80265FE(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_80265FE);
+    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
     return (call_sub_80265FE_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* battle_runFacingOffsetCheck_802665A: run the facing-offset check for the current actor against the
- * table at byte_802675A, then post-process the result with sub_80265FE.
+ * table at byte_802675A, then post-process the result with battle_validateFacingPanelAlliance_80265FE.
  * The caller's r4-r7 are the battle-context registers both callees expect;
- * r0/r1/r5 coming back from sub_80265FE are the results callers use. */
+ * r0/r1/r5 coming back from battle_validateFacingPanelAlliance_80265FE are the results callers use. */
 
 typedef struct {
     u32 r0;
@@ -570,17 +570,17 @@ static inline call_battle_checkFacingOffsets_result_sub_802667C call_battle_chec
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80265FE_result_sub_802667C;
-/* register form: generated wrapper: sub_80265FE has no typed C interface yet */
+/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
 static inline call_sub_80265FE_result_sub_802667C call_sub_80265FE_sub_802667C(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_80265FE);
+    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
     return (call_sub_80265FE_result_sub_802667C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Run the facing-relative offset check with the table at byte_8026781, then hand its
- * results to sub_80265FE. The final r0, r1 and r5 are whatever that last call leaves. */
+ * results to battle_validateFacingPanelAlliance_80265FE. The final r0, r1 and r5 are whatever that last call leaves. */
 static void check_facing_offsets_and_apply(u32 r4, u32 object, u32 r6, u32 r7) {
     call_battle_checkFacingOffsets_result_sub_802667C check =
         call_battle_checkFacingOffsets_sub_802667C(A_byte_8026781, r4, object, r6, r7);
@@ -588,7 +588,7 @@ static void check_facing_offsets_and_apply(u32 r4, u32 object, u32 r6, u32 r7) {
     call_sub_80265FE_sub_802667C(check.r0, check.r1, check.r5);
 }
 
-/* battle_checkFacingPanelAlliance_802667C(r4, r5 = battle object, r6, r7) -> r0, r1, r5 (left by sub_80265FE) */
+/* battle_checkFacingPanelAlliance_802667C(r4, r5 = battle object, r6, r7) -> r0, r1, r5 (left by battle_validateFacingPanelAlliance_80265FE) */
 Next battle_checkFacingPanelAlliance_802667C(void) {
     check_facing_offsets_and_apply(R4, R5, R6, R7);
     RETURN_TO_CALLER();
@@ -621,7 +621,7 @@ Next sub_802668A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8026694 ── */
+/* ── battle_runFixedFacingOffsetCheck_8026694 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026694;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
@@ -635,7 +635,7 @@ static inline call_battle_checkFacingOffsets_result_sub_8026694 call_battle_chec
     return (call_battle_checkFacingOffsets_result_sub_8026694){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_8026694: run battle_checkFacingOffsets on a fixed parameter block.
+/* battle_runFixedFacingOffsetCheck_8026694: run battle_checkFacingOffsets on a fixed parameter block.
  *
  * The only work here is loading the address byte_8026791 into r0 and tail-calling
  * battle_checkFacingOffsets with r4-r7 passed straight through. That callee produces
@@ -648,7 +648,7 @@ static void sub_8026694_body(u32 r4, u32 r5, u32 r6, u32 r7)
     call_battle_checkFacingOffsets_sub_8026694(A_byte_8026791, r4, r5, r6, r7);
 }
 
-Next sub_8026694(void) {
+Next battle_runFixedFacingOffsetCheck_8026694(void) {
     sub_8026694_body(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -668,18 +668,18 @@ static inline call_battle_checkFacingOffsets_result_sub_802669E call_battle_chec
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80265FE_result_sub_802669E;
-/* register form: generated wrapper: sub_80265FE has no typed C interface yet */
+/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
 static inline call_sub_80265FE_result_sub_802669E call_sub_80265FE_sub_802669E(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_80265FE);
+    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
     return (call_sub_80265FE_result_sub_802669E){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Check the table of offsets at byte_8026794, relative to the way the object (r5) faces,
- * then hand the check's two results to sub_80265FE.
- * The registers and flags the caller reads are the ones sub_80265FE leaves behind. */
+ * then hand the check's two results to battle_validateFacingPanelAlliance_80265FE.
+ * The registers and flags the caller reads are the ones battle_validateFacingPanelAlliance_80265FE leaves behind. */
 static void check_facing_offsets_and_apply_sub_802669E(u32 r4, u32 object, u32 r6, u32 r7) {
     call_battle_checkFacingOffsets_result_sub_802669E found =
         call_battle_checkFacingOffsets_sub_802669E(A_byte_8026794, r4, object, r6, r7);
@@ -687,7 +687,7 @@ static void check_facing_offsets_and_apply_sub_802669E(u32 r4, u32 object, u32 r
     call_sub_80265FE_sub_802669E(found.r0, found.r1, object);
 }
 
-/* sub_802669E(r4, r5 = battle object, r6, r7) -> r0-r3 and flags from sub_80265FE */
+/* sub_802669E(r4, r5 = battle object, r6, r7) -> r0-r3 and flags from battle_validateFacingPanelAlliance_80265FE */
 Next sub_802669E(void) {
     check_facing_offsets_and_apply_sub_802669E(R4, R5, R6, R7);
     RETURN_TO_CALLER();
@@ -724,7 +724,7 @@ Next battle_checkFacingOffsetsDefaultTable_80266DE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80266E8 ── */
+/* ── battle_beastJumpCheckFacingOffsets_80266E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_80266E8;
 /* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
@@ -746,8 +746,8 @@ static void check_facing_offsets_80267AE(u32 r4_value, u32 object, u32 r6_value,
     call_battle_checkFacingOffsets_sub_80266E8(A_byte_80267AE, r4_value, object, r6_value, r7_value);
 }
 
-/* sub_80266E8(r4, r5, r6, r7) -> r0-r7 and nz/c/v as left by the callee */
-Next sub_80266E8(void) {
+/* battle_beastJumpCheckFacingOffsets_80266E8(r4, r5, r6, r7) -> r0-r7 and nz/c/v as left by the callee */
+Next battle_beastJumpCheckFacingOffsets_80266E8(void) {
     check_facing_offsets_80267AE(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -767,17 +767,17 @@ static inline call_battle_checkFacingOffsets_result_sub_802670E call_battle_chec
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80265FE_result_sub_802670E;
-/* register form: generated wrapper: sub_80265FE has no typed C interface yet */
+/* register form: generated wrapper: battle_validateFacingPanelAlliance_80265FE has no typed C interface yet */
 static inline call_sub_80265FE_result_sub_802670E call_sub_80265FE_sub_802670E(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_80265FE);
+    GUEST_CALL(battle_validateFacingPanelAlliance_80265FE);
     return (call_sub_80265FE_result_sub_802670E){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Run the facing-relative offset check using the offset table at byte_8026791,
- * then hand its results (r0, r1) on to sub_80265FE for the same battle object (r5).
+ * then hand its results (r0, r1) on to battle_validateFacingPanelAlliance_80265FE for the same battle object (r5).
  * All outputs, including the flags, are the ones the callees leave behind. */
 static void check_facing_offsets_and_apply_sub_802670E(u32 r4, u32 object, u32 r6, u32 r7) {
     call_battle_checkFacingOffsets_result_sub_802670E check =
@@ -904,7 +904,7 @@ Next camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) {
  *
  * The object's state byte (oS20364C0_JumpOffset00) selects an entry in the
  * handler table at off_8026A3C:
- *   +0  sub_8026A50
+ *   +0  battle_allocActorAndStartAffine_8026A50
  *   +4  custMenuMainMaybe_8026A88        (custom menu main loop)
  *   +8  object_runFrameUpdate_8026A6C
  * The chosen handler is called with the object pointer set to the state
@@ -948,15 +948,15 @@ Next battle_endSequenceDispatchStateTick_8026A28(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8026A50 ── */
-/* sub_8026A50(self: r5 = *S20364C0) -> u8 in r0 (always 0)
+/* ── battle_allocActorAndStartAffine_8026A50 ── */
+/* battle_allocActorAndStartAffine_8026A50(self: r5 = *S20364C0) -> u8 in r0 (always 0)
  *
  * Stores the value returned by battle_allocateActorIndex_802FE48 into the object's byte at
  * offset 0x0E, starts sprite_setAffineTransform_802FE7A with (0, 0x40, 0x40, value), sets the
  * object's state word to 4, and returns 0. r1-r3 end as sprite_setAffineTransform_802FE7A
  * left them (it preserves its arguments); flags come from "mov r0, #0".
  */
-Next sub_8026A50(void) {
+Next battle_allocActorAndStartAffine_8026A50(void) {
     u32 result;
 
     GUEST_CALL(battle_allocateActorIndex_802FE48);            /* -> r0 */
@@ -2531,10 +2531,10 @@ Next battle_object_SelectHandlerByMode_80273CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80273E4 ── */
-/* sub_80273E4(r5 = pointer to a byte):
+/* ── battleObject_setStateByteTo8_80273E4 ── */
+/* battleObject_setStateByteTo8_80273E4(r5 = pointer to a byte):
  * store 8 into the byte at r5; r0 = 8. */
-Next sub_80273E4(void) {
+Next battleObject_setStateByteTo8_80273E4(void) {
     R0 = 8;
     SET_FLAGS_NZ(R0);
     ST8(R5, R0);
@@ -8514,7 +8514,7 @@ Next encryption_applyPackAndSetEventFlag_802963C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029652 ── */
+/* ── custMenu_markIdSeenIfNew_8029652 ── */
 /* IDs tracked by this bitfield are numbered from here. */
 #define FIRST_TRACKED_ID 0x140
 
@@ -8533,8 +8533,8 @@ static u32 mark_id_if_new(u32 id, u32 index) {
     return id;
 }
 
-/* sub_8029652(r0 = id, r1 = bitfield word index) -> r0 */
-Next sub_8029652(void) {
+/* custMenu_markIdSeenIfNew_8029652(r0 = id, r1 = bitfield word index) -> r0 */
+Next custMenu_markIdSeenIfNew_8029652(void) {
     R0 = mark_id_if_new(R0, R1);
     RETURN_TO_CALLER();
 }

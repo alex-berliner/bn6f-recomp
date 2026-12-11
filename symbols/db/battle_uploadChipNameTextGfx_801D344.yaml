@@ -1,0 +1,65 @@
+name: battle_uploadChipNameTextGfx_801D344
+address: '0x0801D344'
+kind: function
+status: probable
+summary: 'Proposed name: battle_uploadChipNameTextGfx_801D344. Uploads a battle chip''s icon graphics
+  (0x280 bytes) and renders its name text into VRAM, or uploads a blank icon and a fixed text script when
+  the chip id is 0x1FF.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the chip id equals 0x1FF it clears a GFX block and sets a text script. Otherwise it reads
+    chip data through getChip8021DA8, queues a 0x280-byte GFX transfer, and selects a name text table
+    with chip_SelectNameTextTable_8027D10.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It finishes by calling renderTextGfx_8045F8C, which renders the text graphics for the chosen
+    chip name.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from copy_updateAnimatedStrip, a graphics upload routine, which fits loading chip
+    graphics.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D344|battle_uploadChipNameTextGfx_801D344'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The chip id is masked to 9 bits. If it equals 0x1FF, the code clears 10 blocks of 0x40 bytes
+    (0x280 bytes) with sprite_queueZeroedGfxBlocks and uses TextScript86F0300 as the text source, so the
+    blank-chip case matches the summary.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801D344' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Otherwise getChip8021DA8 supplies the chip record. Byte +7 selects one of three icon banks (clamped
+    to bank 0 when above 2). The compare against 0x1500, 0x2A00 or 0x4000 can add a 0x280-byte offset
+    to the source.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: QueueEightWordAlignedGFXTransfer copies 0x280 bytes to 0x600C940 plus an offset, which is the
+    icon upload. chip_SelectNameTextTable_8027D10 then picks the name text table for the chip.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The final call to renderTextGfx_8045F8C writes text into 0x600D0C0 plus an offset, which is
+    in VRAM, so the name text is uploaded as well.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_801D344 -> battle_uploadChipNameTextGfx_801D344
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of the 0x1FF id and the exact content of the 0x280-byte transfer (icon or name) are inferred,
+  not confirmed.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_801D344

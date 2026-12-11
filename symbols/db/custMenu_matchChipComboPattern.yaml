@@ -74,5 +74,9 @@ changes:
   what: rename sub_8029520 -> custMenu_matchChipComboPattern
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
 previous_names:
 - sub_8029520

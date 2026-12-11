@@ -544,9 +544,9 @@ static inline call_battle_TickAIDataTimer0f_8015A16_result call_battle_TickAIDat
 }
 
 typedef struct { u32 r0, r2, r3, r5, r7; } call_sub_802D6C4_result;
-/* register form: generated wrapper: sub_802D6C4 has no typed C interface yet */
+/* register form: generated wrapper: battle_tickTwoSlotStateMachine_802D6C4 has no typed C interface yet */
 static inline call_sub_802D6C4_result call_sub_802D6C4(void) {
-    GUEST_CALL(sub_802D6C4);
+    GUEST_CALL(battle_tickTwoSlotStateMachine_802D6C4);
     return (call_sub_802D6C4_result){ R0, R2, R3, R5, R7 };
 }
 
@@ -556,7 +556,7 @@ static inline call_sub_802D6C4_result call_sub_802D6C4(void) {
  *   - Unless battle mode is 5, the intro ends at once if TestBattleFlag_0x40 is set.
  *   - On the first step, both players' AI timers are ticked and the object's
  *     sub-state byte (+3) is set to INTRO_SUBSTATE_SETUP_DONE.
- *   - Every step then checks sub_802D6C4; when it returns 0, the intro is marked done.
+ *   - Every step then checks battle_tickTwoSlotStateMachine_802D6C4; when it returns 0, the intro is marked done.
  *
  * Callees may change r5, so the object pointer is updated from each
  * callee's returned r5 before the next store uses it. */
@@ -588,7 +588,7 @@ static void battle_stepIntroPhase_body(u32 obj) {
         ST8(obj + 3, INTRO_SUBSTATE_SETUP_DONE);
     }
 
-    /* Every step: the intro finishes once sub_802D6C4 reports zero. */
+    /* Every step: the intro finishes once battle_tickTwoSlotStateMachine_802D6C4 reports zero. */
     call_sub_802D6C4_result check = call_sub_802D6C4();
     if (check.r0 == 0)
         ST32(check.r5, INTRO_STATE_DONE);

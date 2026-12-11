@@ -2123,7 +2123,7 @@ Next GetCurPETNaviStatsHword(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8013892 ── */
+/* ── battle_applyNaviStartupState_8013892 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_GetBattleNaviStatsAddr_result_sub_8013892;
 /* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
@@ -2256,8 +2256,8 @@ static void init_navi_battle_state(u32 object, u32 r2) {
     LR = return_address;
 }
 
-/* sub_8013892(r2, r5 = battle object) -> r3, r4, r6, r7 as left by the callees and shared tail */
-Next sub_8013892(void) {
+/* battle_applyNaviStartupState_8013892(r2, r5 = battle object) -> r3, r4, r6, r7 as left by the callees and shared tail */
+Next battle_applyNaviStartupState_8013892(void) {
     init_navi_battle_state(R5, R2);
     RETURN_TO_CALLER();
 }
@@ -4971,10 +4971,10 @@ Next battle_runControllerStep_801483C(void) {
 /* ── battle_stepSlotsAndCheckBeastGate_801486C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r5; } call_sub_802DCDE_result;
-/* register form: generated wrapper: sub_802DCDE has no typed C interface yet */
+/* register form: generated wrapper: battle_setBeastGateFlagIfSet_802DCDE has no typed C interface yet */
 static inline call_sub_802DCDE_result call_sub_802DCDE(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_802DCDE);
+    GUEST_CALL(battle_setBeastGateFlagIfSet_802DCDE);
     return (call_sub_802DCDE_result){ R1, R3, R5 };
 }
 
@@ -13612,10 +13612,10 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
     return (call_object_removePanelReserve_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline void call_sub_80E1A86(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_getObjectNameID_8011020_result;
@@ -13873,10 +13873,10 @@ static inline call_object_removePanelReserve_result_battle_whiteFlashVanishHandl
     return (call_object_removePanelReserve_result_battle_whiteFlashVanishHandler){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_80E1A86 has no typed C interface yet */
+/* register form: generated wrapper: battle_notifySpawnerIfPresent_80E1A86 has no typed C interface yet */
 static inline void call_sub_80E1A86_battle_whiteFlashVanishHandler(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80E1A86);
+    GUEST_CALL(battle_notifySpawnerIfPresent_80E1A86);
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_getObjectNameID_8011020_result_battle_whiteFlashVanishHandler;

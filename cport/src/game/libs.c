@@ -1732,7 +1732,7 @@ Next libSave_CopyToGamePak(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814D9C4 ── */
+/* ── save_runCompareRoutineFromStack_814D9C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_dispatchCallFromCallback_814DA6C_result_sub_814D9C4;
 /* register form: generated wrapper: rfu_dispatchCallFromCallback_814DA6C has no typed C interface yet */
@@ -1768,7 +1768,7 @@ static void set_gamepak_waitstate_low_bits(void) {
  * distance from copy_compareToFirstMismatch to this function, taken as a 16-bit count. */
 static void copy_code_to_stack(u32 buffer) {
     u32 src = (A_copy_compareToFirstMismatch + 1) & ~1u;
-    u32 distance = (A_sub_814D9C4 + 1) - (A_copy_compareToFirstMismatch + 1);
+    u32 distance = (A_save_runCompareRoutineFromStack_814D9C4 + 1) - (A_copy_compareToFirstMismatch + 1);
     u32 halfword_count = (distance << 15) >> 16;
 
     for (u32 i = 0; i < halfword_count; i++)
@@ -1802,8 +1802,8 @@ static callback_epilogue_regs run_callback_from_stack_copy(
     return regs;
 }
 
-/* sub_814D9C4(r0, r1, r2, r7-r12, lr) -> r0-r12, lr, flags */
-Next sub_814D9C4(void) {
+/* save_runCompareRoutineFromStack_814D9C4(r0, r1, r2, r7-r12, lr) -> r0-r12, lr, flags */
+Next save_runCompareRoutineFromStack_814D9C4(void) {
     SP -= 0xD0;   /* 0x10 saved-register area (not written) + 0xC0 stack buffer */
     callback_epilogue_regs regs = run_callback_from_stack_copy(SP, R0, R1, R2,
                                                                R4, R5, R6,

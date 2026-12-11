@@ -3889,11 +3889,11 @@ Next menu_showDialogOnUnselect_8047A80(void) {
 /* ── battleMenu_showChipInfo ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r4, r5, r7; } call_sub_8047CDC_result;
-/* register form: generated wrapper: sub_8047CDC has no typed C interface yet */
+/* register form: generated wrapper: menu_scaleValueUnlessModeOne_8047CDC has no typed C interface yet */
 static inline call_sub_8047CDC_result call_sub_8047CDC(u32 r1, u32 r5) {
     R1 = r1;
     R5 = r5;
-    GUEST_CALL(sub_8047CDC);
+    GUEST_CALL(menu_scaleValueUnlessModeOne_8047CDC);
     return (call_sub_8047CDC_result){ R0, R1, R3, R4, R5, R7 };
 }
 
@@ -4316,12 +4316,12 @@ Next menu_clampListScrollAfterCountChange_8047CB6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8047CDC ── */
-/* sub_8047CDC(r1 = value): scale a value by 100 unless a mode flag says otherwise.
+/* ── menu_scaleValueUnlessModeOne_8047CDC ── */
+/* menu_scaleValueUnlessModeOne_8047CDC(r1 = value): scale a value by 100 unless a mode flag says otherwise.
  * Loads the first word of the struct at [r5 + 0x1C]; when it equals 1 the value
  * is left untouched, otherwise it is multiplied by 100. All registers except
  * r1 are preserved for the caller. */
-Next sub_8047CDC(void) {
+Next menu_scaleValueUnlessModeOne_8047CDC(void) {
     u32 modePtr = LD32(R5 + 0x1C);
 
     if (LD32(modePtr) != 1)
@@ -5305,9 +5305,9 @@ static inline call_sub_803A752_result call_sub_803A752(void) {
 }
 
 typedef struct { u32 r5; } call_sub_803A764_result;
-/* register form: generated wrapper: sub_803A764 has no typed C interface yet */
+/* register form: generated wrapper: battle_loadBackgroundTileRange_803A764 has no typed C interface yet */
 static inline call_sub_803A764_result call_sub_803A764(void) {
-    GUEST_CALL(sub_803A764);
+    GUEST_CALL(battle_loadBackgroundTileRange_803A764);
     return (call_sub_803A764_result){ R5 };
 }
 
@@ -5390,11 +5390,11 @@ static inline call_sub_803BB2C_result call_sub_803BB2C(u32 r0, u32 r4, u32 r5) {
     return (call_sub_803BB2C_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_803BB7C has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setUseCounter_803BB7C has no typed C interface yet */
 static inline void call_sub_803BB7C(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_803BB7C);
+    GUEST_CALL(battleObject_setUseCounter_803BB7C);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_sub_80497D0;
@@ -5406,7 +5406,7 @@ static inline call_battle_moduleInit_803A820_result_sub_80497D0 call_battle_modu
 }
 
 /* Body of battle_fadeOutThenInitModule_80497D0. If a screen fade is running, play the fade-out
- * sequence on the module (chatbox_dispatchNetworkScript_803BB2C with 0x14, then sub_803BB7C with 0xF)
+ * sequence on the module (chatbox_dispatchNetworkScript_803BB2C with 0x14, then battleObject_setUseCounter_803BB7C with 0xF)
  * and set the module's state byte at +1 to 8. Then always run
  * battle_moduleInit on the module. chatbox_dispatchNetworkScript_803BB2C may change the module pointer
  * it receives, so later steps use the value it returns. */
@@ -5427,7 +5427,7 @@ Next battle_fadeOutThenInitModule_80497D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80497EE ── */
+/* ── chatbox_gatedSubstateStep_80497EE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_80497EE;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
@@ -5464,8 +5464,8 @@ static void chatbox_gated_init(u32 object_ptr) {
     call_battle_moduleInit_803A820_sub_80497EE(object_ptr);
 }
 
-/* sub_80497EE(r5 = object pointer, r10 = battle context) -> c, v, r3, r8-r12 left by battle_moduleInit */
-Next sub_80497EE(void) {
+/* chatbox_gatedSubstateStep_80497EE(r5 = object pointer, r10 = battle context) -> c, v, r3, r8-r12 left by battle_moduleInit */
+Next chatbox_gatedSubstateStep_80497EE(void) {
     chatbox_gated_init(R5);
     RETURN_TO_CALLER();
 }
@@ -6465,7 +6465,7 @@ Next screenFadeUpdateTick_8049F32(void) {
         GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
 
         R0 = 0x0F;
-        GUEST_CALL(sub_803BB7C);
+        GUEST_CALL(battleObject_setUseCounter_803BB7C);
 
         /* Stamp "8" into the second byte of r5's struct as the new state. */
         ST8(R5 + 1, 8);

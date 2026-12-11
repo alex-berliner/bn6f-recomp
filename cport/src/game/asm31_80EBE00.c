@@ -1727,14 +1727,14 @@ Next battle_aiAttackStateDispatch_80EC884(void) {
     R1 = LD32(A_off_80EC898 + mode);
 
     if (mode == 0)
-        GUEST_CALL(sub_80EC8A0);
+        GUEST_CALL(aiAttack_chargeAndFireStep_80EC8A0);
     else
         GUEST_CALL(ai_attackTickDelayTimer_80EC90E);
 
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80EC8A0 ── */
+/* ── aiAttack_chargeAndFireStep_80EC8A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setAnimation has no typed C interface yet */
 static inline void call_object_setAnimation_sub_80EC8A0(u32 r0, u32 r5) {
@@ -1879,12 +1879,12 @@ static AIAttackRegs ai_attack_step_sub_80EC8A0(u32 r1_in, u32 r3_in, u32 obj, u3
     return advance_attack(r1_in, r3_in, obj, vars);
 }
 
-/* sub_80EC8A0: adapter. R1 is read so it can be passed through when the
+/* aiAttack_chargeAndFireStep_80EC8A0: adapter. R1 is read so it can be passed through when the
  * original leaves it unchanged. Flags are clobbered, so none are set.
  * register form: the spawn wrappers overwrite the argument registers r4 and r7
  * with their arguments; the original restores them with pop {r4,r7,pc}, so they
  * are saved on entry and written back here. */
-Next sub_80EC8A0(void) {
+Next aiAttack_chargeAndFireStep_80EC8A0(void) {
     u32 savedR4 = R4, savedR7 = R7;
     AIAttackRegs out = ai_attack_step_sub_80EC8A0(R1, R3, R5, R7);
     R1 = out.r1;
@@ -5924,10 +5924,10 @@ static inline call_battle_getAllianceEntryStatus_802E4B8_result call_battle_getA
 }
 
 typedef struct { u32 r1, r3; } call_sub_802F068_result;
-/* register form: generated wrapper: sub_802F068 has no typed C interface yet */
+/* register form: generated wrapper: battle_tickAllianceEntryTimer_802F068 has no typed C interface yet */
 static inline call_sub_802F068_result call_sub_802F068(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802F068);
+    GUEST_CALL(battle_tickAllianceEntryTimer_802F068);
     return (call_sub_802F068_result){ R1, R3 };
 }
 
@@ -5949,7 +5949,7 @@ static inline call_object_setAttack0_result_playerAI_sub_80F0354 call_object_set
 }
 
 typedef struct { u32 r0, r1, r3, r5, r6, r8, r9, r10, r11, r12; } call_sub_802D4C6_result;
-/* register form: generated wrapper: sub_802D4C6 has no typed C interface yet */
+/* register form: generated wrapper: playerAI_dispatchPickStateStep_802D4C6 has no typed C interface yet */
 static inline call_sub_802D4C6_result call_sub_802D4C6(u32 r2, u32 r3, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -5959,7 +5959,7 @@ static inline call_sub_802D4C6_result call_sub_802D4C6(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_802D4C6);
+    GUEST_CALL(playerAI_dispatchPickStateStep_802D4C6);
     return (call_sub_802D4C6_result){ R0, R1, R3, R5, R6, R8, R9, R10, R11, R12 };
 }
 
@@ -10566,7 +10566,7 @@ Next aiAttack_tickStepSnapToPanel_80F7F7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F7FA2 ── */
+/* ── aiAttack_startOrTickAttackTimer_80F7FA2 ── */
 /* Counts down the attack step timer. When the timer is zero, starts the
  * attack step: sets the element to 4 and the timer to 20. Otherwise it
  * ticks the timer down, and once the timer runs out it sets the hit
@@ -10593,8 +10593,8 @@ static void update_attack_step_timer_sub_80F7FA2(u32 attack_vars_addr) {
     ST16(attack_vars_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOVE);
 }
 
-/* sub_80F7FA2(r7 = attack vars) */
-Next sub_80F7FA2(void) {
+/* aiAttack_startOrTickAttackTimer_80F7FA2(r7 = attack vars) */
+Next aiAttack_startOrTickAttackTimer_80F7FA2(void) {
     update_attack_step_timer_sub_80F7FA2(R7);
     RETURN_TO_CALLER();
 }
@@ -14382,7 +14382,7 @@ static inline call_object_getFrontDirection_result_sub_80FD6A6 call_object_getFr
 }
 
 typedef struct { u32 r1, r5, r7; } call_sub_80C81A6_result;
-/* register form: generated wrapper: sub_80C81A6 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnProjectileAtPanel_80C81A6 has no typed C interface yet */
 static inline call_sub_80C81A6_result call_sub_80C81A6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -14390,7 +14390,7 @@ static inline call_sub_80C81A6_result call_sub_80C81A6(u32 r0, u32 r1, u32 r2, u
     R3 = r3;
     R4 = r4;
     R6 = r6;
-    GUEST_CALL(sub_80C81A6);
+    GUEST_CALL(battleObject_spawnProjectileAtPanel_80C81A6);
     return (call_sub_80C81A6_result){ R1, R5, R7 };
 }
 
@@ -15693,7 +15693,7 @@ Next sub_80FDF98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FDFAC ── */
+/* ── ai_selectTierOffsetByObjectFlags_80FDFAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80FDFAC;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -15726,8 +15726,8 @@ static u32 select_sprite_offset(u32 object) {
     return base;
 }
 
-/* sub_80FDFAC(r5 = object) -> r0 */
-Next sub_80FDFAC(void) {
+/* ai_selectTierOffsetByObjectFlags_80FDFAC(r5 = object) -> r0 */
+Next ai_selectTierOffsetByObjectFlags_80FDFAC(void) {
     R0 = select_sprite_offset(R5);
     RETURN_TO_CALLER();
 }
@@ -19072,7 +19072,7 @@ Next sub_80FFA54(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FFA78 ── */
+/* ── ai_judgeMan_lookupTierTableA_80FFA78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80FFA78;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -19083,7 +19083,7 @@ static inline call_sub_800FE28_result_sub_80FFA78 call_sub_800FE28_sub_80FFA78(u
     return (call_sub_800FE28_result_sub_80FFA78){ R0, R2 };
 }
 
-/* sub_80FFA78: tail helper that hands the constant table at dword_80FFA88
+/* ai_judgeMan_lookupTierTableA_80FFA78: tail helper that hands the constant table at dword_80FFA88
  * (a 0xC101216 word) to sub_800FE28 along with the caller's r5, and passes
  * the callee's r0 back to the caller. r2 is also left as sub_800FE28 set it,
  * but r2 is a clobber for every caller, so it is not carried through. */
@@ -19091,8 +19091,8 @@ static u32 sub_80FFA78_body(u32 r5) {
     return call_sub_800FE28_sub_80FFA78(A_dword_80FFA88, r5).r0;
 }
 
-/* sub_80FFA78(r5) -> r0 */
-Next sub_80FFA78(void) {
+/* ai_judgeMan_lookupTierTableA_80FFA78(r5) -> r0 */
+Next ai_judgeMan_lookupTierTableA_80FFA78(void) {
     R0 = sub_80FFA78_body(R5);
     RETURN_TO_CALLER();
 }
@@ -19121,7 +19121,7 @@ Next sub_80FFA8C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80FFAA0 ── */
+/* ── ai_judgeMan_lookupTierValueWithBonus_80FFAA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_sub_800FE28_result_sub_80FFAA0;
 /* register form: generated wrapper: sub_800FE28 has no typed C interface yet */
@@ -19139,7 +19139,7 @@ static inline u32 call_object_getFlag_sub_80FFAA0(u32 r5) {
     return R0;
 }
 
-/* sub_80FFAA0 - look up a value through sub_800FE28 (given the data table at
+/* ai_judgeMan_lookupTierValueWithBonus_80FFAA0 - look up a value through sub_800FE28 (given the data table at
  * dword_80FFAC0 and the caller's r5), then add 0x3C if the object's 0xA000
  * status flag is set. Returns the resulting value in r0. */
 static u32 sub_80FFAA0_body(u32 r5) {
@@ -19152,7 +19152,7 @@ static u32 sub_80FFAA0_body(u32 r5) {
     return value;
 }
 
-Next sub_80FFAA0(void) {
+Next ai_judgeMan_lookupTierValueWithBonus_80FFAA0(void) {
     R0 = sub_80FFAA0_body(R5);
     RETURN_TO_CALLER();
 }
@@ -23617,7 +23617,7 @@ Next battle_aiAttackDispatch_8109E7A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8109E98 ── */
+/* ── aiAttack_countdownToGuardStep_8109E98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_8109E98;
 /* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
@@ -23628,7 +23628,7 @@ static inline call_object_setFlag1_result_sub_8109E98 call_object_setFlag1_sub_8
     return (call_object_setFlag1_result_sub_8109E98){ R1, R2 };
 }
 
-/* sub_8109E98: AI attack step. On the first call the attack is armed (attack element = 1,
+/* aiAttack_countdownToGuardStep_8109E98: AI attack step. On the first call the attack is armed (attack element = 1,
  * object animation 2, timer 0x22). Every call counts the timer down. When it reaches zero,
  * the object switches to animation 3, gets the guard flag, and the hit element is set to 4.
  * r1 is passed in and returned unchanged unless the guard flag call runs (its r1 is returned).
@@ -23658,8 +23658,8 @@ static u32 ai_attack_step_sub_8109E98(u32 obj_addr, u32 attack_vars_addr, u32 r1
     return flag_result.r1;
 }
 
-/* sub_8109E98(r5 = object, r7 = attack vars, r1 passed through) -> r1 */
-Next sub_8109E98(void) {
+/* aiAttack_countdownToGuardStep_8109E98(r5 = object, r7 = attack vars, r1 passed through) -> r1 */
+Next aiAttack_countdownToGuardStep_8109E98(void) {
     R1 = ai_attack_step_sub_8109E98(R5, R7, R1);
     RETURN_TO_CALLER();
 }
@@ -24451,7 +24451,7 @@ static inline call_object_getFrontDirection_result_sub_810A4D0 call_object_getFr
 }
 
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_80CE7EE_result;
-/* register form: generated wrapper: sub_80CE7EE has no typed C interface yet */
+/* register form: generated wrapper: battleObject_placeType51FromCaller_80CE7EE has no typed C interface yet */
 static inline call_sub_80CE7EE_result call_sub_80CE7EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R1 = r1;
@@ -24460,7 +24460,7 @@ static inline call_sub_80CE7EE_result call_sub_80CE7EE(u32 r0, u32 r1, u32 r2, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80CE7EE);
+    GUEST_CALL(battleObject_placeType51FromCaller_80CE7EE);
     return (call_sub_80CE7EE_result){ R1, R2, R3, R5, R7 };
 }
 

@@ -1527,7 +1527,7 @@ Next applyNaviStatsMaybe_813C458(void) {
     R0 = 0;
     GUEST_CALL(SetCurPETNavi);
 
-    GUEST_CALL(sub_813C678); /* apply the stock navi's stats */
+    GUEST_CALL(battle_naviStatsClearHalfword_813C678); /* apply the stock navi's stats */
 
     /* ClearEventFlagFromImmediate(EVENT_170D): movflag loads r0=0x17, r1=0xD */
     R0 = 0x17;
@@ -1730,10 +1730,10 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813C678 ── */
-/* sub_813C678: clear the halfword referenced by the toolkit's Unk2004334 pointer
+/* ── battle_naviStatsClearHalfword_813C678 ── */
+/* battle_naviStatsClearHalfword_813C678: clear the halfword referenced by the toolkit's Unk2004334 pointer
  * (r10 = toolkit). */
-Next sub_813C678(void) {
+Next battle_naviStatsClearHalfword_813C678(void) {
     u32 ptr = LD32(R10 + oToolkit_Unk2004334_Ptr);
     ST16(ptr, 0);
     RETURN_TO_CALLER();
@@ -3697,7 +3697,7 @@ Next ow_checkSecretCode(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813D5DC ── */
+/* ── rfu_callVBlankHandler_813D5DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814692C_result;
 /* register form: generated wrapper: sub_814692C has no typed C interface yet */
@@ -3712,9 +3712,9 @@ static void run_sub_814692C(void) {
     call_sub_814692C();
 }
 
-/* sub_813D5DC: no arguments. Calls sub_814692C and returns to the caller,
+/* rfu_callVBlankHandler_813D5DC: no arguments. Calls sub_814692C and returns to the caller,
  * leaving whatever registers sub_814692C set. */
-Next sub_813D5DC(void) {
+Next rfu_callVBlankHandler_813D5DC(void) {
     run_sub_814692C();
     RETURN_TO_CALLER();
 }

@@ -59,9 +59,14 @@ changes:
   where: bn6f 7e065978
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_13.c to cport/src/game/asm03_2.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_13.c to cport/src/game/asm03_2.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battle
@@ -134,8 +139,7 @@ signature:
 stamp:
   rom: rom:d840e30643b88025
   range: 0x08045F8C-0x08045FBC
-  contract: r0 r1 r2 r3 r4 r5 r6 r7 r10 lr -> c v r0 r1 r2 r3 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers
-    nz r4
+  contract: r0 r1 r2 r3 r4 r5 r6 r7 r10 lr -> c v r0 r1 r2 r3 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers nz r4
   callees: {}
   headers: 612aeb646c6e
   lifter: 70c8d832ffcf

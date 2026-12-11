@@ -569,7 +569,7 @@ Next sub_8123574(void) {
     GUEST_CALL(battleObject_applyAIDataToAttackTable_8123BC0);
     GUEST_CALL(battleObject_runAttackTableApply_8123BE0);
     GUEST_CALL(battleObject_runAITurnPhase_8123C00);
-    GUEST_CALL(sub_8123D70);
+    GUEST_CALL(battleObject_refreshSlotForStatusIndex_8123D70);
 
     /* sprite_startAnimNoShadow_811B314(1, 3). */
     R0 = 1;
@@ -616,16 +616,16 @@ static inline call_PlaySoundEffect_result_battle_handleChipUseSubmenuInput_81235
 }
 
 typedef struct { u32 r0, r2; } call_sub_8123E08_result;
-/* register form: generated wrapper: sub_8123E08 has no typed C interface yet */
+/* register form: generated wrapper: battle_isObjectSlotFlag20Set_8123E08 has no typed C interface yet */
 static inline call_sub_8123E08_result call_sub_8123E08(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8123E08);
+    GUEST_CALL(battle_isObjectSlotFlag20Set_8123E08);
     return (call_sub_8123E08_result){ R0, R2 };
 }
 
 typedef struct { u32 r2, r5, r6; } call_sub_8123D54_result;
 void spawn_records_from_selected_table(u32 selector);
-/* register form: generated wrapper: sub_8123D54 runs its typed function spawn_records_from_selected_table directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: battle_spawnEStructVariantRecords_8123D54 runs its typed function spawn_records_from_selected_table directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8123D54_result call_sub_8123D54(u32 r0) {
     R0 = r0;
     spawn_records_from_selected_table(R0);
@@ -858,7 +858,7 @@ Next sub_812365C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123678 ── */
+/* ── battleObject_advanceStateIfSpriteFlagged_8123678 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5; bool z, n; } call_sprite_testFrameParamsMaskC0_81190F8_result;
 /* register form: generated wrapper: sprite_testFrameParamsMaskC0_81190F8 has no typed C interface yet */
@@ -869,15 +869,15 @@ static inline call_sprite_testFrameParamsMaskC0_81190F8_result call_sprite_testF
 }
 
 typedef struct { u32 r5; } call_sub_8123D70_result;
-/* register form: generated wrapper: sub_8123D70 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_refreshSlotForStatusIndex_8123D70 has no typed C interface yet */
 static inline call_sub_8123D70_result call_sub_8123D70(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8123D70);
+    GUEST_CALL(battleObject_refreshSlotForStatusIndex_8123D70);
     return (call_sub_8123D70_result){ R5 };
 }
 
-/* sub_8123678: if sprite_testFrameParamsMaskC0_81190F8(0) sets Z, return its r5 unchanged.
- * Otherwise set the byte at r5+3 to 4 and return the result of sub_8123D70(r5).
+/* battleObject_advanceStateIfSpriteFlagged_8123678: if sprite_testFrameParamsMaskC0_81190F8(0) sets Z, return its r5 unchanged.
+ * Otherwise set the byte at r5+3 to 4 and return the result of battleObject_refreshSlotForStatusIndex_8123D70(r5).
  * Returns the new r5 value. */
 static u32 run_sprite_if_flagged(void) {
     call_sprite_testFrameParamsMaskC0_81190F8_result test =
@@ -890,8 +890,8 @@ static u32 run_sprite_if_flagged(void) {
     return call_sub_8123D70(test.r5).r5;
 }
 
-/* sub_8123678(r5 r10 lr) -> r5 */
-Next sub_8123678(void) {
+/* battleObject_advanceStateIfSpriteFlagged_8123678(r5 r10 lr) -> r5 */
+Next battleObject_advanceStateIfSpriteFlagged_8123678(void) {
     R5 = run_sprite_if_flagged();
     RETURN_TO_CALLER();
 }
@@ -951,11 +951,11 @@ static void call_8119118(u32 a0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10
     GUEST_CALL(sub_8119118);
 }
 
-/* register form: calls sub_8123E08 outside this file, which has no typed C interface yet;
+/* register form: calls battle_isObjectSlotFlag20Set_8123E08 outside this file, which has no typed C interface yet;
  * returns mode in R0 and r2 in *out_r2 */
 static u32 get_navi_mode(u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r10, u32 *out_r2) {
     R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(sub_8123E08);
+    GUEST_CALL(battle_isObjectSlotFlag20Set_8123E08);
     if (out_r2) *out_r2 = R2;
     return R0;
 }
@@ -1003,11 +1003,11 @@ static void set_screen_fade(u32 a0, u32 a1, u32 r4, u32 r5, u32 r6, u32 r7, u32 
     GUEST_CALL(SetScreenFade);
 }
 
-/* register form: calls sub_8123D70 outside this file, which has no typed C interface yet;
+/* register form: calls battleObject_refreshSlotForStatusIndex_8123D70 outside this file, which has no typed C interface yet;
  * returns r0-r3 and nz/c/v */
 static void call_8123D70(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) {
     R4 = r4; R5 = r5; R6 = r6; R7 = r7; R10 = r10;
-    GUEST_CALL(sub_8123D70);
+    GUEST_CALL(battleObject_refreshSlotForStatusIndex_8123D70);
 }
 
 /* register form: calls menu_moveCursorUpDown_811FA22 outside this file, which has no typed C interface yet */
@@ -1837,7 +1837,7 @@ Next chipFolder_initEntryList(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123D54 ── */
+/* ── battle_spawnEStructVariantRecords_8123D54 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
 /* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
@@ -1855,19 +1855,19 @@ void spawn_records_from_selected_table(u32 selector) {
     call_battle_spawnEStructRecordsFromTable_80465A0(table);
 }
 
-/* sub_8123D54(r0 = selector) -> no results; r2 r5 r6 are left as the callee set them */
-Next sub_8123D54(void) {
+/* battle_spawnEStructVariantRecords_8123D54(r0 = selector) -> no results; r2 r5 r6 are left as the callee set them */
+Next battle_spawnEStructVariantRecords_8123D54(void) {
     spawn_records_from_selected_table(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123D70 ── */
+/* ── battleObject_refreshSlotForStatusIndex_8123D70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_sub_8123E08_result_sub_8123D70;
-/* register form: generated wrapper: sub_8123E08 has no typed C interface yet */
+/* register form: generated wrapper: battle_isObjectSlotFlag20Set_8123E08 has no typed C interface yet */
 static inline call_sub_8123E08_result_sub_8123D70 call_sub_8123E08_sub_8123D70(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_8123E08);
+    GUEST_CALL(battle_isObjectSlotFlag20Set_8123E08);
     return (call_sub_8123E08_result_sub_8123D70){ R0 };
 }
 
@@ -1877,13 +1877,13 @@ static inline void call_sub_8123D98(u32 page, u32 offset, u32 table_idx, u32 slo
     refresh_spawn_slot(page, offset, table_idx, slot_off, fwd_r3, base, fwd_r4);
 }
 
-/* Table of two words at byte_8123D90, indexed by the result of sub_8123E08. */
+/* Table of two words at byte_8123D90, indexed by the result of battle_isObjectSlotFlag20Set_8123E08. */
 static u32 lookup_variant_word(u32 index) {
     return LD32(A_byte_8123D90 + index * 4);
 }
 
 /* Calls sub_8123D98 with the looked-up word as r1. Returns r5 unchanged.
- * r4 and r6 are set for the callee; the caller restores them (see sub_8123D70). */
+ * r4 and r6 are set for the callee; the caller restores them (see battleObject_refreshSlotForStatusIndex_8123D70). */
 static u32 run_sub_8123D70(u32 r5) {
     u32 index = call_sub_8123E08_sub_8123D70(r5).r0;
     u32 word = lookup_variant_word(index);
@@ -1891,11 +1891,11 @@ static u32 run_sub_8123D70(u32 r5) {
     return r5;
 }
 
-/* sub_8123D70: r5 in, r5 out. Returns through lr.
+/* battleObject_refreshSlotForStatusIndex_8123D70: r5 in, r5 out. Returns through lr.
  * register form: the original's pop {r4-r7,pc} restores the r4 and r6 values it had on entry,
  * which the sub_8123D98 call overwrote. r4 and r6 are preserved registers, not outputs, so the
  * adapter saves them on entry and writes them back before returning. */
-Next sub_8123D70(void) {
+Next battleObject_refreshSlotForStatusIndex_8123D70(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     R5 = run_sub_8123D70(R5);
@@ -1993,8 +1993,8 @@ Next sub_8123D98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123E08 ── */
-/* sub_8123E08: returns 1 if bit 0x20 of the byte at
+/* ── battle_isObjectSlotFlag20Set_8123E08 ── */
+/* battle_isObjectSlotFlag20Set_8123E08: returns 1 if bit 0x20 of the byte at
  * unk_20018EC[object->slot] is set, else 0. The slot index is stored
  * at the object's +0xC field (named DirectionAngle in the struct). */
 static u32 object_slot_flag_set(u32 object_addr) {
@@ -2007,8 +2007,8 @@ static u32 object_slot_flag_set(u32 object_addr) {
     return 0;
 }
 
-/* sub_8123E08(r5 = object) -> r0 = r2 = 0 or 1 */
-Next sub_8123E08(void) {
+/* battle_isObjectSlotFlag20Set_8123E08(r5 = object) -> r0 = r2 = 0 or 1 */
+Next battle_isObjectSlotFlag20Set_8123E08(void) {
     u32 flag = object_slot_flag_set(R5);
     R0 = flag;
     R2 = flag;

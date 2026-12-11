@@ -1,0 +1,57 @@
+name: battle_submenuWaitFadeSetMode0C_80397DC
+address: '0x080397DC'
+kind: function
+status: probable
+summary: 'Proposed name: battle_submenuWaitFadeSetMode0C_80397DC. Once the screen fade has ended, clears
+  the shared scratch buffer, sets the mode byte to 0x0C and zeroes the sub-state byte. It calls the submenu
+  draw routine every frame, whether or not the fade is running.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the mode handlers that battle_dispatchModeAndRunUpdates jumps to based on a state
+    byte, so it is a per-mode step of the battle state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80397DC|battle_submenuWaitFadeSetMode0C_80397DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It checks IsScreenFadeActive, and only when the fade is finished it calls cleareMemory_802FF2C,
+    writes 0x0C to the mode byte at [r5] and 0 to [r5,#1]. It always ends by calling submenu_drawNumbersAndCursor.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: IsScreenFadeActive is followed by beq loc_80397F0. Per its description the zero flag is set
+    while the fade runs, so the branch skips the work while the fade is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80397DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: When the fade is not active, the code falls through to cleareMemory_802FF2C, then stores 0x0C
+    at [r5] and 0 at [r5,#1]. This matches the mode byte and sub-state reset.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_drawNumbersAndCursor is called unconditionally at loc_80397F0, which matches the per-frame
+    drawing claim.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchModeAndRunUpdates is the per-frame dispatcher that selects this mode handler,
+    which fits a mode 0x0C handler being run each frame.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80397DC -> battle_submenuWaitFadeSetMode0C_80397DC
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of mode 0x0C and the exact menu it opens are not shown in this context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_80397DC

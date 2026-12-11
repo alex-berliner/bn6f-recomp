@@ -1,0 +1,190 @@
+name: battle_allocActorAndStartAffine_8026A50
+address: '0x08026A50'
+kind: function
+status: probable
+summary: 'Proposed name: battle_allocActorAndStartAffine_8026A50. Allocates an actor slot index, stores
+  it on the object at offset 0x0E, starts an affine transform for that index with size 0x40 by 0x40, sets
+  the object state to 4, and returns 0.'
+interface: u8 sub_8026A50(S20364C0* self /* r5 */); /* returns 0 in r0, sets Z=1 N=0, clobbers r1-r3 */
+details: Small state-machine step for an object whose struct pointer arrives in r5 (type S20364C0). It
+  calls sub_802FE48 with no visible arguments, saves the returned byte at self+0x0E (oS20364C0_Unk_0e),
+  then calls sub_802FE7A with r0=0, r1=0x40, r2=0x40 and r3=that same value — the 0x40/0x40 pair looks
+  like size or screen coordinates, and the value in r3 an id/parameter for whatever sub_802FE7A starts.
+  Finally it writes the object's state word at self+0x00 to 4, so the object's handler will take the "state
+  4" branch next tick, and returns 0 (the caller contract shows callers read back r0 and NZCV, all from
+  the trailing "mov r0,#0"). r4-r7 and lr are declared inputs but the body only reads r5; r4-r7 are preserved,
+  r0-r3 and the flags are clobbered. The exact game meaning depends on what S20364C0 and the two callees
+  are; the pattern (query value -> remember on object -> kick off helper -> advance state) reads like
+  an NPC/event object preparing an animation, effect or dialogue step.
+evidence:
+- method: readable-c
+  date: '2026-10-09'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003052);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
+    sub_8026A50
+- method: difftest
+  date: '2026-10-09'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_8026A50
+
+    ./wf verify --function sub_8026A50 --snapshots build-snapshots'
+  result: 'captured calls: 13 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    167 out of domain (verify run convert-20261009-003052-verify-2)'
+- method: cpu-oracle
+  date: '2026-10-09'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_8026A50
+
+    ./wf verify --function sub_8026A50 --snapshots build-snapshots'
+  result: 10 compared, 0 differed, 14 out of domain (verify run convert-20261009-003052-verify-2)
+- method: lockstep
+  date: '2026-10-09'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_8026A50
+
+    ./wf verify --function sub_8026A50 --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261009-003052-verify-2)
+- method: coverage
+  date: '2026-10-09'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2.'
+  reproduce: grep -l '^08026a50 ' tools/traces/coverage/*.prof
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: The function calls battle_allocateActorIndex_802FE48, stores the returned slot index at the
+    object's byte offset 0x0E, then calls sprite_setAffineTransform_802FE7A with that index as its last
+    argument. It ends by writing 4 to the object's state word.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: sub_8026A28 dispatches one tick of the same S20364C0 state machine through a jump table, so
+    this function is one state handler in that machine. Its callees name the allocation and affine sprite
+    steps.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50|battle_allocActorAndStartAffine_8026A50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C calls battle_allocateActorIndex_802FE48 and stores its returned byte at self plus 0x0E.
+    The callee is described as allocating a free slot index from a bitmap, which matches.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function passes the stored index in r3 and 0x40 in both r1 and r2 to sprite_setAffineTransform_802FE7A,
+    with 0 in r0. This matches starting an affine transform for that slot.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The function writes 4 to the object's state word at offset 0, and the caller battle_endSequenceDispatchStateTick_8026A28
+    is confirmed to dispatch the state machine, so the state change fits a step in that sequence.
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The meaning of the 0x40 arguments as size is still a guess, since the C does not say what they
+    are. The core behaviour is supported by the code.
+  refs:
+  - cport/src/game/asm03_0.c
+changes:
+- date: '2026-10-09'
+  what: readable C replacement in cport/src/game/leaves_farm_5.c
+  where: recomp 298955b
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0dbd5ac5
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm03_0.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 742e7bfe
+  tool: tools/symdoc.py
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 09ea8efa
+  tool: tools/symdoc.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8026A50 -> battle_allocActorAndStartAffine_8026A50
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm03_0.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- maps
+- menus2
+- story2
+open_questions:
+- what sub_802FE48 returns (id, random roll, or counter) and what it is queried from
+- what sub_802FE7A(0, 0x40, 0x40, value) starts — animation, effect, or something else
+- which in-game object uses struct S20364C0 and what its state 4 does
+- whether byte self+0x0E is read elsewhere and what it means in game terms
+sources:
+- tools/wf run convert-20261009-003052
+signature:
+  c: u32 sub_8026A50(S20364C0 *r5)
+  params:
+  - reg: r5
+    type: S20364C0 *
+    name: r5
+  ret:
+    reg: r0
+    type: u32
+  keep:
+  - r2
+  - r3
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read r5; result r0'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
+  - 'r5: captures: 13 calls, struct eS20364C0'
+  - 'result: captures at exit: r0 int 0x0'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:5d36554bd20f5b29
+  range: 0x08026A50-0x08026A6C
+  contract: r5 lr -> r0 r2 r3 r4 r6; clobbers nz c v r1 lr
+  callees:
+    sub_802FE48: r0 r1 r2 r3
+    sub_802FE7A: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr
+  headers: cfc43dba2871
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261009-003052
+  body: 02282b2a91f9a588
+  installed: 298955b
+  stamped: '2026-10-12'
+previous_names:
+- sub_8026A50

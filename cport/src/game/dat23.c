@@ -446,7 +446,7 @@ Next cutsceneObject_aimAtOWPlayer_808A054(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808A084 ── */
+/* ── cutsceneObject_tickStepAndCountdown_808A084 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5; } call_sub_808A0BE_result;
 /* register form: generated wrapper: owPlayer_orbitAroundAnchor_808A0BE has no typed C interface yet */
@@ -484,8 +484,8 @@ static update_result update_countdown_state(u32 object, u32 params) {
     return result;
 }
 
-/* sub_808A084(r5 = object, r7 = params) -> r0 = 1, r1 = timer - 1 */
-Next sub_808A084(void) {
+/* cutsceneObject_tickStepAndCountdown_808A084(r5 = object, r7 = params) -> r0 = 1, r1 = timer - 1 */
+Next cutsceneObject_tickStepAndCountdown_808A084(void) {
     update_result res = update_countdown_state(R5, R7);
     R0 = res.status;
     R1 = res.timer_minus_one;

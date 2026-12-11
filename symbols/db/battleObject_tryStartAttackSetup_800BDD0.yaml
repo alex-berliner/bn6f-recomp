@@ -2,22 +2,21 @@ name: battleObject_tryStartAttackSetup_800BDD0
 address: '0x0800BDD0'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_tryStartAttackSetup_800BDD0. For a battle object whose chip ID is
-  in 0xDD to 0x118, checks the opposing side''s table entry. If it returns 0xBA, runs the panel effect
-  setup and sets phase to 4. Otherwise advances CurAction by 4 and clears the phase field.'
-interface: "void sub_800BDD0(void);          // r5 = battle object base, r10 = ?, lr = return\n      \
-  \                           // clobbers r0,r1,r2,r3,lr and nz,cv; preserves r4,r5,r6,r7,r10\n"
-details: "Operates on a battle object via r5 (oBattleObject_* layout).\n- Reads Unk_30 (u16 at +0x30)\
-  \ and checks whether (Unk_30 - 0xDD) <= 0x3B, i.e. range 0xDD..0x118.\n- On hit, reads Alliance (u8\
-  \ at +0x.., likely oBattleObject_Alliance), XORs with 1 to get the opposing team's index, and calls\
-  \ getTable2036720EntryFields_802CE78(r0=oppAlli|r0^1, r1=1) to fetch a 0xBA-tagged entry.\n- If the\
-  \ returned field equals 0xBA, it dispatches:\n    * sub_800B884(r0=Alliance, r1=4)  -- likely a panel/animation\
-  \ kicker for the object\n    * sub_800ABC6(r0=PanelX, r1=PanelY) -- panel-XY reaction/animation\n  \
-  \  * and stores 4 into CurPhaseAndPhaseInitialized (u16 at +0x..).\n- Default path stores CurAction+4\
-  \ back into CurAction (u8) and writes 0 into CurPhaseAndPhaseInitialized.\nNote: in the original asm\
-  \ the xor path passes `r0 = alliance ^ 1`; the readable C comment\nshows `R1 = 0` but the asm pushes\
-  \ `mov r1, #1`, so the second arg to getTable2036720EntryFields\nis 1, not 0.\n\nRegister form, old\
-  \ prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+summary: 'Proposed name: battleObject_tryStartAttackSetup_800BDD0. For a battle object whose chip ID is in 0xDD
+  to 0x118, checks the opposing side''s table entry. If it returns 0xBA, runs the panel effect setup and sets phase
+  to 4. Otherwise advances CurAction by 4 and clears the phase field.'
+interface: "void sub_800BDD0(void);          // r5 = battle object base, r10 = ?, lr = return\n                \
+  \                 // clobbers r0,r1,r2,r3,lr and nz,cv; preserves r4,r5,r6,r7,r10\n"
+details: "Operates on a battle object via r5 (oBattleObject_* layout).\n- Reads Unk_30 (u16 at +0x30) and checks\
+  \ whether (Unk_30 - 0xDD) <= 0x3B, i.e. range 0xDD..0x118.\n- On hit, reads Alliance (u8 at +0x.., likely oBattleObject_Alliance),\
+  \ XORs with 1 to get the opposing team's index, and calls getTable2036720EntryFields_802CE78(r0=oppAlli|r0^1,\
+  \ r1=1) to fetch a 0xBA-tagged entry.\n- If the returned field equals 0xBA, it dispatches:\n    * sub_800B884(r0=Alliance,\
+  \ r1=4)  -- likely a panel/animation kicker for the object\n    * sub_800ABC6(r0=PanelX, r1=PanelY) -- panel-XY\
+  \ reaction/animation\n    * and stores 4 into CurPhaseAndPhaseInitialized (u16 at +0x..).\n- Default path stores\
+  \ CurAction+4 back into CurAction (u8) and writes 0 into CurPhaseAndPhaseInitialized.\nNote: in the original asm\
+  \ the xor path passes `r0 = alliance ^ 1`; the readable C comment\nshows `R1 = 0` but the asm pushes `mov r1,\
+  \ #1`, so the second arg to getTable2036720EntryFields\nis 1, not 0.\n\nRegister form, old prompt; queued for\
+  \ retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -25,16 +24,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/object.c
-  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout
-    fixes, m3old'' --file inbox_farm_m_m3old.c sub_800BDD0'
+  reproduce: './wf convert --subsystem ''functions from the model farm: free-stack reinstalls and layout fixes,
+    m3old'' --file inbox_farm_m_m3old.c sub_800BDD0'
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800BDD0
 
     ./wf verify --function sub_800BDD0 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    178 out of domain (verify run convert-20261012-162936-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 178 out of
+    domain (verify run convert-20261012-162936-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,15 +54,15 @@ evidence:
   reproduce: grep -l '^0800bdd0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code tests whether ChipID minus 0xDD is at most 0x3B, reads the table entry for the opposite
-    alliance, and compares it to 0xBA. On success it calls object_setBattleEffectParam2_800B884 and sub_800ABC6
-    with the panel coordinates and stores phase 4. On failure it adds 4 to CurAction and zeroes the phase.
+  detail: The code tests whether ChipID minus 0xDD is at most 0x3B, reads the table entry for the opposite alliance,
+    and compares it to 0xBA. On success it calls object_setBattleEffectParam2_800B884 and sub_800ABC6 with the panel
+    coordinates and stores phase 4. On failure it adds 4 to CurAction and zeroes the phase.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached only through the phase dispatcher sub_800BDB2 as the phase 0 handler, so it is
-    the entry step of a battle object's attack sequence.
+  detail: It is reached only through the phase dispatcher sub_800BDB2 as the phase 0 handler, so it is the entry
+    step of a battle object's attack sequence.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0|battleObject_tryStartAttackSetup_800BDD0'
@@ -71,23 +70,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly subtracts 0xDD from the u16 at ChipID and compares with 0x3B using bhi, so the
-    accepted window is 0xDD to 0x118, as the C and the summary say.
+  detail: The assembly subtracts 0xDD from the u16 at ChipID and compares with 0x3B using bhi, so the accepted window
+    is 0xDD to 0x118, as the C and the summary say.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BDD0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The alliance byte is XORed with 1 and passed to getTable2036720EntryFields_802CE78, and the
-    result is compared with 0xBA. On failure the code adds 4 to CurAction and stores 0 to the phase halfword.
+  detail: The alliance byte is XORed with 1 and passed to getTable2036720EntryFields_802CE78, and the result is
+    compared with 0xBA. On failure the code adds 4 to CurAction and stores 0 to the phase halfword.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: On success it calls object_setBattleEffectParam2_800B884 with the alliance and 4, calls sub_800ABC6
-    with PanelX and PanelY, then stores 4 to the phase halfword. The callee sub_800ABC6 spawns a panel-targeted
-    effect, which fits the name.
+  detail: On success it calls object_setBattleEffectParam2_800B884 with the alliance and 4, calls sub_800ABC6 with
+    PanelX and PanelY, then stores 4 to the phase halfword. The callee sub_800ABC6 spawns a panel-targeted effect,
+    which fits the name.
   refs:
   - cport/src/game/object.c
 changes:
@@ -119,6 +118,10 @@ changes:
   what: rename sub_800BDD0 -> battleObject_tryStartAttackSetup_800BDD0
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:
 - story9
@@ -127,11 +130,11 @@ open_questions:
   oBattleObject_CurPhaseAndPhaseInitialized are referenced; sizes/alignment of each field not pinned).
 - Meaning of the 0xDD..0x118 window in Unk_30 (action-id slot? animation state index?).
 - Meaning of the table-return 0xBA sentinel returned by getTable2036720EntryFields_802CE78.
-- Whether sub_800B884 and sub_800ABC6 are the panel-cross splash + a pre-fire setup, or unrelated helpers
-  sharing the r5 object.
+- Whether sub_800B884 and sub_800ABC6 are the panel-cross splash + a pre-fire setup, or unrelated helpers sharing
+  the r5 object.
 - Role of preserved r10 across the call.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-162936
 - recomp 9e6cdc1
@@ -152,10 +155,10 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 2 calls, struct eT4BattleObject0'
-  - 'model minimax/MiniMax-M3: Only r5 is in both bounds; r4 is just a callee-saved register used by the
-    push/pop frame, not an argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r5 is in both bounds; r4 is just a callee-saved register used by the push/pop
+    frame, not an argument.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a2f4369d8d2662b4

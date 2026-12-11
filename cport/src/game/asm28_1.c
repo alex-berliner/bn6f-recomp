@@ -274,14 +274,14 @@ Next mysteryData_rollPlacementAndContents_809FA68(void) {
 
 /* ── mysteryData_writeFlagPairAtOffset_809FACE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_809FADE has no typed C interface yet */
+/* register form: generated wrapper: mysteryData_getFlagEntryAddr_809FADE has no typed C interface yet */
 static inline u32 call_sub_809FADE_sub_809FACE(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_809FADE);
+    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
     return R0;
 }
 
-/* Look up the record that sub_809FADE selects for `key` (it also reads r10,
+/* Look up the record that mysteryData_getFlagEntryAddr_809FADE selects for `key` (it also reads r10,
  * which the wrapper leaves as on entry), then store the two byte values into
  * its first two fields. */
 static void set_record_byte_pair(u32 key, u32 first, u32 second) {
@@ -302,8 +302,8 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FADE ── */
-/* sub_809FADE(r0 = offset within some data area, r10 = toolkit):
+/* ── mysteryData_getFlagEntryAddr_809FADE ── */
+/* mysteryData_getFlagEntryAddr_809FADE(r0 = offset within some data area, r10 = toolkit):
  * Look up the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr
  * (a base address in the 0x02004xxx region) and adjust it by an offset.
  * The incoming r0 is a byte offset relative to 0x1400 that is then scaled
@@ -311,7 +311,7 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
  *   r0 = base + (offset - 0x1400) * 2
  * and r2 = base.
  *   outputs: r0 = base + (offset - 0x1400) * 2, r2 = base */
-Next sub_809FADE(void) {
+Next mysteryData_getFlagEntryAddr_809FADE(void) {
     u32 base = LD32(R10 + oToolkit_Unk2004348_Ptr);
 
     R2 = base;
@@ -450,10 +450,10 @@ static inline call_TestEventFlag_result_getMysteryDataRewards call_TestEventFlag
     return (call_TestEventFlag_result_getMysteryDataRewards){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: sub_809FADE has no typed C interface yet */
+/* register form: generated wrapper: mysteryData_getFlagEntryAddr_809FADE has no typed C interface yet */
 static inline u32 call_sub_809FADE(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_809FADE);
+    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
     return R0;
 }
 
@@ -476,7 +476,7 @@ static u32 clamp_to_list(s32 limit, s32 count) {
 }
 
 /* Returns the two reward indices (list 1 in .r0, list 2 in .r1) for a Mystery Data.
- * If the event flag is set, the stored values from sub_809FADE are used directly. */
+ * If the event flag is set, the stored values from mysteryData_getFlagEntryAddr_809FADE are used directly. */
 typedef struct {
     u32 r0;
     u32 r1;
@@ -544,10 +544,10 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
 
 /* ── mysteryData_registerNpcVisit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_809FADE has no typed C interface yet */
+/* register form: generated wrapper: mysteryData_getFlagEntryAddr_809FADE has no typed C interface yet */
 static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_809FADE);
+    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
     return R0;
 }
 
@@ -560,11 +560,11 @@ static inline call_mysteryData_resolveMapGroupEntry_809FBF2_result call_mysteryD
     return (call_mysteryData_resolveMapGroupEntry_809FBF2_result){ R0, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_809FE36 has no typed C interface yet */
+/* register form: generated wrapper: bumpCounterIfMatchesWord2000210_6_809FE36 has no typed C interface yet */
 static inline u32 call_sub_809FE36(u32 r0, u32 r4) {
     R0 = r0;
     R4 = r4;
-    GUEST_CALL(sub_809FE36);
+    GUEST_CALL(bumpCounterIfMatchesWord2000210_6_809FE36);
     return R0;
 }
 
@@ -629,7 +629,7 @@ static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit) {
 
 /* mysteryData_registerNpcVisit(r0 = npc id) -> r0, r1, r2 */
 Next mysteryData_registerNpcVisit(void) {
-    u32 savedR4 = R4;   /* the original pushes/pops r4; sub_809FE36 takes it as an argument */
+    u32 savedR4 = R4;   /* the original pushes/pops r4; bumpCounterIfMatchesWord2000210_6_809FE36 takes it as an argument */
     NpcVisitResult res = register_npc_visit(R0, R10);
     R4 = savedR4;
     R0 = res.result;
@@ -669,12 +669,12 @@ static u32 get_navi_stats_byte(u32 pet_id, u32 byte_index) {
     return result;
 }
 
-/* register form: calls sub_809FADE outside this file, which has no typed C interface yet */
+/* register form: calls mysteryData_getFlagEntryAddr_809FADE outside this file, which has no typed C interface yet */
 /* register form: callee may clobber r12; save/restore preserved r12 */
 static u32 pet_resolve_lookup(u32 navi_id) {
     u32 save_r12 = R12;
     R0 = navi_id;
-    GUEST_CALL(sub_809FADE);
+    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
     u32 result = R0;
     R12 = save_r12;
     return result;
@@ -998,11 +998,11 @@ Next rollInternetMysteryData_809FDE0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FE36 ── */
-/* sub_809FE36(r0 = counter, r4 = value to match):
+/* ── bumpCounterIfMatchesWord2000210_6_809FE36 ── */
+/* bumpCounterIfMatchesWord2000210_6_809FE36(r0 = counter, r4 = value to match):
  * If r4 matches the halfword at byte_2000210+6 (some selection/index field),
  * increment r0. r0 is returned unchanged otherwise. */
-Next sub_809FE36(void) {
+Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
     u16 match = LD16(A_byte_2000210 + 6);
 
     if ((s32)R4 == (s32)match)

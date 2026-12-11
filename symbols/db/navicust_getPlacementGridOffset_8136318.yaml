@@ -1,0 +1,90 @@
+name: navicust_getPlacementGridOffset_8136318
+address: '0x08136318'
+kind: function
+status: probable
+summary: 'Proposed name: navicust_getPlacementGridOffset_8136318. Builds a grid placement offset pair
+  for the current Navi Customizer part. It looks up the code entry from the object''s fields at +0x38
+  and +0x3a, takes its key minus 0x90 to get grid margins, then returns r0 as 3 minus the first margin
+  and r1 as the second margin plus 3 plus (caller r0 minus 6).'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: git log -1 --format=%h -S'Next sub_8136318(' -- cport/src/game
+  result: afdc958c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Its only listed caller is navicust_handlePlacementCursorInput, a per-frame part-placement input
+    handler, so the result is used to position the held part on the board.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136318|navicust_getPlacementGridOffset_8136318'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It looks up a code entry from two object halfwords, rebases its first halfword by 0x90, asks
+    ai_getGridMargins for four margins, and returns 3 minus one margin plus another margin, 3, and the
+    caller's r0 minus 6.
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Its sibling sub_813633C performs the same computation with the margins in r2 and r3, so the
+    pair is one lookup in two register forms.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The assembly sums the halfwords at [r5+0x38] and [r5+0x3a], passes the sum to beastsp_getCodeEntry,
+    and loads the halfword at the returned address.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136318' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It subtracts 0x90 from that key and passes the result to ai_getGridMargins, which the neighbour
+    description says returns the empty margins of a 7x7 grid mask.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The code computes r0 = 3 minus the margin in r0, and r1 = margin in r1 plus 3 plus (entry r0
+    minus 6). This matches the readable C and the 'grid offset pair' meaning.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller, navicust_handlePlacementCursorInput, is a placement-screen input handler, which
+    fits an offset used for cursor or part placement.
+  refs:
+  - cport/src/game/asm36.c
+readable_c: cport/src/game/asm36.c
+open_questions:
+- The callee description refers to AI entity grids, which does not obviously match a Navi Customizer caller,
+  so the exact meaning of each returned value is unclear.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_8136318 -> navicust_getPlacementGridOffset_8136318
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8136318

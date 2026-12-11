@@ -3930,7 +3930,7 @@ Next sprite_setCoordsIfExists_811B46C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811B48C ── */
+/* ── battle_petNaviDisplaySetEntryStatus_811B48C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sub_811B48C;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
@@ -3950,9 +3950,9 @@ void store_status_byte(u32 flag, u32 target) {
     ST8(found.r1, status);
 }
 
-/* sub_811B48C(r0 = flag, r1 = target). Clobbers only r0-r2, nz, c, v, lr.
+/* battle_petNaviDisplaySetEntryStatus_811B48C(r0 = flag, r1 = target). Clobbers only r0-r2, nz, c, v, lr.
  * r4-r7 are restored by the original's pop, so the adapter leaves them alone. */
-Next sub_811B48C(void) {
+Next battle_petNaviDisplaySetEntryStatus_811B48C(void) {
     store_status_byte(R0, R1);
     RETURN_TO_CALLER();
 }

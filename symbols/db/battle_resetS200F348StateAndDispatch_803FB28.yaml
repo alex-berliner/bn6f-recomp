@@ -1,0 +1,87 @@
+name: battle_resetS200F348StateAndDispatch_803FB28
+address: '0x0803FB28'
+kind: function
+status: probable
+summary: 'Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer at eS200F348
+  with ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through the toolkit pointer.
+  The C comment says this makes the game dispatch to cb_dispatchS200F348State_803FB3C.'
+evidence:
+- method: readable-c
+  date: '2026-12-09'
+  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: git log -1 --format=%h -S'Next sub_803FB28(' -- cport/src/game
+  result: d7d53ba2
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: Calls ZeroFillByWord on eS200F348 with size 8, then writes 0x14 through the toolkit's MainJumptableIndexPtr.
+    This is a reset-and-jump pattern.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: battle_initFullSetup_8005DBE runs the full battle-entry initialization and is the caller, so
+    this step belongs to battle setup.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FB28|battle_resetS200F348StateAndDispatch_803FB28'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/include/structs/S200F348.inc'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: ZeroFillByWord is the only callee and it only zero-fills memory, so the function's work is the
+    clear plus the state change.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The C calls call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8), which matches the assembly with
+    r0 set to eS200F348 and r1 set to 8. ZeroFillByWord is confirmed.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FB28' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/include/structs/S200F348.inc'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: trigger_s200f348_state loads the jumptable index pointer from toolkit + oToolkit_MainJumptableIndexPtr
+    and stores 0x14 with ST8. This matches the strb r1, [r0] in the assembly.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The dispatch target cb_dispatchS200F348State_803FB3C comes only from the C comment. The code
+    itself only sets the index.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller battle_initFullSetup_8005DBE is confirmed. It runs this as part of the battle-entry
+    setup sequence.
+  refs:
+  - cport/src/game/asm03_1_1.c
+readable_c: cport/src/game/asm03_1_1.c
+open_questions:
+- The exact meaning of the S200F348 state block and the jumptable target 0x14 are not shown in the context.
+sources:
+- tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_803FB28 -> battle_resetS200F348StateAndDispatch_803FB28
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_803FB28

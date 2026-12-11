@@ -1,0 +1,53 @@
+name: battle_copyInitTablesToWorkBuffer_803C3E8
+address: '0x0803C3E8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_copyInitTablesToWorkBuffer_803C3E8. Copies two 32-byte blocks from eS200A290
+  (offsets 0x70 and 0xD0) into word_2006770 (offsets 0x8 and 0x28), using CopyBytes.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls CopyBytes twice with a length of 0x20. It copies from eS200A290 plus 0x70
+    into word_2006770 plus 8, then from eS200A290 plus 0xD0 into word_2006770 plus 0x28.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_waitFadeThenInit calls this function during battle setup, and the sub_803C3D8 flag routine
+    uses the same work block. This points to loading initial data before the battle starts.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E8|battle_copyInitTablesToWorkBuffer_803C3E8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The first call sets r0 to eS200A290+0x70, r1 to word_2006770+8, and r2 to 0x20, then calls CopyBytes.
+    The second call does the same with eS200A290+0xD0 and word_2006770+0x28.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: CopyBytes is confirmed as a byte-copy routine that takes (src, dest, count), so the two calls
+    copy two 32-byte blocks as the meaning says.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is battle_waitFadeThenInit (probable), which fits a battle setup step. The word
+    'Init' in the name is not shown by the code itself.
+changes:
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_803C3E8 -> battle_copyInitTablesToWorkBuffer_803C3E8
+  where: bn6f c13c4886
+  tool: tools/rename_symbol.py
+open_questions:
+- The contents of the source table eS200A290 and the purpose of the two copied blocks are not shown in
+  the context.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+previous_names:
+- sub_803C3E8

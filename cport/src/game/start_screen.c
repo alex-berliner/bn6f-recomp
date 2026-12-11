@@ -246,9 +246,9 @@ static inline u8 call_sub_802FE28(u32 r0, u16 r1, u32 r2, u32 r3) {
     return R0;
 }
 
-/* register form: generated typed wrapper: sub_8039570's signature is confident (symbols/db sub_8039570.yaml, signature:) */
+/* register form: generated typed wrapper: game_resetStateAndSetMode_8039570's signature is confident (symbols/db game_resetStateAndSetMode_8039570.yaml, signature:) */
 static inline U32Pair call_sub_8039570(void) {
-    GUEST_CALL(sub_8039570);
+    GUEST_CALL(game_resetStateAndSetMode_8039570);
     return (U32Pair){ R0, R1 };
 }
 

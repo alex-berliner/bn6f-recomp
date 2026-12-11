@@ -245,7 +245,7 @@ Next sub_8083C3C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8083D34 ── */
+/* ── cutsceneNavi_setScenarioState5A_8083D34 ── */
 /* Set byte 6 of the structure pointed to by scenarioStateBlockPtr_8083C38 to 0x5A.
  * Returns 0, the value the caller's N/Z flags are based on. */
 static u32 sub_8083D34_set_byte(void) {
@@ -255,8 +255,8 @@ static u32 sub_8083D34_set_byte(void) {
     return 0;
 }
 
-/* sub_8083D34() -> Z set, N clear; r5 unchanged */
-Next sub_8083D34(void) {
+/* cutsceneNavi_setScenarioState5A_8083D34() -> Z set, N clear; r5 unchanged */
+Next cutsceneNavi_setScenarioState5A_8083D34(void) {
     u32 result = sub_8083D34_set_byte();
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
@@ -431,7 +431,7 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachi
 
 typedef struct { u32 r4, r5, r7; } call_sub_80842D8_result;
 void load_object_table_values(u32 object, u32 toolkit);
-/* register form: generated wrapper: sub_80842D8 runs its typed function load_object_table_values directly (the adapter's statements, no GUEST_CALL) */
+/* register form: generated wrapper: battleObject_loadKindTableValues_80842D8 runs its typed function load_object_table_values directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80842D8_result call_sub_80842D8(u32 r5) {
     R5 = r5;
     load_object_table_values(R5, R10);
@@ -1386,7 +1386,7 @@ Next battle_drainPetNaviHp_808429C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80842D8 ── */
+/* ── battleObject_loadKindTableValues_80842D8 ── */
 /* Offsets the disassembly leaves as raw numbers. */
 #define TOOLKIT_STATE_PTR_sub_80842D8   0x3C  /* toolkit -> pointer to a state struct */
 #define STATE_VARIANT       0x05  /* state byte selecting which group of table rows to use */
@@ -1414,8 +1414,8 @@ void load_object_table_values(u32 object, u32 toolkit) {
     ST8(object + OBJECT_VALUE2_BYTE, value2);
 }
 
-/* sub_80842D8(r5 = object, r10 = toolkit) */
-Next sub_80842D8(void) {
+/* battleObject_loadKindTableValues_80842D8(r5 = object, r10 = toolkit) */
+Next battleObject_loadKindTableValues_80842D8(void) {
     load_object_table_values(R5, R10);
     RETURN_TO_CALLER();
 }

@@ -133,7 +133,7 @@ Next sub_803A752(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803A764 ── */
+/* ── battle_loadBackgroundTileRange_803A764 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_sub_803B674_result_sub_803A764;
 /* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
@@ -152,8 +152,8 @@ static u32 call_each_slot(u32 saved_r5) {
     return saved_r5;
 }
 
-/* sub_803A764(r5 preserved) -> r0 r1 r2 r3 from the last callee, flags from the loop's final cmp */
-Next sub_803A764(void) {
+/* battle_loadBackgroundTileRange_803A764(r5 preserved) -> r0 r1 r2 r3 from the last callee, flags from the loop's final cmp */
+Next battle_loadBackgroundTileRange_803A764(void) {
     R5 = call_each_slot(R5);
     /* The original's last flag-setting instruction is "cmp r4, #0x20" after r4 was
      * incremented to 0x21, so the flags come from comparing 0x21 with 0x20. */
@@ -1628,15 +1628,15 @@ Next chatbox_dispatchNetworkScript_803BB2C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803BB7C ── */
+/* ── battleObject_setUseCounter_803BB7C ── */
 /* Store r0 into the object at r5 + 0x28 (word field), then return to the caller.
  * Writes only the one word; no registers or flags change. */
 static void store_object_field_28(u32 object, u32 value) {
     ST32(object + 0x28, value);
 }
 
-/* sub_803BB7C(r0 = value, r5 = object base) -> nothing */
-Next sub_803BB7C(void) {
+/* battleObject_setUseCounter_803BB7C(r0 = value, r5 = object base) -> nothing */
+Next battleObject_setUseCounter_803BB7C(void) {
     store_object_field_28(R5, R0);
     RETURN_TO_CALLER();
 }
@@ -1903,8 +1903,8 @@ Next sub_803BF70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C0BE ── */
-/* sub_803C0BE(r0 = offset of entry-count byte, r1 = offset of entry list,
+/* ── chatbox_reclaimFreeListTail_803C0BE ── */
+/* chatbox_reclaimFreeListTail_803C0BE(r0 = offset of entry-count byte, r1 = offset of entry list,
  *              r5 = record base):
  * Scan the 2-byte-per-entry list at r5+r1 forward to its first 0xE6
  * terminator. If that terminator lies at or past the entry count stored at
@@ -1914,7 +1914,7 @@ Next sub_803BF70(void) {
  * other value or once the count is reached.
  * Leaves r1 = address of the last slot rewritten (or its incoming value if
  * nothing was rewritten) and r3 = r5+r1_in; r4-r7 are restored. */
-Next sub_803C0BE(void) {
+Next chatbox_reclaimFreeListTail_803C0BE(void) {
     u32 listOffset = R1;
     u32 list = R5 + listOffset;
     u32 limit = LD8(R5 + R0) << 1;  /* entry count -> byte count */
@@ -3628,9 +3628,9 @@ Next link_getModeSelector_803DD30(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803DE5C ── */
-/* sub_803DE5C: set unk_200A284 (a boolean flag) to 1. */
-Next sub_803DE5C(void) {
+/* ── setFlag_200A284_803DE5C ── */
+/* setFlag_200A284_803DE5C: set unk_200A284 (a boolean flag) to 1. */
+Next setFlag_200A284_803DE5C(void) {
     ST32(A_unk_200A284, 1);
     RETURN_TO_CALLER();
 }
@@ -4251,7 +4251,7 @@ Next link_dispatchModeHandlerByByte_803EA78(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803EA98 ── */
+/* ── battle_resetScratchBuffersAndState_803EA98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scratch_buffers(void);
 /* generated wrapper: battle_clearScratchBuffers_803EFCC calls its typed function clear_scratch_buffers directly (C values, no guest registers) */
@@ -4279,8 +4279,8 @@ static void init_battle_scratch_state(void) {
     ST32(A_dword_200F444, DWORD_200F444_INIT_VALUE);
 }
 
-/* sub_803EA98: no arguments, no results. */
-Next sub_803EA98(void) {
+/* battle_resetScratchBuffersAndState_803EA98: no arguments, no results. */
+Next battle_resetScratchBuffersAndState_803EA98(void) {
     init_battle_scratch_state();
     RETURN_TO_CALLER();
 }
@@ -4291,7 +4291,7 @@ Next sub_803EA98(void) {
  * The byte at the start of that struct selects an entry in the handler table
  * at off_803EAF8, and the selected handler is called; its results (all
  * registers and the flags) become the results of this function:
- *   0 -> sub_803EB04, 1 -> sub_803EB14, 2 -> sub_803EB60.
+ *   0 -> link_updateStateAndDispatch_803EB04, 1 -> sub_803EB14, 2 -> sub_803EB60.
  *
  * The original reaches the handler with "mov lr,pc; bx r0", so on entry the
  * handler sees r0 = its own table entry, r1 = the table base and
@@ -4329,7 +4329,7 @@ Next link_dispatchModeHandler_803EAE4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803EB04 ── */
+/* ── link_updateStateAndDispatch_803EB04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateLinkState_803DEB4_result;
 /* register form: generated wrapper: battle_updateLinkState_803DEB4 has no typed C interface yet */
@@ -4360,7 +4360,7 @@ static inline call_e_dispatchStateHandler_result call_e_dispatchStateHandler(u32
     return (call_e_dispatchStateHandler_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_803EB04: 0803EB04-0803EB14 THUMB
+/* link_updateStateAndDispatch_803EB04: 0803EB04-0803EB14 THUMB
  * Calls battle_updateLinkState_803DEB4. If it returns 2, also calls
  * e_dispatchStateHandler. The flags come from the last flag-setting step:
  * the dispatch call if it ran, otherwise CMP r0, #2.
@@ -4451,7 +4451,7 @@ static flag_plan link_state_dispatch_plan(u32 r4, u32 r5, u32 r8, u32 r9,
     return encode_flags(f);
 }
 
-Next sub_803EB04(void) {
+Next link_updateStateAndDispatch_803EB04(void) {
     flag_plan p = link_state_dispatch_plan(R4, R5, R8, R9, R11, R12);
     R0 = p.r0;
     SET_FLAGS_CMP(p.cmp_a, p.cmp_b);
@@ -5127,8 +5127,8 @@ Next save_BackupToGamePakWithRetry_803FAB4(void) {
         R1 = 0xE007F80;
         R2 = 0x80;
         R7 = attempt;
-        GUEST_CALL(sub_814D9C4);
-        R7 = attempt; /* sub_814D9C4 may clobber r7 */
+        GUEST_CALL(save_runCompareRoutineFromStack_814D9C4);
+        R7 = attempt; /* save_runCompareRoutineFromStack_814D9C4 may clobber r7 */
         if (R0 == 0)
             failures++;
     }
@@ -5193,7 +5193,7 @@ Next save_CommitWorkBufferToGamePak_803FB04(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803FB28 ── */
+/* ── battle_resetS200F348StateAndDispatch_803FB28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool c, v; } call_ZeroFillByWord_result_sub_803FB28;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
@@ -5213,8 +5213,8 @@ static void trigger_s200f348_state(u32 toolkit) {
     ST8(jumptable_index_ptr, 0x14);
 }
 
-/* sub_803FB28: no register results. The caller's r10 is the toolkit pointer. */
-Next sub_803FB28(void) {
+/* battle_resetS200F348StateAndDispatch_803FB28: no register results. The caller's r10 is the toolkit pointer. */
+Next battle_resetS200F348StateAndDispatch_803FB28(void) {
     trigger_s200f348_state(R10);
     RETURN_TO_CALLER();
 }

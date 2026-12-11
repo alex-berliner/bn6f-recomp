@@ -190,8 +190,8 @@ Next chipApplyNaviEntry_8098E24(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8098E6C ── */
-/* sub_8098E6C:
+/* ── cross_applyEntrySettingBytes_8098E6C ── */
+/* cross_applyEntrySettingBytes_8098E6C:
  * Copies three settings bytes from a fixed table entry into the work struct
  * reached through R10+0x3C. The entry index is the byte at R5+4; each entry
  * is 0x1C bytes and bytes 0x18..0x1A are written to struct bytes 6..8.
@@ -200,7 +200,7 @@ Next chipApplyNaviEntry_8098E24(void) {
  * R1 = entry index, R2 = 0x1C * index in the registers. R4-R7 are preserved
  * (the original's push/pop restores them, despite the table/struct pointers
  * living in R4/R7 mid-function). */
-Next sub_8098E6C(void) {
+Next cross_applyEntrySettingBytes_8098E6C(void) {
     u32 index = LD8(R5 + 4);
     u32 entry = A_off_8098CFC + 0x1C * index;
     u32 dst = LD32(R10 + 0x3C);
@@ -727,9 +727,9 @@ static inline call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSet
 }
 
 typedef struct { u32 r0, r1; } call_sub_802D15E_result;
-/* register form: generated wrapper: sub_802D15E has no typed C interface yet */
+/* register form: generated wrapper: bugFrag_getStoredValue_802D15E has no typed C interface yet */
 static inline call_sub_802D15E_result call_sub_802D15E(void) {
-    GUEST_CALL(sub_802D15E);
+    GUEST_CALL(bugFrag_getStoredValue_802D15E);
     return (call_sub_802D15E_result){ R0, R1 };
 }
 

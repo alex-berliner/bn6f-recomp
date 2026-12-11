@@ -1994,7 +1994,7 @@ static void call_battle_state_handler(u32 tableOffset, u32 handler, u32 battleSt
 /* Run the handler for the current battle state, then return the byte at
  * BattleState+4 as it stands after the handler has run.
  * The first BattleState byte is a byte offset into the handler table
- * (battle_chipSelectScreenSetup_802A8A4, sub_802A974, battle_runNextPhase). */
+ * (battle_chipSelectScreenSetup_802A8A4, battle_runCurrentStepHandler_802A974, battle_runNextPhase). */
 static u32 run_battle_state(void) {
     u32 battleState = call_get_battleStatePtr_sub_802A87C();
     u32 stateOffset = LD8(battleState);
@@ -2253,7 +2253,7 @@ Next battle_runNextPhase(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802A974 ── */
+/* ── battle_runCurrentStepHandler_802A974 ── */
 /* Call one step handler. The handlers receive the state offset in r0 and their
  * own address in r1, as the original dispatch leaves them. */
 static void call_step_handler_sub_802A974(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
@@ -2272,8 +2272,8 @@ static void run_current_step(u32 state) {
     call_step_handler_sub_802A974(stateOffset, handler);
 }
 
-/* sub_802A974(r5 = state block); r0-r3 and flags are whatever the handler leaves */
-Next sub_802A974(void) {
+/* battle_runCurrentStepHandler_802A974(r5 = state block); r0-r3 and flags are whatever the handler leaves */
+Next battle_runCurrentStepHandler_802A974(void) {
     u32 state = R5;
     run_current_step(state);
     R5 = state;    /* r5 is preserved across the handler */
@@ -2450,10 +2450,10 @@ static inline call_sub_802B15C_result call_sub_802B15C(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r5; } call_sub_802B1E4_result;
-/* register form: generated wrapper: sub_802B1E4 has no typed C interface yet */
+/* register form: generated wrapper: battle_drawTableAnimIfActive_802B1E4 has no typed C interface yet */
 static inline call_sub_802B1E4_result call_sub_802B1E4(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_802B1E4);
+    GUEST_CALL(battle_drawTableAnimIfActive_802B1E4);
     return (call_sub_802B1E4_result){ R5 };
 }
 
@@ -3797,7 +3797,7 @@ Next battle_drawListRowMarker_802B15C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B1E4 ── */
+/* ── battle_drawTableAnimIfActive_802B1E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_drawAndTickTableAnim_802B20C has no typed C interface yet */
 static inline void call_sub_802B20C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
@@ -3826,8 +3826,8 @@ static u32 run_802B20C_if_active(u32 object) {
     return object;
 }
 
-/* sub_802B1E4(r5 = structure) -> r5 */
-Next sub_802B1E4(void) {
+/* battle_drawTableAnimIfActive_802B1E4(r5 = structure) -> r5 */
+Next battle_drawTableAnimIfActive_802B1E4(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the call's parameters overwrite these */
     R5 = run_802B20C_if_active(R5);
     R4 = saved_r4;
@@ -4328,14 +4328,14 @@ Next sub_802B75C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802B766 ── */
+/* ── stateMachine_alwaysTrueHandler_802B766 ── */
 /* Constant predicate: always answers 1 (true). */
 static u32 always_true(void) {
     return 1;
 }
 
-/* sub_802B766() -> r0 = 1 */
-Next sub_802B766(void) {
+/* stateMachine_alwaysTrueHandler_802B766() -> r0 = 1 */
+Next stateMachine_alwaysTrueHandler_802B766(void) {
     R0 = always_true();
     RETURN_TO_CALLER();
 }
@@ -4822,9 +4822,9 @@ static inline call_PlaySoundEffect_result_chip_previewShowSelectedChip call_Play
 }
 
 typedef struct { u32 r1; } call_sub_801E780_result;
-/* register form: generated wrapper: sub_801E780 has no typed C interface yet */
+/* register form: generated wrapper: object_readStateSetMarker_801E780 has no typed C interface yet */
 static inline call_sub_801E780_result call_sub_801E780(void) {
-    GUEST_CALL(sub_801E780);
+    GUEST_CALL(object_readStateSetMarker_801E780);
     return (call_sub_801E780_result){ R1 };
 }
 
@@ -6160,11 +6160,11 @@ Next battle_advanceFade_802C328(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802C348 ── */
-/* sub_802C348(r5 = struct pointer): clear the byte at offset 5 of the struct
+/* ── battle_resetChipSelectStateByte_802C348 ── */
+/* battle_resetChipSelectStateByte_802C348(r5 = struct pointer): clear the byte at offset 5 of the struct
  * (e.g. reset a state/counter field to zero). Always returns r0 = 0 with
  * zero flag set (the final "mov r0, #0" sets the flags callers branch on). */
-Next sub_802C348(void) {
+Next battle_resetChipSelectStateByte_802C348(void) {
     R0 = 0;
     ST8(R5 + 5, 0);
     SET_FLAGS_NZ(R0);
@@ -7697,7 +7697,7 @@ Next getTable2036720EntryFields_802CE78(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CE8A ── */
+/* ── battle_setAllianceRecord_802CE8A ── */
 /* Size of one per-alliance record in the table at unk_2036720. */
 #define ALLIANCE_RECORD_SIZE 0x10
 
@@ -7714,9 +7714,9 @@ static void set_alliance_record(u32 object_addr, u16 value0, u32 value4, u16 val
     ST32(record + 0xC, valueC);
 }
 
-/* sub_802CE8A(r0 = battle object, r1, r2, r3, r4 = record values)
+/* battle_setAllianceRecord_802CE8A(r0 = battle object, r1, r2, r3, r4 = record values)
  * r5 is listed as an output, but the original restores it, so it stays untouched. */
-Next sub_802CE8A(void) {
+Next battle_setAllianceRecord_802CE8A(void) {
     set_alliance_record(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
@@ -8779,7 +8779,7 @@ Next battle_initPlayerTracker_802D6A0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802D6C4 ── */
+/* ── battle_tickTwoSlotStateMachine_802D6C4 ── */
 /* register form: calls sub_802DD1E outside this file, which has no typed C interface yet */
 static u32 sub_802DD1E_typed(u32 arg) {
     R0 = arg;
@@ -8793,17 +8793,17 @@ static void sub_802DD10_typed(u32 arg) {
     GUEST_CALL(sub_802DD10);
 }
 
-/* register form: calls sub_802DD4A outside this file, which has no typed C interface yet */
+/* register form: calls ai_checkUnk48FlagSet_802DD4A outside this file, which has no typed C interface yet */
 static u32 sub_802DD4A_typed(u32 arg) {
     R0 = arg;
-    GUEST_CALL(sub_802DD4A);
+    GUEST_CALL(ai_checkUnk48FlagSet_802DD4A);
     return R0;
 }
 
 /* tick drive on the two A_dword_203C970-state objects.
  * If the state byte at +3 is 0, run sub_802DD1E on each of the two pointers (base+8, base+0xC),
  * calling sub_802DD10 on whichever returns nonzero, then mark the gate byte +3 with 4.
- * Otherwise poll both with sub_802DD4A; if both return zero, clear byte +4 to 0.
+ * Otherwise poll both with ai_checkUnk48FlagSet_802DD4A; if both return zero, clear byte +4 to 0.
  * Returns byte_203C974 (state at base+4) in r0, with NZ set as for a plain load. */
 static u32 tick_state(u32 base) {
     u8 gate = LD8(base + 3);
@@ -8830,7 +8830,7 @@ static u32 tick_state(u32 base) {
     return LD8(base + 4);
 }
 
-Next sub_802D6C4(void) {
+Next battle_tickTwoSlotStateMachine_802D6C4(void) {
     u32 result = tick_state(A_dword_203C970);
     R0 = result;
     SET_FLAGS_NZ(R0);
@@ -8963,7 +8963,7 @@ Next battle_isAllianceActiveAndAiFlag0x4000_802DD2A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802DD4A ── */
+/* ── ai_checkUnk48FlagSet_802DD4A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_sub_802DD4A;
 /* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
@@ -8999,8 +8999,8 @@ static Unk48FlagResult ai_unk48_flag_test(u32 ai_index, u32 entry_r2) {
     return out;
 }
 
-/* sub_802DD4A(r0 = ai index) -> r0 = r2 = unk0x48 flag, r5 restored */
-Next sub_802DD4A(void) {
+/* ai_checkUnk48FlagSet_802DD4A(r0 = ai index) -> r0 = r2 = unk0x48 flag, r5 restored */
+Next ai_checkUnk48FlagSet_802DD4A(void) {
     u32 entry_r5 = R5;
     Unk48FlagResult res = ai_unk48_flag_test(R0, R2);
     R0 = res.r0;

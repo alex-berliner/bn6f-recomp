@@ -2872,10 +2872,10 @@ static inline void call_object_clearFlag_object_tickIcePanelFreeze_801A36A(u32 r
 }
 
 typedef struct { u32 r2; } call_sub_801A3DA_result;
-/* register form: generated wrapper: sub_801A3DA has no typed C interface yet */
+/* register form: generated wrapper: object_checkAndMarkContact_801A3DA has no typed C interface yet */
 static inline call_sub_801A3DA_result call_sub_801A3DA(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_801A3DA);
+    GUEST_CALL(object_checkAndMarkContact_801A3DA);
     return (call_sub_801A3DA_result){ R2 };
 }
 
@@ -2939,7 +2939,7 @@ Next object_tickIcePanelFreeze_801A36A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801A3DA ── */
+/* ── object_checkAndMarkContact_801A3DA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
 static inline u32 call_object_getFlag_sub_801A3DA(u32 r5) {
@@ -2957,7 +2957,7 @@ static inline call_object_setFlag2_result_sub_801A3DA call_object_setFlag2_sub_8
     return (call_object_setFlag2_result_sub_801A3DA){ R1, R2 };
 }
 
-/* Object contact check (sub_801A3DA).
+/* Object contact check (object_checkAndMarkContact_801A3DA).
  * If the object's primary collision element is not 2, and its flags have
  * neither bit 0x24 nor bit 0x2000000 set (the bit-0x2000000 test is the
  * "timer" bit), raise flag 0x10 on the object and set its contact state to 2.
@@ -2985,9 +2985,9 @@ static void check_object_contact(u32 object) {
     ST8(object + oBattleObject_ContactState, 2);
 }
 
-/* sub_801A3DA: 0801A3DA-0801A400 THUMB, bn6f asm00_2.s:23837
+/* object_checkAndMarkContact_801A3DA: 0801A3DA-0801A400 THUMB, bn6f asm00_2.s:23837
  * inputs: r5; outputs: r2; clobbers: nz c v r0 r1 lr; preserved: r7 */
-Next sub_801A3DA(void) {
+Next object_checkAndMarkContact_801A3DA(void) {
     check_object_contact(R5);
     RETURN_TO_CALLER();
 }
@@ -6596,7 +6596,7 @@ Next battle_801B1C4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801B4D4 ── */
+/* ── battleObject_tickStateAndDispatchAction_801B4D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; } call_sprite_forceWhitePalette_result_sub_801B4D4;
 /* register form: generated wrapper: sprite_forceWhitePalette has no typed C interface yet */
@@ -6861,8 +6861,8 @@ static void update_object_state(u32 stateTable, u32 object, u32 r2, u32 r3, u32 
     call_state_handler(LD32(stateTable + action * 4), stateTable, collision, aiData);
 }
 
-/* sub_801B4D4(r0 = action handler table, r5 = battle object) */
-Next sub_801B4D4(void) {
+/* battleObject_tickStateAndDispatchAction_801B4D4(r0 = action handler table, r5 = battle object) */
+Next battleObject_tickStateAndDispatchAction_801B4D4(void) {
     u32 savedR6 = R6, savedR7 = R7;
     update_object_state(R0, R5, R2, R3, R4, R8, R9, R11, R12);
     R6 = savedR6;

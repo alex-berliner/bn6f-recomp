@@ -2015,7 +2015,7 @@ Next sub_808D11C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808D25C ── */
+/* ── shop_registerKind4StockEntry_808D25C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r12; bool c, v; } call_sub_8048F88_result;
 void add_stock_entry_kind4(void);
@@ -2025,7 +2025,7 @@ static inline call_sub_8048F88_result call_sub_8048F88(void) {
     return (call_sub_8048F88_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_808D25C — run the game-state unpacker shop_addStockEntry_kind4_8048F88, then finish with 0.
+/* shop_registerKind4StockEntry_808D25C — run the game-state unpacker shop_addStockEntry_kind4_8048F88, then finish with 0.
  *
  * This function is pure glue: it tail-calls the unpacker (which reads r10 and
  * leaves r1..r9, r12, c, v behind — those are exactly the values its callers
@@ -2042,7 +2042,7 @@ static u32 sub_808D25C_run_unpacker(void) {
     return 0;
 }
 
-Next sub_808D25C(void) {
+Next shop_registerKind4StockEntry_808D25C(void) {
     u32 result = sub_808D25C_run_unpacker();
     R0 = result;
     SET_FLAGS_NZ(result);

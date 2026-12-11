@@ -2,18 +2,18 @@ name: screenFade_resetSecondSlot_80062EC
 address: '0x080062EC'
 kind: function
 status: probable
-summary: 'Proposed name: screenFade_resetSecondSlot_80062EC. Tiny sequencer that calls sub_80062D0 and
-  then sub_80062D6 in a fixed order, so its effects come from those two callees. Its callee sub_80062D6
-  resets the second screen-fade slot.'
-interface: void sub_80062EC(void) — callers pass values in r3 and r5 (forwarded to the callees), and read
-  back r1, r2, r5 plus C/V flags produced by the second call; r3 is preserved through the wrapper.
-details: The whole function is push {lr}; bl sub_80062D0; bl sub_80062D6; pop {pc}. It adds no logic of
-  its own — it merely chains the two callees in a fixed order, so all caller-visible effects (registers
-  r1, r2, r5 and the C/V flags, per the register contract) come from the second call, sub_80062D6; anything
-  sub_80062D0 leaves in r1/r2/flags is overwritten. r3 and r5 are forwarded untouched as inputs to both
-  calls, and r3 comes back unchanged through the wrapper. Without reading sub_80062D0 and sub_80062D6
-  there is nothing to say about what game system this serves — it could be an update pair, a state-machine
-  step, or an init/setup pair. No memory is accessed and no structures are touched at this level.
+summary: 'Proposed name: screenFade_resetSecondSlot_80062EC. Tiny sequencer that calls sub_80062D0 and then sub_80062D6
+  in a fixed order, so its effects come from those two callees. Its callee sub_80062D6 resets the second screen-fade
+  slot.'
+interface: void sub_80062EC(void) — callers pass values in r3 and r5 (forwarded to the callees), and read back r1,
+  r2, r5 plus C/V flags produced by the second call; r3 is preserved through the wrapper.
+details: The whole function is push {lr}; bl sub_80062D0; bl sub_80062D6; pop {pc}. It adds no logic of its own
+  — it merely chains the two callees in a fixed order, so all caller-visible effects (registers r1, r2, r5 and the
+  C/V flags, per the register contract) come from the second call, sub_80062D6; anything sub_80062D0 leaves in r1/r2/flags
+  is overwritten. r3 and r5 are forwarded untouched as inputs to both calls, and r3 comes back unchanged through
+  the wrapper. Without reading sub_80062D0 and sub_80062D6 there is nothing to say about what game system this serves
+  — it could be an update pair, a state-machine step, or an init/setup pair. No memory is accessed and no structures
+  are touched at this level.
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -21,16 +21,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
-    sub_80062EC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_80062EC
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80062EC
 
     ./wf verify --function sub_80062EC --snapshots build-snapshots'
-  result: 'captured calls: 14 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 14 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -51,8 +50,8 @@ evidence:
   reproduce: grep -l '^080062ec ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is only push lr, bl sub_80062D0, bl sub_80062D6, pop pc. It adds no logic of its
-    own, so its effect is that of its two callees in sequence.
+  detail: The function is only push lr, bl sub_80062D0, bl sub_80062D6, pop pc. It adds no logic of its own, so
+    its effect is that of its two callees in sequence.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
@@ -63,39 +62,37 @@ evidence:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_pauseAndFadeOut and battle_showCommError both call it, which fits a screen fade reset
-    used during battle transitions and aborts.
+  detail: battle_pauseAndFadeOut and battle_showCommError both call it, which fits a screen fade reset used during
+    battle transitions and aborts.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC|screenFade_resetSecondSlot_80062EC' bn6f
+    | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The whole assembly is push {lr}, bl sub_80062D0, bl sub_80062D6, pop {pc}. It adds no logic
-    beyond chaining the two calls.
+  detail: The whole assembly is push {lr}, bl sub_80062D0, bl sub_80062D6, pop {pc}. It adds no logic beyond chaining
+    the two calls.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062EC' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/main.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The readable C returns only the r2 and r5 left by sub_80062D6, which matches the sequencing
-    meaning. The interface text mentions r1 and the flags, which the C does not return, but this does
-    not change the meaning.
+  detail: The readable C returns only the r2 and r5 left by sub_80062D6, which matches the sequencing meaning. The
+    interface text mentions r1 and the flags, which the C does not return, but this does not change the meaning.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee sub_80062D6 is described as stopping, freeing and zero-filling the second screen-fade
-    slot, which supports the name resetSecondSlot.
+  detail: The callee sub_80062D6 is described as stopping, freeing and zero-filling the second screen-fade slot,
+    which supports the name resetSecondSlot.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callers battle_pauseAndFadeOut and battle_showCommError are both battle-state functions
-    with probable status, and one of them starts a screen fade, which is consistent with a screen-fade
-    context.
+  detail: The callers battle_pauseAndFadeOut and battle_showCommError are both battle-state functions with probable
+    status, and one of them starts a screen fade, which is consistent with a screen-fade context.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 changes:
@@ -108,8 +105,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -128,6 +125,10 @@ changes:
   what: rename sub_80062EC -> screenFade_resetSecondSlot_80062EC
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle
@@ -146,8 +147,8 @@ open_questions:
 - what sub_80062D0 does and whether its side effects matter at all given sub_80062D6 overwrites the caller-visible
   outputs
 - what sub_80062D6 does and which subsystem (sprite, npc, battle, etc.) the pair belongs to
-- why callers keep r3 preserved across the pair — whether the callees genuinely leave r3 alone or the
-  contract was derived from few call sites
+- why callers keep r3 preserved across the pair — whether the callees genuinely leave r3 alone or the contract was
+  derived from few call sites
 sources:
 - tools/wf run convert-20261008-231241
 signature:
@@ -165,8 +166,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2f19624cf4add2e1

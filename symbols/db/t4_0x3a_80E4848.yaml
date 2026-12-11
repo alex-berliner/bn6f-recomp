@@ -2,8 +2,8 @@ name: t4_0x3a_80E4848
 address: '0x080E4848'
 kind: function
 status: probable
-summary: 'Per-state dispatcher for a battle object that moves in an arc and is then freed: an unnamed
-  start handler, then the arc fall update, then the free wrapper.'
+summary: 'Per-state dispatcher for a battle object that moves in an arc and is then freed: an unnamed start handler,
+  then the arc fall update, then the free wrapper.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -18,14 +18,14 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: The routine loads CurState and uses it as a byte offset into a three-entry word table at off_80E485C.
-    Entry 0 is sub_80E4868, entry 1 is battle_objectArcFallUpdate and entry 2 is object_freeWrapper, so
-    the states are effectively 0, 4 and 8.
+    Entry 0 is sub_80E4868, entry 1 is battle_objectArcFallUpdate and entry 2 is object_freeWrapper, so the states
+    are effectively 0, 4 and 8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x3a_80E4848' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectArcFallUpdate advances the object along an arc and destroys it when its timer ends.
-    That matches the middle step and the final free state in the dispatch table.
+  detail: battle_objectArcFallUpdate advances the object along an arc and destroys it when its timer ends. That
+    matches the middle step and the final free state in the dispatch table.
 - method: caller-analysis
   date: '2026-12-11'
   detail: object_freeWrapper only calls object_freeMemory, so the last state releases the object's slot.
@@ -42,3 +42,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261211-151435)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 7a075eb4
+  tool: tools/symdoc.py

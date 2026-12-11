@@ -1032,7 +1032,7 @@ static inline call_sub_810EF40_result call_sub_810EF40(u32 r5, u32 r7) {
 }
 
 typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_80C59F6_result;
-/* register form: generated wrapper: sub_80C59F6 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType6Copy_80C59F6 has no typed C interface yet */
 static inline call_sub_80C59F6_result call_sub_80C59F6(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
     R1 = r1;
     R2 = r2;
@@ -1040,7 +1040,7 @@ static inline call_sub_80C59F6_result call_sub_80C59F6(u32 r1, u32 r2, u32 r3, u
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_80C59F6);
+    GUEST_CALL(battleObject_spawnType6Copy_80C59F6);
     return (call_sub_80C59F6_result){ R1, R2, R3, R5, R7 };
 }
 
@@ -1056,7 +1056,7 @@ static inline call_PlaySoundEffect_result_sub_810EE04 call_PlaySoundEffect_sub_8
 #define SFX_810EE04 0x186
 
 /* register form: aiAttack_pickRandomStepOffset_810EF40's wrapper takes no r4 argument, but the shot parameters must
- * be in r4 when it is called (its r4 result is then passed on to sub_80C59F6). */
+ * be in r4 when it is called (its r4 result is then passed on to battleObject_spawnType6Copy_80C59F6). */
 static call_sub_810EF40_result setup_shot_with_params(u32 self, u32 vars, u32 params) {
     R4 = params;
     return call_sub_810EF40(self, vars);
@@ -7985,7 +7985,7 @@ Next ai_8113038(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81130E4 ── */
+/* ── battleObject_clearRelatedAndRunAI_81130E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: battleObject_clearRelatedObject1Ptr_8113114 has no typed C interface yet */
 static inline void call_sub_8113114(u32 r4, u32 r5) {
@@ -8013,9 +8013,9 @@ static void run_battle_object_setup_and_ai(u32 r4, u32 r5, u32 r7, u32 r8) {
     call_battleObject_initAndRunAI_8016B02(r4, r5, r7, r8);
 }
 
-/* sub_81130E4: the callees leave their results in the registers, so the adapter
+/* battleObject_clearRelatedAndRunAI_81130E4: the callees leave their results in the registers, so the adapter
  * writes nothing itself. */
-Next sub_81130E4(void) {
+Next battleObject_clearRelatedAndRunAI_81130E4(void) {
     run_battle_object_setup_and_ai(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
@@ -10536,16 +10536,16 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_sub_81159C4 c
 }
 
 typedef struct { u32 r1; } call_sub_80B87A6_result;
-/* register form: generated wrapper: sub_80B87A6 has no typed C interface yet */
+/* register form: generated wrapper: battleObject_setPhaseToEight_80B87A6 has no typed C interface yet */
 static inline call_sub_80B87A6_result call_sub_80B87A6(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80B87A6);
+    GUEST_CALL(battleObject_setPhaseToEight_80B87A6);
     return (call_sub_80B87A6_result){ R1 };
 }
 
 /* battle_objectUpdatePhaseThenExtraVars_81159C4: run one update-dispatch phase for the battle object the caller
  * selected, then — if that phase left the object at phase 8 with extra vars
- * still pending — run the extra-var handler sub_80B87A6 on them.
+ * still pending — run the extra-var handler battleObject_setPhaseToEight_80B87A6 on them.
  *
  * Every output register (r1 r5 r8 r9 r10 r11 r12) is produced by one of the
  * two callees: the dispatch phase leaves r1/r5/r8-r12 behind, and when the
@@ -13105,7 +13105,7 @@ static u32 call_object_getter(u32 obj_ptr, u32 index) {
     R6 = index;
     switch (index) {
     case 0: GUEST_CALL(battle_getObjectPairOddByteClamped8_811774C); break;
-    case 1: GUEST_CALL(sub_8117764); break;
+    case 1: GUEST_CALL(battle_getFixedSoundAttrValue_8117764); break;
     default: GUEST_CALL(battle_clampEnemyCountByBattleStartProgress_8117768); break;
     }
     u32 result = R0;
@@ -13182,9 +13182,9 @@ Next battle_getObjectPairOddByteClamped8_811774C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8117764 ── */
-/* sub_8117764: return 9, setting Z/N from that value. */
-Next sub_8117764(void) {
+/* ── battle_getFixedSoundAttrValue_8117764 ── */
+/* battle_getFixedSoundAttrValue_8117764: return 9, setting Z/N from that value. */
+Next battle_getFixedSoundAttrValue_8117764(void) {
     R0 = 9;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -15602,10 +15602,10 @@ Next battle_beastSpBuildSpriteMaskFromFlagTable(void) {
 
 /* ── battle_beastOutScrollStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_81187DC has no typed C interface yet */
+/* register form: generated wrapper: battle_getSubRecordByNibbleSelector_81187DC has no typed C interface yet */
 static inline u32 call_sub_81187DC(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_81187DC);
+    GUEST_CALL(battle_getSubRecordByNibbleSelector_81187DC);
     return R0;
 }
 
@@ -15649,7 +15649,7 @@ Next battle_beastOutScrollStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81187DC ── */
+/* ── battle_getSubRecordByNibbleSelector_81187DC ── */
 /* Return a pointer to the sub-record selected by the high nibble of the byte
  * at [base+2]: each nibble value addresses one 16-byte slot at base. */
 static u32 *nibble_record_pointer(u32 *base) {
@@ -15657,8 +15657,8 @@ static u32 *nibble_record_pointer(u32 *base) {
     return (u32 *)((u32)base + selector);
 }
 
-/* sub_81187DC(r5 = record base) -> r0 (pointer to the selected sub-record) */
-Next sub_81187DC(void) {
+/* battle_getSubRecordByNibbleSelector_81187DC(r5 = record base) -> r0 (pointer to the selected sub-record) */
+Next battle_getSubRecordByNibbleSelector_81187DC(void) {
     R0 = (u32)nibble_record_pointer((u32 *)R5);
     RETURN_TO_CALLER();
 }

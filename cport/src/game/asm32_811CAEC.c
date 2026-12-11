@@ -3051,9 +3051,9 @@ static inline call_startScreen_queueFourCornerArrows_811F1B8_result call_startSc
 }
 
 typedef struct { u32 r5, r7; } call_sub_811F214_result;
-/* register form: generated wrapper: sub_811F214 has no typed C interface yet */
+/* register form: generated wrapper: naviSelect_queueFixedOamEntries_811F214 has no typed C interface yet */
 static inline call_sub_811F214_result call_sub_811F214_naviSelect_SetupBackgrounds_811EF0C(void) {
-    GUEST_CALL(sub_811F214);
+    GUEST_CALL(naviSelect_queueFixedOamEntries_811F214);
     return (call_sub_811F214_result){ R5, R7 };
 }
 
@@ -3147,9 +3147,9 @@ static void call_sub_811F1B8(void) {
     GUEST_CALL(startScreen_queueFourCornerArrows_811F1B8);
 }
 
-/* register form: calls sub_811F214 outside this file, which has no typed C interface yet */
+/* register form: calls naviSelect_queueFixedOamEntries_811F214 outside this file, which has no typed C interface yet */
 static void call_sub_811F214(void) {
-    GUEST_CALL(sub_811F214);
+    GUEST_CALL(naviSelect_queueFixedOamEntries_811F214);
 }
 
 /* register form: calls battle_updateCursorPulsate_811F0C8 outside this file, which has no typed C interface yet */
@@ -3662,7 +3662,7 @@ Next startScreen_queueFourCornerArrows_811F1B8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811F214 ── */
+/* ── naviSelect_queueFixedOamEntries_811F214 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214;
 /* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
@@ -3686,9 +3686,9 @@ static void queue_fixed_oam_entries(void) {
     }
 }
 
-/* sub_811F214: no inputs or results. The original's push/pop restores r4-r7,
+/* naviSelect_queueFixedOamEntries_811F214: no inputs or results. The original's push/pop restores r4-r7,
  * so the adapter writes no output registers. */
-Next sub_811F214(void) {
+Next naviSelect_queueFixedOamEntries_811F214(void) {
     queue_fixed_oam_entries();
     RETURN_TO_CALLER();
 }
