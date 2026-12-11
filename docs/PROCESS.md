@@ -699,6 +699,33 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   that file until its copy is deleted; a register the file defines itself is skipped; `LCDControl` and `MosaicSize`
   (bn6f_equates.h constants that are also field names) are `#undef`ed. Check: `make -C cport` (full build, `./build.sh`
   to relift), then compare `arm-none-eabi-objcopy -O binary -j .text` of the elf before and after.
+- **Struct pass** (2026-12-11; `tools/struct_pass.py`, `batch --structs N`; no model): rewrites the typed functions of
+  a part from `LDn(A_eX + oX_F)`, `STn(p + oX_F, v)` and `LD16(A_<io label>)` to `eX.F`, `p->F = v;`, `REG_DISPCNT`,
+  and a pointer field chain to `G(GameState, eToolkit.GameStatePtr)->MapGroup`. It reads the header
+  (`cport/include/bn6f_structs.h`) and `bn6f_syms.h`, never changes a signature, and leaves an access as it is, with
+  the reason, when the field's width is not the access width, the base has no struct (no offset names one), the struct
+  has no such member, the offsets name another struct than the base's (ObjectHeader and the BattleObject family are
+  allowed), the address is not a sum, a store is used as an expression, or the access is in a wait loop (a loop that
+  only reads memory; hardware registers are `volatile` and are converted there). A `u32` parameter or local used as a
+  struct address becomes `T *p`: a parameter keeps its type in the signature (callers, generated wrappers, prototypes
+  in other parts and the Next adapter stay as they are), is renamed `p_addr` and the body starts with
+  `T *p = G(T, p_addr);`; a local becomes `T *p = G(T, <value>);`; an address used as a number reads
+  `(u32)(uintptr_t)p`. A local `u32 x = A_eName;` that never changes is dropped. LDn returns a u32 and the field read
+  has the type int: the pass adds `(u32)`, `(u8)` and so on only where a comparison or a shift could differ.
+  Why not retype parameters: an exported typed function is called from other parts and generated wrappers, so a
+  changed signature changes every one of them; the local form changes one part and that part's test proves it.
+  A rewritten part is installed only after `farm.test` passes on its text (the test every typed conversion passes:
+  captured calls, random inputs, the register, leftover and preserves checks) and the layout check accepts it
+  (`tools/struct_pass.py check NAME...` runs the test; `show NAME` is the diff; `stats [--list FILE]` counts what
+  changes and what is left, by reason, and how many parts end idiomatic; `list` is the batch's order).
+  `batch --structs N` takes the first N parts of that order that pass (results in `build-claude-convert/_structs/NAME`,
+  the old part in `old_part.c`, installs and take-outs through `claude_convert.py install|uninstall --structs`; the
+  commit message says "Structs batch"). Rewriting makes the accesses plain loads and stores: the compiler may merge or
+  reorder them, so the GBA code changes (34 functions of the pilot survive as symbols: 13 identical, 21 different, 136 bytes smaller overall);
+  the route suite on the spare is the proof for what the test cannot see. A part whose rewrite loads a wild pointer
+  that `flat_st8` (video memory byte stores) ignored fails the random-input test and stays as it is. Tests:
+  `python3 -m pytest tools/test_struct_pass.py -q`; the pass is idempotent (a second pass over the rewritten game
+  changes nothing).
 - **Call-graph order** (2026-12-10; `--order unlock`, the default for `--new` and `--idiomatic`): a part is level 1
   only when it makes no GUEST_CALL, so converting a callee frees its callers. `north_star.unlock_counts()` gives, per
   callee, the typed parts that lose their last wrapper if it gets a typed interface, then the 1/k share of the parts

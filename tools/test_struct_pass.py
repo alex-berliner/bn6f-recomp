@@ -1,0 +1,298 @@
+"""Tests of tools/struct_pass.py: python3 -m pytest tools/test_struct_pass.py -q
+
+The pass is text to text, so each test gives it a part and reads what comes out. The header model is the real
+cport/include/bn6f_structs.h (Toolkit, Joypad, GameState, RenderInfo, BattleObject, ObjectHeader)."""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import struct_pass as sp  # noqa: E402
+
+
+def run(code: str) -> tuple[str, sp.Report]:
+    return sp.rewrite_part("/* ── t ── */\n" + code)
+
+
+def body(code: str) -> str:
+    return run(code)[0].split("\n", 1)[1]
+
+
+def test_model_offsets_and_pointees():
+    m = sp.model()
+    toolkit = m.struct("Toolkit")
+    leaf = toolkit.members["RenderInfoPtr"]
+    assert (leaf.offset, leaf.ctype, leaf.pointee) == (8, "u32", "RenderInfo")
+    assert m.offsets["oToolkit_RenderInfoPtr"] == ("Toolkit", "RenderInfoPtr", 8)
+    assert m.globals["eToolkit"] == "Toolkit"
+    assert m.struct("BattleObject").members["SpriteData"] == "ObjectSprite"          # a nested struct
+    assert any(lf.path.startswith("SpriteData.") for lf in m.struct("BattleObject").leaves)
+
+
+def test_every_offset_constant_matches_the_header_leaf():
+    """oS_F in bn6f_syms.h is the offset of S.F in the header: the model's leaves agree for the whole header."""
+    m = sp.model()
+    bad = []
+    for name, (s, f, v) in m.offsets.items():
+        st = m.struct(s)
+        leaf = st.members.get(f) if st else None
+        if isinstance(leaf, sp.Leaf) and leaf.offset != v:
+            bad.append((name, v, leaf.offset))
+    assert not bad, bad[:5]
+
+
+def test_prefix_and_family_compatibility():
+    m = sp.model()
+    assert m.compatible("ObjectHeader", "BattleObject")
+    assert m.compatible("BattleObject", "T1BattleObject")
+    assert not m.compatible("Toolkit", "BattleObject")
+
+
+def test_global_read_and_write():
+    out = body("""static void f(u32 v) {
+    u32 held = LD16(A_eToolkit + oToolkit_RenderInfoPtr + 0);
+}""")
+    assert "LD" in out          # a 16-bit read of a 32-bit field is left
+    out = body("""static u32 f(u32 v) {
+    ST32(A_eToolkit + oToolkit_RenderInfoPtr, v);
+    return LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+}""")
+    assert "eToolkit.RenderInfoPtr = v;" in out
+    assert "return eToolkit.RenderInfoPtr;" in out
+    assert "LD32" not in out and "ST32" not in out
+
+
+def test_pointer_field_chain():
+    out = body("""static u32 f(void) {
+    return LD8(LD32(A_eToolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+}""")
+    assert "G(GameState, eToolkit.GameStatePtr)->MapGroup" in out
+
+
+def test_local_becomes_typed_pointer():
+    out = body("""static u32 f(void) {
+    u32 gs = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 a = LD8(gs + oGameState_MapGroup);
+    u32 b = LD8(gs + oGameState_MapNumber);
+    call_x(gs);
+    return a + b;
+}""")
+    assert "GameState *gs = G(GameState, eToolkit.GameStatePtr);" in out
+    assert "u32 a = gs->MapGroup;" in out
+    assert "call_x((u32)(uintptr_t)gs);" in out
+
+
+def test_parameter_keeps_its_signature():
+    out = body("""static u32 f(u32 joy, u32 x) {
+    ST16(joy + oJoypad_Held, x);
+    return joy;
+}""")
+    assert "static u32 f(u32 joy_addr, u32 x) {" in out
+    assert "Joypad *joy = G(Joypad, joy_addr);" in out
+    assert "joy->Held = x;" in out
+    assert "return joy_addr;" in out
+
+
+def test_reassigned_parameter_uses_the_pointer():
+    out = body("""static u32 f(u32 joy) {
+    joy = LD32(A_eToolkit + oToolkit_JoypadPtr);
+    return LD16(joy + oJoypad_Held);
+}""")
+    assert "joy = G(Joypad, eToolkit.JoypadPtr);" in out
+    assert "return joy->Held;" in out
+    assert "G(Joypad, joy_addr)" in out
+
+
+def test_constant_alias_of_a_global_is_dropped():
+    out = body("""static u32 f(void) {
+    u32 tk = A_eToolkit;
+    u32 p = LD32(tk + oToolkit_JoypadPtr);
+    call_x(tk);
+    return p;
+}""")
+    assert "u32 tk" not in out
+    assert "call_x(A_eToolkit);" in out
+    assert "eToolkit.JoypadPtr" in out
+
+
+def test_hardware_register():
+    out = body("""static void f(u32 v) {
+    ST16(0x04000000, v);
+    u32 d = LD16(A_LCDControl);
+    ST16(A_LCDControl, d | 0x100);
+}""")
+    assert "REG_DISPCNT = v;" in out
+    assert "u32 d = REG_DISPCNT;" in out
+    assert "REG_DISPCNT = d | 0x100;" in out
+
+
+def test_width_mismatch_is_left_and_reported():
+    code = """static u32 f(u32 joy) {
+    return LD8(joy + oJoypad_Held);
+}"""
+    new, rep = run(code)
+    assert "LD8(" in new
+    assert any("8-bit access of a 16-bit field" in r for _, r, _ in rep.left)
+
+
+def test_wait_loop_is_left_but_not_a_loop_with_a_store():
+    wait = """static void f(void) {
+    while (LD8(A_eToolkit + oToolkit_RenderInfoPtr) == 0) {
+    }
+}"""
+    new, rep = run(wait)
+    assert "LD" in new                     # a 32-bit read of a 32-bit field would convert; the loop is left
+    assert any("wait loop" in r for _, r, _ in rep.left) or "while (LD8" in new
+    wait32 = wait.replace("LD8", "LD32")
+    new, rep = run(wait32)
+    assert "LD32(" in new and any("wait loop" in r for _, r, _ in rep.left)
+    busy = """static void f(u32 n) {
+    while (LD32(A_eToolkit + oToolkit_RenderInfoPtr) == 0) {
+        ST32(A_eToolkit + oToolkit_RenderInfoPtr, n);
+    }
+}"""
+    new, _ = run(busy)
+    assert "eToolkit.RenderInfoPtr == 0" in new
+    tail = """static void f(void) {
+    u32 i = 0;
+    do {
+        i++;
+    } while (LD32(A_eToolkit + oToolkit_RenderInfoPtr) == 0 && i < 5);
+}"""
+    new, _ = run(tail)
+    assert "eToolkit.RenderInfoPtr" in new                 # the `while` that closes a do-while is not a spin loop
+
+
+def test_hardware_in_a_wait_loop_is_converted():
+    out = body("""static void f(void) {
+    while (LD16(A_LCDControl) != 160) {
+    }
+}""")
+    assert "REG_DISPCNT != 160" in out
+
+
+def test_store_used_as_an_expression_is_left():
+    new, rep = run("""static u32 f(u32 v) {
+    u32 x = (ST32(A_eToolkit + oToolkit_RenderInfoPtr, v), 1);
+    return x;
+}""")
+    assert "ST32(" in new and any("expression" in r for _, r, _ in rep.left)
+
+
+def test_value_casts_keep_the_u32_semantics():
+    out = body("""static u32 f(u32 joy, u32 n) {
+    u32 a = LD16(joy + oJoypad_Held);
+    u32 b = LD16(joy + oJoypad_Held) - n;
+    u32 c = LD16(joy + oJoypad_Held) < n;
+    return a + b + c + (LD16(joy + oJoypad_Pressed) & 3);
+}""")
+    assert "u32 a = joy->Held;" in out
+    assert "(u32)joy->Held - n" in out
+    assert "(u32)joy->Held < n" in out
+    assert "(joy->Pressed & 3)" in out
+
+
+def test_signed_reads_of_unsigned_fields_and_back():
+    m = sp.model()
+    s8 = [(s, n) for s, st in m.structs.items() for n, lf in st.members.items() if isinstance(lf, sp.Leaf) and lf.ctype == "s8"]
+    assert s8 or True                                      # the header may have none; the cast rule is unit tested here
+    fw = sp.FunctionRewriter.__new__(sp.FunctionRewriter)
+    fw.lo = 0
+    fw.b = " " * 30 + "x = LDS16(a)"
+    u16 = sp.Leaf("F", 0, "u16", 0, None, False)
+    assert fw.value_text("p->F", u16, "LDS", 16, 34, 34 + 8) == "(s16)p->F"
+    fw.b = " " * 30 + "x + LDS16(a)"
+    assert fw.value_text("p->F", u16, "LDS", 16, 34, 34 + 8) == "(u32)(s16)p->F"
+    s16 = sp.Leaf("F", 0, "s16", 0, None, False)
+    fw.b = " " * 30 + "(s32)LDS16(a)"
+    assert fw.value_text("p->F", s16, "LDS", 16, 35, 35 + 8) == "p->F"
+    fw.b = " " * 30 + "x >> LDS16(a)"
+    fw.b = " " * 30 + "LDS16(a) >> 2"
+    assert fw.value_text("p->F", s16, "LDS", 16, 30, 38) == "(u32)p->F"
+    fw.b = " " * 30 + "LD16(a) >> 2"
+    assert fw.value_text("p->F", u16, "LD", 16, 30, 37) == "p->F"
+    fw.b = " " * 30 + "x = LD16(a)"
+    assert fw.value_text("p->F", s16, "LD", 16, 34, 41) == "(u16)p->F"
+
+
+def test_literal_offset_on_a_typed_base():
+    out = body("""static u32 f(u32 joy) {
+    ST16(joy + oJoypad_Held, 1);
+    return LD16(joy + 2);
+}""")
+    assert "joy->Pressed" in out
+
+
+def test_mixed_structs_keep_the_variable_a_number():
+    new, rep = run("""static u32 f(u32 p) {
+    ST16(p + oJoypad_Held, 1);
+    return LD32(p + oToolkit_RenderInfoPtr);
+}""")
+    assert "*p" not in new
+    assert "G(Joypad, p)->Held = 1;" in new and "G(Toolkit, p)->RenderInfoPtr" in new
+
+
+def test_object_header_prefix_on_an_object():
+    out = body("""static u32 f(u32 o) {
+    u32 a = LD8(o + oObjectHeader_Flags);
+    u32 b = LD8(o + oBattleObject_PanelX);
+    return a + b;
+}""")
+    assert "BattleObject *o = G(BattleObject, o_addr);" in out
+    assert "o->Flags" in out and "o->PanelX" in out
+
+
+def test_array_member_index_scaled_by_the_element_size():
+    m = sp.model()
+    arrays = [(s, f) for s, st in m.structs.items() for f, lf in st.members.items()
+              if isinstance(lf, sp.Leaf) and lf.count and lf.width == 8 and f"o{s}_{f}" in m.offsets]
+    assert arrays
+    s, f = arrays[0]
+    out = body(f"""static u32 f(u32 p, u32 i) {{
+    return LD8(p + o{s}_{f} + i);
+}}""")
+    assert f"p->{f}[i]" in out
+
+
+def test_idempotent():
+    code = """static u32 f(u32 joy, u32 x) {
+    u32 gs = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    ST16(joy + oJoypad_Held, x);
+    call_x(gs);
+    return LD16(joy + 2) + LD8(gs + oGameState_MapGroup) + LD8(joy + 3);
+}"""
+    once = body(code)
+    twice = sp.rewrite_part("/* ── t ── */\n" + once)[0].split("\n", 1)[1]
+    assert once == twice
+
+
+def test_functions_that_are_not_judged_are_not_touched():
+    code = """static inline u32 call_foo(u32 joy) {
+    return LD16(joy + oJoypad_Held);
+}
+Next t(void) {
+    R0 = LD16(R0 + oJoypad_Held);
+    RETURN_TO_CALLER();
+}
+static u32 g(u32 joy) {
+    /* register form: why */
+    return LD16(joy + oJoypad_Held);
+}"""
+    assert body(code) == code
+
+
+def test_no_capture_of_member_names():
+    out = body("""static u32 f(u32 joy) {
+    u32 x = LD16(joy + oJoypad_Held);
+    return x + other.joy + other->joy;
+}""")
+    assert "other.joy + other->joy" in out
+
+
+def test_local_define_as_offset():
+    out = body("""#define HELD_OFFSET 0x0
+static u32 f(u32 joy) {
+    u32 a = LD16(joy + oJoypad_Pressed);
+    return a + LD16(joy + HELD_OFFSET);
+}""")
+    assert "joy->Held" in out and "joy->Pressed" in out

@@ -913,6 +913,10 @@ def cmd_install(args: argparse.Namespace) -> None:
         import unwrap
         print("installed:", " ".join(unwrap.apply(args.names)))
         return
+    if args.structs:
+        import struct_pass
+        print("installed:", " ".join(struct_pass.apply(args.names)))
+        return
     index_sources()
     farm._units()
     names = args.names or [p.parent.name for p in (OUT / "_idiomatic" if IDIOMATIC else OUT).glob("*/result.json")]
@@ -943,6 +947,10 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
     if args.unwrap:
         import unwrap
         print("taken out:", " ".join(unwrap.restore(args.names)))
+        return
+    if args.structs:
+        import struct_pass
+        print("taken out:", " ".join(struct_pass.restore(args.names)))
         return
     IDIOMATIC = args.idiomatic
     print("taken out:", " ".join(uninstall(args.names)))
@@ -1060,6 +1068,7 @@ def main() -> None:
     p.add_argument("names", nargs="*")
     p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")
     p.add_argument("--unwrap", action="store_true", help="the parts whose wrappers become direct calls (tools/unwrap.py)")
+    p.add_argument("--structs", action="store_true", help="the parts rewritten to struct access (tools/struct_pass.py)")
     p.set_defaults(fn=cmd_install)
     p = sub.add_parser("finish")
     p.set_defaults(fn=cmd_finish)
@@ -1067,6 +1076,7 @@ def main() -> None:
     p.add_argument("names", nargs="+")
     p.add_argument("--idiomatic", action="store_true", help="the idiomatic rewrites (build-claude-convert/_idiomatic)")
     p.add_argument("--unwrap", action="store_true", help="the unwrapped parts (build-claude-convert/_unwrap)")
+    p.add_argument("--structs", action="store_true", help="the parts rewritten to struct access (build-claude-convert/_structs)")
     p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
     p.set_defaults(fn=cmd_report)
@@ -1077,6 +1087,8 @@ def main() -> None:
                    "rewritten yet are rewritten instead of the picked ones (prompts get build-claude-convert/_idiomatic/hints.tsv)")
     p.add_argument("--new", type=int, default=0, help="convert this many executed lifted-only functions")
     p.add_argument("--unwrap", type=int, default=0, help="make this many parts call their typed callees directly (tools/unwrap.py; no model)")
+    p.add_argument("--structs", type=int, default=0, help="rewrite this many typed parts from LD/ST and named offsets to struct access "
+                   "(tools/struct_pass.py; no model; each part passes farm.py's test first)")
     p.add_argument("--source", default="auto", help="for --new: a bn6f .s file, a comma list, or auto (most candidates first)")
     p.add_argument("--stock", type=int, default=0, help="install up to this many results that passed earlier and were never installed")
     p.add_argument("--names", nargs="*", default=[], help="named functions (a passing result is reused, a taken-out one put back)")
