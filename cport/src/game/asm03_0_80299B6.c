@@ -547,7 +547,7 @@ static ChipSlotRedrawResult redraw_chip_slot(u32 column, u32 row, u32 draw_tiles
     for (u32 i = 0; i < 4; i++) {
         u16 map_offset = LD16(entry_table + 4 * i);
         u16 tile_id = LD16(entry_table + 4 * i + 2);
-        ST16(map_cell + map_offset, (u16)(tile_id + tile_base));
+        ST16(map_cell + map_offset, tile_id + tile_base);
     }
 
     /* Without the background redraw, r2 and r3 keep their entry value and the table address. */
@@ -828,7 +828,7 @@ static u32 list_selectable_candidates(u32 work) {
     u32 listed = 0;
 
     for (u32 i = 0; i < CANDIDATE_COUNT; i++) {
-        if (!event_flag_set((u16)LD32(EVENT_FLAG_TABLE + i * 4)))
+        if (!event_flag_set(LD32(EVENT_FLAG_TABLE + i * 4)))
             continue;                                   /* not unlocked yet */
         if (LD32(EXCLUDE_MASK) & (1u << (EXCLUDE_MASK_BIT + i)))
             continue;                                   /* masked out */
@@ -1433,7 +1433,7 @@ static void custMenu_dispatchState(u32 state_addr) {
 
     /* Advance the tick counter, wrapping at 64. */
     {
-        u32 tick = ((u32)state->TickCounter + 1) & 0x3F;
+        u32 tick = (state->TickCounter + 1) & 0x3F;
         state->TickCounter = tick;
     }
 }
@@ -2570,7 +2570,7 @@ static void pick_selected_item(u32 menu) {
     if (item != EMPTY_ENTRY) {
         cost = LD16(A_byte_802B5FC + item * ITEM_INFO_SIZE + ITEM_INFO_COST);
         u32 total = LD16(menu + MENU_PICKED_COST) + cost;
-        allowed = (s32)total <= MAX_PICKED_COST
+        allowed = total <= MAX_PICKED_COST
                   && index != LD8(menu + MENU_FIRST_PICK)
                   && index != LD8(menu + MENU_SECOND_PICK);
     }
@@ -3546,13 +3546,14 @@ typedef struct {
 /* Scroll BG2 one step to the left and write the tile columns that come into view.
  * state: +2 initialised byte, +0x38 scroll X, +0x3C next tile column (counts down).
  * soundArg is the r2 handed through to PlaySoundEffect on the first call. */
-static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit, u32 soundArg) {
+static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit_addr, u32 soundArg) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     Bg2ScrollResult result;
     u32 columnsLeft;
 
     /* first call: set the starting scroll position and play the sound */
     if (LD8(state + 2) == 0) {
-        ST16(LD32(toolkit + oToolkit_RenderInfoPtr) + oRenderInfo_BG2ScrollX, BG2_SCROLL_START);
+        G(RenderInfo, toolkit->RenderInfoPtr)->BG2ScrollX = BG2_SCROLL_START;
         call_PlaySoundEffect_ow_scrollBg2LeftWriteTiles(SOUND_SELECT_79, soundArg);
         ST32(state + 0x3C, BG2_FIRST_COLUMN);
         ST32(state + 0x38, BG2_SCROLL_START);
@@ -3578,7 +3579,7 @@ static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit, u32 s
     } while (--columnsLeft != 0);
 
     ST32(state + 0x38, result.scrollX);
-    result.renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    result.renderInfo = toolkit->RenderInfoPtr;
     ST16(result.renderInfo + oRenderInfo_BG2ScrollX, result.scrollX);
     return result;
 }
@@ -4063,7 +4064,7 @@ static void render_chip_select_names(u32 chip_ids, u32 gfx_buffer, u32 menu) {
         } else {
             /* chips whose total goes over 50 get the marked color too */
             u32 total = LD16(A_byte_802B5FC + chip * 8 + 4) + LD8(menu + 0x12);
-            if ((s32)total > 0x32)
+            if (total > 0x32)
                 color = NAME_COLOR_MARKED;
             text_index = LD16(A_byte_802B3F8 + chip * 2);
             text_script = A_TextScriptVirusChipNames;
@@ -6441,7 +6442,7 @@ static void blit_digit_tiles(u32 x, u16 top_entry, u16 bottom_entry) {
  * number (palette + 9) for the tile-map entries. */
 static void draw_timer(u32 time, u32 palette) {
     u32 digits = to_bcd(time);
-    if ((s32)digits > (s32)TIMER_CAP_BCD) /* signed compare, as the original */
+    if ((s32)digits > TIMER_CAP_BCD) /* signed compare, as the original */
         digits = TIMER_CAP_BCD;
 
     /* tile-map entry base: palette (palette + 9) in bits 12-15,
@@ -9172,7 +9173,7 @@ void maybe_set_battle_flag_0x40(void) {
         if ((call_GetBattleEffects() & BATTLE_EFFECT_NETWORK) == 0)
             return;
         if (!call_TestEventFlagFromImmediate(EVENT_1722_BEAST_LINK_GATE_RELATED >> 16,
-                                             (u16)EVENT_1722_BEAST_LINK_GATE_RELATED))
+                                             EVENT_1722_BEAST_LINK_GATE_RELATED))
             return;
     }
 
@@ -9285,14 +9286,15 @@ static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u
 /* Reset the shared state of the battle object's alliance, then clear the
  * matching flags in the object's AI data.
  * Returns the last entry offset used, which the original leaves in r2. */
-static u32 clear_alliance_state(u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+static u32 clear_alliance_state(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 alliance = object->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(alliance).r0;
 
     ST8(entry + ALLIANCE_ENTRY_STATE_40, 0);
     ST8(entry + ALLIANCE_ENTRY_STATE_41, 0);
 
-    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, object);
+    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, object_addr);
     return ALLIANCE_ENTRY_STATE_41;
 }
 

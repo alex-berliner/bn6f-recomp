@@ -4715,7 +4715,7 @@ static ShieldEffectUpdate update_shield_effect(u32 height, u32 base_position, u3
 
     /* Pack the sprite position: adjusted height on top, base position plus offset below */
     s32 object_height = LDS16(object + SHIELD_OBJECT_HEIGHT_FIELD);
-    u32 upper = (height - ((u32)object_height << 3)) << 16;
+    u32 upper = (height - (object_height << 3)) << 16;
 
     u32 extra = 0;
     if (y_offset_field != 0)
@@ -5196,7 +5196,7 @@ static AiPanelResult ai_checkPanelRangeAndAttack(u32 cellPosOffset, u32 targetX,
     }
 
     /* In range: move the object to the target and clear the attack flag. */
-    ownerX = (u32)LDS16(obj + 0x18) << 3;
+    ownerX = LDS16(obj + 0x18) << 3;
     spriteX = targetX - ownerX;
     spriteY = targetY + (diff << 4);
     res.r5 = call_battleObject_setSpriteCoordsFromEStructEntryIfActive_81171D4(
@@ -7520,7 +7520,7 @@ static void navicust_board_handle_input(u32 object, u32 toolkit, u32 initial_r2)
 
     if (need_state_check && LD8(object + 0xC) != 0xC) {
         /* Advance the board state machine unless it is already at state 0xC. */
-        ST8(object + 0xC, (u8)call_navicust_getMoveDir(moveFlag, object));
+        ST8(object + 0xC, call_navicust_getMoveDir(moveFlag, object));
     }
 
     /* Commit: write latest (x, y) into the draw back-buffer and clear flag 0x13. */
@@ -9065,7 +9065,7 @@ static void do_confirm_part_placement(u32 navicust_state) {
     }
 
     /* Valid slot – store it and commit the selection. */
-    ST16(navicust_state + 0x18, (u16)check.r0);
+    ST16(navicust_state + 0x18, check.r0);
     call_navicust_installSelectedPart(check.r0, navicust_state);
 
     if (LD8(navicust_state + 0x10) == 0) {
@@ -9498,7 +9498,7 @@ void navicust_board_cursor_up(u32 sound_arg2, u32 board) {
 
     u32 target;
     u32 aux;
-    if ((s32)slot >= 4) {
+    if (slot >= 4) {
         target = slot - 4;      /* one row up */
         aux = 3;
     } else {
@@ -10077,7 +10077,7 @@ static u32 beast_out_timer_tick(u32 beast, u32 toolkit) {
     u8 timer = LD8(beast + 0x12);
     ST8(overlay + 2, timer >> 2);
     if (timer != 0) {
-        ST8(beast + 0x12, (u8)(timer - 1));
+        ST8(beast + 0x12, timer - 1);
         beast = call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(3, beast).r5;
     } else {
         beast = finish_beast_out(beast, toolkit);
@@ -10257,9 +10257,10 @@ static inline call_sub_8136BE8_result call_sub_8136BE8(u32 r5) {
 /* Per-frame camera update for the battle screen. If either low button bit (mask 3)
  * is held in the low-sensitivity state, set two camera fields to fixed values.
  * Always clear the byte at +0x13, then refresh the camera and return its r5 result. */
-static u32 camera_update_for_input(u32 toolkit, u32 camera) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u16 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+static u32 camera_update_for_input(u32 toolkit_addr, u32 camera) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u16 held = joypad->LowSensitivityHeld;
 
     if ((held & 3) != 0) {
         ST8(camera + 3, 0x24);
@@ -10284,7 +10285,7 @@ static void camera_subtract_scroll_offset(u32 toolkit_addr, u16 offset) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u16 scroll = render_info->BG2ScrollX;
-    render_info->BG2ScrollX = (u16)(scroll - offset);
+    render_info->BG2ScrollX = scroll - offset;
 }
 
 /* camera_subScrollOffset(r0 = offset, r10 = toolkit) -> nothing.
@@ -10808,7 +10809,7 @@ static void tick_phase_timer(u32 object_addr) {
      * phase even though the stored halfword wraps to 0. */
     u32 ticks = LD16(object_addr + oAIState_Unk_0e) + 1; /* used here as the halfword phase timer */
     ST16(object_addr + oAIState_Unk_0e, ticks);
-    if ((s32)ticks >= 0x14)
+    if (ticks >= 0x14)
         object->ScriptId = AI_SCRIPT_WAIT; /* offset 0: state byte */
 }
 
@@ -11693,7 +11694,7 @@ static NaviDialogTimerRegs navicust_delayedDialogTimer_body(u32 obj, u32 r2, u32
     /* The timer is a 16-bit field, but the comparison uses the 32-bit sum (signed, as blt does). */
     u32 timer = LD16(obj + 0xE) + 1;
     ST16(obj + 0xE, timer);
-    if ((s32)timer < 0x14)
+    if (timer < 0x14)
         return out;
 
     /* The dialog call may change r5, so the state byte is written through the returned r5. */
@@ -12159,7 +12160,7 @@ static inline call_RunTextScriptNaviCustDialog_result_navicust_dialogDelayTick c
  * (r2, r4, r6, r7) are left in place by the call wrapper, so they are not
  * returned here. */
 static void tick_navicust_dialog_delay(u32 dialog) {
-    u32 ticks = (u32)LD16(dialog + DIALOG_OBJ_DELAY_TICKS) + 1;
+    u32 ticks = LD16(dialog + DIALOG_OBJ_DELAY_TICKS) + 1;
     ST16(dialog + DIALOG_OBJ_DELAY_TICKS, ticks);
     if (ticks < DIALOG_DELAY_TICK_LIMIT)
         return;
@@ -12883,7 +12884,7 @@ Next object_setStateAndWaitFrames(void) {
 /* Tick the object's countdown by one frame; on reaching zero, clear its byte at +3.
  * A timer that is already 0 wraps to 0xFFFF and does not count as expiring. */
 static void tick_object_countdown(u32 object) {
-    u32 remaining = (u32)LD16(object + COUNTDOWN_TIMER) - 1;
+    u32 remaining = LD16(object + COUNTDOWN_TIMER) - 1;
 
     ST16(object + COUNTDOWN_TIMER, remaining);
     if (remaining == 0)

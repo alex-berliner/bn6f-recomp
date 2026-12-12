@@ -289,7 +289,7 @@ static u32 draw_number_digits(u32 value, u32 base, u32 r5) {
         /* The original passes r7 = buf + 0xC0 into the BCD helper, and the helper leaves
          * it there, so the destination stays `dest`. */
         packed = call_memory_bcdConvert(value).r0;
-        digit_count = (s32)call_countHexDigits_8000C5C(packed).r0;
+        digit_count = call_countHexDigits_8000C5C(packed).r0;
     }
 
     /* Draws one glyph per iteration; always runs at least once, as the original's loop does. */
@@ -327,7 +327,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
  * record whose word at field_offset is a tile index, scaled by 32 bytes and
  * offset from vObjectTiles. */
 static u32 object_tile_address(u32 object, u32 field_offset) {
-    u32 table_index = (u32)LD8(object + 5) << 2;
+    u32 table_index = LD8(object + 5) << 2;
     u32 record = LD32(A_off_8119128 + table_index);
     u32 tile_index = LD32(record + field_offset);
     return (tile_index << 5) + A_vObjectTiles;
@@ -1775,7 +1775,7 @@ static ChipDescRegs draw_chip_description(u32 r4, u32 menu, u32 r6, u32 r7, u32 
     }
 
     /* Render the description text */
-    textScript = ((s32)chipId > 0xFF) ? A_TextScriptChipDesc1
+    textScript = (chipId > 0xFF) ? A_TextScriptChipDesc1
                                       : A_TextScriptChipDescriptions0;
     {
         u32 dest = LD32(A_off_8119FE8 + slot);
@@ -1985,7 +1985,7 @@ Next battle_initScalableSpriteObject_811A11C(void) {
  * The original's scratch registers (r0, r1) are not read by callers, so they are not returned. */
 static void npc_clear_busy_and_reset_state(u32 npc) {
     u8 flags = LD8(npc + NPC_FLAGS_OFFSET);
-    ST8(npc + NPC_FLAGS_OFFSET, (u8)(flags & ~NPC_FLAG_BUSY));
+    ST8(npc + NPC_FLAGS_OFFSET, flags & ~NPC_FLAG_BUSY);
     ST8(npc + NPC_STATE_OFFSET, NPC_STATE_RESET);
 }
 
@@ -4736,7 +4736,7 @@ static void call_battle_handler_2(u32 obj, u8 idx,
  * Valid values are 0, 4, or 8 (word offsets into the dispatch table). */
 static void dispatch_battle_object(u32 obj,
     u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 lr) {
-    u8 class_off = (u8)LD8(obj + 8);
+    u8 class_off = LD8(obj + 8);
     if (class_off == 0)
         call_battle_handler_0(obj, class_off, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12, lr);
     else if (class_off == 4)
@@ -5079,7 +5079,7 @@ static void install_object_state_handler(u32 obj_ptr) {
     sprite_setSubEntryPaletteBank_800304A_call(palette_index);
 
     /* Slot-list entry: halfword at (palette_index * 0x30 + 0x80). */
-    slot_addr = (u32)palette_index * 0x30 + 0x80;
+    slot_addr = palette_index * 0x30 + 0x80;
     slotList_storeHalfwordAndClearField_800306C_call(slot_addr);
 
     sprite_setPriority_8002E14_call(0);

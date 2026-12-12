@@ -86,7 +86,7 @@ Next deliverCutsceneMail_8098BE8(void) {
  * terminator into the partner state block (state+0x3C).
  * Always ends with r0 = 0 and Z set; r2 keeps the partner state pointer. */
 static u32 load_cross_entry(u32 work, u32 state) {
-    u32 entry = A_off_8098C28 + 0x14 * (u32)LD8(work + 4);
+    u32 entry = A_off_8098C28 + 0x14 * LD8(work + 4);
     ST32(work + 0x34, entry);
 
     ST8(work + 5, LD8(entry + 0x13));
@@ -145,7 +145,7 @@ struct ChipEntryResult {
 
 static struct ChipEntryResult apply_chip_use_entry(u32 chip_use, u32 toolkit) {
     u8 navi_idx = LD8(chip_use + 4);
-    u32 entry = A_off_8098CFC + 0x1Cu * (u32)navi_idx;
+    u32 entry = A_off_8098CFC + 0x1Cu * navi_idx;
 
     /* Store resolved entry pointer and two overlay bytes into chip-use record */
     ST32(chip_use + 0x34, entry);
@@ -617,7 +617,7 @@ static void followOverworldPlayerCamera(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *playerObj = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
-    call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, (u32)(uintptr_t)playerObj + 0x1C);
+    call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, (uintptr_t)playerObj + 0x1C);
 }
 
 /* camera_followOverworldPlayer(r10 = toolkit) -> r0=0, nz, r2 from callee */
@@ -1479,9 +1479,10 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
 
 /* Draw the Bugfrag Trader screen: copy its two background tile blocks and render its text.
  * `column` is the left tile column of the layout; `object` is the caller's work struct (r5). */
-static void draw_bugfrag_trader_screen(u32 column, u32 object, u32 toolkit) {
-    u32 unk200a220 = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(unk200a220 + 8, LD32(object + 0x70));
+static void draw_bugfrag_trader_screen(u32 column, u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
+    unk200a220->Unk_08 = LD32(object + 0x70);
 
     /* 9x5 tile panel at the top of the screen */
     call_CopyBackgroundTiles(column, 0, 0, A_bugFragTraderTilemap_86C54D4, 9, 5);

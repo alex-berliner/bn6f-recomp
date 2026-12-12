@@ -2964,15 +2964,16 @@ static inline call_object_setFlag2_result_sub_801A3DA call_object_setFlag2_sub_8
  * "timer" bit), raise flag 0x10 on the object and set its contact state to 2.
  * The original leaves r2 alone on paths that don't call object_setFlag2,
  * and object_setFlag2 leaves its own r2 result when it is called. */
-static void check_object_contact(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u8 primary_element = LD8(collision + oCollisionData_PrimaryElement);
+static void check_object_contact(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u8 primary_element = collision->PrimaryElement;
 
     /* Element 2 objects are never treated as contacts. */
     if (primary_element == 2)
         return;
 
-    u32 flags = call_object_getFlag_sub_801A3DA(object);
+    u32 flags = call_object_getFlag_sub_801A3DA(object_addr);
 
     /* Bits 0x24 mean the object is already handled or busy. */
     if (flags & 0x24)
@@ -2982,8 +2983,8 @@ static void check_object_contact(u32 object) {
     if ((flags & 0x02000000) == 0)
         return;
 
-    call_object_setFlag2_sub_801A3DA(0x10, object);
-    ST8(object + oBattleObject_ContactState, 2);
+    call_object_setFlag2_sub_801A3DA(0x10, object_addr);
+    object->ContactState = 2;
 }
 
 /* object_checkAndMarkContact_801A3DA: 0801A3DA-0801A400 THUMB, bn6f asm00_2.s:23837
@@ -3020,16 +3021,17 @@ static inline call_object_setFlag2_result_battle_startPlayerContact call_object_
 /* Put the player object into the contact state, unless its collision freeze
  * timer is still running or one of its flags blocks contact.
  * r2 is left as the last callee leaves it. */
-static void start_player_contact(u32 object) {
-    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+static void start_player_contact(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIData *ai_data = G(AIData, object->AIDataPtr);
 
-    if (LD16(ai_data + oAIData_CollisionFreezeTimer) != 0)
+    if (ai_data->CollisionFreezeTimer != 0)
         return;
-    if (call_object_getFlag_battle_startPlayerContact(object) & CONTACT_BLOCKING_FLAGS)
+    if (call_object_getFlag_battle_startPlayerContact(object_addr) & CONTACT_BLOCKING_FLAGS)
         return;
 
-    call_object_setFlag2_battle_startPlayerContact(CONTACT_START_FLAG2, object);
-    ST8(object + oBattleObject_ContactState, CONTACT_STATE_STARTED);
+    call_object_setFlag2_battle_startPlayerContact(CONTACT_START_FLAG2, object_addr);
+    object->ContactState = CONTACT_STATE_STARTED;
 }
 
 /* battle_startPlayerContact(r5 = battle object) */
@@ -3322,7 +3324,7 @@ static u32 get_colliding_objects(u32 dest, s32 destSize, u32 object_addr) {
             destSize -= 4;
             count++;
         }
-        entry += (u32)sizeof(CollisionData);
+        entry += sizeof(CollisionData);
     }
 
     return count;
@@ -3442,7 +3444,7 @@ void apply_status_effect_family1(u32 object_addr) {
 
     timer_value = LD16(entry + STATUS_ENTRY_TIMER_VALUE);
     timer_offset = LD8(entry + STATUS_ENTRY_TIMER_OFFSET);
-    ST16((u32)(uintptr_t)collision + timer_offset, timer_value);
+    ST16((uintptr_t)collision + timer_offset, timer_value);
 
     call_object_setFlag2_battle_applyStatusEffectFamily1(LD32(entry + STATUS_ENTRY_FLAGS), object_addr);
 }
@@ -3834,7 +3836,7 @@ static InstalledBarrier install_barrier(u32 barrier_type, u32 battle_object_addr
     result.counter = LD16(params + BARRIER_PARAMS_COUNTER);
     collision->BarrierCounterU16 = result.counter;
 
-    result.collision_data = (u32)(uintptr_t)collision;
+    result.collision_data = (uintptr_t)collision;
     return result;
 }
 

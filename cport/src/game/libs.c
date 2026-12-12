@@ -213,7 +213,7 @@ static inline call_libSIOControlStart_result call_libSIOControlStart(void) {
 /* Bump the shared tick counter (stored back as 8 bits).
  * Returns true once the truncated count is above 6. */
 static bool sio_tick_passed_limit(void) {
-    u8 ticks = (u8)(LD8(SIO_TICK_COUNT) + 1);
+    u8 ticks = LD8(SIO_TICK_COUNT) + 1;
     ST8(SIO_TICK_COUNT, ticks);
     return ticks > 6;
 }
@@ -2237,7 +2237,7 @@ static void battleObject_applyUpdateStepAndAdvance(u32 object) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C update =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C(object);
 
-    ST8(object + BATTLE_OBJECT_STEP_FIELD_OFFSET, (u8)update.r3);
+    ST8(object + BATTLE_OBJECT_STEP_FIELD_OFFSET, update.r3);
 
     u8 status = LD8(object);
     status |= BATTLE_OBJECT_NEXT_STEP_FLAGS;
@@ -2516,7 +2516,7 @@ static void chatbox_writeNextGlyph(u32 printBuffer) {
     call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_chatbox_PrintBuffer_WriteNextGlyph_814E234 update =
         call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_chatbox_PrintBuffer_WriteNextGlyph_814E234(printBuffer);
 
-    ST8(printBuffer + oPrintBuffer_GlyphCounter, (u8)(update.r3 - 0x40));
+    ST8(printBuffer + oPrintBuffer_GlyphCounter, update.r3 - 0x40);
 
     u8 flags = LD8(printBuffer + oPrintBuffer_Flags);
     ST8(printBuffer + oPrintBuffer_Flags, flags | 0x0C);
@@ -3258,7 +3258,7 @@ typedef struct {
 /* If the object at `object` carries the smash tag, store `value` (truncated to 16 bits)
  * at +0x24 and +0x26, and set +0x28 to 0x100. Otherwise leave the object untouched. */
 static SmashFxSetParamsResult battle_smashFx_SetParams(u32 object, u32 value_arg) {
-    u16 value = (u16)value_arg;
+    u16 value = value_arg;
     u32 tag = LD32(object + 0x34);
     SmashFxSetParamsResult result;
 
@@ -4981,7 +4981,7 @@ static SmashApplyResult smash_apply(u32 state_ptr, u32 mask, u32 tag, u32 r12_in
     u32 bit   = 1;
     u32 entry = entry_base;
 
-    for (u32 remaining = count; remaining > 0; remaining--) {
+    for (u32 remaining = count; remaining != 0; remaining--) {
         if (mask16 & bit) {
             u8 flags = LD8(entry);
             if (flags & ACTIVE_FLAG_MASK) {

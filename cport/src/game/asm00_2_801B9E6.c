@@ -1974,9 +1974,10 @@ static inline call_PlaySoundEffect_result_battle_playCounterHitSound_801C5F4 cal
  * object; a sound ID is selected from a u16 table only when the level
  * actually increased and the active-counter flag is set.
  */
-static void playCounterHitSound(u32 battleObj, u32 toolkit) {
+static void playCounterHitSound(u32 battleObj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Bail out if the game isn't in the counter-hit phase. */
-    u32 indexPtr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 indexPtr = toolkit->MainJumptableIndexPtr;
     if (LD8(indexPtr) == JUMP_INDEX_COUNTER)
         return;
 
@@ -4030,7 +4031,8 @@ typedef struct {
     u32 r4;   /* entry r4, restored by the original's pop */
 } ArmRegisterResult;
 
-static ArmRegisterResult register_custom_arm(u32 battleObject, u32 entryR4) {
+static ArmRegisterResult register_custom_arm(u32 battleObject_addr, u32 entryR4) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     ArmRegisterResult result;
     u32 invert;
     u32 index;
@@ -4038,13 +4040,13 @@ static ArmRegisterResult register_custom_arm(u32 battleObject, u32 entryR4) {
     call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84 arm;
 
     result.r4 = entryR4;
-    invert = call_battle_networkInvert_battleObject_registerCustomArm_801DB84(LD8(battleObject + oBattleObject_Alliance)).r0;
+    invert = call_battle_networkInvert_battleObject_registerCustomArm_801DB84(battleObject->Alliance).r0;
 
     /* Already registered: report where the search stopped (r3 counts down from 6). */
     for (index = 0; index < ARM_SLOT_COUNT; index++) {
         slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
         if (LD8(slot + ARM_SLOT_ACTIVE) != 0 &&
-            LD32(slot + ARM_SLOT_OBJECT) == battleObject) {
+            LD32(slot + ARM_SLOT_OBJECT) == battleObject_addr) {
             result.r3 = ARM_SLOT_COUNT - index;
             return result;
         }
@@ -4056,12 +4058,12 @@ static ArmRegisterResult register_custom_arm(u32 battleObject, u32 entryR4) {
         if (LD8(slot + ARM_SLOT_ACTIVE) == 0) {
             ST8(slot + ARM_SLOT_INVERT, invert);
             arm = call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(
-                LD16(battleObject + oBattleObject_NameID), 3,
-                LD8(battleObject + oBattleObject_Alliance),
-                LD8(battleObject + oBattleObject_DirectionFlip));
+                battleObject->NameID, 3,
+                battleObject->Alliance,
+                battleObject->DirectionFlip);
             ST8(slot + ARM_SLOT_POS, arm.r0);
             ST8(slot + ARM_SLOT_OFFSET, 0u - arm.r1 - 8u);
-            ST32(slot + ARM_SLOT_OBJECT, battleObject);
+            ST32(slot + ARM_SLOT_OBJECT, battleObject_addr);
             ST8(slot + ARM_SLOT_ACTIVE, 1);
             result.r3 = arm.r3;
             return result;

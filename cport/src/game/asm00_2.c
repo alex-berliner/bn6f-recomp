@@ -634,7 +634,7 @@ Next battle_SetObjectAIDataField78_800F318(void) {
 /* Decrement a battle object's held-chip count. When the count drops to zero
  * (it was 1), also clear the selected chip slot to 0xFFFF, the game's
  * "no chip held" marker. Objects with no chip held are left untouched. */
-static void decrement_chip_held_and_clear_chip(u32 object_addr) {
+void decrement_chip_held_and_clear_chip(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 chips_held = object->ChipsHeld;
 
@@ -902,9 +902,10 @@ typedef struct {
 
 /* Deduct `amount` from the battle object's alliance total. If that alliance is the one
  * played on this console, also take the bugfrags from the player's own stock. */
-static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, u32 object) {
+static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     SpendBugfragsResult result;
-    u32 slot = A_battleAllianceLists + LD8(object + oBattleObject_Alliance) * 4;
+    u32 slot = A_battleAllianceLists + (u32)object->Alliance * 4;
     u32 remaining = LD32(slot) - amount;
     bool carry = true;       /* flags of "side is not zero" when nothing more is taken */
     bool overflow = false;
@@ -912,7 +913,7 @@ static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, u32 object) {
     ST32(slot, remaining);
     result.r3 = remaining;
 
-    if (call_battle_networkInvert(LD8(object + oBattleObject_Alliance)).r0 == 0) {
+    if (call_battle_networkInvert(object->Alliance).r0 == 0) {
         call_TakeBugfrags_result taken = call_TakeBugfrags(amount);
         result.r3 = taken.r3;
         carry = taken.c;
@@ -1200,7 +1201,7 @@ static BlinkResult destroy_blink_step(u32 status, u32 object_addr) {
     timer = object->Timer;
     object->Timer = timer - 1;
 
-    result.state = (s32)timer > 1 ? BLINK_RUNNING : BLINK_FINISHED;
+    result.state = timer > 1 ? BLINK_RUNNING : BLINK_FINISHED;
     result.scratch = BLINK_VISIBLE_FLAG;
     return result;
 }
@@ -1222,7 +1223,7 @@ static inline u32 call_object_getFlag_battleObject_tryGetNextPanelInFacingDirect
     return R0;
 }
 
-typedef struct { u32 r0, r1, r4; } call_dirOffsetFromAlliance_800F9DE_result;
+typedef struct { u32 dx, dy, extra; } call_dirOffsetFromAlliance_800F9DE_result;
 /* register form: generated wrapper: dirOffsetFromAlliance_800F9DE has no typed C interface yet */
 static inline call_dirOffsetFromAlliance_800F9DE_result call_dirOffsetFromAlliance_800F9DE(u32 r0, u32 r1) {
     R0 = r0;
@@ -1231,7 +1232,13 @@ static inline call_dirOffsetFromAlliance_800F9DE_result call_dirOffsetFromAllian
     return (call_dirOffsetFromAlliance_800F9DE_result){ R0, R1, R4 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_playerObjectMovingToPanelValidityRelated_800E618_result;
+typedef struct {
+    u32 leftover_y;   /* the second word as the callee leaves it */
+    u32 aux_a, aux_b, aux_c;
+    u32 object_out;   /* the object address after the callee */
+    u32 aux_d, aux_e;
+    bool z, n;
+} call_playerObjectMovingToPanelValidityRelated_800E618_result;
 /* register form: generated wrapper: playerObjectMovingToPanelValidityRelated_800E618 has no typed C interface yet */
 static inline call_playerObjectMovingToPanelValidityRelated_800E618_result call_playerObjectMovingToPanelValidityRelated_800E618(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -1243,60 +1250,71 @@ static inline call_playerObjectMovingToPanelValidityRelated_800E618_result call_
 
 /* battleObject_tryGetNextPanelInFacingDirection_800F964 (0x0800F964)
  * Finds the panel one step from the object in its facing direction.
- * Returns the panel position (r0 = x, r1 = y) if the object can move there,
- * otherwise r0 = 0. r1 keeps the value the original leaves behind on each path. */
+ * Returns the panel position if the object can move there, otherwise x = 0.
+ * On a blocked step the second word is left as the original leaves it:
+ * the blocking flag bit, or the value the move check left behind. */
 
 #define OBJECT_FLAG_BIT_12 (1u << 12)
 
 typedef struct {
-    u32 r0, r1, r6, r7;
+    u32 panel_x;              /* 0 when the step is blocked */
+    u32 y_or_blocked_word;    /* panel y, or the word left on a blocked step */
+    u32 object_after;         /* object address after the call */
+    u32 preserved_a;          /* caller's saved words, handed back unchanged */
+    u32 preserved_b;
 } PanelStepResult;
 
-static PanelStepResult try_get_next_panel_in_facing_direction(u32 facing, u32 object,
-                                                              u32 saved_r6, u32 saved_r7) {
-    PanelStepResult res;
+static PanelStepResult try_get_next_panel_in_facing_direction(u32 facing, BattleObject *object,
+                                                              u32 object_addr,
+                                                              u32 caller_saved_a, u32 caller_saved_b) {
+    PanelStepResult result;
     u32 flags;
-    call_dirOffsetFromAlliance_800F9DE_result offset;
+    call_dirOffsetFromAlliance_800F9DE_result step_offset;
     call_playerObjectMovingToPanelValidityRelated_800E618_result validity;
     u32 panel_x, panel_y;
 
-    /* The original pops r6/r7 on return, so they always come back unchanged. */
-    res.r6 = saved_r6;
-    res.r7 = saved_r7;
+    /* The original pops the saved words on return, so they come back unchanged. */
+    result.preserved_a = caller_saved_a;
+    result.preserved_b = caller_saved_b;
+    /* The object address stays the same unless the move check changes it. */
+    result.object_after = object_addr;
 
-    /* Object flag bit 12 blocks the step: return 0 with r1 = 0x1000. */
-    flags = call_object_getFlag_battleObject_tryGetNextPanelInFacingDirection_800F964(object);
+    /* A blocking object flag stops the step: return 0 and the flag mask. */
+    flags = call_object_getFlag_battleObject_tryGetNextPanelInFacingDirection_800F964(object_addr);
     if ((flags & OBJECT_FLAG_BIT_12) != 0) {
-        res.r0 = 0;
-        res.r1 = 0x1000;
-        return res;
+        result.panel_x = 0;
+        result.y_or_blocked_word = OBJECT_FLAG_BIT_12;
+        return result;
     }
 
-    /* Offset of one step in the facing direction, based on the object's alliance. */
-    offset = call_dirOffsetFromAlliance_800F9DE(facing, LD8(object + oBattleObject_Alliance));
-    panel_x = LD8(object + oBattleObject_PanelX) + offset.r0;
-    panel_y = LD8(object + oBattleObject_PanelY) + offset.r1;
+    /* One step in the facing direction, depending on the object's alliance. */
+    step_offset = call_dirOffsetFromAlliance_800F9DE(facing, object->Alliance);
+    panel_x = object->PanelX + step_offset.dx;
+    panel_y = object->PanelY + step_offset.dy;
 
-    /* If the target panel is not valid (Z set), return 0 and leave r1 as the callee left it. */
-    validity = call_playerObjectMovingToPanelValidityRelated_800E618(panel_x, panel_y, object);
+    /* If the target panel is not valid (Z set), return 0 and the move check's leftover word. */
+    validity = call_playerObjectMovingToPanelValidityRelated_800E618(panel_x, panel_y, object_addr);
     if (validity.z) {
-        res.r0 = 0;
-        res.r1 = validity.r1;
-        return res;
+        result.panel_x = 0;
+        result.y_or_blocked_word = validity.leftover_y;
+        result.object_after = validity.object_out;
+        return result;
     }
 
-    res.r0 = panel_x;
-    res.r1 = panel_y;
-    return res;
+    result.panel_x = panel_x;
+    result.y_or_blocked_word = panel_y;
+    result.object_after = validity.object_out;
+    return result;
 }
 
-/* battleObject_tryGetNextPanelInFacingDirection_800F964(r0 = facing, r5 = object) -> r0, r1 */
+/* battleObject_tryGetNextPanelInFacingDirection_800F964(r0 = facing, r5 = object) -> r0, r1, r5 */
 Next battleObject_tryGetNextPanelInFacingDirection_800F964(void) {
-    PanelStepResult res = try_get_next_panel_in_facing_direction(R0, R5, R6, R7);
-    R0 = res.r0;
-    R1 = res.r1;
-    R6 = res.r6;
-    R7 = res.r7;
+    PanelStepResult step = try_get_next_panel_in_facing_direction(R0, G(BattleObject, R5), R5, R6, R7);
+    R0 = step.panel_x;
+    R1 = step.y_or_blocked_word;
+    R5 = step.object_after;
+    R6 = step.preserved_a;
+    R7 = step.preserved_b;
     RETURN_TO_CALLER();
 }
 
@@ -1611,8 +1629,9 @@ typedef struct {
     u32 index_add_b; /* ADDS, so the adapter can set nz/c/v from it */
 } front_scan_result;
 
-static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, u32 object)
+static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, u32 object_addr)
 {
+    BattleObject *object = G(BattleObject, object_addr);
     front_scan_result out;
     s32 step = object_front_direction(x, y);
     s32 steps = 0;
@@ -1622,7 +1641,7 @@ static front_scan_result scan_front_panels(u32 x, u32 y, u32 column, u32 object)
         if (panel == 0)
             break; /* walked off the field */
 
-        u32 alliance = LD8(object + oBattleObject_Alliance);
+        u32 alliance = object->Alliance;
         u32 stop_mask = LD32(A_byte_800FB4C + alliance * 4);
         if (panel & stop_mask)
             break; /* a panel type reserved against this alliance blocks the way */
@@ -3001,7 +3020,7 @@ u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object_add
         if (flags_from_collision != 0)
             collision->HitCountdown = 0;
     }
-    return (u32)(uintptr_t)collision;
+    return (uintptr_t)collision;
 }
 
 /* battle_objectClearPendingHitIfCollisionProcessed_8010198(r5 = battle object) -> r3 = collision data */
@@ -3260,7 +3279,7 @@ static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
 
     u32 ai_data = LD32(player + oBattleObject_AIDataPtr);
     u32 hp = LD16(player + oBattleObject_HP);
-    if ((s32)hp <= 1) {
+    if (hp <= 1) {
         res.r0 = hp;
         res.cmp_lhs = hp;
         res.cmp_rhs = 1;
@@ -3744,11 +3763,12 @@ enum { SOUND_BATTLE_INVISIBLE = 0x93 };
 
 /* Make a battle object invisible: start its flashing-invisibility timer,
  * set its invisible flag and play the sound effect. */
-static void start_object_invisible(u32 timer, u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_FlashingInvisTimer, timer);
+static void start_object_invisible(u32 timer, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    collision->FlashingInvisTimer = timer;
 
-    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, object);
+    call_object_setFlag1_result_battle_startObjectInvisible flag = call_object_setFlag1_battle_startObjectInvisible(OBJECT_FLAGS_INVIS, object_addr);
 
     /* PlaySoundEffect also takes r2, as object_setFlag1 left it */
     call_PlaySoundEffect_battle_startObjectInvisible(SOUND_BATTLE_INVISIBLE, flag.r2);
@@ -3837,7 +3857,7 @@ Next battle_stepObjectForward(void) {
 static void add_total_damage_taken(u32 battleObject_addr, u32 damage) {
     BattleObject *battleObject = G(BattleObject, battleObject_addr);
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
-    u32 total = (u32)aiData->TotalDamageTaken + damage;
+    u32 total = aiData->TotalDamageTaken + damage;
     if ((s32)total > 0xFFFF)
         total = 0xFFFF;
     aiData->TotalDamageTaken = total;
@@ -4103,7 +4123,7 @@ static InvisibleClearRegs apply_invisible_clear(u32 chip_index, u32 r3_in, u32 r
     /* Clear the invisible bit and write the stat back. */
     call_GetBattleNaviStatsByte_result stat =
         call_GetBattleNaviStatsByte(side, NAVI_STAT_INVISIBLE_INDEX);
-    u32 new_stat = stat.r0 & ~(u32)NAVI_STAT_INVISIBLE_BIT;
+    u32 new_stat = stat.r0 & ~NAVI_STAT_INVISIBLE_BIT;
     call_SetBattleNaviStatsByte_result_battle_applyInvisibleClear_80106C0 written =
         call_SetBattleNaviStatsByte_battle_applyInvisibleClear_80106C0(stat.r6, NAVI_STAT_INVISIBLE_INDEX, new_stat);
 
@@ -4244,7 +4264,7 @@ static StealChipRegs steal_chip_from_enemy_navi(u32 chip_index, u32 self_obj,
         return out;
 
     /* The opponent is the other alliance. */
-    u32 opponent = (u32)(LD8(self_obj + oBattleObject_Alliance) ^ 1);
+    u32 opponent = LD8(self_obj + oBattleObject_Alliance) ^ 1;
     call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740 navi =
         call_GetBattleNaviStatsByte_battleObject_stealChipFromEnemyNavi_8010740(opponent, NAVI_STAT_STEAL_INDEX);
     out.r1 = navi.r1;
@@ -4363,16 +4383,17 @@ static void tick_down_u16(u32 addr) {
  * lockout and unknown-0x15 timers, then tick down the alliance entry's
  * counters at offsets 0x2E, 0x3A and 0x3C if the entry's byte 0 is nonzero.
  * The input r4 is preserved across the call (callee-saved). */
-static u32 per_frame_ai_update(u32 orig_r4, u32 battle_object_ptr) {
+static u32 per_frame_ai_update(u32 orig_r4, u32 battle_object_ptr_addr) {
+    BattleObject *battle_object_ptr = G(BattleObject, battle_object_ptr_addr);
     if (battle_is_time_stopped()) {
         return orig_r4;
     }
 
-    u32 ai_data_ptr = LD32(battle_object_ptr + oBattleObject_AIDataPtr);
-    tick_down_u8(ai_data_ptr + oAIData_ChipLockoutTimer);
-    tick_down_u8(ai_data_ptr + oAIData_ChipUseDelayAlt);
+    AIData *ai_data_ptr = G(AIData, battle_object_ptr->AIDataPtr);
+    tick_down_u8((u32)(uintptr_t)ai_data_ptr + oAIData_ChipLockoutTimer);
+    tick_down_u8((u32)(uintptr_t)ai_data_ptr + oAIData_ChipUseDelayAlt);
 
-    u8 alliance = LD8(battle_object_ptr + oBattleObject_Alliance);
+    u8 alliance = battle_object_ptr->Alliance;
     u32 entry = get_alliance_entry(alliance);
 
     if (LD8(entry) == 0) {
@@ -4561,7 +4582,7 @@ static RankedChipValue get_ranked_chip_value(u32 chip, u32 counter_row) {
 
     u32 counters = A_byte_203EB00 + counter_row * COUNTER_ROW_SIZE;
     u32 count = LD16(counters + index * 2);
-    s32 count_bcd = (s32)call_memory_bcd_8000D84_sub_8010AE4(count).r0;
+    s32 count_bcd = call_memory_bcd_8000D84_sub_8010AE4(count).r0;
 
     /* rank = number of thresholds the count exceeds */
     u32 rank = 0;
@@ -4746,7 +4767,7 @@ static u32 chip_scale_or_raw(u32 chip_id) {
     u32 chip_data = call_getChip8021DA8_getChipScaleOrRaw(chip_id).r0;
     u32 value = LD16(chip_data + CHIP_VALUE_OFFSET);
 
-    if ((s32)value < SCALING_CHIP_BASE)
+    if (value < SCALING_CHIP_BASE)
         return value;
 
     u32 scaling_index = value - SCALING_CHIP_BASE;
@@ -5436,7 +5457,7 @@ static u32 battle_object_detach_related_object2(u32 object_addr, u32 r1) {
     BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
     if (related == 0)
         return r1;
-    r1 = call_battle_objectSetStateActionPhase8_battle_object_detachRelatedObject2_80111B8((u32)(uintptr_t)related).r1;
+    r1 = call_battle_objectSetStateActionPhase8_battle_object_detachRelatedObject2_80111B8((uintptr_t)related).r1;
     object->RelatedObject2Ptr = 0;
     return r1;
 }
@@ -5501,7 +5522,7 @@ static void clear_related_object(u32 battleObject_addr)
     if (related != 0) {
         /* battle_setActionPhase8 returns its result in r1; running it through the
          * wrapper leaves that value in R1 exactly as the original does. */
-        (void)call_sub_80C4204((u32)(uintptr_t)related);
+        (void)call_sub_80C4204((uintptr_t)related);
         battleObject->RelatedObject2Ptr = 0;
     }
 }
@@ -5562,7 +5583,7 @@ static u32 release_related_object_sub_8011200(u32 r1_in, u32 object_addr) {
     if (related == 0)
         return r1_in;
 
-    u32 r1_out = call_sub_80C44C8((u32)(uintptr_t)related).r1;
+    u32 r1_out = call_sub_80C44C8((uintptr_t)related).r1;
     object->RelatedObject2Ptr = 0;
     return r1_out;
 }
@@ -5593,7 +5614,7 @@ static void delete_related_object2(u32 object_addr) {
     if (related == 0)
         return;
 
-    call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2((u32)(uintptr_t)related);
+    call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2((uintptr_t)related);
     object->RelatedObject2Ptr = 0;
 }
 
@@ -6138,7 +6159,7 @@ static void release_related_object2_sub_80113FC(u32 obj_addr) {
     BattleObject *related = G(BattleObject, obj->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_80113FC((u32)(uintptr_t)related);
+        call_battle_objectSetStateActionPhase8_sub_80113FC((uintptr_t)related);
         obj->RelatedObject2Ptr = 0;
     }
 }
@@ -6660,7 +6681,7 @@ static u32 dispatch_b_button_attack(u32 battle_obj_addr, u32 ctx) {
     const u32 attack_vars = ai_data + oAIData_AttackVars;
     const u8 b_button_idx = G(AIData, ai_data)->BButton;
     const u32 jump_table = A_off_80117D4;
-    const u32 handler = LD32(jump_table + ((u32)b_button_idx << 2));
+    const u32 handler = LD32(jump_table + (b_button_idx << 2));
 
     return bx_handler(handler, battle_obj_addr, ai_data, attack_vars, ctx);
 }
@@ -7581,8 +7602,7 @@ typedef struct {
  * live at aiVars (r7): clear the charge/delay bookkeeping, seed the extra
  * damage, compute the base damage from the AI's power (r5, the helper also
  * reads r10 itself), and mark the attack as initialised. */
-static BeastSpAtkInitResult beast_sp_atk_init(u32 aiVars_addr, u32 basePower) {
-    AIAttackVars *aiVars = G(AIAttackVars, aiVars_addr);
+static BeastSpAtkInitResult beast_sp_atk_init(AIAttackVars *aiVars, u32 basePower) {
     aiVars->ChargeReadyFlag = 0;
     aiVars->ChipUseDelay = 0;
     aiVars->AttackBoost = 0;
@@ -7602,7 +7622,7 @@ static BeastSpAtkInitResult beast_sp_atk_init(u32 aiVars_addr, u32 basePower) {
 /* ai_beastSpAtkInit(r5 = base power, r7 = AI attack vars, r10 read by the helper)
  * -> r0 = next script opcode (0x52), r5 = value left by the damage helper */
 Next ai_beastSpAtkInit(void) {
-    BeastSpAtkInitResult out = beast_sp_atk_init(R7, R5);
+    BeastSpAtkInitResult out = beast_sp_atk_init(G(AIAttackVars, R7), R5);
     R0 = out.nextOpcode;
     R5 = out.r5;
     RETURN_TO_CALLER();
@@ -8361,22 +8381,23 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_computeBeastDamag
 #define BEAST_EMOTION_STATE_FLAT 5
 #define BEAST_FLAT_DAMAGE_CAP 1
 
-static u32 compute_beast_damage_cap(u32 battle_object) {
+static u32 compute_beast_damage_cap(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     /* Both stat reads happen before the table lookup, in the original's order. */
     u32 navi_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-        oNaviStats_NaviIndex, battle_object).r0;
+        oNaviStats_NaviIndex, battle_object_addr).r0;
     u32 second_stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-        1, battle_object).r0;
+        1, battle_object_addr).r0;
     u32 damage_cap = second_stat + LD8(A_byte_80126A4 + navi_index);
 
-    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 alliance = battle_object->Alliance;
     u32 emotion_state = call_callPossiblyGetBattleEmotion_8015B54_computeBeastDamageCap_801265A(alliance).r0;
 
     if (emotion_state == BEAST_EMOTION_STATE_FLAT) {
         damage_cap = BEAST_FLAT_DAMAGE_CAP;
     } else {
         u32 transformation = call_GetBattleNaviStatsByte_AllianceFromBattleObject_computeBeastDamageCap_801265A(
-            oNaviStats_Transformation, battle_object).r0;
+            oNaviStats_Transformation, battle_object_addr).r0;
         damage_cap += LD8(A_off_80126B0 + transformation);
     }
 
@@ -8682,7 +8703,7 @@ static ChipQualifyResult chip_special_dark_invis_qualifies(u32 chip_index, u32 b
         return result;
 
     /* Alliance byte must be 0x17 or 0x18 (signed comparison, as in the original). */
-    s32 alliance = (s32)call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_isChipSpecialDarkInvisQualifying_8012ABC(0x2C, battle_object).r0;
+    s32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_isChipSpecialDarkInvisQualifying_8012ABC(0x2C, battle_object).r0;
     if (alliance < 0x17 || alliance > 0x18)
         return result;
 
@@ -8757,7 +8778,8 @@ static void tst_mask_in_r2(u32 mask) {
  * and - unless force_armed skips the check - an AI power attack that is in
  * mid-state (2) with its button held (1).  The trait-test masks (2, then 1)
  * stay behind in r2 exactly as in the original. */
-static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, u32 owner_object) {
+static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, u32 owner_object_addr) {
+    BattleObject *owner_object = G(BattleObject, owner_object_addr);
     u32 navi = navi_stats_byte(battle_object, NAVI_STAT_NAVI);
     if (navi != 7) {
         u32 form = navi_stats_byte(navi, NAVI_STAT_FORM); /* fed the first byte, like the original */
@@ -8780,10 +8802,10 @@ static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, u32 owner_obj
         return true;
 
     /* otherwise the power attack has to be armed on the owner's AI data */
-    u32 ai_data = LD32(owner_object + oBattleObject_AIDataPtr);
-    if (LD8(ai_data + oAIData_PwrAtkState) != 2)
+    AIData *ai_data = G(AIData, owner_object->AIDataPtr);
+    if (ai_data->PwrAtkState != 2)
         return false;
-    return LD8(ai_data + oAIData_PwrAtkButton) == 1;
+    return ai_data->PwrAtkButton == 1;
 }
 
 /* battle_isPowerAttackChipArmed_8012AFA(r0 = battle object, r1 = force-armed flag, r5 = object owning the AI data) -> r0
@@ -8828,16 +8850,17 @@ typedef struct {
  * holds the tst scratch value (2, then 1) on the paths that inspect the
  * chip data. */
 static ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
-    u32 chip_id, u32 skip_ai_state_check, u32 battle_object, u32 in_r2, u32 in_r6)
+    u32 chip_id, u32 skip_ai_state_check, u32 battle_object_addr, u32 in_r2, u32 in_r6)
 {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     ChipFullRestoreAiResult out;
     out.r6 = in_r6;
 
     /* The branch only applies for certain values of the navi stats byte,
      * read first at 0x29 and then at 0x2C. */
-    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, battle_object).r0;
+    u32 stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x29, battle_object_addr).r0;
     if (stats != 6) {
-        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, battle_object).r0;
+        stats = call_GetBattleNaviStatsByte_AllianceFromBattleObject(0x2C, battle_object_addr).r0;
         if (stats != 6 && stats != 0x12) {
             out.r0 = 0;
             out.r2 = in_r2;         /* early out: r2 never modified */
@@ -8873,13 +8896,13 @@ static ChipFullRestoreAiResult chip_matches_hp_full_restore_ai_branch(
 
     /* Otherwise match only while the AI is holding a charged power attack
      * on the right button. */
-    u32 ai = LD32(battle_object + oBattleObject_AIDataPtr);
+    AIData *ai = G(AIData, battle_object->AIDataPtr);
     out.r2 = 1;
-    if (LD8(ai + oAIData_PwrAtkState) != 2) {
+    if (ai->PwrAtkState != 2) {
         out.r0 = 0;
         return out;
     }
-    if (LD8(ai + oAIData_PwrAtkButton) != 1) {
+    if (ai->PwrAtkButton != 1) {
         out.r0 = 0;
         return out;
     }

@@ -603,7 +603,7 @@ static void draw_battle_rows(u32 battle) {
         u32 base = LD32(A_off_812661C + (r7 << 2));
         u32 coord = LD32(battle + 0x74);
         u32 x_val = base + ((coord - 0x100u) << 3);
-        s32 threshold = (s32)0xFFFFFFD8u;  /* -40 */
+        s32 threshold = 0xFFFFFFD8u;  /* -40 */
         if ((s32)x_val < threshold) {
             x_val += 0x120u;
             if ((s32)x_val < threshold)
@@ -3345,7 +3345,7 @@ static void init_battle_scene(u32 state, u32 toolkit) {
     call_sub_8127CB8();
 
     /* 7. Save current scene ID into transition struct */
-    ST16(state + 0x1E, (u16)LD32(A_dword_2001140));
+    ST16(state + 0x1E, LD32(A_dword_2001140));
 
     /* 8. Initialise fade/transition parameters */
     ST16(state + 0x28, 4);      /* step count */
@@ -3865,7 +3865,8 @@ static inline call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditiona
  * bit 0 of the NPC's flag byte (+0xD), or 0 when it does not. The mode is then
  * passed to chatbox_runVariantScript, and the NPC's byte at +2 is cleared.
  * The original pushes and pops r4, so the caller's r4 is returned unchanged. */
-static u32 npc_run_flag_text(u32 preservedR4, u32 npc, u32 toolkit) {
+static u32 npc_run_flag_text(u32 preservedR4, u32 npc, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 mode;
     u32 npcAfter = npc;
 
@@ -3873,18 +3874,18 @@ static u32 npc_run_flag_text(u32 preservedR4, u32 npc, u32 toolkit) {
         mode = 2;
     } else {
         call_sub_8127EF4_result sub = call_sub_8127EF4(npc);
-        u32 gameState;
+        GameState *gameState;
         u32 flagByte;
         u32 expected;
 
         npcAfter = sub.r5;
-        gameState = LD32(toolkit + oToolkit_GameStatePtr);
+        gameState = G(GameState, toolkit->GameStatePtr);
         flagByte = LD8(npcAfter + 0xD);
 
         if (flagByte & 1)
-            expected = LD32(gameState + 0x78);
+            expected = gameState->Unk_78;
         else
-            expected = LD8(gameState + 0x13);
+            expected = gameState->PendingByte;
 
         mode = (sub.r0 == expected) ? 1 : 0;
     }
@@ -4129,7 +4130,7 @@ static npc_entry_regs npc_render_entry_rows_body(u32 entryR4, u32 entryR5, u32 e
                       8, 1, A_textFontGlyphTiles_86A5D60, 0).r10;
 
         /* Store the high halfword of record+0x1C into the toolkit's display slot */
-        ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, LD32(record + 0x1C) >> 16);
+        G(S200A220, G(Toolkit, toolkit)->Unk200a220_Ptr)->Unk_08 = LD32(record + 0x1C) >> 16;
 
         /* Row label */
         toolkit = call_renderTextGfx_8045F8C_npc_renderEntryRows(A_eTextScript201BA00, 3,
@@ -6018,7 +6019,7 @@ static u32 play_cutscene_setup(u32 battle_ptr, u32 r4_orig) {
     ST8(battle_ptr + 0xE, 0);
 
     /* Compute base e-text script ID from selector byte */
-    u32 script_id = 0x5A + (u32)LD8(battle_ptr + 0xD);
+    u32 script_id = 0x5A + LD8(battle_ptr + 0xD);
 
     /* Query game-progress bitmask */
     u32 game_flags = call_get_progress_flags(script_id);
@@ -6793,7 +6794,7 @@ static u32 menu_runScreens3Step(void) {
 
     /* Start the screen setup unless a jump offset is pending and the
      * sub-state check passes. */
-    s32 jumpOffset = (s32)call_eStruct200BC30_getJumpOffset00_menu_runScreens3Step_81295D8().r0;
+    s32 jumpOffset = call_eStruct200BC30_getJumpOffset00_menu_runScreens3Step_81295D8().r0;
     if (jumpOffset <= 0)
         return loadScreensAndStartFade();
     if (!call_sub_8049D42().z)
@@ -8328,7 +8329,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 tool
     ST8(cancel_sound.r5 + 0x03, 0x0C);
     ST8(cancel_sound.r5 + 0x1C, 0);
     ST8(cancel_sound.r5 + 0x1E, 0);
-    ST8(cancel_sound.r5 + 0x1B, (u8)(LD8(cancel_sound.r5 + 0x1B) | 1));
+    ST8(cancel_sound.r5 + 0x1B, LD8(cancel_sound.r5 + 0x1B) | 1);
     regs.r4 = cancel_sound.r4;
     regs.r5 = cancel_sound.r5;
     regs.r6 = cancel_sound.r6;
@@ -9738,7 +9739,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 static void run_chatbox_script_for_object(u32 arg_r4, u32 object) {
     u8 table_index = LD8(object + 0x12);
     u8 script_id = LD8(A_dword_812B3C8 + table_index);
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3B4((u32)script_id, arg_r4, object);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812B3B4(script_id, arg_r4, object);
 }
 
 /* chatbox_runObjectScriptFromTable_812B3B4(r4 = arg, r5 = object) -> results left by the chatbox script */

@@ -547,7 +547,7 @@ static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, u32 tool
         u32 offset;
 
         folderBase = folderNum * FOLDER_SLOT_BYTES + chipsBase;
-        for (offset = 0; (s32)offset < FOLDER_SLOT_BYTES; offset += 2) {
+        for (offset = 0; offset < FOLDER_SLOT_BYTES; offset += 2) {
             u32 entry = LD16(folderBase + offset);
             u32 entryId = entry & CHIP_ID_MASK;
             u32 entryCode = entry >> 9;
@@ -682,8 +682,9 @@ static bool chip_pack_eligible(s32 chip_index) {
 /* Iterate all 320 chips; for each eligible one, sum the per-slot entry from the
  * toolkit chip-count table (stride 12). Also accumulate a type-2 subtotal,
  * but the original discards that (it lands in clobbered r1). Returns the grand total. */
-static s32 count_valid_chip_slots(u32 toolkit) {
-    u32 chip_table_base = LD32(toolkit + oToolkit_Unk2002230_Ptr);
+static s32 count_valid_chip_slots(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 chip_table_base = toolkit->Unk2002230_Ptr;
     s32 total = 0;
     s32 type2_total = 0;
 

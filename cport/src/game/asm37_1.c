@@ -476,7 +476,7 @@ static u32 can_beast_out(u32 battle_object, u32 toolkit_addr) {
         return 1;
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
 
     for (u32 offset = 0; ; offset += 2) {
         u16 allowed_group = LD16(A_byte_8141B08 + offset);
@@ -765,7 +765,7 @@ Next beast_clearSpawnCoords(void) {
  * pointer; the original's push/pop of the saved registers is unnecessary here. */
 static u32 find_enemy_index_for_map_group(void) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
-    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
     u32 offset = 0;
 
     for (;;) {
@@ -798,7 +798,7 @@ static inline call_sub_8142080_result call_sub_8142080(void) {
  * computes (from r10), and shift it into the top byte of the result. */
 static u32 pick_shifted_table_entry(u32 index_source) {
     u32 index = call_sub_8142080().r0;
-    return (u32)LD8(A_dword_81420C4 + index) << 16;
+    return LD8(A_dword_81420C4 + index) << 16;
 }
 
 /* battle_getShiftedEnemyTableByte_81420B0: r10 -> r0 (r4-r7 preserved) */
@@ -927,7 +927,7 @@ Next scenarioEffectAdvanceStep_8142178(void) {
 /* Count the current scenario effect's counter down by one (wraps from 0 to 0xFF). */
 static void decrement_scenario_effect_counter(void) {
     u8 counter = LD8(SCENARIO_EFFECT_COUNTER);
-    ST8(SCENARIO_EFFECT_COUNTER, (u8)(counter - 1));
+    ST8(SCENARIO_EFFECT_COUNTER, counter - 1);
 }
 
 /* e_scenarioEffectDecrementCounter()
@@ -1817,7 +1817,7 @@ static inline call_GetSoulWeaponsMapIndex_result_battle_getSoulWeaponBase_81427C
 u32 soul_weapon_base_value(void) {
     u32 map_index = call_GetSoulWeaponsMapIndex_battle_getSoulWeaponBase_81427CE().r0;
     u32 entry_addr = A_byte_81427E0 + (map_index << 1);
-    return (u32)LD16(entry_addr);
+    return LD16(entry_addr);
 }
 
 /* battle_getSoulWeaponBase_81427CE(void) -> r0
@@ -1841,7 +1841,7 @@ static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponId call_GetSoulWea
  * Returns the ID for a map index (the original's lsl #1 / ldrh pair). */
 static u32 soul_weapon_id_from_map_index(u32 map_index) {
     u32 entry_addr = A_byte_8142804 + map_index * 2;
-    return (u16)LD16(entry_addr);
+    return LD16(entry_addr);
 }
 
 /* getSoulWeaponId: r0 = soul weapon ID for the current map index.

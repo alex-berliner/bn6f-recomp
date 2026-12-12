@@ -3117,11 +3117,12 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C532 call_SetEventFla
  * Returns the value the original leaves in r1: the game state pointer when the
  * flags are skipped, else r1 as SetEventFlagFromImmediate leaves it. r3 is
  * untouched when skipping and otherwise comes from that same call. */
-static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 toolkit) {
+static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (mapGroup == 3 && mapNumber == 2) {
-        u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-        if (LD32(gameState + oGameState_SavedRealWorldZ) == 0)
-            return gameState;
+        GameState *gameState = G(GameState, toolkit->GameStatePtr);
+        if (gameState->SavedRealWorldZ == 0)
+            return (u32)(uintptr_t)gameState;
     }
 
     call_ClearEventFlagFromImmediate_sub_806C532(EVENT_8E >> 8, EVENT_8E & 0xFF);
@@ -4002,12 +4003,13 @@ static inline call_SetEventFlagFromImmediate_result_sub_806FF94 call_SetEventFla
  * Skipped when (mode, submode) is (3, 2) and a real-world Z position is saved.
  * Returns what the original leaves in r1: the game state pointer when skipped,
  * otherwise the r1 left by the flag-setting routine. */
-static u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 toolkit) {
+static u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (mode == 3 && submode == 2) {
-        u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+        GameState *gameState = G(GameState, toolkit->GameStatePtr);
 
-        if (LD32(gameState + oGameState_SavedRealWorldZ) != 0)
-            return gameState;
+        if (gameState->SavedRealWorldZ != 0)
+            return (u32)(uintptr_t)gameState;
     }
 
     call_ClearEventFlagFromImmediate_sub_806FF94(EVENT_8E >> 8, EVENT_8E & 0xFF);

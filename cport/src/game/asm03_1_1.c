@@ -523,7 +523,7 @@ static void advance_object_step(u32 base, u32 stepOffset, u32 timerOffset) {
 
     /* Countdown finished: advance the step index without truncating it.
      * Each table entry is 8 bytes: a pointer-sized word and a timer value. */
-    u32 step = (u32)LD8(stepSlot) + 1;
+    u32 step = LD8(stepSlot) + 1;
     ST8(stepSlot, step);
     u32 entry = A_off_803A910 + (step << 3);
 
@@ -2678,8 +2678,9 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 /* Recomputes the navi stat from the key items counters at toolkit->KeyItems + 0x72..0x74.
  * The value is b0 + 2*b1 + 3*b2 + 4, clamped to NAVI_STAT_MAX. It is written to
  * stat slot 9 for navi 0 and then to stat slot 9 of the current PET navi. */
-static void update_navi_stat_byte9_from_key_items(u32 toolkit) {
-    u32 key_items = LD32(toolkit + oToolkit_KeyItemsPtr);
+static void update_navi_stat_byte9_from_key_items(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 key_items = toolkit->KeyItemsPtr;
 
     u32 count_a = LD8(key_items + 0x72);
     u32 count_b = LD8(key_items + 0x73);
@@ -2776,16 +2777,17 @@ static void call_encryption_54(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
  * zenny integrity check (encryption_zenny_8006f78) signals success. */
 static void protect_zenny(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
                           u32 arg4, u32 arg5, u32 arg6, u32 arg7,
-                          u32 toolkit) {
+                          u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (call_encryption_78(arg0, arg1, arg2, arg3,
-                           arg4, arg5, arg6, arg7, toolkit))
+                           arg4, arg5, arg6, arg7, toolkit_addr))
         return;
 
     /* R0 still holds arg0 (encryption_78 preserves it) */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST32(game_state + oGameState_ProtectedZenny, arg0);
-    call_encryption_54(arg0, game_state, arg2, arg3,
-                       arg4, arg5, arg6, arg7, toolkit);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    game_state->ProtectedZenny = arg0;
+    call_encryption_54(arg0, (u32)(uintptr_t)game_state, arg2, arg3,
+                       arg4, arg5, arg6, arg7, toolkit_addr);
 }
 
 /* protectZenny_803D02C(r0..r7 = caller state, r10 = Toolkit)
@@ -3016,7 +3018,7 @@ static BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1, u32 toolkit_addr
         return (BugfragsCheck){ 0, arg1 };
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    return (BugfragsCheck){ game_state->ProtectedBugfrags, (u32)(uintptr_t)game_state };
+    return (BugfragsCheck){ game_state->ProtectedBugfrags, (uintptr_t)game_state };
 }
 
 /* gameState_getProtectedBugfrags_803D0F4(r0, r1, r10 = toolkit) -> r0 (bugfrags or 0), r1 (game state ptr) */
@@ -3345,11 +3347,12 @@ static inline call_SetScreenFade_result call_SetScreenFade_logoScreen_setupFadeW
  * setting, starts a screen fade (target 0 if the byte at +5 is nonzero,
  * else 8), sets the wait timer to 0xB4, and advances the screen index to 8.
  * SetScreenFade clobbers r5, so the state pointer is taken from its result. */
-static void setup_logo_fade_wait(u32 state) {
+static void setup_logo_fade_wait(u32 state_addr) {
+    LogoScreenState *state = G(LogoScreenState, state_addr);
     u32 fadeTarget;
     call_SetRenderInfoLCDControl_logoScreen_setupFadeWait(0x1F40);
 
-    fadeTarget = (LD8(state + 5) != 0) ? 0 : 8;
+    fadeTarget = (state->State != 0) ? 0 : 8;
     call_SetScreenFade_result fade = call_SetScreenFade_logoScreen_setupFadeWait(fadeTarget, 8);
 
     ST8(fade.r5 + 4, 0xB4);                             /* wait timer */
@@ -3820,7 +3823,7 @@ static LinkUpdateResult update_link_state(u32 r4, u32 r5, u32 r8, u32 r9, u32 r1
     bool run_handler;
     if (message & LINK_MSG_FLAG_20) {
         result.r1 = LINK_MSG_FLAG_40;
-        run_handler = (s32)state >= 2 && (message & LINK_MSG_FLAG_40) != 0;
+        run_handler = state >= 2 && (message & LINK_MSG_FLAG_40) != 0;
         if (!run_handler) {
             result.r1 = LINK_MSG_FLAG_200000;
             if (message & LINK_MSG_FLAG_200000)
@@ -5388,17 +5391,18 @@ static void play_music(u32 song) {
     GUEST_CALL(PlayMusic); /* PlayMusic preserves r0/r1, so r0 keeps the song id */
 }
 
-static PlayGameOverResult play_game_over(u32 self) {
+static PlayGameOverResult play_game_over(u32 self_addr) {
+    S200F348 *self = G(S200F348, self_addr);
     PlayGameOverResult out;
 
-    u32 counter = (u16)LD16(self + oS200F348_DownCounter) - 1;
-    ST16(self + oS200F348_DownCounter, counter);
+    u32 counter = (u16)self->DownCounter - 1;
+    self->DownCounter = counter;
     out.counter = counter;
 
     if (counter == 0) {
         /* Counter expired: fade the screen out, then advance to the next state. */
         u32 fade_r1 = set_screen_fade_playGameOver_803FB9C(0xC, 8);
-        ST8(self + oS200F348_Index_00, 8);
+        self->Index_00 = 8;
         out.r0 = 8;
         out.r1 = fade_r1;
     } else if (counter == 0xAF) {
@@ -5647,9 +5651,10 @@ static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2
 #define CHATBOX_CLEAR_EVENT_ID 0xC8
 
 /* Zero the chatbox buffer of the toolkit, then clear the chatbox event. */
-static void clear_chatbox_and_event(u32 toolkit) {
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-    call_ZeroFillByWord_clearChatboxAndEvent(chatbox, CHATBOX_BUFFER_BYTES);
+static void clear_chatbox_and_event(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Chatbox *chatbox = toolkit->ChatboxPtr;
+    call_ZeroFillByWord_clearChatboxAndEvent((u32)(uintptr_t)chatbox, CHATBOX_BUFFER_BYTES);
     call_chatbox_clear_eFlags2009F38(CHATBOX_CLEAR_EVENT_ID);
 }
 

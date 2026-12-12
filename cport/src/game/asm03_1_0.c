@@ -663,7 +663,7 @@ static TimerTickResult tick_alert_sound_timer(u32 r2, u32 r5) {
     u32 timer = LD8(r5 + OFS_TIMER);
     TimerTickResult out = { r2, r5 };
 
-    if ((s32)timer > 1) {
+    if (timer > 1) {
         ST8(r5 + OFS_TIMER, timer - 1);
         return out;
     }
@@ -1474,7 +1474,7 @@ static JackInSavedRegs run_jack_in_step(u32 toolkit, u32 callerR4, u32 callerR5,
     u32 mapGroup  = LD8(gameState + oGameState_MapGroup);
     u32 stepByte  = LD8(A_byte_2011A40);
 
-    if ((s32)mapGroup >= INTERNET_MAP_GROUP_START) {
+    if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* internet map groups */
         if (stepByte == 4)
             call_sub_80342E4(stepByte, gameState, mapGroup);
@@ -1716,7 +1716,7 @@ static void fade_timer_tick(u32 fade_state) {
     if (screen_fade_active_sub_80342A4()) {
         u32 timer = LD16(fade_state + FADE_TIMER);
         timer -= 1;
-        ST16(fade_state + FADE_TIMER, (u16)timer);
+        ST16(fade_state + FADE_TIMER, timer);
 
         if ((s32)timer <= 0) {
             set_screen_fade(4, 0x10);
@@ -3153,7 +3153,7 @@ static struct internet_hook_regs dispatch_internet_group_hook(u32 toolkit_addr) 
     if (hook == 0)
         return no_hook;
 
-    return call_internet_group_hook(hook, map_index, map_number, (u32)(uintptr_t)game_state, table_offset);
+    return call_internet_group_hook(hook, map_index, map_number, (uintptr_t)game_state, table_offset);
 }
 
 /* map_dispatchInternetGroupHook: r10 = toolkit pointer; r1, r2 are written back. */
@@ -3350,13 +3350,14 @@ static void spawn_npc_object_list(u32 script_ptr, u32 map_num_x4, u32 area_array
 /* Spawn overworld NPC objects for the current map, unless EVENT_1721 is set.
  * Indexes into the per-group NPC list table (real-world or internet) using
  * MapGroup and MapNumber from the game state, then delegates to the spawn routine. */
-static void npc_spawn_overworld_npc_objects(u32 toolkit) {
+static void npc_spawn_overworld_npc_objects(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (event_flag_1721_set())
         return;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group  = LD8(game_state + oGameState_MapGroup);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_group  = game_state->MapGroup;
+    u32 map_number = game_state->MapNumber;
 
     u32 npc_list_base;
     if (map_group >= INTERNET_MAP_GROUP_START) {
@@ -3372,7 +3373,7 @@ static void npc_spawn_overworld_npc_objects(u32 toolkit) {
 
     /* The callee reads R0-R3; mirror what the original assembly had in those
      * registers at the point of the bl. */
-    spawn_npc_object_list(script_ptr, map_num_x4, area_array, game_state);
+    spawn_npc_object_list(script_ptr, map_num_x4, area_array, (u32)(uintptr_t)game_state);
 }
 
 /* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r0-r3 from callees */
@@ -3416,7 +3417,7 @@ static void spawn_map_objects_for_map(u32 toolkit_addr) {
     u32 table_offset = group_index << 2;
     u32 handler = LD32(table + table_offset);
 
-    call_spawn_handler(handler, table_offset, (u32)(uintptr_t)game_state);
+    call_spawn_handler(handler, table_offset, (uintptr_t)game_state);
 }
 
 /* mapObject_spawnMapObjectsForMap: 0803516C-08035194 THUMB
@@ -3641,7 +3642,7 @@ void ghost_navi_check(u32 toolkit) {
         return;
 
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    if ((s32)LD8(game_state + oGameState_MapGroup_ghostNaviCheck_8035274) < 0x80)
+    if (LD8(game_state + oGameState_MapGroup_ghostNaviCheck_8035274) < 0x80)
         return;
 
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
@@ -4256,8 +4257,9 @@ static bool value_in_blocked_list(u8 value) {
 
 /* Returns 1 if the current coordinate interaction may proceed, else 0.
  * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
-static u32 coord_interaction_allowed(u32 toolkit) {
-    u8 value = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_CoordInteractionValue);
+static u32 coord_interaction_allowed(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u8 value = G(GameState, toolkit->GameStatePtr)->CoordInteractionValue;
 
     if (value == 0)
         return 0;

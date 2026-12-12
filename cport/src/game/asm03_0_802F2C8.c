@@ -431,7 +431,7 @@ static void camera_update(u32 toolkit) {
     u32 camera = LD32(toolkit + oToolkit_CameraPtr);
 
     /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
-    u32 shake_offset = (u32)LD8(camera + oCamera_ShakeEffectIndex) << 2;
+    u32 shake_offset = LD8(camera + oCamera_ShakeEffectIndex) << 2;
     camera = call_camera_handler(camera, LD32(A_off_8030034 + shake_offset), shake_offset);
 
     call_camera_doShakeEffect_80301e8(camera);
@@ -729,7 +729,7 @@ static u32 camera_initShakeEffect(u16 magnitude, u16 duration) {
     Camera *camera = G(Camera, eToolkit.CameraPtr);
     camera->ShakeMagnitude = magnitude;
     camera->ShakeDuration = duration;
-    return (u32)(uintptr_t)camera;
+    return (uintptr_t)camera;
 }
 
 /* camera_initShakeEffect_80302a8(r0 = magnitude, r1 = duration) -> r2 */
@@ -951,7 +951,7 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
     u32 descriptor_table;
     u32 callback_table;
 
-    if ((s32)map_group < INTERNET_MAP_GROUP_START) {
+    if (map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world maps: both tables are always present. */
         descriptor_table = A_realWorldMapBgDescriptors_80329A8;
         callback_table = A_realWorldMapCallbackTable;
@@ -1611,7 +1611,7 @@ Next decompressCoordEventData_8030aa4(void) {
 static void coordEvent_initTableHeader(u32 dataPtr) {
     u32 firstWord = LD32(dataPtr);
 
-    ST16(A_word_2011D14, (u16)firstWord);
+    ST16(A_word_2011D14, firstWord);
     ST32(A_dword_2011D10, dataPtr + 4);
     ST8(A_byte_2011D18, 0xFE);
     ST8(A_byte_2011D19, 0xFE);
@@ -2686,7 +2686,7 @@ static CameraInitResult camera_initAndActivate(u32 in_r0, u32 in_r1, u32 in_r2,
     s32 deltaY = (s32)delta.r1 >> 1;
 
     call_camera_moveByDelta_80310B0_result_camera_initAndActivate_803123E moved =
-        call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(deltaX, (u32)deltaY);
+        call_camera_moveByDelta_80310B0_camera_initAndActivate_803123E(deltaX, deltaY);
 
     /* r0, r1, r2, r5 are restored from the stack on the original's exit */
     out.r0 = in_r0;

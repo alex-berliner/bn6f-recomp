@@ -431,7 +431,7 @@ static u32 aim_at_ow_player(u32 state, u32 origin) {
     ST8(state + AIM_ANGLE, call_calcAngle_800117C_sub_808A054(dx, dy).r0);
 
     call_calc_hypotFixed12_result_sub_808A054 distance = call_calc_hypotFixed12_sub_808A054(dx, dy);
-    ST16(state + AIM_DISTANCE, (u32)((s32)distance.r0 >> 13));
+    ST16(state + AIM_DISTANCE, (s32)distance.r0 >> 13);
 
     /* PlaySoundEffect also takes r2, still holding what the distance routine left there */
     call_PlaySoundEffect_sub_808A054(AIM_SOUND_EFFECT, distance.r2);

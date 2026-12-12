@@ -74,16 +74,18 @@ static inline call_object_spawnCollisionRegion_result call_object_spawnCollision
 
 /* Spawn a collision region on the panel directly in front of the attacker,
  * carrying the attack's damage. region_arg is forwarded to the region as is. */
-static void spawn_front_panel_region(u32 region_arg, u32 object, u32 attack_vars) {
-    u32 damage = LD32(attack_vars + oAIAttackVars_Damage);
+static void spawn_front_panel_region(u32 region_arg, u32 object_addr, u32 attack_vars_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    u32 damage = LD32(attack_vars_addr + oAIAttackVars_Damage);
 
     /* one column ahead of the attacker, in the same row */
-    u32 panel_x = call_object_getFrontDirection(object).r0;
-    panel_x += LD8(object + oBattleObject_PanelX);
-    u32 panel_y = LD8(object + oBattleObject_PanelY);
+    u32 panel_x = call_object_getFrontDirection(object_addr).r0;
+    panel_x += object->PanelX;
+    u32 panel_y = object->PanelY;
 
     call_object_spawnCollisionRegion(panel_x, panel_y, FRONT_REGION_R2, FRONT_REGION_R3,
-                                     FRONT_REGION_PARAMS, object, damage, region_arg);
+                                     FRONT_REGION_PARAMS, object_addr, damage, region_arg);
 }
 
 /* aiAttack_spawnFrontPanelRegion_810CD38(r0 = region argument, r5 = attacking object, r7 = AI attack vars) */

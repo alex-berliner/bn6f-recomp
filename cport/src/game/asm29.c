@@ -829,7 +829,7 @@ static u32 update_entry(u32 ctrl_addr, u32 entry_addr) {
         sprite_setAnimation_register(animation);
         sprite_loadAnimationData_register();
         sprite_noShadow_register();
-        sprite_setUnk0x2c_register((u32)unk0x2c << 24);
+        sprite_setUnk0x2c_register(unk0x2c << 24);
         sprite_setPalette_register(palette);
 
         clear_event_flag_register(flag2);
@@ -1348,7 +1348,7 @@ static MapEntryPair lookup_map_entry_pair(u32 object_addr) {
     table_offset = table_slot << 2;
 
     /* Selector byte of the object (its Param1 field), scaled by 4. */
-    entry_index_offset = (u32)object->Param1 * 4;
+    entry_index_offset = object->Param1 * 4;
 
     pair.first_entry = LD32(A_off_80A54D8 + table_offset) + entry_index_offset;
     pair.second_entry = LD32(A_off_80A54E4 + table_offset) + entry_index_offset;
@@ -2577,7 +2577,8 @@ static inline call_TestEventFlagFromImmediate_result_sub_80A59B8 call_TestEventF
  *   - Angle 0x20 or 0xA0 selects the second entry of each table.
  *   - Joypad low nibble == 2, or event flag 0x1716 set, selects the alternate table
  *     and stores its value at obj+0x34. */
-static u32 pick_direction_value(u32 obj, u32 toolkit) {
+static u32 pick_direction_value(u32 obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 dx = LD32(obj + 0x24) - LD32(obj + 0x0C);
     u32 dy = LD32(obj + 0x28) - LD32(obj + 0x10);
     u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy).r0;
@@ -2585,8 +2586,8 @@ static u32 pick_direction_value(u32 obj, u32 toolkit) {
     u32 index = (angle == 0x20 || angle == 0xA0) ? 1 : 0;
     u32 offset = index << 2;
 
-    u32 joypad_ptr = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 keys = LD16(joypad_ptr) & 0xF;
+    Joypad *joypad_ptr = toolkit->JoypadPtr;
+    u32 keys = joypad_ptr->Held & 0xF;
 
     bool use_alternate = (keys == 2);
     if (!use_alternate) {
@@ -3337,7 +3338,7 @@ static BeastOutMapEntry beast_out_get_map_entry(u32 object_addr) {
     u32 table_offset = row << 2;  /* table of 32-bit pointers */
 
     /* The object's first parameter byte picks a record of 8 bytes. */
-    u32 record_offset = (u32)object->Param1 * 8;
+    u32 record_offset = object->Param1 * 8;
 
     BeastOutMapEntry result;
     result.entry = LD32(A_off_80A5D38 + table_offset) + record_offset;
@@ -4763,7 +4764,7 @@ static void update_beast_out_sprite(u32 obj) {
 
     /* Animation id for this octant, from the table at byte_80A7084. */
     u8 anim = LD8(A_byte_80A7084 + octant);
-    if ((u32)anim == LD32(obj + 0x2C))
+    if (anim == LD32(obj + 0x2C))
         return;
 
     call_sprite_setAnimation_battleObject_updateBeastOutSprite_80A704C(anim, obj);
@@ -6909,7 +6910,8 @@ typedef struct {
  * distance^2 < 2 * range^2, where range is the attack's byte at +1.
  * Triggers the attack-counter update and returns found = 1 in that case.
  * 'toolkit' is r10 on entry. */
-static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, u32 toolkit) {
+static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     EnemyRangeCheck out = { 0, entry_r5, entry_r6 };
     call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 gate =
         call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32();
@@ -6922,12 +6924,12 @@ static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, u32 
     u32 enemy = gate.r5;
     u32 attack = gate.r7;
     u32 trigger = gate.r6;
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
 
     /* Per-axis offsets in 16.16 fixed point, taken as whole pixels. */
-    u32 dx = (s32)(LD32(enemy + 0x0C) - LD32(player + 0x1C)) >> 16;
-    u32 dy = (s32)(LD32(enemy + 0x10) - LD32(player + 0x20)) >> 16;
+    u32 dx = (s32)(LD32(enemy + 0x0C) - player->X) >> 16;
+    u32 dy = (s32)(LD32(enemy + 0x10) - player->Y) >> 16;
     u32 dist_sq = dx * dx + dy * dy;
 
     u32 range = LD8(attack + 1);
@@ -7165,7 +7167,7 @@ static void check_beast_sp_trigger(u32 toolkit)
      *    holding rel_x from the bounding-box check (beast_getMapGroupIdBase and
      *    SetEventFlag never touch r2), and sound_8000808 stores r0-r3 into the
      *    new task record, so the value is carried through verbatim. */
-    call_PlaySoundEffect_battle_checkBeastSpTrigger_80A7BC0(SOUND_UNK_73, (u32)rel_x);
+    call_PlaySoundEffect_battle_checkBeastSpTrigger_80A7BC0(SOUND_UNK_73, rel_x);
 
     /* 8. Validate AI-data version fields against the number of set flags. */
     call_sub_81418F0();
@@ -8236,14 +8238,15 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_checkSetPriori
  *
  * Map group 0x85 always uses table row 3; other groups use the map number as the row.
  */
-u32 check_set_priority_by_event_flag(u32 toolkit, u32 battle_object) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+u32 check_set_priority_by_event_flag(u32 toolkit_addr, u32 battle_object) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     u32 row_index;
-    if (LD8(game_state + oGameState_MapGroup) == MAP_GROUP_OVERWORLD)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
         row_index = 3;
     else
-        row_index = LD8(game_state + oGameState_MapNumber);
+        row_index = game_state->MapNumber;
 
     /* Each row is a table of u16 event flags. */
     u32 flag_row = LD32(A_off_80A8314 + row_index * 4);
@@ -9410,7 +9413,7 @@ static void beastSP_initOrUpdate(u32 beast, u32 soundParam) {
     u32 phase = 1;
 
     u32 stateBase = call_battleObject_scenarioEffectStateAddr_81421D8().r0;
-    u32 slotOffset = (u32)LD8(beast + 4) << 2;
+    u32 slotOffset = LD8(beast + 4) << 2;
     u32 stateValue = LD32(stateBase + slotOffset);
 
     if (stateValue != 0) {
@@ -11009,11 +11012,12 @@ enum {
 /* While the overworld player is near the cybercrow, count its timer down and
  * switch to the next action when it runs out. If the player is out of range,
  * set a new random timer instead. */
-static void cybercrow_countdown_near_player(u32 toolkit, u32 crow, u32 state) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    u32 player_y = LD32(player + CROW_PLAYER_Y);
-    u32 player_x = LD32(player + CROW_PLAYER_X);
+static void cybercrow_countdown_near_player(u32 toolkit_addr, u32 crow, u32 state) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    u32 player_y = LD32((u32)(uintptr_t)player + CROW_PLAYER_Y);
+    u32 player_x = LD32((u32)(uintptr_t)player + CROW_PLAYER_X);
     u32 dy = LD32(crow + CROW_OBJ_Y) - player_y;
     u32 dx = LD32(crow + CROW_OBJ_X) - player_x;
     s32 distance = (s32)call_calc_hypotFixed12(dy, dx).r0;
@@ -16984,18 +16988,19 @@ static u32 item_table_for(u32 kind) {
  * "item waiting" flag. Returns the final loop counter (4), since the
  * callers only see the flags of the loop's terminating comparison.
  */
-static u32 roll_random_drop(u32 toolkit) {
+static u32 roll_random_drop(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 rng = get_positive_rng();
     u32 chosen_state = 0;
     u32 chosen_item = 0;
 
-    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + 0x90;
+    u32 slot = toolkit->BattleStatePtr + 0x90;
 
     u32 i;
     for (i = 0; i < 4; i++) {
-        u32 state = LD32(slot);
+        BattleState *state = G(BattleState, LD32(slot));
         if (state != 0) {
-            u32 table = item_table_for(LD16(state + oBattleState_CountdownTimer));
+            u32 table = item_table_for(state->CountdownTimer);
 
             rng >>= 4;
             u32 index = rng & 0x1E;   /* halfword-aligned table offset */
@@ -17003,7 +17008,7 @@ static u32 roll_random_drop(u32 toolkit) {
 
             u32 item = LD16(table + index);
             if (item != 0xFFFF) {
-                chosen_state = state;
+                chosen_state = (u32)(uintptr_t)state;
                 chosen_item = item;
             }
         }

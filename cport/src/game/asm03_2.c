@@ -3100,7 +3100,7 @@ static purchase_result purchase_if_not_owned(u32 arg0, u32 arg1, u32 chatbox,
     purchase_result out;
     bool not_owned = purchase_flag_if_not_owned(arg0, arg1, chatbox);
 
-    out.not_owned = (u32)not_owned;
+    out.not_owned = not_owned;
     out.r0 = arg0;
     out.r1 = arg1;
     out.r4 = entry_r4;
@@ -3610,8 +3610,9 @@ static void render_text_gfx(u32 text_ptr, u32 style, u32 source_gfx, u32 dest_vr
 
 /* Redraw the currently highlighted entry of the mail list: its icon tiles,
  * the name strip next to it, and the text the reader shows for it. */
-static void draw_highlighted_mail_entry(u32 entry, u32 toolkit)
+static void draw_highlighted_mail_entry(u32 entry, u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 cursor = LD8(entry + ENTRY_CURSOR_INDEX);
     u32 info_value = LD32(LD32(entry + ENTRY_INFO_PTR));
 
@@ -3625,8 +3626,7 @@ static void draw_highlighted_mail_entry(u32 entry, u32 toolkit)
     copy_background_tiles_sub_80478D4(0x1E - (cursor - 0xD), 2, 0, A_byte_8046B58, 7, 2);
 
     /* Remember which entry is selected, then render its text into VRAM. */
-    ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + MENU_STATE_ID_SLOT,
-         LD32(entry + ENTRY_ID));
+    toolkit->Unk200a220_Ptr->Unk_08 = LD32(entry + ENTRY_ID);
     render_text_gfx(LD32(entry + ENTRY_TEXT_PTR),
                     (info_value == 1) ? 0xD : 0xE,
                     A_unk_2015A00,
@@ -8817,7 +8817,7 @@ static WeightedPick pick_weighted_random(u32 weights, u32 count) {
 
     /* Add up all the weights, from the last entry down to the first. */
     u32 total = 0;
-    s32 i = (s32)(count - 1);
+    s32 i = count - 1;
     do {
         total += LD8(weights + i);
         i--;
@@ -9134,7 +9134,7 @@ static u32 chip_trader_redraw_chance(u32 chipCountArg, s32 traderArg) {
     if (traderArg < REDRAW_MIN_TRADER_ARG)
         return 1;
 
-    s32 tier = (s32)call_GetTotalChipCount(chipCountArg).r0;
+    s32 tier = call_GetTotalChipCount(chipCountArg).r0;
     if (tier >= REDRAW_MAX_CHIP_TIER)
         tier = REDRAW_MAX_CHIP_TIER;
 
@@ -9686,7 +9686,7 @@ static u32 tick_background_animation(u32 object, u32 toolkit) {
 
     /* Count down; on expiry, reload and advance the frame (wrapping). */
     frame = LD8(current + OBJ_FRAME);
-    countdown = (u8)(LD8(current + OBJ_COUNTDOWN) - 1);
+    countdown = LD8(current + OBJ_COUNTDOWN) - 1;
     ST8(current + OBJ_COUNTDOWN, countdown);
 
     if (countdown == 0) {
@@ -9976,7 +9976,7 @@ Next battle_dispatchJumpByActorSlotAndAction_804C404(void) {
 static u32 clear_render_flags(void) {
     RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
     u16 flags = render_info->LCDControl;
-    render_info->LCDControl = (u16)(flags & ~RENDER_FLAGS_CLEAR_MASK);
+    render_info->LCDControl = flags & ~RENDER_FLAGS_CLEAR_MASK;
     return RENDER_FLAGS_CLEAR_MASK;
 }
 
@@ -10585,7 +10585,7 @@ static void clear_blend_effect(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
     u16 control = renderInfo->LCDControl;
-    control = (u16)(control & ~0x800u);
+    control = control & ~0x800u;
     renderInfo->LCDControl = control;
     renderInfo->DisplayControlBits = 0x3F0B;
     call_zeroFill_e2009740();

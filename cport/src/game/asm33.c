@@ -81,7 +81,7 @@ static void decompress_navi_graphic(u32 bank_table, u32 dest_buf, u32 out_buf) {
     u32 halfword_count;
 
     if (call_sub_8123360().r0 != 0)
-        bank_index = (u32)call_GetCurPETNavi().r0 << 2;
+        bank_index = call_GetCurPETNavi().r0 << 2;
     else
         bank_index = 0x30;
 
@@ -153,14 +153,15 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
  * EVENT_172A set (with no current PET navi) suppresses it.
  * Map groups 0x80 and up always count as active.
  * Otherwise it depends on EVENT_PET_NAVI_ACTIVE. */
-bool pet_navi_active(u32 toolkit) {
+bool pet_navi_active(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (call_GetCurPETNavi_sub_8123360().r0 == 0) {
         if (!call_TestEventFlagFromImmediate(EVENT_172A_GROUP, EVENT_172A_INDEX).z)
             return false;
     }
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) >= MAP_GROUP_REAL_WORLD_START)
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    if ((u32)gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START)
         return true;
 
     return !call_TestEventFlagFromImmediate(EVENT_PET_NAVI_ACTIVE_GROUP,
@@ -2881,8 +2882,9 @@ static void call_dialog_handler(u32 handler_address, u32 table_entry, u32 table_
     GUEST_CALL_ADDR(handler_address);
 }
 
-static void run_map_group_dialog(u32 toolkit, u32 context, u32 actor) {
-    u8 map_group = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+static void run_map_group_dialog(u32 toolkit_addr, u32 context, u32 actor) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u8 map_group = G(GameState, toolkit->GameStatePtr)->MapGroup;
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
         ST8(actor + 2, DIALOG_STATE_DEFAULT);
@@ -2962,7 +2964,7 @@ static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, u3
     ST16(chatbox + 0x16, page_value);
     chatbox_data->TextParam1 = mode;
 
-    call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_NEXT_PAGE, (u32)(uintptr_t)chatbox_data, chatbox);
+    call_chatbox_runScript201C100_812474C_chatbox_textShowNextPage(CHATBOX_SCRIPT_NEXT_PAGE, (uintptr_t)chatbox_data, chatbox);
 }
 
 /* chatbox_textShowNextPage(r0 = page mode, r4, r5 = chatbox, r10 = toolkit)
@@ -5210,7 +5212,7 @@ static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit) {
     /* Temporarily overwrite the cursor index with the target operation,
        let submenu_moveListCursor react to the shoulder buttons, then restore. */
     u16 saved_cursor = LD16(state + oMenuState_Cursor);
-    ST16(state + oMenuState_Cursor, (u16)pending_op);
+    ST16(state + oMenuState_Cursor, pending_op);
 
     /* Re-read joypad because the cursor change may have altered the layout. */
     u32 held_now    = LD16(joypad + 4);
@@ -5532,7 +5534,7 @@ static inline call_SetScreenFade_result_menu_confirmExitAndFade_812580C call_Set
 /* menu_confirmExitAndFade_812580C: store the exit state byte at [base+2], play the
  * exit sound (r2 passes through unchanged), then fade the screen with (0xC, 0x10). */
 void menu_confirmExitAndFade(u32 exitState, u32 soundArg, u32 base) {
-    ST8(base + 2, (u8)exitState);
+    ST8(base + 2, exitState);
     call_PlaySoundEffect(SOUND_EXIT_SUBMENU, soundArg);
     call_SetScreenFade_menu_confirmExitAndFade_812580C(0xC, 0x10);
 }

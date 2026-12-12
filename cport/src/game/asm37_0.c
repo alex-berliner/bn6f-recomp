@@ -190,7 +190,7 @@ Next zeroFill_813B934(void) {
 static u8 read_item_flag_byte(u32 flag_index, u32 slot) {
     u32 table = eToolkit.Unk200414c_Ptr;
     u32 entry_offset = flag_index + slot * 7;
-    return (u8)LD8(table + entry_offset);
+    return LD8(table + entry_offset);
 }
 
 /* battle_checkItemFlagFor_813B9B4(r0 = flag index, r1 = slot) -> r0 = flag byte, r2 = 7
@@ -640,7 +640,7 @@ static void process_categorized_ids(u32 byte_array_ptr) {
             target_addr = A_unk_2006CF8;
         }
 
-        ST8(target_addr + idx, (u8)id);
+        ST8(target_addr + idx, id);
     }
 }
 
@@ -858,13 +858,14 @@ static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battleObject_inc
  * the Unk2004190 toolkit, look up the battle object it references, and if
  * that object's "type" byte (offset 3) matches the one we were given, bump
  * the per-kind counter stored in the Unk200431c array. */
-static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, u32 tool_ptr) {
+static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, u32 tool_ptr_addr) {
+    Toolkit *tool_ptr = G(Toolkit, tool_ptr_addr);
     /* Remember the type byte of the object whose callers want the count */
     u32 self_obj_ptr = call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(obj_index).r0;
     u32 self_type = LD8(self_obj_ptr + 3);
 
     /* The counter array is reached through the toolkit at a fixed offset */
-    u32 counter_base = LD32(tool_ptr + oToolkit_Unk200431c_Ptr);
+    u32 counter_base = tool_ptr->Unk200431c_Ptr;
 
     for (u32 i = 0; i < byte_2006C50_count; i++) {
         u32 slot = LD8(A_byte_2006C50 + i);
@@ -1147,7 +1148,7 @@ static u32 piece_violates_board(u32 pieceIndex, s32 boardX, s32 boardY) {
             if (x < 0 || x >= BOARD_SIZE)
                 continue;
 
-            if (LD8(shape + (u32)(row * PIECE_SIZE + col)) == 0)
+            if (LD8(shape + (row * PIECE_SIZE + col)) == 0)
                 continue;   /* empty cell of the shape */
 
             bool inInnerArea = x >= INNER_AREA_FIRST && x <= INNER_AREA_LAST &&

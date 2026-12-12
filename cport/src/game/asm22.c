@@ -348,7 +348,7 @@ u32 battle_beast_sp_start_cutscene(u32 obj) {
     u32 compare = LD8(obj + 6);
     u32 script;
 
-    if ((s32)compare >= 0x32)
+    if (compare >= 0x32)
         compare -= 0x28;
 
     if (param == compare)
@@ -483,7 +483,7 @@ static inline call_TestEventFlag_result_sub_80871C0 call_TestEventFlag_sub_80871
  * (Z clear when the flag is set), so the typed function just performs
  * the call and lets those flags stand. */
 static void check_state_event_flag(u32 statePtr) {
-    u32 offset = (u32)LD8(statePtr + 0xC) << 1;
+    u32 offset = LD8(statePtr + 0xC) << 1;
     u32 flagId = LD16(A_npcStateEventFlagTable + offset);
     call_TestEventFlag_sub_80871C0(flagId);
 }

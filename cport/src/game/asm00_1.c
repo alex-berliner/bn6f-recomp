@@ -1149,7 +1149,7 @@ static SlotInfo register_object_in_slot(u32 object_addr) {
     u32 slot_base = LD32(pair_addr);
     u32 count_ptr = LD32(pair_addr + 4);
     u8 count = LD8(count_ptr);
-    u32 slot_offset = (u32)count << 2;
+    u32 slot_offset = count << 2;
     ST32(slot_base + slot_offset, object_addr);
     ST8(count_ptr, count + 1);
     SlotInfo info;
@@ -2375,7 +2375,7 @@ static void leave_r3(u32 value) {
  * the others get their frame-piece count cleared and are only projected if asked to.
  * Finally records the palette count for group slot 4. */
 void update_battle_sprites(void) {
-    s32 remaining = (s32)LD8(BATTLE_SPRITE_COUNT);
+    s32 remaining = LD8(BATTLE_SPRITE_COUNT);
     u32 entry = BATTLE_SPRITE_LIST;
     bool last_was_skipped = false;
 
@@ -2801,29 +2801,30 @@ static u32 run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 g
 
 /* Update every active overworld map object, unless non-NPC animation is locked.
  * While the game is paused, only objects flagged to keep updating are run. */
-static void update_overworld_map_objects(u32 toolkit) {
+static void update_overworld_map_objects(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* EVENT_NON_NPC_ANIMATION_LOCKED: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate(0x17, 2).z)
         return;
 
     u32 object = A_eOverworldMapObjects;
     do {
-        u32 flags = LD8(object + oObjectHeader_Flags);
+        u32 flags = G(ObjectHeader, object)->Flags;
 
         if (flags & OBJECT_FLAG_ACTIVE) {
-            u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-            bool paused = LD8(game_state + oGameState_BattlePaused) != 0;
+            GameState *game_state = G(GameState, toolkit->GameStatePtr);
+            bool paused = game_state->BattlePaused != 0;
 
             if (!paused || (flags & OBJECT_FLAG_PAUSE_UPDATE)) {
                 /* dispatch on the object's type byte */
                 u32 type_offset = LD8(object + 1) << 2;
                 u32 handler = LD32(A_OverworldMapObjectUpdateJumptable + type_offset);
 
-                object = run_map_object_update(handler, type_offset, object, game_state);
+                object = run_map_object_update(handler, type_offset, object, (u32)(uintptr_t)game_state);
             }
         }
 
-        object += oOverworldMapObject_Size;
+        object += (u32)sizeof(OverworldMapObject);
     } while ((s32)object < (s32)A_dword_2013920);   /* end of the object array */
 }
 

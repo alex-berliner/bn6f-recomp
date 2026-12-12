@@ -1232,9 +1232,10 @@ struct CyberFrameRegs {
     u32 r8, r9, r10, r11, r12;
 };
 
-static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit, u32 r8, u32 r9,
+static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit_addr, u32 r8, u32 r9,
                                                 u32 r10, u32 r11, u32 r12)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct CyberFrameRegs out;
     out.r8 = r8;
     out.r9 = r9;
@@ -1242,9 +1243,9 @@ static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit, u32 r8, u32 r9,
     out.r11 = r11;
     out.r12 = r12;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup  = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapGroup  = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
 
     /* Only run in the Cyber World maps. */
     if (mapGroup != 0x83 && (mapGroup != MAP_GROUP_OVERWORLD || mapNumber != 2))

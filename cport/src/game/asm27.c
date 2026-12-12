@@ -84,9 +84,9 @@ static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera
 /* Paste a tilemap block into the current overworld map, then redraw the
  * visible tiles at the camera position. */
 void blit_tilemap_block_and_redraw(u32 block) {
-    u32 map_header = LD32(A_eMapTilesState200be70 + 0xC);
+    u32 map_header = eMapTilesState200be70.UnkCallback0C;
     u32 tilemap = map_header + LD32(map_header + 8);
-    u32 map_row_size = LD8(A_eMapTilesState200be70) * 2;   /* map width in tiles, 2 bytes each */
+    u32 map_row_size = (u32)eMapTilesState200be70.MapWidth * 2;   /* map width in tiles, 2 bytes each */
     u32 dest = tilemap + BLOCK_DEST_X_OFF + BLOCK_DEST_ROW * map_row_size;
 
     for (s32 row = 0; row < BLOCK_ROWS; row++) {

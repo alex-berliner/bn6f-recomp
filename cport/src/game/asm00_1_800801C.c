@@ -229,7 +229,7 @@ static void run_victory_sequence(u32 obj, u32 toolkit) {
     if (LD8(obj + 3) == 0)
         start_victory_sequence(obj, toolkit);
 
-    ST16(obj + 8, (u16)(LD16(obj + 8) - 1));
+    ST16(obj + 8, LD16(obj + 8) - 1);
 
     if (call_comm_checkCrossNetBattleReady_801E754_battle_runVictorySequence_80081A4().r0 != 0)
         return;
@@ -353,7 +353,7 @@ static u32 update_battle_end_wait(u32 controller, u32 toolkit, u32 preserved_r4)
     }
 
     /* tick the countdown one frame */
-    ST16(controller + oEndCtrl_Timer, (u16)(LD16(controller + oEndCtrl_Timer) - 1));
+    ST16(controller + oEndCtrl_Timer, LD16(controller + oEndCtrl_Timer) - 1);
 
     if (cross_net_battle_ready() != 0)
         return preserved_r4;                  /* link side still in control: don't end the wait locally */
@@ -896,7 +896,7 @@ static u32 battle_end_loser_step(u32 seq, u32 toolkit) {
     /* Wait for the countdown to finish */
     s32 timer = LDS16(seq + 8);
     if (timer > 0)
-        return (u32)timer;
+        return timer;
 
     /* Advance to the next end-of-battle state */
     ST8(seq + 4, 2);
@@ -1205,7 +1205,7 @@ static u32 battle_runLoseSequence(u32 seq, u32 toolkit) {
 
     s32 timeLeft = LDS16(seq + LOSE_SEQ_TIMER);
     if (timeLeft > 0)
-        return (u32)timeLeft;
+        return timeLeft;
 
     ST8(seq + LOSE_SEQ_STATE, 2);
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
@@ -1783,16 +1783,17 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkC
  * the state's event count and moves the sub-phase to 4. On later visits it waits
  * until the cross-net battle is ready, then advances the state to phase 8.
  * pass2..pass7 are forwarded unchanged to battle_dispatchKindEffect_801E792. */
-static void battle_stateIntroEffectWait_body(u32 state, u32 pass2, u32 pass3,
+static void battle_stateIntroEffectWait_body(u32 state_addr, u32 pass2, u32 pass3,
                                              u32 pass4, u32 pass6, u32 pass7) {
-    u8 subPhaseInit = LD8(state + oBattleState_SubPhaseInitFlag);
+    BattleState *state = G(BattleState, state_addr);
+    u8 subPhaseInit = state->SubPhaseInitFlag;
 
     if (subPhaseInit == 0) {
         /* First visit: dispatch the intro effect for this event count. */
-        u8 eventCount = LD8(state + oBattleState_State4EventCount);
+        u8 eventCount = state->State4EventCount;
         call_battle_dispatchKindEffect_801E792(0, eventCount, pass2, pass3, pass4,
-                                               state, pass6, pass7);
-        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+                                               state_addr, pass6, pass7);
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
@@ -1800,7 +1801,7 @@ static void battle_stateIntroEffectWait_body(u32 state, u32 pass2, u32 pass3,
     if (call_comm_checkCrossNetBattleReady_801E754().r0 != 0)
         return;
 
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 8);
+    state->StatePhaseAndInitFlag = 8;
 }
 
 /* battle_stateIntroEffectWait: r2 r3 r4 r5 r6 r7 are the inputs; r5 is the battle state pointer. */
@@ -1831,7 +1832,7 @@ static void phase_delay_to_state8(u32 state_addr) {
 
     /* Later calls: tick the countdown. The original tests the 32-bit result
      * of (timer - 1) for sign, so the comparison must use a signed value. */
-    s32 remaining = (s32)state->CountdownTimer - 1;
+    s32 remaining = state->CountdownTimer - 1;
     state->CountdownTimer = remaining;
     if (remaining >= 0)
         return;
@@ -2224,7 +2225,7 @@ static void battle_waitLinkSyncStep(u32 battle) {
     /* No match yet: count frames until the timeout. */
     u32 timer = LD16(battle + oBattleState_CountdownTimer) + 1;
     ST16(battle + oBattleState_CountdownTimer, timer);
-    if ((s32)timer > LINK_SYNC_TIMEOUT_FRAMES) {
+    if (timer > LINK_SYNC_TIMEOUT_FRAMES) {
         /* Timed out: hand control to battle_runFrame (battle_main_8007800). */
         ST32(battle + oBattleState_Index_00, BATTLE_STATE_RUN_FRAME);
     }
@@ -3099,14 +3100,15 @@ enum {
  * the cross-net battle check returns 0, then move on to the next phase.
  * effect_r2..effect_r7 are handed through unchanged to the effect dispatcher.
  * Returns the value the original leaves in r0 (its N/Z flags reflect the same value). */
-static u32 wait_link_ready(u32 battle_state, u32 effect_r2, u32 effect_r3, u32 effect_r4,
+static u32 wait_link_ready(u32 battle_state_addr, u32 effect_r2, u32 effect_r3, u32 effect_r4,
                            u32 effect_r6, u32 effect_r7) {
-    if (LD8(battle_state + oBattleState_SubPhaseInitFlag) == 0) {
-        u32 event_count = LD8(battle_state + oBattleState_State4EventCount);
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    if (battle_state->SubPhaseInitFlag == 0) {
+        u32 event_count = battle_state->State4EventCount;
 
         call_battle_dispatchKindEffect_801E792_battle_state4WaitLinkReady(0, event_count, effect_r2, effect_r3, effect_r4,
-                                               battle_state, effect_r6, effect_r7);
-        ST8(battle_state + oBattleState_SubPhaseInitFlag, WAIT_LINK_SUBPHASE_STARTED);
+                                               battle_state_addr, effect_r6, effect_r7);
+        battle_state->SubPhaseInitFlag = WAIT_LINK_SUBPHASE_STARTED;
         return WAIT_LINK_SUBPHASE_STARTED;
     }
 
@@ -3114,7 +3116,7 @@ static u32 wait_link_ready(u32 battle_state, u32 effect_r2, u32 effect_r3, u32 e
     if (not_ready != 0)
         return not_ready;
 
-    ST16(battle_state + oBattleState_StatePhaseAndInitFlag, WAIT_LINK_NEXT_PHASE);
+    battle_state->StatePhaseAndInitFlag = WAIT_LINK_NEXT_PHASE;
     return WAIT_LINK_NEXT_PHASE;
 }
 
@@ -4106,7 +4108,7 @@ static void update_state4_wait(u32 battle_state_addr) {
     BattleState *battle_state = G(BattleState, battle_state_addr);
     if (battle_state->SubPhaseInitFlag != 0) {
         /* countdown running: tick it, and advance once it goes below zero */
-        s32 timer = (s32)battle_state->CountdownTimer - 1;
+        s32 timer = battle_state->CountdownTimer - 1;
 
         battle_state->CountdownTimer = timer;
         if (timer < 0)
@@ -6615,7 +6617,7 @@ static BattleEntryScan find_battle_entry(u32 panel_x, u32 panel_y, u32 table_ind
         if (entry != 0 &&
             entry->PanelX == panel_x &&
             entry->PanelY == panel_y) {
-            scan.found = (u32)(uintptr_t)entry;
+            scan.found = (uintptr_t)entry;
             scan.remaining = remaining;
             scan.cursor = slot;
             return scan;
@@ -6673,9 +6675,10 @@ typedef struct {
 
 /* Queue the sprite for an HP gauge at screen position (x, y), unless it is off screen.
  * Also plays the gauge's sound once every 16 frames. */
-static HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, u32 toolkit) {
+static HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     HpGaugeLeftovers left;
-    u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
+    u32 frame = LD16(toolkit->CurFramePtr);
 
     /* The frame mask stays in r3: PlaySoundEffect does not change it. */
     left.r3 = 0xF;
@@ -6691,7 +6694,7 @@ static HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, u32 toolkit) {
         return left;
 
     /* The tile alternates every 8 frames: the attr2 value steps by 4. */
-    u32 blink = (LD16(LD32(toolkit + oToolkit_CurFramePtr)) & 8) >> 1;
+    u32 blink = (LD16(toolkit->CurFramePtr) & 8) >> 1;
     u32 attr2 = HP_GAUGE_BASE_ATTR2 + blink;
     u32 attr01 = ((x | 0x4000) << 16) | y;
 
@@ -6950,7 +6953,7 @@ static CanUseChipResult can_use_chip(u32 chip, u32 toolkit) {
         }
     }
 
-    if ((s32)chip_id >= CHIP_ID_COUNT) {
+    if (chip_id >= CHIP_ID_COUNT) {
         result.flag_value = 0;           /* cmp r0, r0: Z set */
         return result;
     }

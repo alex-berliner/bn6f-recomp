@@ -1573,14 +1573,15 @@ static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventF
  *    (and r3 on the early path whatever TestEventFlagFromImmediate leaves);
  *    the wrapper calls leave those guest registers in exactly that state,
  *    so nothing is passed through return values. */
-static u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, u32 toolkit) {
+static u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* movflag EVENT_9D9: the flag id travels as page in r0, index in r1.
      * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
     if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8, EVENT_9D9 & 0xFF).z)
         return 0;
 
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + 0x4C, LD16(textSource + 6));
+    Chatbox *chatbox = toolkit->ChatboxPtr;
+    chatbox->TextParam1 = LD16(textSource + 6);
 
     /* r2 still holds the 0x4C cursor-text offset here, as in the original. */
     call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(0x122, 0x4C);

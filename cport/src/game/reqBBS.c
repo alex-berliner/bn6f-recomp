@@ -2221,19 +2221,20 @@ static bool request_status_flag_set(u32 gui, u32 entry, u32 flagBaseOffset) {
 /* Draw the 2x2-tile status mark next to each of the eight visible requests.
  * The first status takes priority over the second; rows with neither are left alone.
  * Returns the GUI pointer, which stays in r5. */
-static u32 render_request_status(u32 gui) {
-    u32 pagePos = LD16(gui + oReqBBSGui_PagePos);
+static u32 render_request_status(u32 gui_addr) {
+    ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
+    u32 pagePos = gui->PagePos;
 
     for (u32 row = 0; row < REQUEST_ROWS; row++) {
         u32 entry = pagePos + row;
         u32 tileY = row * 2 + 3;
 
-        if (request_status_flag_set(gui, entry, oReqBBSPointers_FirstStatusFlags))
+        if (request_status_flag_set(gui_addr, entry, oReqBBSPointers_FirstStatusFlags))
             call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140238, 2, 2);
-        else if (request_status_flag_set(gui, entry, oReqBBSPointers_SecondStatusFlags))
+        else if (request_status_flag_set(gui_addr, entry, oReqBBSPointers_SecondStatusFlags))
             call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140244, 2, 2);
     }
-    return gui;
+    return gui_addr;
 }
 
 /* reqBBS_renderRequestStatus(r5 = request board GUI) -> r5 unchanged */
@@ -3102,14 +3103,14 @@ static BbsRequestResult advance_bbs_request(u32 r2_in) {
     if (flagResult.z)                      /* flag clear: Z set */
         return out;
 
-    u32 query = LD8(A_eReqBBSGui + BBS_GUI_QUERY_OFS);
+    u32 query = eReqBBSGui.Unk_0F;
     call_reqBBS_814084C_result queryResult = call_reqBBS_814084C(query);
     out.r1 = queryResult.r1;
     if (queryResult.r0 == 0)
         return out;
 
-    u32 maxLevel = LD8(A_eReqBBSGui + BBS_GUI_MAX_OFS);
-    u32 index = LD8(A_eReqBBSGui + BBS_GUI_INDEX_OFS);
+    u32 maxLevel = eReqBBSGui.NumPoints;
+    u32 index = eReqBBSGui.TotalPointsIdx;
     out.r1 = maxLevel;
     out.r2 = index;
 
@@ -3118,7 +3119,7 @@ static BbsRequestResult advance_bbs_request(u32 r2_in) {
         return out;
 
     index += 1;
-    ST8(A_eReqBBSGui + BBS_GUI_INDEX_OFS, index);
+    eReqBBSGui.TotalPointsIdx = index;
     out.r0 = 1;
     out.r2 = index;
     return out;

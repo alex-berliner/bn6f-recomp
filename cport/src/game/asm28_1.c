@@ -952,7 +952,7 @@ static u32 hash_scratch_state(u32 stateAddr) {
 static struct MysteryDataRoll roll_mystery_data(u32 inR1, u32 inR3) {
     struct MysteryDataRoll out = { inR1, inR3 };
 
-    u32 state = LD16(A_byte_2000210 + 6);
+    u32 state = byte_2000210.Unk_06;
     if (state == 0)
         return out;
 
@@ -967,13 +967,13 @@ static struct MysteryDataRoll roll_mystery_data(u32 inR1, u32 inR3) {
     for (;;) {
         u32 type = LD8(entry);
         if (type == 0) {                      /* end of list: nothing to place */
-            ST16(A_byte_2000210 + 6, 0);
+            byte_2000210.Unk_06 = 0;
             break;
         }
         if (type == 5) {                      /* a mystery-data slot: count it */
             hits++;
             if (hits == target) {             /* target-th slot reached: take it */
-                ST16(A_byte_2000210 + 6, LD16(entry + 2));
+                byte_2000210.Unk_06 = LD16(entry + 2);
                 break;
             }
         }

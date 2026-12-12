@@ -71,9 +71,10 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progres
  * If min <= GameProgress <= max, the script cursor jumps to target.
  * Otherwise the cursor skips the 7 bytes of the jump operands.
  * Returns the new script cursor. */
-static u32 progress_range_cursor(u32 cursor, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    s32 progress = LD8(game_state + oGameState_GameProgress);
+static u32 progress_range_cursor(u32 cursor, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    s32 progress = game_state->GameProgress;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range min_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(1, cursor);
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_progress_in_range max_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_progress_in_range(2, min_read.r7);
@@ -777,9 +778,10 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interacti
  * current coord interaction value, skip past the word (advance by 6 bytes).
  * Otherwise the word is the jump target, and the script position moves to it.
  * Returns the new script position. Always leaves r0 = 1 and flags set from it. */
-static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 interactionValue = LD8(gameState + oGameState_CoordInteractionValue);
+static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 interactionValue = gameState->CoordInteractionValue;
 
     /* Read the comparison byte; the script pointer moves past it. */
     call_ReadMapScriptByte_result_MapScriptCmd_jump_if_coord_interaction_value_not_equal byteRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_coord_interaction_value_not_equal(1, scriptPos);
@@ -831,10 +833,11 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals
  *   outputs: nz, r7 (next script position; r0 ends as 1)
  *   clobbers: c, v, r0, r4, r6, lr
  */
-static u32 map_script_jump_if_player_z(u32 toolkit, u32 script_pc) {
-    u32 game     = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player   = LD32(game + oGameState_OverworldPlayerObjectPtr);
-    s32 player_z = (s32)LD32(player + oOWPlayerObject_Z) >> 16;
+static u32 map_script_jump_if_player_z(u32 toolkit_addr, u32 script_pc) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game->OverworldPlayerObjectPtr);
+    s32 player_z = (s32)player->Z >> 16;
 
     /* Read the signed halfword operand from the script (r6=1: halfword).
      * Returns { r4 = operand, r7 = advanced PC } */
@@ -888,10 +891,11 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_eq
  * with a halfword from the script. If equal, skip 7 bytes past the operand;
  * otherwise jump to the word target that follows.
  * Returns the new script pointer. */
-static u32 map_script_jump_if_player_z_not_equal(u32 toolkit, u32 scriptPtr) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-    u32 playerZ = (s32)LD32(playerObject + oOWPlayerObject_Z) >> 16;
+static u32 map_script_jump_if_player_z_not_equal(u32 toolkit_addr, u32 scriptPtr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    u32 playerZ = (s32)playerObject->Z >> 16;
 
     /* Read the halfword operand (size 1) and advance the script pointer. */
     call_ReadMapScriptSignedHalfword_result operand =
@@ -941,14 +945,15 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compa
  * Any other mode jumps when they differ. On a jump, the cursor moves to the
  * word that follows; otherwise it skips past that word (cursor + 6).
  * Returns the new script cursor. */
-static u32 jump_if_map_group_compare_last_map_group(u32 cursor, u32 toolkit) {
+static u32 jump_if_map_group_compare_last_map_group(u32 cursor, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group modeRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(1, cursor);
     u32 compareMode = modeRead.r4;
     cursor = modeRead.r7;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 currentGroup = LD16(gameState + oGameState_MapGroup);
-    u32 lastGroup = LD16(gameState + oGameState_LastMapGroup);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 currentGroup = LD16((u32)(uintptr_t)gameState + oGameState_MapGroup);
+    u32 lastGroup = LD16((u32)(uintptr_t)gameState + oGameState_LastMapGroup);
 
     bool groupsEqual = (currentGroup == lastGroup);
     bool shouldJump;
@@ -1819,15 +1824,16 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_co
  * stored script pointer is cleared and the read position skips 2 bytes. Any other opcode is a
  * 32-bit script pointer that is stored, and the read position skips 6 bytes.
  * Returns the new script read position. */
-static u32 run_or_end_secondary_continuous_map_script(u32 mapScriptState, u32 scriptPos) {
+static u32 run_or_end_secondary_continuous_map_script(u32 mapScriptState_addr, u32 scriptPos) {
+    MapScriptState *mapScriptState = G(MapScriptState, mapScriptState_addr);
     call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script opcode = call_ReadMapScriptByte_MapScriptCmd_run_or_end_secondary_continuous_map_script(1, scriptPos);
     if (opcode.r4 == 1) {
-        ST32(mapScriptState + oMapScriptState_SecondaryContinuousMapScriptPtr, 0);
+        mapScriptState->SecondaryContinuousMapScriptPtr = 0;
         return opcode.r7 + 2;
     }
 
     call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_continuous_map_script scriptPtr = call_ReadMapScriptWord_MapScriptCmd_run_or_end_secondary_continuous_map_script(2, opcode.r7);
-    ST32(mapScriptState + oMapScriptState_SecondaryContinuousMapScriptPtr, scriptPtr.r4);
+    mapScriptState->SecondaryContinuousMapScriptPtr = scriptPtr.r4;
     return scriptPtr.r7 + 6;
 }
 
@@ -2545,11 +2551,9 @@ static u32 scroll_axis(u32 camera, u32 field_offset, u32 script_offset, u32 scri
  *     flag and advance the script cursor by 9 bytes (1 cmd + 8 data); otherwise
  *     leave the cursor alone.
  *   - Always returns r0=1. */
-static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, u32 info_ptr_addr, u32 toolkit_ptr_addr) {
-    CutsceneCameraInfo *info_ptr = G(CutsceneCameraInfo, info_ptr_addr);
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
-    if (LD8(info_ptr_addr + oCutsceneCameraInfo_CommandInitialized) == 0) {
-        ST8(info_ptr_addr + oCutsceneCameraInfo_CommandInitialized, TRUE);
+static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, CutsceneCameraInfo *info_ptr, Toolkit *toolkit_ptr) {
+    if (LD8((u32)(uintptr_t)info_ptr + oCutsceneCameraInfo_CommandInitialized) == 0) {
+        ST8((u32)(uintptr_t)info_ptr + oCutsceneCameraInfo_CommandInitialized, TRUE);
         info_ptr->Timer = read_script_halfword(1, r1_in);
     }
 
@@ -2565,7 +2569,7 @@ static SimpleScrollResult cutscene_camera_simple_scroll(u32 r1_in, u32 info_ptr_
     bool done = ((s32)timer <= 0);
 
     if (done) {
-        ST8(info_ptr_addr + oCutsceneCameraInfo_CommandInitialized, FALSE);
+        ST8((u32)(uintptr_t)info_ptr + oCutsceneCameraInfo_CommandInitialized, FALSE);
     }
 
     SimpleScrollResult r;
@@ -2595,7 +2599,7 @@ Next CutsceneCameraCmd_simple_scroll(void) {
      * outputs: nz c v r0 r1 r2 r3 r6 lr
      * clobbers: -
      * preserved: r2 */
-    SimpleScrollResult r = cutscene_camera_simple_scroll(R1, R5, R10);
+    SimpleScrollResult r = cutscene_camera_simple_scroll(R1, G(CutsceneCameraInfo, R5), G(Toolkit, R10));
     R0 = r.r0;
     R1 = r.r1;
     R3 = r.r3;

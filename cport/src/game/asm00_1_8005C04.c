@@ -219,18 +219,19 @@ static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_
 
 /* Switch to the shop subsystem. Remember the map group being left, fade the
  * screen out, and set the subsystem index so the scenario loop picks up the shop. */
-static void launch_shop(u32 request_arg, u32 toolkit) {
+static void launch_shop(u32 request_arg, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u16 map_group = LD16(game_state + oGameState_MapGroup);
-    ST16(game_state + oGameState_LastMapGroup, map_group);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, map_group);
 
     call_updatePlayerGameState_800107A();
     call_SetScreenFade_subsystem_launchShop(0xC, 0x10);
 
     /* 0x20: subsystem index that triggers scenario_finalizeFrameOrRestart_8005642 */
-    ST8(game_state + oGameState_SubsystemIndex, 0x20);
+    game_state->SubsystemIndex = 0x20;
 }
 
 /* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer. No results. */
@@ -632,10 +633,11 @@ static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountd
  * Arms the pending warp transition, sets the game state's subsystem index to 0x10
  * (the overworld map loop), then ticks the countdown table. r10 holds the toolkit pointer.
  * The callee's r3 is left in place by its wrapper, so it is not returned here. */
-static void arm_pending_warp_and_enter_overworld(u32 arg0, u32 arg1, u32 arg2, u32 toolkit) {
+static void arm_pending_warp_and_enter_overworld(u32 arg0, u32 arg1, u32 arg2, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_warp_ArmPendingTransition_8005EEC(arg0, arg1, arg2);
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_SubsystemIndex, 0x10);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    game_state->SubsystemIndex = 0x10;
     call_timer_tickCountdownTable_8035738();
 }
 
@@ -664,12 +666,13 @@ static inline call_timer_tickCountdownTable_8035738_result_warp_setSubsystemInde
 
 /* Arm the pending warp transition, then set the game state's subsystem index to 0x14
  * and tick the countdown table. `toolkit` is the toolkit pointer the original keeps in r10. */
-static void arm_warp_and_set_subsystem_0x14(u32 arg0, u32 arg1, u32 arg2, u32 toolkit) {
+static void arm_warp_and_set_subsystem_0x14(u32 arg0, u32 arg1, u32 arg2, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(arg0, arg1, arg2);
 
     /* Read the game state after arming, as the original does. */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_SubsystemIndex, 0x14);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    game_state->SubsystemIndex = 0x14;
 
     /* Its result stays in r3 for the caller, so nothing is returned here. */
     call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14();
@@ -2278,7 +2281,7 @@ static void encryption_xor_buffer(u32 buffer, u32 length) {
 
     for (;;) {
         u8 byte = LD8(buffer + index);
-        ST8(buffer + index, byte ^ (u8)key);
+        ST8(buffer + index, byte ^ key);
         /* Signed compare: a length of 0 wraps the index to -1, which stops the loop. */
         if ((s32)index < 1)
             break;
@@ -2303,7 +2306,7 @@ static void xor_buffer_with_key(u32 base, u32 size) {
     u32 key = LD32(A_eUnusedExtraToolkitPtrsOffset + 4);
     u32 index = size - 1;
     for (;;) {
-        ST8(base + index, (u8)(LD8(base + index) ^ key));
+        ST8(base + index, LD8(base + index) ^ key);
         if ((s32)index < 1)
             break;
         index--;
@@ -2352,7 +2355,7 @@ Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
 static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
     u32 toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
     u8 table_byte = LD8(A_byte_20004E0 + index);
-    ST8(toolkit_buffer + index, (u8)(table_byte ^ 0x6F));
+    ST8(toolkit_buffer + index, table_byte ^ 0x6F);
 }
 
 /* Entry point: the byte index arrives in the first argument register. The toolkit
@@ -2916,11 +2919,12 @@ static inline call_battle_rollRandomItemDrops_80AA88C_result call_battle_rollRan
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
  * enemy setup array, then rolls the random item drops. The results of both callees
  * are left in the guest registers by their wrappers, so nothing is returned here. */
-void spawn_enemy_objects(u32 battle_state, u32 r4_in, u32 r7_in) {
-    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+void spawn_enemy_objects(u32 battle_state_addr, u32 r4_in, u32 r7_in) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 battle_settings = battle_state->BattleSettings;
     u32 enemy_setup_arr = LD32(battle_settings + oBattleSettings_EnemySetupArrPtr);
 
-    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, battle_state, r7_in);
+    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, battle_state_addr, r7_in);
     call_battle_rollRandomItemDrops_80AA88C();
 }
 
@@ -2960,7 +2964,9 @@ static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
     R6 = preserved_r6;
 }
 
-static void spawn_battle_objects_from_config(u32 setup_list, u32 battle_state, u32 toolkit) {
+static void spawn_battle_objects_from_config(u32 setup_list, u32 battle_state_addr, u32 toolkit_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 entry = setup_list;
 
     for (;;) {
@@ -2978,13 +2984,12 @@ static void spawn_battle_objects_from_config(u32 setup_list, u32 battle_state, u
     }
 
     /* Held chip index takes the alive actor/opponent mask */
-    ST16(battle_state + oBattleState_HeldChipIndex,
-         LD16(battle_state + oBattleState_AliveActorAndOpponent));
+    battle_state->HeldChipIndex = battle_state->AliveActorAndOpponent;
 
     /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
-    u32 toolkit_battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    call_CopyWords(toolkit_battle_state + oBattleState_AliveBattleActors,
-                   toolkit_battle_state + oBattleState_BattleActors,
+    BattleState *toolkit_battle_state = G(BattleState, toolkit->BattleStatePtr);
+    call_CopyWords((u32)(uintptr_t)toolkit_battle_state + oBattleState_AliveBattleActors,
+                   (u32)(uintptr_t)toolkit_battle_state + oBattleState_BattleActors,
                    0x20);
 }
 
@@ -3319,7 +3324,7 @@ static void spawn_rock_cube(u32 setup) {
     u32 panel_y = packed_pos >> 4;
 
     u32 panel = call_object_getPanelDataOffset(panel_x, panel_y).r0;
-    u32 alliance = LD8(panel + oPanelData_Alliance);
+    u32 alliance = G(PanelData, panel)->Alliance;
 
     u32 variant = LD8(setup + 2);
 
@@ -3554,7 +3559,7 @@ static InitTablesResult init_toolkit_display_tables(u32 toolkit_addr) {
     u32 table = A_word_800765C;
     while ((offset = LD16(table)) != 0xFF) {
         value = LD16(table + 2);
-        ST16((u32)(uintptr_t)render_info + offset, value);
+        ST16((uintptr_t)render_info + offset, value);
         table += 4;
     }
 
@@ -4028,7 +4033,8 @@ static inline call_copy_8002668_result call_copy_8002668(void) {
 
 /* Reset the battle subsystems for a match start, then set the battle state
  * index to 4 so the battle dispatch phase runs next. */
-static void battle_initForMatchStart(u32 battleState) {
+static void battle_initForMatchStart(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
     call_clearBattleObjectLinkedLists_800318C();
     call_InitializeT1BattleObjectStructs();
     call_InitializeT3BattleObjectStructs();
@@ -4038,7 +4044,7 @@ static void battle_initForMatchStart(u32 battleState) {
     call_clearBattleCounters_800A0C6();
     call_resetBattleBuffers_801BE70();
     call_copy_8002668();
-    ST8(battleState + oBattleState_Index_01, 4);
+    battleState->Index_01 = 4;
 }
 
 /* battle_initForMatchStart_0800794C(r5 = battle state pointer) */
@@ -5348,7 +5354,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
     u32 result = call_battle_getStateByteNibbles_800A832().r0;
     if (result == BATTLE_RESULT_WIN) {
         u32 count = LD16(A_dword_2000B30);
-        if ((s32)count < BATTLE_COUNTER_MAX)
+        if (count < BATTLE_COUNTER_MAX)
             ST16(A_dword_2000B30, count + 1);
     }
 

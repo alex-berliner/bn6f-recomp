@@ -885,7 +885,7 @@ void step_staged_gfx_anim(u32 obj) {
         ST8(obj + ANIM_INIT_DONE, initDone + 1);
     }
 
-    u8 timer = (u8)(LD8(obj + ANIM_TIMER) - 1);
+    u8 timer = LD8(obj + ANIM_TIMER) - 1;
     ST8(obj + ANIM_TIMER, timer);
     if (timer != 0)
         return;

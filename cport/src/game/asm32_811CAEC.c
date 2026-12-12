@@ -1358,7 +1358,7 @@ static u32 update_battle_object_sprite_unit(u32 battle_object, u32 config) {
     if (ai->AISubordinateSlot == 0)
         object->Flags |= OBJECT_FLAG_NO_SUBORDINATE;
     else
-        object->Flags &= (u8)~OBJECT_FLAG_NO_SUBORDINATE;
+        object->Flags &= ~OBJECT_FLAG_NO_SUBORDINATE;
 
     /* The flags helper returns the unit value, and the sprite calls use it. */
     u32 unit = call_battleObject_setSpriteUnk2cFlagsFromAIVersion_811E202(battle_object).unit;
@@ -2917,7 +2917,7 @@ static void process_battle_state_tick(u32 state) {
     ST16(state + 0x10, countdown);
 
     if (countdown <= COUNTDOWN_FLOOR) {
-        ST16(state + 0x10, (u16)COUNTDOWN_FLOOR);
+        ST16(state + 0x10, COUNTDOWN_FLOOR);
         if (!gfx_anim_active(0x10)) {
             ST8(state, 0xC);
         }
@@ -3394,15 +3394,16 @@ typedef struct {
 } MapNameDisplayRegs;
 
 /* toolkit is r10 on entry. Returns r4-r7 exactly as they were passed in. */
-static MapNameDisplayRegs update_map_name_display(u32 toolkit,
+static MapNameDisplayRegs update_map_name_display(u32 toolkit_addr,
                                                   u32 entry_r4, u32 entry_r5,
                                                   u32 entry_r6, u32 entry_r7) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     MapNameDisplayRegs kept = { entry_r4, entry_r5, entry_r6, entry_r7 };
 
     /* Store the current Zenny value in the toolkit's display slot (+8). */
     u32 zenny = call_protectedZennyOrZero_803D06C().r0;
-    u32 display = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(display + 8, zenny);
+    S200A220 *display = toolkit->Unk200a220_Ptr;
+    display->Unk_08 = zenny;
 
     /* Render the map name text into the tile buffer. */
     call_renderTextGfx_8045F8C_updateMapNameDisplay_811F014(A_TextScriptMapNames, 0xF1,
@@ -3458,10 +3459,11 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC_drawMapNamesScreen_81
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
  * Stores the protected bugfrag count in the toolkit, then draws the map names
  * text and queues its tilemap upload. r10 is the toolkit pointer on entry. */
-static void draw_map_names_screen(u32 toolkit) {
+static void draw_map_names_screen(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 bugfragCount = call_gameState_getProtectedBugfrags_803D0F4().r0;
-    u32 mapNamesState = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-    ST32(mapNamesState + 8, bugfragCount);
+    S200A220 *mapNamesState = toolkit->Unk200a220_Ptr;
+    mapNamesState->Unk_08 = bugfragCount;
 
     /* Render the map names text (font 6, palette 1) into the work buffer. */
     call_renderTextGfx_8045F8C_drawMapNamesScreen_811F050(A_TextScriptMapNames, 0xF2, A_mapNamesTextWorkBuffer,
@@ -4160,8 +4162,8 @@ void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r
 
     /* Set the submenu state byte of the toolkit to 0x18. */
     u32 toolkit = after_reset.r10;
-    u32 submenu_ptr = LD32(toolkit + oToolkit_SubmenuPtr);
-    ST8(submenu_ptr, 0x18);
+    SubMenu *submenu_ptr = G(SubMenu, (u32)(uintptr_t)G(Toolkit, toolkit)->SubmenuPtr);
+    submenu_ptr->idx_00 = 0x18;
 
     /* Initialise the battle scene with the r5 value the reset left behind. */
     call_battle_initScene_8129248(after_reset.r5);
@@ -4777,7 +4779,7 @@ static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32
         if (entry == key) {
             /* Matched: use the slot chosen by the S2001c04 byte. */
             u32 slotList = LD32(slotListTable + offset);
-            u32 slot = (u32)LD8(toolkit->S2001c04_Ptr + 6) << 2;
+            u32 slot = LD8(toolkit->S2001c04_Ptr + 6) << 2;
             out.value = LD32(slotList + slot);
             out.lastKey = entry;
             out.slotList = slotList;
@@ -5390,7 +5392,7 @@ static void init_folder_name_display_buffer(u32 folderIndex, u32 bufferBase,
     fillTile = (paletteBank << 12) | 0x200;
     firstRow = bufferBase;
     secondRow = bufferBase + (rowStride << 1);  /* second row starts rowStride halfwords later */
-    remaining = (s32)rowWidth;
+    remaining = rowWidth;
 
     /* Fill rowWidth halfwords in each row. The loop always runs at least once,
      * and it continues while the pre-decrement count is greater than 1 (signed). */
@@ -5616,7 +5618,7 @@ void build_chip_slot_list(u32 entry_index, u32 entry_base,
     s32 i     = 0;
 
     do {
-        u32 present = (u32)LD16(entry + SLOT_STATUS_OFFSET) >> 7;
+        u32 present = LD16(entry + SLOT_STATUS_OFFSET) >> 7;
 
         u32 word_lo, word_hi;
         if (present != 0) {
@@ -5975,7 +5977,7 @@ static void store_word_pair(u32 dst, u32 first_word, u32 second_word) {
 static void convert_panel(u32 panel_addr_addr, u32 src_base, u32 dst) {
     BattleObject *panel_addr = G(BattleObject, panel_addr_addr);
     u16 flags = LD16(panel_addr_addr + oBattleObject_ContactPanelOffsetX);
-    if ((u32)flags >> 7 == 0) {
+    if (flags >> 7 == 0) {
         store_word_pair(dst, 0, 0);
         return;
     }

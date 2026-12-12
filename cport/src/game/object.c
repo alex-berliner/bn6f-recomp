@@ -390,7 +390,7 @@ static void advance_chip_name_phase(u32 obj) {
     if (LD8(entry + 2) == 0 && LD16(LD32(entry + 0xC) + 0x24) == 0)
         step = 8;
 
-    ST8(obj + oBattleObject_CurAction, (u8)(LD8(obj + oBattleObject_CurAction) + step));
+    ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + step);
     ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
 }
 
@@ -2196,10 +2196,11 @@ typedef struct {
 } CrackPanelResult;
 
 /* Store the panel's new flags and type, then play the cracking sound. */
-static CrackPanelResult set_damaged_panel(u32 panel, u32 flags, u32 type) {
-    ST32(panel + oPanelData_Flags, flags);
-    ST8(panel + oPanelData_Type, type);
-    ST8(panel + oPanelData_Animation, type);
+static CrackPanelResult set_damaged_panel(u32 panel_addr, u32 flags, u32 type) {
+    PanelData *panel = G(PanelData, panel_addr);
+    panel->Flags = flags;
+    panel->Type = type;
+    panel->Animation = type;
 
     call_PlaySoundEffect_result sound = call_PlaySoundEffect(SOUND_PANEL_CRACK, type);
 
@@ -2215,7 +2216,7 @@ static CrackPanelResult crack_panel(u32 x, u32 y) {
     if (panel == 0)
         return (CrackPanelResult){ 0, lookup.r1, lookup.r2 };
 
-    u32 flags = LD32(panel + oPanelData_Flags);
+    u32 flags = G(PanelData, panel)->Flags;
     if (!(flags & PANEL_FLAG_SOLID))
         return (CrackPanelResult){ 0, flags, PANEL_FLAG_SOLID };
 
@@ -2278,10 +2279,11 @@ typedef struct {
 
 /* Store the panel's new flags and type, then play the cracking sound.
  * The new flags and type are what remain in r1 and r2 afterwards. */
-static CrackPanelResult_object_crackPanelDup1 change_panel(u32 panel, u32 flags, u32 type) {
-    ST32(panel + oPanelData_Flags, flags);
-    ST8(panel + oPanelData_Type, type);
-    ST8(panel + oPanelData_Animation, type);
+static CrackPanelResult_object_crackPanelDup1 change_panel(u32 panel_addr, u32 flags, u32 type) {
+    PanelData *panel = G(PanelData, panel_addr);
+    panel->Flags = flags;
+    panel->Type = type;
+    panel->Animation = type;
 
     call_PlaySoundEffect_object_crackPanelDup1(SOUND_PANEL_CRACK_object_crackPanelDup1, type);
     return (CrackPanelResult_object_crackPanelDup1){ 1, flags, type };
@@ -2295,7 +2297,7 @@ static CrackPanelResult_object_crackPanelDup1 crack_panel_object_crackPanelDup1(
     if (panel == 0)
         return (CrackPanelResult_object_crackPanelDup1){ 0, lookup.r1, lookup.r2 };
 
-    u32 flags = LD32(panel + oPanelData_Flags);
+    u32 flags = G(PanelData, panel)->Flags;
     if (!(flags & PANEL_FLAG_SOLID_object_crackPanelDup1))
         return (CrackPanelResult_object_crackPanelDup1){ 0, flags, PANEL_FLAG_SOLID_object_crackPanelDup1 };
 
@@ -2493,7 +2495,7 @@ static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
     if (panel == 0)
         return result;
 
-    flags = LD32(panel + oPanelData_Flags);
+    flags = G(PanelData, panel)->Flags;
     if (!(flags & PANEL_FLAG_SOLID_object_breakPanel_dup3)) {
         result.r1 = flags;
         result.r2 = PANEL_FLAG_SOLID_object_breakPanel_dup3;
@@ -2507,9 +2509,9 @@ static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
         flags = (flags & ~0x3F5F) + PANEL_TYPE_BROKEN_object_breakPanel_dup3;
         type = PANEL_TYPE_BROKEN_object_breakPanel_dup3;
     }
-    ST32(panel + oPanelData_Flags, flags);
-    ST8(panel + oPanelData_Type, type);
-    ST8(panel + oPanelData_Animation, type);
+    G(PanelData, panel)->Flags = flags;
+    G(PanelData, panel)->Type = type;
+    G(PanelData, panel)->Animation = type;
 
     sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
     result.changed = 1;
@@ -4706,21 +4708,22 @@ static u32 clamp_final_damage(u32 damage) {
  * Returns the CollisionDataPtr so the adapter can reproduce the flags of
  * the original's final `add r3, #oCollisionData_FinalDamage`.
  * Leaves r2 as battleObject_accumulateFinalDamageUpperBound_802CE10 left it (callers read it from there). */
-static u32 total_panel_damage(u32 object_ptr) {
-    u32 collision = LD32(object_ptr + oBattleObject_CollisionDataPtr);
+static u32 total_panel_damage(u32 object_ptr_addr) {
+    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
+    CollisionData *collision = G(CollisionData, object_ptr->CollisionDataPtr);
 
-    u32 panel = get_panel_data_offset(LD8(object_ptr + oBattleObject_PanelX),
-                                      LD8(object_ptr + oBattleObject_PanelY));
+    PanelData *panel = G(PanelData, get_panel_data_offset(object_ptr->PanelX,
+                                      object_ptr->PanelY));
 
     u32 holy_shift = 0;
-    if (LD8(panel + oPanelData_Type) == 5)      /* holy panel? */
+    if (panel->Type == 5)      /* holy panel? */
         holy_shift = 1;
 
     /* (1 << shift) - 1: the +1 added before halving so it rounds up */
     u32 holy_bonus = (1u << holy_shift) - 1u;
 
     u32 total = 0;
-    u32 entry = collision + oCollisionData_PanelDamage1;
+    u32 entry = (u32)(uintptr_t)collision + oCollisionData_PanelDamage1;
     for (int i = 0; i < 5; i++) {
         u32 dmg = (LD16(entry) + holy_bonus) >> holy_shift;
         ST16(entry, dmg);
@@ -4730,9 +4733,9 @@ static u32 total_panel_damage(u32 object_ptr) {
 
     total = clamp_final_damage(total);
 
-    u32 final_ptr = collision + oCollisionData_FinalDamage;
+    u32 final_ptr = (u32)(uintptr_t)collision + oCollisionData_FinalDamage;
     ST16(final_ptr, total);
-    return collision;
+    return (u32)(uintptr_t)collision;
 }
 
 /* object_calculateFinalDamage1(r4 = scratch in, r5 = object, r6 = scratch in, lr)
@@ -4849,12 +4852,13 @@ static bool panel_check_alliance(u32 x, u32 y, u32 panel_y) {
  * The raw offset from the contact handler is kept only when the target
  * panel (object position + offset) belongs to the object's alliance;
  * otherwise the result is (0, 0, 0). */
-static ContactOffset get_contact_offset(u32 obj) {
-    u8 type = LD8(obj + oBattleObject_ContactState);
+static ContactOffset get_contact_offset(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u8 type = obj->ContactState;
     ContactOffset raw = dispatch_contact_handler(type);
 
-    u32 panel_y = LD8(obj + oBattleObject_PanelY);
-    u32 check_x = raw.x + LD8(obj + oBattleObject_PanelX);
+    u32 panel_y = obj->PanelY;
+    u32 check_x = raw.x + (u32)obj->PanelX;
     u32 check_y = raw.y + panel_y;
 
     if (!panel_check_alliance(check_x, check_y, panel_y))
@@ -5792,11 +5796,12 @@ static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32
 
 /* Reset part of a battle object's collision state: clear a set of its flag2 bits,
  * then zero the 0xE bytes at offset 0x80 of its collision data. */
-static void reset_collision_state(u32 obj) {
-    call_object_clearFlag2_sub_800E9FA(COLLISION_FLAGS2_TO_CLEAR, obj);
+static void reset_collision_state(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    call_object_clearFlag2_sub_800E9FA(COLLISION_FLAGS2_TO_CLEAR, obj_addr);
 
-    u32 collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
-    call_ZeroFillByHalfword(collision_data + COLLISION_CLEAR_OFFSET, COLLISION_CLEAR_SIZE);
+    CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
+    call_ZeroFillByHalfword((u32)(uintptr_t)collision_data + COLLISION_CLEAR_OFFSET, COLLISION_CLEAR_SIZE);
 }
 
 /* sub_800E9FA(r5 = battle object); r3 is left as ZeroFillByHalfword leaves it */

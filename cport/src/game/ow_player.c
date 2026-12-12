@@ -2018,11 +2018,12 @@ static inline call_ClearEventFlagFromImmediate_result_owPlayer_resetSneakRunAndC
 
 /* Sneak-run reset. If EVENT_1716 is not set, clear the three sneak-run flags.
  * If it is set, clear EVENT_173F unless the B button is held. */
-static void reset_sneak_run_and_check_b_button(u32 toolkit) {
+static void reset_sneak_run_and_check_b_button(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate_owPlayer_resetSneakRunAndCheckBButton_809DE98(0x17, 0x16).z) {   /* EVENT_1716 */
-        u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-        u16 held = LD16(joypad + oJoypad_Held);
+        Joypad *joypad = toolkit->JoypadPtr;
+        u16 held = joypad->Held;
 
         if (held & JOYPAD_B)
             return;
@@ -3269,7 +3270,7 @@ static call_sprite_getFrameParameters_result get_ow_player_frame_params(u32 tool
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
-    return call_sprite_getFrameParameters((u32)(uintptr_t)playerObject);
+    return call_sprite_getFrameParameters((uintptr_t)playerObject);
 }
 
 /* getOWPlayerSpriteFrameParameters_809E434(r10 = toolkit) -> r0..r3; r5 is preserved.

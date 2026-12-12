@@ -2506,7 +2506,7 @@ Next math_getThrowSpeeds(void) {
  * bits: flag bits to OR in. */
 static void or_alliance_permission_flags(u32 bits) {
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
-    u32 flags_addr = (u32)(uintptr_t)battle_state + oBattleState_AlliancePermissionFlags;
+    u32 flags_addr = (uintptr_t)battle_state + oBattleState_AlliancePermissionFlags;
     u32 flags = LD32(flags_addr);
     ST32(flags_addr, flags | bits);
 }
@@ -2539,7 +2539,7 @@ Next battle_getStateUnk5c_800139A(void) {
 static u32 set_alliance_permission_flags(u32 flags) {
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
     battle_state->AlliancePermissionFlags = flags;
-    return (u32)(uintptr_t)battle_state;
+    return (uintptr_t)battle_state;
 }
 
 /* Adapter: the flags come in the first argument register and the battle state pointer goes back in the second. */
@@ -2868,12 +2868,13 @@ static inline void call_FillByEightWords(u32 r0, u32 r1, u32 r2) {
 #define BG_TILE_ID_FILL_SIZE  0x800u
 #define BG_TILE_ID_FILL_VALUE 0x02FF02FFu
 
-static void copy_and_clear_bg_tile_blocks(u32 toolkit) {
+static void copy_and_clear_bg_tile_blocks(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* The buffer pointer is read from the toolkit before each call, as the original does. */
-    u32 blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 blocks = toolkit->iBGTileIdBlocks_Ptr;
     call_CopyByEightWords(blocks, BG_TILE_ID_VRAM_DEST, BG_TILE_ID_COPY_SIZE);
 
-    blocks = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    blocks = toolkit->iBGTileIdBlocks_Ptr;
     call_FillByEightWords(blocks, BG_TILE_ID_FILL_SIZE, BG_TILE_ID_FILL_VALUE);
 }
 

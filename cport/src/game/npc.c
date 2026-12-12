@@ -105,7 +105,7 @@ static void npc_init_hop_movement(u32 npc_addr) {
 
     /* signed byte at offset 5 is the per-frame hop delta */
     s32 hop_delta = (s8)npc->MovementDistance;
-    npc->HopDelta = (u32)hop_delta << 12;
+    npc->HopDelta = hop_delta << 12;
 
     npc->InteractionLocked = 1;
     npc->MovementFlag_0a = 4;
@@ -147,17 +147,18 @@ typedef struct {
  * If new Z is below ground (signed <), the hop lands: Z snaps to ground,
  * interaction is unlocked, and the completion script fires.
  * Otherwise Z is simply stored for the next frame. */
-static HopResult hop_advance(u32 npc_ptr) {
+static HopResult hop_advance(u32 npc_ptr_addr) {
+    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
     /* Ground-level Z scaled into the NPC's fixed-point coordinate space */
-    u32 ground_scaled = get_ground_z(npc_ptr + oOverworldNPCObject_Coords) << 16;
+    u32 ground_scaled = get_ground_z(npc_ptr_addr + oOverworldNPCObject_Coords) << 16;
 
     /* Compound the per-frame delta into the running total */
-    u32 hop_compounded = LD32(npc_ptr + oOverworldNPCObject_HopDeltaCompounded)
-                       + LD32(npc_ptr + oOverworldNPCObject_HopDelta);
-    ST32(npc_ptr + oOverworldNPCObject_HopDeltaCompounded, hop_compounded);
+    u32 hop_compounded = npc_ptr->HopDeltaCompounded
+                       + npc_ptr->HopDelta;
+    npc_ptr->HopDeltaCompounded = hop_compounded;
 
     /* Apply compounded delta to the current Z */
-    u32 current_z = LD32(npc_ptr + oOverworldNPCObject_Z);
+    u32 current_z = LD32(npc_ptr_addr + oOverworldNPCObject_Z);
     u32 new_z = hop_compounded + current_z;
 
     HopResult res;
@@ -168,12 +169,12 @@ static HopResult hop_advance(u32 npc_ptr) {
 
     if ((s32)(new_z - ground_scaled) < 0) {
         /* Hop finished: snap Z to ground, unlock interaction, fire script */
-        ST32(npc_ptr + oOverworldNPCObject_Z, ground_scaled);
-        ST8(npc_ptr + oOverworldNPCObject_InteractionLocked, 0);
-        res.r0 = fire_hop_completion(npc_ptr);
+        ST32(npc_ptr_addr + oOverworldNPCObject_Z, ground_scaled);
+        npc_ptr->InteractionLocked = 0;
+        res.r0 = fire_hop_completion(npc_ptr_addr);
     } else {
         /* Hop continues: store intermediate Z */
-        ST32(npc_ptr + oOverworldNPCObject_Z, new_z);
+        ST32(npc_ptr_addr + oOverworldNPCObject_Z, new_z);
         res.r0 = new_z;
     }
 
@@ -588,24 +589,26 @@ static void emit_tst_r0(u32 val) {
 /* Wait-close action for an in-chatbox overworld NPC.
  * Returns the game-state pointer (R7 output); R0 and flags are produced
  * by the helpers (callee on paths 1 & 3, emit_tst_r0 on path 2). */
-static u32 npc_wait_close(u32 npc_ptr, u32 toolkit_ptr, u32 r7_in) {
+static u32 npc_wait_close(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 r7_in) {
+    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     /* Path 1: direction-lock event is set → early return, callee's R0-R3/flags stand. */
     if (test_event_cur_dir_locked())
         return r7_in;
 
     /* Path 2/3: read the close-animation gate from the game state. */
-    u32 game_state_ptr = LD32(toolkit_ptr + oToolkit_GameStatePtr);
-    u8 anim_state = LD8(game_state_ptr + oGameState_OWPlayerBusyOrCutscene);
+    GameState *game_state_ptr = G(GameState, toolkit_ptr->GameStatePtr);
+    u8 anim_state = game_state_ptr->OWPlayerBusyOrCutscene;
 
     if (anim_state != 0) {
         emit_tst_r0((u32)anim_state);
-        return game_state_ptr;
+        return (u32)(uintptr_t)game_state_ptr;
     }
 
     /* Path 3: animation finished – clear NPC sub-state byte and reset to standard. */
-    ST8(npc_ptr + oOverworldNPCObject_MovementCoordOffset, 0);
-    npc_reset_to_standard(game_state_ptr);
-    return game_state_ptr;
+    npc_ptr->MovementCoordOffset = 0;
+    npc_reset_to_standard((u32)(uintptr_t)game_state_ptr);
+    return (u32)(uintptr_t)game_state_ptr;
 }
 
 /* npc_inChatbox_curAction_waitClose_809EBBC(r5 = npc, r10 = toolkit) → r7 */
@@ -1869,24 +1872,25 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_c
 /* NPC script command: switch the NPC over to running a native (code) callback.
  * The command is 5 bytes long: an opcode followed by the callback's address.
  * Returns the script position just past the command. */
-static u32 init_native_callback(u32 npc, u32 script) {
+static u32 init_native_callback(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u32 next_command = script + 5;
     u32 offset;
 
-    ST32(npc + oOverworldNPCObject_LinkRegister, next_command);
-    ST32(npc + oOverworldNPCObject_Undetected_7c, call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1).r0);
-    ST8(npc + oOverworldNPCObject_CurAction, MOVEMENT_FLAG_CALL_NATIVE_FUNCTION);
-    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+    npc->LinkRegister = next_command;
+    npc->Undetected_7c = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1).r0;
+    npc->CurAction = MOVEMENT_FLAG_CALL_NATIVE_FUNCTION;
+    npc->MovementFlag_0a_Unk_0b = 0;
 
     /* Zero the callback's scratch variables, word by word. The end offset is
      * inclusive, as in the original. */
     offset = oOverworldNPCObject_NativeFunctionVars;
     do {
-        ST32(npc + offset, 0);
+        ST32(npc_addr + offset, 0);
         offset += 4;
     } while (offset <= oOverworldNPCObject_LinkRegister);
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(npc_addr);
     return next_command;
 }
 
