@@ -991,25 +991,20 @@ Next checkBattleEventGate_8029FB4(void) {
 }
 
 /* ── chipIDIs13f_8029FF4 ── */
-/* chipIDIs13f_8029FF4(r0 = chip ID): return 1 in r0 if the ID matches either
- * entry of the two-word chip ID table at dword_802A02C, else 0.
- * All other registers (r1-r7) are preserved. */
+/* Returns 1 if chip_id matches either of the two ID entries in the table at
+ * A_dword_802A02C (entry 0 at +0, entry 1 at +4), else 0. */
+static u32 chip_id_is_13f(u32 chip_id) {
+    if (chip_id == LD32(A_dword_802A02C))
+        return 1;
+    if (chip_id == LD32(A_dword_802A030))
+        return 1;
+    return 0;
+}
+
+/* chipIDIs13f_8029FF4(r0 = chip id) -> r0 = 1 if it is a 13F chip ID, else 0.
+ * Callers' r1..r7 are restored by the original's pop, so only r0 is written. */
 Next chipIDIs13f_8029FF4(void) {
-    u32 chipID = R0;
-    /* r1-r7 must survive the call */
-    u32 inR1 = R1, inR2 = R2, inR3 = R3, inR4 = R4, inR5 = R5, inR6 = R6, inR7 = R7;
-
-    u32 table = A_dword_802A02C;
-    u32 isMatch = (chipID == LD32(table) || chipID == LD32(table + 4));
-
-    R0 = isMatch;
-    R1 = inR1;
-    R2 = inR2;
-    R3 = inR3;
-    R4 = inR4;
-    R5 = inR5;
-    R6 = inR6;
-    R7 = inR7;
+    R0 = chip_id_is_13f(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1480,38 +1475,87 @@ Next fadeScreenAndAdvanceState_802A2E8(void) {
 }
 
 /* ── chipSelect_selectedSlotChipHasAttr20_802A394 ── */
-/* chipSelect_selectedSlotChipHasAttr20_802A394(r5 = chip menu/selection state):
- * Only meaningful in specific menu modes (state byte at r5+1 == 0x18 or 4).
- * In those modes, looks up the currently selected active-chip slot (index at
- * r5+7); if that slot entry is empty, resolves the chip it references and
- * tests its ChipData attribute byte for flag 0x20.
- * Returns R0 = 1 if the flag is set, 0 otherwise.
- * R1 on exit mirrors the original: the slot-busy byte, 0x20 on the flag-test
- * path, or the incoming value when the mode check fails. */
-Next chipSelect_selectedSlotChipHasAttr20_802A394(void) {
-    u32 result = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_chipSelect_selectedSlotChipHasAttr20_802A394;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_chipSelect_selectedSlotChipHasAttr20_802A394 call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_chipSelect_selectedSlotChipHasAttr20_802A394){ R0 };
+}
 
-    u32 state = LD8(R5 + 1);
-    if (state == 0x18 || state == 4) {
-        R0 = LD8(R5 + 7);
-        GUEST_CALL(getLocOfActiveChips_8027E1C);
-        u32 slot = R0;
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result;
+/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
+static inline call_getChipID_802A54E_result call_getChipID_802A54E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChipID_802A54E);
+    return (call_getChipID_802A54E_result){ R0, R3, R4, R5, R6, R7 };
+}
 
-        R1 = LD8(slot);                 /* 0 = slot entry is empty */
-        if (R1 == 0) {
-            R0 = LD16(LD32(slot + 8));  /* chip reference from the entry */
-            GUEST_CALL(getChipID_802A54E);
-            u32 chipId = (R0 << 23) >> 23;  /* keep low 9 bits */
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0, R2 };
+}
 
-            R0 = chipId;
-            GUEST_CALL(getChip8021DA8);
-            R1 = 0x20;
-            if (LD8(R0 + 9) & 0x20)     /* attribute flag 0x20 set */
-                result = 1;
-        }
+/* Slot kinds whose chip can carry the attribute check. */
+#define SLOT_KIND_CHECK_A        0x18
+#define SLOT_KIND_CHECK_B        0x04
+
+/* Offsets used by the slot and chip-table lookups. */
+#define SLOT_KIND_OFFSET         1
+#define SLOT_CHIP_INDEX_OFFSET   7
+#define ENTRY_BUSY_OFFSET        0
+#define ENTRY_CHIP_REF_OFFSET    8
+#define CHIP_ATTR_FLAGS_OFFSET   9
+
+#define CHIP_ID_MASK             0x1FF   /* chip number is the low 9 bits */
+#define CHIP_ATTR_20             0x20
+
+/* Result of the check: the 0/1 answer in r0, and the value the original leaves in r1. */
+typedef struct {
+    u32 result;
+    u32 r1;
+} slot_attr_result;
+
+/* Returns 1 in result if the chip in the selected slot has attribute 0x20, else 0.
+ * r1_in is the caller's r1, which the early-exit path leaves unchanged. */
+static slot_attr_result selected_slot_chip_has_attr20(u32 slot, u32 r1_in) {
+    slot_attr_result out = { 0, r1_in };
+
+    u32 slot_kind = LD8(slot + SLOT_KIND_OFFSET);
+    if (slot_kind != SLOT_KIND_CHECK_A && slot_kind != SLOT_KIND_CHECK_B)
+        return out;
+
+    /* Find the active-chip entry for this slot; it must not be busy.
+     * A busy entry leaves its busy byte in r1. */
+    u32 entry = call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(LD8(slot + SLOT_CHIP_INDEX_OFFSET)).r0;
+    u32 busy = LD8(entry + ENTRY_BUSY_OFFSET);
+    if (busy != 0) {
+        out.r1 = busy;
+        return out;
     }
 
-    R0 = result;
+    /* Read the chip reference and resolve it to a chip number. */
+    u32 chip_ref = LD32(entry + ENTRY_CHIP_REF_OFFSET);
+    u32 chip_id = call_getChipID_802A54E(LD16(chip_ref)).r0;
+    u32 which_chip = chip_id & CHIP_ID_MASK;
+
+    /* Test the attribute bit in the chip's data record.
+     * The original sets r1 to 0x20 before the test, on every path that reaches it. */
+    u32 chip_data = call_getChip8021DA8(which_chip).r0;
+    out.r1 = CHIP_ATTR_20;
+    if (LD8(chip_data + CHIP_ATTR_FLAGS_OFFSET) & CHIP_ATTR_20)
+        out.result = 1;
+    return out;
+}
+
+Next chipSelect_selectedSlotChipHasAttr20_802A394(void) {
+    slot_attr_result out = selected_slot_chip_has_attr20(R5, R1);
+    R0 = out.result;
+    R1 = out.r1;
     RETURN_TO_CALLER();
 }
 
@@ -6967,16 +7011,20 @@ Next battle_fillChipSelectRow_802C588(void) {
 }
 
 /* ── chipFolder_ClearTilemapArea_802C59C ── */
-/* chipFolder_ClearTilemapArea_802C59C(r0 = destination):
- * fill 0x2A halfwords with the value 0x90C6 (used to blank the chip folder
- * screen's VRAM tilemap area). */
+/* Fill 42 halfwords (84 bytes) of tilemap memory at dest with the blank-tile value 0x90C6.
+ * The original leaves r0 advanced past the area, but r0 is clobbered by contract, so the
+ * result is not returned. */
+#define CHIP_FOLDER_BLANK_TILE   0x90C6
+#define CHIP_FOLDER_CLEAR_COUNT  42
+
+static void chipFolder_clear_tilemap_area(u32 dest) {
+    for (u32 i = 0; i < CHIP_FOLDER_CLEAR_COUNT; i++)
+        ST16(dest + i * 2, CHIP_FOLDER_BLANK_TILE);
+}
+
+/* chipFolder_ClearTilemapArea_802C59C(r0 = tilemap destination) */
 Next chipFolder_ClearTilemapArea_802C59C(void) {
-    u32 dst = R0;
-    const u16 fill = 0x90C6;
-
-    for (u32 i = 0; i < 0x2A; i++, dst += 2)
-        ST16(dst, fill);
-
+    chipFolder_clear_tilemap_area(R0);
     RETURN_TO_CALLER();
 }
 

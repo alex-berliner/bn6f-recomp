@@ -2326,24 +2326,22 @@ Next cutscene_forceEndCurrent_8036EFE(void) {
 }
 
 /* ── clearCutsceneScriptPosIfMagicValue0x1_8036F24 ── */
-/* clearCutsceneScriptPosIfMagicValue0x1_8036F24:
- * If the cutscene's script position holds the magic "dummy" script value,
- * reset both the current and saved script positions to NULL.
- * Leaves r1 = cutscene state pointer; flags reflect the comparison. */
-#define CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1 1
+/* Clear the cutscene script position (and its saved copy) when it holds the
+ * magic value CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1. Returns the cutscene
+ * state pointer, which the original leaves in r1 on every path. */
+static u32 clear_cutscene_script_pos_if_magic(u32 toolkit) {
+    u32 cutsceneState = LD32(toolkit + oToolkit_CutsceneStatePtr);
 
-Next clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
-    u32 cutsceneState = LD32(R10 + oToolkit_CutsceneStatePtr);
-    u32 scriptPos = LD32(cutsceneState + oCutsceneState_CutsceneScriptPos);
-
-    R1 = cutsceneState;
-    SET_FLAGS_CMP(scriptPos, CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1);
-
-    if (scriptPos == CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1) {
-        ST32(cutsceneState + oCutsceneState_CutsceneScriptPos, 0);
-        ST32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40, 0);
+    if (LD32(cutsceneState + oCutsceneState_CutsceneScriptPos) == CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1) {
+        ST32(cutsceneState + oCutsceneState_CutsceneScriptPos, 0);          /* NULL */
+        ST32(cutsceneState + oCutsceneState_originalCutsceneScriptPos_40, 0); /* NULL */
     }
+    return cutsceneState;
+}
 
+/* clearCutsceneScriptPosIfMagicValue0x1_8036F24(r10 = toolkit) -> r1 = cutscene state ptr */
+Next clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
+    R1 = clear_cutscene_script_pos_if_magic(R10);
     RETURN_TO_CALLER();
 }
 

@@ -1720,20 +1720,28 @@ Next applyNaviStatsMaybe_813C458(void) {
 }
 
 /* ── checkCurPETNaviStats1FIsOne_813C490 ── */
-/* checkCurPETNaviStats1FIsOne_813C490: read stat byte 0x1F of the PET's current navi and report
- * whether it equals 1 (some cross-menu "navi is set" check).
- * Returns the check result (0 or 1) in r0; r4 is preserved. */
-Next checkCurPETNaviStats1FIsOne_813C490(void) {
-    u32 result = 0;
-
-    R0 = 0;     /* a1 = stats offset base (unused by the callee) */
-    R1 = 0x1F;  /* a2 = byte index to read */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490 call_GetCurPETNaviStatsByte_checkCurPETNaviStats1FIsOne_813C490(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result_checkCurPETNaviStats1FIsOne_813C490){ R0, R3 };
+}
 
-    if (R0 == 1)
-        result = 1;
+/* Returns 1 if the current PET NAVI's stat byte at index 0x1F is 1, else 0.
+ * The original leaves r4 as the result and returns it in r0. */
+static u32 cur_pet_navi_stat_1f_is_one(void) {
+    u32 stat_value = call_GetCurPETNaviStatsByte_checkCurPETNaviStats1FIsOne_813C490(0, 0x1F).r0;
+    if (stat_value == 1)
+        return 1;
+    return 0;
+}
 
-    R0 = result;
+/* checkCurPETNaviStats1FIsOne_813C490: returns 1 in r0 if the stat is 1, else 0. */
+Next checkCurPETNaviStats1FIsOne_813C490(void) {
+    R0 = cur_pet_navi_stat_1f_is_one();
     RETURN_TO_CALLER();
 }
 

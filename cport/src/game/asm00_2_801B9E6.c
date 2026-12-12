@@ -3424,49 +3424,55 @@ Next screenFadeOutStepTick_801CE6C(void) {
 }
 
 /* ── chatbox_stepTextPrinter_801CE92 ── */
-/* chatbox_stepTextPrinter_801CE92(r5 = message window object):
- * Pick the text-advance delay for the current message state (field +7) and
- * start the text printer with sprite_setAffineTransform_802FE7A. Once the state reaches 0x30 the
- * message sequence is over: the object moves to state 8 and field +7 is
- * cleared. States other than 1/2/3/0x2E/0x2F/0x30 skip the printer call.
- * On return r0 = field +7 and the flags reflect CMP r0, #0x30 (or the final
- * "mov r0, #0" when the state was reset). */
-Next chatbox_stepTextPrinter_801CE92(void) {
-    switch (LD8(R5 + 7)) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setAffineTransform_802FE7A_result_chatbox_stepTextPrinter_801CE92;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result_chatbox_stepTextPrinter_801CE92 call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinter_801CE92(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result_chatbox_stepTextPrinter_801CE92){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Maps the text printer state (byte +7 of the chatbox) to the affine sprite size
+ * it uses. Returns 0 when the state has no sprite. */
+static u32 printer_sprite_size(u8 printer_state) {
+    switch (printer_state) {
     case 1:
     case 0x2F:
-        R2 = 0x34;
-        break;
+        return 0x34;
     case 2:
     case 0x2E:
-        R2 = 0x38;
-        break;
+        return 0x38;
     case 3:
     case 0x30:
-        R2 = 0x40;
-        break;
+        return 0x40;
     default:
-        goto advance_state;
+        return 0;
     }
+}
 
-    /* Start the text printer: r0 = 0, r1 = 0x40, r2 = delay, r3 = field +6. */
-    R0 = 0;
-    R1 = 0x40;
-    R3 = LD8(R5 + 6);
-    GUEST_CALL(sprite_setAffineTransform_802FE7A);
+/* One step of the chatbox text printer. Refreshes the cursor's affine sprite for
+ * the current printer state; once the state reaches 0x30 or above, the printer
+ * finishes and the chatbox returns to idle (state 8). */
+static void chatbox_step_text_printer(u32 chatbox) {
+    u32 sprite_size = printer_sprite_size(LD8(chatbox + 7));
 
-advance_state:
-    /* Reload the message state into r0 (the original always ends with it there). */
-    R0 = LD8(R5 + 7);
-    SET_FLAGS_CMP(R0, 0x30);
-    if ((s32)R0 < 0x30)
-        RETURN_TO_CALLER();
+    if (sprite_size != 0)
+        call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinter_801CE92(0, 0x40, sprite_size, LD8(chatbox + 6));
 
-    /* Message finished: switch the object to state 8, reset the message state. */
-    ST8(R5, 8);
-    R0 = 0;
-    ST8(R5 + 7, 0);
-    SET_FLAGS_NZ(R0);
+    /* Re-read the state: the sprite call may have changed it. */
+    if (LD8(chatbox + 7) >= 0x30) {
+        ST8(chatbox, 8);
+        ST8(chatbox + 7, 0);
+    }
+}
+
+/* Entry point. r4, r6 and r7 are left as the sprite call leaves them. */
+Next chatbox_stepTextPrinter_801CE92(void) {
+    chatbox_step_text_printer(R5);
     RETURN_TO_CALLER();
 }
 

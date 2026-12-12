@@ -4053,27 +4053,44 @@ Next npc_runFlagConditionalText(void) {
 }
 
 /* ── chatbox_runVariantScript_8127ED4 ── */
-/* chatbox_runVariantScript_8127ED4(r0 = text index, [r5+0xD] = variant flag byte):
- * Run one chatbox script from the fixed text archive eTextScript201BA00.
- * If bit 0 of the flag byte at [r5+0xD] is set, the script index is
- * advanced by 10, selecting the alternate variant of the text.
- * Returns with whatever r0-r3 the chatbox script runner leaves behind. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FDA4_result;
+/* register form: generated wrapper: chatbox_runScript_803FDA4 has no typed C interface yet */
+static inline call_chatbox_runScript_803FDA4_result call_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FDA4);
+    return (call_chatbox_runScript_803FDA4_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result call_chatbox_runScript_803FD9C(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* chatbox_runVariantScript_8127ED4: runs one text script from the eTextScript201BA00 archive.
+ * Bit 0 of the chatbox's flags byte (+0xD) selects the second script set, whose index is offset by 0xA.
+ * r4 is passed through to the script runner unchanged. Returns the chatbox pointer (r5) from the runner. */
+static u32 chatbox_runVariantScript(u32 scriptIdx, u32 r4, u32 chatbox) {
+    const u32 archive = A_eTextScript201BA00;
+    u8 flags = LD8(chatbox + 0xD);
+
+    if (flags & 1)
+        return call_chatbox_runScript_803FDA4(archive, scriptIdx + 0xA, r4, chatbox).r5;
+    return call_chatbox_runScript_803FD9C(archive, scriptIdx, r4, chatbox).r5;
+}
+
+/* chatbox_runVariantScript_8127ED4: r0 = script index, r4 and r5 as on entry -> r5 */
 Next chatbox_runVariantScript_8127ED4(void) {
-    u32 scriptIdx = R0;
-    u32 variantFlags = LD8(R5 + 0xD);
-
-    R1 = scriptIdx;
-    R2 = variantFlags;
-    R3 = 1;
-
-    R0 = A_eTextScript201BA00;
-    if (variantFlags & 1) {
-        R1 = scriptIdx + 0xA;
-        GUEST_CALL(chatbox_runScript_803FDA4);
-    } else {
-        GUEST_CALL(chatbox_runScript_803FD9C);
-    }
-
+    R5 = chatbox_runVariantScript(R0, R4, R5);
     RETURN_TO_CALLER();
 }
 

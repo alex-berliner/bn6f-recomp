@@ -6012,10 +6012,10 @@ static inline call_battle_copyStateSlotsAndZeroNext_813527C_result call_battle_c
     return (call_battle_copyStateSlotsAndZeroNext_813527C_result){ R2, R5 };
 }
 
-/* register form: generated wrapper: chatbox_clampScrollToTextEnd_813525C has no typed C interface yet */
-static inline void call_chatbox_clampScrollToTextEnd_813525C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_clampScrollToTextEnd_813525C);
+void chatbox_clamp_scroll_to_text_end(u32 chatbox);
+/* generated wrapper: chatbox_clampScrollToTextEnd_813525C calls its typed function chatbox_clamp_scroll_to_text_end directly (C values, no guest registers) */
+static inline void call_chatbox_clampScrollToTextEnd_813525C(u32 chatbox) {
+    chatbox_clamp_scroll_to_text_end(chatbox);
 }
 
 typedef struct { u32 r4; } call_folder_retargetIndex_result;
@@ -6866,7 +6866,7 @@ Next tickDualTimer_8135244(void) {
  * shorter than the window, or the window already ends at or past the last
  * line, nothing changes. Otherwise move the top line back by the overshoot
  * and add the same amount to the scroll offset. */
-static void chatbox_clamp_scroll_to_text_end(u32 chatbox) {
+void chatbox_clamp_scroll_to_text_end(u32 chatbox) {
     s32 lineCount = (s32)LD16(chatbox + CHATBOX_TEXT_LINES);
     if (lineCount < CHATBOX_VIEW_LINES)
         return;
@@ -13532,21 +13532,25 @@ Next loadU16FromTableEntry_81376CC(void) {
 }
 
 /* ── clearToolkitUnk2002230RecordFields_81376E8 ── */
-/* clearToolkitUnk2002230RecordFields_81376E8: clear the structure pointed to by the toolkit's
- * Unk2002230 pointer. It consists of 0x140 records of 12 bytes each;
- * for every record the four halfwords at offsets 4..0xA are zeroed
- * (the first four bytes are left untouched). Clobbers r0-r2. */
-Next clearToolkitUnk2002230RecordFields_81376E8(void) {
-    u32 record = LD32(R10 + oToolkit_Unk2002230_Ptr);
+/* Clears the 0x140 twelve-byte records of the toolkit's Unk2002230 table.
+ * Each record's four halfwords at offsets 4..0xA are set to zero. */
+#define UNK2002230_RECORD_COUNT 0x140
+#define UNK2002230_RECORD_SIZE  0xC
 
-    for (u32 i = 0x140; i != 0; i--) {
+static void clear_toolkit_unk2002230_records(u32 toolkit) {
+    u32 record = LD32(toolkit + oToolkit_Unk2002230_Ptr);
+    for (u32 i = 0; i < UNK2002230_RECORD_COUNT; i++) {
         ST16(record + 4, 0);
         ST16(record + 6, 0);
         ST16(record + 8, 0);
         ST16(record + 0xA, 0);
-        record += 0xC;
+        record += UNK2002230_RECORD_SIZE;
     }
+}
 
+/* clearToolkitUnk2002230RecordFields_81376E8(r10 = toolkit) -> nothing */
+Next clearToolkitUnk2002230RecordFields_81376E8(void) {
+    clear_toolkit_unk2002230_records(R10);
     RETURN_TO_CALLER();
 }
 
@@ -13786,26 +13790,35 @@ Next isFolderSlotInUse_81377EC(void) {
 }
 
 /* ── clearChipGiftRecordAndTakeChipsSlot0_8137808 ── */
-/* clearChipGiftRecordAndTakeChipsSlot0_8137808:
- * Zero the 4-byte record at unk_20018EC, then hand the (now empty) record
- * to takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C with slot 0 in r0.
- * r4 is scratch for the record pointer here, but is restored for the caller. */
-Next clearChipGiftRecordAndTakeChipsSlot0_8137808(void) {
-    u32 savedR4 = R4;
-
-    u32 record = A_unk_20018EC;
-
-    /* ZeroFillByByte(record, 4) */
-    R0 = record;
-    R1 = 4;
-    R4 = record;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline void call_ZeroFillByByte_clearChipGiftRecordAndTakeChipsSlot0_8137808(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+}
 
-    /* takeChips...(0) — r4 still points at the freshly cleared record */
-    R0 = 0;
+typedef struct { u32 r6, r7; } call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result_clearChipGiftRecordAndTakeChipsSlot0_8137808;
+/* register form: generated wrapper: takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C has no typed C interface yet */
+static inline call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result_clearChipGiftRecordAndTakeChipsSlot0_8137808 call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_clearChipGiftRecordAndTakeChipsSlot0_8137808(u32 r0) {
+    R0 = r0;
     GUEST_CALL(takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C);
+    return (call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_result_clearChipGiftRecordAndTakeChipsSlot0_8137808){ R6, R7 };
+}
 
-    R4 = savedR4;
+/* clearChipGiftRecordAndTakeChipsSlot0_8137808 (0x08137808):
+ * Zero the 4-byte chip gift record at unk_20018EC, then run the
+ * chip-take routine with argument 0. The callee's r6/r7 results are
+ * left in place as the original leaves them; r4 is restored by the
+ * original's pop, so it is not written here. */
+static void clear_chip_gift_record_and_take_slot0(void) {
+    call_ZeroFillByByte_clearChipGiftRecordAndTakeChipsSlot0_8137808(A_unk_20018EC, 4);
+    call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_clearChipGiftRecordAndTakeChipsSlot0_8137808(0);
+}
+
+/* Entry point: no arguments, no results written by this adapter. */
+Next clearChipGiftRecordAndTakeChipsSlot0_8137808(void) {
+    clear_chip_gift_record_and_take_slot0();
     RETURN_TO_CALLER();
 }
 

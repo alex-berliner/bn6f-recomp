@@ -9,62 +9,120 @@
 #include "runtime.h"
 
 /* ── chatbox_uncompMapTextArchives_803FD08 ── */
-/* chatbox_uncompMapTextArchives_803FD08: decompress the three chatbox text
- * archives for the current map into their fixed RAM buffers. Returns 0. */
-Next chatbox_uncompMapTextArchives_803FD08(void) {
-    /* Map-specific compressed text archive -> eDecompressedTextArchive202DA00. */
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_selectCompTextByMap_8040730 has no typed C interface yet */
+static inline u32 call_chatbox_selectCompTextByMap_8040730(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_selectCompTextByMap_8040730);
-    R1 = A_eDecompressedTextArchive202DA00;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return R0;
+}
 
-    /* Map-specific compressed text archive -> DecompressionBuf2033400. */
+typedef struct { u32 r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_chatbox_selectCompTextByMap_8040794_result;
+/* register form: generated wrapper: chatbox_selectCompTextByMap_8040794 has no typed C interface yet */
+static inline call_chatbox_selectCompTextByMap_8040794_result call_chatbox_selectCompTextByMap_8040794(void) {
     GUEST_CALL(chatbox_selectCompTextByMap_8040794);
-    R1 = A_DecompressionBuf2033400;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_chatbox_selectCompTextByMap_8040794_result){ R0, R2, R3 };
+}
 
-    /* Map-specific compressed text script archive -> eDecompressedTextArchive202FA00. */
+/* register form: generated wrapper: chatbox_selectCompTextByMap_80407C8 has no typed C interface yet */
+static inline u32 call_chatbox_selectCompTextByMap_80407C8(void) {
     GUEST_CALL(chatbox_selectCompTextByMap_80407C8);
-    R1 = A_eDecompressedTextArchive202FA00;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return R0;
+}
 
-    R0 = 0;
+/* Decompress the three map text archives into their destination buffers.
+ * The original never changes r5, so it is passed in and returned unchanged. */
+static u32 chatbox_uncomp_map_text_archives(u32 r5) {
+    /* Archive A: CompText for map index 0 -> eDecompressedTextArchive202DA00 */
+    u32 comp_text_a = call_chatbox_selectCompTextByMap_8040730(0);
+    call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_a, A_eDecompressedTextArchive202DA00);
+
+    /* Archive B: current CompText -> DecompressionBuf2033400 */
+    u32 comp_text_b = call_chatbox_selectCompTextByMap_8040794().r0;
+    call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_b, A_DecompressionBuf2033400);
+
+    /* Archive C: text script archive -> eDecompressedTextArchive202FA00 */
+    u32 comp_text_c = call_chatbox_selectCompTextByMap_80407C8();
+    call_SWI_LZ77UnCompReadNormalWrite8bit(comp_text_c, A_eDecompressedTextArchive202FA00);
+
+    return r5;
+}
+
+/* chatbox_uncompMapTextArchives_803FD08: 0803FD08-0803FD3C THUMB, bn6f chatbox.s:7
+ * inputs: r10 lr; outputs: r5; clobbers: nz c v r0 r1 r2 r3 lr; preserved: r4 r5 r6 r7 */
+Next chatbox_uncompMapTextArchives_803FD08(void) {
+    R5 = chatbox_uncomp_map_text_archives(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_uncompMapTextArchives_803FD3C ── */
-/* chatbox_uncompMapTextArchives_803FD3C:
- * Decompress the map-area text archive. Loads compressed text entry #1 via
- * chatbox_selectCompTextByMap_8040730 and LZ77-expands it into the shared
- * decompression buffer at eDecompressionBuf2034A00. */
-Next chatbox_uncompMapTextArchives_803FD3C(void) {
-    /* Select the compressed map text (index 1) ... */
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_selectCompTextByMap_8040730 has no typed C interface yet */
+static inline u32 call_chatbox_selectCompTextByMap_8040730_chatbox_uncompMapTextArchives_803FD3C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_selectCompTextByMap_8040730);
+    return R0;
+}
 
-    /* ... and expand it into the decompression buffer. */
-    R1 = A_eDecompressionBuf2034A00;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+}
 
-    R0 = 0;
+/* Select the map's compressed text archive and decompress it into the shared buffer.
+ * The original returns 0 in r0, which is in the clobber list, so nothing is passed back. */
+static void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void) {
+    u32 comp_text = call_chatbox_selectCompTextByMap_8040730_chatbox_uncompMapTextArchives_803FD3C(1);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(comp_text, A_eDecompressionBuf2034A00);
+}
+
+/* chatbox_uncompMapTextArchives_803FD3C(): no inputs read, no outputs. */
+Next chatbox_uncompMapTextArchives_803FD3C(void) {
+    chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C();
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_uncompMapTextArchives_803FD54 ── */
-/* chatbox_uncompMapTextArchives_803FD54:
- * Decompress the compressed text archive selected for the current map
- * (via chatbox_selectCompTextByMap_8040794) into the shared LZ77
- * decompression buffer at DecompressionBuf2033400. Always returns 0. */
-Next chatbox_uncompMapTextArchives_803FD54(void) {
-    /* R0 = pointer to the LZ77-compressed text archive for this map */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54;
+/* register form: generated wrapper: chatbox_selectCompTextByMap_8040794 has no typed C interface yet */
+static inline call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54 call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54(void) {
     GUEST_CALL(chatbox_selectCompTextByMap_8040794);
+    return (call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54){ R0, R2, R3 };
+}
 
-    /* R1 = destination buffer for the decompressed text */
-    R1 = A_DecompressionBuf2033400;
+typedef struct { u32 r1, r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54 call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result_chatbox_uncompMapTextArchives_803FD54){ R1, R2, R3 };
+}
 
-    R0 = 0;
-    SET_FLAGS_NZ(0);
+/* Decompress the map's text archive into the shared decompression buffer.
+ * Returns 0, which the original leaves in r0. */
+static u32 uncomp_map_text_archives(void) {
+    call_chatbox_selectCompTextByMap_8040794_result_chatbox_uncompMapTextArchives_803FD54 comp = call_chatbox_selectCompTextByMap_8040794_chatbox_uncompMapTextArchives_803FD54();
+    call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD54(comp.r0, A_DecompressionBuf2033400);
+    return 0;
+}
+
+/* chatbox_uncompMapTextArchives_803FD54() -> r0 = 0, flags from r0 */
+Next chatbox_uncompMapTextArchives_803FD54(void) {
+    R0 = uncomp_map_text_archives();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -531,16 +589,26 @@ Next chatbox_CopyBackgroundTiles_8040344(void) {
 }
 
 /* ── chatbox_runTrainScript ── */
-/* chatbox_runTrainScript(r0 = script index):
- * Run one of the train-ride text scripts (eTextScript2034A04) by index via
- * the generic script runner. All other registers pass through to it. */
-Next chatbox_runTrainScript(void) {
-    u32 script_idx = R0;
-
-    R1 = script_idx;
-    R0 = A_eTextScript2034A04;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_chatbox_runTrainScript;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_chatbox_runTrainScript call_chatbox_runScript_chatbox_runTrainScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_chatbox_runTrainScript){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Run a training-tutorial text script from the TextScript2034A04 archive.
+ * script_idx is passed through unchanged, as the original does. The callee
+ * leaves its results in r1-r3, which the caller of this function reads. */
+static void run_train_script(u32 script_idx) {
+    call_chatbox_runScript_chatbox_runTrainScript(A_eTextScript2034A04, script_idx);
+}
+
+/* chatbox_runTrainScript(r0 = script index) -> r1 r2 r3 (left by chatbox_runScript) */
+Next chatbox_runTrainScript(void) {
+    run_train_script(R0);
     RETURN_TO_CALLER();
 }
 
@@ -711,20 +779,16 @@ static inline call_CopyHalfwords_result_chatbox_reqBBS_80404C0 call_CopyHalfword
     return (call_CopyHalfwords_result_chatbox_reqBBS_80404C0){ CARRY_FLAG() };
 }
 
-typedef struct { u32 r2; } call_chatbox_set_eFlags2009F38_result_chatbox_reqBBS_80404C0;
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_set_eFlags2009F38_result_chatbox_reqBBS_80404C0 call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-    return (call_chatbox_set_eFlags2009F38_result_chatbox_reqBBS_80404C0){ R2 };
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_reqBBS_80404C0;
-/* register form: generated wrapper: chatbox_resetAndClearBuffers_8045F60 has no typed C interface yet */
-static inline call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_reqBBS_80404C0 call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
-    return (call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_reqBBS_80404C0){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void chatbox_clear_buffers(u32 chatbox);
+/* generated wrapper: chatbox_resetAndClearBuffers_8045F60 calls its typed function chatbox_clear_buffers directly (C values, no guest registers) */
+static inline void call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0(u32 chatbox) {
+    chatbox_clear_buffers(chatbox);
 }
 
 /* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
@@ -2337,13 +2401,25 @@ Next chatbox_EA_flag(void) {
 }
 
 /* ── chatbox_setEventFlagAndAdvanceEventCursor_80411B0 ── */
-/* chatbox_setEventFlagAndAdvanceEventCursor_80411B0(r0 = event flag id, r4 = cursor into an event list):
- * set the event flag passed in r0, then advance the r4 cursor by one
- * 4-byte entry. Flags are left as the trailing `add r4, #4` leaves them. */
-Next chatbox_setEventFlagAndAdvanceEventCursor_80411B0(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0 call_SetEventFlag_chatbox_setEventFlagAndAdvanceEventCursor_80411B0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetEventFlag);
-    SET_FLAGS_ADD(R4, 4);
-    R4 += 4;
+    return (call_SetEventFlag_result_chatbox_setEventFlagAndAdvanceEventCursor_80411B0){ R0, R1, R3 };
+}
+
+/* Set the event flag whose id is in r0, then step the event cursor in r4 forward one word.
+ * Returns the advanced cursor (the original leaves r3 as SetEventFlag left it, via the wrapper). */
+static u32 setEventFlagAndAdvanceCursor(u32 eventFlagId, u32 eventCursor) {
+    call_SetEventFlag_chatbox_setEventFlagAndAdvanceEventCursor_80411B0(eventFlagId);
+    return eventCursor + 4;
+}
+
+/* chatbox_setEventFlagAndAdvanceEventCursor_80411B0: r0 = event flag id, r4 = event cursor -> r4 */
+Next chatbox_setEventFlagAndAdvanceEventCursor_80411B0(void) {
+    R4 = setEventFlagAndAdvanceCursor(R0, R4);
     RETURN_TO_CALLER();
 }
 
@@ -3149,30 +3225,38 @@ Next chatbox_8041774(void) {
 }
 
 /* ── chatbox_stepScriptEntry_80417A4 ── */
-/* chatbox_stepScriptEntry_80417A4(r4 = pointer to the current chatbox script entry):
- * Peek at the byte at offset 3 of the current script entry.  If it is the
- * 0xFF terminator, the entry is "go to next line": advance the cursor by one
- * entry (r4 += 4).  Otherwise hand the byte to the chatbox script interpreter
- * as a script ID (the first argument is always the constant 3; the original
- * also sets r0 = 2 first, but that store is dead).
- * Always returns r0 = 1.  On the terminator path r1 still holds the byte read
- * and r4 is the advanced cursor; on the interpreter path r1/r4 are whatever
- * the callee leaves.  Flags end up as after "mov r0, #1" (nz = 1 != 0),
- * except that on the terminator path c/v still come from the r4 += 4 add. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4 call_chatbox_config_80408D0_chatbox_stepScriptEntry_80417A4(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_stepScriptEntry_80417A4){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Script-entry record layout: scriptID is the byte at offset 3; the record is 4 bytes. */
+#define CHATBOX_SCRIPT_ID_OFFSET 3
+#define CHATBOX_ENTRY_SIZE_chatbox_stepScriptEntry_80417A4       4
+#define CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4        0xFF
+
+/* Step one entry of a chatbox script list. If the entry's script ID is
+ * CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4, skip past it. Otherwise run that script via
+ * chatbox_config_80408D0. Returns the new entry pointer (r4). */
+static u32 chatbox_step_script_entry(u32 entry, u32 r5) {
+    u8 script_id = LD8(entry + CHATBOX_SCRIPT_ID_OFFSET);
+
+    if (script_id == CHATBOX_NO_SCRIPT_chatbox_stepScriptEntry_80417A4)
+        return entry + CHATBOX_ENTRY_SIZE_chatbox_stepScriptEntry_80417A4;
+
+    /* The callee's r4 is what the original leaves in r4 after the call. */
+    return call_chatbox_config_80408D0_chatbox_stepScriptEntry_80417A4(script_id, r5).r4;
+}
+
+/* chatbox_stepScriptEntry_80417A4(r4 = entry, r5) -> r0 = 1, r4 = next entry */
 Next chatbox_stepScriptEntry_80417A4(void) {
-    R0 = 3;                              /* fixed notUsed argument */
-    R1 = LD8(R4 + 3);                    /* script ID or end-of-entry marker */
-
-    if (R1 != 0xFF) {
-        GUEST_CALL(chatbox_config_80408D0);
-    } else {
-        u32 nextEntry = R4 + 4;
-        SET_FLAGS_ADD(R4, 4);            /* carry/overflow of the cursor bump */
-        R4 = nextEntry;
-    }
-
+    R4 = chatbox_step_script_entry(R4, R5);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3363,28 +3447,56 @@ Next chatbox_evaluateChipScript_8041818(void) {
 }
 
 /* ── chatbox_startCurNaviScript_80419B4 ── */
-/* chatbox_startCurNaviScript_80419B4(r4 = chatbox work area, r2/r5/r10 = caller context):
- * Start the chatbox script belonging to the currently equipped PET navi.
- * Reads the navi's script ID from r4[navi + 2]; 0xFF means "no script for
- * this navi", in which case r4 is just advanced past the table by 0xE.
- * Otherwise hands the script ID to the chatbox config loader (which ignores
- * its first argument; r0 still holds the navi number from GetCurPETNavi).
- * Always returns r0 = 1. */
-Next chatbox_startCurNaviScript_80419B4(void) {
-    GUEST_CALL(GetCurPETNavi);      /* R0 = current PET navi number */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4 call_GetCurPETNavi_chatbox_startCurNaviScript_80419B4(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_chatbox_startCurNaviScript_80419B4){ R0, R3 };
+}
 
-    R1 = LD8(R4 + R0 + 2);          /* script ID slot for this navi */
-    if (R1 != 0xFF) {
-        GUEST_CALL(chatbox_config_80408D0);
-        R0 = 1;
-        SET_FLAGS_NZ(R0);           /* movs r0,#1: nz only; c/v left as the callee set them */
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4 call_chatbox_config_80408D0_chatbox_startCurNaviScript_80419B4(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_startCurNaviScript_80419B4){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of chatbox_start_cur_navi_script: the value for r0, and the r4 the
+ * caller continues with. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+} NaviScriptStartResult;
+
+#define NO_NAVI_SCRIPT 0xFF   /* script slot holds no script: nothing to start */
+
+/* Start the current PET navi's chatbox script, if one is assigned.
+ * The script ID sits in a per-navi table at r4 + navi + 2. If the slot is
+ * empty, the caller's r4 is advanced past the 0xE-byte entry instead.
+ * Assumes GetCurPETNavi leaves r4 unchanged, as the original reads r4 after it. */
+static NaviScriptStartResult chatbox_start_cur_navi_script(u32 table_base, u32 r5) {
+    NaviScriptStartResult res;
+    u32 navi = call_GetCurPETNavi_chatbox_startCurNaviScript_80419B4().r0;
+    u8 script_id = LD8(table_base + navi + 2);
+
+    if (script_id == NO_NAVI_SCRIPT) {
+        res.r4 = table_base + 0xE;
     } else {
-        SET_FLAGS_ADD(R4, 0xE);     /* adds r4,#0xE: sets c/v (nz overwritten below) */
-        R4 += 0xE;
-        R0 = 1;
-        SET_FLAGS_NZ(R0);           /* movs r0,#1 */
+        /* Callee's r4 is the value the caller continues with. */
+        res.r4 = call_chatbox_config_80408D0_chatbox_startCurNaviScript_80419B4(script_id, r5).r4;
     }
+    res.r0 = 1;
+    return res;
+}
 
+/* chatbox_startCurNaviScript_80419B4: r4 = table base, r5 = arg; outputs r0 = 1, r4 updated. */
+Next chatbox_startCurNaviScript_80419B4(void) {
+    NaviScriptStartResult res = chatbox_start_cur_navi_script(R4, R5);
+    R0 = res.r0;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
 
@@ -4220,86 +4332,122 @@ Next chatbox_cmd_playerFixedAnim_8041EE8(void) {
 }
 
 /* ── chatbox_scriptWaitPlayerFrameStep_8041F1C ── */
-/* chatbox_scriptWaitPlayerFrameStep_8041F1C: chatbox tick handler.
- *
- * Sets chatbox flag bit 1 (via chatbox_setflags_3e), then looks up the
- * overworld player object through the toolkit's game state and asks for
- * its sprite frame parameters. Bit 0x80 of those parameters signals that
- * the current frame-sequence step has finished; while it is clear the
- * caller keeps waiting.
- * r4 is the text-script cursor: it is advanced by 2 once the bit is set.
- *
- * Returns r0 = 1 when the script cursor should advance, 0 otherwise.
- * NZ is set from r0 on both paths; on the advancing path C/V come from
- * the r4 += 2 addition. r1 is left holding frameParams & 0x80; r5 is
- * preserved. */
-Next chatbox_scriptWaitPlayerFrameStep_8041F1C(void) {
-    R0 = 1; /* FLAGS_3E bit 1 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline void call_chatbox_setflags_3e_chatbox_scriptWaitPlayerFrameStep_8041F1C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+}
 
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-    u32 savedR5 = R5;
-    R5 = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result call_sprite_getFrameParameters(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
-    u32 frameParams = R0;
-    R5 = savedR5;
+    return (call_sprite_getFrameParameters_result){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R1 = frameParams & 0x80;
+/* chatbox_scriptWaitPlayerFrameStep_8041F1C (0x08041F1C):
+ * Waits for a player-frame step. Sets the flags mask, then checks bit 7 of the
+ * overworld player's current frame parameters. If the bit is set, the script
+ * pointer advances past the 2-byte wait command and the step returns 1; otherwise
+ * the script stays put and returns 0. r5 is preserved. */
 
-    if (R1 != 0) {
-        /* frame step finished: consume the next script word */
-        SET_FLAGS_ADD(R4, 2);
-        R4 = R4 + 2;
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+typedef struct {
+    u32 r0;   /* 1 when the wait is satisfied, else 0 */
+    u32 r4;   /* script pointer, advanced by 2 when satisfied */
+    u32 r5;   /* preserved: the caller's r5 on entry */
+} wait_player_step_result;
+
+static wait_player_step_result chatbox_wait_player_frame_step(u32 script_ptr, u32 saved_r5, u32 toolkit) {
+    wait_player_step_result res;
+    u32 game_state;
+    u32 player_object;
+    u32 frame_params;
+
+    /* Set the chatbox flags mask (FLAGS_3E_UNK_0001). */
+    call_chatbox_setflags_3e_chatbox_scriptWaitPlayerFrameStep_8041F1C(FLAGS_3E_UNK_0001, saved_r5);
+
+    /* Find the overworld player object and read its frame parameters. */
+    game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    player_object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    frame_params = call_sprite_getFrameParameters(player_object).r0;
+
+    res.r5 = saved_r5;
+    if (frame_params & 0x80) {
+        /* Player frame step reached: move past the wait command. */
+        res.r4 = script_ptr + 2;
+        res.r0 = 1;
     } else {
-        /* still animating: stay on the current script word */
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
+        res.r4 = script_ptr;
+        res.r0 = 0;
     }
+    return res;
+}
+
+/* chatbox_scriptWaitPlayerFrameStep_8041F1C: r4 = script pointer, r5 preserved, r10 = toolkit.
+ * Returns r0 = 1 if the wait is done (r4 advanced), else 0. */
+Next chatbox_scriptWaitPlayerFrameStep_8041F1C(void) {
+    wait_player_step_result res = chatbox_wait_player_frame_step(R4, R5, R10);
+    R0 = res.r0;
+    R4 = res.r4;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_scriptStepSyncPlayerTextState_8041F44 ── */
-/* chatbox_scriptStepSyncPlayerTextState_8041F44: chatbox script step.
- *
- * Sets chatbox flag bit 0x0001, then reads the counter at [r5+0x3C]
- * (r5 = chatbox state). While that counter is still 7 or less it is copied
- * into the overworld player object's field 0x10 (which holds the current
- * text state). Finally calls owPlayer_RequestFixedAnimation_809E14C, advances the script cursor (r4)
- * by 2 and returns 0 with N/Z cleared; carry/overflow are left as the
- * "adds r4, #2" before it left them.
- *
- * Inputs:  r4 = script cursor, r5 = chatbox state ptr, r10 = toolkit.
- * Outputs: r0 = 0, r1 = whatever owPlayer_RequestFixedAnimation_809E14C leaves, r4 advanced by 2,
- *          r7 = player object (unchanged if the counter was > 7),
- *          nz/c/v as described above.
- * Preserved: r5, r6.
- */
-Next chatbox_scriptStepSyncPlayerTextState_8041F44(void) {
-    R0 = 1; /* FLAGS_3E_UNK_0001 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline void call_chatbox_setflags_3e_chatbox_scriptStepSyncPlayerTextState_8041F44(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+}
 
-    R1 = R5 + 0x3C;
-    u32 counter = LD8(R1);
-    if ((s32)counter <= 7) {
-        u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-        R7 = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-        ST8(R7 + 0x10, counter);
+typedef struct { u32 r3, r4, r5, r6, r7; } call_owPlayer_RequestFixedAnimation_809E14C_result_chatbox_scriptStepSyncPlayerTextState_8041F44;
+/* register form: generated wrapper: owPlayer_RequestFixedAnimation_809E14C has no typed C interface yet */
+static inline call_owPlayer_RequestFixedAnimation_809E14C_result_chatbox_scriptStepSyncPlayerTextState_8041F44 call_owPlayer_RequestFixedAnimation_809E14C_chatbox_scriptStepSyncPlayerTextState_8041F44(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_RequestFixedAnimation_809E14C);
+    return (call_owPlayer_RequestFixedAnimation_809E14C_result_chatbox_scriptStepSyncPlayerTextState_8041F44){ R3, R4, R5, R6, R7 };
+}
+
+#define PLAYER_STATE_OFFSET   0x3C  /* chatbox byte holding the state to give the player */
+#define PLAYER_OBJECT_FIELD   0x10  /* overworld player object byte that receives it */
+#define PLAYER_STATE_LIMIT    7     /* larger values are not copied to the player */
+#define SCRIPT_COMMAND_SIZE   2
+
+/* register form: r7 is an output of this script step, and the original holds the player object
+ * pointer in it across the animation request, which may leave r7 untouched. */
+static void keep_player_object_in_r7(u32 player) {
+    R7 = player;
+}
+
+/* Chatbox script step: copy the chatbox's player state to the overworld player (if in range),
+ * request the matching fixed animation and advance past this command.
+ * Returns the new script position. */
+static u32 sync_player_text_state(u32 chatbox, u32 toolkit) {
+    call_chatbox_setflags_3e_chatbox_scriptStepSyncPlayerTextState_8041F44(FLAGS_3E_UNK_0001, chatbox);
+
+    u32 state = LD8(chatbox + PLAYER_STATE_OFFSET);
+    if (state <= PLAYER_STATE_LIMIT) {
+        u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+        u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+        ST8(player + PLAYER_OBJECT_FIELD, state);
+        keep_player_object_in_r7(player);
     }
 
-    /* owPlayer_RequestFixedAnimation_809E14C still sees the counter in r0 and the chatbox field
-     * address in r1, mirroring the register state at this point. */
-    R0 = counter;
-    GUEST_CALL(owPlayer_RequestFixedAnimation_809E14C);
+    /* the script position (r4) is read back after the request, then stepped */
+    u32 script = call_owPlayer_RequestFixedAnimation_809E14C_chatbox_scriptStepSyncPlayerTextState_8041F44(state).r4;
+    return script + SCRIPT_COMMAND_SIZE;
+}
 
-    u32 newCursor = R4 + 2;
-    SET_FLAGS_ADD(R4, 2); /* carry/overflow come from this add */
-    R4 = newCursor;
-
+/* chatbox_scriptStepSyncPlayerTextState_8041F44(r5 = chatbox, r10 = toolkit, r4 = script)
+ * -> r0 = 0, r4 = next script position */
+Next chatbox_scriptStepSyncPlayerTextState_8041F44(void) {
+    R4 = sync_player_text_state(R5, R10);
     R0 = 0;
-    SET_FLAGS_NZ(R0);     /* ...but N/Z come from "mov r0, #0" */
     RETURN_TO_CALLER();
 }
 
@@ -4763,44 +4911,73 @@ Next chatbox_cmdPlayMusic_80422E8(void) {
 }
 
 /* ── chatbox_scriptOpClearFlag40_80422FC ── */
-/* chatbox_scriptOpClearFlag40_80422FC: chatbox script opcode handler.
- * Clears chatbox status flag 0x40 (via chatbox_clearFlags_3e), advances the
- * script pointer in r4 past this opcode (2 bytes), and returns r0 = 1 so the
- * chatbox keeps running the script.
- * Flags left for the caller: N/Z from the final `mov r0, #1`, C/V from the
- * pointer increment. */
-Next chatbox_scriptOpClearFlag40_80422FC(void) {
-    /* clear flag FLAGS_3E_UNK_0040 in the chatbox status field */
-    R0 = FLAGS_3E_UNK_0040;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result_chatbox_scriptOpClearFlag40_80422FC;
+/* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
+static inline call_chatbox_clearFlags_3e_result_chatbox_scriptOpClearFlag40_80422FC call_chatbox_clearFlags_3e_chatbox_scriptOpClearFlag40_80422FC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_clearFlags_3e);
+    return (call_chatbox_clearFlags_3e_result_chatbox_scriptOpClearFlag40_80422FC){ R1 };
+}
 
-    /* step the script pointer over this opcode */
-    u32 prevPtr = R4;
-    R4 = prevPtr + 2;
-    SET_FLAGS_ADD(prevPtr, 2);
+/* Script op: clear the FLAGS_3E_UNK_0040 bit in the chatbox flags, then step the
+ * script cursor past this 2-byte op. Returns 1 (r0) and the advanced cursor (r4).
+ * The original leaves r5 as the callee's argument and r1 untouched on this path. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+} ScriptOpResult;
 
-    /* signal the chatbox to continue */
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+static ScriptOpResult chatbox_scriptOpClearFlag40(u32 script_cursor, u32 r5) {
+    call_chatbox_clearFlags_3e_chatbox_scriptOpClearFlag40_80422FC(FLAGS_3E_UNK_0040, r5);
+    return (ScriptOpResult){ .r0 = 1, .r4 = script_cursor + 2 };
+}
+
+/* chatbox_scriptOpClearFlag40_80422FC: inputs r4 r5 lr; outputs r0 r4; flags clobbered */
+Next chatbox_scriptOpClearFlag40_80422FC(void) {
+    ScriptOpResult res = chatbox_scriptOpClearFlag40(R4, R5);
+    R0 = res.r0;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_stateSetFlag40Advance_804230C ── */
-/* chatbox_stateSetFlag40Advance_804230C: step the chatbox forward.
- * Sets chatbox flag 0x40 (via chatbox_setflags_3e), advances the caller's
- * chatbox state pointer (r4) by 2 bytes, and returns 1.
- * Flags on return: N/Z from the result value 1, C/V from the r4 += 2 add.
- * Preserves r1 (chatbox_setflags_3e is a leaf and keeps r1/r4 intact). */
-Next chatbox_stateSetFlag40Advance_804230C(void) {
-    R0 = FLAGS_3E_UNK_0040;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_stateSetFlag40Advance_804230C;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_stateSetFlag40Advance_804230C call_chatbox_setflags_3e_chatbox_stateSetFlag40Advance_804230C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_stateSetFlag40Advance_804230C){ R1 };
+}
 
-    SET_FLAGS_ADD(R4, 2);   /* ADDS r4, #2 */
-    R4 += 2;
+/* chatbox_stateSetFlag40Advance_804230C: 0804230C-0804231C THUMB, bn6f chatbox.s:5586
+ *
+ * Sets the FLAGS_3E_UNK_0040 bit through chatbox_setflags_3e, then advances the
+ * caller's cursor r4 by 2 and returns 1 in r0.
+ *
+ * Registers: in r4, r5 | out r0, r4 | r1 is preserved. */
 
-    R0 = 1;
-    SET_FLAGS_NZ(1);        /* MOVS r0, #1 sets N/Z, leaves C/V */
+typedef struct {
+    u32 r0;   /* always 1: the "advanced" result */
+    u32 r4;   /* caller's cursor, moved forward by 2 */
+} chatbox_advance_result;
 
+static chatbox_advance_result chatbox_advance_after_setflags(u32 r4, u32 r5) {
+    call_chatbox_setflags_3e_chatbox_stateSetFlag40Advance_804230C(FLAGS_3E_UNK_0040, r5);
+
+    chatbox_advance_result result;
+    result.r0 = 1;
+    result.r4 = r4 + 2;
+    return result;
+}
+
+Next chatbox_stateSetFlag40Advance_804230C(void) {
+    chatbox_advance_result result = chatbox_advance_after_setflags(R4, R5);
+    R0 = result.r0;
+    R4 = result.r4;
     RETURN_TO_CALLER();
 }
 
@@ -4842,23 +5019,29 @@ Next chatbox_8042328(void) {
 }
 
 /* ── chatbox_scriptCmdSetFlags3e80_8042350 ── */
-/* chatbox_scriptCmdSetFlags3e80_8042350: set chatbox flag bit FLAGS_3E_UNK_0080, then advance the
- * caller's chatbox cursor (r4) by 2 and return 1.  r1 is preserved.
- * Flags: N/Z come from the final "movs r0, #1"; C/V are carried over from
- * the "adds r4, #2" that precedes it. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_scriptCmdSetFlags3e80_8042350;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_scriptCmdSetFlags3e80_8042350 call_chatbox_setflags_3e_chatbox_scriptCmdSetFlags3e80_8042350(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_scriptCmdSetFlags3e80_8042350){ R1 };
+}
+
+/* Sets the FLAGS_3E_UNK_0080 bit via chatbox_setflags_3e, then steps the
+ * script cursor past this 2-byte command. Returns the advanced cursor (r4). */
+static u32 chatbox_scriptCmdSetFlags3e80_step(u32 scriptCursor, u32 r5) {
+    call_chatbox_setflags_3e_chatbox_scriptCmdSetFlags3e80_8042350(FLAGS_3E_UNK_0080, r5);   /* r1 left as the call leaves it */
+    return scriptCursor + 2;
+}
+
+/* chatbox_scriptCmdSetFlags3e80_8042350: r4 = script cursor, r5 = context
+ * -> r0 = 1 (success), r4 = cursor advanced by 2 */
 Next chatbox_scriptCmdSetFlags3e80_8042350(void) {
-    u32 old_r4 = R4; /* r4 is live across the setflags call */
-
-    R0 = FLAGS_3E_UNK_0080;
-    GUEST_CALL(chatbox_setflags_3e); /* (int mask) -> void */
-
-    R4 = old_r4 + 2;
-    SET_FLAGS_ADD(old_r4, 2);
-
+    R4 = chatbox_scriptCmdSetFlags3e80_step(R4, R5);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
-
-    RETURN_TO_CALLER(); /* pop {pc}: return to the saved LR, unchanged */
+    RETURN_TO_CALLER();
 }
 
 /* ── chatbox_8042370 ── */
@@ -5030,29 +5213,55 @@ Next chatbox_804247C(void) {
 }
 
 /* ── chatbox_textScriptAction_openShop_80424BC ── */
-/* chatbox_textScriptAction_openShop_80424BC: chatbox text-script action used at shop counters.
- * Sets chatbox flag 0x3E bit 1 (the "close chatbox" mask, FLAGS_3E_UNK_0001
- * in the disassembly), and if this script step hasn't fired yet, launches
- * the shop whose id is stored at [r4+2] and marks the step as taken by
- * storing 1 into the text-script state byte at [r5]+4. Returns 0 in r0.
- *
- * Flag note: the final `mov r0, #0` only rewrites N and Z; C and V reach
- * the caller from the `cmp r0, #0` (C=1, V=0) on the skip path, or from
- * subsystem_launchShop on the launch path. */
-Next chatbox_textScriptAction_openShop_80424BC(void) {
-    R0 = 1;                    /* FLAGS_3E_UNK_0001: close-chatbox flag */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_80424BC;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_80424BC call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_80424BC){ R1 };
+}
 
-    u32 state = LD8(R5 + 4);   /* oChatbox_TextScriptState_04 */
-    SET_FLAGS_CMP(state, 0);   /* cmp r0, #0: N/Z from value, C=1, V=0 */
-    if (state == 0) {
-        R0 = LD8(R4 + 2);      /* shop id for subsystem_launchShop */
-        GUEST_CALL(subsystem_launchShop);
-        ST8(R5 + 4, 1);        /* mark step as done */
+typedef struct { u32 r2, r3, r6, r7; } call_subsystem_launchShop_result;
+/* register form: generated wrapper: subsystem_launchShop has no typed C interface yet */
+static inline call_subsystem_launchShop_result call_subsystem_launchShop(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(subsystem_launchShop);
+    return (call_subsystem_launchShop_result){ R2, R3, R6, R7 };
+}
+
+/* chatbox_textScriptAction_openShop_80424BC: open the shop once per text script.
+ * r4 = script context (byte +2 is the shop id), r5 = chatbox. Both come back unchanged. */
+typedef struct {
+    u32 r0;
+    u32 r4;
+    u32 r5;
+} OpenShopResult;
+
+static OpenShopResult chatbox_open_shop_once(u32 script_ctx, u32 chatbox) {
+    OpenShopResult result;
+
+    call_chatbox_setflags_3e_chatbox_textScriptAction_openShop_80424BC(FLAGS_3E_UNK_0001, chatbox);
+
+    /* Only open the shop the first time this text script action runs. */
+    if (LD8(chatbox + oChatbox_TextScriptState_04) == 0) {
+        u32 shop_id = LD8(script_ctx + 2);
+        call_subsystem_launchShop(shop_id);
+        ST8(chatbox + oChatbox_TextScriptState_04, 1);
     }
 
-    R0 = 0;                    /* mov r0, #0: N=0, Z=1; C/V untouched */
-    SET_FLAGS_NZ(R0);
+    result.r0 = 0;
+    result.r4 = script_ctx;
+    result.r5 = chatbox;
+    return result;
+}
+
+Next chatbox_textScriptAction_openShop_80424BC(void) {
+    OpenShopResult result = chatbox_open_shop_once(R4, R5);
+    R0 = result.r0;
+    R4 = result.r4;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 
@@ -5517,21 +5726,28 @@ Next chatbox_80426A8(void) {
 }
 
 /* ── chatbox_setFlag0x1000AndAdvanceStep_80426E0 ── */
-/* chatbox_setFlag0x1000AndAdvanceStep_80426E0: raise chatbox flag 0x1000 (via chatbox_setflags_3e), then
- * advance the current chatbox state's step counter (r4) by 2. Returns r0 = 1.
- * Final flags: N/Z from the "mov r0,#1", C/V from the "adds r4,#2". */
-Next chatbox_setFlag0x1000AndAdvanceStep_80426E0(void) {
-    R0 = 0x1000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0 call_chatbox_setflags_3e_chatbox_setFlag0x1000AndAdvanceStep_80426E0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_setFlag0x1000AndAdvanceStep_80426E0){ R1 };
+}
 
-    {
-        u32 prev = R4;
-        R4 = prev + 2;
-        SET_FLAGS_ADD(prev, 2);
-    }
+/* chatbox_setFlag0x1000AndAdvanceStep_80426E0: sets flag mask 0x1000 via
+ * chatbox_setflags_3e (r5 passed through), then advances the step counter by 2.
+ * Returns the advanced step; the caller gets r0 = 1. */
+static u32 chatbox_set_flag_and_advance(u32 step, u32 extra) {
+    call_chatbox_setflags_3e_chatbox_setFlag0x1000AndAdvanceStep_80426E0(0x1000, extra);
+    return step + 2;
+}
 
+/* r4 = step, r5 = extra argument -> r0 = 1, r4 = advanced step */
+Next chatbox_setFlag0x1000AndAdvanceStep_80426E0(void) {
+    R4 = chatbox_set_flag_and_advance(R4, R5);
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6712,26 +6928,38 @@ Next chatbox_F9_storebyte(void) {
 }
 
 /* ── chatbox_setCutsceneStateByte_8042FF4 ── */
-/* chatbox_setCutsceneStateByte_8042FF4(r4 = chatbox script command pointer, r10 = toolkit):
- * Chatbox script opcode handler. Copies the byte at cmd[3] into the
- * cutscene state's byte array (base + 8) at index cmd[2], then advances
- * the command pointer past this 4-byte opcode.
- * Leaves r0 = 1 (result code for the script interpreter), r1 = the value
- * written, r2 = cutscene state byte-array base, r4 = next command.
- * Flags: nz from "mov r0, #1", c/v from the final "adds r4, #4". */
+/* Store one script byte into the cutscene script-variable table.
+ * script_ptr points at a 4-byte script command: [2] = variable index, [3] = value.
+ * Returns the values the original leaves in r0 (always 1), r2 (the table base
+ * the store used) and r4 (script_ptr advanced past the command). */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 r4;
+} ChatboxSetByteResult;
+
+static ChatboxSetByteResult chatbox_set_cutscene_state_byte(u32 toolkit, u32 script_ptr) {
+    u32 cutscene = LD32(toolkit + oToolkit_CutsceneStatePtr);
+    u32 script_vars = cutscene + oCutsceneState_CutsceneScriptVars;
+    u8 index = LD8(script_ptr + 2);
+    u8 value = LD8(script_ptr + 3);
+
+    ST8(script_vars + index, value);
+
+    ChatboxSetByteResult result;
+    result.r0 = 1;
+    result.r2 = script_vars;
+    result.r4 = script_ptr + 4;
+    return result;
+}
+
+/* chatbox_setCutsceneStateByte_8042FF4: inputs r4 (script pointer), r10 (toolkit);
+ * outputs r0, r2, r4. The push/pop of lr is handled by RETURN_TO_CALLER(). */
 Next chatbox_setCutsceneStateByte_8042FF4(void) {
-    u32 prevR4 = R4;
-
-    R2 = LD32(R10 + oToolkit_CutsceneStatePtr) + 8; /* cutscene state byte array */
-    R0 = LD8(R4 + 2); /* index into the byte array */
-    R1 = LD8(R4 + 3); /* byte to store */
-    ST8(R2 + R0, R1);
-
-    R4 = prevR4 + 4;
-    SET_FLAGS_ADD(prevR4, 4);
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    ChatboxSetByteResult res = chatbox_set_cutscene_state_byte(R10, R4);
+    R0 = res.r0;
+    R2 = res.r2;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
 
@@ -7524,30 +7752,35 @@ Next chatbox_storeWord_8045EDC(void) {
 }
 
 /* ── chatbox_setTextParams_8045EFC ── */
-/* chatbox_setTextParams_8045EFC(r0..r3 = four chatbox parameters):
- * Store the four arguments into the active chatbox (looked up through the
- * toolkit); they are the text/pointer fields the chatbox task reads back
- * later. All four argument registers and the chatbox pointer are untouched
- * on return. */
+/* Store four text parameters into the chatbox owned by the toolkit.
+ * The original's push/pop of r4-r7 is not reproduced; r4 is restored
+ * to the caller's value by the original's pop, so the adapter leaves it alone. */
+static void chatbox_set_text_params(u32 toolkit, u32 param1, u32 param2,
+                                    u32 param3, u32 param4) {
+    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+    ST32(chatbox + oChatbox_TextParam1, param1);
+    ST32(chatbox + oChatbox_TextParam2, param2);
+    ST32(chatbox + oChatbox_ParamC, param3);
+    ST32(chatbox + oChatbox_TextParam4, param4);
+}
+
+/* chatbox_setTextParams_8045EFC(r0..r3 = params, r10 = toolkit) -> r4 unchanged */
 Next chatbox_setTextParams_8045EFC(void) {
-    u32 chatbox = LD32(R10 + oToolkit_ChatboxPtr);
-
-    ST32(chatbox + oChatbox_TextParam1, R0);
-    ST32(chatbox + oChatbox_TextParam2, R1);
-    ST32(chatbox + oChatbox_ParamC, R2);
-    ST32(chatbox + oChatbox_TextParam4, R3);
-
+    chatbox_set_text_params(R10, R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_set_eFlags2009F38 ── */
-/* chatbox_set_eFlags2009F38(r0 = bits to set): set the given bits in the
- * eFlags2009F38 event-flag word. r1 and r2 are preserved; the nz flags
- * reflect the new flag value. */
+/* Set the bits in `bits` in the eFlags2009F38 word (read-modify-write).
+ * The original saves and restores r1/r2 with push/pop, so nothing is returned. */
+void chatbox_or_eFlags2009F38(u32 bits) {
+    u32 flags = LD32(A_eFlags2009F38);
+    ST32(A_eFlags2009F38, flags | bits);
+}
+
+/* chatbox_set_eFlags2009F38(r0 = bits): r1, r2 and flags are left unchanged */
 Next chatbox_set_eFlags2009F38(void) {
-    u32 newFlags = LD32(A_eFlags2009F38) | R0;
-    ST32(A_eFlags2009F38, newFlags);
-    SET_FLAGS_NZ(newFlags);
+    chatbox_or_eFlags2009F38(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7619,7 +7852,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
 /* Clear the chatbox's tile-buffer state, then zero-fill its two graphics buffers.
  * The second fill takes r1 as left by the first (ZeroFillByEightWords returns it),
  * as the original does. r2/r3 and the c/v flags come from the last fill call. */
-static void chatbox_clear_buffers(u32 chatbox) {
+void chatbox_clear_buffers(u32 chatbox) {
     ST32(chatbox + oChatbox_TileBufferOffset, 0);
     ST8(chatbox + oChatbox_BoxGfxLoadState_0F, 0);
     ST8(chatbox + oChatbox_ResetFlag, 0);

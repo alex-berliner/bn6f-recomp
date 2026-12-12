@@ -1741,28 +1741,45 @@ Next getAnmSeqRowIndexTableEntry_8018886(void) {
 }
 
 /* ── collision_resetAllHitData_801986C ── */
-/* collision_resetAllHitData_801986C: reset the collision system's per-hit data.
- * Clears the "active collision" bitfield, then reinitializes all 32 collision
- * data slots: each slot is zero-filled and its CollisionIndexBit is set to a
- * unique one-hot bit (0x80000000 for slot 0, 0x40000000 for slot 1, ...).
- * Finally clears the collision scratch buffer.
- *
- * Reads the toolkit pointer from r10; preserves r2-r5 and r10. */
-Next collision_resetAllHitData_801986C(void) {
-    ST32(A_eActiveCollisionDataBitfield, 0);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_collision_resetAllHitData_801986C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_collision_resetAllHitData_801986C call_ZeroFillByWord_collision_resetAllHitData_801986C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_collision_resetAllHitData_801986C){ R2, R3 };
+}
 
-    u32 indexBit = 1u << 31;
-    u32 entry = LD32(R10 + oToolkit_CollisionDataPtr);
-    while (indexBit != 0) {
-        R0 = entry;
-        R1 = oCollisionData_Size;
-        GUEST_CALL(ZeroFillByWord);
-        ST32(entry + oCollisionData_CollisionIndexBit, indexBit);
-        entry += oCollisionData_Size;
-        indexBit >>= 1;
+/* register form: generated wrapper: clearScratchBuffer_2034F60_8019FA4 has no typed C interface yet */
+static inline void call_clearScratchBuffer_2034F60_8019FA4(void) {
+    GUEST_CALL(clearScratchBuffer_2034F60_8019FA4);
+}
+
+/* Clear the hit data of every collision slot: zero each slot's memory block and
+ * tag it with its index bit (top bit first, down to bit 0), then clear the
+ * active-collision bitfield and the scratch buffer. */
+static void collision_reset_all_hit_data(u32 toolkit) {
+    u32 slot_index_bit = 0x80000000u;
+    u32 slot = 0;
+
+    ST32(A_eActiveCollisionDataBitfield, 0);
+    slot = LD32(toolkit + oToolkit_CollisionDataPtr);
+
+    while (slot_index_bit != 0) {
+        call_ZeroFillByWord_collision_resetAllHitData_801986C(slot, oCollisionData_Size);
+        ST32(slot + oCollisionData_CollisionIndexBit, slot_index_bit);
+        slot += oCollisionData_Size;
+        slot_index_bit >>= 1;
     }
 
-    GUEST_CALL(clearScratchBuffer_2034F60_8019FA4);
+    call_clearScratchBuffer_2034F60_8019FA4();
+}
+
+/* collision_resetAllHitData_801986C: entry point. r10 holds the toolkit pointer.
+ * r4 and r5 are restored by the original's pop, so the adapter leaves r5 as it found it. */
+Next collision_resetAllHitData_801986C(void) {
+    collision_reset_all_hit_data(R10);
     RETURN_TO_CALLER();
 }
 
@@ -1996,12 +2013,25 @@ Next battleObject_SetSecondaryElementWeakness_8019F9E(void) {
 }
 
 /* ── clearScratchBuffer_2034F60_8019FA4 ── */
-/* clearScratchBuffer_2034F60_8019FA4: wipe the 0xA0-byte scratch buffer at unk_2034F60.
- * Inputs: r2, r3 (passed through untouched). */
-Next clearScratchBuffer_2034F60_8019FA4(void) {
-    R0 = A_unk_2034F60;
-    R1 = 0xA0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2 };
+}
+
+/* Zero-fill the 0xA0-byte scratch buffer at unk_2034F60 (ZeroFillByWord, word-granular).
+ * Called with lr as the return address; no registers are returned. */
+static void clear_scratch_buffer(void) {
+    call_ZeroFillByWord(A_unk_2034F60, 0xA0);   /* memBlock = scratch buffer, size = 0xA0 bytes */
+}
+
+/* clearScratchBuffer_2034F60_8019FA4(lr) -> (no outputs) */
+Next clearScratchBuffer_2034F60_8019FA4(void) {
+    clear_scratch_buffer();
     RETURN_TO_CALLER();
 }
 

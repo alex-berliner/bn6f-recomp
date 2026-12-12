@@ -4634,13 +4634,25 @@ Next link_updateStateAndDispatch_803EB04(void) {
 }
 
 /* ── clearStruct200BC30_803EBAC ── */
-/* clearStruct200BC30_803EBAC: clear the 0x20-byte work struct at 0x200BC30 (eStruct200BC30).
- * Leaves the struct zeroed word-by-word via ZeroFillByWord; r2/r3 pass
- * through untouched, r1 ends as ZeroFillByWord leaves it. */
-Next clearStruct200BC30_803EBAC(void) {
-    R0 = A_eStruct200BC30;
-    R1 = 0x20;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_clearStruct200BC30_803EBAC;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_clearStruct200BC30_803EBAC call_ZeroFillByWord_clearStruct200BC30_803EBAC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_clearStruct200BC30_803EBAC){ R1, R2, R3 };
+}
+
+/* Zero the 0x20-byte eStruct200BC30 block. ZeroFillByWord leaves r2 and r3 as they are
+ * after the call, so the adapter below has nothing more to write. */
+static void clear_eStruct200BC30(void) {
+    call_ZeroFillByWord_clearStruct200BC30_803EBAC(A_eStruct200BC30, 0x20);
+}
+
+/* clearStruct200BC30_803EBAC(lr) -> r2 (r2 and r3 are left as ZeroFillByWord returns them) */
+Next clearStruct200BC30_803EBAC(void) {
+    clear_eStruct200BC30();
     RETURN_TO_CALLER();
 }
 
@@ -4739,12 +4751,25 @@ Next battle_clearScratchBuffers_803EFCC(void) {
 }
 
 /* ── clear_e200AD04 ── */
-/* clear_e200AD04: zero the 4 bytes at word_200AD04 via ZeroFillByByte.
- * Preserves r2; clobbers r0/r1. */
-Next clear_e200AD04(void) {
-    R0 = A_word_200AD04;
-    R1 = 4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByByte_result_clear_e200AD04;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result_clear_e200AD04 call_ZeroFillByByte_clear_e200AD04(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result_clear_e200AD04){ R2 };
+}
+
+/* Zero the 4-byte word at word_200AD04 by filling it with zero bytes.
+ * The ZeroFillByByte wrapper leaves r2 as the original does, so nothing is returned. */
+static void clear_word_200AD04(void) {
+    call_ZeroFillByByte_clear_e200AD04(A_word_200AD04, 4);
+}
+
+/* clear_e200AD04() -> () ; r2 is left by the ZeroFillByByte call */
+Next clear_e200AD04(void) {
+    clear_word_200AD04();
     RETURN_TO_CALLER();
 }
 

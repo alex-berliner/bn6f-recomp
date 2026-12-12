@@ -4598,12 +4598,21 @@ Next battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
 }
 
 /* ── clearBattleCounters_800A0C6 ── */
-/* clearBattleCounters_800A0C6: clear the two 8-byte counter pairs at dword_2036820. */
+/* Clear the two 64-bit battle counter pairs: dword_2036820/24 and dword_2036828/2C.
+ * The second pair sits 8 bytes after the first, as in the original's add r0, #8. */
+static void clear_battle_counters(void) {
+    u32 first_pair = A_dword_2036820;
+    ST32(first_pair, 0);
+    ST32(first_pair + (A_dword_2036824 - 0x2036820), 0);
+
+    u32 second_pair = first_pair + 8;
+    ST32(second_pair, 0);
+    ST32(second_pair + (A_dword_203682C - 0x2036828), 0);
+}
+
+/* clearBattleCounters_800A0C6: no register arguments, returns through lr. */
 Next clearBattleCounters_800A0C6(void) {
-    ST32(A_dword_2036820, 0);
-    ST32(A_dword_2036820 + 4, 0);
-    ST32(A_dword_2036820 + 8, 0);
-    ST32(A_dword_2036820 + 0xC, 0);
+    clear_battle_counters();
     RETURN_TO_CALLER();
 }
 
@@ -6212,17 +6221,18 @@ Next setBattleStateUnk11Flag_800A9CA(void) {
 }
 
 /* ── clearBattleStateUnk11Flag_800A9D6 ── */
-/* clearBattleStateUnk11Flag_800A9D6(r0 = bit mask, r10 = toolkit):
- * clear the requested bits of the current battle state's Unk_11 flag byte.
- * Leaves r3 pointing at the battle state. */
+/* Clear the given bits in the battle state's StateFlags byte.
+ * Returns the battle state pointer (the original leaves it in r3). */
+static u32 clear_battle_state_flags(u32 clear_mask, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 flags = LD8(battle_state + oBattleState_StateFlags);
+    ST8(battle_state + oBattleState_StateFlags, flags & ~clear_mask);
+    return battle_state;
+}
+
+/* clearBattleStateUnk11Flag_800A9D6(r0 = clear mask, r10 = toolkit) -> r3 = battle state */
 Next clearBattleStateUnk11Flag_800A9D6(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 flags = LD8(battleState + oBattleState_StateFlags);
-
-    flags &= ~R0;
-    ST8(battleState + oBattleState_StateFlags, flags);
-
-    R3 = battleState;
+    R3 = clear_battle_state_flags(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -6516,40 +6526,56 @@ Next initNewGame_clearFirstEntryPair_800AAF2(void) {
 }
 
 /* ── clearIndexEntryPair_800AAFC ── */
-/* clearIndexEntryPair_800AAFC(r0 = entry index):
- * Fills two 40-word (0x28) arrays with 0xFFFFFFFF, one entry into each.
- * The first array lives at unk_20018C0, the second at battleBestTimes; both are
- * laid out as 0x28-byte records selected by the index in r0.
- * Caller's r3 and r4 are preserved; r2 is left at 0xFFFFFFFF.
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_WordFill_result;
+/* register form: generated wrapper: WordFill has no typed C interface yet */
+static inline call_WordFill_result call_WordFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(WordFill);
+    return (call_WordFill_result){ R2, R3 };
+}
+
+/* Each battle-record slot is 0x28 bytes. */
+#define INDEX_ENTRY_SIZE 0x28u
+/* Fill value for cleared records: all bits set. */
+#define FILL_EMPTY 0xFFFFFFFFu
+
+/* Clear both records for one slot: its index entry and its best-times entry.
+ * Each record is INDEX_ENTRY_SIZE bytes, filled with 0xFFFFFFFF words. */
+static void clear_index_entry_pair(u32 index) {
+    u32 entry_offset = index * INDEX_ENTRY_SIZE;
+    call_WordFill(A_unk_20018C0 + entry_offset, INDEX_ENTRY_SIZE, FILL_EMPTY);
+    call_WordFill(A_battleBestTimes + entry_offset, INDEX_ENTRY_SIZE, FILL_EMPTY);
+}
+
+/* clearIndexEntryPair_800AAFC(r0 = index) */
 Next clearIndexEntryPair_800AAFC(void) {
-    u32 index = R0;
-    u32 callerR4 = R4;
-
-    /* Clear entry `index` of the first table. */
-    R0 = A_unk_20018C0 + index * 0x28;
-    R1 = 0x28;
-    R2 = 0xFFFFFFFF;
-    GUEST_CALL(WordFill);
-
-    /* Clear the matching entry of the second table. */
-    R0 = A_battleBestTimes + index * 0x28;
-    R1 = 0x28;
-    R2 = 0xFFFFFFFF;
-    GUEST_CALL(WordFill);
-
-    /* Restore the caller's r4 (the tail of `push {r4,lr}` / `pop {r4,pc}`). */
-    R4 = callerR4;
+    clear_index_entry_pair(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── clearWorkArea_2000FA0_800AB22 ── */
-/* clearWorkArea_2000FA0_800AB22: clear word_2000FA0 (0x1A halfwords, i.e. 52 bytes).
- * R2/R3 pass through untouched; flags come from ZeroFillByHalfword. */
-Next clearWorkArea_2000FA0_800AB22(void) {
-    R0 = A_word_2000FA0;
-    R1 = 0x1A;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool v; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ R3, OVERFLOW_FLAG() };
+}
+
+/* Clear the battle work area at word_2000FA0 by zero-filling 0x1A halfwords. */
+static void clear_work_area(void) {
+    call_ZeroFillByHalfword(A_word_2000FA0, 0x1A);
+}
+
+/* clearWorkArea_2000FA0_800AB22: no inputs beyond lr, no outputs.
+ * The original's push {lr} / pop {pc} is the return, so RETURN_TO_CALLER() handles it. */
+Next clearWorkArea_2000FA0_800AB22(void) {
+    clear_work_area();
     RETURN_TO_CALLER();
 }
 

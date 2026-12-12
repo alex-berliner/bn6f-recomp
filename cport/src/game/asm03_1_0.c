@@ -1473,11 +1473,27 @@ Next endOfSection_NaviSetup_80340F6(void) {
 }
 
 /* ── clearWorkBuffer_2011A40_80341AA ── */
-/* clearWorkBuffer_2011A40_80341AA: clear the 12-byte work buffer at byte_2011A40 (0x2011A40). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_clearWorkBuffer_2011A40_80341AA;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_clearWorkBuffer_2011A40_80341AA call_ZeroFillByWord_clearWorkBuffer_2011A40_80341AA(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_clearWorkBuffer_2011A40_80341AA){ R2, R3 };
+}
+
+/* Clear the 12-byte work buffer at byte_2011A40 by zero-filling it word by word. */
+#define WORK_BUFFER_BYTES 0xC
+
+static void clear_work_buffer_clearWorkBuffer_2011A40_80341AA(void) {
+    call_ZeroFillByWord_clearWorkBuffer_2011A40_80341AA(A_byte_2011A40, WORK_BUFFER_BYTES);
+}
+
+/* clearWorkBuffer_2011A40_80341AA: no register inputs or outputs.
+ * ZeroFillByWord's r2/r3 results are left in place by the wrapper call. */
 Next clearWorkBuffer_2011A40_80341AA(void) {
-    R0 = A_byte_2011A40;
-    R1 = 0xC;
-    GUEST_CALL(ZeroFillByWord); /* ZeroFillByWord(ptr, num_bytes) */
+    clear_work_buffer_clearWorkBuffer_2011A40_80341AA();
     RETURN_TO_CALLER();
 }
 
@@ -4192,11 +4208,24 @@ Next sub_8035640(void) {
 }
 
 /* ── clearWorkBuffer_2000DC0_80356EC ── */
-/* clearWorkBuffer_2000DC0_80356EC: zero-fill the 0x100-byte work buffer at dword_2000DC0 (word-wise). */
-Next clearWorkBuffer_2000DC0_80356EC(void) {
-    R0 = A_dword_2000DC0; /* buffer address */
-    R1 = 0x100;           /* size in bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_clearWorkBuffer_2000DC0_80356EC){ R2 };
+}
+
+/* Zero-fill the 256-byte work buffer at dword_2000DC0 (256 bytes = 0x100). */
+static void clear_work_buffer(void) {
+    call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(A_dword_2000DC0, 0x100);
+}
+
+/* clearWorkBuffer_2000DC0_80356EC: no inputs or outputs beyond the preserved registers. */
+Next clearWorkBuffer_2000DC0_80356EC(void) {
+    clear_work_buffer();
     RETURN_TO_CALLER();
 }
 
@@ -4272,43 +4301,34 @@ Next timer_tickCountdownTable_8035738(void) {
 }
 
 /* ── claimNextPendingRequest_8035756 ── */
-/* claimNextPendingRequest_8035756:
- * Scan the 32-slot table at dword_2000DC0 (8 bytes per slot: +0 = slot's
- * current value, +4 = pending request) and claim the first slot that has a
- * request queued while the slot itself is free: the request is returned and
- * both fields are cleared. Slots with no pending request have their current
- * value cleared; busy slots are left untouched. Returns the claimed request,
- * or 0 if every slot was busy or empty. Flags reflect the returned value. */
-Next claimNextPendingRequest_8035756(void) {
+/* Pending-request pool: 32 slots of 8 bytes at dword_2000DC0.
+ * Each slot is two words: [slot + 0] is a busy marker, [slot + 4] is the request value. */
+#define PENDING_SLOT_COUNT 0x20
+#define PENDING_SLOT_SIZE  8
+
+/* Claims the first slot holding a request, clearing it. Returns the request value,
+ * or 0 if no slot has one. Empty slots get their marker word cleared as they are scanned. */
+static u32 claim_pending_request(void) {
     u32 slot = A_dword_2000DC0;
-
-    for (u32 i = 0; i < 0x20; i++, slot += 8) {
-        u32 pending = LD32(slot + 4);
-        if (pending == 0) {
-            /* Nothing queued on this slot: release it. */
+    for (s32 i = 0; i < PENDING_SLOT_COUNT; i++) {
+        u32 request = LD32(slot + 4);
+        if (request == 0) {
+            ST32(slot, 0);                      /* empty slot: clear its marker word */
+        } else if (LD32(slot) == 0) {
+            u32 claimed = request;              /* request present and not marked busy: take it */
+            ST32(slot + 4, 0);
             ST32(slot, 0);
-            R3 = 0;
-            continue;
+            return claimed;
         }
-
-        u32 current = LD32(slot);
-        if (current != 0) {
-            /* Slot is busy and still has a request pending: leave it alone. */
-            R3 = current;
-            continue;
-        }
-
-        /* Free slot with a pending request: take the request and clear the slot. */
-        R0 = pending;
-        R3 = 0;
-        ST32(slot + 4, 0);
-        ST32(slot, 0);
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
+        /* request present but slot marked: leave it alone */
+        slot += PENDING_SLOT_SIZE;
     }
+    return 0;
+}
 
-    /* All 32 slots checked, none available. */
-    R0 = 0;
+/* claimNextPendingRequest_8035756: r0 = claimed request, or 0. Sets N/Z from r0. */
+Next claimNextPendingRequest_8035756(void) {
+    R0 = claim_pending_request();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

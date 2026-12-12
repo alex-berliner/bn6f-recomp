@@ -269,16 +269,27 @@ Next battle_aiDivMod_802FF10(void) {
 }
 
 /* ── cleareMemory_802FF2C ── */
-/* cleareMemory_802FF2C: reset the state tracked in dword_2009A2C and wipe the
- * 0x180-byte buffer at word_200A6F0 (cleared in eight-word chunks).
- * Flags on return are whatever ZeroFillByEightWords leaves behind. */
-Next cleareMemory_802FF2C(void) {
-    ST32(A_dword_2009A2C, 0);
-
-    R0 = A_word_200A6F0;
-    R1 = 0x180;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool v; } call_ZeroFillByEightWords_result;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result){ R1, R2, R3, OVERFLOW_FLAG() };
+}
 
+/* Clear the 32-bit word at dword_2009A2C, then zero-fill 0x180 bytes' worth of
+ * entries at word_200A6F0 (ZeroFillByEightWords takes the count in words).
+ * Results: none. r2/r3 are left as ZeroFillByEightWords leaves them. */
+static void clear_work_buffers(void) {
+    ST32(A_dword_2009A2C, 0);
+    call_ZeroFillByEightWords(A_word_200A6F0, 0x180);
+}
+
+/* cleareMemory_802FF2C(lr) -> r2 r3 (from the zero-fill call) */
+Next cleareMemory_802FF2C(void) {
+    clear_work_buffers();
     RETURN_TO_CALLER();
 }
 
@@ -414,10 +425,10 @@ static inline call_camera_dispatchUpdate_8030054_result call_camera_dispatchUpda
     return (call_camera_dispatchUpdate_8030054_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: camera_SavePosition_803011A has no typed C interface yet */
-static inline void call_camera_SavePosition_803011A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(camera_SavePosition_803011A);
+u32 camera_save_position_camera_SavePosition_803011A(u32 camera);
+/* generated wrapper: camera_SavePosition_803011A calls its typed function camera_save_position_camera_SavePosition_803011A directly (C values, no guest registers) */
+static inline void call_camera_SavePosition_803011A(u32 camera) {
+    camera_save_position_camera_SavePosition_803011A(camera);
 }
 
 /* camera_802FFF4: 0802FFF4-08030054 THUMB, bn6f asm03_0.s:22086
@@ -552,7 +563,7 @@ Next camera_updateDerivedOffsets_803007C(void) {
 /* ── camera_SavePosition_803011A ── */
 /* Copy the camera's current scroll position into its saved slots.
  * Returns the saved Y value, which the original leaves in r1. */
-static u32 camera_save_position_camera_SavePosition_803011A(u32 camera) {
+u32 camera_save_position_camera_SavePosition_803011A(u32 camera) {
     u16 scroll_x = LD16(camera + oCamera_ScrollX);
     ST16(camera + oCamera_SavedScrollX, scroll_x);
 

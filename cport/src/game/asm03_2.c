@@ -2453,43 +2453,60 @@ Next chatbox_confirmShopPurchase_8046ED2(void) {
 }
 
 /* ── chatbox_stepContextScript_8047028 ── */
-/* chatbox_stepContextScript_8047028: run the chatbox script attached to the dialogue context in R5.
- *
- * First updates some inter-frame state (shopBuyMenu_updateFrame_8047134), then, while the
- * 0x8 event flag is set, stores the text scroll speed into the context's
- * state byte and starts the script indexed from the context:
- *   - offset 0x12 (halfword) nonzero -> script #1,  speed 8
- *   - offset 0x12 (halfword) zero    -> script #10, speed 32
- * The script itself is read from the archive pointer at offset 0x24.
- *
- * Always returns R0 = 0 (Z set), with R1/R2 left as the callees left them.
- * Preserves R4-R7 and everything from R8 up.
- */
-Next chatbox_stepContextScript_8047028(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028;
+/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
+static inline call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028 call_shopBuyMenu_updateFrame_8047134_chatbox_stepContextScript_8047028(u32 r5) {
+    R5 = r5;
     GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_shopBuyMenu_updateFrame_8047134_result_chatbox_stepContextScript_8047028){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Proceed only while event flag 0x8 is set. */
-    R0 = 8;
-    GUEST_CALL(chatbox_mask_eFlags2009F38); /* answers in Z; the original branches on it */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028 call_chatbox_mask_eFlags2009F38_chatbox_stepContextScript_8047028(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_stepContextScript_8047028){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    if (!ZERO_FLAG()) {
-        /* Pick the script and scroll speed based on the repeat counter. */
-        u32 scriptIdx = 1;
-        u32 scrollSpeed = 8;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_chatbox_stepContextScript_8047028;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_chatbox_stepContextScript_8047028 call_chatbox_runScript_chatbox_stepContextScript_8047028(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_chatbox_stepContextScript_8047028){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        if (LD16(R5 + 0x12) == 0) {
-            scriptIdx = 0xA;
-            scrollSpeed = 0x20;
-        }
+/* chatbox_stepContextScript_8047028 (08047028-08047050): advance the chatbox's
+ * text-script state. Runs the per-frame chatbox update, and unless the mask
+ * check sets Z, picks a script and state from the chatbox's +0x12 field and
+ * runs that script. */
+static void chatbox_stepContextScript(u32 chatbox) {
+    call_shopBuyMenu_updateFrame_8047134_chatbox_stepContextScript_8047028(chatbox);
 
-        ST8(R5, scrollSpeed);
-        R0 = LD32(R5 + 0x24);
-        R1 = scriptIdx;
-        GUEST_CALL(chatbox_runScript);
+    /* Z set from the mask check: nothing to step this frame. */
+    if (call_chatbox_mask_eFlags2009F38_chatbox_stepContextScript_8047028(8).z)
+        return;
+
+    /* +0x12 nonzero: play script 1 and set state 8.
+     * +0x12 zero: play script 0xA and set state 0x20. */
+    u32 script_idx = 1;
+    u8 state = 8;
+    if (LD16(chatbox + 0x12) == 0) {
+        script_idx = 0xA;
+        state = 0x20;
     }
 
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+    ST8(chatbox, state);                                /* chatbox->state = state */
+    call_chatbox_runScript_chatbox_stepContextScript_8047028(LD32(chatbox + 0x24), script_idx); /* run script from +0x24 */
+}
+
+/* Thin adapter: r5 = chatbox pointer. Results are in the callees' registers
+ * and r10/r11 are left as the callees set them, so nothing is written here. */
+Next chatbox_stepContextScript_8047028(void) {
+    chatbox_stepContextScript(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3073,24 +3090,32 @@ Next storeObfuscatedRandomToken_804733C(void) {
 }
 
 /* ── checkScrambledCounter_8047366 ── */
-/* checkScrambledCounter_8047366(r0 = expected value, r5 = record):
- * Validates a scrambled 32-bit field kept at record+0x30. The field is stored
- * bitwise-inverted (so the game can detect it being cleared to zero) and packed as
- *     bits  8..27 : the actual 20-bit counter
- *     bits 28..31 : a "high" nibble h
- *     bits  0..3  : a "low"  nibble l
- * The value compared against r0 is counter - (h * 16 + (l ^ h)).
- * Only the flags are meaningful to callers; r0/r1/r2/r4 must come back unchanged. */
+/* Offset of the scrambled counter word inside the object pointed to by r5. */
+#define SCRAMBLED_COUNTER_OFFSET 0x30
+
+/* Recompute the check value for a scrambled counter word. The word is stored
+ * inverted, so the counter is taken from bits 8..27 of ~word, and the expected
+ * value is built from its top and bottom nibbles. */
+static u32 scrambled_counter_expected(u32 stored_word) {
+    u32 inverted = ~stored_word;
+    u32 counter = (inverted >> 8) & 0xFFFFF;   /* bits 8..27 */
+    u32 top_nibble = inverted >> 28;
+    u32 low_nibble = inverted & 0xF;
+    u32 check = (top_nibble << 4) | (low_nibble ^ top_nibble);
+    return counter - check;
+}
+
+/* checkScrambledCounter_8047366(r0 = expected value, r5 = object) -> flags only.
+ * Compares the recomputed counter against r0 and sets N/Z from the result.
+ * r0, r1 and r2 are restored by the original's pop, so they are left alone. */
+static u32 scrambled_counter_from_object(u32 object) {
+    return scrambled_counter_expected(LD32(object + SCRAMBLED_COUNTER_OFFSET));
+}
+
+/* sub_8047366 entry: r0 = value to compare against, r5 = object pointer */
 Next checkScrambledCounter_8047366(void) {
-    u32 expected = R0;
-    u32 field = ~LD32(R5 + 0x30);
-
-    u32 counter = (field << 4) >> 12;   /* bits 8..27 of the field */
-    u32 highNibble = field >> 28;
-    u32 lowNibble = field & 0xF;
-    u32 tweak = (highNibble << 4) | (lowNibble ^ highNibble);
-
-    SET_FLAGS_CMP(counter - tweak, expected);
+    u32 computed = scrambled_counter_from_object(R5);
+    SET_FLAGS_CMP(computed, R0);
     RETURN_TO_CALLER();
 }
 
@@ -3372,38 +3397,53 @@ Next copyData_804747C(void) {
 }
 
 /* ── chatbox_uploadWindowTileGfx_804754C ── */
-/* chatbox_uploadWindowTileGfx_804754C: upload the current text window's tile graphics.
- *
- * Copies 0x800 bytes of tile data from the staging buffer at chatboxWindowTileStaging
- * into the second half of the BG tile block (offset 0x800 of the toolkit's
- * iBGTileIdBlocks allocation), then renders the text object passed in r5
- * with the standard text-gfx renderer into the text layer (VRAM 0x6002000).
- *
- * Inputs:  r3 (context passed through), r5 = text object, r10 = toolkit.
- * Outputs: r3 r4 r6 r7 r10 and v as left by renderTextGfx_8045F8C;
- *          r5 r8 r9 preserved.
- */
-Next chatbox_uploadWindowTileGfx_804754C(void) {
-    u32 textObject = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline void call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+}
 
-    /* Copy tile gfx from the staging buffer into BG tile block #1. */
-    R0 = A_chatboxWindowTileStaging;
-    R1 = LD32(R10 + oToolkit_iBGTileIdBlocks_Ptr) + 0x800;
-    R2 = 0x800;
-    GUEST_CALL(CopyByEightWords); /* (src, dest, size); preserves r3-r7, r10 */
-
-    /* Render the caller's text object. */
-    R0 = LD32(textObject + 0x24);
-    R1 = 0x10;
-    R2 = A_unk_2015E00;
-    R3 = 0x6002000;
-    R4 = 1;
-    R5 = 1;
-    R6 = A_textFontGlyphTiles_86A5D60;
-    R7 = 0;
+typedef struct { u32 r3, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_804754C;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_804754C call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_804754C){ R3, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
+}
 
-    R5 = textObject;
+/* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the toolkit's BG tile
+ * block into the chatbox window staging buffer, then renders the window text
+ * into VRAM. Returns the chatbox pointer unchanged (the original pops r5 back). */
+static u32 chatbox_upload_window_tile_gfx(u32 chatbox, u32 toolkit) {
+    /* Tile block sits 0x800 bytes past the toolkit's BG tile-ID block pointer */
+    u32 tile_block = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr) + (0x80 << 4);
+
+    call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(A_chatboxWindowTileStaging, tile_block, 0x800);
+
+    /* The chatbox's text source is read after the copy, as in the original */
+    call_renderTextGfx_8045F8C_chatbox_uploadWindowTileGfx_804754C(LD32(chatbox + 0x24),   /* source */
+                               0x10,                   /* size/palette argument */
+                               A_unk_2015E00,          /* text buffer */
+                               0x6002000,              /* VRAM destination */
+                               1, 1,                   /* r4, r5 flags */
+                               A_textFontGlyphTiles_86A5D60,        /* font/config table */
+                               0);                     /* r7 */
+    return chatbox;
+}
+
+/* sub_804754C(r5 = chatbox, r10 = toolkit) -> r5; r10 and r11 pass through the wrappers */
+Next chatbox_uploadWindowTileGfx_804754C(void) {
+    R5 = chatbox_upload_window_tile_gfx(R5, R10);
     RETURN_TO_CALLER();
 }
 

@@ -1634,32 +1634,77 @@ Next battle_endChipSelectionBeginTurn_8026DC4(void) {
 }
 
 /* ── chatbox_stateMaybeFinishText_8026E4C ── */
-/* chatbox_stateMaybeFinishText_8026E4C (r5 = chatbox state struct, S20364C0):
- * Advance the chatbox one step. If flag 0x80 of eFlags2009F38 is set, ask
- * battleObject_computePuppeteerSwitchElement_802A220 whether the text is still busy: while it reports 0xFF, just
- * run the periodic update. Otherwise (flag clear, or text finished) play
- * sound effect 0x9E, set the state byte at +1 to 4, clear the timer
- * halfword at +2, and run the periodic update. */
-Next chatbox_stateMaybeFinishText_8026E4C(void) {
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_stateMaybeFinishText_8026E4C){ R0, R1 };
+}
 
-    if (R0 != 0) {
-        GUEST_CALL(battleObject_computePuppeteerSwitchElement_802A220);
-        if (R0 == 0xFF) {
-            GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-            RETURN_TO_CALLER();
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battleObject_computePuppeteerSwitchElement_802A220_result;
+/* register form: generated wrapper: battleObject_computePuppeteerSwitchElement_802A220 has no typed C interface yet */
+static inline call_battleObject_computePuppeteerSwitchElement_802A220_result call_battleObject_computePuppeteerSwitchElement_802A220(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(battleObject_computePuppeteerSwitchElement_802A220);
+    return (call_battleObject_computePuppeteerSwitchElement_802A220_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R1, R2, R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C call_PlaySoundEffect_chatbox_stateMaybeFinishText_8026E4C(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateMaybeFinishText_8026E4C;
+/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
+static inline call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateMaybeFinishText_8026E4C call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+    return (call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_stateMaybeFinishText_8026E4C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox text-finished step. While the chatbox flag 0x80 is set and the puppeteer
+ * switch element is not 0xFF, the chatbox is finished (chatbox_8040818) and the finish
+ * sound plays. The chatbox object then moves to state 4 with its timer cleared.
+ * The chip-select animation ticks on every path. */
+#define CHATBOX_FINISH_FLAG 0x80
+#define SFX_TEXT_FINISH     0x9E
+#define CHATBOX_STATE_DONE  4
+
+static void chatbox_finishText(u32 r2, u32 r5) {
+    if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG).r0 != 0) {
+        call_battleObject_computePuppeteerSwitchElement_802A220_result puppet =
+            call_battleObject_computePuppeteerSwitchElement_802A220(r2, r5);
+        if (puppet.r0 == 0xFF) {
+            /* Not ready to finish yet: just run the animation tick. */
+            call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(puppet.r5);
+            return;
         }
-        GUEST_CALL(chatbox_8040818);
+        call_chatbox_8040818_result chat = call_chatbox_8040818();
+        r2 = chat.r2;
     }
 
-    R0 = 0x9E;
-    GUEST_CALL(PlaySoundEffect);
+    call_PlaySoundEffect_result_chatbox_stateMaybeFinishText_8026E4C sound = call_PlaySoundEffect_chatbox_stateMaybeFinishText_8026E4C(SFX_TEXT_FINISH, r2);
+    ST8(sound.r5 + 1, CHATBOX_STATE_DONE);  /* object state byte */
+    ST16(sound.r5 + 2, 0);                  /* object timer halfword */
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMaybeFinishText_8026E4C(sound.r5);
+}
 
-    ST8(R5 + 1, 4);
-    ST16(R5 + 2, 0);
-
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+Next chatbox_stateMaybeFinishText_8026E4C(void) {
+    chatbox_finishText(R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2385,21 +2430,28 @@ Next battle_tutorialRunScriptStep(void) {
 }
 
 /* ── chatbox_setState4IfFlag80Clear_8027320 ── */
-/* chatbox_setState4IfFlag80Clear_8027320: test the 0x80 bit of the chatbox event flags (eFlags2009F38).
- * If it is not set, write halfword 4 to [r5+2] (presumably a chatbox state
- * or timer field). Either way r0 holds the flag-test result and the flags
- * reflect the last comparison/move as in the original. */
-Next chatbox_setState4IfFlag80Clear_8027320(void) {
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320 call_chatbox_mask_eFlags2009F38_chatbox_setState4IfFlag80Clear_8027320(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_setState4IfFlag80Clear_8027320){ R0, R1 };
+}
 
-    SET_FLAGS_CMP(R0, 0);
-    if (R0 == 0) {
-        R0 = 4;
-        ST16(R5 + 2, R0);
-        SET_FLAGS_NZ(R0);
+/* Set the chatbox state to 4 unless flag 0x80 is set.
+ * chatbox: address of the chatbox object (the original's r5). */
+static void chatbox_set_state4_if_flag80_clear(u32 chatbox) {
+    u32 flagResult = call_chatbox_mask_eFlags2009F38_chatbox_setState4IfFlag80Clear_8027320(0x80).r0;
+
+    if (flagResult == 0) {
+        ST16(chatbox + 2, 4);   /* state field at offset 2 */
     }
+}
 
+/* chatbox_setState4IfFlag80Clear_8027320(r5 = chatbox) -> none */
+Next chatbox_setState4IfFlag80Clear_8027320(void) {
+    chatbox_set_state4_if_flag80_clear(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4608,43 +4660,68 @@ Next tilemap_stampTileIndexRect_8027CCC(void) {
 }
 
 /* ── chip_SelectNameTextTable_8027D10 ── */
-/* chip_SelectNameTextTable_8027D10(r0 = chip id): pick the chip-name text table for a chip id.
- * The id is truncated to 9 bits; ids above 0xFF select the second name
- * table (TextScriptChipNames1) and wrap around to 8 bits.
- * Outputs: r0 = pointer to the name table, r1 = index into it. */
-Next chip_SelectNameTextTable_8027D10(void) {
-    u32 chipId = (R0 << 23) >> 23;      /* 9-bit chip id */
+/* Pick a chip-name text table from a 9-bit chip id.
+ * Ids up to 0xFF use the first table (TextScriptChipNames0); larger ids use the
+ * second (TextScriptChipNames1) and the index is truncated to 8 bits.
+ * Returns the table pointer and the index into it. */
+typedef struct {
+    u32 text_table;
+    u32 index;
+} NameTextTableSelection;
 
-    u32 tablePtr = A_off_8027D2C;       /* -> TextScriptChipNames0 */
-    if ((s32)chipId > 0xFF) {
-        tablePtr += 4;                  /* -> TextScriptChipNames1 */
-        chipId = (chipId << 24) >> 24;  /* wrap into the second table */
+static NameTextTableSelection select_name_text_table(u32 chip_id) {
+    NameTextTableSelection sel;
+    u32 table_slot = A_off_8027D2C;      /* slot holding the pointer to TextScriptChipNames0 */
+
+    sel.index = chip_id & 0x1FF;
+    if (sel.index > 0xFF) {
+        table_slot += 4;                 /* slot holding the pointer to TextScriptChipNames1 */
+        sel.index &= 0xFF;
     }
+    sel.text_table = LD32(table_slot);
+    return sel;
+}
 
-    R0 = LD32(tablePtr);
-    R1 = chipId;
+/* chip_SelectNameTextTable_8027D10(r0 = chip id) -> r0 = text table, r1 = index */
+Next chip_SelectNameTextTable_8027D10(void) {
+    NameTextTableSelection sel = select_name_text_table(R0);
+    R0 = sel.text_table;
+    R1 = sel.index;
     RETURN_TO_CALLER();
 }
 
 /* ── chip_getScript_8027D34 ── */
-/* chip_getScript_8027D34(r0 = chip id):
- * Resolves the text script table holding a chip's description. Standard chip
- * ids (0x00-0x0FF) use the regular table; ids above 0x0FF (EX/Giga chips) use
- * the second table and are indexed modulo 0x100.
- * Outputs: r0 = pointer stored at the head of the selected table,
- *          r1 = the chip's index within that table. */
-Next chip_getScript_8027D34(void) {
-    /* Literal-pool entries pointing at the two description script tables. */
-    u32 tablePtr = A_off_8027D50;
+/* Chip description script lookup. Chip IDs 0..255 use the first description table
+ * (pointer at off_8027D50), and IDs 256..511 use the second (pointer at off_8027D54).
+ * Only the low 9 bits of the ID are used. Returns the script pointer and the index
+ * within its table (low 8 bits). */
+typedef struct {
+    u32 script;
+    u32 index;
+} ChipScriptLookup;
 
-    u32 chip = R0 & 0x1FF;
-    if (chip > 0xFF) {
-        tablePtr += sizeof(u32); /* second table: EX/Giga chip descriptions */
-        chip &= 0xFF;
+static ChipScriptLookup chip_script_lookup(u32 chip_id) {
+    ChipScriptLookup result;
+    u32 table_entry = A_off_8027D50;
+    u32 index = chip_id & 0x1FF;
+
+    if (index > 0xFF) {
+        /* Second half of the chip list: use the next table slot, index within it. */
+        table_entry += 4;
+        index &= 0xFF;
     }
 
-    R0 = LD32(tablePtr);
-    R1 = chip;
+    result.script = LD32(table_entry);
+    result.index = index;
+    return result;
+}
+
+/* chip_getScript_8027D34(r0 = chip id) -> r0 = script pointer, r1 = index.
+ * Flags are not preserved, so no flag outputs are set. */
+Next chip_getScript_8027D34(void) {
+    ChipScriptLookup lookup = chip_script_lookup(R0);
+    R0 = lookup.script;
+    R1 = lookup.index;
     RETURN_TO_CALLER();
 }
 
@@ -5601,35 +5678,86 @@ Next battle_customScreenReloadFromChipEntries_8028250(void) {
 }
 
 /* ── chipSelect_QueueEntryIconGfx_8028284 ── */
-/* chipSelect_QueueEntryIconGfx_8028284: queue the chip-icon graphics for one entry of the chip
- * selection screen.
- *   r4 -> entry struct: byte at +7 selects the source (2 = use the fixed
- *   id 0x1FF), word at +8 points to the chip's id/code halfword.
- * Calls getChipID_802A54E to map the chip halfword to an icon id, then
- * streams the icon tiles: first the chunked transfer header, then the
- * 64-byte tile chunk for id / 512. Flags on return are whatever the last
- * callee leaves, as in the original. */
-Next chipSelect_QueueEntryIconGfx_8028284(void) {
-    u32 entry = R4;
-
-    u32 chipId;
-    if (LD8(entry + 7) == 2) {
-        /* Fixed id: this entry does not reference a real chip. */
-        chipId = 0x1FF;
-    } else {
-        R0 = LD16(LD32(entry + 8));
-        GUEST_CALL(getChipID_802A54E);
-        chipId = R0;
-    }
-
-    R0 = chipId;
-    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
-
-    R0 = LD16(LD32(entry + 8));
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284;
+/* register form: generated wrapper: getChipID_802A54E has no typed C interface yet */
+static inline call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284 call_getChipID_802A54E_chipSelect_QueueEntryIconGfx_8028284(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getChipID_802A54E);
-    R0 = R0 >> 9;
-    GUEST_CALL(gfx_QueueNext64ByteChunk_8028204);
+    return (call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_chipSelect_QueueEntryIconGfx_8028284;
+/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
+static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_chipSelect_QueueEntryIconGfx_8028284 call_gfx_QueueNextChunkedGfxTransfer_80281C4_chipSelect_QueueEntryIconGfx_8028284(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
+    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_chipSelect_QueueEntryIconGfx_8028284){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284;
+/* register form: generated wrapper: gfx_QueueNext64ByteChunk_8028204 has no typed C interface yet */
+static inline call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284 call_gfx_QueueNext64ByteChunk_8028204_chipSelect_QueueEntryIconGfx_8028284(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(gfx_QueueNext64ByteChunk_8028204);
+    return (call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* chipSelect_QueueEntryIconGfx_8028284: 08028284-080282AC THUMB, bn6f asm03_0.s:4458 */
+
+#define CHIP_ICON_FIXED_INDEX 0x1FF   /* icon index used for entries of type 2 */
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+    u32 r4;
+    u32 r7;
+} ChipIconQueueRegs;
+
+/* The entry holds a pointer at offset 8, and that pointer refers to a halfword chip ID. */
+static u32 entry_chip_id(u32 entry) {
+    return LD16(LD32(entry + 8));
+}
+
+/* Queue the chunked graphics for one chip-select entry's icon.
+ * r1 is passed through unless the chip lookup replaces it; the entry (r4) is preserved. */
+static ChipIconQueueRegs queue_entry_icon_gfx(u32 r1, u32 entry) {
+    u32 icon_index;
+    u32 chunk_r1 = r1;
+    ChipIconQueueRegs out;
+
+    /* Type-2 entries use a fixed icon index; others look it up from their chip ID. */
+    if (LD8(entry + 7) == 2) {
+        icon_index = CHIP_ICON_FIXED_INDEX;
+    } else {
+        call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284 chip = call_getChipID_802A54E_chipSelect_QueueEntryIconGfx_8028284(entry_chip_id(entry));
+        icon_index = chip.r0;
+        chunk_r1 = chip.r1;
+    }
+    call_gfx_QueueNextChunkedGfxTransfer_80281C4_chipSelect_QueueEntryIconGfx_8028284(icon_index, chunk_r1);
+
+    /* Second lookup: the upper bits of the chip ID select the 64-byte chunk. */
+    {
+        call_getChipID_802A54E_result_chipSelect_QueueEntryIconGfx_8028284 chip = call_getChipID_802A54E_chipSelect_QueueEntryIconGfx_8028284(entry_chip_id(entry));
+        call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntryIconGfx_8028284 tail =
+            call_gfx_QueueNext64ByteChunk_8028204_chipSelect_QueueEntryIconGfx_8028284(chip.r0 >> 9, chip.r1);
+        out.r1 = tail.r1;
+        out.r3 = tail.r3;
+        out.r4 = entry;
+        out.r7 = tail.r7;
+    }
+    return out;
+}
+
+/* chipSelect_QueueEntryIconGfx_8028284(r1, r4 = entry) -> r1 r3 r4 r7 */
+Next chipSelect_QueueEntryIconGfx_8028284(void) {
+    ChipIconQueueRegs out = queue_entry_icon_gfx(R1, R4);
+    R1 = out.r1;
+    R3 = out.r3;
+    R4 = out.r4;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 
