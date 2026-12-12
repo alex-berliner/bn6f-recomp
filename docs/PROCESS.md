@@ -1244,6 +1244,37 @@ Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, co
 `python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
+- **Goal of 2026-12-11 (set 07:15, closed 21:51; after batch 118, fa7f30c6):** baseline 38.45% (recounted
+  under the criteria of 07:15), target 41.45%, reached: row 131 of build/north-star-levels.tsv,
+  `2026-12-11 14:42  41.49  51.26  31.72  51.79  60.51  43.07` (north star, symbols, C, then the three "before"
+  columns). Now 43.90% (21:34). Repro: `awk -F'\t' '$2>=41.45 && $1>"2026-12-11"{print; exit}' build/north-star-levels.tsv`.
+  - **North star now** (`python3 tools/north_star.py --dry`, 2026-12-11 21:34): overall 43.90%; symbols 55.2%
+    (functions 63.6%: none 710, hypothesis 2,835, probable 7,155, confirmed 2,991; struct fields 47.7%: none 0,
+    hypothesis 654, probable 487, confirmed 2; data labels 45.8%: none 6, hypothesis 7,076, probable 4,201,
+    confirmed 7); C conversion 32.6% (lifted only 6,530, register form 1,045, typed 5,997, idiomatic 119).
+    Past 24 h (the "past 24 h" line): north star +6.38, symbols +8.06, C +4.71 against 2026-12-10 19:42 (37.52%).
+    The earlier measure ("before levels" line): 53.4% (symbols 62.1%, C 44.7%).
+  - **Strict idiomatic check** (`north_star.CRITERIA`, 12 criteria, plus the cast and strict-callee rules): a typed
+    function has no (1) guest register or flag, (2) GUEST_CALL (and the part calls no wrapper:
+    `untyped_callees()`), (3) bare numeric offset in LD/ST, (4) goto, (5) register-named value (r0..r12, entry_rN,
+    lr, sp, pc), (6) hidden offset in LD/ST, (7) toolkit parameter (r10 is the global A_eToolkit), (8) LD/ST macro,
+    (9) `o<Struct>_<Field>` offset arithmetic, (10) hardware register by address, (11) magic number, (12) `G(T, x)`
+    cast outside the adapter; and the part has no removable cast (`cast_clean()`) and no guest state outside the
+    adapter (`guest_state()`). Repro: `python3 -c "import sys;sys.path.insert(0,'tools');import north_star as n;print(n.CRITERIA)"`.
+  - **Meaning score** (Claude Haiku, `python3 tools/sig/rank_meaning.py`, 2026-12-11 21:50, 90 model calls): old
+    31.5% (2026-12-10 15:25) -> new 36.57% (31,169 of 31,419 rated: functions 57.95%, data 19.96%; 4,495 texts
+    rescored; written to symbols/meaning_scores.tsv). Before that: 29.4% (2026-12-09 start), 31.6% (2026-12-09 end).
+  - **Structs and pointers** (generated `cport/include/bn6f_structs.h`): 58 structs
+    (`grep -c '^typedef struct' cport/include/bn6f_structs.h`); 1,400 fields asserted
+    (`grep -c '_Static_assert(offsetof' ...`); 373 typed globals (`grep -c '^extern' ...`); typed pointer fields 15 of
+    79 (`python3 tools/header_sync.py status`; `grep -cE '^\s+[A-Z][A-Za-z0-9_]* \*[A-Za-z0-9_]+;' ...` is 15 and
+    `grep -cE '^\s+u32 [A-Za-z0-9_]+;.*-> ' ...` is 64).
+  - **Wrappers** (`python3 tools/unwrap.py stats`): 5 parts have a wrapper that can go (queued for the loop);
+    27 wrappers stay: 25 because the callee has no typed function (the goal rule does not cover them), 1 caller
+    reads result fields, 1 register it leaves reaches the caller. Every wrapper whose callee has a typed function
+    and is not removable is in build-claude-convert/_unwrap/blocked.tsv (1,371 rows, untracked: `build-*` is
+    ignored) and its reason in blocked.limits.tsv (340 rows). Repro:
+    `timeout 1800 python3 tools/unwrap.py stats --list build-claude-convert/_unwrap/blocked.tsv`.
 - **North star levels** (user, 2026-12-10; `python3 tools/north_star.py`, history in
   build/north-star-levels.tsv). Each item is worth 0, 1/3, 2/3 or 1; each half is the mean over its items:
   - symbols (functions, struct fields, data labels): 0 a placeholder with no symbols/db entry; 1/3 a hypothesis
@@ -1359,4 +1390,4 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   - 12 captured functions were never called on any route.
   - The NPC script actions no route runs; the lifter improvements in §4's history.
 
-Last updated: 2026-12-09 23:53 EST
+Last updated: 2026-12-11 21:55 EST
