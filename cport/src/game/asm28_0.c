@@ -1664,7 +1664,7 @@ static u32 setup_scene_on_event_f5(u32 object) {
     call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(A_byte_809A898);
     call_setFieldsInThreeTableEntries_811980C_sub_809A950(LD32(object + OBJ_TABLE_ARG_0),
                                               LD32(object + OBJ_TABLE_ARG_1), 0, 0);
-    call_sprite_setPositionForIdRange3_8119854_sub_809A950((u32)-48, 0x58, 0);
+    call_sprite_setPositionForIdRange3_8119854_sub_809A950(-48, 0x58, 0);
     return 0;
 }
 
@@ -2934,7 +2934,7 @@ static s32 setup_coord_trigger_request(u32 toolkit_addr, u32 request) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
-    u32 trigger_id = call_checkCoordinateTrigger_8031a7a((u32)(uintptr_t)player + PLAYER_COORDS).r0;
+    u32 trigger_id = call_checkCoordinateTrigger_8031a7a((uintptr_t)player + PLAYER_COORDS).r0;
 
     ST8(request + REQUEST_BYTE_4, LD8(A_dword_809B050 + (trigger_id - FIRST_TRIGGER_ID)));
     ST8(request + REQUEST_BYTE_5, 0x1A);
@@ -3206,7 +3206,7 @@ static inline call_StartCutscene_result_sub_809B130 call_StartCutscene_sub_809B1
  * otherwise the entrance-interact cutscene. Always returns 0. */
 static u32 start_copybot_trigger_cutscene(u32 ctx_base) {
     u32 obj = LD32(ctx_base + 0x3C);
-    s32 trigger = (s32)call_checkCoordinateTrigger_8031a7a_sub_809B130(LD32(obj + 0x18) + 0x1C).r0;
+    s32 trigger = call_checkCoordinateTrigger_8031a7a_sub_809B130(LD32(obj + 0x18) + 0x1C).r0;
 
     if (trigger < COPYBOT_TRIGGER_MIN || trigger > COPYBOT_TRIGGER_MAX)
         return 0;
@@ -3298,7 +3298,7 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
 static void store_facing_dir_4to7(u32 object) {
     u32 facing = call_GetOWPlayerFacingDirection();
     u32 rotated = (facing + OW_FACING_ROTATE) & OW_FACING_MASK;
-    ST8(object + OW_FACING_STORE_OFFSET, (u8)rotated);
+    ST8(object + OW_FACING_STORE_OFFSET, rotated);
 }
 
 /* ow_storeFacingDir4to7(r5 = object base) -> r0 = 0, r1 = 7, Z set */
@@ -3586,7 +3586,7 @@ static inline call_camera_writeUnk03_14_80301b2_result_sub_809B910 call_camera_w
 
 /* Sign-extended 16-bit value as 16.16 fixed point (ldrsh, then lsl #16). */
 static u32 fixed16_from_s16(s32 v) {
-    return (u32)v << 16;
+    return v << 16;
 }
 
 /* Fill this object's camera request record (obj + 0x70) from the object's

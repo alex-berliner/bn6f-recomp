@@ -1509,10 +1509,9 @@ static inline call_task484_RunFrame_800927C_result call_task484_RunFrame_800927C
 }
 
 u32 read_alliance_permission_flags(u32 toolkit);
-/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_runBattleIntroSpawnStep_80091F0(void) {
-    R0 = read_alliance_permission_flags(R10);
-    return R0;
+    return read_alliance_permission_flags(A_eToolkit);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_battle_runBattleIntroSpawnStep_80091F0;
@@ -2428,17 +2427,18 @@ typedef struct {
 /* First visit (SubPhaseInitFlag == 0): show the full-synchro tutorial text and
  * mark the sub-phase as started (4). Later visits: once the chatbox is free,
  * pick the next battle index from the battle effects and reset the phase. */
-static TutFullSynchroRegs tutFullSynchroTextStep_impl(u32 battleState, u32 entryR2, u32 entryR3) {
+static TutFullSynchroRegs tutFullSynchroTextStep_impl(u32 battleState_addr, u32 entryR2, u32 entryR3) {
+    BattleState *battleState = G(BattleState, battleState_addr);
     TutFullSynchroRegs out;
     out.r2 = entryR2;
     out.r3 = entryR3;
 
-    u8 subPhaseInit = LD8(battleState + oBattleState_SubPhaseInitFlag);
+    u8 subPhaseInit = battleState->SubPhaseInitFlag;
 
     if (subPhaseInit == 0) {
         call_chatbox_runScript_result_battle_tutFullSynchroTextStep run =
             call_chatbox_runScript_battle_tutFullSynchroTextStep(A_TextScriptBattleTutFullSynchro, 10);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         /* The script call leaves r2/r3 set; they pass through on this path. */
         out.r2 = run.r2;
         out.r3 = run.r3;
@@ -2451,8 +2451,8 @@ static TutFullSynchroRegs tutFullSynchroTextStep_impl(u32 battleState, u32 entry
 
     u32 effects = call_GetBattleEffects_battle_tutFullSynchroTextStep();
     u8 phaseIndex = (effects & 2) ? 0x10 : 0x14;
-    ST8(battleState + oBattleState_Index_01, phaseIndex);
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    battleState->Index_01 = phaseIndex;
+    battleState->StatePhaseAndInitFlag = 0;
     out.r2 = phaseIndex;
     return out;
 }
@@ -2507,15 +2507,17 @@ typedef struct {
  * r5 is the battle state pointer; r10 the toolkit (read only). r3/r4/r6 are
  * untouched pass-throughs except when the script runner leaves new values. */
 static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r4,
-                                                  u32 battleState, u32 in_r6,
-                                                  u32 toolkit)
+                                                  u32 battleState_addr, u32 in_r6,
+                                                  u32 toolkit_addr)
 {
+    BattleState *battleState = G(BattleState, battleState_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     DadTutStepResult out;
 
-    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+    if (battleState->SubPhaseInitFlag == 0) {
         /* First pass: run the intro script for the current battle phase. */
-        u32 curState = LD32(toolkit + oToolkit_BattleStatePtr);
-        u32 phase = LD8(curState + oBattleState_BattlePhase);
+        BattleState *curState = G(BattleState, toolkit->BattleStatePtr);
+        u32 phase = curState->BattlePhase;
         u32 script = (phase > 1) ? 0x20 : 0x10;
 
         call_chatbox_runScript_result run =
@@ -2523,7 +2525,7 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
 
         /* The store after the call uses r5 as the script runner leaves it. */
         u32 state = run.r5;
-        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        G(BattleState, state)->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
 
         out.r2 = run.r2;
         out.r3 = run.r3;
@@ -2540,7 +2542,7 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
         out.r2 = in_r2;
         out.r3 = in_r3;
         out.r4 = in_r4;
-        out.r5 = battleState;
+        out.r5 = battleState_addr;
         out.r6 = in_r6;
         return out;
     }
@@ -2548,13 +2550,13 @@ static DadTutStepResult dad_cybeast_tutorial_step(u32 in_r2, u32 in_r3, u32 in_r
     /* Textbox closed: pick the next index from the battle effects and move on. */
     u32 effects = call_GetBattleEffects();
     u32 index = (effects & 2) ? 0x10 : 0x14;
-    ST8(battleState + oBattleState_Index_01, index);
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    battleState->Index_01 = index;
+    battleState->StatePhaseAndInitFlag = 0;
 
     out.r2 = index;
     out.r3 = in_r3;
     out.r4 = in_r4;
-    out.r5 = battleState;
+    out.r5 = battleState_addr;
     out.r6 = in_r6;
     return out;
 }
@@ -2600,11 +2602,12 @@ static inline u32 call_GetBattleEffects_sub_8009594(void) {
  * Later calls: wait until the chatbox is free, then choose the next state index from the
  * battle effects (0x10, or 0x14 if effect bit 1 is clear) and reset the phase/init halfword.
  * Returns the value r2 holds on exit. */
-static u32 battle_sub_phase_init(u32 battle, u32 r2_entry) {
-    if (LD8(battle + oBattleState_SubPhaseInitFlag) == 0) {
+static u32 battle_sub_phase_init(u32 battle_addr, u32 r2_entry) {
+    BattleState *battle = G(BattleState, battle_addr);
+    if (battle->SubPhaseInitFlag == 0) {
         call_chatbox_runScript_result_sub_8009594 script =
             call_chatbox_runScript_sub_8009594(A_TextScriptShukoCrossTut, 3);
-        ST8(battle + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return script.r2;
     }
 
@@ -2615,8 +2618,8 @@ static u32 battle_sub_phase_init(u32 battle, u32 r2_entry) {
 
     u32 effects = call_GetBattleEffects_sub_8009594();
     u32 next_index = (effects & 2) ? 0x10 : 0x14;
-    ST8(battle + oBattleState_Index_01, next_index);
-    ST16(battle + oBattleState_StatePhaseAndInitFlag, 0);
+    battle->Index_01 = next_index;
+    battle->StatePhaseAndInitFlag = 0;
     return next_index;
 }
 
@@ -3903,10 +3906,9 @@ static inline call_battle_transitionFrameStep_result call_battle_transitionFrame
 }
 
 u32 read_alliance_permission_flags(u32 toolkit);
-/* register form: generated wrapper: battle_getStateUnk5c_800139A runs its typed function read_alliance_permission_flags directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: battle_getStateUnk5c_800139A calls its typed function read_alliance_permission_flags directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk5c_800139A_battle_initBattlePhase(void) {
-    R0 = read_alliance_permission_flags(R10);
-    return R0;
+    return read_alliance_permission_flags(A_eToolkit);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result_battle_initBattlePhase;
@@ -6292,12 +6294,13 @@ enum {
 };
 
 /* Spawn effect 0x46 over the given panel, tagged with the player's side, and play its sound. */
-static void spawn_panel_effect(u32 panelX, u32 panelY, u32 toolkit) {
+static void spawn_panel_effect(u32 panelX, u32 panelY, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_object_getCoordinatesForPanels_result coords =
         call_object_getCoordinatesForPanels(panelX, panelY);
 
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    u32 playerSide = battleState->PlayerSide;
 
     call_spawn_t1_0x0_EffectObject_result spawned = call_spawn_t1_0x0_EffectObject(
         coords.r0,                            /* x */
@@ -6816,11 +6819,12 @@ static inline call_battle_addCappedCounter_result call_battle_addCappedCounter(u
 /* Fill the Custom Gauge. If battle flag 0x40 is set, instead add a third of a
  * gauge to the capped counter of the object's alliance.
  * r1 is left as whichever callee ran last set it. */
-static void fill_cust_gauge(u32 battle_object) {
+static void fill_cust_gauge(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
     if (call_battle_testFlag0x40_800A8F8().r0 == 0) {
         call_SetCustGauge(CUST_GAUGE_FULL);
     } else {
-        u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+        u32 alliance = battle_object->Alliance;
         call_battle_addCappedCounter(alliance, CUST_GAUGE_COUNTER_STEP);
     }
 }

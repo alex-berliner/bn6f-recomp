@@ -79,7 +79,7 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
 #define CHIP_RECORD_SIZE 0x3C
 #define CHIP_SET_LIBRARY_FLAG 1
 
-static void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit) {
+void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit) {
     /* Each slot is one record; the table base lives in the toolkit struct. */
     u32 slot_addr = slot_index * CHIP_RECORD_SIZE
                   + LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);

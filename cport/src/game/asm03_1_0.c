@@ -586,7 +586,7 @@ void apply_offset_and_tick(u32 index, u32 state_ptr) {
 
     if (frame >= 0x18)
         frame = 0;
-    ST8(state_ptr + 5, (u8)frame);
+    ST8(state_ptr + 5, frame);
 }
 
 Next sprite_queueOamByFrameIndex_8033B80(void) {
@@ -2732,14 +2732,15 @@ static inline call_StartCutscene_result_cutscene_tryStartLMessageCutscene_8034D7
  * set), the original leaves r2 as that callee wrote it. The generated wrappers do not
  * return r2, so those paths return 0 here. Verify them against the original on real states.
  */
-u32 try_start_l_message_cutscene(u32 toolkit) {
+u32 try_start_l_message_cutscene(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* beq: IsNotSlip reported slipping or in a cutscene */
     if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
         return 0;
 
     /* Read the joypad's held-buttons halfword and check for L */
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad + 2);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 held = joypad->Pressed;
     if ((held & 0x200) == 0)
         return held;
 
@@ -2886,17 +2887,18 @@ static void start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 p
  * standing on.  Interaction value 0 means "none"; 0xF0-0xFF are the sixteen ordinary
  * slots of the current map (each guarded by a one-shot event flag), and Graveyard 2
  * additionally has sixteen extra slots at 0x60-0x6F. */
-void handle_coordinate_interaction_cutscene(u32 toolkit) {
+void handle_coordinate_interaction_cutscene(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (!not_slipping_and_not_in_cutscene())
         return;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 interaction = LD8(gameState + oGameState_CoordInteractionValue);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u8 interaction = gameState->CoordInteractionValue;
     if (interaction == 0)
         return;
 
-    u8 mapGroup  = LD8(gameState + oGameState_MapGroup);
-    u8 mapNumber = LD8(gameState + oGameState_MapNumber);
+    u8 mapGroup  = gameState->MapGroup;
+    u8 mapNumber = gameState->MapNumber;
 
     u32 tableBase;   /* array, per map group, of pointers to per-map text-index tables */
     u32 groupIndex;  /* index into tableBase */
@@ -3373,7 +3375,7 @@ static void npc_spawn_overworld_npc_objects(u32 toolkit_addr) {
 
     /* The callee reads R0-R3; mirror what the original assembly had in those
      * registers at the point of the bl. */
-    spawn_npc_object_list(script_ptr, map_num_x4, area_array, (u32)(uintptr_t)game_state);
+    spawn_npc_object_list(script_ptr, map_num_x4, area_array, (uintptr_t)game_state);
 }
 
 /* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r0-r3 from callees */
@@ -4009,7 +4011,7 @@ static void update_navi_stats_real_world(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u8 map_group_byte = game_state->MapGroup;
-    u32 map_id = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    u32 map_id = LD16((uintptr_t)game_state + oGameState_MapGroup);
 
     /* High-byte of MapGroup >= 0x80 means we are in a real-world map;
      * use the saved real-world map ID instead of the live halfword. */

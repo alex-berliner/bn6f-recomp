@@ -1491,7 +1491,7 @@ static SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 sa
         call_SpawnOverworldMapObject(0x1B, area.r0, area.r1, 0x40u << 16, area.r2);
 
     /* The spawn returns the new object in r5; store the entry's r3 byte at +5. */
-    ST8(spawned.r5 + 5, (u8)area.r3);
+    ST8(spawned.r5 + 5, area.r3);
 
     /* The original restores r4, r5 and r6 to their values on entry. */
     SpawnMapObject1bResult result;

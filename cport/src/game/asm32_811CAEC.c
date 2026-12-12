@@ -846,7 +846,7 @@ static inline void call_sprite_noShadow_sprite_playAltAnimationOnce(u32 r5) {
 static u32 play_alt_animation_once(u32 sprite) {
     u32 started = LD8(sprite + 9);
 
-    if ((s32)started > 0)
+    if (started != 0)
         return sprite;                      /* alternate animation already in progress */
 
     ST8(sprite + 9, started + 1);           /* mark it as started */
@@ -1095,13 +1095,12 @@ static void render_lattice_or_spinner(void) {
     /* Zero the staging buffer: 0xA << 5 = 0x140 bytes. */
     call_ZeroFillByWord_battle_gfx_renderLatticeOrSpinner_811E0BA(A_byte_2027200, 0xA << 5);
 
-    u32 state = A_eStruct2001010;
-    u32 tile_count = LD8(state + (A_dword_2001020 - 0x2001010));
+    u32 tile_count = LD8(A_eStruct2001010 + (A_dword_2001020 - 0x2001010));
     u32 dst = A_byte_2027200;
 
     if (tile_count != 0) {
         /* Sprite / lattice path */
-        ST8(state + (A_dword_2001020 + 2 - 0x2001010), 0);
+        ST8(A_eStruct2001010 + (A_dword_2001020 + 2 - 0x2001010), 0);
 
         u32 base_pal;
         if (tile_count >= 0x28)
@@ -1137,8 +1136,8 @@ static void render_lattice_or_spinner(void) {
         }
     } else {
         /* Flash "0" path */
-        u32 tick = (LD8(state + (A_dword_2001020 + 2 - 0x2001010)) + 1) & 0xFF;
-        ST8(state + (A_dword_2001020 + 2 - 0x2001010), tick);
+        u32 tick = (LD8(A_eStruct2001010 + (A_dword_2001020 + 2 - 0x2001010)) + 1) & 0xFF;
+        ST8(A_eStruct2001010 + (A_dword_2001020 + 2 - 0x2001010), tick);
 
         if ((tick & 0x3F) >= 0x20) {
             const u32 color = 0xEE;
@@ -3650,7 +3649,7 @@ static void load_pairs(u32 base) {
     u32 count = 0;
     while (count < 2) {
         u32 a = LD32(cursor);
-        u16 b = (u16)LD32(cursor + 4);
+        u16 b = LD32(cursor + 4);
         call_sub_802FE28(a, b);
         cursor += 8;
         count += 1;
@@ -4162,7 +4161,7 @@ void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r
 
     /* Set the submenu state byte of the toolkit to 0x18. */
     u32 toolkit = after_reset.r10;
-    SubMenu *submenu_ptr = G(SubMenu, (u32)(uintptr_t)G(Toolkit, toolkit)->SubmenuPtr);
+    SubMenu *submenu_ptr = G(SubMenu, G(Toolkit, toolkit)->SubmenuPtr);
     submenu_ptr->idx_00 = 0x18;
 
     /* Initialise the battle scene with the r5 value the reset left behind. */
@@ -4435,9 +4434,22 @@ Next menu_adjustCursorOrValue_811F7F8(void) {
 #define CURSOR_KEY_PREVIOUS 0x20 /* Left */
 #define CURSOR_KEY_NEXT     0x10 /* Right */
 
+/* Bit of the cursor flags that allows vertical movement; cleared for a
+ * horizontal-only menu. */
+enum {
+    CURSOR_FLAG_VERTICAL_MOVE = 2,
+};
+
+/* Flags for the shared cursor mover: the caller's flags with vertical movement off. */
+static u32 horizontal_only_cursor_flags(u32 flags) {
+    return flags & ~(u32)CURSOR_FLAG_VERTICAL_MOVE;
+}
+
 /* register form: the shared body menu_moveCursor_811FA36 takes its parameters in a
- * guest stack frame built here, and itself releases that frame and pops r4-r7 and
- * the return address from it. */
+ * guest stack frame built here (SP-relative stores), and itself releases that frame
+ * and pops the caller's saved registers and the return address from it, so the
+ * frame, the saved registers and the register-passed arguments cannot be expressed
+ * as C values. */
 void move_cursor_left_right(u32 flags, u32 stack_arg) {
     u32 return_address = LR;
 
@@ -4456,7 +4468,7 @@ void move_cursor_left_right(u32 flags, u32 stack_arg) {
     ST32(SP + 4, CURSOR_KEY_NEXT);
     ST32(SP + 0xC, flags);          /* unmodified copy of the flags */
 
-    R2 = flags & ~2u;
+    R2 = horizontal_only_cursor_flags(flags);
     R4 = 2;
     GUEST_CALL(menu_moveCursor_811FA36);
 
@@ -4464,7 +4476,8 @@ void move_cursor_left_right(u32 flags, u32 stack_arg) {
 }
 
 /* menu_moveCursorLeftRight_811FA0C: move a menu cursor with Left/Right.
- * r0, r1 and r3 go to the shared body unchanged; r2 = flags. */
+ * The first, second and fourth arguments go to the shared body unchanged;
+ * the third argument is the flags word. */
 Next menu_moveCursorLeftRight_811FA0C(void) {
     move_cursor_left_right(R2, R3);
     RETURN_TO_CALLER();
@@ -6067,7 +6080,7 @@ static void queue_two_sprite_pairs(u32 first_gfx, u32 tile, u32 position, u32 se
         call_sprite_queueOamEntryThunk_802FE28_sub_812068C(first_end, tile + FOLLOWUP_TILE_OFFSET, 0, 1);
 
     u32 low_half = first_end & 0xFFFF;
-    u32 high_half = (u32)((s32)first_end >> 16) + SECOND_PAIR_STEP;
+    u32 high_half = ((s32)first_end >> 16) + SECOND_PAIR_STEP;
     u32 second_position = (high_half << 16) | low_half;
 
     call_sprite_queueTwoOamEntries_81205C0_sub_812068C(second_gfx, tile, second_position, 1);
@@ -6662,7 +6675,7 @@ static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32
  * the target lookup, and the writes follow in the same order as the original.
  * The leftover results of the last SetCurPETNaviStatsByte call stay in the
  * guest registers for the caller. */
-static void copy_pet_navi_stats(void) {
+void copy_pet_navi_stats(void) {
     /* Read the five stat bytes from the default PET (slot 0). */
     u32 saved09 = call_GetCurPETNaviStatsByte(0, 0x09).statByte;
     u32 saved2D = call_GetCurPETNaviStatsByte(0, 0x2D).statByte;

@@ -491,7 +491,7 @@ static struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
     struct bitmap_reveal_result result;
     result.incoming_plus_one = incoming_value + 1;
     result.packed_position   = new_packed;
-    result.state_base        = (u32)(uintptr_t)state;
+    result.state_base        = (uintptr_t)state;
     result.one               = 1;
     result.step_counter      = step_counter;
     result.bit_offset        = bit;
@@ -1811,7 +1811,7 @@ static void init_shop_screen(u32 shop) {
     {
         call_sub_8047B88_result_shop_initScreen_8046D4C sub = call_sub_8047B88_shop_initScreen_8046D4C(0, shop);
         shop = sub.r5;
-        ST16(shop + 0x12, (u16)sub.r0);
+        ST16(shop + 0x12, sub.r0);
     }
 
     shop = call_chatbox_uploadWindowTileGfx_804754C(shop).r5;
@@ -1932,7 +1932,7 @@ static void animate_scramble_panel(u32 state_ptr) {
         {
             u32 frames = LD8(state_ptr + 0xA) + 1;
             ST8(state_ptr + 0xA, frames);
-            if ((s32)frames < 0x10)               /* original: cmp r0,#0x10 ; blt (signed) */
+            if (frames < 0x10)               /* original: cmp r0,#0x10 ; blt (signed) */
                 goto end;
 
             ST8(state_ptr + 0xA, 0);
@@ -2928,7 +2928,7 @@ static ColumnStep advance_column(u32 upper, u32 lower, u32 column) {
     emit_column(packed, entry);
 
     u32 next = column + 1;
-    if ((s32)next >= (s32)COLUMN_COUNT)
+    if ((s32)next >= COLUMN_COUNT)
         next = 0;
 
     ColumnStep result = { entry, next, 0 };
@@ -4694,7 +4694,7 @@ Next shop_addItemStockEntry(void) {
  * Only the first non-empty entry with a matching id is updated. */
 void increment_purchase_count(u32 shopIndex, u32 itemId) {
     u32 shop = A_dword_8046B98 + shopIndex * SHOP_RECORD_SIZE;
-    s32 itemCount = (s32)LD32(shop + oShopRecord_ItemCount);
+    s32 itemCount = LD32(shop + oShopRecord_ItemCount);
     u32 shopData = eToolkit.ShopDataPtr;
     u32 item = LD32(shop + oShopRecord_ItemsOffset) + shopData;
     s32 i = 0;
@@ -4755,7 +4755,7 @@ static bool entry_matches_and_consume(u32 entry, u32 want_tag, u32 want_key, u32
 u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 record = A_dword_8046B98 + record_index * 0x10;
-    s32 entry_count = (s32)LD32(record + 0xC);
+    s32 entry_count = LD32(record + 0xC);
     u32 entry = toolkit->ShopDataPtr + LD32(record + 8);
     s32 i = 0;
     do {
@@ -5869,12 +5869,10 @@ static inline call_zeroFillVRAM_result_chatbox_closeFadeHandler_80499CE call_zer
     return (call_zeroFillVRAM_result_chatbox_closeFadeHandler_80499CE){ R2, R3 };
 }
 
-typedef struct { u32 r3; } call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE;
 void zero_fill_bg_tile_id_blocks(u32 toolkit);
-/* register form: generated wrapper: ZeroFillGFX30025c0 runs its typed function zero_fill_bg_tile_id_blocks directly (the adapter's statements, no GUEST_CALL) */
-static inline call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE call_ZeroFillGFX30025c0_chatbox_closeFadeHandler_80499CE(void) {
-    zero_fill_bg_tile_id_blocks(R10);
-    return (call_ZeroFillGFX30025c0_result_chatbox_closeFadeHandler_80499CE){ R3 };
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0_chatbox_closeFadeHandler_80499CE(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 void copy_init_data_blocks(void);
@@ -5976,11 +5974,10 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-typedef struct { u32 r3; } call_ZeroFillGFX30025c0_result;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
-static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result){ R3 };
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 void copy_init_data_blocks(void);
@@ -6216,7 +6213,7 @@ static inline call_GetRNG_result_sub_8049D70 call_GetRNG_sub_8049D70(void) {
  * The original leaves r4-r7 untouched, so nothing else is returned. */
 void store_random_seed(void) {
     u32 random_value = call_GetRNG_sub_8049D70().r0;   /* GetRNG: () -> r0 */
-    ST16(A_word_2001800, (u16)random_value);
+    ST16(A_word_2001800, random_value);
 }
 
 /* storeNextRngSeed_8049D70(void) -> r4-r7 preserved */
@@ -7299,12 +7296,10 @@ static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
     GUEST_CALL(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122);
 }
 
-typedef struct { u32 r3, r5; } call_next_exitToMap_811F728_result;
 void exit_to_map(u32 toolkit);
-/* register form: generated wrapper: next_exitToMap_811F728 runs its typed function exit_to_map directly (the adapter's statements, no GUEST_CALL) */
-static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
-    exit_to_map(R10);
-    return (call_next_exitToMap_811F728_result){ R3, R5 };
+/* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
+static inline void call_next_exitToMap_811F728(void) {
+    exit_to_map(A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_pack_addAllFolderChipsToPack_result;
@@ -7586,7 +7581,7 @@ static u32 load_screen_graphics(u32 r5) {
 
     /* CopyBackgroundTiles(x, y, 32x32 tile block, tile ids, width, height) */
     call_CopyBackgroundTiles_sub_804A61C(0, 0, 1, A_unk_2020A20, 30, 20);
-    call_CopyBackgroundTiles_sub_804A61C((u32)-30, 2, 1, A_unk_201CA20, 60, 17); /* starts one screen to the left */
+    call_CopyBackgroundTiles_sub_804A61C(-30, 2, 1, A_unk_201CA20, 60, 17); /* starts one screen to the left */
     call_CopyBackgroundTiles_sub_804A61C(19, 2, 1, A_unk_2035C8C, 11, 17);
 
     return r5;
@@ -9066,7 +9061,7 @@ static PickedEntry pick_random_group_entry(u32 group_list, u32 group_enabled, u3
     call_ZeroFillByWord_sub_804BE88(A_dword_2034800, PICK_BUFFER_SIZE);
 
     /* Copy the group's entries into the pick buffer. */
-    s32 remaining = (s32)LD32(obj + OBJ_ENTRY_COUNT);
+    s32 remaining = LD32(obj + OBJ_ENTRY_COUNT);
     u32 matches = 0;
     u32 src = A_dword_2035800;
     u32 dst = A_dword_2034800;
@@ -10192,7 +10187,8 @@ static inline call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result c
  * are passed straight through from its wrapper. */
 
 static call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result
-setup_background_gfx(u32 battleState, u32 toolkit) {
+setup_background_gfx(u32 battleState, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Battle background tiles: 0x80 bytes of ROM GFX into VRAM at 0x0600CF40. */
     call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundTileGfx_86A2C00, 0x600CF40, 0x80);
 
@@ -10200,8 +10196,8 @@ setup_background_gfx(u32 battleState, u32 toolkit) {
     call_QueueEightWordAlignedGFXTransfer_battle_setupBackgroundGfx(A_battleBackgroundPalette_86A2BE0, A_byte_3001B00, 0x20);
 
     /* Fixed blend control word into the render info halfword at +0xA. */
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + 0xA, 0x1F09);
+    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    renderInfo->DisplayControlBits = 0x1F09;
 
     /* Update the battle state, then record setup step 4 in it at +0x10. */
     battleState = call_sub_804C844(battleState).r5;
@@ -10515,20 +10511,21 @@ static u32 call_map_load_routine(u32 target, u32 render_info, u32 mask) { /* reg
 }
 
 /* Load the overworld map named by the game state's map group and number. */
-static void load_current_map(u32 toolkit) {
+static void load_current_map(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_zeroFill_e2009740_ow_loadCurrentMap();
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
-    u8 map_number = LD8(game_state + oGameState_MapNumber);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u8 map_group = game_state->MapGroup;
+    u8 map_number = game_state->MapNumber;
     call_map_lookupMapIdByGroupAndNumber_8001708(map_group, map_number);
 
     /* Hide BG3 and window 0 before running the load routine */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    u16 dispcnt = LD16(render_info);
-    ST16(render_info, dispcnt & ~MAP_LOAD_DISPCNT_OFF);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    u16 dispcnt = render_info->LCDControl;
+    render_info->LCDControl = dispcnt & ~MAP_LOAD_DISPCNT_OFF;
 
-    call_map_load_routine(A_sub_8006A5C + 1, render_info, MAP_LOAD_DISPCNT_OFF);
+    call_map_load_routine(A_sub_8006A5C + 1, (u32)(uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
 }
 
 /* ow_loadCurrentMap(r10 = toolkit) */

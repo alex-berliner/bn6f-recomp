@@ -20,10 +20,9 @@ Next bgScroll_ResetScrollCBCounters_8080D90(void) {
 /* ── battle_initBGScrollAndAnimForPuzzleField_8080DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 weather_comp_status(u32 toolkit);
-/* register form: generated wrapper: sub_8081308 runs its typed function weather_comp_status directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: sub_8081308 calls its typed function weather_comp_status directly (C values, no guest registers) */
 static inline u32 call_sub_8081308(void) {
-    R0 = weather_comp_status(R10);
-    return R0;
+    return weather_comp_status(A_eToolkit);
 }
 
 typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result;
@@ -37,10 +36,9 @@ static inline call_SetBGScrollCallbacks_result call_SetBGScrollCallbacks(u32 r0,
 }
 
 u16 get_render_info_lcd_control(u32 toolkit);
-/* register form: generated wrapper: GetRenderInfoLCDControl runs its typed function get_render_info_lcd_control directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl(void) {
-    R0 = get_render_info_lcd_control(R10);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -72,9 +70,9 @@ static inline u32 call_GetBattleMode(void) {
 }
 
 void apply_autoinc_event_28(u32 tool);
-/* register form: generated wrapper: map_rearmEvent28ByMapGroup_803537C runs its typed function apply_autoinc_event_28 directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_sub_803537C(void) {
-    apply_autoinc_event_28(R10);
+    apply_autoinc_event_28(A_eToolkit);
 }
 
 void gate_load_death_gfx_anims(void);

@@ -684,14 +684,14 @@ static u32 check_submenu_diff(u32 r5, u32 r6_in, bool incoming_z, u32 *out_r6) {
         return 0;
     }
 
-    u32 submenu = A_sSubmenu;
+    SubMenu *submenu = G(SubMenu, A_sSubmenu);
     if (submenu_is_open_sub_8119880()) {
-        submenu = get_active_submenu();
+        submenu = G(SubMenu, get_active_submenu());
     }
-    *out_r6 = submenu;
+    *out_r6 = (u32)(uintptr_t)submenu;
 
-    u32 field_e = LD8(submenu + 0xE);
-    u32 field_f = LD8(submenu + 0xF);
+    u32 field_e = LD8((u32)(uintptr_t)submenu + 0xE);
+    u32 field_f = LD8((u32)(uintptr_t)submenu + 0xF);
     return field_e - field_f;
 }
 
@@ -741,14 +741,14 @@ static SubmenuCheckResult check_submenu_state(u32 submenu_ptr, u32 r1_in) {
     }
 
     /* Pick the submenu structure whose state bytes we compare. */
-    u32 target;
+    SubMenu *target;
     if (submenu_is_open_sub_81198B0())
-        target = get_active_submenu_ptr();
+        target = G(SubMenu, get_active_submenu_ptr());
     else
-        target = A_sSubmenu;
+        target = G(SubMenu, A_sSubmenu);
 
-    res.left = LD8(target + 0xE);
-    res.right = LD8(target + 0xF);
+    res.left = LD8((u32)(uintptr_t)target + 0xE);
+    res.right = LD8((u32)(uintptr_t)target + 0xF);
     res.r1_out = res.right;
     return res;
 }
@@ -2288,7 +2288,7 @@ static inline call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4
 static void set_slot_fields_from_start_to_3(u16 slot_id, u8 slot_kind, s32 start_index, u16 slot_flag) {
     s32 index = start_index;
     do {
-        call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4 found = call_getStructFrom2008450_setSlotFieldsFromStartTo3_811A1F4((u32)index);
+        call_getStructFrom2008450_result_setSlotFieldsFromStartTo3_811A1F4 found = call_getStructFrom2008450_setSlotFieldsFromStartTo3_811A1F4(index);
         if (!found.z) {
             u32 entry = found.r1;
             ST16(entry + 0xE, slot_id);
@@ -2853,7 +2853,7 @@ static u32 queue_sprite_oam_row(u32 sprite) {
 
         /* Attribute 1: tile/size word chosen by the sprite's table index,
          * plus the 0x800 size bit and a per-slot offset. */
-        u32 table_index = (u32)LD8(sprite + 6) << 2;
+        u32 table_index = LD8(sprite + 6) << 2;
         u32 attr1 = LD32(A_byte_811A56C + table_index) | 0x800;
         attr1 += slot * 2;
 
@@ -4451,7 +4451,7 @@ void set_object_state_byte(u32 enable_flag, u32 object_id) {
         if (table_entry != 0)
             state = 0x23;
     }
-    ST8(found.r1, (u8)state);
+    ST8(found.r1, state);
 }
 
 /* struct_setRecordStatusByKind_811BED4(r0 = enable flag, r1 = object id) -> no results; r5 and r7 preserved */
@@ -4689,7 +4689,7 @@ static inline call_sprite_update_result_sub_811C18C call_sprite_update_sub_811C1
 static void sub_811C18C_body(u32 r5)
 {
     /* Refresh the request BBS GUI; it is driven through the eReqBBSGui object. */
-    call_reqBBS_81406FC((u32)A_eReqBBSGui);
+    call_reqBBS_81406FC(A_eReqBBSGui);
 
     /* Advance the sprite update with the caller's r5 (the GUI object list). */
     call_sprite_update_sub_811C18C(r5);

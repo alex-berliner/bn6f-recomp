@@ -161,7 +161,7 @@ bool pet_navi_active(u32 toolkit_addr) {
     }
 
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    if ((u32)gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START)
+    if (gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START)
         return true;
 
     return !call_TestEventFlagFromImmediate(EVENT_PET_NAVI_ACTIVE_GROUP,
@@ -1220,9 +1220,10 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
     return (call_GetCurPETNaviStatsByte_result){ R0, R3 };
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
@@ -2078,7 +2079,7 @@ static void pet_menu_draw_status_icons(u32 ctx) {
 
     /* Advance the step counter; every 6 steps, swap the table set. */
     step = LD8(ctx + 0x10) + 1;
-    if ((s32)step >= 6) {
+    if (step >= 6) {
         ST8(ctx + 0x11, LD8(ctx + 0x11) ^ 1);
         step = 0;
     }
@@ -2895,7 +2896,7 @@ static void run_map_group_dialog(u32 toolkit_addr, u32 context, u32 actor) {
     /* The actor's script id indexes a byte table; the byte selects a jump-table entry. */
     u16 script_id = LD16(actor + 0x14);
     u8 table_entry = LD8(A_unk_201C400 + (u32)script_id * 2);
-    u32 table_offset = ((u32)table_entry - FIRST_DIALOG_MAP_GROUP) << 2;
+    u32 table_offset = (table_entry - FIRST_DIALOG_MAP_GROUP) << 2;
     u32 handler_address = LD32(A_off_812460C + table_offset);
 
     call_dialog_handler(handler_address, table_entry, table_offset);
@@ -3112,11 +3113,12 @@ static u32 test_event_flag_from_immediate(u16 flag) {
 }
 
 /* Redraw the three background strips for the scene described by *state. */
-static void update_background_strips(u32 toolkit_r10) {
-    u32 state = LD32(toolkit_r10 + oToolkit_S2001c04_Ptr);
+static void update_background_strips(u32 toolkit_r10_addr) {
+    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
+    S2001c04 *state = G(S2001c04, toolkit_r10->S2001c04_Ptr);
 
     /* Strip at i=8: real tiles when state+0x24 is set, cleared otherwise. */
-    if (LD32(state + 0x24) != 0)
+    if (state->EncounterGate != 0)
         copy_background_tiles_sub_812475C(0x15, 8, 2, (const u16 *)A_unk_201EC8C, 8, 2);
     else
         clear_background_tiles(0x15, 8, 2, 0, 8, 2);
@@ -3128,7 +3130,7 @@ static void update_background_strips(u32 toolkit_r10) {
         clear_background_tiles(0x15, 5, 2, 0, 8, 2);
 
     /* Strip at i=2: real tiles when state+0x28 is set, cleared otherwise. */
-    if (LD32(state + 0x28) != 0)
+    if (state->EncounterGateFlag != 0)
         copy_background_tiles_sub_812475C(0x15, 2, 2, (const u16 *)A_unk_201ECCC, 8, 2);
     else
         clear_background_tiles(0x15, 2, 2, 0, 8, 2);
@@ -3932,7 +3934,7 @@ static void sub_8124D78_impl(u32 base) {
     /* Pose slot 7: sprite pointer at +0x5C.  If the pointer itself is 0x27,
      * take the saved halfword at +0x1C; otherwise pass 0. */
     u32 sprite_idx = LD32(base + 0x5C);
-    u32 pose = (sprite_idx == 0x27) ? (u32)LD16(base + 0x1C) : 0;
+    u32 pose = (sprite_idx == 0x27) ? LD16(base + 0x1C) : 0;
     call_sprite_setStructHalfwordPairOnThree_8117084(sprite_idx, pose, 7);
 
     call_sub_812674C_sub_8124D78(base);
@@ -5070,9 +5072,10 @@ static inline call_submenu_moveListCursor_result call_submenu_moveListCursor(u32
 /* Menu input: START/B confirms exit, bit 4 of the repeat/held word plays a
  * sound and sets state 4, otherwise the D-pad moves the list cursor.
  * Returns the incoming r0 unchanged; the caller needs it in r8. */
-static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10) {
-    u32 joypad = LD32(r10 + oToolkit_JoypadPtr);
-    u32 pressed = LD16(joypad + oJoypad_Pressed);
+static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
+    Joypad *joypad = r10->JoypadPtr;
+    u32 pressed = joypad->Pressed;
 
     /* START or B: confirm exit and fade */
     if (pressed & (JOYPAD_START | JOYPAD_B)) {
@@ -5081,7 +5084,7 @@ static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10) {
     }
 
     /* Bit 4 of the word at +4: set state 4 and play the sound */
-    if (LD16(joypad + 4) & 0x10) {
+    if (joypad->LowSensitivityHeld & 0x10) {
         ST8(r5 + 2, 4);
         call_playSoundEffect_7A_81258E8_menu_handleStartAndDpad_8125594(r2);
         return r0;
@@ -5091,8 +5094,8 @@ static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, u32 r5, u32 r10) {
     if (LD16(r5 + 0x12) == 0)
         return r0;
 
-    u32 keys = LD16(joypad + 4);
-    u32 held = LD16(joypad);
+    u32 keys = joypad->LowSensitivityHeld;
+    u32 held = joypad->Held;
 
     if (keys & 0x300) {
         /* Shoulder-button page move: ignore the up/down bits */
@@ -5177,20 +5180,21 @@ static inline call_sub_8125820_result_sub_81255F8 call_sub_8125820_sub_81255F8(u
 /* Menu exit confirmation kind value. */
 #define CONFIRM_KIND_START_B  0x38
 
-static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit) {
+static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* r8 = r0_in — set once in the prologue and preserved throughout. */
 
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    Joypad *joypad = toolkit->JoypadPtr;
 
     /* Start or B freshly pressed → open the "confirm exit and fade" menu. */
-    u32 pressed = LD16(joypad + oJoypad_Pressed);
+    u32 pressed = joypad->Pressed;
     if (pressed & (JOYPAD_START | JOYPAD_B)) {
         call_menu_confirmExitAndFade_812580C_sub_81255F8(CONFIRM_KIND_START_B, r2_in, state);
         return r0_in;
     }
 
     /* L held → set kind to 0x10 and play the page-turn sound. */
-    u32 held = LD16(joypad + 4);
+    u32 held = joypad->LowSensitivityHeld;
     if (held & BTN_L_HELD) {
         ST8(state + oMenuState_Kind, BTN_L_HELD);
         call_playSoundEffect_7A_81258E8_sub_81255F8(r2_in);
@@ -5215,8 +5219,8 @@ static u32 tick_menu_input(u32 r0_in, u32 r2_in, u32 state, u32 toolkit) {
     ST16(state + oMenuState_Cursor, pending_op);
 
     /* Re-read joypad because the cursor change may have altered the layout. */
-    u32 held_now    = LD16(joypad + 4);
-    u32 pressed_now = LD16(joypad);
+    u32 held_now    = joypad->LowSensitivityHeld;
+    u32 pressed_now = joypad->Held;
 
     /* The original stores r7 after the call (`str r7, [r5,#0x70]`): by then r7
        is submenu_moveListCursor's result (0xFF if the cursor moved, 0 if not),
@@ -5348,7 +5352,7 @@ static void handle_submenu_input(u32 param, u32 r2, u32 menu, u32 toolkit_addr) 
     u32 held = joypad->Held;
     if (keys & KEY_SHOULDERS) {
         /* L/R take priority: drop Up/Down */
-        menu = move_list_cursor(keys & ~(u32)KEY_DPAD_UP_DOWN, param, menu);
+        menu = move_list_cursor(keys & ~KEY_DPAD_UP_DOWN, param, menu);
     } else if (!(held & KEY_SHOULDERS) && (keys & KEY_DPAD_UP_DOWN)) {
         menu = move_list_cursor(keys, param, menu);
     }

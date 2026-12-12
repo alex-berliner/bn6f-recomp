@@ -6491,7 +6491,7 @@ static u32 ow_brighten_to_white_step(u32 object) {
 
     if (fade_step != 0xFF) {
         u32 accumulator = LD32(object + 0x14);
-        ST32(object + 0x14, accumulator + ((u32)fade_step << 16));
+        ST32(object + 0x14, accumulator + (fade_step << 16));
 
         u32 level = LD8(A_byte_80A79C4 + frame_index);
         u32 color = level | (level << 5) | (level << 10);
@@ -7647,7 +7647,7 @@ static void ow_animWaitStep_run(u32 sprite, u32 state) {
     /* Count the wait counter down by one step (32-bit wrap, as the
      * original's sub does), then store only its low byte. */
     u32 wait_left = LD8(state + 2) - step;
-    ST8(state + 2, (u8)wait_left);
+    ST8(state + 2, wait_left);
 
     /* While frames remain, re-apply the form palette. */
     if ((s32)wait_left > 0)
@@ -7774,7 +7774,7 @@ static inline call_PlaySoundEffect_result_object_playAnimAndState call_PlaySound
  * anim_owner supplies the animation id (byte at +3) plus 0xC.
  * Returns the r10 that PlaySoundEffect leaves behind. */
 static u32 object_play_anim_and_state(u32 object, u32 anim_owner) {
-    u32 anim_index = (u32)LD8(anim_owner + 3) + 0xC;
+    u32 anim_index = LD8(anim_owner + 3) + 0xC;
 
     call_sprite_setAnimation_object_playAnimAndState(anim_index, object);
     call_sprite_loadAnimationData_result_object_playAnimAndState loaded = call_sprite_loadAnimationData_object_playAnimAndState(object);
@@ -8330,7 +8330,7 @@ static u32 swap_map_event_flags(u32 objPtr, u32 toolkit) {
         tableIndex = LD8(gameState + oGameState_MapNumber);
 
     /* The object byte selects a halfword slot in both flag tables. */
-    u32 slotOffset = (u32)LD8(objPtr + 4) * 2;
+    u32 slotOffset = LD8(objPtr + 4) * 2;
 
     u32 currentFlag = LD16(LD32(A_off_80A8374 + tableIndex * 4) + slotOffset);
     u32 targetFlag  = LD16(LD32(A_off_80A8384 + tableIndex * 4) + slotOffset);
@@ -9622,7 +9622,7 @@ static void spawn_scenario_effect_object(u32 obj) {
     priority_r2 = call_sprite_setPriority_8002E14_overworldObject_spawnFromScenarioEffectIndex_80A8748(layer_result, obj).r2;
 
     /* Add the entry's priority shift to the object's +0x14 word. */
-    ST32(obj + 0x14, LD32(obj + 0x14) + ((u32)LD8(entry + 3) << 16));
+    ST32(obj + 0x14, LD32(obj + 0x14) + (LD8(entry + 3) << 16));
 
     /* Play the state's sound effect, if it has one. */
     sound_id = LD16(A_byte_80A87C8 + state * 2);
@@ -11016,11 +11016,11 @@ static void cybercrow_countdown_near_player(u32 toolkit_addr, u32 crow, u32 stat
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
-    u32 player_y = LD32((u32)(uintptr_t)player + CROW_PLAYER_Y);
-    u32 player_x = LD32((u32)(uintptr_t)player + CROW_PLAYER_X);
+    u32 player_y = LD32((uintptr_t)player + CROW_PLAYER_Y);
+    u32 player_x = LD32((uintptr_t)player + CROW_PLAYER_X);
     u32 dy = LD32(crow + CROW_OBJ_Y) - player_y;
     u32 dx = LD32(crow + CROW_OBJ_X) - player_x;
-    s32 distance = (s32)call_calc_hypotFixed12(dy, dx).r0;
+    s32 distance = call_calc_hypotFixed12(dy, dx).r0;
 
     if (distance < CYBERCROW_PLAYER_RANGE) {
         s32 frames_left = (s32)LD16(state + CROW_STATE_TIMER) - 1;
@@ -11890,7 +11890,7 @@ Next owMapObject_weatherTornado_pickDirection_80A9004(void) {
  * use the alternate diagonal step size at +0x30. */
 static void step_tornado_position(u32 obj) {
     u32 step     = LD32(obj + oTornado_Step);
-    u8  mode     = (u8)LD8(obj + oTornado_Mode);
+    u8  mode     = LD8(obj + oTornado_Mode);
     u32 x        = LD32(obj + oTornado_PosX);
     u32 y        = LD32(obj + oTornado_PosY);
 
@@ -12143,7 +12143,7 @@ static u32 weather_tornado_get_params(u32 object, u32 toolkit_addr) {
     u32 table = A_off_80A9194;
     u32 record = LD32(table + map_index * 4);
 
-    u32 slot = (u32)LD8(object + 4) * 0x10;
+    u32 slot = LD8(object + 4) * 0x10;
     return record + slot;
 }
 
@@ -13372,7 +13372,7 @@ static inline void call_SetEventFlag_sub_80A9614(u32 r0) {
  * r5 points to a work area whose +4 byte is the selection index, which
  * indexes a table of flag IDs at byte_80A9648. SetEventFlag also reads r10. */
 void set_selected_event_flag(u32 work) {
-    u32 index = (u32)LD8(work + 4) * 2;
+    u32 index = LD8(work + 4) * 2;
     u16 flag_id = LD16(A_byte_80A9648 + index);
     call_SetEventFlag_sub_80A9614(flag_id);   /* r10 (some flag context) stays as on entry */
 }
@@ -14702,7 +14702,7 @@ Next beastsp_updateMotion(void) {
  * The sum is kept at full width so a wrap from 0xFFFF still counts as
  * reaching the period, matching the original's 32-bit compare. */
 static void tick_object_timer(u32 obj) {
-    u32 ticks = (u32)LD16(obj + OBJ_TICK_TIMER_OFF) + 1;
+    u32 ticks = LD16(obj + OBJ_TICK_TIMER_OFF) + 1;
     ST16(obj + OBJ_TICK_TIMER_OFF, ticks);
     if (ticks < TICK_PERIOD)
         return;
@@ -15297,7 +15297,7 @@ Next copyOamEntry_80AA004(void) {
 u32 get_approach_target(u32 index) {
     s32 target = LDS8(A_byte_2001130 + index);
 
-    return (u32)target << 16;
+    return target << 16;
 }
 
 /* ow_getApproachTarget(r0 = index) -> r0 */
@@ -15546,7 +15546,7 @@ Next palette_copyTableRow_80AA104(void) {
 u32 get_palette_work_byte_shifted(u32 offset) {
     s32 value = LDS8(A_paletteCopyWorkBuffer + offset);
 
-    return (u32)value << 16;
+    return value << 16;
 }
 
 /* sub_80AA134(r0 = byte offset into paletteCopyWorkBuffer) -> r0 */
@@ -15943,7 +15943,7 @@ static void refresh_npc_sprite(void) {
         call_cutscene_checkOriginalCutsceneScriptPos_8036F70_sub_80AA322(A_homePagesFirstVisitCutsceneScript_8088708).z)
         state = 3;
 
-    ST8(record, (u8)state);
+    ST8(record, state);
 
     /* Read all three NPC words before writing any of them, as the original does. */
     u32 npc_word0 = LD32(A_eOverworldNPCObjects + 0x24);
@@ -16497,14 +16497,15 @@ static u32 settings_slot_for_events(void) {
  * toolkit:  the global toolkit pointer (original r10).
  * r4..r7:   the caller's register values, returned unchanged.
  * The chosen entry address goes in .entry, or 0 if no entry qualifies. */
-static PickResult pick_battle_settings_entry(u32 filter, u32 toolkit,
+static PickResult pick_battle_settings_entry(u32 filter, u32 toolkit_addr,
                                              u32 r4, u32 r5, u32 r6, u32 r7) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     PickResult res = { 0, r4, r5, r6, r7 };
 
     u32 slot = settings_slot_for_events();
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapGroup = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
 
     /* Groups 0x80 and up use the second table, with the group index rebased. */
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START) {
@@ -17008,7 +17009,7 @@ static u32 roll_random_drop(u32 toolkit_addr) {
 
             u32 item = LD16(table + index);
             if (item != 0xFFFF) {
-                chosen_state = (u32)(uintptr_t)state;
+                chosen_state = (uintptr_t)state;
                 chosen_item = item;
             }
         }

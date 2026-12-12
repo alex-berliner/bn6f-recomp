@@ -71,8 +71,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_progres
  * If min <= GameProgress <= max, the script cursor jumps to target.
  * Otherwise the cursor skips the 7 bytes of the jump operands.
  * Returns the new script cursor. */
-static u32 progress_range_cursor(u32 cursor, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 progress_range_cursor(u32 cursor, Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     s32 progress = game_state->GameProgress;
 
@@ -91,7 +90,7 @@ static u32 progress_range_cursor(u32 cursor, u32 toolkit_addr) {
 /* Thin adapter: r7 = script cursor, r10 = toolkit. Flags come from the constant 1
  * the original loads into r0 last (Z and N clear). */
 Next MapScriptCutsceneCmd_jump_if_progress_in_range(void) {
-    R7 = progress_range_cursor(R7, R10);
+    R7 = progress_range_cursor(R7, G(Toolkit, R10));
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -778,8 +777,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interacti
  * current coord interaction value, skip past the word (advance by 6 bytes).
  * Otherwise the word is the jump target, and the script position moves to it.
  * Returns the new script position. Always leaves r0 = 1 and flags set from it. */
-static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, Toolkit *toolkit) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 interactionValue = gameState->CoordInteractionValue;
 
@@ -800,7 +798,7 @@ static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, u32 toolkit_
 
 /* MapScriptCmd_jump_if_coord_interaction_value_not_equal(r7 = script pos, r10 = toolkit) -> r7, nz */
 Next MapScriptCmd_jump_if_coord_interaction_value_not_equal(void) {
-    R7 = jump_if_coord_interaction_value_not_equal(R7, R10);
+    R7 = jump_if_coord_interaction_value_not_equal(R7, G(Toolkit, R10));
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -833,8 +831,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_equals
  *   outputs: nz, r7 (next script position; r0 ends as 1)
  *   clobbers: c, v, r0, r4, r6, lr
  */
-static u32 map_script_jump_if_player_z(u32 toolkit_addr, u32 script_pc) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 map_script_jump_if_player_z(Toolkit *toolkit, u32 script_pc) {
     GameState *game = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game->OverworldPlayerObjectPtr);
     s32 player_z = (s32)player->Z >> 16;
@@ -860,7 +857,7 @@ static u32 map_script_jump_if_player_z(u32 toolkit_addr, u32 script_pc) {
 }
 
 Next MapScriptCmd_jump_if_player_z_equals(void) {
-    u32 pc = map_script_jump_if_player_z(R10, R7);
+    u32 pc = map_script_jump_if_player_z(G(Toolkit, R10), R7);
     R7 = pc;
     R0 = 1;
     SET_FLAGS_NZ(R0);
@@ -891,8 +888,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_player_z_not_eq
  * with a halfword from the script. If equal, skip 7 bytes past the operand;
  * otherwise jump to the word target that follows.
  * Returns the new script pointer. */
-static u32 map_script_jump_if_player_z_not_equal(u32 toolkit_addr, u32 scriptPtr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 map_script_jump_if_player_z_not_equal(Toolkit *toolkit, u32 scriptPtr) {
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     u32 playerZ = (s32)playerObject->Z >> 16;
@@ -915,7 +911,7 @@ static u32 map_script_jump_if_player_z_not_equal(u32 toolkit_addr, u32 scriptPtr
 /* MapScriptCmd_jump_if_player_z_not_equal(r7 = script pointer, r10 = toolkit) -> r7
  * Flags: NZ from the final result of 1 (Z clear, N clear). */
 Next MapScriptCmd_jump_if_player_z_not_equal(void) {
-    R7 = map_script_jump_if_player_z_not_equal(R10, R7);
+    R7 = map_script_jump_if_player_z_not_equal(G(Toolkit, R10), R7);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -945,8 +941,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_map_group_compa
  * Any other mode jumps when they differ. On a jump, the cursor moves to the
  * word that follows; otherwise it skips past that word (cursor + 6).
  * Returns the new script cursor. */
-static u32 jump_if_map_group_compare_last_map_group(u32 cursor, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 jump_if_map_group_compare_last_map_group(u32 cursor, Toolkit *toolkit) {
     call_ReadMapScriptByte_result_MapScriptCmd_jump_if_map_group_compare_last_map_group modeRead = call_ReadMapScriptByte_MapScriptCmd_jump_if_map_group_compare_last_map_group(1, cursor);
     u32 compareMode = modeRead.r4;
     cursor = modeRead.r7;
@@ -971,7 +966,7 @@ static u32 jump_if_map_group_compare_last_map_group(u32 cursor, u32 toolkit_addr
 
 /* MapScriptCmd_jump_if_map_group_compare_last_map_group(r7 = script cursor, r10 = toolkit) -> r7, nz */
 Next MapScriptCmd_jump_if_map_group_compare_last_map_group(void) {
-    R7 = jump_if_map_group_compare_last_map_group(R7, R10);
+    R7 = jump_if_map_group_compare_last_map_group(R7, G(Toolkit, R10));
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -1824,8 +1819,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_run_or_end_secondary_co
  * stored script pointer is cleared and the read position skips 2 bytes. Any other opcode is a
  * 32-bit script pointer that is stored, and the read position skips 6 bytes.
  * Returns the new script read position. */
-static u32 run_or_end_secondary_continuous_map_script(u32 mapScriptState_addr, u32 scriptPos) {
-    MapScriptState *mapScriptState = G(MapScriptState, mapScriptState_addr);
+static u32 run_or_end_secondary_continuous_map_script(MapScriptState *mapScriptState, u32 scriptPos) {
     call_ReadMapScriptByte_result_MapScriptCmd_run_or_end_secondary_continuous_map_script opcode = call_ReadMapScriptByte_MapScriptCmd_run_or_end_secondary_continuous_map_script(1, scriptPos);
     if (opcode.r4 == 1) {
         mapScriptState->SecondaryContinuousMapScriptPtr = 0;
@@ -1840,7 +1834,7 @@ static u32 run_or_end_secondary_continuous_map_script(u32 mapScriptState_addr, u
 /* MapScriptCmd_run_or_end_secondary_continuous_map_script: r5 = map script state, r7 = script
  * read position. Returns the new read position in r7; r0 = 1 and flags follow it. */
 Next MapScriptCmd_run_or_end_secondary_continuous_map_script(void) {
-    R7 = run_or_end_secondary_continuous_map_script(R5, R7);
+    R7 = run_or_end_secondary_continuous_map_script(G(MapScriptState, R5), R7);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2857,34 +2851,33 @@ static CameraCmdResult update_smooth_auto_scroll(u32 r0, u32 script, u32 r2, u32
 /* Cutscene camera command: smoothly scroll to a position given as an offset
  * from the overworld player. The target is set up on the first frame only. */
 static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 r3,
-                                                        u32 camera, u32 toolkit) {
+                                                        u32 camera_addr, u32 toolkit_addr) {
+    CutsceneCameraInfo *camera = G(CutsceneCameraInfo, camera_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     push_command_return_address();
 
-    u32 initialized = LD8(camera + oCutsceneCameraInfo_CommandInitialized);
+    u32 initialized = LD8(camera_addr + oCutsceneCameraInfo_CommandInitialized);
     if (initialized != FALSE)
         return update_smooth_auto_scroll(r0, script, initialized, r3);
 
     push_command_registers(r0, script, initialized, r3);
-    ST8(camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
+    ST8(camera_addr + oCutsceneCameraInfo_CommandInitialized, TRUE);
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
 
     /* The script holds signed X, Y, Z offsets at bytes 1, 3 and 5;
      * positions are 16.16 fixed point. */
     call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player offset;
 
     offset = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(1, script);
-    ST32(camera + oCutsceneCameraInfo_NewX,
-         (offset.r0 << 16) + LD32(player + oOWPlayerObject_X));
+    camera->NewX = (offset.r0 << 16) + player->X;
 
     offset = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(3, offset.r1);
-    ST32(camera + oCutsceneCameraInfo_NewY,
-         (offset.r0 << 16) + LD32(player + oOWPlayerObject_Y));
+    camera->NewY = (offset.r0 << 16) + player->Y;
 
     offset = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(5, offset.r1);
-    ST32(camera + oCutsceneCameraInfo_NewZ,
-         (offset.r0 << 16) + LD32(player + oOWPlayerObject_Z));
+    camera->NewZ = (offset.r0 << 16) + player->Z;
 
     return initialize_smooth_auto_scroll();
 }
@@ -6561,8 +6554,9 @@ typedef struct {
     u32 r7;   /* script position after store/load call + 3 */
 } ProgressCmdResult;
 
-static ProgressCmdResult execute_progress_cmd(u32 r7, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static ProgressCmdResult execute_progress_cmd(u32 r7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     /* Read 2-byte command value from the script */
     call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c first = call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(2, r7);
@@ -6591,7 +6585,7 @@ static ProgressCmdResult execute_progress_cmd(u32 r7, u32 toolkit) {
     /* Advance past this command's 3 script bytes */
     out_r7 += 3;
 
-    return (ProgressCmdResult){ .r2 = game_state, .r3 = toolkit,
+    return (ProgressCmdResult){ .r2 = (u32)(uintptr_t)game_state, .r3 = toolkit_addr,
                                 .r4 = out_r4, .r5 = out_r5, .r7 = out_r7 };
 }
 

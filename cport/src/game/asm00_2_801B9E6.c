@@ -1006,9 +1006,10 @@ typedef struct {
     u32 flagResult;  /* result whose N and Z match the flags left by the last flag-setting instruction */
 } AnimUpdateResult;
 
-static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj) {
+static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     AnimUpdateResult res;
-    u8 objFlags = LD8(obj + oObjectHeader_Flags);
+    u8 objFlags = obj->Flags;
 
     /* Skip path: TST left a nonzero result (bit 3 set), so N=0 and Z=0. */
     if (objFlags & OBJECT_FLAG_SKIP_ANIM) {
@@ -1019,15 +1020,15 @@ static AnimUpdateResult battleObject_updateSpriteAnimIfChanged(u32 obj) {
     }
 
     /* Apply the new animation only when it differs from the last one applied. */
-    u8 curAnim = LD8(obj + oBattleObject_CurAnim);
-    u8 curAnimCopy = LD8(obj + oBattleObject_CurAnimCopy);
+    u8 curAnim = obj->CurAnim;
+    u8 curAnimCopy = obj->CurAnimCopy;
     if (curAnim != curAnimCopy) {
-        call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, obj);
-        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(obj);
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, obj_addr);
+        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(obj_addr);
+        obj->CurAnimCopy = obj->CurAnim;
     }
 
-    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(obj);
+    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(obj_addr);
     res.r0Value = upd.r0;
     res.r1Value = upd.r1;
     /* Encode N and Z of the sprite_update result so SET_FLAGS_NZ reproduces them:
@@ -1342,7 +1343,7 @@ void reset_battle_buffers(void) {
 
     /* Initialise its count/total fields. */
     ST16(A_eStruct2035280 + 0x22, 0x20);
-    ST16(A_eStruct2035280 + 0x26, (u16)0 - 1);   /* 0xFFFF */
+    ST16(A_eStruct2035280 + 0x26, 0 - 1);   /* 0xFFFF */
 
     /* Zero the 0x30-byte and 0x50-byte sibling buffers. */
     zero_fill_by_word_sub_801BE70(A_dword_20352E0, 0x30);
@@ -4688,7 +4689,7 @@ static Sub801DE64Result setup_and_clear_flag(u32 saved_r4, u32 saved_r5) {
 
     result.r4 = saved_r4;
     result.r5 = saved_r5;
-    result.nz_value = ((u32)cleared.n << 31) | (u32)!cleared.z;
+    result.nz_value = (cleared.n << 31) | (u32)!cleared.z;
     result.v = setup.v;
     return result;
 }
@@ -5338,14 +5339,13 @@ static inline call_dispatch_801DA48_result call_dispatch_801DA48_battle_eStruct2
  * a halfword from the linked block into the struct, then posts request
  * bits 0x80 and dispatches. */
 void post_battle_event(u32 event_kind, u32 event_arg) {
-    u32 event = A_eStruct2035280;
-    u32 linked = LD32(event + 0x48);
+    u32 linked = LD32(A_eStruct2035280 + 0x48);
 
     /* Copy the linked block's halfword at +0x24 into the struct's +0x24. */
-    ST16(event + 0x24, LD16(linked + 0x24));
+    ST16(A_eStruct2035280 + 0x24, LD16(linked + 0x24));
 
-    ST8(event + 0x1, event_kind);
-    ST8(event + 0x2, event_arg);
+    ST8(A_eStruct2035280 + 0x1, event_kind);
+    ST8(A_eStruct2035280 + 0x2, event_arg);
 
     call_eStruct2035280_SetRequestBits_801BECC_battle_eStruct2035280_postEvent_801E0A0(0x80);
     call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(0x80);
@@ -6824,7 +6824,7 @@ static void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u
     if (LD8(obj + 0xC) == 0)
         return;
 
-    ST8(obj + 2, (u8)(LD8(obj + 2) - 0x10));
+    ST8(obj + 2, LD8(obj + 2) - 0x10);
 }
 
 /* sub_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) */

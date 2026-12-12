@@ -224,8 +224,8 @@ static void launch_shop(u32 request_arg, u32 toolkit_addr) {
     call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
-    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup, map_group);
+    u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
+    ST16((uintptr_t)game_state + oGameState_LastMapGroup, map_group);
 
     call_updatePlayerGameState_800107A();
     call_SetScreenFade_subsystem_launchShop(0xC, 0x10);
@@ -771,12 +771,10 @@ static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
     return (call_zeroFill_e2009740_result){ R3 };
 }
 
-typedef struct { u32 r2; } call_zeroFill_e200F3A0_result;
 void zero_fill_unk200f3a0_block(u32 toolkit);
-/* register form: generated wrapper: zeroFill_e200F3A0 runs its typed function zero_fill_unk200f3a0_block directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_e200F3A0_result call_zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(R10);
-    return (call_zeroFill_e200F3A0_result){ R2 };
+/* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
+static inline void call_zeroFill_e200F3A0(void) {
+    zero_fill_unk200f3a0_block(A_eToolkit);
 }
 
 void zero_fill_struct200a6a0(void);
@@ -786,15 +784,15 @@ static inline void call_zeroFill_80024A2(void) {
 }
 
 void clear_render_info(u32 toolkit);
-/* register form: generated wrapper: renderInfo_8001788 runs its typed function clear_render_info directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_8001788 calls its typed function clear_render_info directly (C values, no guest registers) */
 static inline void call_renderInfo_8001788(void) {
-    clear_render_info(R10);
+    clear_render_info(A_eToolkit);
 }
 
 void clear_render_mosaic_size(u32 toolkit);
-/* register form: generated wrapper: renderInfo_80017A0 runs its typed function clear_render_mosaic_size directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(R10);
+    clear_render_mosaic_size(A_eToolkit);
 }
 
 /* Registers r4-r7 are saved on entry and restored on return, so the
@@ -1847,7 +1845,7 @@ static u32 circle_line_edges(u32 centerX, u32 halfWidth) {
         if (left < 0)
             left = 0;
         if (left < SCREEN_WIDTH)
-            return ((u32)left << 8) | (u32)right;
+            return (left << 8) | (u32)right;
     }
     return EMPTY_LINE_LEFT << 8;
 }
@@ -2964,9 +2962,7 @@ static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
     R6 = preserved_r6;
 }
 
-static void spawn_battle_objects_from_config(u32 setup_list, u32 battle_state_addr, u32 toolkit_addr) {
-    BattleState *battle_state = G(BattleState, battle_state_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, Toolkit *toolkit) {
     u32 entry = setup_list;
 
     for (;;) {
@@ -2995,7 +2991,7 @@ static void spawn_battle_objects_from_config(u32 setup_list, u32 battle_state_ad
 
 /* Entry point: r0 = EnemySetup list, r5 = battle state, r10 = toolkit. */
 Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
-    spawn_battle_objects_from_config(R0, R5, R10);
+    spawn_battle_objects_from_config(R0, G(BattleState, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4132,7 +4128,8 @@ typedef struct {
     u32 r7;
 } end_phase_result;
 
-static end_phase_result end_phase_with_effect(u32 battle_state) {
+static end_phase_result end_phase_with_effect(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     u32 player_side = 0;
     call_battle_initBattleStateBuffer_800B144_result buffer;
     end_phase_result out;
@@ -4140,13 +4137,13 @@ static end_phase_result end_phase_with_effect(u32 battle_state) {
     if (call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8() & 0x8)
         player_side = call_sub_803DD60().r0;
 
-    ST8(battle_state + oBattleState_PlayerSide, player_side);
+    battle_state->PlayerSide = player_side;
     ST8(A_eCamera + 0x4C, player_side);
 
     buffer = call_battle_initBattleStateBuffer_800B144();
 
     /* The phase store uses the battle state pointer passed in on entry. */
-    ST8(battle_state + oBattleState_StatePhase, 8);
+    battle_state->StatePhase = 8;
 
     out.r5 = buffer.r5;
     out.r6 = buffer.r6;
@@ -4258,10 +4255,11 @@ static inline call_battle_populateBattleFolder_800A3E4_result call_battle_popula
  * Reveals the battle field column pattern, populates the battle folder, then
  * queues the finish-battle phase by setting Index_01 to 8 and clearing the
  * phase/init halfword. Returns the r5/r6/r7 left by the populate call. */
-static call_battle_populateBattleFolder_800A3E4_result reveal_field_columns(u32 battle_state) {
+static call_battle_populateBattleFolder_800A3E4_result reveal_field_columns(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     /* The field byte is read after the pattern call, as in the original. */
     u32 pattern = call_GetBattlePanelColumnPattern();
-    u8 battle_field = LD8(battle_state + oBattleState_BattleField);
+    u8 battle_field = battle_state->BattleField;
     call_sub_800BF88(battle_field, pattern);
 
     /* populate returns the battle state pointer in r5 for the stores below. */

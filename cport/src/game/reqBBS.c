@@ -807,7 +807,7 @@ static void reqBBS_stepEntry(u32 entry, u32 toolkit) {
 
     /* Count the entry's timer down by one. */
     timer = (s32)LD8(entry + 8) - 1;
-    ST8(entry + 8, (u8)timer);
+    ST8(entry + 8, timer);
 
     if (timer <= 0)
         entry = reqBBS_showSelectedRequest(entry, toolkit);
@@ -1120,7 +1120,7 @@ static void set_f3a0_bytes(u32 buf_addr) {
 static void bbs_request_setup(u32 toolkit_addr, u32 slot) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S200F3A0 *f3a0 = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
-    set_f3a0_bytes((u32)(uintptr_t)f3a0);
+    set_f3a0_bytes((uintptr_t)f3a0);
 
     /* IsScreenFadeActive: Z set → fade active, skip the pending mark. */
     call_IsScreenFadeActive_result_reqBBS_813F7B0 fade = call_IsScreenFadeActive_reqBBS_813F7B0();
@@ -1133,7 +1133,7 @@ static void bbs_request_setup(u32 toolkit_addr, u32 slot) {
 
         /* Re-initialise the f3a0 buffer after marking the request. */
         f3a0 = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
-        set_f3a0_bytes((u32)(uintptr_t)f3a0);
+        set_f3a0_bytes((uintptr_t)f3a0);
     }
 
     call_reqBBS_813F8F0_reqBBS_813F7B0(slot);
@@ -1182,26 +1182,27 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F80C call_reqBBS_813F8F0_reqB
  *   reqBBS text script (index 1 if the word at +0x1E is zero, else 0), refreshes the
  *   header, and sets the entry state byte to 0x20.
  * - Finally calls reqBBS_813F8F0 on the (possibly updated) entry. */
-static void tick_reqBBS(u32 toolkit, u32 entry) {
-    u32 anim;
-    u32 scroll;
+static void tick_reqBBS(u32 toolkit_addr, u32 entry) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *anim;
+    S200F3A0 *scroll;
     u32 sum;
     s32 timer;
     u32 list_entry;
     u32 script_index;
 
-    ST16(LD32(toolkit + oToolkit_RenderInfoPtr), 0x5F40);
+    G(RenderInfo, toolkit->RenderInfoPtr)->LCDControl = 0x5F40;
 
     /* Animation counters: the +4 byte follows the unwrapped sum, as the original does. */
-    anim = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    sum = LD8(anim + 6) + 8;
-    ST8(anim + 6, sum);
-    ST8(anim + 4, sum >> 4);
+    anim = G(S2009740, toolkit->Unk2009740_Ptr);
+    sum = (u32)anim->Unk_06 + 8;
+    anim->Unk_06 = sum;
+    anim->Unk_04 = sum >> 4;
 
     /* Scroll bytes of the other toolkit block. */
-    scroll = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(scroll + 7, LD8(scroll + 7) - 8);
-    ST8(scroll + 6, LD8(scroll + 6) + 8);
+    scroll = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    scroll->Unk_07 = (u32)scroll->Unk_07 - 8;
+    scroll->Unk_06 = (u32)scroll->Unk_06 + 8;
 
     /* Entry timer: the branch is taken only while the decremented value is positive. */
     timer = (s32)LD8(entry + 8) - 1;
@@ -1329,11 +1330,12 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F8B0 call_reqBBS_813F8F0_reqB
 /* BBS transition step: nudge the toolkit's fade offsets, count down the object's
  * timer, then either start the screen fade (timer ran out, no pending wait) or
  * request the next BBS state, and finally run the common tail. */
-static void bbs_transition_step(u32 toolkit, u32 obj) {
+static void bbs_transition_step(u32 toolkit_addr, u32 obj) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Shift the fade window: +8 on one byte, -8 on the other. */
-    u32 fade = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(fade + 7, LD8(fade + 7) + 8);
-    ST8(fade + 6, LD8(fade + 6) - 8);
+    S200F3A0 *fade = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    fade->Unk_07 = (u32)fade->Unk_07 + 8;
+    fade->Unk_06 = (u32)fade->Unk_06 - 8;
 
     /* Count the object's timer down; it is still running while the
      * decremented value is positive. */
@@ -1549,7 +1551,7 @@ static RequestAppend append_request(u32 requestPtr, u32 entryR3, u32 entryR7) {
 
     /* Read the counter after the flag calls, in case they touch it. */
     count = LD32(counterAddr + counterOffset);
-    ST8(blockAddr + count, (u8)(slotIndex & 0x3Fu));
+    ST8(blockAddr + count, slotIndex & 0x3Fu);
     ST32(counterAddr + counterOffset, count + 1);
 
     result.newCount = count + 1;
@@ -1865,11 +1867,10 @@ static inline call_reqBBS_8140600_result call_reqBBS_8140600(void) {
     return (call_reqBBS_8140600_result){ R4, R5, R6 };
 }
 
-typedef struct { u32 r2, r3; } call_ZeroFillGFX30025c0_result;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
-static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result){ R2, R3 };
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 typedef struct { u32 r3, r4, r6, r7; } call_sub_8046664_result;
@@ -2352,7 +2353,7 @@ static void load_bbs_tile_rows(u32 selector) {
     call_reqBBS_81408C8_result_reqBBS_81402CC lookup = call_reqBBS_81408C8_reqBBS_81402CC(selector);
 
     /* The table stores count - 1, and the original adds 1, so the count is 1..256. */
-    u32 rowCount = (u32)LD8(A_byte_813F380 + lookup.r0) + 1;
+    u32 rowCount = LD8(A_byte_813F380 + lookup.r0) + 1;
 
     /* Rows fill from the bottom of the block upward. */
     for (u32 row = 0; row < rowCount; row++) {
@@ -2561,18 +2562,19 @@ static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0 c
 
 typedef struct { u32 r10; u32 r11; } ReqBBSSelResult;
 
-static ReqBBSSelResult reqBBS_open_selection(u32 r5, u32 r10, u32 r2) {
+static ReqBBSSelResult reqBBS_open_selection(u32 r5, u32 r10_addr, u32 r2) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
     /* State byte 0x18 = "opening" */
     ST8(r5, 0x18);
 
     /* Window animation struct lives at the toolkit pointer + field offset */
-    u32 win = LD32(r10 + oToolkit_Unk200f3a0_Ptr);
-    ST8(win + 9,   0x1B);
-    ST8(win + 0xA, 0x36);
-    ST8(win + 3,   0x00);
-    ST8(win + 2,   0xFF);
-    ST8(win + 7,   0x50);
-    ST8(win + 6,   0x50);
+    S200F3A0 *win = G(S200F3A0, r10->Unk200f3a0_Ptr);
+    win->Unk_09 = 0x1B;
+    win->Unk_0a = 0x36;
+    win->Unk_03 = 0x00;
+    win->Unk_02 = 0xFF;
+    win->Unk_07 = 0x50;
+    win->Unk_06 = 0x50;
 
     /* SELECT sound – PlaySoundEffect touches r5/r10 but the wrapper restores them */
     (void)call_PlaySoundEffect_reqBBS_81403C0(SOUND_SELECT_67, r2);
@@ -2655,7 +2657,7 @@ static void render_selected_entry_header(u32 gui_addr) {
     ReqBBSGui *gui = G(ReqBBSGui, gui_addr);
     u16 page_pos = gui->PagePos;
     u16 cursor_pos = gui->CursorPos;
-    u32 entry_index = (u32)page_pos + cursor_pos;
+    u32 entry_index = page_pos + cursor_pos;
     u8 entry_id = LD8(A_reqBBS_eRequestEntriesIDs + entry_index);
 
     /* GUI field 0x28 points to the textual pointer table; its first entry is the text source. */
@@ -2987,7 +2989,7 @@ static u32 build_sprite_mask(u32 r5_addr) {
     mask ^= one_lsl(hp_band);
 
     /* Progress bit within the band: 9 - (current_hp - band_floor), re-reads HP. */
-    u32 hp_delta = (u32)r5->TotalNewRequests - hp_base;
+    u32 hp_delta = r5->TotalNewRequests - hp_base;
     mask ^= one_lsl(9u - hp_delta);
 
     /* --- Stock byte (offset 0x5): band bit 0x19..0x1D --- */
@@ -3001,7 +3003,7 @@ static u32 build_sprite_mask(u32 r5_addr) {
     mask ^= one_lsl(stock_band);
 
     /* Progress bit for stock: 9 - delta + 0xF, re-reads stock. */
-    u32 stock_delta = (u32)r5->NumNewRequests - stock_base;
+    u32 stock_delta = r5->NumNewRequests - stock_base;
     mask ^= one_lsl((9u - stock_delta) + 0xFu);
 
     return mask;
@@ -3594,7 +3596,7 @@ static u32 check_player_script_trigger(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player_object = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
-    return call_checkCoordinateTrigger_8031a7a((u32)(uintptr_t)player_object + NPC_SCRIPT_ARRAY_OFFSET).r0;
+    return call_checkCoordinateTrigger_8031a7a((uintptr_t)player_object + NPC_SCRIPT_ARRAY_OFFSET).r0;
 }
 
 /* reqBBS_81409E4(r10 = toolkit) -> r0. The other registers are left by the callee. */

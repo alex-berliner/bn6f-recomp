@@ -1153,12 +1153,11 @@ typedef struct {
 
 /* Load the graphic for the player's current emotion and remember its handle. */
 static KeptRegs_sub_802A088 load_emotion_status_gfx(u32 gfx_variant, KeptRegs_sub_802A088 kept) {
-    u32 status = A_eStruct2035280;
     u32 gfx_index = gfx_variant + EMOTION_GFX_BASE;
-    u32 alliance = LD8(LD32(status + STATUS_BATTLE_OBJECT_PTR) + OBJECT_ALLIANCE_BYTE);
+    u32 alliance = LD8(LD32(A_eStruct2035280 + STATUS_BATTLE_OBJECT_PTR) + OBJECT_ALLIANCE_BYTE);
     s32 emotion;
 
-    if (LD8(status + STATUS_NAVI_GFX_IDX) != 0 && LD8(status + STATUS_FLAG_16) == 0)
+    if (eStruct2035280.NaviStatusGfxIdx != 0 && LD8(A_eStruct2035280 + STATUS_FLAG_16) == 0)
         emotion = call_callPossiblyGetBattleEmotion_8015B54_sub_802A088(alliance).r1;
     else
         emotion = call_battle_getPlayerEmotionPriorityThunk_8015B5C_sub_802A088(alliance).r1;
@@ -1166,7 +1165,7 @@ static KeptRegs_sub_802A088 load_emotion_status_gfx(u32 gfx_variant, KeptRegs_su
     if (emotion >= EMOTION_ALT_THRESHOLD)
         gfx_index += EMOTION_GFX_ALT_OFFSET;
 
-    call_sub_801E660_result_sub_802A088 loaded = call_sub_801E660_sub_802A088(gfx_index, status);
+    call_sub_801E660_result_sub_802A088 loaded = call_sub_801E660_sub_802A088(gfx_index, A_eStruct2035280);
     ST8(loaded.r5 + STATUS_EMOTION_GFX_HANDLE, loaded.r0);
 
     return kept;
@@ -2702,7 +2701,7 @@ static WipeTransitionResult bg2_wipe_transition_step(u32 work) {
     ST8(work + 2, 0);
     ST8(work + 3, 0);
 
-    u32 tableOffset = (u32)LD8(work + 0x10) * 2;
+    u32 tableOffset = LD8(work + 0x10) * 2;
     u32 entry = LD16(A_unk_2031000 + tableOffset);
     ST8(work + 7, entry);
 
@@ -7955,9 +7954,10 @@ Next hiveBlockHappensHere_802CEF4(void) {
 /* ── battleObject_handleImpact_802CFF8 ── */
 /* Returns true if the battle object has the 0x40 bit set in its collision
  * data field at offset 0x76 (the "shockwave / impact" trigger flag). */
-static bool has_impact_flag(u32 battle_object) {
-    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
-    u8 flags = LD8(collision_data + 0x76);
+static bool has_impact_flag(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    CollisionData *collision_data = G(CollisionData, battle_object->CollisionDataPtr);
+    u8 flags = collision_data->DamageElements;
     return (flags & 0x40) != 0;
 }
 
@@ -7986,11 +7986,12 @@ static void play_sound_effect(u32 effect_id) {
 /* Handle the "impact" reaction for a battle object: if the impact flag in its
  * collision data is set, look up its alliance in the table; if an entry is
  * found, apply the impact effect and play the impact sound. */
-void handle_battle_object_impact(u32 battle_object) {
-    if (!has_impact_flag(battle_object))
+void handle_battle_object_impact(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    if (!has_impact_flag(battle_object_addr))
         return;
 
-    u8 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u8 alliance = battle_object->Alliance;
     if (get_table_entry_fields(alliance) == 0)
         return;
 
@@ -9222,12 +9223,13 @@ static inline call_SetCustGauge_result call_SetCustGauge(u32 r0) {
  * The flags from SetCustGauge (and from the flag test on the early path) reach the
  * caller through the wrapper calls, so the adapter does not set them. */
 
-void update_cust_gauge_from_ai(u32 toolkit) {
+void update_cust_gauge_from_ai(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (call_TestBattleFlag_0x40_battle_updateCustGaugeFromAI_802E156().z)   /* beq: Z set means the flag is clear */
         return;
 
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u8 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u8 player_side = battle_state->PlayerSide;
 
     u32 entry = call_getEntryPtr_2036120_1D0_802E070(player_side).r0;
     u16 gauge = LD16(entry + 0x28);
@@ -9286,21 +9288,20 @@ static inline call_ClearAIData_Unk_44_Flag_result call_ClearAIData_Unk_44_Flag(u
 /* Reset the shared state of the battle object's alliance, then clear the
  * matching flags in the object's AI data.
  * Returns the last entry offset used, which the original leaves in r2. */
-static u32 clear_alliance_state(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+static u32 clear_alliance_state(BattleObject *object) {
     u32 alliance = object->Alliance;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(alliance).r0;
 
     ST8(entry + ALLIANCE_ENTRY_STATE_40, 0);
     ST8(entry + ALLIANCE_ENTRY_STATE_41, 0);
 
-    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, object_addr);
+    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, (u32)(uintptr_t)object);
     return ALLIANCE_ENTRY_STATE_41;
 }
 
 /* ai_clearAllianceState(r5 = battle object) -> r2, r3 (r3 is left by ClearAIData_Unk_44_Flag) */
 Next ai_clearAllianceState(void) {
-    R2 = clear_alliance_state(R5);
+    R2 = clear_alliance_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

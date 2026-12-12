@@ -1793,7 +1793,7 @@ u32 soulWeapons_formDataOffset(u32 base) {
     call_GetSoulWeaponsMapIndex_result_soulWeapons_getFormDataOffset map = call_GetSoulWeaponsMapIndex_soulWeapons_getFormDataOffset();
     u32 index = map.r0;
     u16 tableEntry = LD16(A_byte_81427BC + (index << 1));
-    return (u32)tableEntry + base;
+    return tableEntry + base;
 }
 
 /* soulWeapons_getFormDataOffset: r0 = base -> r0 = form data offset */

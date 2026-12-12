@@ -105,7 +105,7 @@ static SwarmSpawnResult spawn_object_swarm(u32 toolkit_addr) {
 
     s32 index = 0;
     do {
-        call_SpawnOverworldMapObject(SWARM_OBJECT_TYPE, 0, 0, 0, (u32)index);
+        call_SpawnOverworldMapObject(SWARM_OBJECT_TYPE, 0, 0, 0, index);
         index++;
     } while (index < swarm_size);
 

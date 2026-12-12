@@ -108,7 +108,7 @@ void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_chatbox_runScript(archive, scriptIdx);
     Chatbox *chatbox = toolkit->ChatboxPtr;
-    u32 nextScriptDesc = (u32)(uintptr_t)chatbox + oChatbox_NextScriptDesc;
+    u32 nextScriptDesc = (uintptr_t)chatbox + oChatbox_NextScriptDesc;
     call_CopyHalfwords(A_byte_803FD94, nextScriptDesc, 8);
 }
 
@@ -1055,14 +1055,15 @@ static CmpOperands cmp_operands_for_cv(bool c, bool v) {
 
 /* Advances the chatbox mugshot animation and queues its OAM entry.
  * Returns the operands whose comparison leaves the flags the original leaves. */
-static CmpOperands chatbox_804082C_body(u32 chatbox) {
-    u32 maskResult = call_chatbox_maskFlags_3e_chatbox_804082C(CHATBOX_MASK_FLAG, chatbox).r0;
+static CmpOperands chatbox_804082C_body(u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    u32 maskResult = call_chatbox_maskFlags_3e_chatbox_804082C(CHATBOX_MASK_FLAG, chatbox_addr).r0;
     if (maskResult == 0)
         return (CmpOperands){ .a = maskResult, .b = 0 };    /* cmp r0, #0 with r0 == 0 */
 
-    u32 subState = LD8(chatbox + oChatbox_SubState);
+    u32 subState = chatbox->SubState;
     u32 frameTable = LD32(A_off_8040898 + (subState << 2));
-    u32 mugIdx = LD8(chatbox + oChatbox_MugshotAnimTableIdx);
+    u32 mugIdx = chatbox->MugshotAnimTableIdx;
     u32 frame = LD8(frameTable + mugIdx);
 
     /* Upload the current mugshot frame to VRAM. */
@@ -1070,11 +1071,11 @@ static CmpOperands chatbox_804082C_body(u32 chatbox) {
     call_QueueEightWordAlignedGFXTransfer(src, CHATBOX_MUGSHOT_VRAM_DEST, MUGSHOT_FRAME_BYTES);
 
     /* Advance to the next frame; the table marks the end of the animation with 0xFF. */
-    u32 cursor = (LD8(chatbox + oChatbox_CursorIdx) << 16) | LD8(chatbox + oChatbox_CursorX);
+    u32 cursor = ((u32)chatbox->CursorIdx << 16) | chatbox->CursorX;
     u32 nextIdx = mugIdx + 1;
     if (LD8(frameTable + nextIdx) == 0xFF)
         nextIdx = 1;
-    ST8(chatbox + oChatbox_MugshotAnimTableIdx, nextIdx);
+    chatbox->MugshotAnimTableIdx = nextIdx;
 
     /* Queue the mugshot sprite. */
     call_sprite_queueOamEntryThunk_802FE28_result oam =
@@ -1998,7 +1999,8 @@ typedef struct {
  * Flags: the original's last flag-setting instruction on every path is a
  * `mov r0, #X`, which only updates N/Z. The adapter therefore uses
  * SET_FLAGS_NZ; C/V are left as in the guest. */
-static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5) {
+static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5_addr) {
+    Chatbox *r5 = G(Chatbox, r5_addr);
     ChatboxStepOut out;
     out.r1 = r1_in;
     out.r2 = r2_in;
@@ -2006,7 +2008,7 @@ static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5) {
     /* Always set the per-tick trigger flag first. */
     call_setflags_3e(FLAGS_3E_UNK_0001_chatbox_804103E);
 
-    u8 open_state = LD8(r5 + oChatbox_OpenState_10);
+    u8 open_state = r5->OpenState_10;
 
     if (open_state == 3) {
         /* Fast path: OpenState already 3. The original branches straight to
@@ -2028,10 +2030,10 @@ static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5) {
      * tick BoxY down or advance OpenState. */
     call_clearflags_3e(FLAGS_3E_UNK_0100);
 
-    u8 box_y = LD8(r5 + oChatbox_BoxY);
+    u8 box_y = r5->BoxY;
     if (box_y != 0) {
         /* Still scrolling: decrement BoxY and report not-done. */
-        ST8(r5 + oChatbox_BoxY, box_y - 1);
+        r5->BoxY = box_y - 1;
         out.r0 = 0;
         out.r1 = box_y - 1;
         /* r2 unchanged. */
@@ -2042,7 +2044,7 @@ static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5) {
      * redundant reload with cmp #0 / beq, but the loaded OpenState is the
      * same value either way. */
     u8 new_open_state = open_state + 1;
-    ST8(r5 + oChatbox_OpenState_10, new_open_state);
+    r5->OpenState_10 = new_open_state;
 
     /* The original does `mov r2, #3` before comparing new_open_state against 3,
      * so r2 holds 3 from here on this drain path. */
@@ -2064,7 +2066,7 @@ static ChatboxStepOut chatbox_step_animation(u32 r1_in, u32 r2_in, u32 r5) {
     }
 
     /* Settled into a non-final state: reset BoxY and report not-done. */
-    ST8(r5 + oChatbox_BoxY, 0);
+    r5->BoxY = 0;
     out.r0 = 0;
     out.r1 = 0;
     /* out.r2 already 3. */
@@ -2206,15 +2208,16 @@ static inline call_chatbox_clearFlags_3e_result_chatbox_804110C call_chatbox_cle
 
 /* Reset the chatbox: clear its buffers, zero its Y position and open state,
  * and leave it flagged as hidden. Always returns 1. */
-static u32 reset_and_hide_chatbox(u32 chatbox) {
-    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_UNK_0001, chatbox);
-    call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(chatbox);
+static u32 reset_and_hide_chatbox(u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_UNK_0001, chatbox_addr);
+    call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(chatbox_addr);
 
-    ST8(chatbox + oChatbox_BoxY, 0);
-    ST8(chatbox + oChatbox_OpenState_10, 0);
+    chatbox->BoxY = 0;
+    chatbox->OpenState_10 = 0;
 
-    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_HIDE_CHATBOX, chatbox);
-    call_chatbox_clearFlags_3e_chatbox_804110C(FLAGS_3E_UNK_0008, chatbox);
+    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_HIDE_CHATBOX, chatbox_addr);
+    call_chatbox_clearFlags_3e_chatbox_804110C(FLAGS_3E_UNK_0008, chatbox_addr);
     return 1;
 }
 
@@ -3486,8 +3489,10 @@ static ChatboxJumpRegs dispatch_script_id(u32 ptr, u32 chat, u32 script_id,
     return run_config(script_id, chat, r6, r7);
 }
 
-static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, u32 chat, u32 toolkit,
+static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, u32 chat_addr, u32 toolkit_addr,
                                             u32 r2_in, u32 r3_in, u32 r6_in, u32 r7_in) {
+    Chatbox *chat = G(Chatbox, chat_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 type = LD8(script + 1);
 
     if (type == 2) {
@@ -3495,25 +3500,25 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, u32 chat, u32 toolkit,
         u32 script_id = LD8(script + 2);
         if (script_id == CHAT_NO_SCRIPT)
             return (ChatboxJumpRegs){r2_in, r3_in, script + 3, r6_in, r7_in};
-        ST8(chat + CHAT_PENDING_SCRIPT, script_id);
+        chat->Unk_9c = script_id;
         return (ChatboxJumpRegs){CHAT_PENDING_SCRIPT, r3_in, script + 3, r6_in, r7_in};
     }
 
     if (type == 1) {
         /* Run the pending script, or skip 2 bytes if none is pending. */
-        u32 script_id = LD8(chat + CHAT_PENDING_SCRIPT);
+        u32 script_id = chat->Unk_9c;
         if (script_id == CHAT_NO_SCRIPT)
             return (ChatboxJumpRegs){CHAT_PENDING_SCRIPT, r3_in, script + 2, r6_in, r7_in};
-        return run_config(script_id, chat, r6_in, r7_in);
+        return run_config(script_id, chat_addr, r6_in, r7_in);
     }
 
     if (type == 0)
-        return dispatch_script_id(script, chat, LD8(script + 2), r2_in, r3_in, r6_in, r7_in);
+        return dispatch_script_id(script, chat_addr, LD8(script + 2), r2_in, r3_in, r6_in, r7_in);
 
     /* Other types: choose one of the following entries by a weighted random roll. */
 
     /* Roll a 10-bit random value, drawn (frame & 3) + 2 times. */
-    u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
+    u32 frame = LD16(toolkit->CurFramePtr);
     u32 roll_count = (frame & 3) + 2;
     u32 roll = 0;
     for (u32 i = 0; i < roll_count; i++)
@@ -3557,7 +3562,7 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, u32 chat, u32 toolkit,
     u32 skip = (type & 0x3F) + 1;   /* bytes after the type byte */
     u32 list = script + skip;
     u32 script_id = LD8(list + entry);
-    return dispatch_script_id(list + skip - 1, chat, script_id, skip, running, slot, entry);
+    return dispatch_script_id(list + skip - 1, chat_addr, script_id, skip, running, slot, entry);
 }
 
 /* chatbox_F0_jump: inputs r4 r5 r10, outputs r0 r2 r3 r4 r6 r7 */
@@ -4088,7 +4093,7 @@ static PlayerFixedAnimResult cmd_player_fixed_anim(u32 script, u32 chatbox, u32 
     result.saved_state = player->AnimationSelect;
     ST8(chatbox + CHATBOX_SAVED_PLAYER_STATE, result.saved_state);
 
-    request_fixed_animation(LD8(script + 2), (u32)(uintptr_t)player);
+    request_fixed_animation(LD8(script + 2), (uintptr_t)player);
 
     result.status = 0;
     result.next_script = script + 3;
@@ -4436,7 +4441,7 @@ static ChatboxPushResult chatbox_push_text_level(u32 arg1, u32 arg2, u32 arg3, u
     ChatboxPushResult out;
 
     /* one more nested text level is now open */
-    chat->TextScriptDepth = (u32)chat->TextScriptDepth + 1;
+    chat->TextScriptDepth = chat->TextScriptDepth + 1;
 
     /* where does the text for this box come from? */
     u32 slot = LD8(cmd + 3);
@@ -5885,7 +5890,7 @@ typedef struct {
 static ChatboxStep advance_chatbox_text(u32 script_ptr, u32 chatbox_addr) {
     Chatbox *chatbox = G(Chatbox, chatbox_addr);
     const u32 base_width = 0x79 + 0x33;                       /* 0xAC */
-    u32 columns = (u32)LD8(script_ptr + 2) - 1;
+    u32 columns = LD8(script_ptr + 2) - 1;
     u32 indent = 0xB * columns + 8 * 2;
     u32 half = (base_width - indent) >> 1;
 

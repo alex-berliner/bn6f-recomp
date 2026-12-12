@@ -2786,7 +2786,7 @@ static void protect_zenny(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
     /* R0 still holds arg0 (encryption_78 preserves it) */
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     game_state->ProtectedZenny = arg0;
-    call_encryption_54(arg0, (u32)(uintptr_t)game_state, arg2, arg3,
+    call_encryption_54(arg0, (uintptr_t)game_state, arg2, arg3,
                        arg4, arg5, arg6, arg7, toolkit_addr);
 }
 
@@ -3589,7 +3589,7 @@ static void camera_init(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
     ST16(A_eLinkState + oCamera_unk_68, 0);
 
     {
-        u16 all_ones = (u16)~0;
+        u16 all_ones = ~0;
         ST16(A_eLinkState + oCamera_unk_60, all_ones);
         ST16(A_eLinkState + oCamera_unk_62, all_ones);
         ST16(A_eLinkState + oCamera_unk_64, all_ones);
@@ -5395,7 +5395,7 @@ static PlayGameOverResult play_game_over(u32 self_addr) {
     S200F348 *self = G(S200F348, self_addr);
     PlayGameOverResult out;
 
-    u32 counter = (u16)self->DownCounter - 1;
+    u32 counter = self->DownCounter - 1;
     self->DownCounter = counter;
     out.counter = counter;
 
@@ -5654,7 +5654,7 @@ static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2
 static void clear_chatbox_and_event(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     Chatbox *chatbox = toolkit->ChatboxPtr;
-    call_ZeroFillByWord_clearChatboxAndEvent((u32)(uintptr_t)chatbox, CHATBOX_BUFFER_BYTES);
+    call_ZeroFillByWord_clearChatboxAndEvent((uintptr_t)chatbox, CHATBOX_BUFFER_BYTES);
     call_chatbox_clear_eFlags2009F38(CHATBOX_CLEAR_EVENT_ID);
 }
 

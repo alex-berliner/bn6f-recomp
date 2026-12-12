@@ -962,7 +962,8 @@ static inline call_sub_813B780_result_sub_813BEA8 call_sub_813B780_sub_813BEA8(u
  * byte_2006D30 buffer (max 0x31 slots), then bump a tally byte when more
  * than four distinct IDs are found.  r7 is used internally but saved via
  * push/pop, so callers observe it unchanged. */
-static void scan_unknown_entries(u32 toolkit, u32 id_buf) {
+static void scan_unknown_entries(u32 toolkit_addr, u32 id_buf) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Fill the ID buffer with 0xFF (empty sentinel). */
     call_ByteFill(id_buf, 0x31, 0xFF);
 
@@ -999,7 +1000,7 @@ static void scan_unknown_entries(u32 toolkit, u32 id_buf) {
 
     /* Update the toolkit's tally counters when more than four IDs collected. */
     if (collected > 4) {
-        u32 tally = LD32(toolkit + oToolkit_Unk200431c_Ptr);
+        u32 tally = toolkit->Unk200431c_Ptr;
         if (collected == 5)
             ST8(tally + 0xB, LD8(tally + 0xB) + 1);
         else
@@ -3839,7 +3840,7 @@ static void try_init_link(u32 link_state) {
     call_rfu_initLinkSession_result session = call_rfu_initLinkSession();
     if (session.r0 != 0) {
         u8 counter = LD8(link_state + 2);
-        ST8(link_state + 2, (u8)(counter + 4));
+        ST8(link_state + 2, counter + 4);
     }
 
     call_sub_813D62C(0);

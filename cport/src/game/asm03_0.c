@@ -1474,11 +1474,10 @@ Next sub_8026DB0(void) {
 
 /* ── battle_endChipSelectionBeginTurn_8026DC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_customGauge_EndTurn_8027D78_result;
-/* register form: generated wrapper: battle_customGauge_EndTurn_8027D78 has no typed C interface yet */
-static inline call_battle_customGauge_EndTurn_8027D78_result call_battle_customGauge_EndTurn_8027D78(void) {
-    GUEST_CALL(battle_customGauge_EndTurn_8027D78);
-    return (call_battle_customGauge_EndTurn_8027D78_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+void custom_gauge_end_turn(u32 toolkit);
+/* generated wrapper: battle_customGauge_EndTurn_8027D78 calls its typed function custom_gauge_end_turn directly (C values, no guest registers) */
+static inline void call_battle_customGauge_EndTurn_8027D78(void) {
+    custom_gauge_end_turn(A_eToolkit);
 }
 
 typedef struct { u32 r4, r6; } call_folder_tallyChipsByClass_802A4FC_result;
@@ -2308,7 +2307,7 @@ static void tutorial_runScriptStep(u32 scriptPtr, u32 tutorial, u32 toolkit_addr
 
         /* Pick the archive for this tutorial and run the script it names. */
         u8 archiveIndex = LD8(tutorial + TUTORIAL_ARCHIVE_INDEX_OFF);
-        u32 archive = LD32(A_TextScriptFirstBattleTutorials + ((u32)archiveIndex << 2));
+        u32 archive = LD32(A_TextScriptFirstBattleTutorials + (archiveIndex << 2));
         u8 scriptIndex = LD8(scriptPtr + 1);
 
         call_chatbox_runScript_result res = call_chatbox_runScript_battle_tutorialRunScriptStep(archive, scriptIndex);
@@ -3239,7 +3238,7 @@ static struct ChipSelectTickResult chip_select_anim_tick(u32 self_addr) {
     self = G(S20364C0, run_chip_select_state_handler(handler, step));
 
     call_battleObject_chipSelectAnimTick_8029C08_result tick =
-        call_battleObject_chipSelectAnimTick_8029C08((u32)(uintptr_t)self);
+        call_battleObject_chipSelectAnimTick_8029C08((uintptr_t)self);
 
     struct ChipSelectTickResult out;
     out.r2 = tick.r2;
@@ -4135,9 +4134,10 @@ typedef struct {
     u32 r2, r3, r4, r5, r6;
 } Sub8027A58Result;
 
-static Sub8027A58Result sub_8027A58_body(u32 self) {
-    u32 kind = LD8(self + 2);
-    u32 r5_after_handler = run_kind_handler(self, kind);
+static Sub8027A58Result sub_8027A58_body(u32 self_addr) {
+    S20364C0 *self = G(S20364C0, self_addr);
+    u32 kind = self->StateHandled;
+    u32 r5_after_handler = run_kind_handler(self_addr, kind);
     call_sub_8029C08_result s1 = call_sub_8029C08_sub_8027A58(r5_after_handler);
     call_sub_802899C_result s2 = call_sub_802899C(s1.r5);
 
@@ -4617,7 +4617,7 @@ static inline void call_ClearCustGauge(void) {
  * resets the gauge counter, then picks an ending / re-initialisation path
  * depending on battle state and flag 0x40.  `toolkit` is the r10 value
  * (Toolkit pointer) that callers pass in. */
-static void custom_gauge_end_turn(u32 toolkit) {
+void custom_gauge_end_turn(u32 toolkit) {
     /* Zero the pending-trigger halfword in the render-info structure. */
     u32 render = LD32(toolkit + oToolkit_RenderInfoPtr);
     ST16(render + 0x18, 0);
@@ -4732,7 +4732,7 @@ static u32 reset_battle_record(u32 slot_array_ptr) {
             flag = 0;
         }
         ST8(slot_array_ptr + PANEL_MODE_OFFSET, PANEL_MODE_VALUE_OTHER);
-        ST8(slot_array_ptr + PANEL_FLAG_OFFSET, (u8)flag);
+        ST8(slot_array_ptr + PANEL_FLAG_OFFSET, flag);
     }
 
     return slot_addr;
@@ -8239,7 +8239,7 @@ static ChipWalkResult walk_selected_chips(u32 chips_base_addr, u32 toolkit_addr,
     u32 count = chips_base->NumChipsSelected;
     u32 idx = 0x48;
     /* r7 = 0 - 1 in the original; stored as halfword -1 to hit counters */
-    u16 const hit_sentinel = (u16)(0 - 1);
+    u16 const hit_sentinel = 0 - 1;
 
     while (count != 0) {
         u32 chip_id = LD8(chips_base_addr + idx);
@@ -8731,7 +8731,7 @@ static void rebuild_and_shuffle_chip_list(u32 deck, u32 toolkit_addr) {
     }
 
     /* Append the rest of the folder. */
-    s32 left = (s32)(LD8(deck + DECK_FOLDER_SIZE) - LD8(deck + DECK_ACTIVE_COUNT));
+    s32 left = LD8(deck + DECK_FOLDER_SIZE) - LD8(deck + DECK_ACTIVE_COUNT);
     if (left > 0) {
         do {
             if (excluded_slot != 0 && A_eBattleFolder + excluded_slot * 2 == folder_cursor) {
@@ -8799,8 +8799,8 @@ static s32 refill_battle_folder(u32 toolkit_addr, u32 hand) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 reserved_index = 0;                 /* 0 means nothing is reserved */
-    if (LD8((u32)(uintptr_t)battle_state + BATTLE_STATE_HAS_RESERVED_PAIR) != 0)
-        reserved_index = LD8((u32)(uintptr_t)battle_state + BATTLE_STATE_RESERVED_INDEX);
+    if (LD8((uintptr_t)battle_state + BATTLE_STATE_HAS_RESERVED_PAIR) != 0)
+        reserved_index = LD8((uintptr_t)battle_state + BATTLE_STATE_RESERVED_INDEX);
 
     u32 next_chip = A_word_2036660;
     u32 folder_slot = A_eBattleFolder;
@@ -8817,7 +8817,7 @@ static s32 refill_battle_folder(u32 toolkit_addr, u32 hand) {
         folder_slot += 2;
     }
 
-    s32 remaining = (s32)LD8(hand + HAND_TOTAL_COUNT) - (s32)LD8(hand + HAND_ACTIVE_COUNT);
+    s32 remaining = LD8(hand + HAND_TOTAL_COUNT) - LD8(hand + HAND_ACTIVE_COUNT);
     if (remaining <= 0)
         return remaining;
 

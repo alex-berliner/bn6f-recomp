@@ -478,9 +478,10 @@ static inline void call_ZeroFill_byte_3001960_OpenSaveMenu8132BA8(void) {
     zero_fill_palette_3001960();
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_OpenSaveMenu8132BA8(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
@@ -6563,7 +6564,7 @@ static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
 
     /* Show the chatbox line; its r2 result is what the sound call receives. */
     call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_folder_chipMoveError text =
-        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_folder_chipMoveError(script, (u32)(uintptr_t)chatbox, state);
+        call_chatbox_runScript_803FD9C_on_eTextScript2028A20_folder_chipMoveError(script, (uintptr_t)chatbox, state);
     call_PlaySoundEffect_result_folder_chipMoveError sound =
         call_PlaySoundEffect_folder_chipMoveError(SOUND_CANT_JACK_IN, text.r2);
 
@@ -6995,9 +6996,9 @@ static inline void call_ZeroFill_byte_3001960(void) {
 }
 
 void zero_fill_bg_tile_id_blocks(u32 toolkit);
-/* register form: generated wrapper: ZeroFillGFX30025c0 runs its typed function zero_fill_bg_tile_id_blocks directly (the adapter's statements, no GUEST_CALL) */
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(R10);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
@@ -9697,7 +9698,7 @@ void setup_beast_out_object(u32 obj, u32 toolkit_addr) {
 
     /* Render info: value picked from the table by the object's index byte */
     RenderInfo *render = G(RenderInfo, toolkit->RenderInfoPtr);
-    u32 tableIndex = (u32)LD8(obj + 0xF) << 2;
+    u32 tableIndex = LD8(obj + 0xF) << 2;
     u32 renderValue = LD32(A_byte_81368C8 + tableIndex);
     render->BG2ScrollX = renderValue;
     render->BG3ScrollY = 0;
@@ -9960,7 +9961,7 @@ static void pet_naviHealCutsceneStep_body(u32 state, u32 input_r4, u32 input_r6,
                                           u32 input_r11, u32 input_r12) {
     /* The compare uses the unwrapped sum, so 0xFF + 1 = 0x100 still triggers the finale. */
     u32 timer = LD8(state + 0x12) + 1;
-    ST8(state + 0x12, (u8)timer);
+    ST8(state + 0x12, timer);
 
     if (timer >= 0x50) {
         call_battle_spawnEStructRecordsFromTable_80465A0_result_pet_naviHealCutsceneStep spawn;
@@ -12446,7 +12447,7 @@ static u32 force_keys_on(u16 keyMask, u32 toolkit_addr) {
     joypad->LowSensitivityHeld = joypad->LowSensitivityHeld | keyMask;
     joypad->Pressed = joypad->Pressed | keyMask;
 
-    return (u32)(uintptr_t)joypad;
+    return (uintptr_t)joypad;
 }
 
 /* ow_forceKeyState(r0 = key mask, r10 = toolkit) -> r2 = joypad state pointer */
@@ -12592,13 +12593,10 @@ static inline call_sub_8137790_result call_sub_8137790(u32 r4, u32 r7) {
     return (call_sub_8137790_result){ R0, R2, R4, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r6, r7; } call_sChip_loadRecordIntoSlot_8021AB4_result;
-/* register form: generated wrapper: sChip_loadRecordIntoSlot_8021AB4 has no typed C interface yet */
-static inline call_sChip_loadRecordIntoSlot_8021AB4_result call_sChip_loadRecordIntoSlot_8021AB4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sChip_loadRecordIntoSlot_8021AB4);
-    return (call_sChip_loadRecordIntoSlot_8021AB4_result){ R2, R4, R6, R7 };
+void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit);
+/* generated wrapper: sChip_loadRecordIntoSlot_8021AB4 calls its typed function load_record_into_slot directly (C values, no guest registers) */
+static inline void call_sChip_loadRecordIntoSlot_8021AB4(u32 src, u32 slot_index) {
+    load_record_into_slot(src, slot_index, A_eToolkit);
 }
 
 void fill_folder_name_window(u32 folderName);
@@ -12623,11 +12621,10 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     return (call_GetCurPETNavi_result){ R0, R3 };
 }
 
-typedef struct { u32 r2, r3; } call_pet_copyNaviStatsToCurrent_8120BE4_result;
-/* register form: generated wrapper: pet_copyNaviStatsToCurrent_8120BE4 has no typed C interface yet */
-static inline call_pet_copyNaviStatsToCurrent_8120BE4_result call_pet_copyNaviStatsToCurrent_8120BE4(void) {
-    GUEST_CALL(pet_copyNaviStatsToCurrent_8120BE4);
-    return (call_pet_copyNaviStatsToCurrent_8120BE4_result){ R2, R3 };
+void copy_pet_navi_stats(void);
+/* generated wrapper: pet_copyNaviStatsToCurrent_8120BE4 calls its typed function copy_pet_navi_stats directly (C values, no guest registers) */
+static inline void call_pet_copyNaviStatsToCurrent_8120BE4(void) {
+    copy_pet_navi_stats();
 }
 
 #define NO_FREE_FOLDER_SLOT     3     /* slot lookup result: every folder slot is taken */

@@ -124,7 +124,7 @@ static void tick_advance_sound(u32 soundIndex, u32 toolkit) {
     if (call_check_playerCanAdvanceForward_8034C36().z)
         return;
 
-    s32 timer = (s32)LD32(state + SOUND_TIMER_OFFSET);
+    s32 timer = LD32(state + SOUND_TIMER_OFFSET);
     if (timer > 0) {
         ST32(state + SOUND_TIMER_OFFSET, timer - 1);
         return;

@@ -223,12 +223,13 @@ static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecond
  * - otherwise it is an exact frame number that must match.
  * In every case it then hands off to the secondary script runner. That runner gets r2:
  * the caller's value on the first run, or the frame parameters' r2 afterwards. */
-static void npc_wait_anim_frame(u32 npc, u32 secondaryArg) {
-    if (LD8(npc + oOverworldNPCObject_MovementFlag_0a) == 0) {
-        ST8(npc + oOverworldNPCObject_MovementFlag_0a, 4);
+static void npc_wait_anim_frame(u32 npc_addr, u32 secondaryArg) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    if (npc->MovementFlag_0a == 0) {
+        npc->MovementFlag_0a = 4;
     } else {
-        u32 target = LD32(npc + oOverworldNPCObject_Unk_80);
-        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(npc);
+        u32 target = LD32(npc_addr + oOverworldNPCObject_Unk_80);
+        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(npc_addr);
         bool reached;
 
         secondaryArg = frame.r2;
@@ -238,10 +239,10 @@ static void npc_wait_anim_frame(u32 npc, u32 secondaryArg) {
             reached = frame.r0 == target;         /* exact frame number */
 
         if (reached)
-            call_npc_enableScript0x19_809f516(npc);
+            call_npc_enableScript0x19_809f516(npc_addr);
     }
     /* Leaves r5/r10/r11 as the caller expects. */
-    call_npc_runSecondaryScriptMaybe_809ebf8(secondaryArg, npc);
+    call_npc_runSecondaryScriptMaybe_809ebf8(secondaryArg, npc_addr);
 }
 
 /* npc_waitAnimFrame_809ea3c(r2, r5 = NPC object, r10) -> r5 r10 r11 (from the secondary script runner) */
@@ -601,14 +602,14 @@ static u32 npc_wait_close(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 r7_in) {
     u8 anim_state = game_state_ptr->OWPlayerBusyOrCutscene;
 
     if (anim_state != 0) {
-        emit_tst_r0((u32)anim_state);
-        return (u32)(uintptr_t)game_state_ptr;
+        emit_tst_r0(anim_state);
+        return (uintptr_t)game_state_ptr;
     }
 
     /* Path 3: animation finished – clear NPC sub-state byte and reset to standard. */
     npc_ptr->MovementCoordOffset = 0;
-    npc_reset_to_standard((u32)(uintptr_t)game_state_ptr);
-    return (u32)(uintptr_t)game_state_ptr;
+    npc_reset_to_standard((uintptr_t)game_state_ptr);
+    return (uintptr_t)game_state_ptr;
 }
 
 /* npc_inChatbox_curAction_waitClose_809EBBC(r5 = npc, r10 = toolkit) → r7 */
@@ -1872,8 +1873,7 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_native_c
 /* NPC script command: switch the NPC over to running a native (code) callback.
  * The command is 5 bytes long: an opcode followed by the callback's address.
  * Returns the script position just past the command. */
-static u32 init_native_callback(u32 npc_addr, u32 script) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 init_native_callback(OverworldNPCObject *npc, u32 script) {
     u32 next_command = script + 5;
     u32 offset;
 
@@ -1886,17 +1886,17 @@ static u32 init_native_callback(u32 npc_addr, u32 script) {
      * inclusive, as in the original. */
     offset = oOverworldNPCObject_NativeFunctionVars;
     do {
-        ST32(npc_addr + offset, 0);
+        ST32((u32)(uintptr_t)npc + offset, 0);
         offset += 4;
     } while (offset <= oOverworldNPCObject_LinkRegister);
 
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback(npc_addr);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_native_callback((u32)(uintptr_t)npc);
     return next_command;
 }
 
 /* NPCCommand_init_native_callback(r5 = NPC object, r6 = script pointer) -> r2, r6 */
 Next NPCCommand_init_native_callback(void) {
-    R6 = init_native_callback(R5, R6);
+    R6 = init_native_callback(G(OverworldNPCObject, R5), R6);
     R2 = oOverworldNPCObject_LinkRegister;   /* left over from the clear loop's bound */
     RETURN_TO_CALLER();
 }
@@ -2086,7 +2086,7 @@ static u32 jump_if_cutscene_var_equals(Toolkit *cutscene_toolkit, u32 script_ptr
     CutsceneState *cutscene_state = G(CutsceneState, cutscene_toolkit->CutsceneStatePtr);
     u8 var_index = LD8(script_ptr + 1);
     u8 expected = LD8(script_ptr + 2);
-    u8 actual = LD8((u32)(uintptr_t)cutscene_state + var_index);
+    u8 actual = LD8((uintptr_t)cutscene_state + var_index);
 
     if (actual != expected)
         return script_ptr + 7;
@@ -2436,25 +2436,25 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * make it non-interactable and non-solid, spawn the jack-out effect at its
  * position and play the log-out sound.
  * Returns the script pointer advanced past this one-byte command. */
-static u32 npc_command_jack_out(u32 npc) {
+static u32 npc_command_jack_out(u32 npc_addr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     /* The jack-out animations (palette fades to clear) come in 8 facing directions. */
-    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out(npc).r2 & 7;
+    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out(npc_addr).r2 & 7;
     u32 animation = facing + 0x21;
 
-    ST8(npc + oOverworldNPCObject_AnimationSelect, animation);
+    npc->AnimationSelect = animation;
     /* A value that differs from the selection forces an animation update. */
-    ST8(npc + oOverworldNPCObject_AnimationSelectUpdate, ~animation);
+    npc->AnimationSelectUpdate = ~animation;
 
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         flags | (OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION
-                  | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10));
+    u32 flags = npc->UnkFlags_60;
+    npc->UnkFlags_60 = flags | (OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION
+                  | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10);
 
     call_SpawnOverworldMapObject_result effect = call_SpawnOverworldMapObject(
         0,
-        LD32(npc + oOverworldNPCObject_X),
-        LD32(npc + oOverworldNPCObject_Y),
-        LD32(npc + oOverworldNPCObject_Z),
+        LD32(npc_addr + oOverworldNPCObject_X),
+        LD32(npc_addr + oOverworldNPCObject_Y),
+        LD32(npc_addr + oOverworldNPCObject_Z),
         1);
 
     /* PlaySoundEffect also takes r2, as left by the spawn call. */

@@ -429,13 +429,10 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachi
     return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r7; } call_sub_80842D8_result;
 void load_object_table_values(u32 object, u32 toolkit);
-/* register form: generated wrapper: battleObject_loadKindTableValues_80842D8 runs its typed function load_object_table_values directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_80842D8_result call_sub_80842D8(u32 r5) {
-    R5 = r5;
-    load_object_table_values(R5, R10);
-    return (call_sub_80842D8_result){ R4, R5, R7 };
+/* generated wrapper: battleObject_loadKindTableValues_80842D8 calls its typed function load_object_table_values directly (C values, no guest registers) */
+static inline void call_sub_80842D8(u32 object) {
+    load_object_table_values(object, A_eToolkit);
 }
 
 typedef struct { u32 r2, r4, r7; } call_sub_8084180_result;
@@ -808,7 +805,7 @@ static void update_chatbox_runner(s32 counter, u32 state, u32 callbackR7) {
                                        A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
         ST8(state + oSub8083F80State_Step, step + 1);
     } else if (counter <= 1) {
-        call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, (u32)counter, callbackR7);
+        call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, counter, callbackR7);
         ST8(state + oSub8083F80State_Step, 0);
     }
 }
@@ -1305,7 +1302,7 @@ typedef struct {
  * is added to Y when the orientation is 0 or 2, and to X otherwise. */
 static OffsetPoint object_offset_point(u32 index, u32 object) {
     u32 orientation = LD8(object + OBJ_ORIENTATION);
-    u32 offset = (u32)LDS16(A_objAdjacentPixelOffsets + (index << 1)) << 16;
+    u32 offset = LDS16(A_objAdjacentPixelOffsets + (index << 1)) << 16;
     OffsetPoint point;
 
     point.x = LD32(object + OBJ_X);

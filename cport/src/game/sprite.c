@@ -278,7 +278,7 @@ void load_anim_frame_tiles(u32 obj) {
 
     u32 tile_bytes = LD32(frame);            /* size word at the frame record */
     u32 tile_src = frame + 4;                /* tile data follows the size word */
-    u32 vram_dest = 0x06010000u + ((u32)LD16(obj + 0x08) << 5);   /* OBJ tile base + slot offset */
+    u32 vram_dest = 0x06010000u + (LD16(obj + 0x08) << 5);   /* OBJ tile base + slot offset */
 
     call_QueueEightWordAlignedGFXTransfer(tile_src, vram_dest, tile_bytes);
 }
@@ -627,7 +627,7 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
 
     /* The slot must have room for one more entry. */
     u32 count = LD8(slot);
-    if ((s32)count >= SLOT_MAX_ENTRIES)
+    if (count >= SLOT_MAX_ENTRIES)
         return outcome(0, count, SLOT_MAX_ENTRIES);
 
     /* Record the key and the destination (free pointer + 4), then decompress into free_ptr.
@@ -684,7 +684,7 @@ Next sprite_decompressTemp(void) {
 void sprite_clear_slot(u32 slot_base_addr) {
     BattleObject *slot_base = G(BattleObject, slot_base_addr);
     u32 slot_index = slot_base->Flags;
-    ST16(slot_base_addr + oBattleObject_Param1 + (slot_index << 1), 0x7FFF);
+    ST16(slot_base_addr + oBattleObject_Param1 + (slot_index << 1), BATTLE_OBJECT_PARAM1_CLEARED);
     ST32(slot_base_addr + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
 }
 
@@ -760,7 +760,7 @@ static ObjWindowModeResult set_obj_window_mode(u32 object_addr) {
 
     result.return_value = 0x8u;
     result.sprite_flags = flags;
-    result.sprite_addr = (u32)(uintptr_t)sprite;
+    result.sprite_addr = (uintptr_t)sprite;
     return result;
 }
 
@@ -789,7 +789,7 @@ static inline call_sprite_setAlpha_result call_sprite_setAlpha(u32 r0, u32 r2, u
 
 /* Switch the object's sprite to alpha blending at the given alpha level.
  * sprite_setAlpha sets the sprite's mode bits and writes the toolkit's blend block. */
-static void set_sprite_alpha_blend(u32 alpha_level, u32 object) {
+void set_sprite_alpha_blend(u32 alpha_level, u32 object) {
     call_sprite_setAlpha(alpha_level, SPRITE_ALPHA_MODE_BLEND, object);
 }
 
@@ -1067,7 +1067,7 @@ Next sprite_makeUnscalable(void) {
 u32 sprite_palette_of_object(u32 object_addr) {
     ObjectHeader *object = G(ObjectHeader, object_addr);
     u8 type_and_sprite = object->TypeAndSpriteOffset;
-    ObjectSprite *sprite_base = G(ObjectSprite, (u32)(type_and_sprite & 0xF0) + object_addr);
+    ObjectSprite *sprite_base = G(ObjectSprite, (type_and_sprite & 0xF0) + object_addr);
     return sprite_base->PaletteIndex;
 }
 

@@ -3153,7 +3153,7 @@ static u32 check_story_event_flags(void) {
 
     for (u32 i = 0; i < count; i++) {
         u8 tbl_byte = LD8(A_byte_2006530 + i);
-        u32 flag = (u32)tbl_byte + EVENT_FLAG_BASE;
+        u32 flag = tbl_byte + EVENT_FLAG_BASE;
 
         /* TestEventFlag leaves Z set when the flag is NOT active */
         if (!call_TestEventFlag_sub_81279A8(flag).z)
@@ -3733,7 +3733,7 @@ static void run_closing_scene(u32 work, u32 toolkit) {
     if (mode & 1)
         ST32(game_state + 0x78, exit_value);
     else
-        ST8(game_state + oGameState_PendingByte, (u8)exit_value);
+        ST8(game_state + oGameState_PendingByte, exit_value);
 
     /* the original re-reads the mode byte here rather than reusing the value */
     u8 mode_reread = LD8(work + 0xD);
@@ -4789,9 +4789,10 @@ static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */

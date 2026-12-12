@@ -236,7 +236,7 @@ Next battle_updateCustomGauge_801FE6C(void) {
 /* eStruct203F7D8_getUnk01: returns the byte at offset 1 of the eStruct203F7D8 block.
  * Returns the byte zero-extended in r0. */
 u32 get_eStruct203F7D8_unk01(void) {
-    return (u32)eStruct203F7D8.Unk_01;
+    return eStruct203F7D8.Unk_01;
 }
 
 /* eStruct203F7D8_getUnk01(lr) -> r0 */
@@ -306,7 +306,8 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
 /* Battle-link per-frame exchange: when the mode is 2, handle both players'
  * received packets, then record our own held buttons, state flags and slot
  * state in the outgoing packet. r2/r3 are left behind by the callees. */
-static void battle_link_exchange(u32 mode, u32 toolkit) {
+static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 linkState, recvBase, battleState, transferBuf, info, held, idx, counter;
 
     if (mode != 2)
@@ -314,14 +315,14 @@ static void battle_link_exchange(u32 mode, u32 toolkit) {
 
     linkState = A_eStruct203F7D8;
     recvBase = A_unk_20399F0;
-    battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    battleState = toolkit->BattleStatePtr;
     transferBuf = A_battleLinkTransferBuffer;
 
     /* Packet from player 0 */
     info = LD16(recvBase + 2);
     if (info & 0xFC00) {
         call_input_recordStateChangeForEntry_800A0D6(0, info);
-        ST8(battleState + oBattleState_BackgroundType, LD8(recvBase + 6));
+        G(BattleState, battleState)->BackgroundType = LD8(recvBase + 6);
         ST16(A_unk_2036120 + 0x2C, LD16(recvBase + 0xC));
         idx = LDS8(recvBase + 4);
         if ((s32)idx >= 0)
@@ -336,7 +337,7 @@ static void battle_link_exchange(u32 mode, u32 toolkit) {
         info = LD16(recvBase + 2);
     if (LD8(linkState) == 0 || (info & 0xFC00)) {
         call_input_recordStateChangeForEntry_800A0D6(1, info);
-        ST8(battleState + oBattleState_PendingFieldChange, LD8(recvBase + 6));
+        G(BattleState, battleState)->PendingFieldChange = LD8(recvBase + 6);
         ST16(A_unk_20362F0 + 0x2C, LD16(recvBase + 0xC));
         idx = LDS8(recvBase + 4);
         if ((s32)idx >= 0)
@@ -345,9 +346,9 @@ static void battle_link_exchange(u32 mode, u32 toolkit) {
 
     /* Build our outgoing packet */
     u32 out = A_eStruct2036780;
-    held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Held);
+    held = toolkit->JoypadPtr->Held;
     ST16(out + 2, held);
-    ST8(out + 6, LD8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_StateFlags));
+    ST8(out + 6, G(BattleState, toolkit->BattleStatePtr)->StateFlags);
     {
         call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4);
         ST16(out + 0xC, slot.r0);

@@ -1183,7 +1183,8 @@ static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overfl
 /* Load one background animation frame: queue its palette, then decompress its
  * tile graphics and tilemap and copy them into place. Both parts are optional.
  * r1, r2 and r3 are passed in because they stay unchanged if there is nothing to load. */
-static BGAnimLoadResult load_bg_anim_data(u32 anim, u32 toolkit, u32 r1, u32 r2, u32 r3) {
+static BGAnimLoadResult load_bg_anim_data(u32 anim, u32 toolkit_addr, u32 r1, u32 r2, u32 r3) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BGAnimLoadResult result;
     bool carry = false;
     bool overflow = false;
@@ -1222,7 +1223,7 @@ static BGAnimLoadResult load_bg_anim_data(u32 anim, u32 toolkit, u32 r1, u32 r2,
     call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(LD32(anim + oBGAnimData_TilemapSrc) + 0xC,
                                            A_eDecompressionBuf2034A00);
     u32 dest_offset = LD32(anim + oBGAnimData_TilemapDestOffset);
-    u32 tilemap_base = LD32(toolkit + oToolkit_iBGTileIdBlocks_Ptr);
+    u32 tilemap_base = toolkit->iBGTileIdBlocks_Ptr;
     u32 tilemap_dest = dest_offset + tilemap_base;
     u32 tilemap = LD32(anim + oBGAnimData_TilemapSrc);
     u32 width = LD8(tilemap);

@@ -118,8 +118,9 @@ typedef struct {
     u32 r0, r1, r2, r3, r4, r5, r6, r7;
 } BattleObjectStateInfo;
 
-static BattleObjectStateInfo battle_object_state_info(u32 object, u32 arg, u32 r4_in,
+static BattleObjectStateInfo battle_object_state_info(u32 object_addr, u32 arg, u32 r4_in,
                                                       u32 r5_in, u32 r6_in, u32 r7_in) {
+    BattleObject *object = G(BattleObject, object_addr);
     BattleObjectStateInfo info;
 
     /* Restored by the original's pop, so returned unchanged on every path. */
@@ -127,20 +128,20 @@ static BattleObjectStateInfo battle_object_state_info(u32 object, u32 arg, u32 r
     info.r6 = r6_in;
     info.r7 = r7_in;
 
-    u32 type = call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(LD16(object + oBattleObject_NameID)).r0;
+    u32 type = call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(object->NameID).r0;
 
     if (type != 2) {
         /* Not a chip-carrying object: report its held chip instead. */
-        info.r0 = LD16(object + oBattleObject_Chip);
+        info.r0 = object->Chip;
         info.r1 = 0;
         info.r2 = 0;
-        info.r3 = LD8(object + oBattleObject_ChipsHeld);
+        info.r3 = object->ChipsHeld;
         info.r4 = r4_in;   /* left unchanged on this path */
         return info;
     }
 
     /* Find this object's side of the battle hand, then its entry in that hand. */
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 alliance = object->Alliance;
     u32 hand = call_getBattleHandAddr_8010018(alliance).r0;
     u32 slot = LD8(hand);
     u32 entry = hand + slot * 2 + 2;
@@ -148,7 +149,7 @@ static BattleObjectStateInfo battle_object_state_info(u32 object, u32 arg, u32 r
     /* Element weakness bonus for the entry's chip. The callee returns updated
      * hand, slot and entry values, which the rest of the code uses. */
     call_battle_chipElementWeaknessBonus_800EF34_result bonus =
-        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, object, slot, entry);
+        call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, object_addr, slot, entry);
     hand = bonus.r4;
     slot = bonus.r6;
     entry = bonus.r7;
@@ -1881,7 +1882,7 @@ static AttackChipResult try_execute_attack_chip(u32 battle_obj, u32 caller_r2, u
         /* Set the power state when invincible, or when the navi stat is in [0x0B, 0x18]. */
         set_pwr_state = LD8(attack_vars + oAIAttackVars_IsInvincible) != 0;
         if (!set_pwr_state) {
-            s32 navi_stat = (s32)navi_stat_of(obj);
+            s32 navi_stat = navi_stat_of(obj);
             set_pwr_state = navi_stat >= 0xB && navi_stat <= 0x18;
         }
         if (set_pwr_state) {
@@ -2175,14 +2176,15 @@ typedef struct {
     u32 r2;     /* r2 as the original leaves it */
 } BeastOutCost;
 
-static BeastOutCost beast_out_cost_base(u32 battleObj) {
+static BeastOutCost beast_out_cost_base(u32 battleObj_addr) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
     BeastOutCost out;
-    u32 aiData = LD32(battleObj + oBattleObject_AIDataPtr);
+    AIData *aiData = G(AIData, battleObj->AIDataPtr);
 
-    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, battleObj).r0;
+    u32 statIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_aiActorKind_getBeastOutCostBase_800FD0A(BEAST_OUT_STAT_INDEX, battleObj_addr).r0;
     u32 costScale = LD8(A_byte_80212BB + statIndex);
 
-    u32 alliance = LD8(battleObj + oBattleObject_Alliance);
+    u32 alliance = battleObj->Alliance;
     call_callPossiblyGetBattleEmotion_8015B54_result emotion = call_callPossiblyGetBattleEmotion_8015B54(alliance);
 
     /* By default r1/r2 are what the emotion call left behind. */
@@ -2191,13 +2193,13 @@ static BeastOutCost beast_out_cost_base(u32 battleObj) {
 
     if (emotion.r0 == EMOTION_BEAST_OUT) {
         out.cost = 4;
-    } else if (LD8(aiData + oAIData_ActorType) == ACTOR_TYPE_FLAG_CHECKED &&
-               (call_GetAIDataUnk0x48Flag(battleObj).r0 & AI_UNK48_FLAG_BIT) != 0) {
+    } else if (aiData->ActorType == ACTOR_TYPE_FLAG_CHECKED &&
+               (call_GetAIDataUnk0x48Flag(battleObj_addr).r0 & AI_UNK48_FLAG_BIT) != 0) {
         /* The flag-check callee returns only r0, so r2 keeps the value from the emotion call. */
         out.cost = 1;
         out.r1 = AI_UNK48_FLAG_BIT;
     } else {
-        u32 version = LD8(aiData + oAIData_Version_16);
+        u32 version = aiData->Version_16;
         out.cost = LD8(A_byte_800FD5C + version);
         out.r1 = A_byte_800FD5C;
         out.r2 = version;
@@ -2498,52 +2500,52 @@ static inline void call_ai_setBeastOutPwrAtk_800FFAA(u32 r0, u32 r4) {
 #define AI_UNSET                   0xFF
 
 /* Fill AI data from individual navi stats (table select stat was zero). */
-static void ai_init_from_navi_stats(u32 battleObject, u32 aiData) {
+static void ai_init_from_navi_stats(u32 battleObject, u32 aiData_addr) {
+    AIData *aiData = G(AIData, aiData_addr);
     u32 naviBonusIndex = AI_UNSET;
     if (call_GetBattleMode_battleObject_initAIData_800FEEC() == BATTLE_MODE_BONUS)
         naviBonusIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
             NAVI_STAT_BONUS_MODE, battleObject).r0;
-    ST8(aiData + oAIData_NaviBonusIndex, naviBonusIndex);
+    aiData->NaviBonusIndex = naviBonusIndex;
 
-    ST8(aiData + oAIData_BButton,
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_B_BUTTON, battleObject).r0);
+    aiData->BButton = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_B_BUTTON, battleObject).r0;
 
     call_ai_setBeastOutPwrAtk_800FFAA(
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
             NAVI_STAT_BEAST_ARG, battleObject).r0,
-        aiData);
+        aiData_addr);
 
-    ST8(aiData + oAIData_APwrAtk,
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_A_POWER_ATTACK, battleObject).r0);
-    ST8(aiData + oAIData_BLeftAbility,
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-            NAVI_STAT_B_LEFT_ABILITY, battleObject).r0);
-    ST8(aiData + oAIData_BeastOutAPwrAtk, AI_UNSET);
+    aiData->APwrAtk = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_A_POWER_ATTACK, battleObject).r0;
+    aiData->BLeftAbility = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
+            NAVI_STAT_B_LEFT_ABILITY, battleObject).r0;
+    aiData->BeastOutAPwrAtk = AI_UNSET;
 }
 
 /* Fill AI data from one 6-byte row of the table at battleAiDataTable_8020354. */
-static void ai_init_from_table_row(u32 row, u32 aiData) {
-    ST8(aiData + oAIData_NaviBonusIndex, LD8(row + ROW_NAVI_BONUS_INDEX));
-    ST8(aiData + oAIData_APwrAtk, LD8(row + ROW_APWR_ATK));
-    ST8(aiData + oAIData_BButton, LD8(row + ROW_BBUTTON));
-    call_ai_setBeastOutPwrAtk_800FFAA(LD8(row + ROW_BEAST_ARG), aiData);
-    ST8(aiData + oAIData_BLeftAbility, LD8(row + ROW_BLEFT_ABILITY));
-    ST8(aiData + oAIData_BeastOutAPwrAtk, LD8(row + ROW_BEAST_OUT_APWR_ATK));
+static void ai_init_from_table_row(u32 row, u32 aiData_addr) {
+    AIData *aiData = G(AIData, aiData_addr);
+    aiData->NaviBonusIndex = LD8(row + ROW_NAVI_BONUS_INDEX);
+    aiData->APwrAtk = LD8(row + ROW_APWR_ATK);
+    aiData->BButton = LD8(row + ROW_BBUTTON);
+    call_ai_setBeastOutPwrAtk_800FFAA(LD8(row + ROW_BEAST_ARG), aiData_addr);
+    aiData->BLeftAbility = LD8(row + ROW_BLEFT_ABILITY);
+    aiData->BeastOutAPwrAtk = LD8(row + ROW_BEAST_OUT_APWR_ATK);
 }
 
 /* Initialise the AI data block of one battle object.
  * entryR4 is the caller's r4; the original restores it from the stack, so it is returned unchanged. */
-static u32 battleObject_initAIData(u32 battleObject, u32 entryR4) {
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+static u32 battleObject_initAIData(u32 battleObject_addr, u32 entryR4) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+    AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_initAIData_800FEEC(
-        NAVI_STAT_TABLE_SELECT, battleObject).r0;
+        NAVI_STAT_TABLE_SELECT, battleObject_addr).r0;
 
     if (tableIndex != 0)
-        ai_init_from_table_row(A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE, aiData);
+        ai_init_from_table_row(A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE, (u32)(uintptr_t)aiData);
     else
-        ai_init_from_navi_stats(battleObject, aiData);
+        ai_init_from_navi_stats(battleObject_addr, (u32)(uintptr_t)aiData);
 
     return entryR4;
 }
@@ -2580,8 +2582,9 @@ static void set_beast_out_pwr_atk(u32 ai_data, u32 value) {
 /* (Re)fill the AI data block of the navi that owns battle_object from its alliance's navi
  * stats table: unknown stat 0x04, the B-button ability, the attack powers and the BeastOut
  * attack.  A set stat 0x2C means the navi manages its own AI data and is left untouched. */
-static void refresh_ai_data(u32 battle_object) {
-    u32 ai = LD32(battle_object + oBattleObject_AIDataPtr);
+static void refresh_ai_data(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    AIData *ai = G(AIData, battle_object->AIDataPtr);
 
     if (navi_stat_byte(0x2C) != 0)
         return;              /* this navi manages its AI data itself, leave it alone */
@@ -2591,15 +2594,15 @@ static void refresh_ai_data(u32 battle_object) {
         unk_04 = navi_stat_byte(0x44);   /* battle mode 9 has its own stat for this */
     else
         unk_04 = 0xFF;                   /* any other mode: "none" */
-    ST8(ai + oAIData_NaviBonusIndex, unk_04);
+    ai->NaviBonusIndex = unk_04;
 
-    ST8(ai + oAIData_BButton, navi_stat_byte(4));
+    ai->BButton = navi_stat_byte(4);
 
-    set_beast_out_pwr_atk(ai, navi_stat_byte(5));
+    set_beast_out_pwr_atk((u32)(uintptr_t)ai, navi_stat_byte(5));
 
-    ST8(ai + oAIData_APwrAtk, navi_stat_byte(0x39));
-    ST8(ai + oAIData_BLeftAbility, navi_stat_byte(7));
-    ST8(ai + oAIData_BeastOutAPwrAtk, 0xFF);   /* BeastOut attack power starts as "none" */
+    ai->APwrAtk = navi_stat_byte(0x39);
+    ai->BLeftAbility = navi_stat_byte(7);
+    ai->BeastOutAPwrAtk = 0xFF;   /* BeastOut attack power starts as "none" */
 }
 
 /* ai_refreshNaviAiDataFromStats_800FF5E(r5 = battle object): refresh the owner navi's AI data; no outputs. */
@@ -2800,26 +2803,27 @@ typedef struct {
 
 /* Palette index for a type-2 (navi) battle object. Stat indices (0x29, 0x2C,
  * 0x0E, 0x10) are the ones the original passes to the stats lookup. */
-static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj) {
+static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     NaviPaletteChoice result = {0, 0};
-    u32 ai_data;
+    AIData *ai_data;
     u32 palette;
     u32 stat;
 
-    ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
-    if (LD8(ai_data + oAIData_ActorType) != ACTOR_TYPE_PLAYER)
+    ai_data = G(AIData, battle_obj->AIDataPtr);
+    if (ai_data->ActorType != ACTOR_TYPE_PLAYER)
         return result;                          /* not a navi: palette 0 */
 
     /* Non-zero alliance byte means this is a beast-out object. */
-    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x29, battle_obj).r0 != 0) {
-        result.palette = call_battle_aiActorKind_getBeastOutCostBase_800FD0A(battle_obj).r0;
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x29, battle_obj_addr).r0 != 0) {
+        result.palette = call_battle_aiActorKind_getBeastOutCostBase_800FD0A(battle_obj_addr).r0;
         return result;
     }
 
-    if (call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C(battle_obj).r0 & 0x200) {
+    if (call_GetAIDataUnk0x48Flag_battle_pickPaletteIndexForNavi_801002C(battle_obj_addr).r0 & 0x200) {
         palette = 1;
     } else {
-        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj).r0;
+        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj_addr).r0;
         if (stat != 0 && stat != 0xB && stat != 0xC) {
             /* Table lookup: the original leaves r1 pointing at the table. */
             result.palette = LD8(A_naviPaletteIndexTable_80203EA + stat);
@@ -2828,20 +2832,20 @@ static NaviPaletteChoice pick_palette_index_for_navi(u32 battle_obj) {
         }
 
         /* Special cases: palette 4 unless stat 0x0E is 0xFF. */
-        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x0E, battle_obj).r0;
+        stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x0E, battle_obj_addr).r0;
         if (stat == 0xFF)
             palette = 4;
         else
             palette = 0;
 
-        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj).r0 != 0) {
+        if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x2C, battle_obj_addr).r0 != 0) {
             result.palette = palette;
             return result;
         }
     }
 
     /* Add a bonus derived from stat 0x10 (stat * 5 + 0x12 when non-zero). */
-    stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x10, battle_obj).r0;
+    stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x10, battle_obj_addr).r0;
     if (stat != 0)
         palette += stat * 5 + 0x12;
 
@@ -3466,7 +3470,7 @@ static Sub8010368Entry lookup_alliance_entry(u32 object_addr) {
     if (call_object_getFlag_sub_8010368(object_addr) & SUB_8010368_OBJECT_FLAG)
         table += SUB_8010368_SET_SIZE;
 
-    entry_addr = table + (u32)object->Alliance * SUB_8010368_ENTRY_SIZE;
+    entry_addr = table + object->Alliance * SUB_8010368_ENTRY_SIZE;
     entry.first = LD32(entry_addr);
     entry.second = LD32(entry_addr + 4);
     return entry;
@@ -4390,8 +4394,8 @@ static u32 per_frame_ai_update(u32 orig_r4, u32 battle_object_ptr_addr) {
     }
 
     AIData *ai_data_ptr = G(AIData, battle_object_ptr->AIDataPtr);
-    tick_down_u8((u32)(uintptr_t)ai_data_ptr + oAIData_ChipLockoutTimer);
-    tick_down_u8((u32)(uintptr_t)ai_data_ptr + oAIData_ChipUseDelayAlt);
+    tick_down_u8((uintptr_t)ai_data_ptr + oAIData_ChipLockoutTimer);
+    tick_down_u8((uintptr_t)ai_data_ptr + oAIData_ChipUseDelayAlt);
 
     u8 alliance = battle_object_ptr->Alliance;
     u32 entry = get_alliance_entry(alliance);
@@ -5672,7 +5676,7 @@ static u32 free_related_object_and_extra_vars(u32 objectPtr_addr, u32 r1In) {
 
     BattleObject *related = G(BattleObject, objectPtr->RelatedObject2Ptr);
     if (related != 0) {
-        r1 = call_battle_objectSetStateActionPhase8((u32)(uintptr_t)related).r1;
+        r1 = call_battle_objectSetStateActionPhase8((uintptr_t)related).r1;
         objectPtr->RelatedObject2Ptr = 0;
     }
 
@@ -5709,7 +5713,7 @@ static void release_related_object2_sub_8011256(u32 object_addr) {
     BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
 
     if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_8011256((u32)(uintptr_t)related);
+        call_battle_objectSetStateActionPhase8_sub_8011256((uintptr_t)related);
         object->RelatedObject2Ptr = 0;
     }
 }
@@ -7053,17 +7057,19 @@ typedef struct {
 
 /* Set up the AI attack variables for a charge shot: its damage and the
  * second attack boost, which may be randomly replaced by the default. */
-static ChargeShotSetup setup_charge_shot(u32 navi, u32 attack_vars) {
+static ChargeShotSetup setup_charge_shot(u32 navi_addr, u32 attack_vars_addr) {
+    BattleObject *navi = G(BattleObject, navi_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     u32 attack_level =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(oNaviStats_Attack, navi).r0 + 1;
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(oNaviStats_Attack, navi_addr).r0 + 1;
     u32 emotion =
-        call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(LD8(navi + oBattleObject_Alliance)).r0;
+        call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(navi->Alliance).r0;
     if (emotion == EMOTION_FORCES_BASE_DAMAGE)
         attack_level = 1;
-    ST16(attack_vars + oAIAttackVars_Damage, attack_level * 10);
+    attack_vars->Damage = attack_level * 10;
 
     u32 stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
-        oNaviStats_EmotionWindowBonusTurns, navi).r0;
+        oNaviStats_EmotionWindowBonusTurns, navi_addr).r0;
 
     u32 boost = stat;
     u32 last_compared = 6;  /* a stat of 0 leaves the same C and V as comparing it with 6 */
@@ -7081,14 +7087,14 @@ static ChargeShotSetup setup_charge_shot(u32 navi, u32 attack_vars) {
         if (roll & mask)
             boost = DEFAULT_BOOST;
     }
-    ST32(attack_vars + oAIAttackVars_AttackBoost2, boost);
+    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, boost);
 
-    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
-    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 0);
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+    attack_vars->InitFlag = 0;
+    attack_vars->AiDifficultyTier = 0;
+    attack_vars->ChargeReadyFlag = 0;
+    attack_vars->AttackBoost = 0;
+    attack_vars->ExtraDamage = 0;
+    attack_vars->ChipUseDelay = 0;
 
     ChargeShotSetup setup = { CHARGE_SHOT_RESULT, stat, last_compared };
     return setup;
@@ -7108,8 +7114,7 @@ Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
  * original's final MOV sets the N/Z flags from it. */
 
 /* sub_08011ADA(r7 = AI attack vars block) -> r0 = 0x33, NZ from r0 */
-static u32 clear_attack_vars(u32 vars_addr) {
-    AIAttackVars *vars = G(AIAttackVars, vars_addr);
+static u32 clear_attack_vars(AIAttackVars *vars) {
     vars->InitFlag = 0;
     vars->AiDifficultyTier = 0;
     vars->ChargeReadyFlag = 0;
@@ -7117,12 +7122,12 @@ static u32 clear_attack_vars(u32 vars_addr) {
     vars->AttackBoost = 0;
     vars->ExtraDamage = 0;
     vars->Damage = 0;
-    ST32(vars_addr + oAIAttackVars_AttackBoost2, 0);
+    ST32((u32)(uintptr_t)vars + oAIAttackVars_AttackBoost2, 0);
     return 0x33;
 }
 
 Next ai_clearAttackVars(void) {
-    R0 = clear_attack_vars(R7);
+    R0 = clear_attack_vars(G(AIAttackVars, R7));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7820,7 +7825,7 @@ static u32 init_ai_attack_vars_sub_8011EAC(AIAttackVars *attack_vars, u32 *ai_ti
     attack_vars->InitFlag = 1;
     attack_vars->Damage = DEFAULT_DAMAGE;
     attack_vars->AiDifficultyTier = DEFAULT_AI_DIFFICULTY_TIER;
-    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_AttackBoost2, DEFAULT_ATTACK_BOOST2);
+    ST32((uintptr_t)attack_vars + oAIAttackVars_AttackBoost2, DEFAULT_ATTACK_BOOST2);
 
     *ai_tier = DEFAULT_AI_DIFFICULTY_TIER;
     return INIT_RESULT;
@@ -8048,7 +8053,7 @@ static NextShotResult setup_next_charge_shot(u32 r5, AIData *ai_data, AIAttackVa
 
     if (step == 0) {
         call_battle_setupAIAttackVars_8011AF2_result setup =
-            call_battle_setupAIAttackVars_8011AF2(r5, (u32)(uintptr_t)attack_vars);
+            call_battle_setupAIAttackVars_8011AF2(r5, (uintptr_t)attack_vars);
 
         result.r0 = setup.r0;
         result.r1 = setup.r1;
@@ -8070,9 +8075,9 @@ static NextShotResult setup_next_charge_shot(u32 r5, AIData *ai_data, AIAttackVa
     ai_data->ChargeShotStepIndex = step;
 
     /* the shot byte's low nibble selects a halfword from the table */
-    u32 shot = LD8((u32)(uintptr_t)ai_data + AI_DATA_SHOT_LIST + step);
+    u32 shot = LD8((uintptr_t)ai_data + AI_DATA_SHOT_LIST + step);
     u32 shot_param = LD16(A_byte_80E98C0 + (shot & 0xF) * 2);
-    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
+    ST32((uintptr_t)attack_vars + oAIAttackVars_ScratchVar, shot | (shot_param << 16));
 
     attack_vars->Damage = 200;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
@@ -8115,7 +8120,7 @@ static u32 init_ai_attack_vars_sub_801216E(AIAttackVars *attackVars) {
     attackVars->AttackBoost = 0;
     attackVars->ExtraDamage = 0;
     attackVars->Damage = 0;
-    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_AttackBoost2, 0x214);
+    ST32((uintptr_t)attackVars + oAIAttackVars_AttackBoost2, 0x214);
     attackVars->ChipUseDelay = 0x28;
     return 0x2B;
 }
@@ -8140,7 +8145,7 @@ static u32 init_ai_attack_vars_sub_80121BC(AIAttackVars *attackVars) {
     attackVars->ChargeReadyFlag = 0;
     attackVars->AttackBoost = 0;
     attackVars->ExtraDamage = 0;
-    ST32((u32)(uintptr_t)attackVars + oAIAttackVars_AttackBoost2, 0);
+    ST32((uintptr_t)attackVars + oAIAttackVars_AttackBoost2, 0);
 
     attackVars->Damage = 50;
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;

@@ -407,7 +407,7 @@ static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, u32 toolkit_addr) {
     /* Only remember in-range song ids: signed cmp vs 0x25 -> skip when r0 > 0x25. */
     if ((s32)song_id <= 0x25) {
         GameState *game_state = G(GameState, toolkit->GameStatePtr);
-        game_state->BGMusicIndicator = (u8)song_id;
+        game_state->BGMusicIndicator = song_id;
     }
 
     /* Resolve this channel slot's data buffer from the ROM address table.
@@ -515,7 +515,7 @@ static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
     if ((s32)pending_count >= SOUND_QUEUE_CAPACITY) {
         /* Queue full: nothing is written. */
         flags.lhs = pending_count;
-        flags.rhs = (u32)-SOUND_QUEUE_CAPACITY;   /* 0xFFFFFFE0 */
+        flags.rhs = -SOUND_QUEUE_CAPACITY;   /* 0xFFFFFFE0 */
         return flags;
     }
 
@@ -2814,11 +2814,10 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
     return (call_ZeroFillByEightWords_result){ R2, R3 };
 }
 
-typedef struct { u32 r3; } call_ZeroFillGFX30025c0_result;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
-static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result){ R3 };
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 void copy_init_data_blocks(void);
@@ -2977,7 +2976,7 @@ static u32 render_display_registers(u32 tk_addr) {
     REG_MOSAIC = ri->MosaicSize;
 
     /* BG0 control block: 0x38 bytes starting at RenderInfo+4 */
-    call_copy_words((u32)(uintptr_t)ri + 4, A_BG0Control, 0x38);
+    call_copy_words((uintptr_t)ri + 4, A_BG0Control, 0x38);
 
     /* Window0 horizontal dimensions: 12 halfwords from toolkit's window table */
     call_copy_halfwords(tk->Unk200f3a0_Ptr,
@@ -2985,13 +2984,13 @@ static u32 render_display_registers(u32 tk_addr) {
 
     /* Color-special-effects selection: word + halfword fade coefficient */
     S2009740 *fx = G(S2009740, tk->Unk2009740_Ptr);
-    ST32(A_ColorSpecialEffectsSelection,     LD32((u32)(uintptr_t)fx));
-    REG_BLDY = LD16((u32)(uintptr_t)fx + 4);
+    ST32(A_ColorSpecialEffectsSelection,     LD32(fx));
+    REG_BLDY = LD16((uintptr_t)fx + 4);
 
     /* DISPCNT low halfword from the render-info header */
     REG_DISPCNT = ri->LCDControl;
 
-    return (u32)(uintptr_t)ri;
+    return (uintptr_t)ri;
 }
 
 /* render_flushDisplayRegisters_800172C(r10 = Toolkit) -> v from (render_info + 4) */
@@ -3990,7 +3989,7 @@ static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePa
 /* Clear the animation state's active byte, then hand the original index to the
  * palette-terminate routine, which returns its results in r1/r2. */
 static call_Terminate_ePalette20097a0_Transform_result terminate_gfx_anim(u32 anim_index) {
-    u32 state = A_eGFXAnimStates + anim_index * (u32)sizeof(GFXAnimState);
+    u32 state = A_eGFXAnimStates + anim_index * sizeof(GFXAnimState);
     ST8(state, 0);
     return call_Terminate_ePalette20097a0_Transform(anim_index);
 }
@@ -4208,9 +4207,9 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_ad
 
     /* Queue the copy of the finished scratch sheet. The original re-reads the
      * slot index here, so a handler may have updated the state in the meantime. */
-    u32 copy_src = LD32(A_off_8001AB8 + ((u32)state->Param3 << 2));
+    u32 copy_src = LD32(A_off_8001AB8 + (state->Param3 << 2));
     u32 copy_dest = state->Param1;
-    u32 copy_size = (u32)state->Param2 << 5;
+    u32 copy_size = state->Param2 << 5;
 
     call_QueueEightWordAlignedGFXTransfer_result dma =
         call_QueueEightWordAlignedGFXTransfer(copy_src, copy_dest, copy_size);
@@ -4454,7 +4453,7 @@ Next zeroFill_e20097A0(void) {
  * activates it only when both source and color count are nonzero. Returns the new
  * ActiveFlag value (1 if activated, else 0). */
 static u32 set_palette_slot(u32 slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr) {
-    Palette20097a0 *entry = G(Palette20097a0, A_ePalette20097a0 + slot * (u32)sizeof(Palette20097a0));
+    Palette20097a0 *entry = G(Palette20097a0, A_ePalette20097a0 + slot * sizeof(Palette20097a0));
     u32 active = 0;
 
     if (source != 0 && color_count != 0) {

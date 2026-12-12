@@ -837,15 +837,16 @@ static inline call_sound_8000672_result call_sound_8000672(u32 r0, u32 r1, u32 r
  * and returns r4/r6, so the adapter must restore those three to their
  * entry values, mirroring the original's push/pop of {r5} and the outer
  * pop of {r4-r7}. */
-static u32 leave_area_event(u32 callerR4, u32 toolkit) {
+static u32 leave_area_event(u32 callerR4, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_SpawnOverworldMapObject_result spawn =
         call_SpawnOverworldMapObject(0x11, 0, 0, 0, callerR4);
 
     call_reqBBS_setFlag_e17b0f7_8140A00();
     call_gameState_setUnk09_8001172_sub_808CBD8(3);
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) != MAP_GROUP_OVERWORLD)
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    if (gameState->MapGroup != MAP_GROUP_OVERWORLD)
         call_sound_8000672(0x1F, 0x13B, spawn.r2);
 
     return 0;

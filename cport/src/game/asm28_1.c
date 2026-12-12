@@ -581,11 +581,12 @@ typedef struct {
 
 /* Look up the mystery data entry for npcId on the current map and, if there
  * is one, hand it to the visit registration routine. */
-static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit) {
+static NpcVisitResult register_npc_visit(u32 npcId, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     NpcVisitResult res;
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapGroup = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
     u32 groupTable;
 
     /* Internet maps are numbered from 0x80 and use their own table */

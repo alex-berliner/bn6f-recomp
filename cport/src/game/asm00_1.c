@@ -531,8 +531,9 @@ Next object_spawnType4(void) {
 
 /* ── spawnBattleObjectTypeFour ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour;
-/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet */
+typedef struct { u32 scratchA, battleObject, scratchB; } call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour;
+/* register form: generated wrapper: SpawnBattleObjectCommon has no typed C interface yet.
+ * Its r4 and r6 results are scratch values this part does not use (scratchA, scratchB). */
 static inline call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
@@ -540,21 +541,34 @@ static inline call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour call
     return (call_SpawnBattleObjectCommon_result_spawnBattleObjectTypeFour){ R4, R5, R6 };
 }
 
-/* register form: generated wrapper: battle_objectListPushFront has no typed C interface yet */
-static inline void call_battle_objectListPushFront(u32 r5) {
-    R5 = r5;
+/* register form: generated wrapper: battle_objectListPushFront has no typed C interface yet.
+ * It is kept until that callee gets a typed interface, since it is the only way to reach it. */
+static inline void call_battle_objectListPushFront(u32 battleObject) {
+    R5 = battleObject;
     GUEST_CALL(battle_objectListPushFront);
 }
 
 #define OBJECT_TYPE_FOUR 4
 #define SPAWN_ARGS_SIZE 0x14
-#define SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour (8 + SPAWN_ARGS_SIZE) /* saved r7/lr, then the argument block */
+#define SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour (8 + SPAWN_ARGS_SIZE) /* saved registers and return address, then the argument block */
 
-/* Spawn a type-4 battle object and, if a slot was free, link it at the front of
- * the active object list. The new object is left in r5 (0 if none was free). */
-/* register form: the spawn arguments are a buffer on the guest stack whose
- * address is passed to SpawnBattleObjectCommon */
-static void spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+/* Link a freshly spawned object at the front of the active object list, if a
+ * slot was free. Returns the object unchanged. */
+static u32 link_spawned_battle_object(u32 battleObject) {
+    if (battleObject != 0)
+        call_battle_objectListPushFront(battleObject);
+    return battleObject;
+}
+
+/* Spawn a type-4 battle object and link it at the front of the active object list.
+ * Returns the object (0 if none was free).
+ * register form: the spawn arguments are a record on the guest stack, and the
+ * callee SpawnBattleObjectCommon takes its guest address. The stack pointer must
+ * be moved and the words written at addresses derived from it, so no C form
+ * exists without changing the signature or the memory written. The link must also
+ * run while the stack pointer still points at the record, so it stays in this
+ * function. Left as it is. */
+static u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
     u32 entry_sp = SP;
     u32 args = entry_sp - SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour;
 
@@ -565,16 +579,16 @@ static void spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 pa
     ST32(args + 12, z);
     ST32(args + 16, params);
 
-    u32 object = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, args).r5;
-    if (object != 0)
-        call_battle_objectListPushFront(object);
+    u32 battleObject = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, args).battleObject;
+    battleObject = link_spawned_battle_object(battleObject);
 
     SP = entry_sp;
+    return battleObject;
 }
 
 /* spawnBattleObjectTypeFour(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object */
 Next spawnBattleObjectTypeFour(void) {
-    spawn_battle_object_type_four(R0, R1, R2, R3, R4);
+    R5 = spawn_battle_object_type_four(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -1703,14 +1717,13 @@ static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry)
 /* Runs the minigame's custom end handler from its table entry (if it has one), then
  * clears the minigame state block. The block pointer is whatever r5 the handler left. */
 static void end_minigame_effect(void) {
-    u32 state_base = A_eStruct2001010;
-    u32 slot = LD8(state_base + (A_byte_2001011 - A_eStruct2001010));
+    u32 slot = LD8(A_eStruct2001010 + (A_byte_2001011 - A_eStruct2001010));
     u32 table_entry = A_off_80039F8 + slot * 0x10;
     u32 end_handler = LD32(table_entry + 4);
-    u32 clear_base = state_base;
+    u32 clear_base = A_eStruct2001010;
 
     if (end_handler != 0)
-        clear_base = call_custom_end_handler(end_handler, state_base, table_entry);
+        clear_base = call_custom_end_handler(end_handler, A_eStruct2001010, table_entry);
 
     call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(clear_base, 0x48);
 }
@@ -1824,7 +1837,7 @@ void dispatch_object_by_type(void) {
         return;
 
     u8 object_type = LD8(A_byte_2001011);
-    u32 table_entry = A_off_80039F8 + (u32)object_type * 0x10;
+    u32 table_entry = A_off_80039F8 + object_type * 0x10;
     u32 handler = LD32(table_entry);
 
     call_dispatch_entry(handler, table_entry, A_eStruct2001010);
@@ -2801,8 +2814,7 @@ static u32 run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 g
 
 /* Update every active overworld map object, unless non-NPC animation is locked.
  * While the game is paused, only objects flagged to keep updating are run. */
-static void update_overworld_map_objects(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_overworld_map_objects(Toolkit *toolkit) {
     /* EVENT_NON_NPC_ANIMATION_LOCKED: Z clear when the flag is set */
     if (!call_TestEventFlagFromImmediate(0x17, 2).z)
         return;
@@ -2830,7 +2842,7 @@ static void update_overworld_map_objects(u32 toolkit_addr) {
 
 /* TryUpdateEachOverworldMapObject_80048D2() */
 Next TryUpdateEachOverworldMapObject_80048D2(void) {
-    update_overworld_map_objects(R10);
+    update_overworld_map_objects(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4292,7 +4304,7 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
  * index to 0 so the game moves to the EnterMap subsystem next. */
 static void run_battle_step_and_maybe_enter_map(u32 r2, u32 r4, GameState *game_state, u32 r6,
                                                 u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (!call_battle_main_8007800(r2, r4, (u32)(uintptr_t)game_state, r6, r7, r8, r9, r11, r12).z)
+    if (!call_battle_main_8007800(r2, r4, (uintptr_t)game_state, r6, r7, r8, r9, r11, r12).z)
         return;
     game_state->SubsystemIndex = 0;
 }
@@ -4361,7 +4373,7 @@ static void game_state_tick(u32 self) {
     if (!screen_fade_active())
         return;
 
-    s32 countdown = (s32)LD32(self + oGameState_FrameCountdown) - 1;
+    s32 countdown = LD32(self + oGameState_FrameCountdown) - 1;
     if (countdown < 0) {
         /* Timer ran out (field is still 0 on disk): complete the map warp. */
         run_chatbox_8040818();
@@ -4638,20 +4650,16 @@ static inline void call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462(v
     copy_init_data_blocks();
 }
 
-typedef struct { u32 r3; } call_zeroFill_e2009740_result;
 u32 zero_fill_toolkit_buffer(u32 toolkit);
-/* register form: generated wrapper: zeroFill_e2009740 runs its typed function zero_fill_toolkit_buffer directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
-    R2 = zero_fill_toolkit_buffer(R10);
-    return (call_zeroFill_e2009740_result){ R3 };
+/* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
+static inline void call_zeroFill_e2009740(void) {
+    zero_fill_toolkit_buffer(A_eToolkit);
 }
 
-typedef struct { u32 r2; } call_zeroFill_e200F3A0_result;
 void zero_fill_unk200f3a0_block(u32 toolkit);
-/* register form: generated wrapper: zeroFill_e200F3A0 runs its typed function zero_fill_unk200f3a0_block directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_e200F3A0_result call_zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(R10);
-    return (call_zeroFill_e200F3A0_result){ R2 };
+/* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
+static inline void call_zeroFill_e200F3A0(void) {
+    zero_fill_unk200f3a0_block(A_eToolkit);
 }
 
 typedef struct { u32 r4, r5; } call_pet_prepareMenuOnReturn_811F6C0_result;
@@ -6554,8 +6562,8 @@ static void start_events_and_fade_body(void) {
     u32 gameState = call_timer_tickCountdownTable_8035738_start_setEventsAndFade().r5;
 
     /* Arm the countdown and switch the game to the overworld subsystem. */
-    ST32(gameState + oGameState_FrameCountdown, FRAME_COUNTDOWN_START);
-    ST8(gameState + oGameState_SubsystemIndex, SUBSYSTEM_OVERWORLD);
+    G(GameState, gameState)->FrameCountdown = FRAME_COUNTDOWN_START;
+    G(GameState, gameState)->SubsystemIndex = SUBSYSTEM_OVERWORLD;
 }
 
 /* start_setEventsAndFade (0x08005A28): no register results, returns to LR. */
@@ -6596,8 +6604,9 @@ static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountd
  * clear the cutscene event flags, start a screen fade, keep the countdown
  * table ticking, then arm the state timer and switch the game state to the
  * overworld map subsystem (state pointer in r5). */
-static void fade_to_overworld_after_event(u32 state)
+static void fade_to_overworld_after_event(u32 state_addr)
 {
+    GameState *state = G(GameState, state_addr);
     /* EVENT_1703: the event/cutscene has finished */
     call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfterEvent(EVENT_1703 >> 8, EVENT_1703 & 0xFF);
     /* EVENT_1738: leaving the map after the event */
@@ -6608,10 +6617,10 @@ static void fade_to_overworld_after_event(u32 state)
 
     call_timer_tickCountdownTable_8035738();
 
-    ST32(state + oGameState_FrameCountdown, 0xA0);
+    state->FrameCountdown = 0xA0;
 
     /* trigger overworld_owMap_renderAndTickSubsystems_800536E via cbGameState_80050EC */
-    ST8(state + oGameState_SubsystemIndex, 0x10);
+    state->SubsystemIndex = 0x10;
 }
 
 /* gameState_fadeToOverworldAfterEvent(r5 = self: * GameState, r10 = flag bank) -> void */
@@ -6828,12 +6837,10 @@ static inline void call_updatePlayerGameState_800107A_gamestate_openPetMenuOnSta
     copy_overworld_player_to_game_state();
 }
 
-typedef struct { u32 r5; } call_pet_initMenu_811EC10_result;
 void init_pet_menu_pet_initMenu_811EC10(u32 toolkit);
-/* register form: generated wrapper: pet_initMenu_811EC10 runs its typed function init_pet_menu_pet_initMenu_811EC10 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_pet_initMenu_811EC10_result call_pet_initMenu_811EC10(void) {
-    init_pet_menu_pet_initMenu_811EC10(R10);
-    return (call_pet_initMenu_811EC10_result){ R5 };
+/* generated wrapper: pet_initMenu_811EC10 calls its typed function init_pet_menu_pet_initMenu_811EC10 directly (C values, no guest registers) */
+static inline void call_pet_initMenu_811EC10(void) {
+    init_pet_menu_pet_initMenu_811EC10(A_eToolkit);
 }
 
 void init_effect_state(void);
@@ -6977,27 +6984,27 @@ typedef struct {
 } StartBattleResult;
 
 static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_player_state,
-                                      u32 r2, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+                                      u32 r2, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
     call_PlaySoundEffect_result sfx;
 
-    ST32(game_state + oGameState_CurBattleDataPtr, battle_data);
+    ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);
 
     /* Flag 0x4000 from the battle settings: also remember the battle data
      * in the S2001c04 block. */
     if (call_GetBattleEffectsFromBattleSettings(battle_data) & 0x4000)
-        ST32(s2001c04 + oS2001c04_Unk_1c,
-             LD32(game_state + oGameState_CurBattleDataPtr));
+        s2001c04->Unk_1c = (u32)(uintptr_t)game_state->CurBattleDataPtr;
 
-    ST16(game_state + oGameState_LastMapGroup,
-         LD16(game_state + oGameState_MapGroup));
+    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup,
+         LD16((u32)(uintptr_t)game_state + oGameState_MapGroup));
 
     if (update_player_state != 0)
         call_updatePlayerGameState_800107A();
 
     /* Hand control to the battle init subsystem (index 8). */
-    ST8(game_state + oGameState_SubsystemIndex, 8);
+    game_state->SubsystemIndex = 8;
     call_musicGameState_8000784(8, r2);
 
     sfx = call_PlaySoundEffect(SOUND_BATTLE_START, r2);

@@ -316,7 +316,7 @@ static u32 choose_player_sprite(u32 toolkit, u32 *anim_out) {
     u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
     u32 map_group = LD8(game_state + oGameState_MapGroup);
 
-    if ((s32)map_group < INTERNET_MAP_GROUP_START) {
+    if (map_group < INTERNET_MAP_GROUP_START) {
         /* Outside the internet, the copybot event decides the sprite. */
         sprite = 0x37;
         if (call_TestEventFlagFromImmediate_owPlayer_spawnInit(0x17, 0x29).z) {
@@ -786,15 +786,16 @@ static inline call_TestEventFlagFromImmediate_result_owPlayer_applyCountdownUpda
  * While the countdown is running, the player moves by its per-frame deltas,
  * scaled by 2 when a Z-coordinate modifier applies. Once it finishes, the
  * player snaps to the pending target position. */
-static void apply_countdown_update(u32 obj) {
-    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(obj) == 0) {
+static void apply_countdown_update(u32 obj_addr) {
+    OWPlayerObject *obj = G(OWPlayerObject, obj_addr);
+    if (call_owPlayer_TickCountdownOrWait_809DDCC_owPlayer_applyCountdownUpdate_809D5C4(obj_addr) == 0) {
         /* Countdown finished: snap to the pending target position. */
-        u32 next_x = LD32(obj + oOWPlayerObject_NextX);
-        u32 next_y = LD32(obj + oOWPlayerObject_NextY);
-        u32 next_z = LD32(obj + oOWPlayerObject_NextZ);
-        ST32(obj + oOWPlayerObject_X, next_x);
-        ST32(obj + oOWPlayerObject_Y, next_y);
-        ST32(obj + oOWPlayerObject_Z, next_z);
+        u32 next_x = obj->NextX;
+        u32 next_y = obj->NextY;
+        u32 next_z = obj->NextZ;
+        obj->X = next_x;
+        obj->Y = next_y;
+        obj->Z = next_z;
         return;
     }
 
@@ -802,7 +803,7 @@ static void apply_countdown_update(u32 obj) {
     u32 shift = 0;
     u8 state = 1;
 
-    if (call_checkZCoordModifiers_8031612(obj + 0x1C).r1 == 1) {
+    if (call_checkZCoordModifiers_8031612(obj_addr + 0x1C).r1 == 1) {
         /* Modifier active: double the step unless EVENT_1716 is set,
          * which cancels the doubling. The flag is passed as two bytes. */
         shift = 1;
@@ -813,13 +814,13 @@ static void apply_countdown_update(u32 obj) {
         }
     }
 
-    ST8(obj + oOWPlayerObject_Unk_13, state);
+    obj->Unk_13 = state;
 
-    u32 x_delta = LD32(obj + oOWPlayerObject_Unk_38) << shift;
-    ST32(obj + oOWPlayerObject_X, LD32(obj + oOWPlayerObject_X) + x_delta);
+    u32 x_delta = obj->Unk_38 << shift;
+    obj->X = obj->X + x_delta;
 
-    u32 y_delta = LD32(obj + oOWPlayerObject_Unk_3c) << shift;
-    ST32(obj + oOWPlayerObject_Y, LD32(obj + oOWPlayerObject_Y) + y_delta);
+    u32 y_delta = obj->Unk_3c << shift;
+    obj->Y = obj->Y + y_delta;
 }
 
 /* owPlayer_applyCountdownUpdate_809D5C4: r5 = object pointer. */
@@ -1582,7 +1583,7 @@ static inline call_ClearEventFlagFromImmediate_result_ow_playerAdvanceForwardSte
  * jump table index, action sub-state and unk_0b. */
 static void ow_player_advance_forward(u32 player_addr) {
     OWPlayerObject *player = G(OWPlayerObject, player_addr);
-    s32 trigger = (s32)call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep(player_addr + 0x1C).r0;
+    s32 trigger = call_checkCoordinateTrigger_8031a7a_ow_playerAdvanceForwardStep(player_addr + 0x1C).r0;
 
     if (trigger >= COORD_TRIGGER_MIN && trigger <= COORD_TRIGGER_MAX) {
         u32 dx = player->Unk_38;
@@ -1975,7 +1976,7 @@ static void init_slip_run_dirs(u32 player_addr) {
     OWPlayerObject *player = G(OWPlayerObject, player_addr);
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     u32 table_offset = 0;
-    if ((u32)game_state->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
+    if (game_state->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
         u32 table_selector = A_eStruct2000aa0 + 3; /* byte 3: which slip-run table to use */
         table_offset = LD8(table_selector);
     }
@@ -2075,16 +2076,17 @@ static u32 ow_try_tile_interaction(u32 arg0, u32 player_obj) {
  *
  * Returns the resulting r0: 0 on the suppressed path, or the callee's value.
  */
-static u32 ow_gate_tile_interaction(u32 player_obj) {
+static u32 ow_gate_tile_interaction(u32 player_obj_addr) {
+    OWPlayerObject *player_obj = G(OWPlayerObject, player_obj_addr);
     if (pet_menu_data_flag_set(1) || !cutscene_script_is_null()) {
         /* Interaction suppressed – clear the pending action byte */
-        ST8(player_obj + oOWPlayerObject_Unk_07, 0);
+        player_obj->Unk_07 = 0;
         return 0;
     }
 
     /* Dispatch via the jump table (only entry → ow_tryTileInteraction). */
-    u32 table_offset = (u32)LD8(player_obj + oOWPlayerObject_Unk_07) << 2;
-    return ow_try_tile_interaction(table_offset, player_obj);
+    u32 table_offset = (u32)player_obj->Unk_07 << 2;
+    return ow_try_tile_interaction(table_offset, player_obj_addr);
 }
 
 /* ow_gatePendingTileInteraction_809DED4(r5 = player-object pointer) -> r0; flags left by callees */
@@ -2469,7 +2471,7 @@ static void owPlayer_sync_to_shared_struct(u32 toolkit_addr) {
 
     /* Facing direction is only mirrored when event 0x1719 is still clear */
     if (!event_flag_set_owPlayer_809E0C8(0x1719)) {
-        u8 facing = (u8)player_obj->FacingDirection & 7;
+        u8 facing = player_obj->FacingDirection & 7;
         eStruct200ace0.owPlayerFixedAnimationSelect_02 = facing;
     }
 }
@@ -2721,7 +2723,7 @@ u32 enable_player_wall_collision(u32 unused) {
     GameState *gameState = G(GameState, eToolkit.GameStatePtr);
     OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     playerObject->wallCollision_0c = TRUE;
-    return (u32)(uintptr_t)playerObject;
+    return (uintptr_t)playerObject;
 }
 
 /* owPlayer_enableWallCollision_809e248() -> r3 = player object */
@@ -2742,7 +2744,7 @@ u32 owPlayer_clearWallCollision(u32 callerToolkit) {
     GameState *gameState = G(GameState, eToolkit.GameStatePtr);
     OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
     playerObject->wallCollision_0c = FALSE;
-    return (u32)(uintptr_t)playerObject;
+    return (uintptr_t)playerObject;
 }
 
 /* owPlayer_disableWallCollision_809e254() -> r3 = player object */
@@ -3417,7 +3419,7 @@ static OwPlayerAlphaResult ow_player_set_alpha(u32 alpha, u32 toolkit_reg_addr, 
     GameState *game_state = G(GameState, toolkit_reg->GameStatePtr);
     OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
 
-    call_sprite_setAlpha_8002c7a_result res = call_sprite_setAlpha_8002c7a(alpha, (u32)(uintptr_t)player_obj);
+    call_sprite_setAlpha_8002c7a_result res = call_sprite_setAlpha_8002c7a(alpha, (uintptr_t)player_obj);
 
     out.r2 = res.r2;
     out.r3 = res.r3;

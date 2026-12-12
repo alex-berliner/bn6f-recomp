@@ -145,7 +145,7 @@ static u32 start_bbs_encounter(u32 object, u32 target) {
 
     /* Distance to the player, scaled down */
     s32 distance = (s32)call_calc_hypotFixed12(dx, dy).r0 >> 13;
-    ST16(object + 0x18, (u32)distance);
+    ST16(object + 0x18, distance);
 
     call_ow_applyBeastOutForm();
     call_reqBBS_setFlag_e17b0f7_8140A00();

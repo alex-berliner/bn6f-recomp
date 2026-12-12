@@ -313,28 +313,29 @@ static void spawn_effect_object_pair(u32 source, u32 x, u32 y, u32 z) {
  * again, unlink its paired object, clear the AI scratch fields, play sound 0x6C, spawn the
  * effect-object pair at its position and arm the 21-frame countdown into phase 8.
  * Nothing happens while time stop is active. */
-static void begin_destruction_sequence(u32 obj) {
+static void begin_destruction_sequence(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (battle_time_stopped())
         return;
 
-    ST8(obj + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
-    ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
-    ST8(obj + oBattleObject_PreventAnim, 0);
+    obj->CurAnim = CUR_ANIM_SETTLE;
+    obj->RelatedObject1Ptr = 0;
+    obj->PreventAnim = 0;
 
-    u32 ai = LD32(obj + oBattleObject_AIDataPtr);
-    ST32(ai + oAIData_AIScriptOffset, 0);
-    ST32(ai + oAIData_TempAttackObjectPtr, 0);
+    AIData *ai = G(AIData, obj->AIDataPtr);
+    ai->AIScriptOffset = 0;
+    ai->TempAttackObjectPtr = 0;
 
-    play_sound_effect_sub_801746E(0x6C, ai);
+    play_sound_effect_sub_801746E(0x6C, (u32)(uintptr_t)ai);
 
     /* the spawner takes the object's position words at +0x34 plus a pointer just past them */
-    u32 x = LD32(obj + 0x34);
-    u32 y = LD32(obj + 0x38);
-    u32 z = LD32(obj + 0x3C);
-    spawn_effect_object_pair(obj + 0x40, x, y, z);
+    u32 x = LD32(obj_addr + 0x34);
+    u32 y = LD32(obj_addr + 0x38);
+    u32 z = LD32(obj_addr + 0x3C);
+    spawn_effect_object_pair(obj_addr + 0x40, x, y, z);
 
-    ST16(obj + oBattleObject_Timer, 0x15);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, BATTLE_OBJ_PHASE_VANISH);
+    obj->Timer = 0x15;
+    obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
 }
 
 /* battleObject_beginDestructionSequence_801746E(r5 = battle object) -> r1 (left as the last callee returned it), r5/r10 unchanged */
@@ -963,7 +964,7 @@ static u32 init_move_step(u32 actor_type, u32 battle_object, u32 ai_index) {
     }
 
     select_idle_animation(battle_object);
-    G(BattleObject, battle_object)->CurAnimCopy = 0xFF;
+    G(BattleObject, battle_object)->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
 
     /* Update secondary state; the callee returns the object. */
     call_sub_8011450_result secondary = call_sub_8011450(battle_object);
@@ -1376,35 +1377,35 @@ static inline u32 call_object_getFlag_hideSummonsWhenBlind_80181F6(u32 r5) {
  * player-side owner is blinded. Returns obj unchanged, so the caller's r5 is
  * restored (the callees clobber it). The callees also leave r2/r4/r6 and the
  * flags behind, which is what the original does too. */
-static u32 hide_summons_when_blind(u32 obj, u32 toolkit) {
-    u32 battleState;
+static u32 hide_summons_when_blind(u32 obj_addr, u32 toolkit_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battleState;
     u8 playerSide;
     u8 alliance;
     u32 player;
 
     /* Time stop hides the summon. */
     if (call_battle_isTimeStop_hideSummonsWhenBlind_80181F6().z)
-        ST8(obj + oObjectHeader_Flags,
-            LD8(obj + oObjectHeader_Flags) | OBJ_FLAG_HIDDEN);
+        obj->Flags = obj->Flags | OBJ_FLAG_HIDDEN;
 
     /* Only summons on the enemy side are considered further. */
-    battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    playerSide = LD8(battleState + oBattleState_PlayerSide);
-    alliance = LD8(obj + oBattleObject_Alliance);
+    battleState = G(BattleState, toolkit->BattleStatePtr);
+    playerSide = battleState->PlayerSide;
+    alliance = obj->Alliance;
     if (playerSide == alliance)
-        return obj;
+        return obj_addr;
 
     /* Find the player-side owner (the opposite alliance) and check its blind flag. */
     player = call_battle_findPlayer(alliance ^ 1).r0;
     if (player == 0)
-        return obj;
+        return obj_addr;
     if ((call_object_getFlag_hideSummonsWhenBlind_80181F6(player) & OBJ_FLAG_BLINDED) == 0)
-        return obj;
+        return obj_addr;
 
     /* Owner is blinded: the summon becomes visible again. */
-    ST8(obj + oObjectHeader_Flags,
-        LD8(obj + oObjectHeader_Flags) & ~OBJ_FLAG_HIDDEN);
-    return obj;
+    obj->Flags = obj->Flags & ~OBJ_FLAG_HIDDEN;
+    return obj_addr;
 }
 
 Next hideSummonsWhenBlind_80181F6(void) {
@@ -1978,60 +1979,58 @@ typedef struct {
     u64 r6;  /* object_applySelfCollision_8019F44 exit r6 */
 } CollisionSetupResult;
 
-static CollisionSetupResult setup_collision_data(u32 out_ptr, u32 parent_ptr,
+static CollisionSetupResult setup_collision_data(u32 out_ptr_addr, u32 parent_ptr_addr,
                                                  u32 table_self, u32 table_target,
                                                  u32 hit_modifier) {
+    CollisionData *out_ptr = G(CollisionData, out_ptr_addr);
+    BattleObject *parent_ptr = G(BattleObject, parent_ptr_addr);
     /* Copy parent object pointer */
-    ST32(out_ptr + oCollisionData_ParentObjectPtr, parent_ptr);
+    out_ptr->ParentObjectPtr = parent_ptr_addr;
 
     /* Store hit modifier base */
-    ST8(out_ptr + oCollisionData_HitModifierBase, hit_modifier);
+    out_ptr->HitModifierBase = hit_modifier;
 
     /* Split element byte into primary (low nibble) and secondary (high nibble) */
-    u32 element = LD8(parent_ptr + oBattleObject_Element);
-    ST8(out_ptr + oCollisionData_PrimaryElement,   element & 0x0F);
-    ST8(out_ptr + oCollisionData_SecondaryElement, element & 0xF0);
+    u32 element = parent_ptr->Element;
+    out_ptr->PrimaryElement = element & 0x0F;
+    out_ptr->SecondaryElement = element & 0xF0;
 
     /* Copy alliance/direction-flip field */
-    ST16(out_ptr + oCollisionData_AllianceAndDirectionFlip,
-         LD16(parent_ptr + oBattleObject_AllianceAndDirectionFlip));
+    out_ptr->AllianceAndDirectionFlip = parent_ptr->AllianceAndDirectionFlip;
 
     /* Copy panel X/Y */
-    ST16(out_ptr + oCollisionData_PanelXY,
-         LD16(parent_ptr + oBattleObject_PanelXY));
+    out_ptr->PanelXY = parent_ptr->PanelXY;
 
     /* Region is always 1 */
-    ST8(out_ptr + oCollisionData_Region, 1);
+    out_ptr->Region = 1;
 
     /* Stamina damage counter / disabler (low byte of 16-bit field) */
-    ST8(out_ptr + oCollisionData_StaminaDamageCounterDisabler,
-        LD16(parent_ptr + oBattleObject_StaminaDamageCounterDisabler));
+    out_ptr->StaminaDamageCounterDisabler = parent_ptr->StaminaDamageCounterDisabler;
 
     /* Self damage */
-    ST16(out_ptr + oCollisionData_SelfDamage,
-         LD16(parent_ptr + oBattleObject_Damage));
+    out_ptr->SelfDamage = parent_ptr->Damage;
 
     /* Self collision-type flags: lookup by alliance + table_self */
-    u8 alliance = LD8(parent_ptr + oBattleObject_Alliance);
+    u8 alliance = parent_ptr->Alliance;
     call_object_getTableEntry_801A0BA_result self_entry =
         call_object_getTableEntry_801A0BA(alliance, table_self);
-    ST32(out_ptr + oCollisionData_SelfCollisionTypeFlags, self_entry.r0);
+    out_ptr->SelfCollisionTypeFlags = self_entry.r0;
 
     /* If time stop is active, OR in the frozen bit (bit 16) */
     call_battle_isTimeStop_result ts = call_battle_isTimeStop();
     if (ts.r0 != 0) {
-        u32 flags = LD32(out_ptr + oCollisionData_SelfCollisionTypeFlags);
-        ST32(out_ptr + oCollisionData_SelfCollisionTypeFlags, flags | (1u << 16));
+        u32 flags = out_ptr->SelfCollisionTypeFlags;
+        out_ptr->SelfCollisionTypeFlags = flags | (1u << 16);
     }
 
     /* Target collision-type flags: lookup by alliance + table_target */
     call_object_getTableEntry_801A0BA_result target_entry =
         call_object_getTableEntry_801A0BA(alliance, table_target);
-    ST32(out_ptr + oCollisionData_TargetCollisionTypeFlags, target_entry.r0);
+    out_ptr->TargetCollisionTypeFlags = target_entry.r0;
 
     /* Finalize: object_applySelfCollision_8019F44(collision_ptr, r1 from target lookup, parent_ptr) */
     call_sub_8019F44_result fin =
-        call_sub_8019F44(out_ptr, target_entry.r1, parent_ptr);
+        call_sub_8019F44(out_ptr_addr, target_entry.r1, parent_ptr_addr);
 
     CollisionSetupResult result;
     result.r0 = fin.r0;
@@ -2252,36 +2251,37 @@ static inline call_object_applySelfCollision_8019F44_result call_object_applySel
  * returns the target-side table argument, which the original leaves in r2
  * unless time is stopped. The self-side lookup uses the caller's r1 as its
  * second argument, as the original does. */
-u32 update_collision_data(u32 obj, u32 hit_modifier_base,
+u32 update_collision_data(u32 obj_addr, u32 hit_modifier_base,
                                  u32 self_table_arg, u32 target_table_arg) {
-    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
+    BattleObject *obj = G(BattleObject, obj_addr);
+    CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
     u32 result_r2 = target_table_arg;
     u32 apply_arg_r1;
 
-    ST8(collision + oCollisionData_HitModifierBase, hit_modifier_base);
-    ST16(collision + oCollisionData_SelfDamage, LD16(obj + oBattleObject_Damage));
+    collision->HitModifierBase = hit_modifier_base;
+    collision->SelfDamage = obj->Damage;
 
     /* Collision type flags for this object's alliance, self side then target side. */
     u32 self_flags = call_object_getTableEntry_801A0BA_object_updateCollisionData(
-        LD8(obj + oBattleObject_Alliance), self_table_arg).r0;
-    ST32(collision + oCollisionData_SelfCollisionTypeFlags, self_flags);
+        obj->Alliance, self_table_arg).r0;
+    collision->SelfCollisionTypeFlags = self_flags;
 
     u32 target_flags = call_object_getTableEntry_801A0BA_object_updateCollisionData(
-        LD8(obj + oBattleObject_Alliance), target_table_arg).r0;
-    ST32(collision + oCollisionData_TargetCollisionTypeFlags, target_flags);
+        obj->Alliance, target_table_arg).r0;
+    collision->TargetCollisionTypeFlags = target_flags;
 
     /* While time is stopped, mark the self collision entry with the stop bit. */
     call_battle_isTimeStop_result_object_updateCollisionData time_stop = call_battle_isTimeStop_object_updateCollisionData();
     apply_arg_r1 = time_stop.r1;
     if (time_stop.r0 != 0) {
         apply_arg_r1 = COLLISION_TIME_STOP_BIT;
-        result_r2 = LD32(collision + oCollisionData_SelfCollisionTypeFlags)
+        result_r2 = collision->SelfCollisionTypeFlags
                     | COLLISION_TIME_STOP_BIT;
-        ST32(collision + oCollisionData_SelfCollisionTypeFlags, result_r2);
+        collision->SelfCollisionTypeFlags = result_r2;
     }
 
     /* Its outputs (r0, r1, r3, r6 and the flags) are left in place for the caller. */
-    call_object_applySelfCollision_8019F44(collision, apply_arg_r1, obj);
+    call_object_applySelfCollision_8019F44((u32)(uintptr_t)collision, apply_arg_r1, obj_addr);
     return result_r2;
 }
 
@@ -3889,152 +3889,153 @@ static inline call_object_getPanelDataOffset_result_battleObject_updateBarrierSt
 }
 
 /* Clear the barrier and its counters (the barrier was broken or cancelled). */
-static void clear_barrier(u32 coll) {
-    ST8(coll + oCollisionData_Barrier, 0);
-    ST16(coll + oCollisionData_BarrierCounterU16, 0);
-    ST8(coll + oCollisionData_BarrierHP, 0);
+static void clear_barrier(u32 coll_addr) {
+    CollisionData *coll = G(CollisionData, coll_addr);
+    coll->Barrier = 0;
+    coll->BarrierCounterU16 = 0;
+    coll->BarrierHP = 0;
 }
 
 /* Clear the per-hit damage and status data after the barrier has absorbed the hit. */
-static void clear_hit_data(u32 coll) {
-    ST16(coll + 0x82, 0);
-    ST16(coll + 0x84, 0);
-    ST16(coll + 0x86, 0);
-    ST16(coll + 0x88, 0);
-    ST16(coll + 0x8A, 0);
-    ST16(coll + 0x8E, 0);
-    ST16(coll + 0x90, 0);
-    ST16(coll + 0x92, 0);
-    ST8(coll + oCollisionData_HitModifierFinal, 0);
-    ST8(coll + oCollisionData_StatusEffectFinal, 0);
-    ST16(coll + 0xA4, 0);
-    ST16(coll + 0x74, 0);
-    ST8(coll + 0x76, 0);
-    ST32(coll + oCollisionData_FlagsFromCollision,
-         LD32(coll + oCollisionData_FlagsFromCollision) & ~0x50u);
+static void clear_hit_data(u32 coll_addr) {
+    CollisionData *coll = G(CollisionData, coll_addr);
+    coll->PanelDamage1 = 0;
+    coll->PanelDamage2 = 0;
+    ST16(coll_addr + 0x86, 0);
+    coll->PanelDamage4 = 0;
+    coll->PanelDamage5 = 0;
+    coll->PanelDamage7 = 0;
+    coll->PanelDamageAccumulatorU16a = 0;
+    coll->PanelDamageAccumulatorU16 = 0;
+    coll->HitModifierFinal = 0;
+    coll->StatusEffectFinal = 0;
+    ST16(coll_addr + 0xA4, 0);
+    ST16(coll_addr + 0x74, 0);
+    coll->DamageElements = 0;
+    coll->FlagsFromCollision = coll->FlagsFromCollision & ~0x50u;
 }
 
 /* Barrier damage handling: the elec barrier breaks on elec damage, an aura breaks on
  * damage of its element, otherwise damage is subtracted from the barrier HP.
  * Returns r2 (the original leaves r2 set by the elec path or the panel lookup). */
-static u32 apply_barrier_damage(u32 coll, u32 barrier, u32 r2) {
-    if (barrier == 8 && LD16(coll + oCollisionData_ElecElementDamage) != 0) {
-        u32 accum = LD16(coll + oCollisionData_ElecElementDamageAccumulator);
-        ST16(coll + oCollisionData_PanelDamage4,
-             LD16(coll + oCollisionData_PanelDamage4) + accum);
+static u32 apply_barrier_damage(u32 coll_addr, u32 barrier, u32 r2) {
+    CollisionData *coll = G(CollisionData, coll_addr);
+    if (barrier == 8 && coll->ElecElementDamage != 0) {
+        u32 accum = LD16(coll_addr + oCollisionData_ElecElementDamageAccumulator);
+        coll->PanelDamage4 = (u32)coll->PanelDamage4 + accum;
         r2 = accum;
-        clear_barrier(coll);
+        clear_barrier(coll_addr);
         return r2;
     }
 
-    u32 index = LD8(coll + oCollisionData_BarrierIndex);
+    u32 index = coll->BarrierIndex;
     if (index != 0 &&
-        LD16(coll + oCollisionData_PrimaryElementDamages + index * 2) != 0) {
-        clear_barrier(coll);
+        LD16(coll_addr + oCollisionData_PrimaryElementDamages + index * 2) != 0) {
+        clear_barrier(coll_addr);
         return r2;
     }
 
-    u32 damage = LD16(coll + 0x94) + LD16(coll + 0x96) + LD16(coll + 0x98)
-               + LD16(coll + 0x9A) + LD16(coll + 0x9C);
+    u32 damage = (u32)coll->NullElementDamage + (u32)coll->HeatElementDamage + (u32)coll->AquaElementDamage
+               + (u32)coll->ElecElementDamage + (u32)coll->WoodElementDamage;
 
     call_object_getPanelDataOffset_result_battleObject_updateBarrierStatus_801A802 panel = call_object_getPanelDataOffset_battleObject_updateBarrierStatus_801A802(
-        LD8(coll + oCollisionData_PanelX), LD8(coll + oCollisionData_PanelY));
+        coll->PanelX, coll->PanelY);
     r2 = panel.r2;
     if (LD8(panel.r0 + oPanelData_Type) == 5)   /* special panel: halve damage (round up) */
         damage = (damage + 1) >> 1;
 
-    if ((s32)damage >= (s32)LD8(coll + oCollisionData_BarrierRelatedValue)) {
-        s32 hp = LD8(coll + oCollisionData_BarrierHP) - damage;
-        ST8(coll + oCollisionData_BarrierHP, hp);
+    if ((s32)damage >= (s32)coll->BarrierRelatedValue) {
+        s32 hp = (u32)coll->BarrierHP - damage;
+        coll->BarrierHP = hp;
         if (hp <= 0) {
             if (barrier != 8 && barrier != 0xA &&
-                LD8(coll + oCollisionData_Barrier) != 0x10)
-                ST8(coll + oCollisionData_Barrier, 0);
-            ST16(coll + oCollisionData_BarrierCounterU16, 0);
-            ST8(coll + oCollisionData_BarrierHP, 0);
+                coll->Barrier != 0x10)
+                coll->Barrier = 0;
+            coll->BarrierCounterU16 = 0;
+            coll->BarrierHP = 0;
         }
     }
-    clear_hit_data(coll);
+    clear_hit_data(coll_addr);
     return r2;
 }
 
-u32 update_barrier_status(u32 obj, u32 r2) {
+u32 update_barrier_status(u32 obj_addr, u32 r2) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (call_battle_isPaused_battleObject_updateBarrierStatus_801A802().z == 0)
         return r2;
 
-    u32 coll = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 barrier = LD8(coll + oCollisionData_Barrier);
+    CollisionData *coll = G(CollisionData, obj->CollisionDataPtr);
+    u32 barrier = coll->Barrier;
     if (barrier == 0)
         return r2;
 
     /* Aura/elec barriers with no HP left are not checked for being hit */
     bool check_hit = true;
-    if ((barrier == 0xA || barrier == 8) && LD16(coll + oCollisionData_BarrierHP) == 0)
+    if ((barrier == 0xA || barrier == 8) && LD16((u32)(uintptr_t)coll + oCollisionData_BarrierHP) == 0)
         check_hit = false;
 
     if (check_hit) {
-        if ((LD8(coll + 0x77) & 0x20) ||
-            (LD32(coll + oCollisionData_CollisionFlags) & 0xA20)) {
+        if ((coll->Unk_77 & 0x20) ||
+            (coll->CollisionFlags & 0xA20)) {
             /* Barrier was hit: turn into the 0x10 state and save the hit modifier */
             barrier = 0x10;
-            ST8(coll + oCollisionData_Barrier, barrier);
-            ST16(coll + oCollisionData_BarrierHP, 0);
-            ST8(coll + oCollisionData_SavedHitModifier,
-                LD8(coll + oCollisionData_HitModifierFinal));
+            coll->Barrier = barrier;
+            ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 0);
+            coll->SavedHitModifier = coll->HitModifierFinal;
         }
     }
 
     if (barrier == 8) {
-        if (LD16(coll + oCollisionData_BarrierHP) == 0) {
+        if (LD16((u32)(uintptr_t)coll + oCollisionData_BarrierHP) == 0) {
             /* Elec barrier is down: recharge timer, unless the player is busy */
             if (call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802().z) {
-                u32 action = LD8(obj + oBattleObject_CurAction);
+                u32 action = obj->CurAction;
                 if (action != 7 && action != 6) {
-                    u32 counter = LD16(coll + oCollisionData_BarrierCounterU16) + 1;
-                    ST16(coll + oCollisionData_BarrierCounterU16, counter);
+                    u32 counter = (u32)coll->BarrierCounterU16 + 1;
+                    coll->BarrierCounterU16 = counter;
                     if (counter >= 0xF0)
-                        ST16(coll + oCollisionData_BarrierHP, 1);
+                        ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 1);
                 }
             }
             return r2;
         }
     } else if (barrier == 0xA) {
-        u32 hp = LD16(coll + oCollisionData_BarrierHP);
+        u32 hp = LD16((u32)(uintptr_t)coll + oCollisionData_BarrierHP);
         if (hp == 0) {
             /* Aura is down: count a cooldown before it comes back */
             if (call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802().z) {
-                u32 cooldown = LD8(coll + oCollisionData_BarrierBreakCooldown) + 1;
-                ST8(coll + oCollisionData_BarrierBreakCooldown, cooldown);
+                u32 cooldown = (u32)coll->BarrierBreakCooldown + 1;
+                coll->BarrierBreakCooldown = cooldown;
                 if (cooldown >= 0x78)
-                    ST16(coll + oCollisionData_BarrierHP, 0xC8);
+                    ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, 0xC8);
             }
             return r2;
         }
         /* The original stores a stale r0 (low byte of the collision flags)
          * when HP >= 0xC8. */
-        u32 count = LD32(coll + oCollisionData_CollisionFlags);
+        u32 count = coll->CollisionFlags;
         if (hp < 0xC8) {
-            count = LD8(coll + oCollisionData_BarrierBreakCounter) + 1;
+            count = (u32)coll->BarrierBreakCounter + 1;
             if (count >= 6) {
-                ST16(coll + oCollisionData_BarrierHP, hp + 1);
+                ST16((u32)(uintptr_t)coll + oCollisionData_BarrierHP, hp + 1);
                 count = 0;
             }
         }
-        ST8(coll + oCollisionData_BarrierBreakCounter, count);
+        coll->BarrierBreakCounter = count;
     } else {
         /* Timed barrier: count down the duration (not during time stop unless state 0x10) */
-        if (LD8(coll + oCollisionData_Barrier) == 0x10 || call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802().z) {
-            u32 counter = LD16(coll + oCollisionData_BarrierCounterU16);
+        if (coll->Barrier == 0x10 || call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802().z) {
+            u32 counter = coll->BarrierCounterU16;
             if (counter != 0xFFFF) {
                 s32 left = (s32)counter - 1;
-                ST16(coll + oCollisionData_BarrierCounterU16, left);
+                coll->BarrierCounterU16 = left;
                 if (left <= 0)
-                    ST8(coll + oCollisionData_Barrier, 0);
+                    coll->Barrier = 0;
             }
         }
     }
 
-    return apply_barrier_damage(coll, barrier, r2);
+    return apply_barrier_damage((u32)(uintptr_t)coll, barrier, r2);
 }
 
 /* battleObject_updateBarrierStatus_801A802(r5 = battle object) -> r2 */
@@ -6118,8 +6119,10 @@ static void object_clear_flag2(u32 flag) {
  * its status flags; the "reaction" bits additionally mark the object at
  * oBattleObject_ContactState so the rest of the battle code knows the reaction fired.
  */
-void apply_hit_modifiers(u32 object, u32 collision) {
-    u32 hitModifier = LD8(collision + oCollisionData_HitModifierFinal);
+void apply_hit_modifiers(u32 object_addr, u32 collision_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, collision_addr);
+    u32 hitModifier = collision->HitModifierFinal;
     u32 flags = object_flags();
 
     /* Flinching is ignored while the target has superarmor or anger. */
@@ -6137,11 +6140,11 @@ void apply_hit_modifiers(u32 object, u32 collision) {
         /* Alternate reaction: take flag 0x100 and drop the flinch flag again. */
         object_set_flag2(OBJ_FLAG2_STATUS_0x100);
         object_clear_flag2(OBJ_FLAG2_FLINCH);
-        ST8(object + oBattleObject_ContactState, 1); /* original stores this twice */
+        object->ContactState = 1; /* original stores this twice */
     } else if (!(object_flags() & OBJ_FLAGS_0x100040)) {
         /* Weaker reaction, skipped if the target is already in a 0x100040 state. */
         object_set_flag2(OBJ_FLAG2_STATUS_0x10);
-        ST8(object + oBattleObject_ContactState, 1);
+        object->ContactState = 1;
     }
 }
 

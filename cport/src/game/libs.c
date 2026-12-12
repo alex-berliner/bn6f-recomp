@@ -430,7 +430,7 @@ static inline call_rfu_reqEndConnection_result call_rfu_reqEndConnection(void) {
  * the end of the connection. The registers the callees leave behind are
  * the function's outputs. */
 static void handle_rfu_vblank_connection(void) {
-    u16 sync_status = (u16)call_rfu_syncVBlank().r0;
+    u16 sync_status = call_rfu_syncVBlank().r0;
 
     if (sync_status != 0) {
         call_rfu_fireConnCallbackAndClearState(0xF1, 0);
@@ -689,7 +689,7 @@ static RfuInitResult rfu_initialize(u32 workArea, u32 sizeArg, u32 interruptTabl
     /* Copy the Thumb routine rfu_STC_fastCopy into RAM (it ends where the next function begins). */
     source = (A_rfu_STC_fastCopy + 1) & ~1u;
     dest = LD32(A_dword_2010CC8) + 8;
-    halfwords = (u16)(((A_rfu_REQ_changeMasterSlave + 1) - (A_rfu_STC_fastCopy + 1)) >> 1);
+    halfwords = ((A_rfu_REQ_changeMasterSlave + 1) - (A_rfu_STC_fastCopy + 1)) >> 1;
     while (halfwords-- != 0) {
         ST16(dest, LD16(source));
         source += 2;
@@ -3001,7 +3001,7 @@ static bool match_and_flag_note(u32 head, u8 key) {
         if ((flags & NOTE_QUAL_MASK) != 0
             && !(flags & NOTE_PLAYED)
             && LD8(node + oNote_Key) == key) {
-            ST8(node, (u8)(flags | NOTE_PLAYED));
+            ST8(node, flags | NOTE_PLAYED);
             return true;
         }
 
@@ -3616,7 +3616,7 @@ static MPlayStopLeftovers mplay_stop(u32 player, u32 entry_r2) {
     s32 remaining = LD8(player + MPLAY_TRACK_COUNT);
     u32 track = LD32(player + MPLAY_TRACKS);
 
-    for (; remaining > 0; remaining--, track += TRACK_SIZE_sound_mplayStop) {
+    for (; remaining != 0; remaining--, track += TRACK_SIZE_sound_mplayStop) {
         u32 flags = LD8(track + TRACK_FLAGS_sound_mplayStop);
 
         left.r1 = flags;
@@ -4103,7 +4103,7 @@ static u32 stop_music_player(u32 player, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11
     u32 track = LD32(player + MUSIC_PLAYER_TRACK_PTR);
     u32 r1 = MUSIC_PLAYER_STOPPED;  /* r1 if there are no tracks */
 
-    for (; tracksLeft > 0; tracksLeft--, track += MUSIC_TRACK_SIZE) {
+    for (; tracksLeft != 0; tracksLeft--, track += MUSIC_TRACK_SIZE) {
         call_sound_stopAllChannelsInBank_814E4DC_result_sound_musicPlayerSetStopFlag_814F1E8 regs =
             call_sound_stopAllChannelsInBank_814E4DC_sound_musicPlayerSetStopFlag_814F1E8(track, r2, r7, r8, r9, r11, r12);
         r1 = regs.r1;

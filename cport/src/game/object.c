@@ -235,11 +235,11 @@ static void wait_screen_fade_end(u32 obj) {
         G(BattleObject, obj)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    G(BattleObject, obj)->Timer = (u32)G(BattleObject, obj)->Timer + 1;
+    G(BattleObject, obj)->Timer = G(BattleObject, obj)->Timer + 1;
 
     /* IsScreenFadeActive returns zero in r0 once the fade is over. */
     if (call_IsScreenFadeActive_battle_waitScreenFadeEnd().r0 == 0) {
-        G(BattleObject, obj)->CurAction = (u32)G(BattleObject, obj)->CurAction + 4;
+        G(BattleObject, obj)->CurAction = G(BattleObject, obj)->CurAction + 4;
         /* Reset both the phase and its initialized flag for the next action. */
         G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
     }
@@ -825,32 +825,34 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
  * destroy the object once the fade has finished. Returns the object unchanged. */
 
 /* Set the object's current state to DESTROY. */
-static void destroy_battle_object(u32 object) {
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+static void destroy_battle_object(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-static u32 undim_battle_object(u32 object) {
+static u32 undim_battle_object(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* First visit: pick the screen fade for this object's side. */
-    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
-        u32 alliance = LD8(object + oBattleObject_Alliance);
+    if (object->PhaseInitialized == 0) {
+        u32 alliance = object->Alliance;
         u32 index = call_battleObject_getIndex_800B892_object_undimScreen(alliance ^ 1);
 
         /* Only indices 0 and 5 get a fade; any other object is destroyed right away. */
         if (index != 5 && index != 0) {
-            destroy_battle_object(object);
-            return object;
+            destroy_battle_object(object_addr);
+            return object_addr;
         }
 
         call_SetScreenFade(0x38, 4);
-        ST8(object + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Wait while the fade is still running, then destroy the object. */
     if (call_IsScreenFadeActive().r0 != 0)
-        return object;
+        return object_addr;
 
-    destroy_battle_object(object);
-    return object;
+    destroy_battle_object(object_addr);
+    return object_addr;
 }
 
 Next object_undimScreen(void) {
@@ -886,23 +888,24 @@ static inline call_IsScreenFadeActive_result_battleObject_fadeScreenWaitDestroy 
 /* Wait for the end-of-battle screen fade, then move the object to its destroy state.
  * The fade is only started when the opposing side's index is 0 or 5; otherwise the
  * object is destroyed right away. */
-static void fade_screen_wait_destroy(u32 obj) {
-    if (!LD8(obj + oBattleObject_PhaseInitialized)) {
-        u32 opponent = LD8(obj + oBattleObject_Alliance) ^ 1;
+static void fade_screen_wait_destroy(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (!obj->PhaseInitialized) {
+        u32 opponent = obj->Alliance ^ 1;
         u32 index = call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(opponent);
 
         if (index != 5 && index != 0) {
-            ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+            obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
             return;
         }
 
         call_SetScreenFade_battleObject_fadeScreenWaitDestroy(0x74, 0x80);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Destroy once the fade has finished. */
     if (!call_IsScreenFadeActive_battleObject_fadeScreenWaitDestroy().r0)
-        ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* battleObject_fadeScreenWaitDestroy(r5 = battle object) */
@@ -1087,28 +1090,28 @@ static inline call_sub_800ABC6_result call_sub_800ABC6(u32 r0, u32 r1) {
 #define SETUP_PHASE        4      /* value stored once setup has run */
 #define ACTION_ADVANCE     4      /* CurAction step taken when setup is rejected */
 
-static void battle_object_try_setup(u32 object) {
+static void battle_object_try_setup(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* Unsigned wrap-around: IDs below the base become huge and fail the range test. */
-    u32 chip_index = LD16(object + oBattleObject_ChipID) - CHIP_ID_RANGE_BASE;
-    u32 side = LD8(object + oBattleObject_Alliance) ^ 1;
+    u32 chip_index = (u32)object->ChipID - CHIP_ID_RANGE_BASE;
+    u32 side = object->Alliance ^ 1;
 
     bool accepted = chip_index <= CHIP_ID_RANGE_MAX
         && call_getTable2036720EntryFields_802CE78(side).r0 == TABLE_ACCEPT_VALUE;
 
     if (!accepted) {
-        ST8(object + oBattleObject_CurAction,
-            LD8(object + oBattleObject_CurAction) + ACTION_ADVANCE);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        object->CurAction = (u32)object->CurAction + ACTION_ADVANCE;
+        object->CurPhaseAndPhaseInitialized = 0;
         return;
     }
 
-    call_object_setBattleEffectParam2_800B884(LD8(object + oBattleObject_Alliance), 4);
+    call_object_setBattleEffectParam2_800B884(object->Alliance, 4);
 
     /* battle_spawnPanelEffectWithSound_800ABC6 may change r5 (the object pointer), so store through the
      * r5 value it returns, as the original does. */
     call_sub_800ABC6_result after = call_sub_800ABC6(
-        LD8(object + oBattleObject_PanelX),
-        LD8(object + oBattleObject_PanelY));
+        object->PanelX,
+        object->PanelY);
     ST16(after.r5 + oBattleObject_CurPhaseAndPhaseInitialized, SETUP_PHASE);
 }
 
@@ -1470,7 +1473,7 @@ static void panel_object_update(u32 panelX, u32 panelY, u32 r6, u32 obj) {
             ST16(obj + PANELOBJ_LONG_TIMER, PANELOBJ_TIMER_RESET);
             return;
         }
-        ST8(obj + PANELOBJ_BLINK, blink_value(timer, (u8)LD8(obj + PANELOBJ_STATE)));
+        ST8(obj + PANELOBJ_BLINK, blink_value(timer, LD8(obj + PANELOBJ_STATE)));
         return;
     }
 
@@ -3995,16 +3998,17 @@ static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result call
  * enemies, and return the first column where the next panel is valid and has no
  * adjacent panels of another alliance. If the scan leaves the valid grid, reset to the
  * object's own column and search the opposite way. */
-static u32 find_panel_x_away_from_enemies(u32 battle_object) {
-    u32 panel_x = LD8(battle_object + oBattleObject_PanelX);
-    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
-    u32 step = 0u - call_object_getFrontDirection(battle_object).r0;
+static u32 find_panel_x_away_from_enemies(u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    u32 panel_x = battle_object->PanelX;
+    u32 alliance = battle_object->Alliance;
+    u32 step = 0u - call_object_getFrontDirection(battle_object_addr).r0;
 
     for (;;) {
         if (call_object_isValidPanel_battle_findPanelXAwayFromEnemies(panel_x, 1).z) {
             /* Invalid panel: restart from the object's column, searching the other way. */
-            panel_x = LD8(battle_object + oBattleObject_PanelX);
-            step = call_object_getFrontDirection(battle_object).r0;
+            panel_x = battle_object->PanelX;
+            step = call_object_getFrontDirection(battle_object_addr).r0;
             continue;
         }
 
@@ -4723,7 +4727,7 @@ static u32 total_panel_damage(u32 object_ptr_addr) {
     u32 holy_bonus = (1u << holy_shift) - 1u;
 
     u32 total = 0;
-    u32 entry = (u32)(uintptr_t)collision + oCollisionData_PanelDamage1;
+    u32 entry = (uintptr_t)collision + oCollisionData_PanelDamage1;
     for (int i = 0; i < 5; i++) {
         u32 dmg = (LD16(entry) + holy_bonus) >> holy_shift;
         ST16(entry, dmg);
@@ -4733,9 +4737,9 @@ static u32 total_panel_damage(u32 object_ptr_addr) {
 
     total = clamp_final_damage(total);
 
-    u32 final_ptr = (u32)(uintptr_t)collision + oCollisionData_FinalDamage;
+    u32 final_ptr = (uintptr_t)collision + oCollisionData_FinalDamage;
     ST16(final_ptr, total);
-    return (u32)(uintptr_t)collision;
+    return (uintptr_t)collision;
 }
 
 /* object_calculateFinalDamage1(r4 = scratch in, r5 = object, r6 = scratch in, lr)
@@ -4858,7 +4862,7 @@ static ContactOffset get_contact_offset(u32 obj_addr) {
     ContactOffset raw = dispatch_contact_handler(type);
 
     u32 panel_y = obj->PanelY;
-    u32 check_x = raw.x + (u32)obj->PanelX;
+    u32 check_x = raw.x + obj->PanelX;
     u32 check_y = raw.y + panel_y;
 
     if (!panel_check_alliance(check_x, check_y, panel_y))
@@ -5255,7 +5259,7 @@ static void player_object_moving_to_panel_check(u32 x, u32 y, u32 obj) {
         panel_is_solid(LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY)))
         base = 0;
 
-    u32 entry = PANEL_PARAM_TABLE + base + ((u32)LD8(obj + oBattleObject_Alliance) << 3);
+    u32 entry = PANEL_PARAM_TABLE + base + (LD8(obj + oBattleObject_Alliance) << 3);
     check_panel_parameters(x, y, LD32(entry), LD32(entry + 4));
 }
 
@@ -5484,7 +5488,7 @@ static inline call_battle_spawnParentLinkedObj6_result call_battle_spawnParentLi
  * (the decremented value is > 0); the caller handles the expired case. */
 static bool count_down_timer(u32 timer_addr) {
     s32 remaining = (s32)LD16(timer_addr) - 1;
-    ST16(timer_addr, (u16)remaining);
+    ST16(timer_addr, remaining);
     return remaining > 0;
 }
 
@@ -5740,7 +5744,7 @@ static CounterResult set_counter_time(u32 value, u32 battle_obj_addr, u32 entry_
     out.flag_rhs = 2;
     out.r3 = entry_r3;
 
-    if (ai_type == 2) {
+    if (ai_type == ACTOR_TYPE_PLAYER) {
         /* Store only if bit 3 of the battle effects is set */
         u32 effects = call_GetBattleEffects();
         u32 masked = effects & 8;
@@ -5801,7 +5805,7 @@ static void reset_collision_state(u32 obj_addr) {
     call_object_clearFlag2_sub_800E9FA(COLLISION_FLAGS2_TO_CLEAR, obj_addr);
 
     CollisionData *collision_data = G(CollisionData, obj->CollisionDataPtr);
-    call_ZeroFillByHalfword((u32)(uintptr_t)collision_data + COLLISION_CLEAR_OFFSET, COLLISION_CLEAR_SIZE);
+    call_ZeroFillByHalfword((uintptr_t)collision_data + COLLISION_CLEAR_OFFSET, COLLISION_CLEAR_SIZE);
 }
 
 /* sub_800E9FA(r5 = battle object); r3 is left as ZeroFillByHalfword leaves it */
