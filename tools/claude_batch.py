@@ -293,9 +293,18 @@ def reconcile() -> list[str]:
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
     parts = ccm.register_parts()
     stale = []
+    norm = lambda s: re.sub(r"\s+", " ", s).strip()
+
+    def retype_gone(name: str) -> bool:
+        """A retype is out of the tree when its part still holds the text it replaced (old_part.c). Not "its part is
+        still register form by lint": that marked installed retypes not installed after their batch's commit, and
+        the next batch offered them again (46 to 49 results a batch refused with 'no register-form part')."""
+        old = OUT / name / "old_part.c"
+        return name in parts and (not old.exists() or norm(old.read_text()) == norm(parts[name][1].text))
+
     for pth in OUT.glob("*/result.json"):
         r = json.loads(pth.read_text())
-        if r.get("installed") and ((r.get("retype") and r["name"] in parts) or (not r.get("retype") and r["name"] not in readable)):
+        if r.get("installed") and ((r.get("retype") and retype_gone(r["name"])) or (not r.get("retype") and r["name"] not in readable)):
             stale.append(r["name"])
             put(r["name"], installed=False)
     idiom = [p.parent.name for p in (OUT / "_idiomatic").glob("*/result.json")
