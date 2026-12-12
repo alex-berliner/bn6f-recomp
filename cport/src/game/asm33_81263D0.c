@@ -3224,12 +3224,17 @@ Next checkStoryFlagPair_8127800(void) {
 }
 
 /* ── battle_petNaviDisplayGetEntryAddr_81278D8 ── */
-/* battle_petNaviDisplayGetEntryAddr_81278D8(r5 = struct pointer): return struct + 0x40 + (s8)(r5[0xD]) * 8,
- * i.e. the address of entry [r5[0xD]] of the 8-byte-element array at r5+0x40. */
+/* Scaled, signed index at +0x0D from a base pointer, plus the pointer stored at +0x40.
+ * Result = (s8)[obj + 0x0D] * 8 + [obj + 0x40]. Flags are not set. */
+static u32 calc_entry_address(u32 obj) {
+    s32 index = (s32)LDS8(obj + 0x0D);   /* signed byte */
+    u32 base = LD32(obj + 0x40);         /* pointer */
+    return base + (u32)(index * 8);
+}
+
+/* battle_petNaviDisplayGetEntryAddr_81278D8(r5 = obj) -> r0 */
 Next battle_petNaviDisplayGetEntryAddr_81278D8(void) {
-    s32 index = (s8)LD8(R5 + 0xD);
-    u32 base = LD32(R5 + 0x40);
-    R0 = base + (index * 8);
+    R0 = calc_entry_address(R5);
     RETURN_TO_CALLER();
 }
 

@@ -48,22 +48,26 @@ Next battleObject_getIndex_800B892(void) {
 }
 
 /* ── battle_resetObjAnimState_800B89C ── */
-/* battle_resetObjAnimState_800B89C(r0 = battle object):
- * Clears an object's animation state. byte_203CF00_getEntryPtr_800BF5C resolves the object's
- * sprite/animation entry, then the byte at +1 (current animation frame) and
- * the word at +8 (animation timer/counter) are reset to 0.
- *
- * Flags: the only flag-setting instructions here are the two Thumb "mov r1,#0"
- * encodings (MOVS, which only affects n/z), so c and v are left exactly as
- * byte_203CF00_getEntryPtr_800BF5C returned them. The stores below set no flags, preserving that. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_byte_203CF00_getEntryPtr_800BF5C_result_battle_resetObjAnimState_800B89C;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battle_resetObjAnimState_800B89C call_byte_203CF00_getEntryPtr_800BF5C_battle_resetObjAnimState_800B89C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_battle_resetObjAnimState_800B89C){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clears the animation state of the entry returned by getEntryPtr:
+ * the byte at offset +1 and the word at offset +8. */
+static void reset_obj_anim_state(u32 key) {
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_resetObjAnimState_800B89C(key).r0;
+    ST8(entry + 1, 0);
+    ST32(entry + 8, 0);
+}
+
+/* battle_resetObjAnimState_800B89C(r0 = key) -> nothing */
 Next battle_resetObjAnimState_800B89C(void) {
-    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C); /* r0 passes through unchanged as the argument */
-
-    u32 anim = R0;
-
-    ST8(anim + 1, 0);
-    ST32(anim + 8, 0);
-
+    reset_obj_anim_state(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1712,7 +1716,7 @@ Next getTable12Record_800D730_800C6D6(void) {
 /* ── battle_getPanelDataPtr_800C6E0 ── */
 /* battle_getPanelDataPtr_800C6E0: returns the address of the panel entry at
  * (column, row) in ePanelData. Each row is 8 entries wide and each entry is 0x20 bytes. */
-static u32 panel_data_ptr(u32 column, u32 row) {
+u32 panel_data_ptr(u32 column, u32 row) {
     u32 panel_index = column + row * 8;
     return panel_index * 0x20 + A_ePanelData;
 }
@@ -1938,12 +1942,10 @@ Next battle_updatePanels_800C746(void) {
 
 /* ── battle_setPanelState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getPanelDataPtr_800C6E0 has no typed C interface yet */
-static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_getPanelDataPtr_800C6E0);
-    return R0;
+u32 panel_data_ptr(u32 column, u32 row);
+/* generated wrapper: battle_getPanelDataPtr_800C6E0 calls its typed function panel_data_ptr directly (C values, no guest registers) */
+static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 column, u32 row) {
+    return panel_data_ptr(column, row);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result_battle_setPanelState;
@@ -3930,60 +3932,79 @@ Next battle_findAllianceEdgeColumn(void) {
 }
 
 /* ── battle_scanPanelsInFront_800D58C ── */
-/* battle_scanPanelsInFront_800D58C(r5 = battle object):
- * Sweep the panels in front of the acting object, one panel at a time in
- * the direction it faces, and return the panel index (r0) where the sweep
- * stops. The sweep stops early when battle_countAdjacentPanelsOfOtherAlliance_800D5F0 reports a hit on a panel
- * for the object's alliance, or when the next panel would leave the field
- * (in which case object_isValidPanel's result is returned instead).
- * r4/r6/r7 are saved and restored by the original's push/pop, so they keep
- * their entry values; flags on return come from the final "mov r0, r6". */
-Next battle_scanPanelsInFront_800D58C(void) {
-    /* The original pushes/pops r4, r6 and r7: they must end unchanged. */
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    /* Start from the panel the object (r5) currently occupies. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_battle_findPanelXAwayFromEnemies_result;
+/* register form: generated wrapper: battle_findPanelXAwayFromEnemies has no typed C interface yet */
+static inline call_battle_findPanelXAwayFromEnemies_result call_battle_findPanelXAwayFromEnemies(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_findPanelXAwayFromEnemies);
-    u32 panel = R0;
-    R6 = panel;
+    return (call_battle_findPanelXAwayFromEnemies_result){ R0, R5 };
+}
 
-    /* The object's alliance decides which panels count as blocked. */
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
-    R7 = alliance;
-
-    /* Step to the adjacent panel in the direction the object faces. */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C call_object_getFrontDirection_battle_scanPanelsInFront_800D58C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFrontDirection);
-    u32 step = R0;
-    R4 = step;
+    return (call_object_getFrontDirection_result_battle_scanPanelsInFront_800D58C){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C;
+/* register form: generated wrapper: battle_countAdjacentPanelsOfOtherAlliance_800D5F0 has no typed C interface yet */
+static inline call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_battle_scanPanelsInFront_800D58C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_countAdjacentPanelsOfOtherAlliance_800D5F0);
+    return (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_result_battle_scanPanelsInFront_800D58C){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C call_object_isValidPanel_battle_scanPanelsInFront_800D58C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* battle_scanPanelsInFront_800D58C: steps from the object's panel along its
+ * front direction. It stops at the first panel with no adjacent panels of the
+ * other alliance, or on the panel where the step lands on a valid panel.
+ * Returns the panel the scan stopped on. */
+static u32 scan_panels_in_front(u32 obj) {
+    call_battle_findPanelXAwayFromEnemies_result found =
+        call_battle_findPanelXAwayFromEnemies(obj);
+    u32 panel = found.r0;
+    u32 owner = found.r5;   /* object pointer as the callee left it */
+    u32 alliance = LD8(owner + oBattleObject_Alliance);
+    u32 step = call_object_getFrontDirection_battle_scanPanelsInFront_800D58C(owner).r0;
 
     for (;;) {
-        /* Something to interact with on this panel: stop here. */
-        R0 = panel;
-        R1 = alliance;
-        R6 = panel;
-        GUEST_CALL(battle_countAdjacentPanelsOfOtherAlliance_800D5F0);
-        if (R0 != 0)
-            break;
+        /* Stop here if this panel borders panels of the other alliance. */
+        if (call_battle_countAdjacentPanelsOfOtherAlliance_800D5F0_battle_scanPanelsInFront_800D58C(panel, alliance).r0 != 0)
+            return panel;
 
-        /* Advance one panel; running off the field ends the sweep. */
         panel += step;
-        R6 = panel;
-        R0 = panel;
-        R1 = 1;
-        GUEST_CALL(object_isValidPanel);
-        if (R0 == 0) {
-            panel = R0;
-            break;
-        }
-    }
 
-    R0 = panel;
+        /* Keep scanning while the next panel is not valid; otherwise the
+         * validity check's result is the panel we stop on. */
+        call_object_isValidPanel_result_battle_scanPanelsInFront_800D58C check = call_object_isValidPanel_battle_scanPanelsInFront_800D58C(panel, 1);
+        if (check.z)
+            return check.r0;
+    }
+}
+
+/* Entry point: r5 = object, returns the scanned panel in r0.
+ * r1 and r3 are left by the last callee, as in the original. */
+Next battle_scanPanelsInFront_800D58C(void) {
+    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+    R0 = scan_panels_in_front(R5);
+    /* register form: restores r4/r6/r7 that the original pops back from the
+     * stack, since the callees wrapped above may leave other values in them */
+    R4 = savedR4;
+    R6 = savedR6;
+    R7 = savedR7;
     SET_FLAGS_NZ(R0);
-    R4 = saved_r4;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

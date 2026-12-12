@@ -868,12 +868,33 @@ Next battle_updateEStructSprites_80465F8(void) {
 }
 
 /* ── battle_resetEStructRecords_8046664 ── */
-/* battle_resetEStructRecords_8046664: run both halves of the (unspecified) update routine:
- * first e_clearAllEntitySpriteScales, then battle_initEStructArr_804657C. All registers other than the
- * flags are preserved; r4-r7 are untouched here and by both callees. */
-Next battle_resetEStructRecords_8046664(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_e_clearAllEntitySpriteScales_result;
+/* register form: generated wrapper: e_clearAllEntitySpriteScales has no typed C interface yet */
+static inline call_e_clearAllEntitySpriteScales_result call_e_clearAllEntitySpriteScales(void) {
     GUEST_CALL(e_clearAllEntitySpriteScales);
+    return (call_e_clearAllEntitySpriteScales_result){ R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_battle_initEStructArr_804657C_result;
+/* register form: generated wrapper: battle_initEStructArr_804657C has no typed C interface yet */
+static inline call_battle_initEStructArr_804657C_result call_battle_initEStructArr_804657C(void) {
     GUEST_CALL(battle_initEStructArr_804657C);
+    return (call_battle_initEStructArr_804657C_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reset the battle entity records: clear every entity's sprite scale,
+ * then re-initialize the entity struct array. The callees leave their
+ * results in r1-r3 and the flags, which the adapter passes through. */
+static void reset_entity_records(void) {
+    call_e_clearAllEntitySpriteScales();
+    call_battle_initEStructArr_804657C();
+}
+
+/* battle_resetEStructRecords_8046664(void): no arguments, no return value.
+ * r1-r3 and c/v are whatever battle_initEStructArr left behind. */
+Next battle_resetEStructRecords_8046664(void) {
+    reset_entity_records();
     RETURN_TO_CALLER();
 }
 

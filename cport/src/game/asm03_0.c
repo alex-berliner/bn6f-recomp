@@ -2512,32 +2512,19 @@ Next sub_80273A4(void) {
 }
 
 /* ── battle_object_SelectHandlerByMode_80273CC ── */
-/* battle_object_SelectHandlerByMode_80273CC (R5 = battle object):
- * The object re-selects its current handler: read the mode byte at +0xC,
- * look up the routine pointer indexed by it in the table at off_8027C84,
- * store that pointer into the object at +0x40, and set the halfword state
- * field at +2 to 4.
- *
- * On return: R0 = 4, R1 = table address, N/Z from "MOV r0,#4" (both clear)
- * and C from the "LSL r0,r0,#2" (bit 30 of the mode byte). */
+/* Look up the handler for this object's mode in the handler table and store it
+ * in the object. Also sets the object's state field (offset 2) to 4. */
+static void battle_object_select_handler_by_mode(u32 object) {
+    u8 mode = LD8(object + 0xC);
+    u32 handler = LD32(A_off_8027C84 + (u32)mode * 4);
+
+    ST32(object + 0x40, handler);
+    ST16(object + 2, 4);
+}
+
+/* battle_object_SelectHandlerByMode_80273CC: r5 = battle object, lr = return address */
 Next battle_object_SelectHandlerByMode_80273CC(void) {
-    u32 mode = LD8(R5 + 0xC);
-
-    R1 = A_off_8027C84;
-
-    /* lsl r0, r0, #2: index = mode * 4, and C is the bit shifted out
-     * (bit 30 of the mode byte, so always 0). The LSL leaves V alone; its
-     * N/Z are overwritten by the MOV below, same as in the original. */
-    u32 index = mode << 2;
-    cpu.c = (mode >> 30) & 1;   /* register form: C without touching V; no flag macro sets only C */
-
-    R0 = LD32(R1 + index);
-    ST32(R5 + 0x40, R0);
-
-    R0 = 4;
-    ST16(R5 + 2, R0);
-
-    SET_FLAGS_NZ(R0); /* mov r0, #4 updates N and Z only */
+    battle_object_select_handler_by_mode(R5);
     RETURN_TO_CALLER();
 }
 

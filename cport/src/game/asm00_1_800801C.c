@@ -64,10 +64,10 @@ static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clea
     return (call_flags_clearBits_eStruct2035280_801BED6_result){ R2 };
 }
 
-/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+u32 battle_player_side(u32 toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
 static inline u32 call_battle_getStateByte0d_800A7E2_battle_runVictorySequence_80081A4(void) {
-    GUEST_CALL(battle_getStateByte0d_800A7E2);
-    return R0;
+    return battle_player_side(A_eToolkit);
 }
 
 typedef struct { u32 r5, r6, r7, r10; } call_battle_playerHPRegenTick_8014040_result;
@@ -5625,7 +5625,7 @@ Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
 
 /* ── battle_getStateUnk40_800A704 ── */
 /* Reads the chip-use frame counter from the battle state reached through the toolkit. */
-static u32 battle_get_chip_use_frame_counter(u32 toolkit) {
+u32 battle_get_chip_use_frame_counter(u32 toolkit) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     return LD32(battle_state + oBattleState_ChipUseFrameCounter);
 }
@@ -5806,7 +5806,7 @@ Next IsCurSubsystemInUse(void) {
 /* ── battle_getStateByte0d_800A7E2 ── */
 /* Returns the player side of the current battle. The toolkit struct holds a
  * pointer to the battle state, and the side is a byte inside that state. */
-static u32 battle_player_side(u32 toolkit) {
+u32 battle_player_side(u32 toolkit) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     return LD8(battle_state + oBattleState_PlayerSide);
 }
@@ -5969,10 +5969,10 @@ Next battle_tickCustomScreenEffect_800A892(void) {
 
 /* ── battle_getLoserEffectTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+u32 battle_player_side(u32 toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
 static inline u32 call_battle_getStateByte0d_800A7E2_battle_getLoserEffectTimer(void) {
-    GUEST_CALL(battle_getStateByte0d_800A7E2);
-    return R0;
+    return battle_player_side(A_eToolkit);
 }
 
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result;
@@ -6620,10 +6620,10 @@ Next battle_spawnPanelEffectWithSound_800ABC6(void) {
 
 /* ── battle_computeBustingLevelScore_800AC20 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 r0, r3, r4; } call_memory_bcd_8000D84_result;
@@ -7884,32 +7884,48 @@ Next sub_800B428(void) {
 }
 
 /* ── battle_restoreLinkResultRecords_800B444 ── */
-/* battle_restoreLinkResultRecords_800B444: reload the two saved 12-byte blocks into the working battle
- * data area (byte_203F4A4 -> unk_2035260 and eBattleLinkPacketEnemy -> unk_203526C),
- * then run battle_syncEffectSlotBetweenBuffers_802C9EA to act on the restored data. */
-Next battle_restoreLinkResultRecords_800B444(void) {
-    /* first block: 3 words */
-    R0 = A_byte_203F4A4;
-    R1 = A_unk_2035260;
-    R2 = 0xC;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c; } call_CopyWords_result_battle_restoreLinkResultRecords_800B444;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_battle_restoreLinkResultRecords_800B444 call_CopyWords_battle_restoreLinkResultRecords_800B444(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_battle_restoreLinkResultRecords_800B444){ R2, R3, CARRY_FLAG() };
+}
 
-    /* second block: 3 words */
-    R0 = A_eBattleLinkPacketEnemy;
-    R1 = A_unk_203526C;
-    R2 = 0xC;
-    GUEST_CALL(CopyWords);
-
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_syncEffectSlotBetweenBuffers_802C9EA_result;
+/* register form: generated wrapper: battle_syncEffectSlotBetweenBuffers_802C9EA has no typed C interface yet */
+static inline call_battle_syncEffectSlotBetweenBuffers_802C9EA_result call_battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
     GUEST_CALL(battle_syncEffectSlotBetweenBuffers_802C9EA);
+    return (call_battle_syncEffectSlotBetweenBuffers_802C9EA_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Copies the two link-packet staging buffers into their send slots, then syncs
+ * the effect slots between buffers. The sync call supplies r1-r7 and c/v. */
+static void copy_link_packets_and_sync_effects(void) {
+    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_byte_203F4A4, A_unk_2035260, 0xC);
+    call_CopyWords_battle_restoreLinkResultRecords_800B444(A_eBattleLinkPacketEnemy, A_unk_203526C, 0xC);
+    call_battle_syncEffectSlotBetweenBuffers_802C9EA();
+}
+
+/* battle_restoreLinkResultRecords_800B444(r10 = unused here, lr = return address) -> r1-r7, c, v from the sync call */
+Next battle_restoreLinkResultRecords_800B444(void) {
+    copy_link_packets_and_sync_effects();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_resetLinkSyncFlags_800B460 ── */
-/* battle_resetLinkSyncFlags_800B460: zero the 32-bit values at 0x203F4A0 and 0x203F5A0. */
-Next battle_resetLinkSyncFlags_800B460(void) {
+/* Clear the two link-sync words: the transfer buffer head and dword_203F5A0. */
+static void battle_resetLinkSyncFlags(void) {
     ST32(A_battleLinkTransferBuffer, 0);
     ST32(A_dword_203F5A0, 0);
+}
+
+/* battle_resetLinkSyncFlags_800B460(lr) -> no registers */
+Next battle_resetLinkSyncFlags_800B460(void) {
+    battle_resetLinkSyncFlags();
     RETURN_TO_CALLER();
 }
 
@@ -8058,10 +8074,10 @@ static inline u32 call_GetBattleEffects_sub_800B6F2(void) {
     return R0;
 }
 
-/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+u32 battle_player_side(u32 toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
 static inline u32 call_battle_getStateByte0d_800A7E2(void) {
-    GUEST_CALL(battle_getStateByte0d_800A7E2);
-    return R0;
+    return battle_player_side(A_eToolkit);
 }
 
 typedef struct { u32 r1, r3; } call_SetEventFlag_result;

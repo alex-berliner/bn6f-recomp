@@ -403,22 +403,27 @@ Next battle_dispatchState4Handler_80A4A98(void) {
 }
 
 /* ── battle_objectEnterState4LatchTilePos_80A4AB8 ── */
-/* battle_objectEnterState4LatchTilePos_80A4AB8 (r5 = battle object):
- * Put the object into state 4 and latch its current tile coordinates
- * (bytes at +5/+6) into its position fields (+0x24/+0x28),
- * then run the follow-up update in ow_explosionSpawnerTick_80A4ACC. */
-Next battle_objectEnterState4LatchTilePos_80A4AB8(void) {
-    ST8(R5 + 8, 4);                      /* state = 4 */
-
-    /* copy tile coords into the position fields */
-    R0 = LD8(R5 + 5);
-    ST32(R5 + 0x24, R0);
-    R0 = LD8(R5 + 6);
-    ST32(R5 + 0x28, R0);
-
-    /* r0 still holds the y coord at the call site, as in the original */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r10; } call_ow_explosionSpawnerTick_80A4ACC_result;
+/* register form: generated wrapper: ow_explosionSpawnerTick_80A4ACC has no typed C interface yet */
+static inline call_ow_explosionSpawnerTick_80A4ACC_result call_ow_explosionSpawnerTick_80A4ACC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(ow_explosionSpawnerTick_80A4ACC);
+    return (call_ow_explosionSpawnerTick_80A4ACC_result){ R2, R4, R5, R6, R10 };
+}
 
+/* battle_objectEnterState4LatchTilePos_80A4AB8: put the object in state 4, copy two
+ * tile-position bytes into 32-bit fields, then run the shared latch routine
+ * (ow_explosionSpawnerTick_80A4ACC). The callee leaves its results in the registers, so nothing is returned here. */
+static void battle_object_enter_state4_latch_tile_pos(u32 obj) {
+    ST8(obj + 8, 4);                     /* state = 4 */
+    ST32(obj + 0x24, LD8(obj + 5));      /* copy tile X byte into a 32-bit field */
+    ST32(obj + 0x28, LD8(obj + 6));      /* copy tile Y byte into a 32-bit field */
+    call_ow_explosionSpawnerTick_80A4ACC(obj);
+}
+
+Next battle_objectEnterState4LatchTilePos_80A4AB8(void) {
+    battle_object_enter_state4_latch_tile_pos(R5);
     RETURN_TO_CALLER();
 }
 
@@ -17064,48 +17069,83 @@ Next battle_rollRandomItemDrops_80AA88C(void) {
 }
 
 /* ── battle_rollRewardAndBonus_80AA8E0 ── */
-/* battle_rollRewardAndBonus_80AA8E0(r0-r5 = setup parameters, r10 = toolkit pointer):
- * Forwards a six-word parameter block to battle_pickChipAttr_80AA910 (which reads its
- * arguments back from the caller's stack at [sp, #n]), then returns
- *   r0 = value returned by battle_pickChipAttr_80AA910,
- *   r1 = the current battle state's oBattleState_Reward2Bonus field.
- * If r1 is 0 on entry, the helper is not called and (0, 0) is returned. */
-Next battle_rollRewardAndBonus_80AA8E0(void) {
-    u32 setupResult = 0;
-    u32 battleFlag = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_battle_pickChipAttr_80AA910_result;
+/* register form: generated wrapper: battle_pickChipAttr_80AA910 has no typed C interface yet */
+static inline call_battle_pickChipAttr_80AA910_result call_battle_pickChipAttr_80AA910(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_pickChipAttr_80AA910);
+    return (call_battle_pickChipAttr_80AA910_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R1 != 0) {
-        u32 savedR7 = R7;
+/* Result of battle_rollRewardAndBonus_80AA8E0: r0 = chip attribute (or 0), r1 = Reward2Bonus (or 0), and the
+ * r4/r7 values the original restores from its push. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r4;
+    u32 r7;
+} ChipAttrResult_battle_rollRewardAndBonus_80AA8E0;
 
-        /* Build the argument block on the stack for battle_pickChipAttr_80AA910.
-         * The two trailing words are zeroed, as the original does. */
-        u32 args = SP -= 0x2C;
-        ST32(args + 0x00, R0);
-        ST32(args + 0x04, R1);
-        ST32(args + 0x08, R2);
-        ST32(args + 0x0C, R3);
-        ST32(args + 0x10, R4);
-        ST32(args + 0x14, R5);
-        ST32(args + 0x1C, 0);
-        ST32(args + 0x20, 0);
+/* Stack slots of the caller's frame that the callee reads and writes. */
+#define FRAME_PICK_RESULT 0x1C
+#define FRAME_BONUS       0x20
 
-        /* battle_pickChipAttr_80AA910 expects r7 = 0 (r0-r6, r8-r12 keep their incoming
-         * values; it preserves the callee-saved ones itself). */
-        R7 = 0;
-        GUEST_CALL(battle_pickChipAttr_80AA910);
-        SP += 0x2C;
-        setupResult = R0;
+/* Runs battle_pickChipAttr when r1 != 0 and reads the battle state's Reward2Bonus.
+ * sp is the frame base the callee sees, so the argument copies land where the
+ * original stores them. */
+static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u32 r0, u32 r1, u32 r2, u32 r3,
+                                           u32 r4, u32 r5, u32 battleCtx,
+                                           u32 r7, u32 sp) {
+    ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 out;
+    u32 pickResult = 0;
+    u32 bonus = 0;
 
-        /* Read the current battle state's field 0x36 for the second result. */
-        u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-        battleFlag = LD16(battleState + oBattleState_Reward2Bonus);
+    ST32(sp + FRAME_PICK_RESULT, 0);
+    ST32(sp + FRAME_BONUS, 0);
 
-        /* r7 is outgoing-preserved, but the callee saw it as 0. */
-        R7 = savedR7;
+    if (r1 != 0) {
+        /* Keep copies of the arguments in the frame, as the original does. */
+        ST32(sp + 0x00, r0);
+        ST32(sp + 0x04, r1);
+        ST32(sp + 0x08, r2);
+        ST32(sp + 0x0C, r3);
+        ST32(sp + 0x10, r4);
+        ST32(sp + 0x14, r5);
+
+        pickResult = call_battle_pickChipAttr_80AA910(r0, r1, r2, r3, r4, r5).r0;
+        ST32(sp + FRAME_PICK_RESULT, pickResult);
+
+        bonus = LD16(LD32(battleCtx + oToolkit_BattleStatePtr) + oBattleState_Reward2Bonus);
+        ST32(sp + FRAME_BONUS, bonus);
     }
 
-    R0 = setupResult;
-    R1 = battleFlag;
+    /* r4 and r7 are restored from the original's push/pop, so they return unchanged.
+     * The C/V flags need no handling: the wrapper leaves the callee's flags in place,
+     * and on the r1 == 0 path nothing sets them (tst r1, r1 only sets N/Z). */
+    out.r0 = pickResult;
+    out.r1 = bonus;
+    out.r4 = r4;
+    out.r7 = r7;
+    return out;
+}
+
+/* battle_rollRewardAndBonus_80AA8E0(r0..r5, r10) -> r0, r1; r4, r7 preserved; C/V from the callee path */
+Next battle_rollRewardAndBonus_80AA8E0(void) {
+    /* register form: the callee reads its stack arguments through SP, so the caller's
+     * 0x40-byte frame must be live (SP-relative) while the callee runs. */
+    SP -= 0x40;
+    ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 res = pick_chip_attr_frame(R0, R1, R2, R3, R4, R5, R10, R7, SP);
+    SP += 0x40;
+    R0 = res.r0;
+    R1 = res.r1;
+    R4 = res.r4;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

@@ -25,10 +25,10 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result call_getEntryPtr_20361
     return (call_getEntryPtr_2036120_1D0_802E070_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result;
@@ -348,26 +348,20 @@ Next battleObject_beginDestructionSequence_801746E(void) {
 }
 
 /* ── battle_objectTickTimerAndSetPhaseC_80174AA ── */
-/* battle_objectTickTimerAndSetPhaseC_80174AA (r5 = battle object): tick the object's action timer down by
- * one. When it reaches zero, reset the timer and advance the object to
- * phase 12 (0xC). r0 and the flags reflect the decrement, as in the original
- * (flags come from the SUBS; the expired path then re-runs them through the
- * phase write, which only refreshes nz). */
+/* Count down an object's timer by one. When it reaches zero, clear the timer
+ * and move the object to phase 0xC. */
+static void tick_object_timer_and_set_phase_c(u32 obj) {
+    u16 timer = (u16)(LD16(obj + oBattleObject_Timer) - 1);
+    ST16(obj + oBattleObject_Timer, timer);
+    if (timer != 0)
+        return;
+    ST16(obj + oBattleObject_Timer, 0);
+    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0xC);
+}
+
+/* battle_objectTickTimerAndSetPhaseC_80174AA: r5 = object pointer */
 Next battle_objectTickTimerAndSetPhaseC_80174AA(void) {
-    u32 timer = LD16(R5 + oBattleObject_Timer);
-    u32 remaining = timer - 1;
-
-    ST16(R5 + oBattleObject_Timer, remaining);
-    R0 = remaining;
-    SET_FLAGS_CMP(timer, 1); /* flags of "subs r0, #1" */
-
-    if (remaining == 0) {
-        /* Timer expired: restart it and switch to phase 12. */
-        ST16(R5 + oBattleObject_Timer, 0);
-        R0 = 0xC;
-        ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-        SET_FLAGS_NZ(R0);
-    }
+    tick_object_timer_and_set_phase_c(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2783,21 +2777,38 @@ Next battle_clearObjectStatusFlagsAndTimers_801A264(void) {
 }
 
 /* ── battle_object_clearFlagsAndCollisionCounter_801A284 ── */
-/* battle_object_clearFlagsAndCollisionCounter_801A284(r5 = battle object):
- * Clear the object's 0x800 status flag and its secondary flag 8, then zero
- * the halfword at oCollisionData_StatusEffectTimer1 of its collision data.
- * Returns r3 = pointer to the object's collision data. */
-Next battle_object_clearFlagsAndCollisionCounter_801A284(void) {
-    R0 = 0x800;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
+}
 
-    R0 = 8;
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battle_object_clearFlagsAndCollisionCounter_801A284;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battle_object_clearFlagsAndCollisionCounter_801A284 call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battle_object_clearFlagsAndCollisionCounter_801A284){ R1, R2 };
+}
 
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_StatusEffectTimer1, 0);
-    R3 = collision;
+/* Clear the object's 0x800 and 8 flag bits, then zero its collision status-effect timer.
+ * Returns the collision data pointer (the original leaves it in r3). */
+static u32 clear_flags_and_reset_status_timer(u32 battleObject) {
+    call_object_clearFlag_battle_object_clearFlagsAndCollisionCounter_801A284(0x800, battleObject);
+    call_object_clearFlag2_battle_object_clearFlagsAndCollisionCounter_801A284(8, battleObject);
 
+    /* Reload the pointer after the calls, as the original does. */
+    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    ST16(collisionData + oCollisionData_StatusEffectTimer1, 0);
+    return collisionData;
+}
+
+/* battle_object_clearFlagsAndCollisionCounter_801A284(r5 = battle object) -> r3 = collision data */
+Next battle_object_clearFlagsAndCollisionCounter_801A284(void) {
+    R3 = clear_flags_and_reset_status_timer(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3796,13 +3807,17 @@ Next battle_setObjectInvisible(void) {
 }
 
 /* ── battle_resetFlashingInvisTimer_801A67E ── */
-/* battle_resetFlashingInvisTimer_801A67E(r5 = battle object):
- * Reset the object's "flashing while invisible" timer to zero.
- * Returns the collision data pointer in r3. */
+/* Clears the flashing/invisibility timer in a battle object's collision data.
+ * Returns the collision data pointer (the original leaves r3 holding it). */
+static u32 clear_flashing_invis_timer(u32 battle_object) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST16(collision_data + oCollisionData_FlashingInvisTimer, 0);
+    return collision_data;
+}
+
+/* battle_resetFlashingInvisTimer_801A67E(r5 = battle object) -> r3 = collision data */
 Next battle_resetFlashingInvisTimer_801A67E(void) {
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST16(collision + oCollisionData_FlashingInvisTimer, 0);
-    R3 = collision;
+    R3 = clear_flashing_invis_timer(R5);
     RETURN_TO_CALLER();
 }
 

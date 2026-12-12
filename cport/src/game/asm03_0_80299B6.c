@@ -5831,29 +5831,47 @@ Next object_countdownTick_802BEFC(void) {
 }
 
 /* ── battle_pickObjectAnimState_802BF0C ── */
-/* battle_pickObjectAnimState_802BF0C(r5 = battle object):
- * Pick an animation/state index for the object and hand it to battle_drawChipSelectRowTilemapBlock_802C810.
- * If either of the two flag halfwords next to dword_2036820 has bit 0 set,
- * the index comes from the object's byte at +0xC (capped: >1 becomes 0xC,
- * otherwise 4) and is also stored into the object's halfword at +2.
- * Otherwise the index alternates 0/1 with bit 3 of the current frame count.
- * R7 passed to the callee is the flags base +8 on the first path, or the
- * current-frame pointer on the second. R5 and R10 are preserved. */
-Next battle_pickObjectAnimState_802BF0C(void) {
-    u32 flagBits = LD16(A_dword_2036820 + 4);
-    flagBits |= LD16(A_dword_2036820 + 0xC);
-
-    if (flagBits & 1) {
-        u32 state = LD8(R5 + 0xC);
-        ST16(R5 + 2, state > 1 ? 0xC : 4);
-        R7 = A_dword_2036820 + 8;
-        R0 = 0;
-    } else {
-        R7 = LD32(R10 + oToolkit_CurFramePtr);
-        R0 = (LD16(R7) & 8) >> 3;
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_battle_drawChipSelectRowTilemapBlock_802C810_result;
+/* register form: generated wrapper: battle_drawChipSelectRowTilemapBlock_802C810 has no typed C interface yet */
+static inline call_battle_drawChipSelectRowTilemapBlock_802C810_result call_battle_drawChipSelectRowTilemapBlock_802C810(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_drawChipSelectRowTilemapBlock_802C810);
+    return (call_battle_drawChipSelectRowTilemapBlock_802C810_result){ R5, R6, R7 };
+}
+
+/* battle_pickObjectAnimState_802BF0C: if either status halfword has bit 0 set, store an
+ * animation state in the object and redraw row 0. Otherwise redraw the row picked from
+ * bit 3 of the current frame's flags. Returns the value r7 holds when the row drawer is
+ * called. The original leaves r7 unchanged across that call, so the adapter writes this
+ * value back to R7. */
+static u32 pick_object_anim_state(u32 object, u32 toolkit) {
+    u32 status_bits = LD16(A_dword_2036824) | LD16(A_dword_203682C);
+    u32 r7_value;
+
+    if (status_bits & 1) {
+        /* State 12 if the field at +0xC is above 1, otherwise 4. */
+        u32 anim_state;
+        if ((s32)LD8(object + 0xC) > 1)
+            anim_state = 0xC;
+        else
+            anim_state = 4;
+        ST16(object + 2, anim_state);
+
+        r7_value = A_dword_2036820 + 8;
+        call_battle_drawChipSelectRowTilemapBlock_802C810(0);
+    } else {
+        u32 frame = LD32(toolkit + oToolkit_CurFramePtr);
+        u32 row = (LD16(frame) & 8) >> 3;
+
+        r7_value = frame;
+        call_battle_drawChipSelectRowTilemapBlock_802C810(row);
+    }
+    return r7_value;
+}
+
+Next battle_pickObjectAnimState_802BF0C(void) {
+    R7 = pick_object_anim_state(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -6536,13 +6554,15 @@ Next battle_advanceFade_802C328(void) {
 }
 
 /* ── battle_resetChipSelectStateByte_802C348 ── */
-/* battle_resetChipSelectStateByte_802C348(r5 = struct pointer): clear the byte at offset 5 of the struct
- * (e.g. reset a state/counter field to zero). Always returns r0 = 0 with
- * zero flag set (the final "mov r0, #0" sets the flags callers branch on). */
+/* Clear the byte at offset 5 of the object whose address is in r5.
+ * battle_resetChipSelectStateByte_802C348 (r5 = object base) */
+static void clear_object_flag_byte(u32 object) {
+    ST8(object + 5, 0);
+}
+
+/* battle_resetChipSelectStateByte_802C348(r5 = object base, lr = return address). Clobbers r0 and the flags. */
 Next battle_resetChipSelectStateByte_802C348(void) {
-    R0 = 0;
-    ST8(R5 + 5, 0);
-    SET_FLAGS_NZ(R0);
+    clear_object_flag_byte(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7509,10 +7529,10 @@ static inline call_battle_getStateByteNibbles_800A832_result call_battle_getStat
     return (call_battle_getStateByteNibbles_800A832_result){ R0, R1 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 r0; } call_battle_preUpdateAndGetPlayerObject_80103EC_result;
@@ -7650,10 +7670,10 @@ Next battle_fillBattleResultRecord_802C8FA(void) {
 
 /* ── battle_checkTimerWindowSubstate_802C97E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+u32 battle_player_side(u32 toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
 static inline u32 call_battle_getStateByte0d_800A7E2(void) {
-    GUEST_CALL(battle_getStateByte0d_800A7E2);
-    return R0;
+    return battle_player_side(A_eToolkit);
 }
 
 typedef struct { u32 r0, r4, r5; } call_battle_findSpecificBossOnOpposingSide_802CA1E_result;
@@ -8127,7 +8147,7 @@ Next zeroFill_802CE54(void) {
  * Fields read here: u16 at +0, u16 at +2 (unused), u32 at +4 (unused).
  * The row is the caller's value flipped by the player side.
  * Returns the entry's first halfword. */
-static u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit) {
+u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     u8 player_side = LD8(battle_state + oBattleState_PlayerSide);
     u32 row = caller_value ^ player_side;

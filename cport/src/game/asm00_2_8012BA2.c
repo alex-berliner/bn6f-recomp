@@ -12204,10 +12204,10 @@ static inline u32 call_object_getFlag_battle_applyStatusSpriteTint_80168C8(u32 r
     return R0;
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result;
@@ -12276,10 +12276,10 @@ static inline u32 call_object_getFlag_battle_applyStateSpriteColorShader_801690A
     return R0;
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_applyStateSpriteColorShader_801690A(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A;

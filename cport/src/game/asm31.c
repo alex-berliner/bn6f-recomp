@@ -54824,15 +54824,18 @@ Next battle_SpawnAndInitObjectType3_80C4FFE(void) {
 }
 
 /* ── battle_objectStepUpOntoElevatedPanel_80C5090 ── */
-/* battle_objectStepUpOntoElevatedPanel_80C5090(r5 = battle object):
- * Once this object's Param1 (offset 4) reaches 0x1D, shift it one tile
- * upward — both its Y and Z fixed-point coordinates move by 0x10000.
- * Used when an object steps up onto an elevated panel. */
+/* Step an object up onto an elevated panel: if its Param1 is 0x1D, raise
+ * both its Y and Z position by 0x10000 (one unit in 16.16 fixed point). */
+static void step_up_onto_elevated_panel(u32 object) {
+    if (LD8(object + oBattleObject_Param1) != 0x1D)
+        return;
+    ST32(object + oBattleObject_Y, LD32(object + oBattleObject_Y) + 0x10000);
+    ST32(object + oBattleObject_Z, LD32(object + oBattleObject_Z) + 0x10000);
+}
+
+/* battle_objectStepUpOntoElevatedPanel_80C5090(r5 = object); preserves lr via return. */
 Next battle_objectStepUpOntoElevatedPanel_80C5090(void) {
-    if (LD8(R5 + 4) == 0x1D) {
-        ST32(R5 + oBattleObject_Y, LD32(R5 + oBattleObject_Y) + 0x10000);
-        ST32(R5 + oBattleObject_Z, LD32(R5 + oBattleObject_Z) + 0x10000);
-    }
+    step_up_onto_elevated_panel(R5);
     RETURN_TO_CALLER();
 }
 
@@ -55370,56 +55373,117 @@ Next battleObject_stepInitializeChainedCollision_80C52D0(void) {
 }
 
 /* ── battle_object_stepLifetimeDestroyOnHit_80C532E ── */
-/* battle_object_stepLifetimeDestroyOnHit_80C532E(r5 = battle object):
- * Tear-down/step handler for a battle object that owns collision data.
- * Removes the object's collision data, spawns its "hit" effect, copies the
- * collision result flags into the object's extra var (if it keeps one), then
- * either lets the object live another tick (no collision flags and its
- * lifetime timer is still positive) or destroys it: clears its collision
- * region, frees the collision data block and frees the object itself.
- *
- * Exit state: r5/r4/r6/r8/r10 preserved, r7 = the object's collision data
- * pointer; r0-r3 and the flags are whatever the last helper call left. */
-Next battle_object_stepLifetimeDestroyOnHit_80C532E(void) {
-    u32 obj = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E;
+/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
+static inline call_object_removeCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E call_object_removeCollisionData_battle_object_stepLifetimeDestroyOnHit_80C532E(u32 r4, u32 r5, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
     GUEST_CALL(object_removeCollisionData);
+    return (call_object_removeCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6; bool c, v; } call_object_spawnCollisionEffect_result_battle_object_stepLifetimeDestroyOnHit_80C532E;
+/* register form: generated wrapper: object_spawnCollisionEffect has no typed C interface yet */
+static inline call_object_spawnCollisionEffect_result_battle_object_stepLifetimeDestroyOnHit_80C532E call_object_spawnCollisionEffect_battle_object_stepLifetimeDestroyOnHit_80C532E(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_spawnCollisionEffect);
+    return (call_object_spawnCollisionEffect_result_battle_object_stepLifetimeDestroyOnHit_80C532E){ R2, R3, R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 colData = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 hitFlags = LD32(colData + oCollisionData_FlagsFromCollision);
-    u32 flagsOut = LD32(obj + oBattleObject_ExtraVars + 0x10);
-    R7 = colData;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8; bool z, n, c, v; } call_object_presentCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E;
+/* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
+static inline call_object_presentCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E call_object_presentCollisionData_battle_object_stepLifetimeDestroyOnHit_80C532E(u32 r1, u32 r5, u32 r8) {
+    R1 = r1;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(object_presentCollisionData);
+    return (call_object_presentCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E){ R0, R1, R2, R3, R4, R5, R6, R7, R8, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* If the object records collision results, store just the flag bits it
-     * cares about (bits 26-27 of the collision flags). */
-    if (flagsOut != 0) {
-        u32 masked = hitFlags & 0xC000000;
-        ST32(flagsOut, masked);
-        R2 = masked;
-    }
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_battle_object_stepLifetimeDestroyOnHit_80C532E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
 
-    if (hitFlags != 0) {
-        /* Collided with something: destroy the object this frame. */
-        R0 = hitFlags;
-        R1 = flagsOut;
-    } else {
-        /* Count the lifetime timer down; destroy it once it expires. */
-        u32 timer = LD16(obj + oBattleObject_Timer) - 1;
-        ST16(obj + oBattleObject_Timer, (u16)timer);
-        R0 = timer;
-        R1 = flagsOut;
-        if ((s32)timer > 0) {
-            /* Still alive: refresh the (now empty) collision data and return. */
-            GUEST_CALL(object_presentCollisionData);
-            RETURN_TO_CALLER();
+/* register form: generated wrapper: object_freeCollisionData has no typed C interface yet */
+static inline void call_object_freeCollisionData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(object_freeCollisionData);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_object_stepLifetimeDestroyOnHit_80C532E;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_object_stepLifetimeDestroyOnHit_80C532E call_object_freeMemory_battle_object_stepLifetimeDestroyOnHit_80C532E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_object_stepLifetimeDestroyOnHit_80C532E){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Outputs of the lifetime step: the object pointer and the value of r8. */
+typedef struct {
+    u32 r5;
+    u32 r8;
+} LifetimeStepResult;
+
+/* Ends an object once it has hit something. While the object still has a
+ * collision flag set, its timer is still counting, and it is not yet
+ * expired, keep presenting its collision data; otherwise clear and free
+ * its collision region and memory. */
+static LifetimeStepResult step_lifetime_destroy_on_hit(u32 r4, u32 obj, u32 r7, u32 r8) {
+    call_object_removeCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E removed;
+    call_object_spawnCollisionEffect_result_battle_object_stepLifetimeDestroyOnHit_80C532E spawned;
+    call_object_presentCollisionData_result_battle_object_stepLifetimeDestroyOnHit_80C532E presented;
+    call_object_freeMemory_result_battle_object_stepLifetimeDestroyOnHit_80C532E freed;
+    u32 collision_data;
+    u32 flags;
+    u32 extra_ptr;
+    s32 remaining;
+    LifetimeStepResult result;
+
+    /* Remove the old collision data and spawn the hit effect. */
+    removed = call_object_removeCollisionData_battle_object_stepLifetimeDestroyOnHit_80C532E(r4, obj, r7);
+    spawned = call_object_spawnCollisionEffect_battle_object_stepLifetimeDestroyOnHit_80C532E(removed.r5);
+    obj = spawned.r5;
+
+    collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
+    flags = LD32(collision_data + oCollisionData_FlagsFromCollision);
+
+    /* Store the masked collision flags into the extra variable, if one is set. */
+    extra_ptr = LD32(obj + (oBattleObject_ExtraVars + 0x10));
+    if (extra_ptr != 0)
+        ST32(extra_ptr, flags & 0xC000000);
+
+    /* No collision flags: count the lifetime down. */
+    if (flags == 0) {
+        remaining = (s32)LD16(obj + oBattleObject_Timer) - 1;
+        ST16(obj + oBattleObject_Timer, (u16)remaining);
+
+        /* Still alive: keep presenting the collision data. */
+        if (remaining > 0) {
+            presented = call_object_presentCollisionData_battle_object_stepLifetimeDestroyOnHit_80C532E(extra_ptr, obj, r8);
+            result.r5 = presented.r5;
+            result.r8 = presented.r8;
+            return result;
         }
     }
 
-    GUEST_CALL(object_clearCollisionRegion);
-    R0 = LD32(obj + oBattleObject_CollisionDataPtr);
-    GUEST_CALL(object_freeCollisionData);
-    GUEST_CALL(object_freeMemory);
+    /* Hit or timed out: clear the region and free everything. */
+    call_object_clearCollisionRegion_battle_object_stepLifetimeDestroyOnHit_80C532E(obj);
+    call_object_freeCollisionData(LD32(obj + oBattleObject_CollisionDataPtr));
+    freed = call_object_freeMemory_battle_object_stepLifetimeDestroyOnHit_80C532E(obj);
+    result.r5 = freed.r5;
+    result.r8 = r8;
+    return result;
+}
+
+/* battle_object_stepLifetimeDestroyOnHit_80C532E(r4, r5, r7, r8) -> r5, r8 */
+Next battle_object_stepLifetimeDestroyOnHit_80C532E(void) {
+    LifetimeStepResult result = step_lifetime_destroy_on_hit(R4, R5, R7, R8);
+    R5 = result.r5;
+    R8 = result.r8;
     RETURN_TO_CALLER();
 }
 
@@ -61069,51 +61133,78 @@ Next object_destroySpawnEffectAndDespawn(void) {
 }
 
 /* ── battle_object_destroy_80C6AAC ── */
-/* battle_object_destroy_80C6AAC(r5 = battle object):
- * Destroy this battle object: clear its collision region, then switch it to
- * the "destroyed" state (CUR_STATE_DESTROY, stored into the packed
- * state/action/phase field at offset 8). Leaves NZ set as the MOV of the
- * state constant does, since callers branch on the state value. */
-
-Next battle_object_destroy_80C6AAC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC call_object_clearCollisionRegion_battle_object_destroy_80C6AAC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_object_destroy_80C6AAC){ R1 };
+}
 
-    R0 = CUR_STATE_DESTROY;
-    SET_FLAGS_NZ(R0);
-    /* str r0, [r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized] */
-    ST32(R5 + 8, R0);
+/* Retire a battle object: release its collision region, then mark its state as destroyed. */
+static void battle_object_destroy(u32 object) {
+    call_object_clearCollisionRegion_battle_object_destroy_80C6AAC(object);
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+}
 
+/* battle_object_destroy_80C6AAC(r5 = object) -> r1 (left by object_clearCollisionRegion) */
+Next battle_object_destroy_80C6AAC(void) {
+    battle_object_destroy(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_refreshObjectCollisionFromExtraVars_80C6AB8 ── */
-/* battle_refreshObjectCollisionFromExtraVars_80C6AB8(r5 = battle object):
- * Refresh the object's collision box from its extra-vars data, reapply its
- * panel element effect, and mark a collision status effect if requested.
- * r2 comes back from the element update; r4/r6/r7 pass through untouched. */
-Next battle_refreshObjectCollisionFromExtraVars_80C6AB8(void) {
-    u32 object = R5;
-
-    /* Update the hitbox: extra-vars byte 1 selects the box, 4x5 its size.
-     * (R0 is left as-is; the callee does not read it.) */
-    u32 extraVars = LD32(object + oBattleObject_ExtraVars);
-    u32 shapeId = LD8(extraVars + 1);
-    R1 = 4;
-    R2 = 5;
-    R3 = shapeId;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r6, r7; bool c, v; } call_object_updateCollisionData_result;
+/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
+static inline call_object_updateCollisionData_result call_object_updateCollisionData(u32 r1, u32 r2, u32 r3, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(object_updateCollisionData);
+    return (call_object_updateCollisionData_result){ R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Reapply the effect of the panel element this object stands on. */
-    R0 = LD8(object + oBattleObject_Element);
+typedef struct { u32 r2; } call_battleObject_setElement_8019F8C_result;
+/* register form: generated wrapper: battleObject_setElement_8019F8C has no typed C interface yet */
+static inline call_battleObject_setElement_8019F8C_result call_battleObject_setElement_8019F8C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_setElement_8019F8C);
+    return (call_battleObject_setElement_8019F8C_result){ R2 };
+}
 
-    /* Extra-vars byte 3 non-zero: flag the collision status effect. */
+/* register form: generated wrapper: object_setCollisionStatusEffect1 has no typed C interface yet */
+static inline void call_object_setCollisionStatusEffect1_battle_refreshObjectCollisionFromExtraVars_80C6AB8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setCollisionStatusEffect1);
+}
+
+/* Refresh an object's collision from its ExtraVars: set up collision data from
+ * ExtraVars byte 1, re-apply the element, then apply the status-effect collision
+ * if ExtraVars byte 3 is nonzero. r7 is left as object_updateCollisionData leaves it,
+ * so nothing is returned. */
+static void refresh_object_collision(u32 object) {
+    u32 extraVars = LD32(object + oBattleObject_ExtraVars);
+    u8 collisionParam = LD8(extraVars + 1);
+    call_object_updateCollisionData(4, 5, collisionParam, object);
+
+    u8 element = LD8(object + oBattleObject_Element);
+    call_battleObject_setElement_8019F8C(element, object);
+
+    /* Reload ExtraVars: the calls above may have changed the object. */
     extraVars = LD32(object + oBattleObject_ExtraVars);
-    u32 statusEffect = LD8(extraVars + 3);
-    if (statusEffect != 0) {
-        R0 = statusEffect;
-        GUEST_CALL(object_setCollisionStatusEffect1);
-    }
+    u8 statusEffect = LD8(extraVars + 3);
+    if (statusEffect != 0)
+        call_object_setCollisionStatusEffect1_battle_refreshObjectCollisionFromExtraVars_80C6AB8(statusEffect, object);
+}
+
+/* battle_refreshObjectCollisionFromExtraVars_80C6AB8(r5 = object) */
+Next battle_refreshObjectCollisionFromExtraVars_80C6AB8(void) {
+    refresh_object_collision(R5);
     RETURN_TO_CALLER();
 }
 

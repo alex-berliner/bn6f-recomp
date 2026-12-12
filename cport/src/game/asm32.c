@@ -331,10 +331,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_pr
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 action_state, unused_3, unused_4, attacker, unused_6, unused_7, unused_8, unused_9, unused_10, unused_11, unused_12; } call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0;
@@ -1576,10 +1576,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_aiTryChipA
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_aiTryChipAttack_0810F1B6){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_aiTryChipAttack_0810F1B6(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct {
@@ -5585,10 +5585,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryU
     return (call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryUseSelectedChip_8111FAE){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battleObject_tryUseSelectedChip_8111FAE(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 chipActionState, spareC, spareD, object, spareE, spareF, spareG, spareH, spareI, spareJ, spareK; } call_somethingWriteChipParams_80126E4_result_battleObject_tryUseSelectedChip_8111FAE;
@@ -6762,10 +6762,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSe
     return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct {
@@ -8568,19 +8568,17 @@ Next battle_object_dispatchAIState_8113124(void) {
 }
 
 /* ── battle_packObjStateBitToAttrCode_8113154 ── */
-/* battle_packObjStateBitToAttrCode_8113154(r4 = battle object, r6 = destination byte):
- * Packs the object's state bit at offset 0x16 (bit 0 only) into a small
- * attribute code: 0 -> 4, 1 -> 8, and stores it to [r6]. Sets r1 = 1 and
- * leaves the flags from the final add. */
+/* Packs the object's state bit into an attribute code and stores it at out_addr.
+ * Attribute code = (state bit << 2) + 4. The byte at obj+0x16 holds the state. */
+static void pack_obj_state_bit_to_attr_code(u32 obj, u32 out_addr) {
+    u32 state_bit = LD8(obj + 0x16) & 1;
+    ST8(out_addr, (state_bit << 2) + 4);
+}
+
+/* battle_packObjStateBitToAttrCode_8113154(r4 = object, r6 = output address) -> r1 = 1 */
 Next battle_packObjStateBitToAttrCode_8113154(void) {
-    u32 code = (LD8(R4 + 0x16) & 1) << 2;
-
+    pack_obj_state_bit_to_attr_code(R4, R6);
     R1 = 1;
-    SET_FLAGS_ADD(code, 4);
-    code = code + 4;
-
-    ST8(R6, code);
-    R0 = code;
     RETURN_TO_CALLER();
 }
 
@@ -11986,39 +11984,65 @@ Next npc_tickDisappearTimer_81169D8(void) {
 }
 
 /* ── battle_reloadObjectSprite_8116A04 ── */
-/* battle_reloadObjectSprite_8116A04 (r5 = battle object):
- * Refresh the object's sprite from its current frame parameters.
- * If the frame parameters report that the animation must be (re)loaded
- * (bits 0xC0 set), restart it: select animation 0, load its data, remove
- * the shadow, run the follow-up setup in battle_queueOamEntriesForBattleObjectStateShadow_8116A44, and mark the object
- * state byte at +9 as 8 (also leaving that value in r0). Flags are left
- * from the last flag-setting instruction (TST r0, 0xC0 on the skip path,
- * MOV r0, #8 otherwise). */
-Next battle_reloadObjectSprite_8116A04(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_reloadObjectSprite_8116A04;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_reloadObjectSprite_8116A04 call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
-    u32 frameParams = R0;
+    return (call_sprite_getFrameParameters_result_battle_reloadObjectSprite_8116A04){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* mov r1, #0xC0 happens before the branch, so R1 is 0xC0 on exit
-     * even when the reload is skipped. */
-    R1 = 0xC0;
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
 
-    if ((frameParams & 0xC0) == 0) {
-        /* tst r0, r1 -> Z set, nothing to do */
-        SET_FLAGS_NZ(frameParams & 0xC0);
-        RETURN_TO_CALLER();
-    }
-
-    R0 = 0;
-    GUEST_CALL(sprite_setAnimation);        /* sprite_setAnimation(0) */
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04 call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
-    GUEST_CALL(sprite_noShadow);
-    GUEST_CALL(battle_queueOamEntriesForBattleObjectStateShadow_8116A44);
+    return (call_sprite_loadAnimationData_result_battle_reloadObjectSprite_8116A04){ R2, R4, R5 };
+}
 
-    /* obj->state = 8 (MOV #8 is flag-setting in Thumb); r0 ends as 8 too,
-     * regardless of what battle_queueOamEntriesForBattleObjectStateShadow_8116A44 left in it. */
-    R0 = 8;
-    SET_FLAGS_NZ(8);
-    ST8(R5 + 9, 8);
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battle_reloadObjectSprite_8116A04(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r5; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04;
+/* register form: generated wrapper: battle_queueOamEntriesForBattleObjectStateShadow_8116A44 has no typed C interface yet */
+static inline call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04 call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04(void) {
+    GUEST_CALL(battle_queueOamEntriesForBattleObjectStateShadow_8116A44);
+    return (call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result_battle_reloadObjectSprite_8116A04){ R5 };
+}
+
+/* Reloads a battle object's sprite when its frame flags have bits 6 or 7 set.
+ * Returns the object pointer, which the calls that return r5 may reassign.
+ * Original: battle_reloadObjectSprite_8116A04 (0x08116A04). */
+static u32 reload_battle_object_sprite(u32 objectAddr) {
+    u32 frameFlags = call_sprite_getFrameParameters_battle_reloadObjectSprite_8116A04(objectAddr).r0;
+
+    /* Nothing to reload unless bits 6 and 7 of the frame flags are set. */
+    if ((frameFlags & 0xC0) == 0)
+        return objectAddr;
+
+    call_sprite_setAnimation_battle_reloadObjectSprite_8116A04(0, objectAddr);
+    objectAddr = call_sprite_loadAnimationData_battle_reloadObjectSprite_8116A04(objectAddr).r5;
+    call_sprite_noShadow_battle_reloadObjectSprite_8116A04(objectAddr);
+    objectAddr = call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_battle_reloadObjectSprite_8116A04().r5;
+
+    /* Store 8 into the object's state byte at offset +9. */
+    ST8(objectAddr + 9, 8);
+    return objectAddr;
+}
+
+Next battle_reloadObjectSprite_8116A04(void) {
+    R5 = reload_battle_object_sprite(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12689,23 +12713,36 @@ Next battle_initSpriteType23_8116D00(void) {
 }
 
 /* ── battle_objectRunBehaviorStep_8116D6C ── */
-/* battle_objectRunBehaviorStep_8116D6C: run one step of the battle object at R5, then refresh its sprite.
- *
- * [R5+9] holds a byte offset into a small table of behavior handlers
- * (off_8116D84: 0 -> battle_moveSpriteLeftUntilX170_8116D90, 4 -> petMenu_updateSpriteVisibility_8116DB4, 8 -> battle_stepForwardAnimWait_8116DEC).
- * The original performs an indirect `mov lr, pc; bx r0` call, so each
- * handler returns straight back here; afterwards the object's sprite
- * animation is advanced by sprite_update before returning to the caller.
- * All other registers (R2..R12) are simply passed through to the handler. */
-Next battle_objectRunBehaviorStep_8116D6C(void) {
-    switch (LD8(R5 + 9)) {
-    case 0: GUEST_CALL(battle_moveSpriteLeftUntilX170_8116D90); break;
-    case 4: GUEST_CALL(petMenu_updateSpriteVisibility_8116DB4); break;
-    case 8: GUEST_CALL(battle_stepForwardAnimWait_8116DEC); break;
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C call_sprite_update_battle_objectRunBehaviorStep_8116D6C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_objectRunBehaviorStep_8116D6C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Behavior handler table, indexed by the object's behavior byte at offset 9.
+ * Each entry is a Thumb code address. */
+
+/* register form: the handler may change r5, and the sprite update must see the value it leaves.
+ * Returns the r5 left by the handler; the typed caller passes it on. */
+static u32 run_behavior_handler(u32 handler_address) {
+    GUEST_CALL_ADDR(handler_address);
+    return R5;
+}
+
+/* Runs the object's behavior handler, then updates its sprite. */
+static void battle_run_behavior_step(u32 object) {
+    u32 behavior_index = LD8(object + 9);
+    u32 handler_address = LD32(A_off_8116D84 + behavior_index);
+    u32 object_after_handler = run_behavior_handler(handler_address);
+    call_sprite_update_battle_objectRunBehaviorStep_8116D6C(object_after_handler);
+}
+
+/* battle_objectRunBehaviorStep_8116D6C(r5 = object). Outputs come from the callees. */
+Next battle_objectRunBehaviorStep_8116D6C(void) {
+    battle_run_behavior_step(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13047,52 +13084,45 @@ Next battle_objectInit_8116E30(void) {
 }
 
 /* ── battle_objectUpdateByKind_8116F34 ── */
-/* Jump table jt_8116F4C: Thumb entry points of the per-object update handlers,
- * exactly as they appear in the table the original indexes through. */
-enum {
-    ADDR_sub_8116F60                       = 0x08116F60 + 1,
-    ADDR_battle_objectUpdateWithFieldC_8116F8C = 0x08116F8C + 1,
-    ADDR_sub_8116F9C                       = 0x08116F9C + 1,
-};
-
-/* battle_objectUpdateByKind_8116F34: run one battle object's type-specific update, then its sprite update.
- * R5 points at the battle object; the byte at obj+4 selects which handler runs:
- *   0/3 -> object_refreshSpriteAnim, 1/4 -> battle_objectUpdateWithFieldC_8116F8C, 2 -> sprite_randVisibilityUpdate.
- * For fidelity with the original `mov lr, pc; bx r0`, each handler is entered with
- * R0 = its own jump-table entry and R1 = type*4 (result of the `lsl r1, r1, #2`).
- * Tail behaviour: after the handler returns, sprite_update is called on the object. */
-Next battle_objectUpdateByKind_8116F34(void) {
-    u32 kind = LD8(R5 + 4);
-
-    switch (kind) {
-    case 0:
-    case 3:
-        R0 = ADDR_sub_8116F60;
-        R1 = kind << 2;
-        GUEST_CALL(object_refreshSpriteAnim);
-        break;
-
-    case 1:
-    case 4:
-        R0 = ADDR_battle_objectUpdateWithFieldC_8116F8C;
-        R1 = kind << 2;
-        GUEST_CALL(battle_objectUpdateWithFieldC_8116F8C);
-        break;
-
-    case 2:
-        R0 = ADDR_sub_8116F9C;
-        R1 = kind << 2;
-        GUEST_CALL(sprite_randVisibilityUpdate);
-        break;
-
-    default:
-        /* Unreachable: the object's update kind is always 0..4. (The original
-         * would index past jt_8116F4C and jump to garbage.) */
-        break;
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battle_objectUpdateByKind_8116F34;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_objectUpdateByKind_8116F34 call_sprite_update_battle_objectUpdateByKind_8116F34(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_objectUpdateByKind_8116F34){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* battle_objectUpdateByKind_8116F34: 08116F34-08116F60 THUMB, bn6f asm32.s:18741
+ *
+ * Runs the update routine for this object's kind (the byte at +4 indexes a
+ * six-entry table of code addresses), then runs the generic sprite update on
+ * the object. Results (r2, r3, r5) are those left by sprite_update; r10 and
+ * r11 are untouched.
+ *
+ *   inputs:  r5 (object pointer), lr
+ *   outputs: r2 r3 r5 r10 r11
+ *   clobbers: nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr
+ *   preserved: -
+ */
+
+/* Calls the kind-specific routine at code address 'handler' (Thumb address). */
+static void call_kind_handler(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Assumes the handler leaves r5 holding the object, as the original's
+ * sprite_update call expects; the parameter below is that object. */
+static void update_object_by_kind(u32 object) {
+    u32 kind = LD8(object + 4);                         /* byte at +4 selects the routine */
+    u32 handler = LD32(A_jt_8116F4C + (kind << 2));     /* table of 32-bit entries */
+
+    call_kind_handler(handler);
+    call_sprite_update_battle_objectUpdateByKind_8116F34(object);                         /* leaves r2 r3 r5 as sprite_update does */
+}
+
+Next battle_objectUpdateByKind_8116F34(void) {
+    update_object_by_kind(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13158,16 +13188,33 @@ Next object_refreshSpriteAnim(void) {
 }
 
 /* ── battle_objectUpdateWithFieldC_8116F8C ── */
-/* battle_objectUpdateWithFieldC_8116F8C: update hook for the object in r5.
- * Runs the "before" update for the object, then passes the object's
- * halfword at +0xC to the "after" update routine. All register results
- * (r0-r3, flags) are simply whatever sprite_setRandomMask_81170C0 leaves behind. */
-Next battle_objectUpdateWithFieldC_8116F8C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setPaletteUnlessFieldsEqual_81170AC has no typed C interface yet */
+static inline void call_sprite_setPaletteUnlessFieldsEqual_81170AC_battle_objectUpdateWithFieldC_8116F8C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_setPaletteUnlessFieldsEqual_81170AC);
+}
 
-    R0 = LD16(R5 + 0xC);
+typedef struct { u32 r5; } call_sprite_setRandomMask_81170C0_result;
+/* register form: generated wrapper: sprite_setRandomMask_81170C0 has no typed C interface yet */
+static inline call_sprite_setRandomMask_81170C0_result call_sprite_setRandomMask_81170C0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setRandomMask_81170C0);
+    return (call_sprite_setRandomMask_81170C0_result){ R5 };
+}
 
+/* Refresh the object's palette, then run the field-C update on it.
+ * Returns the object pointer, which sprite_setRandomMask_81170C0 leaves in r5. */
+static u32 update_object_with_field_c(u32 object) {
+    call_sprite_setPaletteUnlessFieldsEqual_81170AC_battle_objectUpdateWithFieldC_8116F8C(object);
+    u16 field_c = LD16(object + 0xC);
+    return call_sprite_setRandomMask_81170C0(field_c, object).r5;
+}
+
+/* battle_objectUpdateWithFieldC_8116F8C(r5 = object) -> r5 */
+Next battle_objectUpdateWithFieldC_8116F8C(void) {
+    R5 = update_object_with_field_c(R5);
     RETURN_TO_CALLER();
 }
 
@@ -15277,29 +15324,65 @@ Next submenu_updateSprites(void) {
 }
 
 /* ── battle_refreshObjectSprite_8117E20 ── */
-/* battle_refreshObjectSprite_8117E20: per-frame sprite refresh for a battle object.
- * r5 = object struct, r7+0xD = the object's current state byte.
- * The animation to show is the one stored at r5+4, or that plus 5 when the
- * state byte differs from the copy cached at r5+3 (i.e. the object changed
- * state since the animation was last picked). If the resulting animation
- * differs from the one actually loaded (cached at r5+0xC), load it and drop
- * the shadow; finally advance the sprite one frame. */
-Next battle_refreshObjectSprite_8117E20(void) {
-    u32 state       = LD8(R7 + 0xD);
-    u32 baseAnim    = LD8(R5 + 4);
-    u32 wantedAnim  = (state == LD8(R5 + 3)) ? baseAnim : baseAnim + 5;
-    u32 currentAnim = LD8(R5 + 0xC);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battle_refreshObjectSprite_8117E20(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
 
-    if (wantedAnim != currentAnim) {
-        ST8(R5 + 0xC, wantedAnim);
-        R0 = wantedAnim;
-        R1 = currentAnim;
-        GUEST_CALL(sprite_setAnimation);
-        GUEST_CALL(sprite_loadAnimationData);
-        GUEST_CALL(sprite_noShadow);
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_refreshObjectSprite_8117E20;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_refreshObjectSprite_8117E20 call_sprite_loadAnimationData_battle_refreshObjectSprite_8117E20(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_refreshObjectSprite_8117E20){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battle_refreshObjectSprite_8117E20(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_battle_refreshObjectSprite_8117E20;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_refreshObjectSprite_8117E20 call_sprite_update_battle_refreshObjectSprite_8117E20(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_refreshObjectSprite_8117E20){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_refreshObjectSprite_8117E20: 08117E20-08117E60 THUMB, bn6f asm32.s:20914
+ *
+ * Refreshes a battle object's sprite animation. The object's animation id is
+ * at +4, and the id last applied is cached at +0xC. The id is offset by 5 when
+ * the byte at +3 differs from the owner's byte at +0xD. When the id changes,
+ * the new id is cached and the sprite's animation, data, and shadow are
+ * reloaded. The sprite is then updated. */
+static void battle_refresh_object_sprite(u32 obj, u32 owner) {
+    u32 anim;
+
+    if (LD8(owner + 0xD) == LD8(obj + 3))
+        anim = LD8(obj + 4);
+    else
+        anim = LD8(obj + 4) + 5;
+
+    if (anim != LD8(obj + 0xC)) {
+        ST8(obj + 0xC, anim);
+        call_sprite_setAnimation_battle_refreshObjectSprite_8117E20(anim, obj);
+        /* loadAnimationData returns its own r5, which later calls use. */
+        obj = call_sprite_loadAnimationData_battle_refreshObjectSprite_8117E20(obj).r5;
+        call_sprite_noShadow_battle_refreshObjectSprite_8117E20(obj);
     }
 
-    GUEST_CALL(sprite_update);
+    call_sprite_update_battle_refreshObjectSprite_8117E20(obj);
+}
+
+/* sub_8117E20(r5 = object, r7 = owner) -> r2 r3 r5 (left by sprite_update) */
+Next battle_refreshObjectSprite_8117E20(void) {
+    battle_refresh_object_sprite(R5, R7);
     RETURN_TO_CALLER();
 }
 

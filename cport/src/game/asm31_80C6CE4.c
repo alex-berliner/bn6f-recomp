@@ -46,31 +46,91 @@ Next battle_spawnBasicObjectKind0x16_80C6CE4(void) {
 }
 
 /* ── battle_objectDispatchPanelChange_80C6CFC ── */
-/* battle_objectDispatchPanelChange_80C6CFC(r0, r1 = panel coords, r2 = panel change action):
- * dispatch a panel-state change requested by a battle object. The action code in
- * r2 selects what happens to the panel:
- *   0xFF -> nothing (leave the panel untouched),
- *   3    -> crack the panel,
- *   1    -> break the panel,
- *   else -> set the panel type directly from r0/r1.
- * All arguments (r0-r2 and the callee-saved r4-r7, r10) are passed through to the
- * chosen handler unchanged; its register results are the caller's results.
- * The original compares the whole of r2 (`cmp r2, #0xff`), so 0x103 sets the type. */
-Next battle_objectDispatchPanelChange_80C6CFC(void) {
-    switch (R2) {
-    case 0xFF:
-        /* No-op action: return without touching the panel. */
-        break;
-    case 3:
-        GUEST_CALL(object_crackPanel);
-        break;
-    case 1:
-        GUEST_CALL(object_breakPanel_dup1);
-        break;
-    default:
-        GUEST_CALL(object_setPanelType);
-        break;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC;
+/* register form: generated wrapper: object_crackPanel has no typed C interface yet */
+static inline call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC call_object_crackPanel_battle_objectDispatchPanelChange_80C6CFC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_crackPanel);
+    return (call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC){ R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r10; } call_object_breakPanel_dup1_result;
+/* register form: generated wrapper: object_breakPanel_dup1 has no typed C interface yet */
+static inline call_object_breakPanel_dup1_result call_object_breakPanel_dup1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_breakPanel_dup1);
+    return (call_object_breakPanel_dup1_result){ R4, R5, R10 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC;
+/* register form: generated wrapper: object_setPanelType has no typed C interface yet */
+static inline call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC call_object_setPanelType_battle_objectDispatchPanelChange_80C6CFC(u32 r0, u32 r1, u32 r2, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    GUEST_CALL(object_setPanelType);
+    return (call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC){ R3, R4, R5, R6, R7 };
+}
+
+/* Registers the dispatcher hands back to its caller. */
+struct PanelChangeRegs {
+    u32 r4;
+    u32 r5;
+    u32 r10;
+};
+
+/* Route a panel change to the handler for its kind:
+ *   0xFF -> nothing to do (r4, r5, r10 come back unchanged)
+ *   3    -> crack the panel
+ *   1    -> break the panel
+ *   else -> set the panel type */
+static struct PanelChangeRegs dispatch_panel_change(u32 panel_arg0, u32 panel_arg1,
+                                                    u32 change_kind, u32 type_arg,
+                                                    u32 r4_in, u32 r5_in, u32 r10_in) {
+    struct PanelChangeRegs out;
+
+    if (change_kind == 0xFF) {
+        out.r4 = r4_in;
+        out.r5 = r5_in;
+        out.r10 = r10_in;
+        return out;
     }
+
+    if (change_kind == 3) {
+        call_object_crackPanel_result_battle_objectDispatchPanelChange_80C6CFC crack = call_object_crackPanel_battle_objectDispatchPanelChange_80C6CFC(panel_arg0, panel_arg1);
+        out.r4 = crack.r4;
+        out.r5 = crack.r5;
+        out.r10 = crack.r10;
+        return out;
+    }
+
+    if (change_kind == 1) {
+        call_object_breakPanel_dup1_result brk = call_object_breakPanel_dup1(panel_arg0, panel_arg1);
+        out.r4 = brk.r4;
+        out.r5 = brk.r5;
+        out.r10 = brk.r10;
+        return out;
+    }
+
+    /* setPanelType leaves r10 as it was on entry */
+    call_object_setPanelType_result_battle_objectDispatchPanelChange_80C6CFC set = call_object_setPanelType_battle_objectDispatchPanelChange_80C6CFC(panel_arg0, panel_arg1,
+                                                                   change_kind, type_arg);
+    out.r4 = set.r4;
+    out.r5 = set.r5;
+    out.r10 = r10_in;
+    return out;
+}
+
+/* 080C6CFC: r0 r1 r2 r7 r10 -> r4 r5 r10 */
+Next battle_objectDispatchPanelChange_80C6CFC(void) {
+    struct PanelChangeRegs out = dispatch_panel_change(R0, R1, R2, R7, R4, R5, R10);
+    R4 = out.r4;
+    R5 = out.r5;
+    R10 = out.r10;
     RETURN_TO_CALLER();
 }
 
@@ -16256,13 +16316,15 @@ Next t3_0x36_80CAB68(void) {
 }
 
 /* ── battle_object_SetStateUpdatePhase_80CAB88 ── */
-/* battle_object_SetStateUpdatePhase_80CAB88(r5 = battle object):
- * Advance the object's state machine: mark the current state as needing its
- * update step to run. Leaves r0 = 4 (flags set by the mov). */
+/* Set the battle object's current state to the update phase.
+ * The original stores CUR_STATE_UPDATE into the object's combined state/phase field. */
+static void set_battle_object_state_update_phase(u32 battle_object) {
+    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* battle_object_SetStateUpdatePhase_80CAB88(r5 = battle object) -> nothing (r0, nz clobbered) */
 Next battle_object_SetStateUpdatePhase_80CAB88(void) {
-    R0 = 4; /* CUR_STATE_UPDATE */
-    ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-    SET_FLAGS_NZ(R0);
+    set_battle_object_state_update_phase(R5);
     RETURN_TO_CALLER();
 }
 
@@ -75684,47 +75746,52 @@ Next battleObject_destroyOrDazzle_PHASE_80DA908(void) {
 }
 
 /* ── battle_objectLingerThenDestroyPhase_80DA974 ── */
-/* battle_objectLingerThenDestroyPhase_80DA974 (r5 = battle object, r10 = toolkit):
- * Death phase of an object that lingers briefly before despawning.
- * On the first entry it copies the object's halfword parameter at +4 into
- * the battle state, switches to animation 1, loads a 90-frame timer,
- * clears its collision region and marks the phase initialized (4).
- * Every entry then counts the timer down; once it expires the object is
- * switched to the DESTROY state (offset +8 = 8).
- * Outputs: R0 = decremented timer (or 8 on the destroy path), R1 = the
- * parameter value on the setup path, flags from the decrement (or from
- * `mov r0, #8` on the destroy path; c/v untouched there). */
-#define CUR_STATE_DESTROY_sub_80DA974 8
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_objectLingerThenDestroyPhase_80DA974;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_objectLingerThenDestroyPhase_80DA974 call_object_clearCollisionRegion_battle_objectLingerThenDestroyPhase_80DA974(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_objectLingerThenDestroyPhase_80DA974){ R1 };
+}
 
-Next battle_objectLingerThenDestroyPhase_80DA974(void) {
-    if (LD8(R5 + oBattleObject_PhaseInitialized) == 0) {
-        /* one-time setup for this phase */
-        u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-        R1 = LD16(R5 + 4); /* oBattleObject_Param1 */
-        ST16(battle + oBattleState_Reward2Bonus, R1);
+/* Lingering phase of a battle object that is about to be destroyed.
+ * First frame of the phase: copy the object's Param1 into the battle state's
+ * Reward2Bonus, switch to animation 1, arm a 0x5A-frame timer, clear the
+ * object's collision region, and mark the phase as initialized.
+ * Every frame: count the timer down; once it reaches zero, switch the object
+ * to the destroy state.
+ * Returns the new r1: the clear-collision call's r1 on the first frame,
+ * otherwise the value passed in (the original leaves r1 alone on that path). */
+static u32 lingering_phase(u32 obj, u32 toolkit, u32 r1_in) {
+    u32 r1_out = r1_in;
 
-        ST8(R5 + oBattleObject_CurAnim, 1);
-        ST16(R5 + oBattleObject_Timer, 0x5A);
-
-        GUEST_CALL(object_clearCollisionRegion);
-
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        ST16(battle_state + oBattleState_Reward2Bonus,
+             LD16(obj + oBattleObject_Param1));
+        ST8(obj + oBattleObject_CurAnim, 1);
+        ST16(obj + oBattleObject_Timer, 0x5A);
+        r1_out = call_object_clearCollisionRegion_battle_objectLingerThenDestroyPhase_80DA974(obj).r1;
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
     }
 
-    /* count the remaining time down; keep going while it is still positive */
-    u32 timer = LD16(R5 + oBattleObject_Timer);
-    SET_FLAGS_CMP(timer, 1); /* subs r0, #1 */
-    timer -= 1;
-    ST16(R5 + oBattleObject_Timer, timer);
-    R0 = timer;
+    /* Count down in 32-bit signed arithmetic, as the original's flags do:
+     * a timer of 0 becomes -1 and ends the phase. */
+    {
+        s32 timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
+        ST16(obj + oBattleObject_Timer, (u16)timer);
+        if (timer <= 0)
+            ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+                 CUR_STATE_DESTROY);
+    }
 
-    if ((s32)timer > 0)
-        RETURN_TO_CALLER();
+    return r1_out;
+}
 
-    /* timer expired: switch the object to the destroy state */
-    R0 = CUR_STATE_DESTROY_sub_80DA974;
-    SET_FLAGS_NZ(R0); /* mov r0, #CUR_STATE_DESTROY_sub_80DA974 only updates n/z */
-    ST32(R5 + 8 /* oBattleObject_CurStateActionPhaseAndPhaseInitialized */, R0);
+/* Thin adapter. r1 is passed in as well so the fast path returns it unchanged. */
+Next battle_objectLingerThenDestroyPhase_80DA974(void) {
+    R1 = lingering_phase(R5, R10, R1);
     RETURN_TO_CALLER();
 }
 
@@ -94248,27 +94315,41 @@ Next battleObject_runScreenFadeTransition_80E0684(void) {
 }
 
 /* ── battle_object_teardownAndFree_80E06E0 ── */
-/* battle_object_teardownAndFree_80E06E0: teardown routine for a battle object.
- * Asks battle_countAliveNextEntries_800AA92 (with argument 0) whether cleanup should be skipped;
- * if it returns nonzero we bail out early. Otherwise it runs
- * battle_orStateFlags5c_8001382(2) and then releases the object whose pointer that call
- * leaves in r0 via object_freeMemory.
- * Flags on the early-exit path reflect the TST of battle_countAliveNextEntries_800AA92's result. */
-Next battle_object_teardownAndFree_80E06E0(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_countAliveNextEntries_800AA92 has no typed C interface yet */
+static inline u32 call_battle_countAliveNextEntries_800AA92(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_countAliveNextEntries_800AA92);
+    return R0;
+}
 
-    if (R0 != 0) {
-        /* tst r0, r0 */
-        SET_FLAGS_NZ(R0);
-        RETURN_TO_CALLER();
-    }
-
-    R0 = 2;
+/* register form: generated wrapper: battle_orStateFlags5c_8001382 has no typed C interface yet */
+static inline void call_battle_orStateFlags5c_8001382(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_orStateFlags5c_8001382);
-    /* r0 still holds battle_orStateFlags5c_8001382's result: the object to free. */
-    GUEST_CALL(object_freeMemory);
+}
 
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_object_teardownAndFree_80E06E0;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_object_teardownAndFree_80E06E0 call_object_freeMemory_battle_object_teardownAndFree_80E06E0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_object_teardownAndFree_80E06E0){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Tear down a battle object once no entries are still alive in its
+ * next-entry list. Returns r5 (the object pointer), which is unchanged
+ * when the teardown is skipped. */
+static u32 battle_object_teardown_and_free(u32 object) {
+    if (call_battle_countAliveNextEntries_800AA92(0) != 0)
+        return object;                       /* entries still alive: keep the object */
+    call_battle_orStateFlags5c_8001382(2);   /* flag the state before freeing */
+    return call_object_freeMemory_battle_object_teardownAndFree_80E06E0(object).r5;
+}
+
+/* battle_object_teardownAndFree_80E06E0(r5 = object, r10 = battle state) -> r5 */
+Next battle_object_teardownAndFree_80E06E0(void) {
+    R5 = battle_object_teardown_and_free(R5);
     RETURN_TO_CALLER();
 }
 

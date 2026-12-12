@@ -1656,9 +1656,10 @@ static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
     return (call_SetCurPETNavi_result){ R3 };
 }
 
-/* register form: generated wrapper: battle_naviStatsClearHalfword_813C678 has no typed C interface yet */
+void clear_toolkit_unk2004334_halfword(u32 toolkit);
+/* generated wrapper: battle_naviStatsClearHalfword_813C678 calls its typed function clear_toolkit_unk2004334_halfword directly (C values, no guest registers) */
 static inline void call_battle_naviStatsClearHalfword_813C678(void) {
-    GUEST_CALL(battle_naviStatsClearHalfword_813C678);
+    clear_toolkit_unk2004334_halfword(A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
@@ -1927,7 +1928,7 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
 /* ── battle_naviStatsClearHalfword_813C678 ── */
 /* Clears the halfword that the toolkit's Unk2004334 pointer refers to.
  * The pointer is loaded from the toolkit struct at `toolkit`; nothing is returned. */
-static void clear_toolkit_unk2004334_halfword(u32 toolkit) {
+void clear_toolkit_unk2004334_halfword(u32 toolkit) {
     u32 target = LD32(toolkit + oToolkit_Unk2004334_Ptr);
     ST16(target, 0);
 }

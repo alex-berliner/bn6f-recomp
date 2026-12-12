@@ -2383,25 +2383,20 @@ Next t4_0x11_80E19BC(void) {
 }
 
 /* ── battle_objectSetTimerFromParam1Table_80E19DC ── */
-/* battle_objectSetTimerFromParam1Table_80E19DC(r5 = battle object):
- * Load the object's next Timer value from a lookup table indexed by its
- * Param1 byte, store it into the Timer field, then advance the object's
- * state to CUR_STATE_UPDATE (4) so the state machine continues next frame.
- * Outputs: r0 = CUR_STATE_UPDATE (nz set by the mov), r1 = timer value,
- * r7 = timer table address. */
+/* Set the object's timer from a byte table indexed by Param1, then switch its
+ * state to CUR_STATE_UPDATE. */
+static void set_timer_from_param1_table(u32 obj) {
+    u32 param1 = LD8(obj + oBattleObject_Param1);
+    u32 table = A_dword_80E19F0;
+    u16 timer = LD8(table + param1);
 
+    ST16(obj + oBattleObject_Timer, timer);
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+}
+
+/* battle_objectSetTimerFromParam1Table_80E19DC(r5 = object) */
 Next battle_objectSetTimerFromParam1Table_80E19DC(void) {
-    /* Lookup table of timer values indexed by Param1 (literal pool pointer). */
-    R7 = A_dword_80E19F0;
-
-    u32 timer = LD8(R7 + LD8(R5 + oBattleObject_Param1));
-    ST16(R5 + oBattleObject_Timer, timer);
-    R1 = timer;
-
-    R0 = CUR_STATE_UPDATE;
-    SET_FLAGS_NZ(R0); /* flags left by the original's mov r0, #CUR_STATE_UPDATE */
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, R0);
-
+    set_timer_from_param1_table(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2518,15 +2513,26 @@ Next battle_periodicEffectEmitterState(void) {
 }
 
 /* ── battle_object_freeWithPhaseReset_80E1A5E ── */
-/* battle_object_freeWithPhaseReset_80E1A5E(r5 = battle object):
- * Mark the object's phase as uninitialized and free its memory.
- * Results and flags are those left by object_freeMemory. */
-Next battle_object_freeWithPhaseReset_80E1A5E(void) {
-    ST8(R5 + oBattleObject_PhaseInitialized, 1);
-
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_object_freeWithPhaseReset_80E1A5E;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_object_freeWithPhaseReset_80E1A5E call_object_freeMemory_battle_object_freeWithPhaseReset_80E1A5E(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_object_freeWithPhaseReset_80E1A5E){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Mark the object's phase as initialised, then free its memory.
+ * Returns r5 as object_freeMemory leaves it (the original tail-calls it,
+ * so r5 is whatever the callee returns). */
+static u32 battle_object_freeWithPhaseReset(u32 object) {
+    ST8(object + oBattleObject_PhaseInitialized, 1);
+    return call_object_freeMemory_battle_object_freeWithPhaseReset_80E1A5E(object).r5;
+}
+
+/* battle_object_freeWithPhaseReset_80E1A5E: r5 = object -> r5 */
+Next battle_object_freeWithPhaseReset_80E1A5E(void) {
+    R5 = battle_object_freeWithPhaseReset(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2958,47 +2964,68 @@ Next battle_initFlyAnimObject(void) {
 }
 
 /* ── battle_objectFlyAnimUpdateAndDestroy_80E1D54 ── */
-/* battle_objectFlyAnimUpdateAndDestroy_80E1D54(r5 = battle object):
- * Advance the object's sprite animation, integrate its Z velocity into its Z
- * position, and switch the object to the "destroy" state action once the
- * sprite's current frame parameters report the end marker (bit 0x80).
- * Leaves r0 = frame parameters (or CUR_STATE_DESTROY_sub_80E1D54 when destroyed), r1 = 0x80,
- * and flags as the last flag-setting instruction of the taken path leaves them. */
-
-enum { CUR_STATE_DESTROY_sub_80E1D54 = 8u };
-
-Next battle_objectFlyAnimUpdateAndDestroy_80E1D54(void) {
-    u32 obj = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_update_result_battle_objectFlyAnimUpdateAndDestroy_80E1D54;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battle_objectFlyAnimUpdateAndDestroy_80E1D54 call_sprite_update_battle_objectFlyAnimUpdateAndDestroy_80E1D54(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battle_objectFlyAnimUpdateAndDestroy_80E1D54){ R4, R5 };
+}
 
-    /* Z += ZVelocity */
-    u32 z      = LD32(obj + oBattleObject_Z);
-    u32 zSpeed = LD32(obj + oBattleObject_ZVelocity);
-    ST32(obj + oBattleObject_Z, z + zSpeed);
-
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_objectFlyAnimUpdateAndDestroy_80E1D54;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_objectFlyAnimUpdateAndDestroy_80E1D54 call_sprite_getFrameParameters_battle_objectFlyAnimUpdateAndDestroy_80E1D54(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_objectFlyAnimUpdateAndDestroy_80E1D54){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R1 = 0x80;
-    u32 frameParams = R0;
-    SET_FLAGS_NZ(frameParams & R1);
-    if (frameParams & 0x80) {
-        /* Animation finished: mark the object for destruction. */
-        R0 = CUR_STATE_DESTROY_sub_80E1D54;
-        SET_FLAGS_NZ(R0);
-        ST32(obj + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-    }
+/* battle_objectFlyAnimUpdateAndDestroy_80E1D54: advance a flying object by its Z velocity.
+ * Once the current animation frame has bit 0x80 set, switch the object to the destroy state.
+ * Returns the object pointer unchanged. */
+static u32 battle_object_fly_anim_update_and_destroy(u32 object) {
+    /* sprite_update may return a different r5 value, so take the returned one. */
+    object = call_sprite_update_battle_objectFlyAnimUpdateAndDestroy_80E1D54(object).r5;
 
+    /* Move the object along Z by its vertical velocity. */
+    u32 z = LD32(object + oBattleObject_Z) + LD32(object + oBattleObject_ZVelocity);
+    ST32(object + oBattleObject_Z, z);
+
+    /* Destroy the object once the frame flag 0x80 is set. */
+    u32 frame_flags = call_sprite_getFrameParameters_battle_objectFlyAnimUpdateAndDestroy_80E1D54(object).r0;
+    if (frame_flags & 0x80)
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+
+    return object;
+}
+
+/* battle_objectFlyAnimUpdateAndDestroy_80E1D54(r5 = object) -> r5 */
+Next battle_objectFlyAnimUpdateAndDestroy_80E1D54(void) {
+    R5 = battle_object_fly_anim_update_and_destroy(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_objectFreeWrapper_80E1D72 ── */
-/* battle_objectFreeWrapper_80E1D72(r0 = object): destructor for a battle object — hand its
- * memory slot back to the object pool via object_freeMemory.
- * All arguments (r0) and carried state (r5) are passed through untouched;
- * r0-r3 and the flags come back from object_freeMemory. */
-Next battle_objectFreeWrapper_80E1D72(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72 call_object_freeMemory_battle_objectFreeWrapper_80E1D72(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_objectFreeWrapper_80E1D72){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Forwards the object pointer to object_freeMemory and returns the r5 it leaves behind.
+ * The original's push {lr} / pop {pc} only saves and restores the return address,
+ * which RETURN_TO_CALLER() already handles. */
+static u32 free_object_memory_forward(u32 object) {
+    return call_object_freeMemory_battle_objectFreeWrapper_80E1D72(object).r5;
+}
+
+/* battle_objectFreeWrapper_80E1D72(r5 = object) -> r5 */
+Next battle_objectFreeWrapper_80E1D72(void) {
+    R5 = free_object_memory_forward(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7271,32 +7298,52 @@ Next battleObject_initFromRelatedObject_init_80E3B94(void) {
 }
 
 /* ── battle_objectUpdatePosAndRunAction_80E3BEA ── */
-/* battle_objectUpdatePosAndRunAction_80E3BEA (r5 = battle object):
- * Update this object's position via battle_objectCheckPanelSideAndMark_80E3D1A — first from its current
- * (X, Y), then again from the position advanced by its X velocity — and
- * then hand control to the handler for its current action, selected from
- * the two-entry jump table off_80E3C0C. The handler is entered with
- * r0 = CurAction (offset 9 in the battle object), r1 = its table entry
- * (thumb address), r2 = whatever battle_objectCheckPanelSideAndMark_80E3D1A left there; everything else
- * passes through untouched. When the handler returns, return to
- * battle_objectUpdatePosAndRunAction_80E3BEA's caller. */
-Next battle_objectUpdatePosAndRunAction_80E3BEA(void) {
-    R0 = LD32(R5 + oBattleObject_X);
-    R1 = LD32(R5 + oBattleObject_Y);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r5; } call_battle_objectCheckPanelSideAndMark_80E3D1A_result;
+/* register form: generated wrapper: battle_objectCheckPanelSideAndMark_80E3D1A has no typed C interface yet */
+static inline call_battle_objectCheckPanelSideAndMark_80E3D1A_result call_battle_objectCheckPanelSideAndMark_80E3D1A(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(battle_objectCheckPanelSideAndMark_80E3D1A);
+    return (call_battle_objectCheckPanelSideAndMark_80E3D1A_result){ R0, R1, R2, R5 };
+}
 
-    R0 += LD32(R5 + oBattleObject_XVelocity);
-    GUEST_CALL(battle_objectCheckPanelSideAndMark_80E3D1A);
-
-    u32 action = LD8(R5 + 9);           /* oBattleObject_CurAction */
+/* Calls the action handler at `handler` with r0 = action, r1 = handler address,
+ * r2 = r2_in and r5 = r5_in. Returns r5 as the handler leaves it.
+ * Register form: the handler is reached through a code address (mov lr, pc; bx rN),
+ * so its inputs and the r5 result are set and read directly. */
+static u32 call_action_handler_battle_objectUpdatePosAndRunAction_80E3BEA(u32 handler, u32 action, u32 r2_in, u32 r5_in) {
     R0 = action;
-    R1 = LD32(A_off_80E3C0C + action);  /* handler address, index 0 or 1 */
+    R1 = handler;
+    R2 = r2_in;
+    R5 = r5_in;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
 
-    if (action == 0)
-        GUEST_CALL(sub_80E3C14);
-    else
-        GUEST_CALL(battle_timerTriggerRelatedObject);
+/* Moves the object by its position and X velocity, then runs the handler that
+ * matches its current action. Returns the object pointer (r5) after the handler. */
+static u32 update_object_position_and_run_action(u32 object) {
+    u32 x = LD32(object + oBattleObject_X);
+    u32 y = LD32(object + oBattleObject_Y);
 
+    call_battle_objectCheckPanelSideAndMark_80E3D1A_result step1 = call_battle_objectCheckPanelSideAndMark_80E3D1A(x, y, object);
+    u32 x_velocity = LD32(step1.r5 + oBattleObject_XVelocity);
+
+    /* Second position step: X advanced by the velocity, Y as the first call left it. */
+    call_battle_objectCheckPanelSideAndMark_80E3D1A_result step2 =
+        call_battle_objectCheckPanelSideAndMark_80E3D1A(step1.r0 + x_velocity, step1.r1, step1.r5);
+
+    /* The action byte indexes the handler table by byte offset, not by entry. */
+    u32 action = (u32)LD8(step2.r5 + oBattleObject_CurAction);
+    u32 handler = LD32(A_off_80E3C0C + action);
+
+    return call_action_handler_battle_objectUpdatePosAndRunAction_80E3BEA(handler, action, step2.r2, step2.r5);
+}
+
+Next battle_objectUpdatePosAndRunAction_80E3BEA(void) {
+    R5 = update_object_position_and_run_action(R5);
     RETURN_TO_CALLER();
 }
 
@@ -18466,11 +18513,10 @@ static inline call_object_setDefaultCounterTime_result call_object_setDefaultCou
     return (call_object_setDefaultCounterTime_result){ R3 };
 }
 
-/* register form: generated wrapper: battle_getAiIndexFlag_80EBD68 has no typed C interface yet */
-static inline u32 call_battle_getAiIndexFlag_80EBD68(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiIndexFlag_80EBD68);
-    return R0;
+u32 get_ai_index_flag(u32 battle_object);
+/* generated wrapper: battle_getAiIndexFlag_80EBD68 calls its typed function get_ai_index_flag directly (C values, no guest registers) */
+static inline u32 call_battle_getAiIndexFlag_80EBD68(u32 battle_object) {
+    return get_ai_index_flag(battle_object);
 }
 
 typedef struct { u32 leftoverA, leftoverB, parent, leftoverC; bool v; } call_spawn_t1_0x5_tempAttackObject_80B8E30_result;
@@ -18764,7 +18810,7 @@ Next aiAttack_windupTick_80EBD3C(void) {
 /* Returns the AI index flag for a battle object: 0 unless its AI data has
  * ActorType 2, in which case it is the byte from the flag table indexed by
  * the AI index. */
-static u32 get_ai_index_flag(u32 battle_object) {
+u32 get_ai_index_flag(u32 battle_object) {
     u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
     u8 actor_type = LD8(ai_data + oAIData_ActorType);
 

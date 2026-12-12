@@ -318,34 +318,45 @@ Next applyDamageToPlayer_801ba12(void) {
 }
 
 /* ── battle_object_postAction4CheckClearFlags_801BA92 ── */
-/* battle_object_postAction4CheckClearFlags_801BA92(r5 = battle object):
- * Post-action check for a battle object. If its current action is 4,
- * inspect its flag2 bits:
- *   - bit 14 set: nothing to do (result 1)
- *   - bit 1 clear: nothing to do (result 1)
- *   - otherwise clear flags and collision counter (result 2)
- * Any other action leaves state alone (result 0).
- * Result in r0; r1 ends up as the last mask tested on the flag paths. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r3; } call_battle_object_clearFlagsAndCollisionCounter_801A284_result;
+/* register form: generated wrapper: battle_object_clearFlagsAndCollisionCounter_801A284 has no typed C interface yet */
+static inline call_battle_object_clearFlagsAndCollisionCounter_801A284_result call_battle_object_clearFlagsAndCollisionCounter_801A284(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_object_clearFlagsAndCollisionCounter_801A284);
+    return (call_battle_object_clearFlagsAndCollisionCounter_801A284_result){ R3 };
+}
+
+/* Post-action 4 check. Returns 0 if the object's current action is not 4,
+ * 1 if action 4 is active but the flag 0x4000 is set (no clear), and
+ * 2 if action 4 is active, flag 0x4000 is clear, and flag 0x2 is set, in
+ * which case the object's flags and collision counter are cleared. */
+static u32 battle_object_postAction4CheckClearFlags(u32 object) {
+    if (LD8(object + oBattleObject_CurAction) != 4)
+        return 0;
+
+    if (call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object) & (1u << 14))
+        return 1;
+
+    if (!(call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(object) & 2))
+        return 1;
+
+    call_battle_object_clearFlagsAndCollisionCounter_801A284(object);
+    return 2;
+}
+
+/* battle_object_postAction4CheckClearFlags_801BA92(r5 = object) -> r0.
+ * The original pops r4 on return, so r4 is left as it was on entry.
+ * r3 is whatever the clear-flags call left behind, so it is not written here. */
 Next battle_object_postAction4CheckClearFlags_801BA92(void) {
-    u32 result = 0;
-
-    /* oBattleObject_CurAction is at offset 9 */
-    if (LD8(R5 + 9) == 4) {
-        result = 1;
-
-        GUEST_CALL(object_getFlag2);
-        R1 = 1 << 14;
-        if ((R0 & R1) == 0) {
-            GUEST_CALL(object_getFlag2);
-            R1 = 2;
-            if ((R0 & R1) != 0) {
-                GUEST_CALL(battle_object_clearFlagsAndCollisionCounter_801A284);
-                result = 2;
-            }
-        }
-    }
-
-    R0 = result;
+    R0 = battle_object_postAction4CheckClearFlags(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2604,11 +2615,10 @@ Next chatbox_drawHPNumber_801C906(void) {
 
 /* ── battle_initObjectStoryFlags_801C984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStoryFlagFromBattleState_802CE60 has no typed C interface yet */
-static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getStoryFlagFromBattleState_802CE60);
-    return R0;
+u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit);
+/* generated wrapper: battle_getStoryFlagFromBattleState_802CE60 calls its typed function story_flag_from_battle_state directly (C values, no guest registers) */
+static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 caller_value) {
+    return story_flag_from_battle_state(caller_value, A_eToolkit);
 }
 
 /* battle_initObjectStoryFlags_801C984: sets the byte at object+7 to 1 if
@@ -3975,26 +3985,37 @@ Next battle_shouldUseSimpleAnimMode_801D814(void) {
 }
 
 /* ── battle_sceneFrameSetup_801DA24 ── */
-/* battle_sceneFrameSetup_801DA24: battle-scene per-frame setup.
- * - stores 0x1F09 into the render info block's Unk_0a halfword,
- * - queues the GFX transfers for the battle scene's data list (battleSceneGfxTransferList),
- * - runs the player object pre-update and records the returned object
- *   pointer into the battle state at dword_20352C8 (eStruct2035280 + 0x48). */
-Next battle_sceneFrameSetup_801DA24(void) {
-    /* r10 holds the toolkit base; the render info pointer sits at offset 8
-     * (oToolkit_RenderInfoPtr in the disassembly). */
-    u32 renderInfo = LD32(R10 + 8);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_QueueGFXTransfersInList_result_battle_sceneFrameSetup_801DA24;
+/* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
+static inline call_QueueGFXTransfersInList_result_battle_sceneFrameSetup_801DA24 call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(QueueGFXTransfersInList);
+    return (call_QueueGFXTransfersInList_result_battle_sceneFrameSetup_801DA24){ R2, R3, R4, R5, R6, R7 };
+}
 
+typedef struct { u32 r0, r4, r5, r6; } call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_sceneFrameSetup_801DA24;
+/* register form: generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC has no typed C interface yet */
+static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_sceneFrameSetup_801DA24 call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFrameSetup_801DA24(void) {
+    GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
+    return (call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_sceneFrameSetup_801DA24){ R0, R4, R5, R6 };
+}
+
+/* Set the battle scene's display control bits, queue its GFX transfers, and
+ * store the player object pointer in the battle struct for later frames. */
+static void battle_setupSceneFrame(u32 toolkit) {
+    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
     ST16(renderInfo + oRenderInfo_DisplayControlBits, 0x1F09);
 
-    /* dataList (battleSceneGfxTransferList) */
-    R0 = A_battleSceneGfxTransferList;
-    GUEST_CALL(QueueGFXTransfersInList);
+    call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(A_battleSceneGfxTransferList);
 
-    GUEST_CALL(battle_preUpdateAndGetPlayerObject_80103EC);
+    u32 playerObject = call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFrameSetup_801DA24().r0;
+    ST32(A_eStruct2035280 + 0x48, playerObject);
+}
 
-    ST32(A_eStruct2035280 + 0x48, R0); /* dword_20352C8 */
-
+/* battle_sceneFrameSetup_801DA24: inputs r10; outputs r3 r5 (left by the GFX queue call) */
+Next battle_sceneFrameSetup_801DA24(void) {
+    battle_setupSceneFrame(R10);
     RETURN_TO_CALLER();
 }
 

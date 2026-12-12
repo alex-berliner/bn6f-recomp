@@ -3861,10 +3861,10 @@ Next battle_findPlayer(void) {
 
 /* ── battle_preUpdateAndGetPlayerObject_80103EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+u32 battle_player_side(u32 toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
 static inline u32 call_battle_getStateByte0d_800A7E2(void) {
-    GUEST_CALL(battle_getStateByte0d_800A7E2);
-    return R0;
+    return battle_player_side(A_eToolkit);
 }
 
 typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_preUpdateAndGetPlayerObject_80103EC;

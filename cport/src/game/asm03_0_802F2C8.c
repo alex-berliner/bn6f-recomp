@@ -3161,73 +3161,147 @@ Next battle_setupMessageWindow_80313B0(void) {
 }
 
 /* ── battle_runTextboxUpdateAndSetStateBit1_80313D4 ── */
-/* battle_runTextboxUpdateAndSetStateBit1_80313D4: run the common "battle text box" update sequence and mark
- * something in the r12 flag word as done (bit 1 set).
- *
- * r0/r1/r2 hold arguments for the first callee, r5/r12 are live state that
- * must survive the whole sequence, so they are saved and restored around it.
- * Leaves r3/r4/r6/r7-r9 as the callees left them, NZ from the final ORR. */
-Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
-    u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r5 = R5;
-    u32 flag_word = R12;
-
-    /* First step: (reads r1 and the r12 state word) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
+static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
+    return R0;
+}
 
-    /* Second step: called with r2 = 0x20, r3 = 0, r4 = -1, r5 = -1, r6 = 1
-     * (fill/clear style parameters); r12 state word still live. */
-    R2 = 0x20;
-    R3 = 0;
-    R4 = 0 - 1;
-    R5 = 0 - 1;
-    R6 = 1;
+typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+/* register form: generated wrapper: battle_runTextboxUpdateAndSetStateBit1_8030F04 has no typed C interface yet */
+static inline call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_runTextboxUpdateAndSetStateBit1_8030F04);
+    return (call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){ R1, R4, R6, R7, R8, R9 };
+}
 
-    /* Third step: called with r0 = 0. Its results in r3/r4/r6 stay live. */
-    R0 = 0;
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Mark the flag word: r12 |= 2, flags from the ORR. */
-    R12 = flag_word | 2;
-    SET_FLAGS_NZ(R12);
+/* Register-level result of battle_runTextboxUpdateAndSetStateBit1: the 6 output
+ * registers of the original (r0, r1, r2 and r5 are returned unchanged). */
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r12;
+} battle_textbox_regs;
 
-    /* Restore the caller's r0-r2/r5 (the original pushes/pops them). */
-    R0 = saved_r0;
-    R1 = saved_r1;
-    R2 = saved_r2;
-    R5 = saved_r5;
+/* Apply the battle object's shake offset, run one textbox update with the
+ * standard parameters, then move the camera by a zero delta. Sets bit 1
+ * (0x2) in the caller's state word r12. */
+static battle_textbox_regs battle_runTextboxUpdateAndSetStateBit1(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
+    battle_textbox_regs out;
+
+    /* The shake result is the first argument of the textbox update. */
+    u32 shakeResult = call_battleObject_applyShakeOffsetAndProject_8031136_battle_runTextboxUpdateAndSetStateBit1_80313D4(r0, r5);
+
+    call_battle_runTextboxUpdateAndSetStateBit1_8030F04_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 textbox =
+        call_battle_runTextboxUpdateAndSetStateBit1_8030F04_battle_runTextboxUpdateAndSetStateBit1_80313D4(shakeResult, 0x20, 0, 0xFFFFFFFFu, 0xFFFFFFFFu, 1);
+
+    /* Camera delta is zero; the textbox's r1 is passed as the second argument. */
+    call_camera_moveByDelta_80310B0_result_battle_runTextboxUpdateAndSetStateBit1_80313D4 camera = call_camera_moveByDelta_80310B0_battle_runTextboxUpdateAndSetStateBit1_80313D4(0, textbox.r1);
+
+    out.r0 = r0;
+    out.r1 = r1;
+    out.r2 = r2;
+    out.r3 = camera.r3;
+    out.r5 = r5;
+    out.r12 = r12 | 2;  /* set state bit 1 */
+    return out;
+}
+
+/* battle_runTextboxUpdateAndSetStateBit1_80313D4 (r0 r5 r12 lr -> r0 r1 r2 r3 r5 r12) */
+Next battle_runTextboxUpdateAndSetStateBit1_80313D4(void) {
+    battle_textbox_regs out = battle_runTextboxUpdateAndSetStateBit1(R0, R1, R2, R5, R12);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R5 = out.r5;
+    R12 = out.r12;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_scrollTickStepOrStop_80313FC ── */
-/* battle_scrollTickStepOrStop_80313FC: runs a three-step sequence (battle_scrollAccumulateStep_8031176; battle_scrollHitTestLineVsWedge_8030F7C with a fixed
- * parameter set of 0x20/0x20/0x20/1; camera_moveByDelta_80310B0 with 0) and then sets bit 1 of
- * the state word passed in r12.  The caller's r0, r1, r2 and r5 are preserved
- * across the calls; the Z/N flags reflect the updated r12 value. */
-Next battle_scrollTickStepOrStop_80313FC(void) {
-    u32 inR0 = R0, inR1 = R1, inR2 = R2, inR5 = R5;
-    u32 state = R12;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
+static inline u32 call_battle_scrollAccumulateStep_8031176(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_scrollAccumulateStep_8031176);
+    return R0;
+}
 
-    R2 = 0;
-    R3 = 0x20;
-    R4 = 0x20;
-    R5 = 0x20;
-    R6 = 1;
+typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC;
+/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC){ R1, R4, R6, R7, R8, R9 };
+}
 
-    R0 = 0;
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    state |= 2;
-    R12 = state;
-    SET_FLAGS_NZ(R12);
+/* battle_scrollTickStepOrStop_80313FC (080313FC): advance the scroll step, hit-test
+ * the scroll wedge, nudge the camera, and set bit 1 of r12 (the stop/step flag).
+ * The original pops r0-r2 and r5 back off the stack, so those come back unchanged. */
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r12;
+} battle_scrollTickResult;
 
-    R0 = inR0;
-    R1 = inR1;
-    R2 = inR2;
-    R5 = inR5;
+static battle_scrollTickResult battle_scrollTickStepOrStop(u32 r0, u32 r1, u32 r2,
+                                                           u32 r5, u32 r12) {
+    battle_scrollTickResult out;
+
+    /* Advance the scroll and test the new position against the wedge */
+    u32 stepResult = call_battle_scrollAccumulateStep_8031176(r0, r5);
+    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollTickStepOrStop_80313FC hit =
+        call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollTickStepOrStop_80313FC(stepResult, 0, 0x20, 0x20, 0x20, 1);
+
+    /* Move the camera by zero along the hit-test result */
+    call_camera_moveByDelta_80310B0_result_battle_scrollTickStepOrStop_80313FC cam = call_camera_moveByDelta_80310B0_battle_scrollTickStepOrStop_80313FC(0, hit.r1);
+
+    out.r0 = r0;          /* restored from the stack by the original */
+    out.r1 = r1;          /* restored from the stack by the original */
+    out.r2 = r2;          /* restored from the stack by the original */
+    out.r3 = cam.r3;      /* left behind by the camera call */
+    out.r5 = r5;          /* restored from the stack by the original */
+    out.r12 = r12 | 2;    /* set the stop/step flag */
+    return out;
+}
+
+Next battle_scrollTickStepOrStop_80313FC(void) {
+    battle_scrollTickResult res = battle_scrollTickStepOrStop(R0, R1, R2, R5, R12);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    R12 = res.r12;
     RETURN_TO_CALLER();
 }
 

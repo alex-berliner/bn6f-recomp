@@ -1690,11 +1690,10 @@ static inline call_call_sub_3005EBA_result_pet_menu_drawCharacterStatBlock_8123C
     return (call_call_sub_3005EBA_result_pet_menu_drawCharacterStatBlock_8123C98){ R2, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getPlayerCurState_8137884 has no typed C interface yet */
-static inline u32 call_battle_getPlayerCurState_8137884(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getPlayerCurState_8137884);
-    return R0;
+u32 battle_getPlayerCurState(u32 playerIndex);
+/* generated wrapper: battle_getPlayerCurState_8137884 calls its typed function battle_getPlayerCurState directly (C values, no guest registers) */
+static inline u32 call_battle_getPlayerCurState_8137884(u32 playerIndex) {
+    return battle_getPlayerCurState(playerIndex);
 }
 
 typedef struct { u32 r7; } call_sub_8120348_result;

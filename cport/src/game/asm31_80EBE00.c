@@ -27513,50 +27513,101 @@ Next sub_8109708(void) {
 }
 
 /* ── battle_pickRandomRowObjectFields_810971A ── */
-/* battle_pickRandomRowObjectFields_810971A: pick a random object from the row selected by the current
- * alliance-dependent panel parameters and split its entry byte into two
- * fields:
- *   r0 = low 3 bits of the entry byte,
- *   r1 = upper 4 bits (bit 3 of the byte is discarded by the shifts),
- * with nz taken from the final r0.
- * If the row is empty, r0 stays 0 and the flags come from the count
- * comparison. r2/r3 are left as the helpers left them; r4-r7 preserved. */
-Next battle_pickRandomRowObjectFields_810971A(void) {
-    u32 savedR7 = R7;
-
-    /* The original pushes {r7,lr} and then reserves 8 more bytes; the list
-     * of objects that object_getPanelsInRowFiltered fills in lives at SP. */
-    SP -= 16;
-    u32 rowObjects = SP;
-
-    /* Work out which panel parameters apply for the attacker's alliance. */
-    R3 = A_off_8109784;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRowObjectFields_810971A;
+/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRowObjectFields_810971A call_GetAllianceDependentPanelParamArgs_battle_pickRandomRowObjectFields_810971A(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
     GUEST_CALL(GetAllianceDependentPanelParamArgs);
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRowObjectFields_810971A){ R2, R3 };
+}
 
-    /* Collect every object standing in that row into the stack buffer. */
-    R7 = rowObjects;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_object_getPanelsInRowFiltered_result_battle_pickRandomRowObjectFields_810971A;
+/* register form: generated wrapper: object_getPanelsInRowFiltered has no typed C interface yet */
+static inline call_object_getPanelsInRowFiltered_result_battle_pickRandomRowObjectFields_810971A call_object_getPanelsInRowFiltered_battle_pickRandomRowObjectFields_810971A(u32 r0, u32 r2, u32 r3, u32 r7) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
     GUEST_CALL(object_getPanelsInRowFiltered);
+    return (call_object_getPanelsInRowFiltered_result_battle_pickRandomRowObjectFields_810971A){ R0, R1, R2, R3, R4, R5, R6 };
+}
 
-    u32 count = R0;
-    if (count == 0) {
-        /* Nothing to choose from: r0 stays 0, flags from the comparison. */
-        SET_FLAGS_CMP(R0, 0);
-    } else {
-        /* Roll a random number and reduce it modulo the row size. */
-        R7 = count;
-        GUEST_CALL(GetPositiveSignedRNG);
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_battle_pickRandomRowObjectFields_810971A;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_battle_pickRandomRowObjectFields_810971A call_GetPositiveSignedRNG_battle_pickRandomRowObjectFields_810971A(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_battle_pickRandomRowObjectFields_810971A){ R0, R2, R3, R7 };
+}
 
-        R1 = count;
-        swi_call(6); /* BIOS Div: r0 = rng / count, r1 = rng % count */
+/* Result registers of battle_pickRandomRowObjectFields_810971A. */
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+} RowPickRegs;
 
-        u8 entry = LD8(rowObjects + R1);
-        R1 = entry >> 4;  /* upper 4 bits of the entry */
-        R0 = entry & 7;   /* low 3 bits (bit 3 is dropped) */
-        SET_FLAGS_NZ(R0);
+/* Lists the panels of the row that pass the filter, then picks one of them at random.
+ * Returns the picked field in r0 (low 3 bits of the stored byte) and the high nibble in r1.
+ * If no panel passes, the row results are returned unchanged. */
+static RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, u32 saved_r7) {
+    call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomRowObjectFields_810971A alliance;
+    call_object_getPanelsInRowFiltered_result_battle_pickRandomRowObjectFields_810971A row;
+    call_GetPositiveSignedRNG_result_battle_pickRandomRowObjectFields_810971A rng;
+    RowPickRegs out;
+    u32 list_base;
+    u32 picked_byte;
+    s32 dividend, divisor, quotient, remainder;
+
+    /* register form: the callee writes its panel list into the guest stack. Reserve 16 bytes
+     * of stack as the original does, pass that address on, and read the list back from memory. */
+    SP -= 16;
+    list_base = SP;
+
+    alliance = call_GetAllianceDependentPanelParamArgs_battle_pickRandomRowObjectFields_810971A(A_off_8109784, r5_in);
+    row = call_object_getPanelsInRowFiltered_battle_pickRandomRowObjectFields_810971A(r0_in, alliance.r2, alliance.r3, list_base);
+
+    /* Default: the row results, with r7 restored to its entry value. */
+    out.r0 = row.r0;
+    out.r1 = row.r1;
+    out.r2 = row.r2;
+    out.r3 = row.r3;
+    out.r4 = row.r4;
+    out.r5 = row.r5;
+    out.r6 = row.r6;
+    out.r7 = saved_r7;
+
+    if (row.r0 != 0) {
+        /* The original keeps the panel count in r7 across the RNG call; the count is
+         * the divisor. */
+        rng = call_GetPositiveSignedRNG_battle_pickRandomRowObjectFields_810971A();
+
+        /* BIOS Div (SWI 6): quotient truncates toward zero, remainder takes the
+         * dividend's sign, r3 = |quotient|. */
+        dividend = (s32)rng.r0;
+        divisor = (s32)row.r0;
+        quotient = dividend / divisor;
+        remainder = dividend % divisor;
+
+        /* Read the picked panel's byte from the list. */
+        picked_byte = LD8(list_base + (u32)remainder);
+
+        out.r0 = picked_byte & 0x7;
+        out.r1 = picked_byte >> 4;
+        out.r2 = rng.r2;
+        out.r3 = (quotient < 0) ? (u32)-quotient : (u32)quotient;
     }
 
+    /* register form: release the reserved stack. */
     SP += 16;
-    R7 = savedR7;
+    return out;
+}
+
+/* battle_pickRandomRowObjectFields_810971A(r0 = row input, r5 = alliance input) */
+Next battle_pickRandomRowObjectFields_810971A(void) {
+    RowPickRegs picked = pick_random_row_object_field(R0, R5, R7);
+    R0 = picked.r0, R1 = picked.r1, R2 = picked.r2, R3 = picked.r3;
+    R4 = picked.r4, R5 = picked.r5, R6 = picked.r6, R7 = picked.r7;
+    SET_FLAGS_NZ(picked.r0);
     RETURN_TO_CALLER();
 }
 
@@ -28678,16 +28729,54 @@ Next battle_objFirstPhaseInitAndCommonUpdate_8109F4C(void) {
 }
 
 /* ── battle_objectTickWithExtraHandler_8109F6A ── */
-/* battle_objectTickWithExtraHandler_8109F6A: per-frame update for one battle object (r5 = object).
- * While the object is still in phase 0, run the handler pointed to by
- * its second extra variable first; the phase tick (battle_objectUpdateDispatchPhase_80165C2) always
- * runs afterwards, with r0 carrying the phase byte / handler result. */
-Next battle_objectTickWithExtraHandler_8109F6A(void) {
-    if (LD8(R5 + oBattleObject_CurPhase) == 0) {
-        R0 = LD32(R5 + oBattleObject_ExtraVars + 4);
-        GUEST_CALL(battleObject_removeFromNextList_800AA40);
-    }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4; bool c, v; } call_battleObject_removeFromNextList_800AA40_result_battle_objectTickWithExtraHandler_8109F6A;
+/* register form: generated wrapper: battleObject_removeFromNextList_800AA40 has no typed C interface yet */
+static inline call_battleObject_removeFromNextList_800AA40_result_battle_objectTickWithExtraHandler_8109F6A call_battleObject_removeFromNextList_800AA40_battle_objectTickWithExtraHandler_8109F6A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_removeFromNextList_800AA40);
+    return (call_battleObject_removeFromNextList_800AA40_result_battle_objectTickWithExtraHandler_8109F6A){ R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A;
+/* register form: generated wrapper: battle_objectUpdateDispatchPhase_80165C2 has no typed C interface yet */
+static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A call_battle_objectUpdateDispatchPhase_80165C2_battle_objectTickWithExtraHandler_8109F6A(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(battle_objectUpdateDispatchPhase_80165C2);
+    return (call_battle_objectUpdateDispatchPhase_80165C2_result_battle_objectTickWithExtraHandler_8109F6A){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_objectTickWithExtraHandler_8109F6A: 08109F6A-08109F7E THUMB, bn6f asm31.s:182885.
+ * If the object is in phase 0, first remove it from the next list (using its extra
+ * handler value), then run the object's dispatch phase update.
+ * The dispatch wrapper leaves r1 r3 r5 r8-r12 as the callee set them, so the
+ * adapter writes no result registers itself. */
+static void tick_object_with_extra_handler(u32 r2, u32 r3, u32 r4, u32 r5,
+                                           u32 r6, u32 r7, u32 r8, u32 r9,
+                                           u32 r11, u32 r12) {
+    if (LD8(r5 + oBattleObject_CurPhase) == 0) {
+        u32 extraHandler = LD32(r5 + (oBattleObject_ExtraVars + 4));
+        call_battleObject_removeFromNextList_800AA40_result_battle_objectTickWithExtraHandler_8109F6A removed =
+            call_battleObject_removeFromNextList_800AA40_battle_objectTickWithExtraHandler_8109F6A(extraHandler, r5);
+        r3 = removed.r3;
+        r4 = removed.r4;
+    }
+    call_battle_objectUpdateDispatchPhase_80165C2_battle_objectTickWithExtraHandler_8109F6A(r2, r3, r4, r5, r6, r7,
+                                                  r8, r9, r11, r12);
+}
+
+Next battle_objectTickWithExtraHandler_8109F6A(void) {
+    tick_object_with_extra_handler(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -28809,57 +28898,145 @@ Next sub_8109F96(void) {
 }
 
 /* ── battle_object_onAction8EndClearExtraVars_8109FA2 ── */
-/* battle_object_onAction8EndClearExtraVars_8109FA2(r5 = battle object):
- * When an object has just finished action 8 and still holds extra variable
- * state, run the two cleanup handlers on the ExtraVars[1] pointer, then
- * clear the extra-vars pointer and Param4.
- * Leaves r0 = the last value compared on the early-exit paths (CurAction,
- * or ExtraVars when it was zero), and r0/r1/r3 from the last callee
- * otherwise. Flags match the original's last compare/mov. */
-Next battle_object_onAction8EndClearExtraVars_8109FA2(void) {
-    /* r0 = oBattleObject_CurAction (offset 9); early out unless action 8 */
-    R0 = LD8(R5 + 9);
-    if ((s32)R0 != 8) {
-        SET_FLAGS_CMP(R0, 8);
-        RETURN_TO_CALLER();
-    }
-
-    /* Must still be tracking extra vars */
-    R0 = LD32(R5 + oBattleObject_ExtraVars);
-    if (R0 == 0) {
-        SET_FLAGS_CMP(R0, 0);
-        RETURN_TO_CALLER();
-    }
-
-    /* Free/release whatever the extra vars point at, then delete the
-     * object list it references (the pointer is reloaded in case the
-     * first call modified it). */
-    R0 = LD32(R5 + oBattleObject_ExtraVars + 4);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4; } call_battleObject_removeFromNextList_800AA40_result_battle_object_onAction8EndClearExtraVars_8109FA2;
+/* register form: generated wrapper: battleObject_removeFromNextList_800AA40 has no typed C interface yet */
+static inline call_battleObject_removeFromNextList_800AA40_result_battle_object_onAction8EndClearExtraVars_8109FA2 call_battleObject_removeFromNextList_800AA40_battle_object_onAction8EndClearExtraVars_8109FA2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_removeFromNextList_800AA40);
+    return (call_battleObject_removeFromNextList_800AA40_result_battle_object_onAction8EndClearExtraVars_8109FA2){ R3, R4 };
+}
 
-    R0 = LD32(R5 + oBattleObject_ExtraVars + 4);
+typedef struct { u32 r1, r7; bool c, v; } call_list_tryAddUniqueEntry_800AA1A_result_battle_object_onAction8EndClearExtraVars_8109FA2;
+/* register form: generated wrapper: list_tryAddUniqueEntry_800AA1A has no typed C interface yet */
+static inline call_list_tryAddUniqueEntry_800AA1A_result_battle_object_onAction8EndClearExtraVars_8109FA2 call_list_tryAddUniqueEntry_800AA1A_battle_object_onAction8EndClearExtraVars_8109FA2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(list_tryAddUniqueEntry_800AA1A);
+    return (call_list_tryAddUniqueEntry_800AA1A_result_battle_object_onAction8EndClearExtraVars_8109FA2){ R1, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Clear the extra-vars pointer and Param4 (offset 7) */
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
-    ST32(R5 + oBattleObject_ExtraVars, R0);
-    ST8(R5 + 7 /* oBattleObject_Param4 */, R0);
+/* Operands for a CMP that produces a given carry (c) and overflow (v). */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CmpOperands;
 
+/* What the adapter needs to set the outputs. The adapter sets C and V with
+ * SET_FLAGS_CMP(cmpLhs, cmpRhs), then N and Z with SET_FLAGS_NZ(nzValue),
+ * which leaves C and V alone as MOVS does. */
+typedef struct {
+    u32 r0;
+    u32 cmpLhs;
+    u32 cmpRhs;
+    u32 nzValue;
+} ClearExtraVarsResult;
+
+/* Pick CMP operands whose result has carry c and signed overflow v. */
+static CmpOperands cmp_operands_for_cv(bool c, bool v) {
+    CmpOperands ops;
+    if (c) {
+        if (v) {
+            ops.lhs = 0x80000000u; ops.rhs = 1u;          /* C=1, V=1 */
+        } else {
+            ops.lhs = 0u; ops.rhs = 0u;                   /* C=1, V=0 */
+        }
+    } else {
+        if (v) {
+            ops.lhs = 0x7FFFFFFFu; ops.rhs = 0x80000000u; /* C=0, V=1 */
+        } else {
+            ops.lhs = 0u; ops.rhs = 1u;                   /* C=0, V=0 */
+        }
+    }
+    return ops;
+}
+
+/* battle_object_onAction8EndClearExtraVars_8109FA2 (r5 = battle object).
+ * If CurAction is 8 and ExtraVars is set, drop ExtraVars+4 from the next
+ * list, add it to the unique list, and clear ExtraVars and Param4. */
+static ClearExtraVarsResult battle_object_clear_extra_vars(u32 battleObject) {
+    ClearExtraVarsResult result;
+    u32 curAction = LD8(battleObject + oBattleObject_CurAction);
+
+    /* cmp r0, #8 */
+    if (curAction != 8) {
+        result.r0 = curAction;
+        result.cmpLhs = curAction;
+        result.cmpRhs = 8;
+        result.nzValue = curAction - 8;
+        return result;
+    }
+
+    /* cmp r0, #0 on ExtraVars */
+    if (LD32(battleObject + oBattleObject_ExtraVars) == 0) {
+        result.r0 = 0;
+        result.cmpLhs = 0;
+        result.cmpRhs = 0;
+        result.nzValue = 0;
+        return result;
+    }
+
+    call_battleObject_removeFromNextList_800AA40_battle_object_onAction8EndClearExtraVars_8109FA2(
+        LD32(battleObject + oBattleObject_ExtraVars + 4), battleObject);
+    {
+        call_list_tryAddUniqueEntry_800AA1A_result_battle_object_onAction8EndClearExtraVars_8109FA2 added =
+            call_list_tryAddUniqueEntry_800AA1A_battle_object_onAction8EndClearExtraVars_8109FA2(
+                LD32(battleObject + oBattleObject_ExtraVars + 4), battleObject);
+        CmpOperands cv;
+
+        ST32(battleObject + oBattleObject_ExtraVars, 0);
+        ST8(battleObject + oBattleObject_Param4, 0);
+
+        /* mov r0, #0 sets N and Z; C and V are left from the callee. */
+        cv = cmp_operands_for_cv(added.c, added.v);
+        result.r0 = 0;
+        result.cmpLhs = cv.lhs;
+        result.cmpRhs = cv.rhs;
+        result.nzValue = 0;
+    }
+    return result;
+}
+
+/* sub_8109FA2(r5 = battle object) -> r0; sets nz, c, v */
+Next battle_object_onAction8EndClearExtraVars_8109FA2(void) {
+    ClearExtraVarsResult res = battle_object_clear_extra_vars(R5);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs);
+    SET_FLAGS_NZ(res.nzValue);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_object_updatePhaseTick_8109FC4 ── */
-/* battle_object_updatePhaseTick_8109FC4: advance a battle object's phase bookkeeping.
- * If the object (r5) is still in phase 0, initialize its Param4 byte
- * (struct offset 7) to 0 as well; then run the shared per-object
- * update battleObjectStateDispatcher_8016CE8, which also produces the final flags. */
-Next battle_object_updatePhaseTick_8109FC4(void) {
-    if (LD8(R5 + oBattleObject_CurPhase) == 0)
-        ST8(R5 + 7 /* oBattleObject_Param4 */, 0);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObjectStateDispatcher_8016CE8_result;
+/* register form: generated wrapper: battleObjectStateDispatcher_8016CE8 has no typed C interface yet */
+static inline call_battleObjectStateDispatcher_8016CE8_result call_battleObjectStateDispatcher_8016CE8(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(battleObjectStateDispatcher_8016CE8);
+    return (call_battleObjectStateDispatcher_8016CE8_result){ R1, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
+/* battle_object_updatePhaseTick_8109FC4 (08109FC4)
+ * If the object's current phase is 0, clears its Param4, then runs the
+ * battle object state dispatcher on it. The dispatcher's wrapper call leaves
+ * its results in the guest registers, so nothing is copied back here.
+ */
+static void battle_object_update_phase_tick(u32 arg_r4, u32 obj, u32 arg_r7, u32 arg_r8) {
+    /* Phase 0 means the object is starting a new phase: reset Param4. */
+    if (LD8(obj + oBattleObject_CurPhase) == 0)
+        ST8(obj + oBattleObject_Param4, 0);
+
+    call_battleObjectStateDispatcher_8016CE8(arg_r4, obj, arg_r7, arg_r8);
+}
+
+/* Adapter: the dispatcher's outputs (r1 r3 r5 r8-r12) are already in the
+ * guest registers after the wrapper call, so no results are written here. */
+Next battle_object_updatePhaseTick_8109FC4(void) {
+    battle_object_update_phase_tick(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -29941,10 +30118,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelecte
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChipIfReady_810A6F4){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChipIfReady_810A6F4(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 chip_action, unused_3, unused_4, object_addr, unused_6, unused_7, unused_8, unused_9, unused_10, unused_11, unused_12; } call_somethingWriteChipParams_80126E4_result_battle_useSelectedChipIfReady_810A6F4;
@@ -31067,10 +31244,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSele
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 gate_value, chip_id, status; } call_sub_810B584_result;
@@ -31747,10 +31924,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSe
     return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 attack_desc, aux_a, aux_b, chip_owner, aux_c, aux_d, aux_e, aux_f, aux_g, aux_h, aux_i; } call_somethingWriteChipParams_80126E4_result;
@@ -32416,10 +32593,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryB
     return (call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryBeastOutChipAttack_810C282){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battleObject_tryBeastOutChipAttack_810C282(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
 typedef struct { u32 attackState, scratch3, scratch4, actorObject, scratch6, scratch7, scratch8, scratch9, scratch10, scratch11, scratch12; } call_somethingWriteChipParams_80126E4_result_battleObject_tryBeastOutChipAttack_810C282;
