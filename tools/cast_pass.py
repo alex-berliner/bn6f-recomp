@@ -358,8 +358,20 @@ def file_parts(game: Path = GAME) -> dict[str, tuple[str, str, str]]:
     return out
 
 
+_HEADER_KEY: list[str] = []
+
+
+def header_key() -> str:
+    """A fingerprint of cport/include/bn6f_structs.h: a part's casts compile differently when a pointer field flips
+    from u32 to `T *` (a cast that was removable is needed then), so a record is read only for the header it was made with."""
+    if not _HEADER_KEY:
+        f = INCLUDE / "bn6f_structs.h"
+        _HEADER_KEY.append(hashlib.sha1(f.read_bytes()).hexdigest()[:12] if f.exists() else "none")
+    return _HEADER_KEY[0]
+
+
 def text_hash(text: str) -> str:
-    return hashlib.sha1(f"{VERSION}\n{text}".encode()).hexdigest()
+    return hashlib.sha1(f"{VERSION}\n{header_key()}\n{text}".encode()).hexdigest()
 
 
 def cache_file(h: str) -> Path:

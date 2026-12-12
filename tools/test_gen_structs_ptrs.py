@@ -46,5 +46,22 @@ def test_a_field_with_an_unsafe_use_is_not_typed(monkeypatch):
     class T:
         exp = E()
 
-    monkeypatch.setattr(gs, "pointer_uses", lambda names: {"GoodPtr": [(True, "a.c:1 x")], "BadPtr": [(True, "a.c:2 x"), (False, "a.c:3 y")]})
+    monkeypatch.setattr(gs, "pointer_uses", lambda names, game=None: {"GoodPtr": [(True, "a.c:1 x")], "BadPtr": [(True, "a.c:2 x"), (False, "a.c:3 y")]})
     assert gs.typable_pointer_fields([T()]) == {"GoodPtr"}
+
+
+def test_held_fields_override_the_rule(monkeypatch):
+    class F:
+        def __init__(self, name):
+            self.name, self.ctype = name, "ptr"
+
+    class E:
+        fields = [F("A"), F("B")]
+
+    class T:
+        exp = E()
+
+    monkeypatch.setattr(gs, "pointer_uses", lambda names, game=None: {"A": [(True, "a.c:1 x")], "B": [(False, "a.c:2 x")]})
+    monkeypatch.setattr(gs, "HOLD_U32", {"A"})
+    monkeypatch.setattr(gs, "HOLD_TYPED", {"B"})
+    assert gs.typable_pointer_fields([T()]) == {"B"}

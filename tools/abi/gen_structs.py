@@ -336,45 +336,107 @@ def pointee(field_name: str) -> str:
 # every use of the name is safe.
 SAFE_USE_BEFORE = re.compile(r"(?:\bG\(\s*\w+\s*,\s*|\(\s*(?:u32|uintptr_t|s32|int|unsigned)\s*\)\s*|!\s*|\bif\s*\(\s*|&&\s*|\|\|\s*)$")
 SAFE_USE_AFTER = re.compile(r"\s*(?:->|\)|==\s*(?:0|NULL)\b|!=\s*(?:0|NULL)\b|&&|\|\||;)")
+# 2026-12-11: two more safe forms (tools/ptr_pass.py makes them): an integer cast before the field is safe whatever
+# follows (`(uintptr_t)p->F + 4` casts p->F first: integer arithmetic, no scaling), and a store of the null pointer
+# constant (`p->F = 0;` compiles for a u32 and for a `T *`)
+INT_CAST_BEFORE = re.compile(r"\(\s*(?:u32|uintptr_t|s32|int|unsigned)\s*\)\s*$")
+NULL_STORE_AFTER = re.compile(r"\s*=(?!=)\s*(?:\(\s*0\s*\)|0|NULL)\s*;")
 
 
-def pointer_uses(names: set[str]) -> dict[str, list[tuple[bool, str]]]:
-    """Field name -> for each use in the hand-written C (cport/src/{game,gba,runtime}, cport/include except the
-    generated headers): (whether it is a safe one (see above), `file:line code`)."""
-    uses: dict[str, list[tuple[bool, str]]] = {n: [] for n in names}
-    files = []
-    for d in ("src/game", "src/gba", "src/runtime"):
-        files += glob.glob(os.path.join(ROOT, "cport", d, "*.c"))
-    files += [f for f in glob.glob(os.path.join(ROOT, "cport", "include", "*.h"))
-              if os.path.basename(f) not in ("bn6f_structs.h", "bn6f_syms.h", "bn6f_equates.h", "lifted.h")]
-    member = re.compile(r"(?:\.|->)\s*(\w+)\b")
-    for f in files:
-        text = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: " " * len(m.group(0)), open(f, errors="replace").read(), flags=re.S)
-        for m in member.finditer(text):
-            if m[1] not in uses:
-                continue
-            start = m.start()
-            while start > 0 and re.match(r"[\w.\]\[>\-]", text[start - 1]):
+# A use only a typed field allows: the declaration of a pointer local from the field (`Joypad *joypad = toolkit->JoypadPtr;`,
+# what the struct pass writes when it drops a G(T, ...)). It cannot be in a tree whose field is still a u32 (it would not
+# compile), so it keeps a typed field typed; tools/header_sync.py's compile check settles the rest.
+TYPED_DECL_BEFORE = re.compile(r"\b[A-Za-z_]\w*\s*\*+\s*\w+\s*=\s*(?:\(\s*\w+\s*\*\s*\)\s*)?$")
+
+
+def safe_use(before: str, after: str) -> bool:
+    """Whether a use of a pointer field compiles and means the same for a u32 field and for a `T *` field.
+    BEFORE is the text before the access path (at least 40 characters), AFTER the text after it (at least 12)."""
+    return bool(INT_CAST_BEFORE.search(before) or NULL_STORE_AFTER.match(after)
+                or (TYPED_DECL_BEFORE.search(before) and re.match(r"\s*;", after))
+                or (SAFE_USE_BEFORE.search(before) and SAFE_USE_AFTER.match(after)))
+
+
+MEMBER = re.compile(r"(?:\.|->)\s*(\w+)\b")
+
+
+def blank_comments(text: str) -> str:
+    """TEXT with every comment replaced by spaces (newlines kept, so offsets and line numbers stay)."""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
+
+
+def field_uses(text: str, names: set[str]):
+    """Each use of a member in NAMES in TEXT (comments already blanked): (name, start, member_start, end): the
+    expression starts at START (`G(T, obj)->F`, `eToolkit.F`, `p->a.F`), the `.F` / `->F` at MEMBER_START, and the
+    use ends at END (after an index `[i]` of an array of pointers)."""
+    for m in MEMBER.finditer(text):
+        if m[1] not in names:
+            continue
+        start = m.start()
+        while start > 0:
+            if re.match(r"[\w.\]\[>\-]", text[start - 1]):
                 start -= 1
-            end = m.end()
-            if text[end:end + 1] == "[":                 # an element of an array of pointers
-                depth = 0
-                while end < len(text):
-                    depth += text[end] == "["
-                    depth -= text[end] == "]"
-                    end += 1
+            elif text[start - 1] == ")":                 # `G(T, obj)->F`, `f(x).F`: the call is part of the path
+                depth, k = 0, start - 1
+                while k >= 0:
+                    depth += text[k] == ")"
+                    depth -= text[k] == "("
                     if depth == 0:
                         break
-            safe = bool(SAFE_USE_BEFORE.search(text[max(0, start - 40):start]) and SAFE_USE_AFTER.match(text[end:end + 12]))
-            line = text.count("\n", 0, m.start()) + 1
-            uses[m[1]].append((safe, f"{os.path.relpath(f, ROOT)}:{line} {text[start:end + 12].splitlines()[0].strip()}"))
+                    k -= 1
+                if k <= 0 or not re.match(r"\w", text[k - 1]):
+                    break
+                start = k
+            else:
+                break
+        end = m.end()
+        if text[end:end + 1] == "[":                 # an element of an array of pointers
+            depth = 0
+            while end < len(text):
+                depth += text[end] == "["
+                depth -= text[end] == "]"
+                end += 1
+                if depth == 0:
+                    break
+        yield m[1], start, m.start(), end
+
+
+def source_files(game: str | None = None) -> list[str]:
+    """The hand-written C a pointer field is used in (cport/src/{game,gba,runtime}, cport/include except the
+    generated headers); GAME replaces cport/src/game."""
+    files = []
+    for d in ("src/game", "src/gba", "src/runtime"):
+        files += glob.glob(os.path.join(game if (game and d == "src/game") else os.path.join(ROOT, "cport", d), "*.c"))
+    files += [f for f in glob.glob(os.path.join(ROOT, "cport", "include", "*.h"))
+              if os.path.basename(f) not in ("bn6f_structs.h", "bn6f_syms.h", "bn6f_equates.h", "lifted.h")]
+    return files
+
+
+def pointer_uses(names: set[str], game: str | None = None) -> dict[str, list[tuple[bool, str]]]:
+    """Field name -> for each use in the hand-written C (see source_files): (whether it is a safe one (see above),
+    `file:line code`)."""
+    uses: dict[str, list[tuple[bool, str]]] = {n: [] for n in names}
+    for f in source_files(game):
+        text = blank_comments(open(f, errors="replace").read())
+        for name, start, at, end in field_uses(text, names):
+            safe = safe_use(text[max(0, start - 40):start], text[end:end + 40])
+            line = text.count("\n", 0, at) + 1
+            uses[name].append((safe, f"{os.path.relpath(f, ROOT)}:{line} {text[start:end + 12].splitlines()[0].strip()}"))
     return uses
+
+
+GAME_DIR: str | None = None      # --game DIR: the tree whose uses decide (default cport/src/game)
+# --hold-typed / --hold-u32: fields kept as they are whatever the static rule says (tools/header_sync.py holds the
+# ones whose flip did not compile: the rule reads uses by their text, the compiler has the last word)
+HOLD_TYPED: set[str] = set()
+HOLD_U32: set[str] = set()
 
 
 def typable_pointer_fields(types: list["CType"]) -> set[str]:
     """The pointer fields (by name) that may be typed: a known pointee and only safe uses."""
     names = {f.name for ct in types for f in ct.exp.fields if f.ctype == "ptr"}
-    return {n for n, u in pointer_uses(names).items() if all(ok for ok, _ in u)}
+    ok = {n for n, u in pointer_uses(names, GAME_DIR).items() if all(ok for ok, _ in u)}
+    return (ok - HOLD_U32) | (HOLD_TYPED & names)
 
 
 # GBA I/O registers (GBATEK, libgba/tonc names): name, offset from 0x04000000, bits.
@@ -929,13 +991,20 @@ def main() -> None:
     ap.add_argument("--ld", default=os.path.join(ROOT, "cport", "bn6f_globals.ld"),
                     help="linker script fragment placing the globals ('' to skip)")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
+    ap.add_argument("--game", default=None, help="a copy of cport/src/game: its uses decide which pointer fields are typed")
+    ap.add_argument("--hold-typed", default="", help="comma list of pointer fields to type whatever the uses say")
+    ap.add_argument("--hold-u32", default="", help="comma list of pointer fields to keep u32 whatever the uses say")
     ap.add_argument("--ptr-uses", action="store_true",
                     help="list each pointer field with its safe and unsafe uses in cport/src (what keeps it a u32)")
     args = ap.parse_args()
+    global GAME_DIR
+    GAME_DIR = args.game
+    HOLD_TYPED.update(x for x in args.hold_typed.split(",") if x)
+    HOLD_U32.update(x for x in args.hold_u32.split(",") if x)
     if args.ptr_uses:
         names = set(re.findall(r"@PTR\(\w*\)@\s*(\w+)", open(args.out).read())) | set(
             re.findall(r"^\s+(?:\w+ \*|u32(?:_a\d)? )(\w+)(?:\[\d+\])?;\s*/\* 0x\w+ -> \w+ \*/", open(args.out).read(), re.M))
-        rows = sorted(((sum(not ok for ok, _ in u), n, u) for n, u in pointer_uses(names).items()), key=lambda r: (r[0], r[1]))
+        rows = sorted(((sum(not ok for ok, _ in u), n, u) for n, u in pointer_uses(names, GAME_DIR).items()), key=lambda r: (r[0], r[1]))
         for bad, n, u in rows:
             print(f"{n}: {len(u) - bad} safe uses, {bad} unsafe" + ("" if bad else "  (typed)"))
             for ok, where in u:
