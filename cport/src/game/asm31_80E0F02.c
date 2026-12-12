@@ -16679,52 +16679,77 @@ Next spawnBattleIllusion(void) {
 }
 
 /* ── aiAttack_stepStateMachine_80EB04C ── */
-/* aiAttack_stepStateMachine_80EB04C: run one step of the AI attack-state machine for the object in R7.
- *
- * The state byte oAIAttackVars_HitElement is a byte offset into the handler table
- * at off_80EB074 (entries are 4 bytes apart, so it holds 0, 4, 8, 0xC or 0x10).
- * The selected handler is entered with r0 = state byte and r1 = its own table
- * entry (the original's `mov lr, pc / bx r1` dispatch), and may clobber the
- * flags and LR, which pass straight through to this function's caller.
- *
- * After the handler returns: if it latched "busy" into oAIAttackVars_ScratchVar,
- * we're done. Otherwise we poll the D-pad; if the currently held direction
- * differs from the one remembered in oAIAttackVars_AttackBoost2, store 1 into
- * oAIAttackVars_ScratchVar.
- */
-Next aiAttack_stepStateMachine_80EB04C(void) {
-    u32 state = LD8(R7); /* oAIAttackVars_HitElement is at offset 0 */
-
-    R0 = state;                          /* handler input: current state */
-    R1 = LD32(A_off_80EB074 + state);    /* handler address from the table */
-    switch (state) {
-    case 0x00: GUEST_CALL(battleObject_aiAttackStepMoveTowardTarget_80EB088); break;
-    case 0x04: GUEST_CALL(battle_aiAttack_applyPanelMove_80EB128); break;
-    case 0x08: GUEST_CALL(aiAttack_TimerTickEnd_80EB194); break;
-    case 0x0C: GUEST_CALL(ai_attackStepRunDecrement_80EB1C4); break;
-    case 0x10: GUEST_CALL(sub_80EB1F8); break;
-    default: break; /* unreachable: the state byte is always a table offset */
-    }
-
-    /* tst busy, busy: skip the direction poll if the handler flagged busy */
-    u32 busy = LD32(R7 + oAIAttackVars_ScratchVar);
-    R0 = busy;
-    SET_FLAGS_NZ(busy);
-    if (busy != 0)
-        RETURN_TO_CALLER();
-
-    /* busy is 0 here, so r0 = 0 going into the button poll */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r6, r7; } call_playerObject_checkDirectionButtons_800FA54_result;
+/* register form: generated wrapper: playerObject_checkDirectionButtons_800FA54 has no typed C interface yet */
+static inline call_playerObject_checkDirectionButtons_800FA54_result call_playerObject_checkDirectionButtons_800FA54(u32 r5) {
+    R5 = r5;
     GUEST_CALL(playerObject_checkDirectionButtons_800FA54);
+    return (call_playerObject_checkDirectionButtons_800FA54_result){ R0, R2, R6, R7 };
+}
 
-    /* r1 ends up holding the remembered direction either way */
-    R1 = LD8(R7 + oAIAttackVars_AttackBoost2);
-    SET_FLAGS_CMP(R0, R1);
-    if (R0 != R1) {
-        R0 = 1;                              /* mov r0, #1 also sets nz */
-        ST32(R7 + oAIAttackVars_ScratchVar, R0);
-        SET_FLAGS_NZ(R0);
+/* Result registers of the step, plus the value that decides the final N/Z flags. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 flag_value;
+} AttackStepResult_aiAttack_stepStateMachine_80EB04C;
+
+/* Run the current step handler through its code address.
+ * Returns what the handler leaves in r1, which is this function's r1 if no compare follows. */
+static u32 run_attack_step(u32 step_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = step_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R1;
+}
+
+/* register form: C and V come from this compare on one path but must survive from the step
+ * handler on the other, so the adapter cannot set them without branching. */
+static void set_compare_flags(u32 a, u32 b) {
+    SET_FLAGS_CMP(a, b);
+}
+
+/* Run one step of the attack, then set ScratchVar once the player's direction input
+ * differs from the one stored in AttackBoost2. */
+static AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, u32 attack_vars) {
+    AttackStepResult_aiAttack_stepStateMachine_80EB04C result;
+
+    /* The state byte is a byte offset into the table of step handlers. */
+    u32 step_offset = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80EB074 + step_offset);
+    u32 handler_r1 = run_attack_step(step_offset, handler);
+
+    u32 direction_changed = LD32(attack_vars + oAIAttackVars_ScratchVar);
+    if (direction_changed != 0) {
+        result.r0 = direction_changed;
+        result.r1 = handler_r1;
+        result.flag_value = direction_changed;
+        return result;
     }
 
+    u32 direction = call_playerObject_checkDirectionButtons_800FA54(object).r0;
+    u32 stored_direction = LD8(attack_vars + oAIAttackVars_AttackBoost2);
+    set_compare_flags(direction, stored_direction);
+    result.r1 = stored_direction;
+
+    if (direction == stored_direction) {
+        result.r0 = direction;
+        result.flag_value = 0;
+    } else {
+        ST32(attack_vars + oAIAttackVars_ScratchVar, 1);
+        result.r0 = 1;
+        result.flag_value = 1;
+    }
+    return result;
+}
+
+/* aiAttack_stepStateMachine_80EB04C(r5 = battle object, r7 = AI attack vars) -> r0, r1, flags */
+Next aiAttack_stepStateMachine_80EB04C(void) {
+    AttackStepResult_aiAttack_stepStateMachine_80EB04C result = step_attack_state_machine(R5, R7);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.flag_value);
     RETURN_TO_CALLER();
 }
 
@@ -17222,56 +17247,118 @@ Next battle_aiAttack_applyPanelMove_80EB128(void) {
 }
 
 /* ── aiAttack_TimerTickEnd_80EB194 ── */
-/* Offsets/bit positions referenced by the assembly that aren't in game.h. */
-#define OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT 19   /* lsl r0, r0, #19 */
-#define oAIAttackVars_HitElement 0                   /* strh r0, [r7,#0] */
-
-/* aiAttack_TimerTickEnd_80EB194: per-frame tick of an AI attack action. R7 points at the object's
- * AI attack variables.
- *
- * Decrements the action timer (Unk_10) and leaves that value in R0. While it
- * is still counting down there is nothing else to do. Once it reaches zero the
- * object's "busy" flag (0x40) is cleared and the CURRENTLY_MOVING flag is set,
- * the timer is reloaded from Unk_18 (the reloaded value stays in R0 when the
- * AI-layer check battle_aiAttack_checkMysteryDataUnk_80F02A2 is called, as in the original), the animation is
- * reset if the check returns non-zero, and finally the action state (Unk_00)
- * is set to 0xC.
- *
- * Flags left behind: on the early-return path those of the decrement; on the
- * reset path nz from the final MOV (Thumb MOVS) and c/v from the last helper
- * call, matching the original. */
-Next aiAttack_TimerTickEnd_80EB194(void) {
-    /* timer--; done for this frame unless it just hit zero. R0 keeps the
-     * decremented value, as the original leaves it there for callers. */
-    R0 = LD16(R7 + oAIAttackVars_StepTimer);
-    SET_FLAGS_CMP(R0, 1);               /* SUBS r0, #1 */
-    R0 -= 1;
-    ST16(R7 + oAIAttackVars_StepTimer, R0);
-    if (R0 != 0)
-        RETURN_TO_CALLER();
-
-    /* Timer expired: no longer blocked, and the object starts moving. */
-    R0 = 0x40;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_aiAttack_TimerTickEnd_80EB194(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
+}
 
-    R0 = 1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT;
+typedef struct { u32 r1, r2; } call_object_setFlag1_result_aiAttack_TimerTickEnd_80EB194;
+/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
+static inline call_object_setFlag1_result_aiAttack_TimerTickEnd_80EB194 call_object_setFlag1_aiAttack_TimerTickEnd_80EB194(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_setFlag1);
+    return (call_object_setFlag1_result_aiAttack_TimerTickEnd_80EB194){ R1, R2 };
+}
 
-    /* Reload the timer for the next attack and ask the AI layer about it.
-     * R0 still holds the reloaded value when battle_aiAttack_checkMysteryDataUnk_80F02A2 is entered. */
-    R0 = LD16(R7 + oAIAttackVars_AttackDuration);
-    ST16(R7 + oAIAttackVars_StepTimer, R0);
+typedef struct { u32 r0, r1, r3, r4; bool c, v; } call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_aiAttack_TimerTickEnd_80EB194;
+/* register form: generated wrapper: battle_aiAttack_checkMysteryDataUnk_80F02A2 has no typed C interface yet */
+static inline call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_aiAttack_TimerTickEnd_80EB194 call_battle_aiAttack_checkMysteryDataUnk_80F02A2_aiAttack_TimerTickEnd_80EB194(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
     GUEST_CALL(battle_aiAttack_checkMysteryDataUnk_80F02A2);
+    return (call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_aiAttack_TimerTickEnd_80EB194){ R0, R1, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R0 != 0) {
-        R0 = 0;
-        GUEST_CALL(object_setAnimation);
+typedef struct { u32 r1; } call_object_setAnimation_result_aiAttack_TimerTickEnd_80EB194;
+/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
+static inline call_object_setAnimation_result_aiAttack_TimerTickEnd_80EB194 call_object_setAnimation_aiAttack_TimerTickEnd_80EB194(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAnimation);
+    return (call_object_setAnimation_result_aiAttack_TimerTickEnd_80EB194){ R1 };
+}
+
+/* aiAttack_TimerTickEnd_80EB194 (0x080EB194): counts the attack step timer down.
+ * While the timer is still running, nothing else happens. When it expires, the
+ * object's moving flag is cleared and set again, the timer reloads from the
+ * attack duration, and the object plays its animation 0 if the mystery-data
+ * check passes. Either way, the hit element is then set to 0xC.
+ *
+ * Flags: the original's last C/V setter decides them. Running timer: SUBS of the
+ * old timer minus 1, equal to CMP(old, 1). Expired without animation: the
+ * mystery check's C/V. Expired with animation: C/V left by object_setAnimation,
+ * which this port does not reproduce (approximated below). */
+
+typedef struct {
+    u32 lhs; /* SET_FLAGS_CMP(lhs, rhs) reproduces the wanted C and V */
+    u32 rhs;
+} FlagOperands;
+
+/* Operands for CMP(lhs, rhs) that leave the given carry (C) and overflow (V). */
+static FlagOperands flags_for_carry_overflow(bool carry, bool overflow) {
+    FlagOperands f;
+    if (carry) {
+        if (overflow) {            /* C=1 V=1 */
+            f.lhs = 0x80000000u; f.rhs = 1u;
+        } else {                   /* C=1 V=0 */
+            f.lhs = 1u; f.rhs = 0u;
+        }
+    } else {
+        if (overflow) {            /* C=0 V=1 */
+            f.lhs = 0x7FFFFFFFu; f.rhs = 0xFFFFFFFFu;
+        } else {                   /* C=0 V=0 */
+            f.lhs = 0u; f.rhs = 1u;
+        }
+    }
+    return f;
+}
+
+static FlagOperands ai_attack_timer_tick_end(u32 object, u32 attackVars) {
+    u32 oldTimer = LD16(attackVars + oAIAttackVars_StepTimer);
+    u32 newTimer = oldTimer - 1u;   /* 32-bit subtraction, as the original */
+    ST16(attackVars + oAIAttackVars_StepTimer, newTimer);
+
+    if (newTimer != 0) {
+        /* Timer still running: flags are those of the subtraction. */
+        FlagOperands running = { oldTimer, 1u };
+        return running;
     }
 
-    /* Back to the idle/step state. */
-    R0 = 0xC;
-    SET_FLAGS_NZ(R0);
-    ST16(R7 + oAIAttackVars_HitElement, R0);
+    /* Timer expired: restart the movement flag and reload the timer. */
+    call_object_clearFlag_aiAttack_TimerTickEnd_80EB194(0x40u, object);
+    call_object_setFlag1_aiAttack_TimerTickEnd_80EB194(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, object);
+    ST16(attackVars + oAIAttackVars_StepTimer,
+         LD16(attackVars + oAIAttackVars_AttackDuration));
+
+    call_battle_aiAttack_checkMysteryDataUnk_80F02A2_result_aiAttack_TimerTickEnd_80EB194 check =
+        call_battle_aiAttack_checkMysteryDataUnk_80F02A2_aiAttack_TimerTickEnd_80EB194(object, attackVars);
+
+    bool animated = false;
+    if (check.r0 != 0) {
+        call_object_setAnimation_aiAttack_TimerTickEnd_80EB194(0u, object);
+        animated = true;
+    }
+
+    /* Hit element is stored at its own offset (not at the base of the struct). */
+    ST16(attackVars + oAIAttackVars_HitElement, 0xCu);
+
+    if (animated) {
+        /* Approximation: the original's C/V come from object_setAnimation's
+         * internals, which the wrapper does not expose. */
+        return flags_for_carry_overflow(false, false);
+    }
+    /* No animation: the mystery check's C/V are the last ones set. */
+    return flags_for_carry_overflow(check.c, check.v);
+}
+
+/* aiAttack_TimerTickEnd_80EB194: r5 = object, r7 = attack vars (AI attack state) */
+Next aiAttack_TimerTickEnd_80EB194(void) {
+    FlagOperands flags = ai_attack_timer_tick_end(R5, R7);
+    SET_FLAGS_CMP(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -17695,34 +17782,40 @@ Next ai_attackDispatchHitElement(void) {
 }
 
 /* ── aiAttackTimerTick_80EB758 ── */
-/* The disassembly refers to the attack-phase byte at offset 1 as
- * oAIAttackVars_AttackElement; that name is not in the shared header, so provide it. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_aiAttackTimerTick_80EB758;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_aiAttackTimerTick_80EB758 call_object_exitAttackState_aiAttackTimerTick_80EB758(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_aiAttackTimerTick_80EB758){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-/* aiAttackTimerTick_80EB758: AI attack-state timer tick (r7 = attack vars object).
- * On the first invocation (phase byte still 0) the countdown is initialised
- * to 5 frames and the phase byte is marked started (4).  Every call then
- * decrements the timer; when it goes negative the object leaves its attack
- * state.  Flags left behind are those of the timer decrement (or, when the
- * exit-state routine runs, whatever it leaves). */
+/* aiAttackTimerTick_80EB758: counts down the attack's step timer. A fresh attack
+ * (AttackElement == 0) starts with a 5-step timer and AttackElement set to 4. When
+ * the timer drops below zero, the object leaves its attack state. */
+static void ai_attack_timer_tick(u32 r5, u32 r6, u32 attack_vars) {
+    s32 step_timer;
+
+    if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
+        ST16(attack_vars + oAIAttackVars_StepTimer, 5);
+        ST8(attack_vars + oAIAttackVars_AttackElement, 4);
+    }
+
+    /* Timer is a zero-extended halfword, so the signed result is negative only
+     * when it was already 0 before the decrement. */
+    step_timer = (s32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
+    ST16(attack_vars + oAIAttackVars_StepTimer, (u16)step_timer);
+
+    if (step_timer < 0)
+        call_object_exitAttackState_aiAttackTimerTick_80EB758(r5, r6, attack_vars);
+}
+
+/* aiAttackTimerTick_80EB758: r5 r6 r7 -> (r1 r3 r6 r7 when the attack ends) */
 Next aiAttackTimerTick_80EB758(void) {
-    /* Initialise the attack countdown on the first invocation. */
-    if (LD8(R7 + oAIAttackVars_AttackElement) == 0) {
-        ST16(R7 + oAIAttackVars_StepTimer, 5);
-        ST8(R7 + oAIAttackVars_AttackElement, 4);
-    }
-
-    /* Decrement the frame counter and store it back. */
-    u32 timer = LD16(R7 + oAIAttackVars_StepTimer);
-    u32 remaining = timer - 1;
-    ST16(R7 + oAIAttackVars_StepTimer, remaining);
-    SET_FLAGS_CMP(timer, 1); /* flags as after SUBS timer, #1 */
-    R0 = remaining;
-
-    /* Timer expired: leave the attack state. */
-    if ((s32)remaining < 0) {
-        GUEST_CALL(object_exitAttackState);
-    }
-
+    ai_attack_timer_tick(R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -17755,26 +17848,23 @@ Next aiAttack_runAttackSpawnState(void) {
 }
 
 /* ── aiAttack_BeginAttackSequence_80EB84C ── */
-/* aiAttack_BeginAttackSequence_80EB84C(r7 = AI attack vars):
- * Begin a new attack sequence: pick the attack command (2 when the byte at
- * offset 0x03 is 11, otherwise 1) and store it to Unk_12, clear the state
- * field Unk_30, and reload the attack timer Unk_00 with 8.
- * Leaves r0 = 8, r1 = the Unk_03 byte that was read; flags come from the
- * final MOV r0, #8 (N/Z cleared, C/V untouched). */
+/* Begin an AI attack sequence: pick the charge length from the AI difficulty tier,
+ * reset the scratch variable, and set the hit element to 8.
+ * Returns the difficulty tier (the original leaves r1 holding the loaded byte). */
+static u8 begin_attack_sequence(u32 attack_vars) {
+    u8 difficulty_tier = LD8(attack_vars + oAIAttackVars_AiDifficultyTier);
+    u16 charge_cycles = (difficulty_tier == 0xB) ? 2 : 1;
+
+    ST16(attack_vars + oAIAttackVars_ChargeCycles, charge_cycles);
+    ST32(attack_vars + oAIAttackVars_ScratchVar, 0);
+    ST16(attack_vars + oAIAttackVars_HitElement, 8);
+
+    return difficulty_tier;
+}
+
+/* aiAttack_BeginAttackSequence_80EB84C: r7 = attack vars -> r1 = difficulty tier */
 Next aiAttack_BeginAttackSequence_80EB84C(void) {
-    u32 unk03 = LD8(R7 + 3); /* oAIAttackVars_AiDifficultyTier */
-
-    /* cmp r1, #0xB -- branch is taken when the byte differs from 11 */
-    SET_FLAGS_CMP(unk03, 0xB);
-    u16 command = (unk03 == 0xB) ? 2 : 1;
-
-    ST16(R7 + oAIAttackVars_ChargeCycles, command);
-    ST32(R7 + oAIAttackVars_ScratchVar, 0);
-
-    R0 = 8;
-    R1 = unk03; /* r1 still holds the byte loaded at the top */
-    ST16(R7 + 0, 8); /* oAIAttackVars_HitElement */
-    SET_FLAGS_NZ(R0); /* mov r0, #8 -- final N/Z update */
+    R1 = begin_attack_sequence(R7);
     RETURN_TO_CALLER();
 }
 
@@ -18254,25 +18344,31 @@ Next battle_getSpecialActorSlotIfAiMatches_80EBB78(void) {
 }
 
 /* ── aiAttack_dispatchStateHandler_80EBC0E ── */
-/* aiAttack_dispatchStateHandler_80EBC0E: dispatch an AI attack sub-state handler.
- * R7 points at the AI attack vars; the state byte in its first field
- * selects the handler from a two-entry table in ROM:
- *   0 -> battleAi_chargeThenFireAttackStep_80EBC28, 1 -> aiAttack_windupTick_80EBD3C.
- * The state byte is passed to the handler in R0 and the handler pointer
- * in R1 (as the original's `ldr r1, [table, state]` leaves it); the
- * `mov lr, pc / bx r1` sequence makes this an effective tail call, so the
- * handler's results (registers and flags) go straight back to our caller. */
+/* aiAttack_dispatchStateHandler_80EBC0E: run the state handler for this attack's
+ * hit element. The handler comes from a jump table indexed by the hit element
+ * byte. The original loads it into r1, passes the hit element in r0, and calls
+ * it with `mov lr, pc; bx r1`. */
+
+/* register form: the handler is a guest code address from a jump table, so it
+ * can only be reached through GUEST_CALL_ADDR. The original leaves r0 = hit
+ * element and r1 = handler address before the `bx r1`, and the handler runs
+ * with those values, so both are set here before the call. */
+static void call_attack_state_handler_aiAttack_dispatchStateHandler_80EBC0E(u32 hitElement, u32 handler) {
+    R0 = hitElement;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Look up the handler for this attack's hit element and run it. */
+static void dispatch_attack_state(u32 attackVars) {
+    u8 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80EBC20 + hitElement);
+    call_attack_state_handler_aiAttack_dispatchStateHandler_80EBC0E(hitElement, handler);
+}
+
+/* aiAttack_dispatchStateHandler_80EBC0E(r7 = attack vars) */
 Next aiAttack_dispatchStateHandler_80EBC0E(void) {
-    u32 attackState = LD8(R7); /* oAIAttackVars state byte (offset 0) */
-
-    R0 = attackState;
-    R1 = LD32(A_off_80EBC20 + attackState); /* dispatch table entry */
-
-    if (attackState == 0)
-        GUEST_CALL(battleAi_chargeThenFireAttackStep_80EBC28);
-    else
-        GUEST_CALL(aiAttack_windupTick_80EBD3C); /* state >= 2 reads past the table in the original */
-
+    dispatch_attack_state(R7);
     RETURN_TO_CALLER();
 }
 
@@ -18519,43 +18615,71 @@ Next battleAi_chargeThenFireAttackStep_80EBC28(void) {
 }
 
 /* ── aiAttack_windupTick_80EBD3C ── */
-/* aiAttack_windupTick_80EBD3C(r5 = battle object, r7 = AI attack vars):
- * Per-tick update for an AI-controlled attack. On the first tick (state byte
- * at [r7,#1] still 0) the object detaches its linked object, clears AI field
- * 0x68, plays the wind-up animation (7), and arms a short timer (3) before
- * switching to the "attacking" state (4). Every tick then counts the timer
- * down in r0; once it goes negative the object leaves the attack state.
- *
- * Flags out: from the timer subtraction, or from object_exitAttackState when
- * that call is made. r0 ends as timer-1 (or whatever the exit call leaves). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_setAnimation_result_aiAttack_windupTick_80EBD3C;
+/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
+static inline call_object_setAnimation_result_aiAttack_windupTick_80EBD3C call_object_setAnimation_aiAttack_windupTick_80EBD3C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAnimation);
+    return (call_object_setAnimation_result_aiAttack_windupTick_80EBD3C){ R1 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_aiAttack_windupTick_80EBD3C;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_aiAttack_windupTick_80EBD3C call_object_exitAttackState_aiAttack_windupTick_80EBD3C(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_aiAttack_windupTick_80EBD3C){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* aiAttack_windupTick: one tick of an AI attack's windup.
+ * On the first tick (AttackElement == 0), clear the temp attack object links,
+ * play animation 7, and arm the windup timer (3 ticks, element 4).
+ * Each tick then counts the timer down; when it goes negative, the attack
+ * state is exited. r1 and r3 are returned unchanged unless a callee sets them. */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} WindupTickResult;
+
+#define WINDUP_ANIMATION        7
+#define WINDUP_TIMER_START      3
+#define ATTACK_ELEMENT_WINDUP   4
+
+static WindupTickResult windup_tick(u32 r1, u32 r3, u32 battleObject, u32 r6, u32 attackVars) {
+    WindupTickResult out = { r1, r3 };
+
+    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
+        /* First tick: clear the attack object links and start the animation. */
+        ST32(battleObject + oBattleObject_RelatedObject1Ptr, 0);
+        u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+        ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+        out.r1 = call_object_setAnimation_aiAttack_windupTick_80EBD3C(WINDUP_ANIMATION, battleObject).r1;
+        ST16(attackVars + oAIAttackVars_StepTimer, WINDUP_TIMER_START);
+        ST8(attackVars + oAIAttackVars_AttackElement, ATTACK_ELEMENT_WINDUP);
+    }
+
+    /* Count the timer down. Exit when the result is negative (timer was 0). */
+    s32 timer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+    ST16(attackVars + oAIAttackVars_StepTimer, (u16)timer);
+
+    if (timer < 0) {
+        call_object_exitAttackState_result_aiAttack_windupTick_80EBD3C exited =
+            call_object_exitAttackState_aiAttack_windupTick_80EBD3C(battleObject, r6, attackVars);
+        out.r1 = exited.r1;
+        out.r3 = exited.r3;
+    }
+    return out;
+}
+
+/* aiAttack_windupTick_80EBD3C(r5 = battle object, r6, r7 = attack vars) -> r1 r3 */
 Next aiAttack_windupTick_80EBD3C(void) {
-    if (LD8(R7 + 1) == 0) {         /* oAIAttackVars_AttackElement: state byte */
-        /* First tick: tear down the previous attack's leftovers and start
-         * the wind-up animation. */
-        ST32(R5 + oBattleObject_RelatedObject1Ptr, 0);
-
-        u32 ai = LD32(R5 + oBattleObject_AIDataPtr);
-        ST32(ai + oAIData_TempAttackObjectPtr, 0);
-
-        R0 = 7;                 /* animation id */
-        R1 = ai;                /* AI data the animation applies to */
-        GUEST_CALL(object_setAnimation);
-
-        ST16(R7 + oAIAttackVars_StepTimer, 3);   /* attack timer */
-        ST8(R7 + 1, 4);                       /* state: attack in progress */
-    }
-
-    /* Count the attack timer down in r0, as the original does; on underflow
-     * the attack is over. */
-    R0 = LD16(R7 + oAIAttackVars_StepTimer);
-    SET_FLAGS_CMP(R0, 1);       /* flags of the original's SUBS r0, #1 */
-    R0 -= 1;
-    ST16(R7 + oAIAttackVars_StepTimer, R0);
-
-    if ((s32)R0 < 0) {          /* timer was 0: leave the attack state */
-        GUEST_CALL(object_exitAttackState);
-    }
-
+    WindupTickResult res = windup_tick(R1, R3, R5, R6, R7);
+    R1 = res.r1;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 

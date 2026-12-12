@@ -7904,31 +7904,44 @@ Next wrapCountersAt203CFB0ToU16_802CDFE(void) {
 }
 
 /* ── battleObject_accumulateFinalDamageUpperBound_802CE10 ── */
-/* battleObject_accumulateFinalDamageUpperBound_802CE10(r0 = value, r5 = battle object):
- * Updates one of the two battle side-counters for the object's alliance.
- * If the object is the one currently tracked at (+8) of the counter block,
- * its stored increment (+2) is added to r0; otherwise r0 acts as a new
- * maximum and overwrites the counter (+0) when it is larger.
- * Returns: r0 = updated value, r2 = the tracked object pointer. */
-Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
-    u32 amount = R0;
-    u32 object = R5;
+/* Final-damage upper-bound record, 0xC bytes each, at A_dword_203CFB0:
+ *   +0  u16  upper bound on final damage
+ *   +2  u16  bonus added to the damage when the owner is hit
+ *   +8  u32  owning battle object
+ * Alliance 0 uses the first record; any other alliance uses the second. */
+#define DAMAGE_RECORD_SIZE 0xC
 
-    /* Player-side block, or the +0xC partner-side block for allied objects. */
-    u32 counters = A_dword_203CFB0;
-    if (LD8(object + oBattleObject_Alliance) != 0)
-        counters += 0xC;
+struct DamageAccumulation {
+    u32 damage;  /* r0 */
+    u32 owner;   /* r2 */
+};
 
-    R2 = LD32(counters + 8);
-    if (object == R2) {
-        /* This object owns the counter: accumulate its increment into r0. */
-        R0 = amount + LD16(counters + 2);
+static struct DamageAccumulation accumulate_final_damage_upper_bound(u32 damage, u32 battle_object) {
+    struct DamageAccumulation result;
+    u32 record = A_dword_203CFB0;
+
+    if (LD8(battle_object + oBattleObject_Alliance) != 0)
+        record += DAMAGE_RECORD_SIZE;
+
+    result.owner = LD32(record + 8);
+    if (battle_object == result.owner) {
+        /* The owner's own bonus is added straight to the damage. */
+        damage += LD16(record + 2);
     } else {
-        /* Raise the counter's recorded maximum if r0 exceeds it. */
-        if (amount > LD16(counters))
-            ST16(counters, amount);
-        R0 = amount;
+        /* Otherwise the record keeps the highest damage seen so far. */
+        u32 bound = LD16(record);
+        if (damage > bound)
+            ST16(record, damage);
     }
+
+    result.damage = damage;
+    return result;
+}
+
+Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
+    struct DamageAccumulation result = accumulate_final_damage_upper_bound(R0, R5);
+    R0 = result.damage;
+    R2 = result.owner;
     RETURN_TO_CALLER();
 }
 
@@ -9210,55 +9223,48 @@ Next battle_tickTwoSlotStateMachine_802D6C4(void) {
 }
 
 /* ── ai_CheckSpecialFlagPair_802DCEC ── */
-/* ai_CheckSpecialFlagPair_802DCEC(r0 = AI/battle parameter):
- * Decides a special condition for the given parameter. Returns 0 if the
- * parameter is 0; otherwise returns 1 if the AI data +0x48 flag has bit
- * 0x1000 set or the AI data +0x44 flag has bit 0x4000000 set, else 0.
- *
- * Register notes: the original borrows r5 and r7 as scratch (r5 = parameter,
- * r7 = running result) but pops both restored, so the caller sees its incoming
- * r5/r7 unchanged. The flag getters are leaf calls that still read the live
- * scratch state: the first is entered with r1 = incoming r1, r5 = parameter,
- * r7 = 0; the second with r1 = 0x1000 (the =0x4000000 load happens only after
- * that call returns), r5 = parameter, r7 = 0. r1 ends up holding the mask of
- * the last flag tested (untouched on the parameter == 0 path), and r3 holds
- * whatever the flag getters left there.
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC;
+/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
+static inline call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIDataUnk0x48Flag);
+    return (call_GetAIDataUnk0x48Flag_result_ai_CheckSpecialFlagPair_802DCEC){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3; } call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC;
+/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIData_Unk_44_Flag);
+    return (call_GetAIData_Unk_44_Flag_result_ai_CheckSpecialFlagPair_802DCEC){ R0, R3 };
+}
+
+/* ai_CheckSpecialFlagPair_802DCEC: 0802DCEC-0802DD10 THUMB, bn6f asm03_0.s:17083
+ * Returns 1 if either special AI flag is set, else 0.
+ * Returns 0 right away when ai_data is 0. The first flag word is checked
+ * before the second; the second is only read if the first is clear. */
+
+#define AI_FLAG_UNK48_MASK 0x1000
+#define AI_FLAG_UNK44_MASK 0x4000000
+
+static u32 check_special_flag_pair(u32 ai_data) {
+    if (ai_data == 0)
+        return 0;
+    if (call_GetAIDataUnk0x48Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).r0 & AI_FLAG_UNK48_MASK)
+        return 1;
+    if (call_GetAIData_Unk_44_Flag_ai_CheckSpecialFlagPair_802DCEC(ai_data).r0 & AI_FLAG_UNK44_MASK)
+        return 1;
+    return 0;
+}
+
+/* ai_CheckSpecialFlagPair_802DCEC(r0 = ai_data) -> r0 = 0 or 1; r5 and r7 are preserved */
 Next ai_CheckSpecialFlagPair_802DCEC(void) {
-    u32 param = R0;
-    u32 savedR5 = R5, savedR7 = R7;
-
-    /* Scratch state live across the flag-getter calls */
-    R5 = param;
-    R7 = 0;
-
-    u32 result;
-    if (param == 0) {
-        /* "beq loc_802DD0C": parameter 0 short-circuits to "no" */
-        result = 0;
-    } else {
-        result = 1;
-
-        /* flag at AI data + 0x48: bit 0x1000 keeps the "yes" verdict */
-        GUEST_CALL(GetAIDataUnk0x48Flag);
-        R1 = 0x1000;
-        if ((R0 & 0x1000) == 0) {
-            /* flag at AI data + 0x44: bit 0x4000000 keeps the "yes" verdict */
-            GUEST_CALL(GetAIData_Unk_44_Flag); /* still called with r1 = 0x1000 */
-            R1 = A_LCDControl;
-            if ((R0 & A_LCDControl) == 0)
-                result = 0;
-        }
-    }
-
-    /* pop {r5,r7}: caller's values are restored */
-    R5 = savedR5;
-    R7 = savedR7;
-
-    R0 = result;
-    /* The closing "mov r0, r7" assembles to adds r0, r7, #0, the last
-     * flag-setting instruction on every path: it clears C and V. */
-    SET_FLAGS_ADD(R0, 0);
+    u32 saved_r5 = R5;
+    u32 saved_r7 = R7;
+    R0 = check_special_flag_pair(R0);
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9464,16 +9470,37 @@ Next getEntryPtr_2036120_1D0_802E070(void) {
 }
 
 /* ── TestBattleFlag_0x40 ── */
-/* TestBattleFlag_0x40: test the 0x40 bit of the current battle flags.
- * Returns the masked value in r0 (nonzero if the flag is set) and leaves
- * the zero/negative flags reflecting it, so callers can branch directly. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+/* TestBattleFlag_0x40: r0 = battle_getFlags() & 0x40, r1 = 0x40 (the mask).
+ * Flags N/Z follow the AND result. The return address in LR comes from the
+ * call wrapper, as in the original's bl. */
+
+#define BATTLE_FLAG_MASK_0x40 0x40u
+
+typedef struct {
+    u32 masked;   /* r0: flags & mask */
+    u32 mask;     /* r1: the mask that was tested */
+} FlagTestResult;
+
+static FlagTestResult test_battle_flag_mask(u32 flags, u32 mask) {
+    FlagTestResult result;
+    result.mask = mask;
+    result.masked = flags & mask;
+    return result;
+}
+
+/* TestBattleFlag_0x40(r10 = battle object) -> r0 = masked flags, r1 = 0x40, flags NZ */
 Next TestBattleFlag_0x40(void) {
-    GUEST_CALL(battle_getFlags);   /* r0 = battle_getFlags() */
-
-    R1 = 0x40;
-    R0 = R0 & R1;
+    FlagTestResult result = test_battle_flag_mask(call_battle_getFlags(), BATTLE_FLAG_MASK_0x40);
+    R0 = result.masked;
+    R1 = result.mask;
     SET_FLAGS_NZ(R0);
-
     RETURN_TO_CALLER();
 }
 

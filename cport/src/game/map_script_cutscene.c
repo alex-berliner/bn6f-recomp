@@ -2476,26 +2476,33 @@ Next TryCutsceneSkip(void) {
 }
 
 /* ── SetCutsceneCameraScript ── */
-/* SetCutsceneCameraScript(r0 = script pointer):
- * Points the cutscene camera at a new script and clears its command timer
- * (offsets 0 and 4 of eCutsceneCameraInfo, the struct at 0x2011BD0 that the
- * literal pool references via A_eCutsceneCameraInfo), so the script starts fresh.
- * Then calls camera_writeUnk03_14_80301b2(0) to reset the camera's pending
- * write state; the final r1/r2 values are whatever that callee leaves. */
-Next SetCutsceneCameraScript(void) {
-    /* ldr r1, =eCutsceneCameraInfo */
-    u32 cameraInfo = A_eCutsceneCameraInfo;
-
-    /* str r0, [r1, #oCutsceneCameraInfo_CutsceneCameraScriptPtr] */
-    ST32(cameraInfo + 0, R0);
-    /* str r0, [r1, #oCutsceneCameraInfo_Timer_CommandInitialized] */
-    ST32(cameraInfo + 4, 0);
-
-    /* mov r0, #0; bl camera_writeUnk03_14_80301b2 */
-    R0 = 0;
-    R1 = cameraInfo;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript;
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_writeUnk03_14_80301b2);
+    return (call_camera_writeUnk03_14_80301b2_result_SetCutsceneCameraScript){ R2 };
+}
 
+/* SetCutsceneCameraScript: 08036F98-08036FAA THUMB, bn6f map_script_cutscene.s:2788
+ * Stores the cutscene camera script pointer, clears the command-initialized timer,
+ * then calls camera_writeUnk03_14_80301b2 with (0, cutscene camera info).
+ * Returns the callee's r2; the info block address is left in r1. */
+static u32 set_cutscene_camera_script(u32 script_ptr) {
+    u32 info = A_eCutsceneCameraInfo;
+
+    ST32(info + oCutsceneCameraInfo_CutsceneCameraScriptPtr, script_ptr);
+    ST32(info + oCutsceneCameraInfo_Timer_CommandInitialized, 0);
+
+    return call_camera_writeUnk03_14_80301b2_SetCutsceneCameraScript(0, info).r2;
+}
+
+/* SetCutsceneCameraScript(r0 = script ptr, r10 kept) -> r1 = info block, r2 = callee result */
+Next SetCutsceneCameraScript(void) {
+    R2 = set_cutscene_camera_script(R0);
+    R1 = A_eCutsceneCameraInfo;
     RETURN_TO_CALLER();
 }
 
@@ -7296,18 +7303,20 @@ Next CutsceneCmd_jump_if_req_bbs_master_rank(void) {
 }
 
 /* ── SetCutsceneFlag ── */
-/* SetCutsceneFlag(r0 = flag index, r5 = cutscene state):
- * sets bit (r0 & 0xFF) in the cutscene state's flag word.
- * Returns the updated flag word in r0; r1 is preserved. */
+/* Set bit `bit_index` (taken modulo 256, as the ARM register shift does) in the
+ * cutscene state's flag word. Shifts of 32 or more produce 0, so the flag word
+ * is left unchanged for those indices. */
+static void set_cutscene_flag_bit(u32 cutscene_state, u32 bit_index) {
+    u32 shift = bit_index & 0xFF;
+    u32 bit = (shift < 32) ? (1u << shift) : 0;
+    u32 flags = LD32(cutscene_state + oCutsceneState_CutsceneFlags);
+    ST32(cutscene_state + oCutsceneState_CutsceneFlags, flags | bit);
+}
+
+/* SetCutsceneFlag: 080385C0 (r0 = flag index, r5 = cutscene state). r0 and the
+ * flags are clobbered; r1 is preserved and no results are returned. */
 Next SetCutsceneFlag(void) {
-    u32 bit = R0 & 0xFF;
-    /* ARM LSL by a register yields 0 for shift counts >= 32 */
-    u32 mask = (bit < 32) ? (1u << bit) : 0;
-
-    u32 flags = LD32(R5 + oCutsceneState_CutsceneFlags) | mask;
-    ST32(R5 + oCutsceneState_CutsceneFlags, flags);
-
-    R0 = flags;
+    set_cutscene_flag_bit(R5, R0);
     RETURN_TO_CALLER();
 }
 

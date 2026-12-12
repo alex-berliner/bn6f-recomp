@@ -1066,11 +1066,10 @@ Next NPCCommand_do_not_face_player_when_interacted(void) {
 
 /* ── NPCCommand_set_coords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 /* NPCCommand_set_coords: reads three script halfwords and stores each one, shifted
@@ -1469,11 +1468,10 @@ Next NPCCommand_disable_collision_alternate(void) {
 
 /* ── NPCCommand_play_sound ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_sound(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_sound(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_NPCCommand_play_sound;
@@ -2254,11 +2252,10 @@ Next NPCCommand_clear_unk_flags_60_flag_0x200(void) {
 
 /* ── NPCCommand_wait_mystery_data_taken ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 typedef struct { u32 r0; } call_npc_disableScript0x19_809f51e_result_NPCCommand_wait_mystery_data_taken;
@@ -2296,11 +2293,10 @@ Next NPCCommand_wait_mystery_data_taken(void) {
 
 /* ── NPCCommand_play_music ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_music(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_music(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMusic_result;

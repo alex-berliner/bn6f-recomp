@@ -13196,40 +13196,28 @@ Next object_freeMemoryWrapper_8016C9C(void) {
 }
 
 /* ── battleObjectStateDispatcher_8016CE8 ── */
-/* battleObjectStateDispatcher_8016CE8: battle object state dispatcher.
- *
- * R5 points to a battle object. Its byte at oBattleObject_MoveSubState holds a
- * *byte offset* into the handler table at off_8016CFC (Thumb `ldr rd,[rn,rm]`
- * adds the index register unscaled), so the three handlers are selected by
- * offsets 0, 4 and 8:
- *
- *   off_8016CFC + 0 -> battleAdvanceObjectPhase_8016D08
- *   off_8016CFC + 4 -> battleObject_landOnDestinationPanel_8016D8C
- *   off_8016CFC + 8 -> battle_objectCountdownPhaseOrReset_8016E3C
- *
- * The handler is invoked with R0 = the state byte and R1 = the handler
- * address left over from the table load; every other register passes through
- * unchanged. After the handler returns, control goes straight back to this
- * function's caller.
- */
+/* Call one movement-phase handler through its code address.
+ * The handler receives r0 = table offset and r1 = its own address, as in the original. */
+static void call_move_phase_handler(u32 table_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = table_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current phase of a battle object's movement.
+ * MoveSubState is a byte offset into the handler table:
+ *   0 = advance the object phase, 4 = land on the destination panel,
+ *   8 = count down or reset. */
+static void dispatch_move_phase(u32 object) {
+    u32 phase_offset = LD8(object + oBattleObject_MoveSubState);
+    u32 handler = LD32(A_off_8016CFC + phase_offset);
+
+    call_move_phase_handler(phase_offset, handler);
+}
+
+/* battleObjectStateDispatcher_8016CE8(r5 = battle object) */
 Next battleObjectStateDispatcher_8016CE8(void) {
-    u32 state = LD8(R5 + oBattleObject_MoveSubState);
-
-    R0 = state;
-    R1 = LD32(A_off_8016CFC + state);   /* handler address, as the original leaves it */
-
-    switch (state) {
-    case 0:
-        GUEST_CALL(battleAdvanceObjectPhase_8016D08);
-        break;
-    case 4:
-        GUEST_CALL(battleObject_landOnDestinationPanel_8016D8C);
-        break;
-    case 8:
-        GUEST_CALL(battle_objectCountdownPhaseOrReset_8016E3C);
-        break;
-    }
-
+    dispatch_move_phase(R5);
     RETURN_TO_CALLER();
 }
 

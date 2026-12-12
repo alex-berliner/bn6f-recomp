@@ -8045,35 +8045,50 @@ Next ai_checkAttackTargetPanelState(void) {
 }
 
 /* ── ai_DealQueuedAttackDamage_8112F34 ── */
-/* ai_DealQueuedAttackDamage_8112F34(r7 = AI attack vars):
- * Fire one of the AI opponent's queued attacks: hand the attack's target
- * panel coordinates (Unk_16 = x, Unk_17 = y), an elevation of 0xA00 plus
- * Unk_0f, and the attack's damage (field at offset 8) to the damage
- * routine battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84, with r2/r3 cleared.
- * r4/r6/r7 are only scratch for setting up the call (the original saves
- * and restores them around the callee), so they end unchanged; r1-r3 are
- * whatever the callee leaves behind. */
-Next ai_DealQueuedAttackDamage_8112F34(void) {
-    u32 vars = R7;
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    R0 = LD8(vars + oAIAttackVars_TargetPanelX);
-    R1 = LD8(vars + oAIAttackVars_TargetPanelY);
-    R4 = 0xA00 + LD8(vars + oAIAttackVars_AttackStepIndex);
-    R2 = 0;
-    R3 = 0;
-    R6 = LD32(vars + 8);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; } call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result;
+/* register form: generated wrapper: battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84 has no typed C interface yet */
+static inline call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84);
+    return (call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result){ R1, R2, R3, R5 };
+}
 
-    /* The original pushed r4/r6/r7 and pops them after the call, so the
-     * caller's values survive the callee. */
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Results written back to the guest registers. r4 and r6 are restored to their
+ * entry values (the original pops them); r5 comes back from the spawn call. */
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6;
+} AiDealDamageRegs;
 
+/* Spawn the queued attack's damage object on the attacker's target panel.
+ * The spawn key is 0xA00 | attack step; the damage value is read from the
+ * attack-vars block. r4 and r6 are restored to their entry values. */
+static AiDealDamageRegs ai_deal_queued_attack_damage(u32 r4_entry, u32 r5, u32 r6_entry, u32 vars) {
+    u32 panel_x = LD8(vars + oAIAttackVars_TargetPanelX);
+    u32 panel_y = LD8(vars + oAIAttackVars_TargetPanelY);
+    u32 step = LD8(vars + oAIAttackVars_AttackStepIndex);
+    u32 damage = LD32(vars + oAIAttackVars_Damage);
+    u32 spawn_key = 0xA00u + step;
+
+    call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84_result res =
+        call_battle_spawnTypeD3ObjectWithPanelElementAndDamage_80DFF84(
+            panel_x, panel_y, 0, 0, spawn_key, r5, damage);
+
+    AiDealDamageRegs out = { res.r1, res.r2, res.r3, r4_entry, res.r5, r6_entry };
+    return out;
+}
+
+/* ai_DealQueuedAttackDamage_8112F34: thin adapter.
+ * Inputs r4 r5 r6 r7 (r4/r6 are restored), outputs r1 r2 r3 r4 r5 r6. */
+Next ai_DealQueuedAttackDamage_8112F34(void) {
+    AiDealDamageRegs out = ai_deal_queued_attack_damage(R4, R5, R6, R7);
+    R1 = out.r1, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6;
     RETURN_TO_CALLER();
 }
 

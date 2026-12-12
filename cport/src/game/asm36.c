@@ -689,39 +689,25 @@ Next OpenSaveMenu8132BA8(void) {
 }
 
 /* ── SaveMenuUpdate8132C34 ── */
-/* SaveMenuUpdate8132C34: save-menu state dispatcher.
- *
- * R5 points to the save-menu work area; the byte at offset 2 holds the current
- * menu state as a byte offset into JumpTable8132C48 (the original does a plain
- * `ldr r0, [table, state]`, so the stored value is already 4 bytes per entry):
- *   0 -> SaveMenuOpenUpdate8132C50 (menu opening)
- *   4 -> SaveMenuUpdate8132C68     (menu running)
- *
- * The selected handler is entered with r0 = its own table word (including the
- * Thumb bit, exactly as loaded from ROM) and r1 = the raw state byte. It runs
- * as a tail call: the original reaches it via `mov lr, pc; bx r0` and its
- * `pop {pc}` sends the handler's results, registers and flags straight back
- * to this function's caller. */
+/* Calls one handler of the save-menu jump table. Like the original's
+ * `mov lr, pc; bx r0`, the handler gets r0 = its address and r1 = the state index. */
+static void run_save_menu_handler(u32 handler, u32 state_index) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state_index;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the save-menu handler for the current state. The state byte at +2
+ * indexes the handler table, which is read directly from the table base. */
+static void save_menu_update(u32 state) {
+    u32 state_index = LD8(state + 2);
+    u32 handler = LD32(A_JumpTable8132C48 + state_index);
+    run_save_menu_handler(handler, state_index);
+}
+
+/* SaveMenuUpdate8132C34: r5 = save-menu state; returns with r5 as the handler left it. */
 Next SaveMenuUpdate8132C34(void) {
-    u32 state = LD8(R5 + 2);
-
-    /* Reproduce the original's register state at the indirect call:
-     * r1 = state byte, r0 = handler address read from the jump table. */
-    R1 = state;
-    R0 = LD32(A_JumpTable8132C48 + state);
-
-    switch (state) {
-    case 0: /* menu is opening */
-        GUEST_CALL(SaveMenuOpenUpdate8132C50);
-        break;
-    case 4: /* menu is active */
-        GUEST_CALL(SaveMenuUpdate8132C68);
-        break;
-    default:
-        /* The table only has two entries; no other state occurs in play. */
-        break;
-    }
-
+    save_menu_update(R5);
     RETURN_TO_CALLER();
 }
 
@@ -761,43 +747,65 @@ Next SaveMenuOpenUpdate8132C50(void) {
 }
 
 /* ── SaveMenuUpdate8132C68 ── */
-/* SaveMenuUpdate8132C68: per-frame update of the save menu.
- * R5 points to the menu's state block; the byte at offset 1 holds the next
- * menu state. When the menu is dismissed (dismiss flag 8 already set, or
- * both chatbox flags 0x20 and 0x110 now set) it stores the fade-out state,
- * starts a screen fade and marks the fade in the chatbox flags. Afterwards
- * it refreshes the menu text graphics either way. */
-Next SaveMenuUpdate8132C68(void) {
-    u32 menu = R5;
-    int startFade;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_SaveMenuUpdate8132C68;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_SaveMenuUpdate8132C68 call_chatbox_mask_eFlags2009F38_SaveMenuUpdate8132C68(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_SaveMenuUpdate8132C68){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* Was the menu already dismissed? */
-    R0 = 8;
-    GUEST_CALL(chatbox_mask_eFlags2009F38); /* answers in Z; the original branches on it */
-    startFade = !ZERO_FLAG();
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_SaveMenuUpdate8132C68;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_SaveMenuUpdate8132C68 call_SetScreenFade_SaveMenuUpdate8132C68(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_SaveMenuUpdate8132C68){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (!startFade) {
-        /* Otherwise fade only once the chatbox text is done (0x20)
-         * and the extra confirmation flag (0x110) is also set. */
-        R0 = 0x20;
-        GUEST_CALL(chatbox_mask_eFlags2009F38); /* answers in Z; the original branches on it */
-        if (!ZERO_FLAG()) {
-            R0 = 0x110;
-            GUEST_CALL(chatbox_mask_eFlags2009F38); /* answers in Z; the original branches on it */
-            startFade = !ZERO_FLAG();
-        }
-    }
+typedef struct { u32 r2; } call_chatbox_set_eFlags2009F38_result_SaveMenuUpdate8132C68;
+/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_set_eFlags2009F38_result_SaveMenuUpdate8132C68 call_chatbox_set_eFlags2009F38_SaveMenuUpdate8132C68(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_set_eFlags2009F38);
+    return (call_chatbox_set_eFlags2009F38_result_SaveMenuUpdate8132C68){ R2 };
+}
 
-    if (startFade) {
-        ST8(menu + 1, 8);          /* switch the menu to its fade-out state */
-        R0 = 0xC;
-        R1 = 0xC;
-        GUEST_CALL(SetScreenFade); /* begin fading both screens */
-        R0 = 0x40;
-        GUEST_CALL(chatbox_set_eFlags2009F38); /* remember the fade started */
-    }
-
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_saveMenuTextGfx_8132F4C_result_SaveMenuUpdate8132C68;
+/* register form: generated wrapper: saveMenuTextGfx_8132F4C has no typed C interface yet */
+static inline call_saveMenuTextGfx_8132F4C_result_SaveMenuUpdate8132C68 call_saveMenuTextGfx_8132F4C_SaveMenuUpdate8132C68(void) {
     GUEST_CALL(saveMenuTextGfx_8132F4C);
+    return (call_saveMenuTextGfx_8132F4C_result_SaveMenuUpdate8132C68){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+/* Chatbox gate: true when the save panel should be shown and faded in.
+ * The original tests flag 0x08 first, then flags 0x20 and 0x110 (both must be set),
+ * and stops at the first decisive check. */
+static bool save_panel_requested(void) {
+    if (!call_chatbox_mask_eFlags2009F38_SaveMenuUpdate8132C68(0x08).z)
+        return true;
+    if (call_chatbox_mask_eFlags2009F38_SaveMenuUpdate8132C68(0x20).z)
+        return false;
+    return !call_chatbox_mask_eFlags2009F38_SaveMenuUpdate8132C68(0x110).z;
+}
+
+/* SaveMenuUpdate8132C68: r5 = menu state pointer. Shows the save panel when the
+ * gate passes (sets the state byte at offset 1 to 8, fades the screen, sets the
+ * chatbox flag 0x40), then always refreshes the save menu text graphics. */
+static void save_menu_update_SaveMenuUpdate8132C68(u32 menu_state) {
+    if (save_panel_requested()) {
+        ST8(menu_state + 1, 8);
+        call_SetScreenFade_SaveMenuUpdate8132C68(0x0C, 0x0C);
+        call_chatbox_set_eFlags2009F38_SaveMenuUpdate8132C68(0x40);
+    }
+    call_saveMenuTextGfx_8132F4C_SaveMenuUpdate8132C68();
+}
+
+/* sub_8132C68(r5 = menu state, r10 = as on entry) -> r5 r8 r9 r10 r11 r12 (left by the callee) */
+Next SaveMenuUpdate8132C68(void) {
+    save_menu_update_SaveMenuUpdate8132C68(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6935,24 +6943,46 @@ Next battle_setupPETNavis_8135314(void) {
 }
 
 /* ── battleObject_alignRowOffsetCheckSN3_81353DC ── */
-/* battleObject_alignRowOffsetCheckSN3_81353DC: thin wrapper around battle_alignRowCheck_81348DC. It invokes that routine with
- * a fixed argument set (r0 = 0x24, r1 = 0xA5, r2 = 0x28, r3 = 4, r4 = 6) and
- * simply lets its results in r2/r3 pass through to the caller. As in the
- * original (push/pop {r4}), the caller's r4 survives even though the callee
- * may clobber it; r5-r7 are untouched. */
-Next battleObject_alignRowOffsetCheckSN3_81353DC(void) {
-    u32 saved_r4 = R4;
-
-    R0 = 0x24;
-    R1 = 0xA5;
-    R2 = 0x28;
-    R3 = 4;
-    R4 = 6;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_battle_alignRowCheck_81348DC_result;
+/* register form: generated wrapper: battle_alignRowCheck_81348DC has no typed C interface yet */
+static inline call_battle_alignRowCheck_81348DC_result call_battle_alignRowCheck_81348DC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(battle_alignRowCheck_81348DC);
+    return (call_battle_alignRowCheck_81348DC_result){ R2, R5 };
+}
 
-    /* restore the caller's r4, matching the original's push/pop */
-    R4 = saved_r4;
+/* battleObject_alignRowOffsetCheckSN3_81353DC: 081353DC-081353F0 THUMB, bn6f asm36.s:11230
+ * Calls battle_alignRowCheck_81348DC with fixed arguments (0x24, 0xA5, 0x28, 4, 6, r5).
+ * The original pops its saved r4 on return, so r4 comes back as it was on entry. */
+typedef struct {
+    u32 r2;
+    u32 r4;
+    u32 r5;
+} align_row_offset_result;
 
+static align_row_offset_result battleObject_alignRowOffsetCheckSN3(u32 entry_r4, u32 r5_in) {
+    call_battle_alignRowCheck_81348DC_result res =
+        call_battle_alignRowCheck_81348DC(0x24, 0xA5, 0x28, 4, 6, r5_in);
+
+    align_row_offset_result out;
+    out.r2 = res.r2;
+    out.r4 = entry_r4;   /* restored from the stack by the original's pop {r4,pc} */
+    out.r5 = res.r5;
+    return out;
+}
+
+/* battleObject_alignRowOffsetCheckSN3_81353DC: inputs r5 lr, outputs r2 r4 r5 */
+Next battleObject_alignRowOffsetCheckSN3_81353DC(void) {
+    align_row_offset_result res = battleObject_alignRowOffsetCheckSN3(R4, R5);
+    R2 = res.r2;
+    R4 = res.r4;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 

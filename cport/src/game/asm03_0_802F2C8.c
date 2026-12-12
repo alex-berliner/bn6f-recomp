@@ -3037,50 +3037,73 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
 }
 
 /* ── battleObject_applyFullscreenShakeAndCameraBump_8031388 ── */
-/* battleObject_applyFullscreenShakeAndCameraBump_8031388(r0-r2 = parameters, r5 = parameter, r12 = state flags):
- * Runs the three-step sequence shared by this family of routines:
- *   1. battleObject_applyShakeOffsetAndProject_8031136 on the caller's r0-r2; its r0/r1 results are fed
- *      straight into step 2 (the original never reloads them),
- *   2. battleObject_segmentHitTestOffset_8030E14 with the "unbounded" extent markers (r2 = r3 = -1),
- *      an extent count of 0x20, r5 = 0 and r6 = 1,
- *   3. camera_moveByDelta_80310B0 with r1 = 0 to finish.
- * Afterwards the low bit of the r12 state flags is set (state marked
- * active) and nz reflects that value; c/v are whatever the last callee
- * left. r0, r1, r2 and r5 are restored to their entry values (the
- * original's push/pop pair); r3, r4 and r6 return whatever camera_moveByDelta_80310B0
- * left in them. */
-Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
-    u32 ret_addr = LR;   /* push {lr} */
-    u32 arg0 = R0, arg1 = R1, arg2 = R2, arg5 = R5;
-
-    /* Step 1: r0-r2 are passed through unchanged. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
+static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
+    return R0;
+}
 
-    /* Step 2: r0/r1 still carry step 1's results here. */
-    R2 = (u32)-1;
-    R3 = (u32)-1;
-    R4 = 0x20;
-    R5 = 0;
-    R6 = 1;
+typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_battleObject_segmentHitTestOffset_8030E14_result;
+/* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
+static inline call_battleObject_segmentHitTestOffset_8030E14_result call_battleObject_segmentHitTestOffset_8030E14(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
+    return (call_battleObject_segmentHitTestOffset_8030E14_result){ R0, R4, R6, R7, R8, R9 };
+}
 
-    /* Step 3. */
-    R1 = 0;
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388 call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_battleObject_applyFullscreenShakeAndCameraBump_8031388){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Mark the state active: set the low bit of the current r12 flags
-     * (orr sets nz from the result, c/v stay as the callee left them). */
-    R0 = R12 | 1;
-    SET_FLAGS_NZ(R0);
-    R12 = R0;
+/* Registers the shake routine hands back. r0, r1, r2 and r5 are restored to their
+ * entry values (the original pops them off the stack); r12 gets bit 0 set. */
+typedef struct {
+    u32 r0, r1, r2, r5, r12;
+} FullscreenShakeRegs;
 
-    /* pop {r0-r2,r5,pc}: restore the caller's registers and return to
-     * the address the caller left in LR. */
-    R0 = arg0;
-    R1 = arg1;
-    R2 = arg2;
-    R5 = arg5;
-    LR = ret_addr;
+/* Shakes the battle object, then sends a full-screen camera bump.
+ * Returns the preserved registers and the new r12. The camera call leaves its
+ * r3 result in place, so r3 is not returned here. */
+static FullscreenShakeRegs apply_fullscreen_shake_and_camera_bump(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
+    FullscreenShakeRegs out;
+
+    /* Shake the object; its returned r0 feeds the next step. */
+    u32 shaken = call_battleObject_applyShakeOffsetAndProject_8031136(r0, r5);
+
+    /* Full-screen shake: r2 = r3 = -1, r4 = 0x20, r5 = 0, r6 = 1. */
+    u32 afterSub = call_battleObject_segmentHitTestOffset_8030E14(shaken, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x20, 0, 1).r0;
+
+    /* Camera bump with a zero second argument. */
+    call_camera_moveByDelta_80310B0_battleObject_applyFullscreenShakeAndCameraBump_8031388(afterSub, 0);
+
+    out.r0 = r0;
+    out.r1 = r1;
+    out.r2 = r2;
+    out.r5 = r5;
+    out.r12 = r12 | 1;
+    return out;
+}
+
+Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
+    FullscreenShakeRegs out = apply_fullscreen_shake_and_camera_bump(R0, R1, R2, R5, R12);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R5 = out.r5;
+    R12 = out.r12;
     RETURN_TO_CALLER();
 }
 
@@ -4368,25 +4391,62 @@ Next textbox_StepAndRefreshWindow_8031BCA(void) {
 }
 
 /* ── battleObject_checkInAttackRange_08031BE2 ── */
-/* battleObject_checkInAttackRange_08031BE2: sequence of three setup/update calls.
- *
- * R0 and R5 arrive as arguments. The first callee (battle_calcRelPosToTarget_803172E) is invoked
- * with them unchanged. Then fixed tile/map parameters are loaded into
- * r2-r5 (0, 0x10, 0xC, 0xC) for math_pointCrossHalfPlaneTest_8031594, and finally chatbox_getCursorBlinkState_8031B7C is
- * called with whatever registers math_pointCrossHalfPlaneTest_8031594 left behind (r0 and r5 are
- * carried through). All register and flag effects on return come from the
- * last callee, so nothing needs to be set explicitly here. */
-Next battleObject_checkInAttackRange_08031BE2(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battleObject_checkInAttackRange_08031BE2;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battleObject_checkInAttackRange_08031BE2 call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battleObject_checkInAttackRange_08031BE2){ R0 };
+}
 
-    R2 = 0;
-    R4 = 0xC;
-    R3 = 0x10;
-    R5 = 0xC;
-
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_battleObject_checkInAttackRange_08031BE2;
+/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
+static inline call_math_pointCrossHalfPlaneTest_8031594_result_battleObject_checkInAttackRange_08031BE2 call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_math_pointCrossHalfPlaneTest_8031594_result_battleObject_checkInAttackRange_08031BE2){ R0, R2, R3, R4, R6, R7 };
+}
 
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2 call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2){ R0, R5 };
+}
+
+/* Result of the check: r0 is the chatbox blink result, r5 its pass-through output. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} CheckInRangeResult;
+
+/* Relative position of the battle object to its target, then a half-plane test
+ * against fixed bounds (offset 0, width 0x10, extent 0xC), then the chatbox
+ * cursor blink lookup on the test result. */
+static CheckInRangeResult battleObject_checkInAttackRange(u32 battleObject, u32 target) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(battleObject, target).r0;
+    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(relPos, 0, 0x10, 0xC, 0xC).r0;
+    call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2 blink =
+        call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE2(halfPlaneResult);
+
+    CheckInRangeResult result;
+    result.r0 = blink.r0;
+    result.r5 = blink.r5;
+    return result;
+}
+
+/* battleObject_checkInAttackRange_08031BE2(r0 = battleObject, r5 = target) -> r0, r5 */
+Next battleObject_checkInAttackRange_08031BE2(void) {
+    CheckInRangeResult result = battleObject_checkInAttackRange(R0, R5);
+    R0 = result.r0;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 

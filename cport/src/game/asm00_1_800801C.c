@@ -4408,10 +4408,15 @@ Next PauseBattle(void) {
 }
 
 /* ── UnpauseBattle ── */
-/* UnpauseBattle: clear the "battle paused" flag of the current game state. */
+/* Clears the battle-paused flag in the game state that the toolkit points to. */
+static void clear_battle_paused(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_BattlePaused, 0);
+}
+
+/* UnpauseBattle: r10 = toolkit pointer. No outputs; r0/r1 and the flags are clobbered. */
 Next UnpauseBattle(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_BattlePaused, 0);
+    clear_battle_paused(R10);
     RETURN_TO_CALLER();
 }
 

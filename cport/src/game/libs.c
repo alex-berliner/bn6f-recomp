@@ -1202,11 +1202,22 @@ Next STWI_init_timer(void) {
 }
 
 /* ── STWI_init_Callback_M ── */
-/* STWI_init_Callback_M: clear the wireless callback handler (pass NULL to
- * STWI_set_Callback_M) so no more STWI callback is invoked. */
-Next STWI_init_Callback_M(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: STWI_set_Callback_M has no typed C interface yet */
+static inline void call_STWI_set_Callback_M(u32 r0) {
+    R0 = r0;
     GUEST_CALL(STWI_set_Callback_M);
+}
+
+/* STWI_init_Callback_M: reset the STWI callback to none (0), then return to the caller.
+ * The original saves lr, passes 0 in r0 to STWI_set_Callback_M, and restores lr on exit. */
+static void stwi_init_callback_m(void) {
+    call_STWI_set_Callback_M(0);
+}
+
+/* Thin adapter: no arguments, no outputs, no flags. */
+Next STWI_init_Callback_M(void) {
+    stwi_init_callback_m();
     RETURN_TO_CALLER();
 }
 

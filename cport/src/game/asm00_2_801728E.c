@@ -1930,11 +1930,16 @@ Next battleObject_setElement_8019F8C(void) {
 }
 
 /* ── battleObject_SetSecondaryElementWeakness_8019F9E ── */
-/* battleObject_SetSecondaryElementWeakness_8019F9E(r0 = element, r5 = battle object):
- * set the object's secondary element weakness in its collision data. */
+/* Store the secondary element weakness into the battle object's collision data.
+ * Reads the collision data pointer from the battle object, then writes one byte. */
+static void set_secondary_element_weakness(u32 battle_object, u8 weakness) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_SecondaryElementWeakness, weakness);
+}
+
+/* battleObject_SetSecondaryElementWeakness_8019F9E(r0 = weakness, r5 = battle object) */
 Next battleObject_SetSecondaryElementWeakness_8019F9E(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST8(collisionData + oCollisionData_SecondaryElementWeakness, R0);
+    set_secondary_element_weakness(R5, (u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -2722,20 +2727,41 @@ Next battle_object_clearFlagsAndCollisionCounter_801A284(void) {
 }
 
 /* ── battleObject_clearHitFlags_801A29A ── */
-/* battleObject_clearHitFlags_801A29A(r5 = battle object): clear the object's flag bits 0x10000 in
- * both flag words and reset the halfword at oCollisionData_HitInvulTimer of its
- * collision data. Leaves r0 = 0 (flags updated accordingly). */
-Next battleObject_clearHitFlags_801A29A(void) {
-    R0 = 0x10000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_battleObject_clearHitFlags_801A29A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
+}
 
-    R0 = 0x10000;
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A call_object_clearFlag2_battleObject_clearHitFlags_801A29A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battleObject_clearHitFlags_801A29A){ R1, R2 };
+}
 
+/* Flag bit cleared from the object by both calls below. */
+#define HIT_FLAG_BIT 0x10000
+
+/* Clears the object's hit flags and zeroes its hit invulnerability timer.
+ * Returns the collision data pointer, which the original leaves in r3. */
+static u32 clear_hit_flags(u32 object) {
+    call_object_clearFlag_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object);
+    call_object_clearFlag2_battleObject_clearHitFlags_801A29A(HIT_FLAG_BIT, object);
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    ST16(collision + oCollisionData_HitInvulTimer, 0);
+    return collision;
+}
+
+/* battleObject_clearHitFlags_801A29A: inputs r5 (object), outputs r0 = 0, r3 = collision data ptr.
+ * r1/r2 are left by the last call to object_clearFlag2. Flags are set from r0 = 0. */
+Next battleObject_clearHitFlags_801A29A(void) {
+    R3 = clear_hit_flags(R5);
     R0 = 0;
-    R3 = LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST16(R3 + oCollisionData_HitInvulTimer, R0);
-
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3375,45 +3401,58 @@ Next battle_ai_markWindBoxReady_801A506(void) {
 }
 
 /* ── battleObject_applyStatusEffect_801A554 ── */
-/* battleObject_applyStatusEffect_801A554: apply the battle object's current status effect (r5 = object).
- *
- * The status effect byte in the object's collision data selects an entry from
- * the status effect table (battleStatusEffectTable_80209EC): the high nibble picks a sub-table,
- * the low nibble picks an 8-byte entry within it. Each entry describes one
- * field patch plus one object flag:
- *   +0: word  - flag value to set on the object (object_setFlag2)
- *   +4: halfword - value to write into the collision data
- *   +6: byte  - offset of the field in the collision data to patch
- *
- * Status effects 0x50-0x55 additionally clear flag value 6 afterwards.
- * Outputs: r2 as left by the last flag helper called (or untouched if the
- * object has no status effect). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_object_setFlag2_result_battleObject_applyStatusEffect_801A554;
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline call_object_setFlag2_result_battleObject_applyStatusEffect_801A554 call_object_setFlag2_battleObject_applyStatusEffect_801A554(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+    return (call_object_setFlag2_result_battleObject_applyStatusEffect_801A554){ R2 };
+}
+
+typedef struct { u32 r2; } call_object_clearFlag2_result_battleObject_applyStatusEffect_801A554;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battleObject_applyStatusEffect_801A554 call_object_clearFlag2_battleObject_applyStatusEffect_801A554(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battleObject_applyStatusEffect_801A554){ R2 };
+}
+
+/* Status effects are applied to a battle object's collision data. Status values
+ * 0x50..0x55 also clear flag 6 afterwards. */
+#define STATUS_CLEAR_FLAG_MIN 0x50
+#define STATUS_CLEAR_FLAG_MAX 0x55
+#define FLAG2_CLEAR_ID        6
+
+/* Applies the object's final status effect: patches its collision data from the
+ * effect table, sets flag2 for the effect, and clears flag2 for the 0x50..0x55 range. */
+static void apply_status_effect(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 status = LD8(collision + oCollisionData_StatusEffectFinal);
+    if (status == 0)
+        return;
+
+    /* High nibble picks a record table, low nibble picks an 8-byte record in it. */
+    u32 table_index = ((status >> 4) - 1) << 2;
+    u32 table = LD32(A_battleStatusEffectTable_80209EC + table_index);
+    u32 record = table + ((status & 0xF) << 3);
+
+    /* The record says which halfword of the collision data to overwrite. */
+    u32 patch_value = LD16(record + 4);
+    u32 patch_offset = LD8(record + 6);
+    ST16(collision + patch_offset, patch_value);
+
+    call_object_setFlag2_battleObject_applyStatusEffect_801A554(LD32(record), object);
+
+    if (status >= STATUS_CLEAR_FLAG_MIN && status <= STATUS_CLEAR_FLAG_MAX)
+        call_object_clearFlag2_battleObject_applyStatusEffect_801A554(FLAG2_CLEAR_ID, object);
+}
+
+/* battleObject_applyStatusEffect_801A554: r5 = battle object. No results. */
 Next battleObject_applyStatusEffect_801A554(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    u32 status = LD8(collisionData + oCollisionData_StatusEffectFinal);
-
-    if (status != 0) {
-        u32 entry = LD32(A_battleStatusEffectTable_80209EC + ((status >> 4) - 1) * 4)
-                  + (status & 0xF) * 8;
-        u16 patchValue = LD16(entry + 4);
-        u8 patchOffset = LD8(entry + 6);
-        u32 flagValue = LD32(entry);
-
-        ST16(collisionData + patchOffset, patchValue);
-
-        /* Register state at the call mirrors the original: r1 still holds the
-         * patched value, r2 the table entry, r3 the collision data. */
-        R1 = patchValue;
-        R2 = entry;
-        R3 = collisionData;
-        R0 = flagValue;
-        GUEST_CALL(object_setFlag2);
-
-        if ((s32)status >= 0x50 && (s32)status <= 0x55) {
-            R0 = 6;
-            GUEST_CALL(object_clearFlag2);
-        }
-    }
+    apply_status_effect(R5);
     RETURN_TO_CALLER();
 }
 

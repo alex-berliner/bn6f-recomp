@@ -38245,26 +38245,25 @@ Next battleObject_runSpawnEffectDelay_80C0A0E(void) {
 }
 
 /* ── battleObject_dispatchPhaseHandler_80C0A4C ── */
-/* Phase handler dispatch for a battle object: looks up the handler by the
- * object's current phase and tail-calls it. The handler runs with SP four
- * bytes below the caller's SP (one slot below LR's slot) and the saved LR
- * is consumed by the pop, so control returns straight to battleObject_dispatchPhaseHandler_80C0A4C's
- * caller; the handler's r5/r8-r12 leak back as outputs. */
-static u32 phase_handler_addr(u32 phase) {
-    return LD32(A_off_80C0A60 + phase);
+/* Run the handler for the battle object's current phase. CurPhase is a byte
+ * offset (0, 4, 8) into the handler table at off_80C0A60. */
+static void call_phase_handler_battleObject_dispatchPhaseHandler_80C0A4C(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
 }
 
+static void run_object_phase_battleObject_dispatchPhaseHandler_80C0A4C(u32 object) {
+    u32 phase = LD8(object + oBattleObject_CurPhase);
+    u32 handler = LD32(A_off_80C0A60 + phase);
+
+    /* The handler also receives the caller's r2, r3, r5 (object) and r7. */
+    call_phase_handler_battleObject_dispatchPhaseHandler_80C0A4C(phase, handler);
+}
+
+/* battleObject_dispatchPhaseHandler_80C0A4C(r5 = battle object; r2, r3, r7 passed on to the phase handler) */
 Next battleObject_dispatchPhaseHandler_80C0A4C(void) {
-    u32 phase = LD8(R5 + oBattleObject_CurPhase);
-    /* register form: the handler is dispatched through the table at
-     * off_80C0A60 with bx, which means it runs with a shifted SP and the
-     * guest-link slot populated for the pop {pc} to return to the caller. */
-    SP -= 4;
-    ST32(SP, LR);
-    R0 = phase;
-    R1 = phase_handler_addr(phase);
-    GUEST_CALL_ADDR(R1);
-    SP += 4;
+    run_object_phase_battleObject_dispatchPhaseHandler_80C0A4C(R5);
     RETURN_TO_CALLER();
 }
 
@@ -54155,46 +54154,47 @@ Next battleObject_refreshAndMirrorRelated_80C4B84(void) {
 }
 
 /* ── SpawnCounterPinkRingMaybe_80C4C12 ── */
-/* OBJECT_FLAG_PAUSE_UPDATE: bit in oObjectHeader_Flags that suspends an
- * object's normal update until something clears it. */
-
-/* SpawnCounterPinkRingMaybe_80C4C12
- *   r1 = x, r2 = y, r3 = z, r4 = spawn params,
- *   r5 = owner BattleObject (the one that scored the counter hit),
- *   r7 = pointer that receives the new object.
- *
- * Spawns battle object type 0x5E -- the pink ring that hovers over MegaMan
- * after a counter hit -- copies the owner's alliance/direction-flip state
- * into it, links the two objects together, reports the new ring through the
- * out pointer, and pauses its updates until its script takes over. */
-Next SpawnCounterPinkRingMaybe_80C4C12(void) {
-    u32 owner = R5;
-
-    /* object_spawnType1(r0 = object type, r1..r3 = x/y/z, r4 = params);
-     * the new object comes back in r5. */
-    R0 = 0x5E;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_spawnType1_result_SpawnCounterPinkRingMaybe_80C4C12;
+/* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
+static inline call_object_spawnType1_result_SpawnCounterPinkRingMaybe_80C4C12 call_object_spawnType1_SpawnCounterPinkRingMaybe_80C4C12(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(object_spawnType1);
-    u32 ring = R5;
-    R5 = owner; /* the callee returns in r5, but r5 is preserved for the caller */
+    return (call_object_spawnType1_result_SpawnCounterPinkRingMaybe_80C4C12){ R2, R3, R4, R5, R6, R7 };
+}
 
-    if (ring != 0) {
-        /* inherit the owner's alliance / direction-flip halfword */
-        ST16(ring + oBattleObject_AllianceAndDirectionFlip,
-             LD16(owner + oBattleObject_AllianceAndDirectionFlip));
+#define OBJ_TYPE_PINK_RING 0x5E  /* pink ring hovering over MegaMan when a counter lands */
 
-        /* link ring -> owner, and hand the ring back through the out pointer */
-        ST32(ring + oBattleObject_RelatedObject1Ptr, owner);
-        ST32(ring + oBattleObject_ExtraVars + 4, R7);
-        ST32(R7, ring);
+/* Spawn the pink counter ring for `owner`, link it to the owner, and store
+ * the ring's pointer at slot_addr. Returns owner unchanged (the original
+ * restores r5 on every path). */
+static u32 spawn_counter_pink_ring(u32 x, u32 y, u32 z, u32 params, u32 owner, u32 slot_addr) {
+    call_object_spawnType1_result_SpawnCounterPinkRingMaybe_80C4C12 spawned =
+        call_object_spawnType1_SpawnCounterPinkRingMaybe_80C4C12(OBJ_TYPE_PINK_RING, x, y, z, params);
+    u32 ring = spawned.r5;
+    if (ring == 0)
+        return owner;
 
-        ST8(ring + oBattleObject_DirectionAngle, 1);
+    /* Copy the owner's alliance and direction-flip bits to the ring */
+    ST16(ring + oBattleObject_AllianceAndDirectionFlip,
+         LD16(owner + oBattleObject_AllianceAndDirectionFlip));
+    ST32(ring + oBattleObject_RelatedObject1Ptr, owner);
+    ST32(ring + (oBattleObject_ExtraVars + 4), slot_addr);
+    ST32(slot_addr, ring);
 
-        /* set the pause-update flag on the ring's object header;
-         * the original leaves the flag value in r2 */
-        R2 = OBJECT_FLAG_PAUSE_UPDATE;
-        ST8(ring, LD8(ring) | R2);
-    }
+    /* Face the ring in the default direction and pause its own update */
+    ST8(ring + oBattleObject_DirectionAngle, 1);
+    ST8(ring + oObjectHeader_Flags,
+        LD8(ring + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
+    return owner;
+}
 
+Next SpawnCounterPinkRingMaybe_80C4C12(void) {
+    R5 = spawn_counter_pink_ring(R1, R2, R3, R4, R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -59386,20 +59386,27 @@ Next object_landAndClaimPanel(void) {
 }
 
 /* ── battleObject_PlayHurtAnimAndSetAction8_80C6524 ── */
-/* battleObject_PlayHurtAnimAndSetAction8_80C6524(r5 = battle object):
- * Switch the object to animation 1, play sound effect 0xA2, and set its
- * current action to 8 (field at offset 9, same as the assembly's literal).
- * Exits with r0 = 8 and flags set from that value. */
-Next battleObject_PlayHurtAnimAndSetAction8_80C6524(void) {
-    ST8(R5 + oBattleObject_CurAnim, 1);
-
-    R0 = 0xA2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524 call_PlaySoundEffect_battleObject_PlayHurtAnimAndSetAction8_80C6524(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battleObject_PlayHurtAnimAndSetAction8_80C6524){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 8;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 9, R0);
+/* Start the hurt animation on a battle object: set its current animation to 1,
+ * play hurt sound effect 0xA2, then set its current action to 8 (hurt). */
+static void play_hurt_anim_and_set_action(u32 battle_object, u32 sfx_arg) {
+    ST8(battle_object + oBattleObject_CurAnim, 1);
+    call_PlaySoundEffect_battleObject_PlayHurtAnimAndSetAction8_80C6524(0xA2, sfx_arg);
+    ST8(battle_object + oBattleObject_CurAction, 8);
+}
 
+/* battleObject_PlayHurtAnimAndSetAction8_80C6524: r5 = battle object, r2 = sound argument */
+Next battleObject_PlayHurtAnimAndSetAction8_80C6524(void) {
+    play_hurt_anim_and_set_action(R5, R2);
     RETURN_TO_CALLER();
 }
 

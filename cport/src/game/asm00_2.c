@@ -797,17 +797,31 @@ Next battle_dispatchActorAIHandlers(void) {
 }
 
 /* ── ai_dispatchByTypeAndIndex_800F3E8 ── */
-/* ai_dispatchByTypeAndIndex_800F3E8: AI dispatch thunk.
- *
- * Loads the address of the handler table at off_800F3F8 (three entries:
- * off_81094D0, off_80F27F8, off_80EAB94) into R0 and tail-calls
- * indexByActorTypeAndAIIdxThenDispatch_800F420, which picks one of the
- * table's routines based on the current actor's type and AI index and
- * runs it. All other arguments and results pass straight through, so
- * this function's register contract is just the dispatched handler's. */
-Next ai_dispatchByTypeAndIndex_800F3E8(void) {
-    R0 = A_off_800F3F8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_ai_dispatchByTypeAndIndex_800F3E8;
+/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
+static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_ai_dispatchByTypeAndIndex_800F3E8 call_indexByActorTypeAndAIIdxThenDispatch_800F420_ai_dispatchByTypeAndIndex_800F3E8(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
+    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_ai_dispatchByTypeAndIndex_800F3E8){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* ai_dispatchByTypeAndIndex_800F3E8: select an AI dispatch entry for an actor.
+ * Calls indexByActorTypeAndAIIdxThenDispatch_800F420 with the dispatch table
+ * address (A_off_800F3F8) in r0, followed by the caller's r4, r5, r7, r8.
+ * The callee's results (r0-r12 and the flags) remain in the guest registers,
+ * so nothing is copied back here. */
+static void dispatch_by_type_and_index(u32 arg_r4, u32 arg_r5, u32 arg_r7, u32 arg_r8) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_ai_dispatchByTypeAndIndex_800F3E8(A_off_800F3F8, arg_r4, arg_r5, arg_r7, arg_r8);
+}
+
+/* ai_dispatchByTypeAndIndex_800F3E8: tail-forwards to the dispatcher and returns to the caller. */
+Next ai_dispatchByTypeAndIndex_800F3E8(void) {
+    dispatch_by_type_and_index(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -2615,45 +2629,43 @@ Next ai_refreshNaviAiDataFromStats_800FF5E(void) {
 }
 
 /* ── ai_setBeastOutPwrAtk_800FFAA ── */
-/* ai_setBeastOutPwrAtk_800FFAA(r0 = new BPwrAtk value, r4 = AI data):
- * Beast Out bookkeeping for the AI's held power attack. A Beast value
- * (0x21..0x26) is always written; any other value is only written while the
- * stored value is not itself a Beast value, so the Beast state sticks until
- * replaced. When the stored value is a Beast value afterwards, the AI's
- * B-button remap is corrected (3/4 -> 0, 0x2C -> 0x2B) and r2 reports the
- * value written; otherwise r2 is left untouched for the caller. */
-#define oAIData_BPwrAtk 7   /* as referenced by the original asm (ldrb/strb r?,[r4,#7]) */
-#define oAIData_BButton 6   /* as referenced by the original asm (ldrb/strb r?,[r4,#6]) */
+/* Beast out power attack IDs are 0x21..0x26 (inclusive). */
+#define BEAST_OUT_PWR_MIN 0x21
+#define BEAST_OUT_PWR_MAX 0x26
+#define BUTTON_NONE       0x00
+#define BUTTON_BEAST_OUT  0x2B
+#define BUTTON_ALT_A      0x03
+#define BUTTON_ALT_B      0x04
+#define BUTTON_ALT_C      0x2C
 
-static int is_beast_value(u32 v)
-{
-    return v >= 0x21 && v <= 0x26;
+static bool is_beast_out_pwr(s32 value) {
+    return value >= BEAST_OUT_PWR_MIN && value <= BEAST_OUT_PWR_MAX;
 }
 
-Next ai_setBeastOutPwrAtk_800FFAA(void) {
-    u32 value = R0;
-    u32 ai = R4;
-    u32 buttonOut = R2; /* incoming r2 survives the early-exit paths */
+/* Store the new power attack unless it is invalid and the current one is valid.
+ * Then, if the stored power attack is valid, normalize the B button value. */
+static void set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, u32 ai) {
+    u32 pwr_addr = ai + oAIData_BPwrAtk;
+    u32 button_addr = ai + oAIData_BButton;
 
-    u32 stored = LD8(ai + oAIData_BPwrAtk);
-    if (is_beast_value(value) || !is_beast_value(stored))
-        ST8(ai + oAIData_BPwrAtk, value);
-    /* else: keep the Beast value already stored */
+    if (is_beast_out_pwr((s32)new_pwr) || !is_beast_out_pwr((s32)LD8(pwr_addr)))
+        ST8(pwr_addr, new_pwr);
 
-    u32 atk = LD8(ai + oAIData_BPwrAtk);
-    if (is_beast_value(atk)) {
-        u32 button = LD8(ai + oAIData_BButton);
-        if (button == 3 || button == 4) {
-            buttonOut = 0;
-            ST8(ai + oAIData_BButton, 0);
-        } else {
-            buttonOut = 0x2B;
-            if (button == 0x2C)
-                ST8(ai + oAIData_BButton, 0x2B);
-        }
+    if (!is_beast_out_pwr((s32)LD8(pwr_addr)))
+        return;
+
+    {
+        u8 button = LD8(button_addr);
+        if (button == BUTTON_ALT_A || button == BUTTON_ALT_B)
+            ST8(button_addr, BUTTON_NONE);
+        else if (button == BUTTON_ALT_C)
+            ST8(button_addr, BUTTON_BEAST_OUT);
     }
+}
 
-    R2 = buttonOut;
+/* ai_setBeastOutPwrAtk_800FFAA(r0 = new power attack, r4 = AI data) */
+Next ai_setBeastOutPwrAtk_800FFAA(void) {
+    set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(R0, R4);
     RETURN_TO_CALLER();
 }
 

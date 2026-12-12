@@ -2398,14 +2398,26 @@ Next spawnOWPlayerObjectForEnterMap_809e064(void) {
 }
 
 /* ── SetPlayerCanMoveEventFlag ── */
-/* SetPlayerCanMoveEventFlag: mark the on-map player as free to move again
- * by setting the "player can move" event flag (flag id 0x17, value 0x14).
- * Inputs: none. Outputs: none; clobbers r0, r1, r3, LR, flags. */
-Next SetPlayerCanMoveEventFlag(void) {
-    /* SetEventFlagFromImmediate(r0 = flag id, r1 = value to store) */
-    R0 = 0x17; /* EVENT_PLAYER_CAN_MOVE */
-    R1 = 0x14;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_SetPlayerCanMoveEventFlag(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+/* SetPlayerCanMoveEventFlag (0x0809E098): sets the EVENT_PLAYER_CAN_MOVE event flag
+ * (flag id 0x17) by calling SetEventFlagFromImmediate with argument 0x14. No result. */
+static const u32 PLAYER_CAN_MOVE_FLAG_ID = 0x17;
+static const u32 PLAYER_CAN_MOVE_FLAG_ARG = 0x14;
+
+static void set_player_can_move_event_flag(void) {
+    call_SetEventFlagFromImmediate_SetPlayerCanMoveEventFlag(PLAYER_CAN_MOVE_FLAG_ID, PLAYER_CAN_MOVE_FLAG_ARG);
+}
+
+/* SetPlayerCanMoveEventFlag: no inputs, no outputs. */
+Next SetPlayerCanMoveEventFlag(void) {
+    set_player_can_move_event_flag();
     RETURN_TO_CALLER();
 }
 

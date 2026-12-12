@@ -6208,34 +6208,50 @@ Next battle_computeEnemyEncounterRarity_800EC80(void) {
 }
 
 /* ── ai_resetAIDataSlots_800ED00 ── */
-/* ai_resetAIDataSlots_800ED00: reset the AI actor pool.
+/* ai_resetAIDataSlots_800ED00: clear all AI data slots and the used-slot bitfield.
+ * Each of the 8 slots gets one bit (MSB first) in its word at +0x7C, and the
+ * slots are spaced 0x100 bytes apart. The used-slot bitfield is then set to 0.
  *
- * For each of the eight AI slots, store a one-hot mask word at offset 0x7C:
- * slot i gets 0x80000000 >> i. Then clear the "AI data in use" bitfield.
- *
- * Register side effects (from the final loop iteration and tail):
- *   r0 = 0, r1 = &eUsedAIDataBitfield, r2 = 8, r3 = 0x100 (slot stride),
- *   flags from the loop's last "cmp r2, #8" (equal: Z=1, C=1, V=0). */
-Next ai_resetAIDataSlots_800ED00(void) {
-    u32 ai = A_eAIData;   /* base of eAIData, one slot per AI actor */
-    u32 mask = 0x80000000;
-    u32 slot = 0;
+ * Returns the register state the original leaves behind:
+ *   r1 = address of eUsedAIDataBitfield, r2 = slot count, r3 = slot stride. */
+#define AI_DATA_SLOT_COUNT_ai_resetAIDataSlots_800ED00   8
+#define AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00  0x100   /* 0x80 + 0x80 in the original */
+#define AI_DATA_FLAG_OFFSET  0x7C    /* per-slot word that holds the slot's bit */
 
-    do {
-        ST32(ai + 0x7C, mask);
-        ai += 0x100;                 /* stride between AI slots */
-        mask >>= 1;
-        slot++;
-    } while (slot < 8);
+typedef struct {
+    u32 bitfield_addr;  /* r1 */
+    u32 slot_count;     /* r2 */
+    u32 slot_stride;    /* r3 */
+} AIDataResetRegs;
+
+static AIDataResetRegs reset_ai_data_slots(void) {
+    u32 slot_addr = A_eAIData;
+    u32 bit = 0x80000000;
+    u32 i;
+
+    for (i = 0; i < AI_DATA_SLOT_COUNT_ai_resetAIDataSlots_800ED00; i++) {
+        ST32(slot_addr + AI_DATA_FLAG_OFFSET, bit);
+        slot_addr += AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00;
+        bit >>= 1;
+    }
 
     ST32(A_eUsedAIDataBitfield, 0);
 
-    R0 = 0;
-    R1 = A_eUsedAIDataBitfield;
-    R2 = slot;                       /* 8 */
-    R3 = 0x100;
-    SET_FLAGS_CMP(slot, 8);          /* last "cmp r2, #8": equal, so Z=1, C=1, V=0 */
+    AIDataResetRegs regs;
+    regs.bitfield_addr = A_eUsedAIDataBitfield;
+    regs.slot_count = i;
+    regs.slot_stride = AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00;
+    return regs;
+}
 
+/* ai_resetAIDataSlots_800ED00(lr) -> nz c v r0 r1 r2 r3 */
+Next ai_resetAIDataSlots_800ED00(void) {
+    AIDataResetRegs regs = reset_ai_data_slots();
+    R0 = 0;                          /* final MOVS r0, #0 */
+    R1 = regs.bitfield_addr;
+    R2 = regs.slot_count;
+    R3 = regs.slot_stride;
+    SET_FLAGS_CMP(8, 8);             /* Z=1 N=0 C=1 V=0, as left by the cmp r2, #8 and the MOVS */
     RETURN_TO_CALLER();
 }
 

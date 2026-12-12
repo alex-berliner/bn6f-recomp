@@ -6567,25 +6567,37 @@ Next battle_custMenuDispatchSelection_8028820(void) {
 }
 
 /* ── battleObject_computeBButtonOffsets_8028894 ── */
-/* battleObject_computeBButtonOffsets_8028894: pick a pair of offsets from the ID byte at [R5+7].
- * IDs 0-4 index the first half of the byte_80288B0 table (R1 stays 0),
- * IDs 5+ index the second half and start R1 at 0x18 instead.
- * Returns R0 = index*16 + 8 and R1 = start + 0x68 (flags set from that add),
- * and leaves the byte_80288B0 table address in R6. */
-Next battleObject_computeBButtonOffsets_8028894(void) {
-    u32 index = LD8(R5 + 7);
-    u32 r1Base = 0;
+/* Battle-object B-button offsets: a slot index at +7 selects a row. Slots 5 and up
+ * use the second column set (base 0x18, slot rebased to 0). Returns the offset
+ * pair plus the address of the offset table, which the caller reads through r6. */
+typedef struct {
+    u32 r0;   /* vertical offset: (slot << 4) + 8 */
+    u32 r1;   /* horizontal offset: column base + 0x68 */
+    u32 r6;   /* address of the B-button offset table */
+} BButtonOffsets;
 
-    if (index >= 5) {
-        r1Base = 0x18;
-        index -= 5;
+static BButtonOffsets compute_bbutton_offsets(u32 battleObject) {
+    BButtonOffsets result;
+    u32 columnBase = 0;
+    u32 slot = LD8(battleObject + 7);
+
+    if (slot >= 5) {
+        columnBase = 0x18;
+        slot -= 5;
     }
 
-    R6 = A_byte_80288B0;
-    R0 = (index << 4) + 8;
-    R1 = r1Base + 0x68;
-    SET_FLAGS_ADD(r1Base, 0x68);
+    result.r0 = (slot << 4) + 8;
+    result.r1 = columnBase + 0x68;
+    result.r6 = A_byte_80288B0;
+    return result;
+}
 
+/* battleObject_computeBButtonOffsets_8028894(r5 = battle object) -> r0, r1, r6 */
+Next battleObject_computeBButtonOffsets_8028894(void) {
+    BButtonOffsets offsets = compute_bbutton_offsets(R5);
+    R0 = offsets.r0;
+    R1 = offsets.r1;
+    R6 = offsets.r6;
     RETURN_TO_CALLER();
 }
 

@@ -2847,33 +2847,44 @@ Next chatbox_renderGlyphViaTable(void) {
 }
 
 /* ── background_drawSceneSection_81275A8 ── */
-/* background_drawSceneSection_81275A8(r5 = background/scene state ptr):
- * Redraws a background section: reads the page/screen index stored at +0xD of
- * the state struct, offsets it by 0x11 (its row in the tile map), and copies an
- * 11x8 block of 32x32-pixel tile blocks (block #3) from the tile-id table
- * byte_8126930 into the background.
- * r4-r7 are work registers of the caller and must be preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline void call_CopyBackgroundTiles_background_drawSceneSection_81275A8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+}
+
+/* Scene-section tile draw. The section record at r5 holds a signed byte at offset 0xD,
+ * which is offset by 0x11 to get the starting row (j) of the block to draw. */
+#define SCENE_SECTION_ROW_OFFSET 0xD
+#define SCENE_ROW_BASE           0x11
+#define SCENE_BLOCK_COLUMN       3
+#define SCENE_TILE_BLOCK_32X32   3
+#define SCENE_BLOCK_J_SIZE       0xB
+#define SCENE_BLOCK_I_SIZE       8
+
+static void draw_scene_section(u32 section) {
+    s32 row_byte = (s32)LDS8(section + SCENE_SECTION_ROW_OFFSET);
+    u32 row = (u32)(row_byte + SCENE_ROW_BASE);
+    call_CopyBackgroundTiles_background_drawSceneSection_81275A8(row, SCENE_BLOCK_COLUMN, SCENE_TILE_BLOCK_32X32,
+                             A_byte_8126930, SCENE_BLOCK_J_SIZE, SCENE_BLOCK_I_SIZE);
+}
+
+/* background_drawSceneSection_81275A8: r5 = section record; preserves r4-r7. */
 Next background_drawSceneSection_81275A8(void) {
+    /* register form: the CopyBackgroundTiles wrapper overwrites r4 and r5 with its own
+     * arguments, and the original restores them from the stack on return. Save and restore
+     * them around the call. */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    /* Top row (j) of the region to draw: screen index + 0x11. */
-    s32 j = (s8)LD8(R5 + 0xD) + 0x11;
-
-    R0 = (u32)j;              /* j: destination row */
-    R1 = 3;                   /* i: destination column */
-    R2 = 3;                   /* which 32x32 tile block to fill */
-    R3 = A_byte_8126930;      /* tile ids */
-    R4 = 0xB;                 /* j_size: 11 blocks tall */
-    R5 = 8;                   /* i_size: 8 blocks wide */
-    GUEST_CALL(CopyBackgroundTiles);
-
+    draw_scene_section(saved_r5);
     R4 = saved_r4;
     R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

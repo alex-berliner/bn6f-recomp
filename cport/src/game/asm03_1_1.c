@@ -2682,27 +2682,46 @@ Next pet_syncNaviActiveNaviMaxHP_803CE44(void) {
 }
 
 /* ── SetCurNaviHPToFull ── */
-/* SetCurNaviHPToFull: set the current PET navi's HP to its maximum.
- * Leaves r0 = 0 and Z set (N clear), matching the original's final "mov r0, #0". */
-Next SetCurNaviHPToFull(void) {
-    /* Which navi is currently in the PET? */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_SetCurNaviHPToFull;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_SetCurNaviHPToFull call_GetCurPETNavi_SetCurNaviHPToFull(void) {
     GUEST_CALL(GetCurPETNavi);
-    u32 navi = R0;
+    return (call_GetCurPETNavi_result_SetCurNaviHPToFull){ R0, R3 };
+}
 
-    /* Read its max HP... */
-    R0 = navi;
-    R1 = oNaviStats_MaxHP;
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_SetCurNaviHPToFull;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result_SetCurNaviHPToFull call_GetCurPETNaviStatsHword_SetCurNaviHPToFull(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetCurPETNaviStatsHword);
-    u32 maxHP = R0;
+    return (call_GetCurPETNaviStatsHword_result_SetCurNaviHPToFull){ R0, R3 };
+}
 
-    /* ...and store it as the current HP. */
-    R0 = navi;
-    R1 = oNaviStats_CurHP;
-    R2 = maxHP;
+typedef struct { u32 r1, r2, r3; bool c, v; } call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull call_SetCurPETNaviStatsHword_SetCurNaviHPToFull(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* SetCurNaviHPToFull: set the current navi's current HP to its max HP.
+ * The original leaves r0 = 0 and the N/Z flags from that final MOV. */
+static void set_cur_navi_hp_to_full(void) {
+    u32 navi = call_GetCurPETNavi_SetCurNaviHPToFull().r0;
+    u32 max_hp = call_GetCurPETNaviStatsHword_SetCurNaviHPToFull(navi, oNaviStats_MaxHP).r0;
+    call_SetCurPETNaviStatsHword_SetCurNaviHPToFull(navi, oNaviStats_CurHP, max_hp);
+}
+
+/* SetCurNaviHPToFull() -> r0 = 0 (N/Z from that MOV; C/V as left by the last callee) */
+Next SetCurNaviHPToFull(void) {
+    set_cur_navi_hp_to_full();
     R0 = 0;
-    SET_FLAGS_NZ(0);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

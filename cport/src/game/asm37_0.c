@@ -1618,48 +1618,99 @@ Next reloadCurNaviStatBoosts_813c3ac(void) {
 }
 
 /* ── applyNaviStatsMaybe_813C458 ── */
-/* applyNaviStatsMaybe_813C458:
- * Re-apply the equipped NaviCust programs / PET navi stats. Runs the whole
- * "refresh navi customisation" pipeline: rebuild some derived tables, reset
- * the current PET navi to slot 0, clear a story event flag, re-apply the
- * navicust programs for that navi, run follow-up fixups, then restore the
- * navi the player actually had selected and refresh the HUD.
- *
- * All arguments are passed through untouched in r2, r5-r12; r4 is
- * callee-saved (the original pushes/pops it around the calls). */
-Next applyNaviStatsMaybe_813C458(void) {
-    u32 callerR4 = R4; /* saved across the call sequence, like push {r4} */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_initState_813BBD4_result;
+/* register form: generated wrapper: battle_initState_813BBD4 has no typed C interface yet */
+static inline call_battle_initState_813BBD4_result call_battle_initState_813BBD4(void) {
+    GUEST_CALL(battle_initState_813BBD4);
+    return (call_battle_initState_813BBD4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    GUEST_CALL(battle_initState_813BBD4); /* rebuild navi-related tables */
-    GUEST_CALL(battle_refreshPETNaviStats_8136C24); /* ... */
+typedef struct { u32 r6, r7; } call_battle_refreshPETNaviStats_8136C24_result;
+/* register form: generated wrapper: battle_refreshPETNaviStats_8136C24 has no typed C interface yet */
+static inline call_battle_refreshPETNaviStats_8136C24_result call_battle_refreshPETNaviStats_8136C24(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_refreshPETNaviStats_8136C24);
+    return (call_battle_refreshPETNaviStats_8136C24_result){ R6, R7 };
+}
 
+typedef struct { u32 r0; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
-    u32 naviId = R0;
+    return (call_GetCurPETNavi_result){ R0 };
+}
 
-    /* Temporarily select navi slot 0 so its (stock) stats get applied */
-    R0 = 0;
+typedef struct { u32 r3; } call_SetCurPETNavi_result;
+/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
+static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetCurPETNavi);
+    return (call_SetCurPETNavi_result){ R3 };
+}
 
-    GUEST_CALL(battle_naviStatsClearHalfword_813C678); /* apply the stock navi's stats */
+/* register form: generated wrapper: battle_naviStatsClearHalfword_813C678 has no typed C interface yet */
+static inline void call_battle_naviStatsClearHalfword_813C678(void) {
+    GUEST_CALL(battle_naviStatsClearHalfword_813C678);
+}
 
-    /* ClearEventFlagFromImmediate(EVENT_170D): movflag loads r0=0x17, r1=0xD */
-    R0 = 0x17;
-    R1 = 0xD;
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R3 };
+}
 
-    /* applyNavicustPrograms takes the navi whose programs to apply in r4 */
-    R4 = naviId;
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyNavicustPrograms_813C684_result;
+/* register form: generated wrapper: applyNavicustPrograms_813C684 has no typed C interface yet */
+static inline call_applyNavicustPrograms_813C684_result call_applyNavicustPrograms_813C684(void) {
     GUEST_CALL(applyNavicustPrograms_813C684);
+    return (call_applyNavicustPrograms_813C684_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    GUEST_CALL(pet_processPETNaviStatSlots_813CBCC); /* post-application fixups */
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_pet_processPETNaviStatSlots_813CBCC_result;
+/* register form: generated wrapper: pet_processPETNaviStatSlots_813CBCC has no typed C interface yet */
+static inline call_pet_processPETNaviStatSlots_813CBCC_result call_pet_processPETNaviStatSlots_813CBCC(void) {
+    GUEST_CALL(pet_processPETNaviStatSlots_813CBCC);
+    return (call_pet_processPETNaviStatSlots_813CBCC_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* Put the player's actual navi back and refresh its display */
-    R0 = naviId;
-    GUEST_CALL(SetCurPETNavi);
-
+typedef struct { u32 r2, r5, r6, r7; } call_pet_syncNaviActiveNaviMaxHP_803CE44_result;
+/* register form: generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 has no typed C interface yet */
+static inline call_pet_syncNaviActiveNaviMaxHP_803CE44_result call_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
     GUEST_CALL(pet_syncNaviActiveNaviMaxHP_803CE44);
+    return (call_pet_syncNaviActiveNaviMaxHP_803CE44_result){ R2, R5, R6, R7 };
+}
 
-    R4 = callerR4; /* pop {r4} */
+/* Re-apply the Navi stats for the current battle. The Navi index read at the start
+ * is selected again at the end, after the Navicust programs and event flag are set. */
+static void applyNaviStats(void) {
+    call_battle_initState_813BBD4_result init = call_battle_initState_813BBD4();
+    call_battle_refreshPETNaviStats_8136C24(init.r4, init.r6, init.r7);
+
+    /* Remember the current Navi, then deselect it while the programs are applied. */
+    u32 naviIndex = call_GetCurPETNavi().r0;
+    call_SetCurPETNavi(0);
+    call_battle_naviStatsClearHalfword_813C678();
+
+    /* EVENT_170D: flag bank 0x17, index 0x0D */
+    call_ClearEventFlagFromImmediate(0x17, 0xD);
+
+    /* The Navi index stays in r4 across these steps, so reselect the saved index. */
+    call_applyNavicustPrograms_813C684();
+    call_pet_processPETNaviStatSlots_813CBCC();
+
+    call_SetCurPETNavi(naviIndex);
+    call_pet_syncNaviActiveNaviMaxHP_803CE44();
+}
+
+/* applyNaviStatsMaybe_813C458: the callees leave the outputs in registers. */
+Next applyNaviStatsMaybe_813C458(void) {
+    applyNaviStats();
     RETURN_TO_CALLER();
 }
 

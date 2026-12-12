@@ -3239,24 +3239,26 @@ Next findRecordWithHalfwordAtOffset2_804743C(void) {
 }
 
 /* ── battleFindEntryByFieldByte_8047456 ── */
-/* battleFindEntryByFieldByte_8047456(r0 = value to look up, r4 = entry count, r7 = table base):
- * Scan a table of 8-byte entries, comparing r0 against the byte at offset 4
- * of each entry. Sets Z (found) when a match is encountered, clears it when
- * the whole table was searched without a match. r3-r7 are preserved. */
-Next battleFindEntryByFieldByte_8047456(void) {
-    u32 needle = R0;
-    u32 entry = R7;
-    u32 notFound = 1;
-
-    for (s32 i = 0; i < (s32)R4; i++) {
-        if (LD8(entry + 4) == needle) {
-            notFound = 0;
-            break;
-        }
+/* Scan a table of 8-byte entries for one whose byte at +4 equals `wanted`.
+ * The first entry is always checked, even when count <= 0 (the original is a do-while).
+ * Returns 1 if no entry matched, 0 if one did. */
+static u32 battle_entry_missing(u32 wanted, s32 count, u32 entry) {
+    s32 index = 0;
+    do {
+        if (wanted == LD8(entry + 4))
+            return 0;
         entry += 8;
-    }
+        index++;
+    } while (index < count);
+    return 1;
+}
 
-    SET_FLAGS_NZ(notFound);
+/* battleFindEntryByFieldByte_8047456(r0 = wanted byte, r4 = entry count, r7 = table base)
+ * Sets Z when a matching entry is found (the original's tst r6, r6).
+ * r3..r7 are restored by the original's pop, so the adapter leaves them alone. */
+Next battleFindEntryByFieldByte_8047456(void) {
+    u32 not_found = battle_entry_missing(R0, (s32)R4, R7);
+    SET_FLAGS_NZ(not_found);
     RETURN_TO_CALLER();
 }
 
@@ -3394,46 +3396,50 @@ Next drawChipListRowGfx(void) {
 }
 
 /* ── background_LoadAreaTiles_8047800 ── */
-/* background_LoadAreaTiles_8047800(r5 = background state struct):
- * Redraw both background layers for the area whose id is stored at state+8.
- * The id is an index into the area table starting at 0x15; layer 1 copies its
- * tile graphics from the shared tile-id table eTileIds2018A04 into tile block
- * 2, layer 2 copies its tile map from byte_202F800 into tile block 0.
- * Preserves r4-r7 (the original pushes/pops them around the two calls). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r6, r7; } call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800 call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_background_LoadAreaTiles_8047800){ R1, R2, R3, R6, R7 };
+}
+
+/* Offset of the byte in the caller's state block that gives the right-hand
+ * tile column of the area graphic. */
+#define AREA_TILES_COLUMN_OFFSET 8
+
+/* Copy the two area background tile maps into place, positioned horizontally
+ * by the column stored in the state block. Returns the state pointer, which
+ * the caller keeps in r5. */
+static u32 load_area_background_tiles(u32 state) {
+    /* 21x12 tiles at row 0, into 32x32 tile block 2 */
+    u32 column = LD8(state + AREA_TILES_COLUMN_OFFSET) - 0x15;
+    call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(column, 0, 2, A_eTileIds2018A04, 0x15, 0xC);
+
+    /* 18x10 tiles, two columns further right at row 1, into tile block 0.
+     * The column byte is read again after the first copy. */
+    column = LD8(state + AREA_TILES_COLUMN_OFFSET) - 0x15 + 2;
+    call_CopyBackgroundTiles_background_LoadAreaTiles_8047800(column, 1, 0, A_byte_202F800, 0x12, 0xA);
+
+    return state;
+}
+
+/* background_LoadAreaTiles_8047800(r5 = state block) -> r5 unchanged;
+ * r1-r3 are left as the second CopyBackgroundTiles call returns them. */
 Next background_LoadAreaTiles_8047800(void) {
-    const u32 state = R5;
-    const u32 savedR4 = R4;
-    const u32 savedR6 = R6;
-    const u32 savedR7 = R7;
-    const u32 areaId = LD8(state + 8);
-
-    /* Layer 1: tile graphics, 0x15 x 0xC tiles into tile block 2. */
-    R0 = areaId - 0x15;
-    R1 = 0;
-    R2 = 2;
-    R3 = A_eTileIds2018A04;
-    R4 = 0x15;
-    R5 = 0xC;
-    R7 = state;
-    GUEST_CALL(CopyBackgroundTiles);
-
-    /* Layer 2: tile map, 0x12 x 0xA tiles into tile block 0.
-     * Its id is two past the graphics id (re-read from the struct as the
-     * original does). */
-    R0 = (LD8(state + 8) - 0x15) + 2;
-    R1 = 1;
-    R2 = 0;
-    R3 = A_byte_202F800;
-    R4 = 0x12;
-    R5 = 0xA;
-    R7 = state;
-    GUEST_CALL(CopyBackgroundTiles);
-
-    /* Restore the callee-saved registers the original pops. */
-    R4 = savedR4;
-    R5 = state;
-    R6 = savedR6;
-    R7 = savedR7;
+    /* register form: the tile copies overwrite r4, r6 and r7, which callers
+     * expect to be preserved, so they are saved across the call. */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R5 = load_area_background_tiles(R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

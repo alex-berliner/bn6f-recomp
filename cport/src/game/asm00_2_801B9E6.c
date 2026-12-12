@@ -9,75 +9,101 @@
 #include "runtime.h"
 
 /* ── RunAIAttack ── */
-/* RunAIAttack — run one step of the extra AI attack logic for the battle
- * object in R5.
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3, r5, r8, r9, r10, r11, r12; } call_battle_runPwrAtkStep_result;
+/* register form: generated wrapper: battle_runPwrAtkStep has no typed C interface yet */
+static inline call_battle_runPwrAtkStep_result call_battle_runPwrAtkStep(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_runPwrAtkStep);
+    return (call_battle_runPwrAtkStep_result){ R1, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* RunAIAttack: 0801B9E6-0801BA12 THUMB, bn6f asm00_2.s:26847
  *
- * Control flow:
- *   - CurAction 0x00-0x0F: dispatch through the handler table passed in
- *     R0 (the caller's own attack table), indexed by CurAction.
- *   - CurAction >= 0x10: dispatch through the shared AIAttackJumptable,
- *     indexed by CurAction - 0x10 — unless attack variable 0x1d is 1,
- *     in which case battle_runPwrAtkStep runs instead of a table handler (it is
- *     still given the table address in r0 and the index in r1).
- *
- * The selected handler is entered with r0 = its own address,
- * r1 = the table byte offset, r2 = attack variable 0x1d (only when
- * CurAction >= 0x10), and r4/r6/r7 pointing at the object's AI data /
- * AI state / attack variables. It returns straight back to
- * RunAIAttack's caller; r4, r6 and r7 are restored to the caller's
- * values first. r1-r3, r5 and r8-r12 pass through to the handler
- * unchanged.
- */
-Next RunAIAttack(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 aiState = aiData + oAIData_AIState;
-    u32 attackVars = aiData + oAIData_AttackVars;
-    u32 callerR4 = R4, callerR6 = R6, callerR7 = R7;
-    u32 curAction = LD8(R5 + 9 /* oBattleObject_CurAction */);
-    u32 tableIndex;
-    u32 handler;
+ * Runs the current AI attack. Actions 0x10 and up use the power attack step
+ * while its state is 1; otherwise the handler is taken from the attack jump
+ * table. Actions below 0x10 index the table that r0 points to on entry.
+ * r4, r6 and r7 are restored to their entry values, as the original's
+ * push/pop does. */
 
-    if (curAction < 0x10) {
-        /* caller-supplied handler table */
-        tableIndex = curAction;
-        handler = LD32(R0 + tableIndex * 4);
-    } else {
-        tableIndex = curAction - 0x10;
-        u32 attackVar1d = LD8(attackVars + oAIAttackVars_PwrAtkState);
+typedef struct {
+    u32 r1, r3, r5, r8, r9, r10, r11, r12;
+} AIAttackRegs;
 
-        if (attackVar1d == 1) {
-            /* special case: dedicated routine instead of a table handler;
-             * it still sees the table address, the index and the variable */
-            R0 = A_AIAttackJumptable;
-            R1 = tableIndex;
-            R2 = attackVar1d;
-            R4 = aiData;
-            R6 = aiState;
-            R7 = attackVars;
-            GUEST_CALL(battle_runPwrAtkStep);
-            R4 = callerR4;
-            R6 = callerR6;
-            R7 = callerR7;
-            RETURN_TO_CALLER();
-        }
-        handler = LD32(A_AIAttackJumptable + tableIndex * 4);
-        R2 = attackVar1d;
-    }
+/* register form: the calls above leave the AI pointers in r4, r6 and r7.
+ * The original's pop puts the entry values back, so they are written back here. */
+static void restore_pointer_regs(u32 entryR4, u32 entryR6, u32 entryR7) {
+    R4 = entryR4;
+    R6 = entryR6;
+    R7 = entryR7;
+}
 
-    /* Dispatch to the chosen handler. The `lsl r1, r1, #2` that forms the
-     * table offset sets nz from the offset and its carry out (bit 30 of
-     * the index — always 0 here, since the index fits in a byte). */
+/* Calls one AI attack handler through its code address. The handler sees
+ * r0 = its address, r1 = table offset, r2 = r2Value, r4/r6/r7 = AI pointers,
+ * and the other registers as on entry. Restores r4, r6, r7 afterwards.
+ * register form: the handler call takes its arguments in guest registers. */
+static AIAttackRegs call_attack_handler(u32 handler, u32 tableOffset, u32 r2Value,
+                                        u32 aiData, u32 aiState, u32 attackVars,
+                                        u32 savedR4, u32 savedR6, u32 savedR7) {
     R0 = handler;
-    R1 = tableIndex * 4;
+    R1 = tableOffset;
+    R2 = r2Value;
     R4 = aiData;
     R6 = aiState;
     R7 = attackVars;
-    SET_FLAGS_NZ(R1);
-    cpu.c = (tableIndex >> 30) & 1;
     GUEST_CALL_ADDR(handler);
-    R4 = callerR4;
-    R6 = callerR6;
-    R7 = callerR7;
+    restore_pointer_regs(savedR4, savedR6, savedR7);
+    return (AIAttackRegs){ R1, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle,
+                                  u32 r8, u32 r9, u32 r11, u32 r12,
+                                  u32 savedR4, u32 savedR6, u32 savedR7) {
+    u32 aiData = LD32(battle + oBattleObject_AIDataPtr);
+    u32 aiState = aiData + oAIData_AIState;
+    u32 attackVars = aiData + oAIData_AttackVars;
+    u32 curAction = LD8(battle + oBattleObject_CurAction);
+
+    /* Below 0x10 the table is the one r0 pointed to on entry */
+    u32 tableBase = entryR0;
+    u32 tableIndex = curAction;
+    u32 handlerR2 = entryR2;
+
+    if (curAction >= 0x10) {
+        u32 pwrAtkState = LD8(attackVars + oAIAttackVars_PwrAtkState);
+        if (pwrAtkState == 1) {
+            /* Power attack in progress: run its step instead */
+            call_battle_runPwrAtkStep_result step = call_battle_runPwrAtkStep(
+                pwrAtkState, aiData, battle, aiState, attackVars, r8, r9, r11, r12);
+            restore_pointer_regs(savedR4, savedR6, savedR7);
+            return (AIAttackRegs){ step.r1, step.r3, step.r5, step.r8,
+                                   step.r9, step.r10, step.r11, step.r12 };
+        }
+        /* Actions 0x10 and up use the second half of the jump table */
+        tableBase = A_AIAttackJumptable;
+        tableIndex = curAction - 0x10;
+        handlerR2 = pwrAtkState;
+    }
+
+    return call_attack_handler(LD32(tableBase + tableIndex * 4),
+                               tableIndex << 2, handlerR2,
+                               aiData, aiState, attackVars,
+                               savedR4, savedR6, savedR7);
+}
+
+/* RunAIAttack entry point: thin adapter over run_ai_attack */
+Next RunAIAttack(void) {
+    AIAttackRegs out = run_ai_attack(R0, R2, R5, R8, R9, R11, R12, R4, R6, R7);
+    R1 = out.r1, R3 = out.r3, R5 = out.r5, R8 = out.r8,
+    R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
     RETURN_TO_CALLER();
 }
 
@@ -2554,28 +2580,49 @@ Next syncCurrentFieldsAndNotify_801C9A4(void) {
 }
 
 /* ── background_drawPresetTileBlock_801C9C8 ── */
-/* background_drawPresetTileBlock_801C9C8(r0 = destination column j, r1 = background id):
- * Draw one of the premade backgrounds. Each entry in the table at
- * byte_801D964 holds 16 halfwords of tile ids (2x3 blocks of 8x8 tiles);
- * the id selects the entry, which is copied from tile block 3 to the
- * background layer at position (j, i=2) with block size 4x2.
- * R0 (j) is passed through to CopyBackgroundTiles untouched; the caller's
- * R4/R5 are preserved across the call. */
-Next background_drawPresetTileBlock_801C9C8(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-
-    u32 tileIds = A_byte_801D964 + (R1 << 4); /* entry 1 = 16 halfwords */
-
-    R3 = tileIds; /* tile_ids */
-    R1 = 2;       /* i */
-    R2 = 3;       /* which_tile_block_32x32 */
-    R4 = 4;       /* j_size */
-    R5 = 2;       /* i_size */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* Draws one preset 32x32 tile block. Each preset is a 16-byte record in the
+ * tile-id table; preset_index selects the record. The original restores r4 and
+ * r5 from the stack on return, so they come back as they went in. */
+typedef struct {
+    u32 r3, r4, r5, r6, r7;
+} DrawPresetTileBlockResult;
+
+static DrawPresetTileBlockResult draw_preset_tile_block(u32 j, u32 preset_index,
+                                                        u32 entry_r4, u32 entry_r5) {
+    u32 tile_ids = A_byte_801D964 + (preset_index << 4);
+    call_CopyBackgroundTiles_result_background_drawPresetTileBlock_801C9C8 copied = call_CopyBackgroundTiles_background_drawPresetTileBlock_801C9C8(j, 2, 3, tile_ids, 4, 2);
+
+    DrawPresetTileBlockResult out;
+    out.r3 = copied.r3;
+    out.r4 = entry_r4;
+    out.r5 = entry_r5;
+    out.r6 = copied.r6;
+    out.r7 = copied.r7;
+    return out;
+}
+
+/* sub_801C9C8(r0 = j, r1 = preset index) -> r3 r4 r5 r6 r7 */
+Next background_drawPresetTileBlock_801C9C8(void) {
+    DrawPresetTileBlockResult out = draw_preset_tile_block(R0, R1, R4, R5);
+    R3 = out.r3;
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 
@@ -2649,70 +2696,65 @@ Next object_countdownTimer_801CA0C(void) {
 }
 
 /* ── background_drawTileStrips_801CA80 ── */
-/* background_drawTileStrips_801CA80(r5 = background layout state):
- * For each entry in the u16 table at [r5+0x28], copy a 9x2 strip of map
- * tiles. Entry i gives a destination column as j = 0x1E - entry; a value of
- * 0xFF marks the end of the table. The tile ids for strip i are two
- * interleaved runs of consecutive ids starting at 0xD1DA + 9*i (row 0 takes
- * the even ids, row 1 the odd ids); they are built in a stack buffer and
- * handed to CopyBackgroundTiles for tile block 32x32 #0. The row counter i
- * runs over 0,2,4,6, i.e. at most four strips.
- *
- * The original reserves 20 bytes for the saved registers before its 0x24-byte
- * local buffer, and the buffer address escapes to CopyBackgroundTiles, so both
- * reservations are kept. r4-r7 are clobbered as call arguments but restored,
- * as are the flags from the last CMP on whichever path exits. */
-enum { STRIP_BASE_TILE = 0xD1DA }; /* first tile id used by the strips */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r6; } call_CopyBackgroundTiles_result_background_drawTileStrips_801CA80;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_background_drawTileStrips_801CA80 call_CopyBackgroundTiles_background_drawTileStrips_801CA80(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_background_drawTileStrips_801CA80){ R0, R2, R3, R6 };
+}
 
-Next background_drawTileStrips_801CA80(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+#define NAME_ROWS_END    8       /* screen row after the last label (4 labels, 2 rows each) */
+#define LABEL_WIDTH      9       /* tiles per label row */
+#define LABEL_HEIGHT     2
+#define LABEL_LIST       0x28    /* object offset: one u16 width/offset per label */
+#define LABEL_LIST_END   0xFF
+#define LABEL_FIRST_TILE 0xD1DA  /* tilemap entry of the first label's top-left tile */
+#define SCREEN_COLUMNS   0x1E
 
-    SP -= 20;                  /* push {r4-r7,lr} frame: the buffer sits below it */
-    u32 buf = SP -= 0x24;      /* 2 rows x 9 halfword tile ids */
-    u32 entryPtr = R5 + 0x28;  /* table of destination columns */
+/* Draw up to four 9x2-tile labels, stacked from the top of the background. Each
+ * list entry says how many columns from the right screen edge its label starts;
+ * 0xFF ends the list.
+ * register form: the tile map is built in a guest stack buffer whose address is
+ * passed to CopyBackgroundTiles. */
+static void draw_right_aligned_labels(u32 object) {
+    u32 entry = object + LABEL_LIST;
 
-    u32 i = 0;
-    R1 = i;
-    for (;;) {
-        R2 = LD16(entryPtr);
-        SET_FLAGS_CMP(R2, 0xFF);
-        if (R2 == 0xFF)        /* end of table */
+    SP -= 0x3C;
+    u32 tile_ids = SP + 4;
+
+    for (u32 row = 0; row != NAME_ROWS_END; row += LABEL_HEIGHT, entry += 2) {
+        u32 columns_from_right = LD16(entry);
+        if (columns_from_right == LABEL_LIST_END)
             break;
 
-        /* Build the id table: row 0 counts up from the base id, row 1 from base+1. */
-        u32 baseTile = STRIP_BASE_TILE + 9 * i;
-        for (u32 k = 0; k < 9; k++) {
-            ST16(buf + 2 * k, baseTile + 2 * k);
-            ST16(buf + 0x12 + 2 * k, baseTile + 1 + 2 * k);
-        }
+        /* each label's tiles are stored column by column: top, then bottom */
+        u32 first_tile = LABEL_FIRST_TILE + LABEL_WIDTH * row;
+        for (u32 x = 0; x != LABEL_WIDTH; x++)
+            ST16(tile_ids + x * 2, first_tile + x * 2);
+        for (u32 x = 0; x != LABEL_WIDTH; x++)
+            ST16(tile_ids + (LABEL_WIDTH + x) * 2, first_tile + 1 + x * 2);
 
-        /* push {r1}: keep the row counter alive across the call */
-        SP -= 4;
-        ST32(SP, R1);
-
-        R0 = 0x1E - R2;        /* j: destination column */
-        R2 = 0;                /* tile block 32x32 */
-        R3 = buf;              /* tile ids */
-        R4 = 9;                /* j size */
-        R5 = 2;                /* i size */
-        GUEST_CALL(CopyBackgroundTiles);
-
-        R1 = LD32(SP);         /* pop {r1} */
-        SP += 4;
-
-        i += 2;
-        entryPtr += 2;
-        R1 = i;
-        SET_FLAGS_CMP(R1, 8);
-        if (i == 8)
-            break;
+        call_CopyBackgroundTiles_background_drawTileStrips_801CA80(SCREEN_COLUMNS - columns_from_right, row, 0,
+                                 tile_ids, LABEL_WIDTH, LABEL_HEIGHT);
     }
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-    SP += 0x24 + 20;
+    SP += 0x3C;
+}
+
+/* background_drawTileStrips_801CA80(r5 = object); r4-r6 are preserved, r3 is left as the last tile copy left it */
+Next background_drawTileStrips_801CA80(void) {
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6;
+    draw_right_aligned_labels(object);
+    R4 = saved_r4;
+    R5 = object;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

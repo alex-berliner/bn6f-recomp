@@ -16597,12 +16597,14 @@ Next dispatchGameHandlerByIndex_80AA6A4(void) {
 }
 
 /* ── alwaysTrue_80AA6E8 ── */
-/* alwaysTrue_80AA6E8:
- * Trivial helper that always reports "true". Sets R0 = 1 and flags NZ for
- * result 1 (N clear, Z clear), then returns to the caller. */
+/* alwaysTrue_80AA6E8: returns 1 unconditionally. */
+static u32 always_true(void) {
+    return 1;
+}
+
+/* alwaysTrue_80AA6E8(void) -> r0 = 1 (flags clobbered, not part of the contract) */
 Next alwaysTrue_80AA6E8(void) {
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    R0 = always_true();
     RETURN_TO_CALLER();
 }
 

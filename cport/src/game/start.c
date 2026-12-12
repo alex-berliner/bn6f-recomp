@@ -89,21 +89,29 @@ Next entryRomInit_800023C(void) {
 }
 
 /* ── SetInterruptCallback ── */
-/* SetInterruptCallback(r0 = interrupt index, r1 = handler):
- * Installs `handler` as the callback for interrupt number `interrupt index`.
- * All the real work is done by the crt0 helper _SetInterruptCallback, which
- * reads the index from R0 and the handler pointer from R1 (both already in
- * place from our caller) and stores the pointer into the interrupt dispatch
- * table. The original's `mov lr, pc / bx r2` round trip is just the call
- * linkage to that helper, and its `push {lr} / pop {r0} / bx r0` is the
- * return to the caller, both of which the guest call/return machinery
- * handles here.
- *
- * On exit R2 and R3 hold whatever the helper left in them, R0 is scratched,
- * and R4 passes through untouched. */
-Next SetInterruptCallback(void) {
-    GUEST_CALL(_SetInterruptCallback);
+/* SetInterruptCallback (0x0800024C): forwards (interrupt_idx, callback) to the
+ * routine at _SetInterruptCallback. The original saves lr, makes the call, then
+ * returns to the caller. Results in r2/r3 are whatever the routine leaves there. */
 
+#define SET_INTERRUPT_CALLBACK_ROUTINE (A__SetInterruptCallback + 1)
+
+/* register form: the routine has no wrapper, so it is reached through its code
+ * address (mov lr, pc; bx rN). Arguments go in r0 and r1; returns the routine's r0. */
+static u32 call_set_interrupt_callback_routine(u32 interrupt_idx, u32 callback) {
+    R0 = interrupt_idx;
+    R1 = callback;
+    GUEST_CALL_ADDR(SET_INTERRUPT_CALLBACK_ROUTINE);
+    return R0;
+}
+
+/* Register the callback for one interrupt index. */
+static void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
+    call_set_interrupt_callback_routine(interrupt_idx, callback);
+}
+
+/* SetInterruptCallback(r0 = interrupt_idx, r1 = callback) */
+Next SetInterruptCallback(void) {
+    set_interrupt_callback(R0, R1);
     RETURN_TO_CALLER();
 }
 
