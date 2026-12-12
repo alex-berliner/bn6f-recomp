@@ -584,20 +584,31 @@ def route_frames(route: str) -> int:
 _GLOBAL_DEF = re.compile(r"^(?!static\b)(?:[A-Za-z_][\w ]*?[\s*]+)(\w+)\s*\([^;{]*\)\s*\{", re.M)
 
 
-def deps_first(pool: list[str]) -> list[str]:
+def deps_first(pool: list[str], installed: list[str] | None = None) -> list[str]:
     """POOL ordered so that a part comes after every pool part whose non-static functions it uses: the bisect installs
     prefixes, and a prefix that holds a caller without its callee does not link (batch 167: unwrapped callers of
-    set_coordinates_from_panels kept, object.c's typed function taken out; 'no DONE file', the loop stopped)."""
+    set_coordinates_from_panels kept, object.c's typed function taken out; 'no DONE file', the loop stopped).
+    INSTALLED parts outside POOL that use a pool part's functions join the pool (after it): they would otherwise stay
+    installed while the bisect takes their callee out."""
     import layout
+    universe = list(dict.fromkeys(list(pool) + list(installed or [])))
     text: dict[str, str] = {}
     for file, body in layout.read_game(game_dir=str(ROOT / "cport/src/game")).items():
         if layout.PART.search(body):
             for part in layout.parts_of(file, body)[1]:
-                if part.owner in pool:
+                if part.owner in universe:
                     text[part.owner] = part.text
-    defs = {n: set(_GLOBAL_DEF.findall(text.get(n, ""))) for n in pool}
-    needs = {n: {m for m in pool if m != n and any(re.search(rf"\b{re.escape(f)}\s*\(", text.get(n, "")) for f in defs[m])}
-             for n in pool}
+    defs = {n: set(_GLOBAL_DEF.findall(text.get(n, ""))) for n in universe}
+    uses = lambda n, m: n != m and any(re.search(rf"\b{re.escape(f)}\s*\(", text.get(n, "")) for f in defs[m])
+    pool = list(pool)
+    grew = True
+    while grew:                     # dependents of pool parts, transitively
+        grew = False
+        for q in universe:
+            if q not in pool and any(uses(q, m) for m in pool):
+                pool.append(q)
+                grew = True
+    needs = {n: {m for m in pool if uses(n, m)} for n in pool}
     out: list[str] = []
     seen: set[str] = set()
 
@@ -631,7 +642,7 @@ def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str
         else:
             unknown = True
     inst = [n for n in batch if res(n)["installed"]]
-    pool = deps_first(inst if unknown else ([n for n in inst if n in hit] or inst))
+    pool = deps_first(inst if unknown else ([n for n in inst if n in hit] or inst), inst)
     say("bisect over", len(pool), "of", len(inst), "routes", shorts)
 
     def only_first(k: int) -> bool:
