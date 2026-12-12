@@ -7324,11 +7324,10 @@ static inline call_CheckKeyItem_result_battle_initNaviCustomizerScene_81356F4 ca
     return (call_CheckKeyItem_result_battle_initNaviCustomizerScene_81356F4){ R0, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: getIndexedDataTable_813B9E0 has no typed C interface yet */
-static inline u32 call_getIndexedDataTable_813B9E0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexedDataTable_813B9E0);
-    return R0;
+u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index);
+/* generated wrapper: getIndexedDataTable_813B9E0 calls its typed function get_indexed_data_table_getIndexedDataTable_813B9E0 directly (C values, no guest registers) */
+static inline u32 call_getIndexedDataTable_813B9E0(u32 index) {
+    return get_indexed_data_table_getIndexedDataTable_813B9E0(index);
 }
 
 typedef struct { u32 r5, r7; } call_battle_loadNaviCustomizerGfx_result;
@@ -13515,15 +13514,17 @@ Next setUnkFieldOfChipCodeInChipPack_81376b8(void) {
 }
 
 /* ── loadU16FromTableEntry_81376CC ── */
-/* loadU16FromTableEntry_81376CC(r0 = base pointer, r1 = index):
- * Return the u16 at base + index*2 + 4, i.e. entry [index+2] of the u16
- * array starting at r0.
- *
- * Note: the original also loads the halfword at byte_20065B4 into r3
- * (and its address into r2), but never uses either value -- dead loads
- * with no side effects, so they are dropped here. */
+/* Reads a halfword from a table at base + index + 4. The original's
+ * sub/lsl/add sequence nets out to base + index, and the table pointer it
+ * loads into r2/r3 is dead on this path, so it is omitted. */
+static u32 load_u16_from_table_entry(u32 base, u32 index) {
+    u32 entry_address = base + index + 4;
+    return LD16(entry_address);
+}
+
+/* loadU16FromTableEntry_81376CC(r0 = base, r1 = index) -> r0 */
 Next loadU16FromTableEntry_81376CC(void) {
-    R0 = LD16(R0 + R1 + 4);
+    R0 = load_u16_from_table_entry(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -13759,29 +13760,43 @@ Next chipCycle_rotateSChipSlotsAndReapply_8137790(void) {
 }
 
 /* ── isFolderSlotInUse_81377EC ── */
-/* isFolderSlotInUse_81377EC(r0 = packed chip data): the high nibble of r0 is a
- * folder slot number. Scan the 3-byte in-use table at unk_20018EC (each entry
- * stores a slot number in its high nibble) and return the index of the entry
- * matching that slot, or 3 if no entry is using it.
- * Outputs: r0 = r1 = entry index (3 = not in use), r2 = last entry's slot
- * nibble, r3 = table address. */
-Next isFolderSlotInUse_81377EC(void) {
-    u32 slotNum = R0 >> 4;
-    u32 table = A_unk_20018EC;
+/* Result of scanning the folder slot table: the matching slot index (0..2, or 3
+ * if none matched), plus the high nibble of the last byte read (the original's r2). */
+typedef struct {
+    u32 slotIndex;
+    u32 lastNibble;
+} FolderSlotScan;
 
-    u32 i = 0;
-    while (i < 3) {
-        R2 = (u32)LD8(table + i) >> 4;
-        if (slotNum == R2)
-            break;
-        i++;
+#define FOLDER_SLOT_COUNT      3
+#define FOLDER_SLOT_NOT_FOUND  3
+
+/* Looks for a slot whose high nibble equals the high nibble of key. */
+static FolderSlotScan scan_folder_slots(u32 key) {
+    FolderSlotScan result;
+    u32 keyNibble = key >> 4;
+    u32 slot;
+    u32 nibble = 0;
+
+    for (slot = 0; slot < FOLDER_SLOT_COUNT; slot++) {
+        nibble = LD8(A_unk_20018EC + slot) >> 4;
+        if (keyNibble == nibble) {
+            result.slotIndex = slot;
+            result.lastNibble = nibble;
+            return result;
+        }
     }
-    if (i == 3)
-        R1 = 3;
-    else
-        R1 = i;
-    R0 = R1;
-    R3 = table;
+
+    /* No match: the last byte read is from slot 2, so its nibble is still in nibble. */
+    result.slotIndex = FOLDER_SLOT_NOT_FOUND;
+    result.lastNibble = nibble;
+    return result;
+}
+
+/* isFolderSlotInUse_81377EC(r0 = key) -> r0 = slot index, r2 = last nibble read */
+Next isFolderSlotInUse_81377EC(void) {
+    FolderSlotScan scan = scan_folder_slots(R0);
+    R0 = scan.slotIndex;
+    R2 = scan.lastNibble;
     RETURN_TO_CALLER();
 }
 

@@ -4656,9 +4656,10 @@ static inline void call_setTwoStructs_800A840_battle_update_8007A44(u32 r0) {
     GUEST_CALL(setTwoStructs_800A840);
 }
 
-/* register form: generated wrapper: fifo_resetWriteCounter_800A01C has no typed C interface yet */
+u32 fifo_clearWriteCounter(void);
+/* generated wrapper: fifo_resetWriteCounter_800A01C calls its typed function fifo_clearWriteCounter directly (C values, no guest registers) */
 static inline void call_fifo_resetWriteCounter_800A01C_battle_update_8007A44(void) {
-    GUEST_CALL(fifo_resetWriteCounter_800A01C);
+    fifo_clearWriteCounter();
 }
 
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */

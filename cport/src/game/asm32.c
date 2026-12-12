@@ -14365,42 +14365,52 @@ Next dispatchStateHandler_81179AE(void) {
 }
 
 /* ── keyItemMenu_renderDescription_81179E4 ── */
-/* keyItemMenu_renderDescription_81179E4: render the description of the selected key item.
- * r4 = key item menu state (halfword at +2 is the item id),
- * r7 = menu context ([r7+0x24] selects which gfx block to render),
- * r10 = toolkit. The result of the key item lookup is stored into the
- * toolkit's unk_200A220 work struct. */
-Next keyItemMenu_renderDescription_81179E4(void) {
-    /* original push {r4-r7,lr}: r4-r7 are read here and restored on exit */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    /* look up the key item (id in the halfword at menu_state+2) */
-    R0 = LD16(R4 + 2);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(u32 r0) {
+    R0 = r0;
     GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4){ R0, R7 };
+}
 
-    /* remember the lookup result in the unk_200A220 work struct */
-    u32 work = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    ST32(work + 8, R0);
-
-    /* render the item's text graphic:
-     * r0 = source selector from the menu context, r1 = 0x12,
-     * r2 = text buffer, r3 = VRAM destination,
-     * r4/r5 = tile layout, r6 = source data, r7 = 0 */
-    R0 = LD32(R7 + 0x24);
-    R1 = 0x12;
-    R2 = A_unk_2016200;
-    R3 = 0x6013520;
-    R4 = 2;
-    R5 = 1;
-    R6 = A_textFontGlyphTiles_86A5D60;
-    R7 = 0;
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81179E4;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81179E4 call_renderTextGfx_8045F8C_keyItemMenu_renderDescription_81179E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81179E4){ R0, R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* pop {r4-r7} */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* keyItemMenu_renderDescription_81179E4 (0x081179E4): look up the key item in the menu
+ * entry at `entry`, store the lookup result in the toolkit's info block (+8), then render
+ * the description text using the cursor state that CheckKeyItem returned in r7. */
+static void render_key_item_description(u32 entry, u32 toolkit) {
+    call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 check = call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(LD16(entry + 2));
+    u32 info = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    ST32(info + 8, check.r0);
+    call_renderTextGfx_8045F8C_keyItemMenu_renderDescription_81179E4(LD32(check.r7 + 0x24), 0x12, A_unk_2016200,
+                               0x6013520, 2, 1, A_textFontGlyphTiles_86A5D60, 0);
+}
+
+/* Entry point: r4 = menu entry pointer, r10 = toolkit base pointer.
+ * r4-r7 are preserved by the original (it pops them back), so restore their entry values. */
+Next keyItemMenu_renderDescription_81179E4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    render_key_item_description(R4, R10);
+    /* register form: the renderTextGfx wrapper overwrites r4-r7 with its own arguments,
+     * so the entry values must be written back to the registers. */
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

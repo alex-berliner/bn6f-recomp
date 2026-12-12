@@ -4368,7 +4368,7 @@ Next fifo_pushRecord16_8009FF8(void) {
 /* ── fifo_resetWriteCounter_800A01C ── */
 /* Clear the FIFO write counter at byte_3000EA8. Returns 0, the value the
  * original leaves in r0 (its mov r0, #0). */
-static u32 fifo_clearWriteCounter(void) {
+u32 fifo_clearWriteCounter(void) {
     ST32(A_byte_3000EA8, 0);
     return 0;
 }
@@ -4622,26 +4622,37 @@ Next clearBattleCounters_800A0C6(void) {
 }
 
 /* ── input_recordStateChangeForEntry_800A0D6 ── */
-/* input_recordStateChangeForEntry_800A0D6(r0 = entry index, r1 = new value):
- * Updates one 8-byte entry of the dword_2036820 array (entry size 8, so the
- * index is scaled by 3):
- *   +2: previous value, replaced by r1
- *   +4: bits that changed 0 -> 1 (newly set)
- *   +6: bits that changed 1 -> 0 (newly cleared)
- * Leaves r2 = newly cleared bits, r3 = entry address, and c/v from the
- * address computation (ADDS base + index*8). */
+/* Input state record for one entry (8 bytes each, starting at dword_2036820).
+ * Halfword +2 holds the current state, +4 the newly pressed bits, +6 the newly released bits. */
+typedef struct {
+    u32 released;   /* newly released bits, returned in r2 */
+    u32 entry;      /* address of the entry, returned in r3 */
+} InputStateChange;
+
+static InputStateChange record_state_change(u32 entry_offset, u32 new_state) {
+    InputStateChange result;
+    u32 entry = A_dword_2036820 + entry_offset;
+    u32 old_state = LD16(entry + 2);
+    u32 pressed = ~old_state & new_state;
+    u32 released = old_state & ~new_state;
+
+    ST16(entry + 2, new_state);
+    ST16(entry + 4, pressed);
+    ST16(entry + 6, released);
+
+    result.released = released;
+    result.entry = entry;
+    return result;
+}
+
+/* input_recordStateChangeForEntry_800A0D6(r0 = entry index, r1 = new state) -> r2 = released, r3 = entry
+ * C and V come from the ADDS that forms the entry address. */
 Next input_recordStateChangeForEntry_800A0D6(void) {
-    u32 entry = A_dword_2036820 + (R0 << 3);
-    SET_FLAGS_ADD(A_dword_2036820, R0 << 3);
-    R3 = entry;
-
-    u32 prev = LD16(entry + 2);
-    ST16(entry + 2, R1);            /* store the new value */
-    ST16(entry + 4, ~prev & R1);    /* bits newly set */
-    prev &= ~R1;
-    ST16(entry + 6, prev);          /* bits newly cleared */
-    R2 = prev;
-
+    u32 entry_offset = R0 << 3;
+    InputStateChange change = record_state_change(entry_offset, R1);
+    R2 = change.released;
+    R3 = change.entry;
+    SET_FLAGS_ADD(A_dword_2036820, entry_offset);
     RETURN_TO_CALLER();
 }
 
@@ -5656,7 +5667,7 @@ Next battle_getStateUnk40_800A704(void) {
 /* ── getBattleSettingsFromList0 ── */
 /* getBattleSettingsFromList0: returns the address of entry `index` in battleSettingsList0.
  * Each entry is 0x10 bytes. Index arithmetic wraps at 32 bits, as the original mul does. */
-static u32 battle_settings_list0_entry(u32 index) {
+u32 battle_settings_list0_entry(u32 index) {
     return A_battleSettingsList0 + index * 0x10;
 }
 
@@ -5667,33 +5678,50 @@ Next getBattleSettingsFromList0(void) {
 }
 
 /* ── isSameSubsystem_800A732 ── */
-/* isSameSubsystem_800A732: () -> !zf
- * Returns nonzero (Z clear) when the currently loaded subsystem counts as
- * "the same": either no subsystem is currently in use, or the subsystem
- * state byte at eStruct203F7D8+1 still has bit 1 set. On the path where the
- * subsystem is in use, r3 holds the struct address, r1 the state byte and
- * r2 the mask 2; otherwise those registers keep whatever
- * IsCurSubsystemInUse left in them. r4 is restored unchanged.
- *
- * Flag note: the original's final "mov r0, r4" is really an
- * "adds r0, r4, #0", which clears C and V; the following "tst r0, r0"
- * only refreshes N and Z. */
-Next isSameSubsystem_800A732(void) {
-    u32 same = 1; /* r4 = TRUE */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_IsCurSubsystemInUse_result;
+/* register form: generated wrapper: IsCurSubsystemInUse has no typed C interface yet */
+static inline call_IsCurSubsystemInUse_result call_IsCurSubsystemInUse(void) {
+    GUEST_CALL(IsCurSubsystemInUse);
+    return (call_IsCurSubsystemInUse_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    GUEST_CALL(IsCurSubsystemInUse); /* answers in Z; the original branches on it */
+/* isSameSubsystem_800A732: returns TRUE (1) or FALSE (0) in r0, with N/Z set from that value.
+ * If the callee's Z flag is set, the original returns TRUE and leaves r2/r3 as the callee left them.
+ * Otherwise it sets r2 = 2 and r3 = eStruct203F7D8, and the result is TRUE when bit 1 of
+ * eStruct203F7D8+1 is set. The original pushes and pops r4, so r4 is left unchanged. */
 
-    if (!ZERO_FLAG()) {
-        /* Subsystem is in use: "same" only while its state bit 1 is set. */
-        R3 = A_eStruct203F7D8;
-        R1 = LD8(A_eStruct203F7D8 + 1);
-        R2 = 2;
-        if (!(R1 & R2))
-            same = 0; /* FALSE */
+typedef struct {
+    u32 result;             /* 1 = TRUE, 0 = FALSE */
+    u32 fall_through_mask;  /* all ones when r2/r3 are set here, zero when they keep the callee's values */
+} SubsystemCheck;
+
+static SubsystemCheck is_same_subsystem(void) {
+    SubsystemCheck out;
+    call_IsCurSubsystemInUse_result in_use = call_IsCurSubsystemInUse();
+
+    if (in_use.z) {
+        /* Callee's Z set: TRUE, r2/r3 left as the callee set them. */
+        out.result = 1u;
+        out.fall_through_mask = 0u;
+        return out;
     }
 
-    R0 = same;
-    SET_FLAGS_ADD(same, 0); /* adds r0, r4, #0: N/Z from result, C = V = 0 */
+    /* Fall-through: r2 = 2 and r3 = eStruct203F7D8 are set by the adapter via the mask. */
+    u32 subsystem_flags = LD8(A_eStruct203F7D8 + 1);
+    out.fall_through_mask = 0xFFFFFFFFu;
+    out.result = ((subsystem_flags & 2u) != 0) ? 1u : 0u;
+    return out;
+}
+
+/* isSameSubsystem_800A732: no inputs; outputs nz r2 r3 r4 (r4 is preserved, so it is not written). */
+Next isSameSubsystem_800A732(void) {
+    SubsystemCheck check = is_same_subsystem();
+    R0 = check.result;
+    /* On the fall-through path r2 = 2 and r3 = eStruct203F7D8; otherwise keep the callee's R2/R3. */
+    R2 = (check.fall_through_mask & 2u) | (~check.fall_through_mask & R2);
+    R3 = (check.fall_through_mask & A_eStruct203F7D8) | (~check.fall_through_mask & R3);
+    SET_FLAGS_NZ(check.result);
     RETURN_TO_CALLER();
 }
 
@@ -6085,24 +6113,39 @@ Next sub_800A954(void) {
 }
 
 /* ── initIdListStruct_800A964 ── */
-/* initIdListStruct_800A964(r0 = struct pointer):
- * Initialize a record list structure: clear the whole 0xC8-byte block to zero,
- * then mark the 12-byte ID array at offset 2 as empty (0xFF). */
-Next initIdListStruct_800A964(void) {
-    u32 mem = R0;
-    u32 savedR4 = R4;
-
-    /* ZeroFillByWord(mem, 0x50 words = 0xC8 bytes) */
-    R1 = 0x50;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ZeroFillByWord_result_initIdListStruct_800A964;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_initIdListStruct_800A964 call_ZeroFillByWord_initIdListStruct_800A964(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_initIdListStruct_800A964){ R3 };
+}
 
-    /* ByteFill(mem + 2, 12, 0xFF): every entry id starts as "unused" */
-    R0 = mem + 2;
-    R1 = 0xC;
-    R2 = 0xFF;
+/* register form: generated wrapper: ByteFill has no typed C interface yet */
+static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(ByteFill);
+}
 
-    R4 = savedR4;
+/* initIdListStruct_800A964: 0800A964-0800A97A THUMB, bn6f asm00_1.s:17549
+ * Zero-fill the 0x50-byte struct, then fill the 0xC-byte ID list at offset 2 with 0xFF. */
+#define ID_LIST_STRUCT_SIZE   0x50
+#define ID_LIST_DATA_OFFSET   2
+#define ID_LIST_BYTE_COUNT    0xC
+#define ID_LIST_EMPTY_BYTE    0xFF
+
+static void init_id_list_struct(u32 structAddr) {
+    call_ZeroFillByWord_initIdListStruct_800A964(structAddr, ID_LIST_STRUCT_SIZE);
+    call_ByteFill(structAddr + ID_LIST_DATA_OFFSET, ID_LIST_BYTE_COUNT, ID_LIST_EMPTY_BYTE);
+}
+
+/* initIdListStruct_800A964(r0 = struct address) -> r2 (left by ByteFill) */
+Next initIdListStruct_800A964(void) {
+    init_id_list_struct(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6341,44 +6384,55 @@ Next battleObject_isCurrentTurnBattleObject_800AA06(void) {
 }
 
 /* ── list_tryAddUniqueEntry_800AA1A ── */
-/* list_tryAddUniqueEntry_800AA1A(r5 = value to register):
- * Walk the 8-word list (0x20 bytes) whose address getNextEntryAddress_800AAAE()
- * returns and register the value in the first free (0) slot.
- * Returns r0 = 1 if the value was stored, r0 = 0 if it was already in the list
- * or the list was full. r1 ends up holding the last list word that was read. */
-Next list_tryAddUniqueEntry_800AA1A(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getNextEntryAddress_800AAAE_result_list_tryAddUniqueEntry_800AA1A;
+/* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
+static inline call_getNextEntryAddress_800AAAE_result_list_tryAddUniqueEntry_800AA1A call_getNextEntryAddress_800AAAE_list_tryAddUniqueEntry_800AA1A(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getNextEntryAddress_800AAAE);
-    u32 list = R0;
-    u32 value = R5;
+    return (call_getNextEntryAddress_800AAAE_result_list_tryAddUniqueEntry_800AA1A){ R0 };
+}
 
-    u32 offset = 0;
-    for (;;) {
-        u32 entry = LD32(list + offset);
-        R1 = entry;
+/* Result of list_tryAddUniqueEntry: r0 = 1 if the value was stored, 0 otherwise;
+ * lastWord = the last word read from the list (the original leaves it in r1). */
+typedef struct {
+    u32 stored;
+    u32 lastWord;
+} UniqueAddResult;
 
-        if (entry == value) {
-            /* already present: nothing to do */
-            SET_FLAGS_CMP(entry, value);
-            R0 = 0;
-            RETURN_TO_CALLER();
+/* Scan the 8-word list at getNextEntryAddress(listArg). Return 0 if value is already
+ * present, store it in the first empty (zero) slot and return 1, or return 0 if the
+ * list is full. */
+static UniqueAddResult list_tryAddUniqueEntry(u32 listArg, u32 value) {
+    UniqueAddResult res = {0, 0};
+    u32 list = call_getNextEntryAddress_800AAAE_list_tryAddUniqueEntry_800AA1A(listArg).r0;
+
+    for (u32 offset = 0; offset < 0x20; offset += 4) {
+        u32 word = LD32(list + offset);
+        res.lastWord = word;
+
+        if (word == value) {            /* already in the list: do not add a duplicate */
+            res.stored = 0;
+            return res;
         }
-
-        if (entry == 0) {
-            /* free slot: claim it for this value */
-            SET_FLAGS_CMP(entry, 0);
+        if (word == 0) {                /* empty slot: claim it */
             ST32(list + offset, value);
-            R0 = 1;
-            RETURN_TO_CALLER();
-        }
-
-        offset += 4;
-        SET_FLAGS_CMP(offset, 0x20);
-        if (offset == 0x20) {
-            /* reached the end without finding it: list is full */
-            R0 = 0;
-            RETURN_TO_CALLER();
+            res.stored = 1;
+            return res;
         }
     }
+
+    res.stored = 0;                     /* list full */
+    return res;
+}
+
+/* list_tryAddUniqueEntry_800AA1A: r0 = list argument, r5 = value -> r0 = 1 if stored, else 0; r1 = last word read */
+Next list_tryAddUniqueEntry_800AA1A(void) {
+    UniqueAddResult res = list_tryAddUniqueEntry(R0, R5);
+    R0 = res.stored;
+    R1 = res.lastWord;
+    SET_FLAGS_CMP(0, 0);                /* the last CMP on every path compares equal values: C=1, V=0 */
+    RETURN_TO_CALLER();
 }
 
 /* ── compactEntryWords_800AA64 ── */
@@ -6528,12 +6582,22 @@ Next battle_stateGotoPhase14_800AABC(void) {
 }
 
 /* ── initNewGame_clearFirstEntryPair_800AAF2 ── */
-/* initNewGame_clearFirstEntryPair_800AAF2:
- * Passes 0 in r0 to clearIndexEntryPair_800AAFC and tail-returns its results
- * (r2/r3/r4 flow straight out of the callee). */
-Next initNewGame_clearFirstEntryPair_800AAF2(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: clearIndexEntryPair_800AAFC has no typed C interface yet */
+static inline void call_clearIndexEntryPair_800AAFC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(clearIndexEntryPair_800AAFC);
+}
+
+/* Clears the index entry pair 0 (the original passes r0 = 0 and tail-returns). */
+static void clear_first_index_entry_pair(void) {
+    call_clearIndexEntryPair_800AAFC(0);
+}
+
+/* initNewGame_clearFirstEntryPair_800AAF2: clears index entry pair 0, then returns to the caller.
+ * Original is push {lr}; mov r0, #0; bl; pop {pc}. */
+Next initNewGame_clearFirstEntryPair_800AAF2(void) {
+    clear_first_index_entry_pair();
     RETURN_TO_CALLER();
 }
 

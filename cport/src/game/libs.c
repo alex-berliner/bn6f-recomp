@@ -160,12 +160,32 @@ Next link_initAndClear_8144158(void) {
 }
 
 /* ── link_initAndReset_8144240 ── */
-/* link_initAndReset_8144240: run both steps of the (likely per-frame) update for this
- * subsystem: link_initAndClear_8144158 followed by link_resetHardwareAndClearLinkBuffers_81440D8. Neither takes arguments;
- * whatever the callees leave in r2/r3 is passed through to the caller. */
-Next link_initAndReset_8144240(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_link_initAndClear_8144158_result;
+/* register form: generated wrapper: link_initAndClear_8144158 has no typed C interface yet */
+static inline call_link_initAndClear_8144158_result call_link_initAndClear_8144158(void) {
     GUEST_CALL(link_initAndClear_8144158);
+    return (call_link_initAndClear_8144158_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
+/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
     GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, R5 };
+}
+
+/* link_initAndReset_8144240: clear the link state, then reset the link hardware and buffers.
+ * Takes no arguments and returns nothing. The callees leave r4-r7 in the registers the
+ * original does, so the adapter writes no outputs. */
+static void link_init_and_reset(void) {
+    call_link_initAndClear_8144158();
+    call_link_resetHardwareAndClearLinkBuffers_81440D8();
+}
+
+/* link_initAndReset_8144240: - -> r4 r5 r6 r7 (left by the callees) */
+Next link_initAndReset_8144240(void) {
+    link_init_and_reset();
     RETURN_TO_CALLER();
 }
 

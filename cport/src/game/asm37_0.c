@@ -225,7 +225,7 @@ Next sub_813B9C4(void) {
 /* ── getIndexedDataTable_813B9E0 ── */
 /* Look up entry `index` in the table of pointers to indexed data tables at off_813B9F0.
  * Each entry is a 32-bit pointer, so the byte offset is index * 4. */
-static u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index) {
+u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index) {
     u32 table = A_off_813B9F0;
     return LD32(table + index * 4);
 }
@@ -4262,13 +4262,15 @@ Next sub_813D62C(void) {
 }
 
 /* ── link_RequestDisconnect_813D8C4 ── */
-/* link_RequestDisconnect_813D8C4:
- * Signal "link connection teardown requested" by storing 4 into the link
- * state work area's state field (dword_2009A28, at offset 0x58 of the
- * pointer that the literal pool carries; the port exposes that pointer
- * value as A_eLinkState). */
+/* Request a link disconnect by storing 4 into the eLinkState request word.
+ * The original leaves r0 and r1 as scratch values, which the contract lists as clobbered. */
+static void link_request_disconnect(void) {
+    ST32(A_eLinkState + (A_dword_2009A28 - 0x20099D0), 4);
+}
+
+/* link_RequestDisconnect_813D8C4: no inputs or outputs, no flags */
 Next link_RequestDisconnect_813D8C4(void) {
-    ST32(A_eLinkState + 0x58, 4);
+    link_request_disconnect();
     RETURN_TO_CALLER();
 }
 

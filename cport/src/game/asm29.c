@@ -539,27 +539,24 @@ Next ow_explosionSpawnerTick_80A4ACC(void) {
 }
 
 /* ── menu_stateDispatch_80A4BDC ── */
-/* menu_stateDispatch_80A4BDC: tail-call dispatcher for the menu object in r5.
- *
- * The phase byte at [r5+8] is stored pre-multiplied by 4 (0, 4 or 8), so it
- * serves directly as the byte offset into the handler table at off_80A4BF0.
- * The selected handler is called with R0 = its own table entry (address with
- * thumb bit) and R1 = the raw phase byte; because the original tail-calls it
- * (mov lr, pc / bx r0), the handler's results pass straight through to this
- * function's caller. */
+/* Calls the handler whose address the table gives. Table entries carry the
+ * Thumb bit, which the call honours. The callee sees the battle object in R5. */
+static void call_state_handler_menu_stateDispatch_80A4BDC(u32 handler_addr) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+/* Looks up the handler for the state byte at +8 of the battle object and runs it. */
+static void run_menu_state(u32 battle_object) {
+    u8 state = LD8(battle_object + 8);
+    u32 handler_addr = LD32(A_off_80A4BF0 + state);
+    call_state_handler_menu_stateDispatch_80A4BDC(handler_addr);
+}
+
+/* menu_stateDispatch_80A4BDC: 080A4BDC-080A4BFC THUMB, bn6f asm29.s:325 */
 Next menu_stateDispatch_80A4BDC(void) {
-    u32 sel = LD8(R5 + 8);
-
-    R1 = sel;
-    R0 = LD32(A_off_80A4BF0 + sel); /* handler address from the dispatch table */
-
-    switch (sel) {
-    case 0: GUEST_CALL(sprite_setupEffect_80A4BFC); break;
-    case 4: GUEST_CALL(sprite_tickWithFlagReset_80A4C46); break;
-    case 8: GUEST_CALL(ow_freeOverworldMapObject_80A4C5C); break;
-    /* other byte values would index past the table and never occur */
-    }
-
+    u32 caller_lr = LR;            /* the call overwrites LR; the original pops it back */
+    run_menu_state(R5);
+    LR = caller_lr;
     RETURN_TO_CALLER();
 }
 
@@ -16708,23 +16705,28 @@ Next battle_checkVersionBossSpawn(void) {
 }
 
 /* ── isEventFlag212Set_80AA764 ── */
-/* isEventFlag212Set_80AA764: returns 1 in r0 if event flag EVENT_212 is set, else 0.
- * Flags (N/Z) reflect the returned value, as the original's final
- * `mov r0, r4` does. */
-Next isEventFlag212Set_80AA764(void) {
-    u32 result = 0;
-
-    /* TestEventFlagFromImmediate(flag): flag id 0x212 passed as
-     * group in r0, number in r1. The answer is the Z flag (r0 is the
-     * flag's whole byte). */
-    R0 = 2;
-    R1 = 0x12;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764 call_TestEventFlagFromImmediate_isEventFlag212Set_80AA764(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (cpu.nz != 0)
-        result = 1;
+    return (call_TestEventFlagFromImmediate_result_isEventFlag212Set_80AA764){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R0 = result;
-    SET_FLAGS_NZ(R0);
+/* isEventFlag212Set_80AA764: returns 1 if event flag 0x212 is set, else 0.
+ * TestEventFlagFromImmediate sets Z when the flag is clear. The original
+ * pops r4 back to its entry value, so r4 is never written here. */
+static u32 is_event_flag_212_set(void) {
+    if (call_TestEventFlagFromImmediate_isEventFlag212Set_80AA764(0x2, 0x12).z)
+        return 0;
+    return 1;
+}
+
+/* isEventFlag212Set_80AA764 -> r0 = 1 if flag 0x212 is set, else 0; r4 unchanged */
+Next isEventFlag212Set_80AA764(void) {
+    R0 = is_event_flag_212_set();
     RETURN_TO_CALLER();
 }
 

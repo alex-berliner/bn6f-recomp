@@ -9856,13 +9856,24 @@ Next decomp_buildInitRefTable_812AF3C(void) {
 }
 
 /* ── loadDecompressedAsset_812AF78 ── */
-/* loadDecompressedAsset_812AF78: decompress the asset referenced by off_812B0E8 into its
- * destination (decompAndCopyData reads the target from the data itself).
- * All arguments beyond the pointer in r0 are ignored, so r2-r7 are
- * untouched and simply preserved. */
-Next loadDecompressedAsset_812AF78(void) {
-    R0 = A_off_812B0E8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_loadDecompressedAsset_812AF78;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_loadDecompressedAsset_812AF78 call_decompAndCopyData_loadDecompressedAsset_812AF78(u32 r0) {
+    R0 = r0;
     GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_loadDecompressedAsset_812AF78){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Hand the init-refs table at off_812B0E8 to decompAndCopyData.
+ * Its results (r1-r7) stay in the registers the wrapper leaves them in. */
+static void load_decompressed_asset(void) {
+    call_decompAndCopyData_loadDecompressedAsset_812AF78(A_off_812B0E8);
+}
+
+/* loadDecompressedAsset_812AF78: thin adapter over the typed function. */
+Next loadDecompressedAsset_812AF78(void) {
+    load_decompressed_asset();
     RETURN_TO_CALLER();
 }
 

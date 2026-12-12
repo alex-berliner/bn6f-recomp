@@ -1577,11 +1577,10 @@ static inline void call_battle_customGauge_EndTurn_8027D78(void) {
     custom_gauge_end_turn(A_eToolkit);
 }
 
-typedef struct { u32 r4, r6; } call_folder_tallyChipsByClass_802A4FC_result;
-/* register form: generated wrapper: folder_tallyChipsByClass_802A4FC has no typed C interface yet */
-static inline call_folder_tallyChipsByClass_802A4FC_result call_folder_tallyChipsByClass_802A4FC(void) {
-    GUEST_CALL(folder_tallyChipsByClass_802A4FC);
-    return (call_folder_tallyChipsByClass_802A4FC_result){ R4, R6 };
+void tally_chips_by_class(void);
+/* generated wrapper: folder_tallyChipsByClass_802A4FC calls its typed function tally_chips_by_class directly (C values, no guest registers) */
+static inline void call_folder_tallyChipsByClass_802A4FC(void) {
+    tally_chips_by_class();
 }
 
 void backup_battle_state_for_restart(u32 toolkit);
@@ -5511,11 +5510,10 @@ Next gfx_flushDataListAndContinue_802811C(void) {
 
 /* ── gfx_queueIndexedRecordTiles_802812C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: getIndexed80hRecordPtr_8028164 has no typed C interface yet */
-static inline u32 call_getIndexed80hRecordPtr_8028164(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexed80hRecordPtr_8028164);
-    return R0;
+u32 indexed_80h_record_ptr(u32 index);
+/* generated wrapper: getIndexed80hRecordPtr_8028164 calls its typed function indexed_80h_record_ptr directly (C values, no guest registers) */
+static inline u32 call_getIndexed80hRecordPtr_8028164(u32 index) {
+    return indexed_80h_record_ptr(index);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_gfx_queueIndexedRecordTiles_802812C;
@@ -5528,11 +5526,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_queueIndexedRecor
     return (call_QueueEightWordAlignedGFXTransfer_result_gfx_queueIndexedRecordTiles_802812C){ R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: getPermutedRecord32_8028172 has no typed C interface yet */
-static inline u32 call_getPermutedRecord32_8028172(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getPermutedRecord32_8028172);
-    return R0;
+u32 permuted_record_address(u32 index);
+/* generated wrapper: getPermutedRecord32_8028172 calls its typed function permuted_record_address directly (C values, no guest registers) */
+static inline u32 call_getPermutedRecord32_8028172(u32 index) {
+    return permuted_record_address(index);
 }
 
 /* VRAM destinations and sizes for gfx_queueIndexedRecordTiles_802812C */
@@ -5561,7 +5558,7 @@ Next gfx_queueIndexedRecordTiles_802812C(void) {
 /* ── getIndexed80hRecordPtr_8028164 ── */
 /* getIndexed80hRecordPtr_8028164: return the address of 80h-byte record number `index`.
  * The index is a byte from the table at byte_802819C; records start at battleTileRecordTable_86F5834. */
-static u32 indexed_80h_record_ptr(u32 index) {
+u32 indexed_80h_record_ptr(u32 index) {
     u32 record_index = LD8(A_byte_802819C + index);
     return A_battleTileRecordTable_86F5834 + record_index * 0x80;
 }
@@ -5577,7 +5574,7 @@ Next getIndexed80hRecordPtr_8028164(void) {
 
 /* Returns the address of the 0x20-byte record for table index `index`.
  * Each table byte selects a slot, and slots are laid out from battlePaletteRecordTable_86E56FC. */
-static u32 permuted_record_address(u32 index) {
+u32 permuted_record_address(u32 index) {
     u32 slot = LD8(A_off_802818C + index);
     return A_battlePaletteRecordTable_86E56FC + slot * 0x20;
 }
@@ -7079,15 +7076,30 @@ Next battleObject_computeBButtonOffsets_8028894(void) {
 }
 
 /* ── loadConstArgsAndPairTable_80288D0 ── */
-/* loadConstArgsAndPairTable_80288D0: load arguments for a follow-up call.
- * r0 = 0x5B, r1 = 0x6E (flags left over from computing r1 = 0x70 - 2),
- * r6 = address of the 16-entry byte-pair table at byte_80288E4
- * (entries look like <value, flag> pairs, e.g. dialog/choice parameters). */
+/* Results of loadConstArgsAndPairTable_80288D0: r0 and r1 hold two constants,
+ * r6 points at the byte pair table. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r6;
+} PairTableArgs;
+
+/* Returns the two constant arguments and the pair table address.
+ * The original's flag results are clobbered by callers, so none are reported. */
+static PairTableArgs load_const_args_and_pair_table(void) {
+    PairTableArgs out;
+    out.r0 = 0x58 + 3;              /* 0x5B */
+    out.r1 = 0x70 - 2;              /* 0x6E */
+    out.r6 = A_byte_80288E4;        /* pair table used by the caller */
+    return out;
+}
+
+/* loadConstArgsAndPairTable_80288D0: sets r0, r1 and r6, then returns to the caller. */
 Next loadConstArgsAndPairTable_80288D0(void) {
-    R0 = 0x58 + 3;
-    SET_FLAGS_CMP(0x70, 2);
-    R1 = 0x70 - 2;
-    R6 = A_byte_80288E4;
+    PairTableArgs args = load_const_args_and_pair_table();
+    R0 = args.r0;
+    R1 = args.r1;
+    R6 = args.r6;
     RETURN_TO_CALLER();
 }
 
@@ -9136,42 +9148,52 @@ Next battle_scanChipSeq_80295C8(void) {
 }
 
 /* ── matchHalfwordPatternEntry_802961A ── */
-/* matchHalfwordPatternEntry_802961A: compare a run of halfwords against a reference list.
- * r2 = number of halfwords to check, r3 = pointer to a reference record
- * (result halfword at +2, expected halfword list at +4), r6 = source
- * stride, r7 = source base pointer. The halfwords at r7+r6, r7+r6+2, ...
- * are compared against the list at r3+4, r3+6, ... for r2 entries.
- * If all of them match, r0 = halfword at r3+2 and r1 = r6; otherwise
- * r0 = 0 and r1 = the expected halfword that did not match.
- * Flags: nz from the final result move, c/v from the last comparison;
- * r2, r4 and r7 are preserved. */
-Next matchHalfwordPatternEntry_802961A(void) {
-    u32 remaining = R2;
-    u32 src = R7 + R6; /* halfwords being tested */
-    u32 ref = R3 + 4;  /* expected halfword list */
+/* Result of matchHalfwordPatternEntry_802961A: r0 = status/value, r1 = tag. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} HalfwordMatchResult;
 
-    u32 actual, expected;
+/* Compares `count` halfwords of the pattern (at pattern_base + pattern_offset)
+ * against the entry's table (starting 4 bytes into the entry).
+ * On a full match, returns the entry's halfword at +2 and pattern_offset.
+ * On a mismatch, returns 0 and the table halfword that failed to match. */
+static HalfwordMatchResult match_halfword_pattern_entry(u32 count, u32 entry,
+                                                        u32 pattern_base,
+                                                        u32 pattern_offset) {
+    HalfwordMatchResult result;
+    u32 pattern_ptr = pattern_base + pattern_offset;
+    u32 table_ptr = entry + 4;
+    u32 remaining = count;
+
+    /* The original loop runs at least once and wraps on a zero count,
+     * so this is a do/while that tests the decremented count. */
     do {
-        actual = LD16(src);
-        expected = LD16(ref);
-        /* the comparison is the last instruction that sets C and V */
-        SET_FLAGS_CMP(actual, expected);
-        if (actual != expected) {
-            /* mismatch: r0 = 0, r1 = the expected halfword that failed */
-            R0 = 0;
-            R1 = expected;
-            SET_FLAGS_NZ(R0);
-            RETURN_TO_CALLER();
-        }
-        src += 2;
-        ref += 2;
-    } while (--remaining != 0);
+        u32 pattern_hw = LD16(pattern_ptr);
+        u32 table_hw = LD16(table_ptr);
 
-    /* all halfwords matched (last comparison was equal, so C=1, V=0):
-     * return the record's result halfword */
-    R0 = LD16(R3 + 2);
-    R1 = R6;
-    SET_FLAGS_NZ(R1);
+        if (pattern_hw != table_hw) {
+            result.r0 = 0;
+            result.r1 = table_hw;
+            return result;
+        }
+
+        table_ptr += 2;
+        pattern_ptr += 2;
+        remaining--;
+    } while (remaining != 0);
+
+    result.r0 = LD16(entry + 2);
+    result.r1 = pattern_offset;
+    return result;
+}
+
+/* matchHalfwordPatternEntry_802961A(r2 = count, r3 = entry, r6 = pattern offset,
+ * r7 = pattern base) -> r0, r1. r2, r4 and r7 are restored on return. */
+Next matchHalfwordPatternEntry_802961A(void) {
+    HalfwordMatchResult match = match_halfword_pattern_entry(R2, R3, R7, R6);
+    R0 = match.r0;
+    R1 = match.r1;
     RETURN_TO_CALLER();
 }
 

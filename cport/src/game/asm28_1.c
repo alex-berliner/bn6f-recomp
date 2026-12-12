@@ -303,39 +303,45 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 }
 
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
-/* mysteryData_getFlagEntryAddr_809FADE(r0 = offset within some data area, r10 = toolkit):
- * Look up the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr
- * (a base address in the 0x02004xxx region) and adjust it by an offset.
- * The incoming r0 is a byte offset relative to 0x1400 that is then scaled
- * by 2 (halfword-sized entries), so the result is:
- *   r0 = base + (offset - 0x1400) * 2
- * and r2 = base.
- *   outputs: r0 = base + (offset - 0x1400) * 2, r2 = base */
-Next mysteryData_getFlagEntryAddr_809FADE(void) {
-    u32 base = LD32(R10 + oToolkit_Unk2004348_Ptr);
+/* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
+ * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
+static u32 table_entry_address(u32 index, u32 toolkit) {
+    u32 table_base = LD32(toolkit + oToolkit_Unk2004348_Ptr);
+    u32 entry_offset = (index - 0x1400) * 2;
+    return table_base + entry_offset;
+}
 
-    R2 = base;
-    R0 = base + (R0 - 0x1400) * 2;
+/* mysteryData_getFlagEntryAddr_809FADE(r0 = index, r10 = toolkit) -> r0 */
+Next mysteryData_getFlagEntryAddr_809FADE(void) {
+    R0 = table_entry_address(R0, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── mysteryData_InitMapGroupTables_809FAF4 ── */
-/* mysteryData_InitMapGroupTables_809FAF4: (re)initialize the mystery data map group tables, first the
- * internet-world table, then the real-world table. The table base pointer is
- * passed to clearMysteryDataEventFlags_809FB04 in r4; r4-r7 are preserved for the caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: clearMysteryDataEventFlags_809FB04 has no typed C interface yet */
+static inline void call_clearMysteryDataEventFlags_809FB04(u32 r4) {
+    R4 = r4;
+    GUEST_CALL(clearMysteryDataEventFlags_809FB04);
+}
+
+/* mysteryData_InitMapGroupTables_809FAF4: clears the event flags of both
+ * mystery-data map-group tables (Internet, then Real World). */
+static void init_mystery_map_group_tables(void) {
+    call_clearMysteryDataEventFlags_809FB04(A_InternetMysteryDataMapGroupEntries);
+    call_clearMysteryDataEventFlags_809FB04(A_RealWorldMysteryDataMapGroupEntries);
+}
+
+/* The original saves r4-r7 on entry and restores them on exit (pop {r4-r7,pc}),
+ * so the callee's argument register is put back to its entry value here. */
 Next mysteryData_InitMapGroupTables_809FAF4(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R4 = A_InternetMysteryDataMapGroupEntries;
-    GUEST_CALL(clearMysteryDataEventFlags_809FB04);
-
-    R4 = A_RealWorldMysteryDataMapGroupEntries;
-    GUEST_CALL(clearMysteryDataEventFlags_809FB04);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    u32 entry_r4 = R4;
+    u32 entry_r5 = R5;
+    u32 entry_r7 = R7;
+    init_mystery_map_group_tables();
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -523,22 +529,21 @@ Next getMysteryDataRewards(void) {
 }
 
 /* ── mysteryData_resolveMapGroupEntry_809FBF2 ── */
-/* mysteryData_resolveMapGroupEntry_809FBF2(r0 = map group id, r1 = base pointer):
- * Resolve the pointer for the requested map group. Group 5 (the mystery
- * data groups) uses a table of 12-byte entries and here always selects
- * entry 0; every other group passes the base pointer through unchanged.
- * Outputs: r0 = table pointer. */
-Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
-    u32 base = R1;
-
-    if (R0 == 5) {
-        /* Offset of entry 0 within a 12-byte-entry table: base + 0*8 + 0*4. */
-        u32 entryIndex = 0;
-        R0 = base + entryIndex * 12;
-    } else {
-        R0 = base;
+/* Map-group selector 5 uses table entry 0 of the 64-byte-stride map group table.
+ * Entry 0 has a zero offset, so the result is just the entry pointer.
+ * Any other selector returns the entry unchanged. */
+static u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry) {
+    if (group_id == 5) {
+        const u32 table_index = 0;
+        const u32 table_offset = table_index * 4 + table_index * 8 * 8; /* 4-byte and 64-byte strides */
+        return table_offset + entry;
     }
+    return entry;
+}
 
+/* mysteryData_resolveMapGroupEntry_809FBF2(r0 = group id, r1 = entry) -> r0 */
+Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
+    R0 = resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(R0, R1);
     RETURN_TO_CALLER();
 }
 

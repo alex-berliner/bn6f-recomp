@@ -5141,11 +5141,10 @@ static inline call_chatbox_setflags_3e_result_chatbox_804247C call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_804247C){ R1 };
 }
 
-/* register form: generated wrapper: getBattleSettingsFromList0 has no typed C interface yet */
-static inline u32 call_getBattleSettingsFromList0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getBattleSettingsFromList0);
-    return R0;
+u32 battle_settings_list0_entry(u32 index);
+/* generated wrapper: getBattleSettingsFromList0 calls its typed function battle_settings_list0_entry directly (C values, no guest registers) */
+static inline u32 call_getBattleSettingsFromList0(u32 index) {
+    return battle_settings_list0_entry(index);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_StartBattle_result;

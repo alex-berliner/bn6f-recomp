@@ -1690,48 +1690,93 @@ Next ho_8034218(void) {
 }
 
 /* ── map_setupEnterMapAfterWarp_803423C ── */
-/* map_setupEnterMapAfterWarp_803423C: begin the enter-map sequence after a warp.
- * Switches the main jumptable to state 4, blanks video memory and the
- * shared GFX buffer, clears the map-entry fade parameter, then runs the
- * warp-landing handlers and the area music update. */
-Next map_setupEnterMapAfterWarp_803423C(void) {
-    /* The toolkit pointer lives in r10; the original also mirrors it into
-     * r7 and leaves it there on return. */
-    R7 = R10;
-
-    /* Main jumptable index := 4 (enter-map state). The index pointer is
-     * the first field of the toolkit struct, hence the plain load. */
-    R0 = LD32(R10);
-    R1 = 4;
-    ST8(R0, R1);
-
-    /* Wipe VRAM, the uncompressed GFX buffer at 0x30025C0, and reset the
-     * sprite/OAM state so the new map's graphics can be loaded fresh. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C(void) {
     GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C){ R2, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_ZeroFillGFX30025c0_result;
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(void) {
     GUEST_CALL(ZeroFillGFX30025c0);
+    return (call_ZeroFillGFX30025c0_result){ R2, R3 };
+}
+
+/* register form: generated wrapper: sub_8006910 has no typed C interface yet */
+static inline void call_sub_8006910(void) {
     GUEST_CALL(sub_8006910);
+}
 
-    /* The original re-establishes r7 = r10 here after the calls. */
-    R7 = R10;
-
-    /* Clear the fade parameter used while entering the new map. */
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    R0 = gameState;
-    R1 = 0;
-    ST8(R0 + oGameState_EnterMapFadeParam1, R1);
-
-    /* Trigger everything that happens on arrival in the new map. */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C;
+/* register form: generated wrapper: map_triggerEnterMapOnWarp_8005C04 has no typed C interface yet */
+static inline call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(map_triggerEnterMapOnWarp_8005C04);
+    return (call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* The warp handler leaves the game state pointer unchanged in r0;
-     * the enter-map setup below is given it explicitly. */
-    R0 = gameState;
+typedef struct { u32 r0, r2, r8, r9, r10, r11, r12; } call_resetPetNaviSetup_8033FDC_result;
+/* register form: generated wrapper: resetPetNaviSetup_8033FDC has no typed C interface yet */
+static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033FDC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(resetPetNaviSetup_8033FDC);
+    return (call_resetPetNaviSetup_8033FDC_result){ R0, R2, R8, R9, R10, R11, R12 };
+}
 
-    /* Update the area music for the new map; it receives whatever r0
-     * the previous call returned, exactly as the original does. */
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_musicGameState_8000784_result;
+/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
+static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(musicGameState_8000784);
+    return (call_musicGameState_8000784_result){ R0, R1, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Jump-table index that selects the "enter map" main state. */
+#define MAIN_JUMPTABLE_INDEX_ENTER_MAP 4
+
+/* Final stage of the warp-into-map setup: reset the VRAM and GFX state, clear
+ * the map fade parameter, then run the warp-entry, pet-navi and music setup.
+ * r4, r6: pass-through values from the caller.
+ * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
+static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit) {
+    /* Select the enter-map state in the main jump table. */
+    u32 main_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(main_index_ptr, MAIN_JUMPTABLE_INDEX_ENTER_MAP);
+
+    call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C();
+    call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C();
+    call_sub_8006910();
+
+    /* Clear the fade parameter used when entering the map. */
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_EnterMapFadeParam1, 0);
+
+    /* Run the warp-entry setup, then the pet-navi setup with its results. */
+    call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C warp =
+        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, toolkit);
+    call_resetPetNaviSetup_8033FDC_result navi =
+        call_resetPetNaviSetup_8033FDC(warp.r4, warp.r5, warp.r6, warp.r7,
+                                       warp.r9, warp.r11, warp.r12);
+
+    /* Start the music for the new game state. */
+    call_musicGameState_8000784(navi.r0, navi.r2);
+}
+
+/* map_setupEnterMapAfterWarp_803423C: r4 r6 r10 in, no results (r8-r12 left by the callees). */
+Next map_setupEnterMapAfterWarp_803423C(void) {
+    setup_enter_map_after_warp(R4, R6, R10);
     RETURN_TO_CALLER();
 }
 
@@ -1925,38 +1970,86 @@ Next sub_80342E4(void) {
 }
 
 /* ── map_beginEnterMapOnWarpStep4_80342EC ── */
-/* map_beginEnterMapOnWarpStep4_80342EC: begin the "enter map" flow (main jumptable step 4).
- * Marks the new jumptable index, wipes VRAM and the tile GFX pool,
- * programs the fade-in parameters for arriving on the new map, then
- * runs the warp-entry logic and the navi update step.
- * On entry r10 holds the toolkit pointer; it is copied to r7, which
- * the callees (map_triggerEnterMapOnWarp, endOfSection_NaviSetup_80340F6) read. */
-Next map_beginEnterMapOnWarpStep4_80342EC(void) {
-    R7 = R10;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC;
+/* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
+static inline call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC(void) {
+    GUEST_CALL(zeroFillVRAM);
+    return (call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC){ R2, R3 };
+}
 
-    /* Main flow resumes at jumptable step 4. */
-    u32 jumptableIndexPtr = LD32(R7); /* oToolkit_MainJumptableIndexPtr == 0 */
+/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+static inline void call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC(void) {
+    GUEST_CALL(ZeroFillGFX30025c0);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_map_triggerEnterMapOnWarp_8005C04_result;
+/* register form: generated wrapper: map_triggerEnterMapOnWarp_8005C04 has no typed C interface yet */
+static inline call_map_triggerEnterMapOnWarp_8005C04_result call_map_triggerEnterMapOnWarp_8005C04(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(map_triggerEnterMapOnWarp_8005C04);
+    return (call_map_triggerEnterMapOnWarp_8005C04_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_endOfSection_NaviSetup_80340F6_result;
+/* register form: generated wrapper: endOfSection_NaviSetup_80340F6 has no typed C interface yet */
+static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviSetup_80340F6(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(endOfSection_NaviSetup_80340F6);
+    return (call_endOfSection_NaviSetup_80340F6_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Mega Man Battle Network 6: begin the enter-map warp, step 4.
+ * Resets the jumptable step to 4, clears VRAM and GFX state, sets the
+ * enter-map fade parameters, then triggers the warp and runs the section
+ * setup for Navi. */
+
+typedef struct {
+    u32 r8, r9, r10, r11, r12;
+} MapEnterRegs;
+
+static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit, u32 r4, u32 r6) {
+    /* Advance the main jumptable to step 4 */
+    u32 jumptableIndexPtr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
     ST8(jumptableIndexPtr, 4);
 
-    /* Clear the video state before the new scene is built up. */
-    GUEST_CALL(zeroFillVRAM);
-    GUEST_CALL(ZeroFillGFX30025c0);
+    /* Clear VRAM and the GFX buffers */
+    call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC();
+    call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC();
 
-    /* Fade-in parameters for arriving on the map: param1 = 0, param2 = 0x10. */
-    u32 gameState = LD32(R7 + oToolkit_GameStatePtr);
+    /* Set the enter-map fade parameters */
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     ST8(gameState + oGameState_EnterMapFadeParam1, 0);
     ST8(gameState + oGameState_EnterMapFadeParam2, 0x10);
 
-    /* map_triggerEnterMapOnWarp_8005C04(gameState, 0x10) */
-    R0 = gameState;
-    R1 = 0x10;
-    GUEST_CALL(map_triggerEnterMapOnWarp_8005C04);
+    /* Trigger the warp, then run the section setup with its results */
+    call_map_triggerEnterMapOnWarp_8005C04_result warp =
+        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, toolkit);
+    call_endOfSection_NaviSetup_80340F6_result navi =
+        call_endOfSection_NaviSetup_80340F6(warp.r4, warp.r5, warp.r6, warp.r7,
+                                            warp.r8, warp.r9, warp.r11, warp.r12);
 
-    /* endOfSection_NaviSetup_80340F6(gameState) — r0 is restored to the game state pointer
-     * that the previous call may have clobbered. */
-    R0 = gameState;
-    GUEST_CALL(endOfSection_NaviSetup_80340F6);
+    MapEnterRegs out = { navi.r8, navi.r9, navi.r10, navi.r11, navi.r12 };
+    return out;
+}
 
+/* Thin adapter: r10 holds the toolkit pointer, r4 and r6 are the warp arguments. */
+Next map_beginEnterMapOnWarpStep4_80342EC(void) {
+    MapEnterRegs regs = beginEnterMapOnWarpStep4(R10, R4, R6);
+    R8 = regs.r8;
+    R9 = regs.r9;
+    R10 = regs.r10;
+    R11 = regs.r11;
+    R12 = regs.r12;
     RETURN_TO_CALLER();
 }
 

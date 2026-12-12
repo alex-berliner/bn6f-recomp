@@ -1158,31 +1158,44 @@ Next battleObject_scanHitboxesAndSetFlags_80466D8(void) {
 }
 
 /* ── initWorkArea5Entries_80467D8 ── */
-/* initWorkArea5Entries_80467D8: clear the 0x1B8-byte work block at byte_2011860, then set up
- * its five 0x58-byte entries: byte 2 = 0x20 (entry "alive"/default value),
- * byte 3 = entry index. r0 = 0x20, r1 = 0x1B8 afterwards; r2-r7 preserved. */
-Next initWorkArea5Entries_80467D8(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    R0 = A_byte_2011860;
-    R1 = 0x1B8; /* 5 entries * 0x58 bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_initWorkArea5Entries_80467D8;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_initWorkArea5Entries_80467D8 call_ZeroFillByWord_initWorkArea5Entries_80467D8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_initWorkArea5Entries_80467D8){ R1, R2, R3 };
+}
 
-    u32 entry = A_byte_2011860;
-    for (u32 i = 0; i < 5; i++) {
-        ST8(entry + 2, 0x20); /* entry state */
-        ST8(entry + 3, i);    /* entry index */
-        entry += 0x58;
+/* Work area 5 layout: five entries of 0x58 bytes each, starting at A_byte_2011860. */
+#define WORK_AREA5_SIZE           0x1B8
+#define WORK_AREA5_ENTRY_SIZE     0x58
+#define WORK_AREA5_ENTRY_COUNT    5
+#define WORK_AREA5_DEFAULT_STATE  0x20
+#define WORK_AREA5_STATE_OFFSET   2
+#define WORK_AREA5_INDEX_OFFSET   3
+
+/* Clears all of work area 5, then gives each entry the default state and stores
+ * its own index. Returns the default state, which the original leaves in r0. */
+static u32 init_work_area5_entries(void) {
+    u32 base = A_byte_2011860;
+
+    call_ZeroFillByWord_initWorkArea5Entries_80467D8(base, WORK_AREA5_SIZE);
+
+    for (u32 i = 0; i < WORK_AREA5_ENTRY_COUNT; i++) {
+        u32 entry = base + i * WORK_AREA5_ENTRY_SIZE;
+        ST8(entry + WORK_AREA5_STATE_OFFSET, WORK_AREA5_DEFAULT_STATE);
+        ST8(entry + WORK_AREA5_INDEX_OFFSET, i);
     }
+    return WORK_AREA5_DEFAULT_STATE;
+}
 
-    /* Exit state of the original's last CMP r7, #5 (counter ended at 5). */
-    SET_FLAGS_CMP(5, 5);
-    R0 = 0x20;
-    R1 = 0x1B8;
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* initWorkArea5Entries_80467D8: no arguments. Returns r0 = default state.
+ * Flags come from the final loop compare (5 vs 5): Z and C set, N and V clear. */
+Next initWorkArea5Entries_80467D8(void) {
+    R0 = init_work_area5_entries();
+    SET_FLAGS_CMP(WORK_AREA5_ENTRY_COUNT, WORK_AREA5_ENTRY_COUNT);
     RETURN_TO_CALLER();
 }
 
@@ -3458,10 +3471,24 @@ Next chatbox_uploadWindowTileGfx_804754C(void) {
 }
 
 /* ── mail_redrawSelectedEntry_804758C ── */
-/* mail_redrawSelectedEntry_804758C: thin wrapper that tail-calls mail_drawSelectedEntry_80478D4 (all caller registers
- * are preserved, results come straight from the callee). */
-Next mail_redrawSelectedEntry_804758C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r8, r9, r10, r11, r12; } call_mail_drawSelectedEntry_80478D4_result;
+/* register form: generated wrapper: mail_drawSelectedEntry_80478D4 has no typed C interface yet */
+static inline call_mail_drawSelectedEntry_80478D4_result call_mail_drawSelectedEntry_80478D4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(mail_drawSelectedEntry_80478D4);
+    return (call_mail_drawSelectedEntry_80478D4_result){ R8, R9, R10, R11, R12 };
+}
+
+/* Redraw the currently selected mail entry. The callee draws it and leaves
+ * its results in r8-r12, which this function passes through unchanged. */
+static void redraw_selected_entry(u32 entry_index) {
+    call_mail_drawSelectedEntry_80478D4(entry_index);
+}
+
+/* mail_redrawSelectedEntry_804758C: r5 -> (r8-r12 from callee); r5 preserved */
+Next mail_redrawSelectedEntry_804758C(void) {
+    redraw_selected_entry(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4001,23 +4028,41 @@ Next battleMenu_navigate_8047950(void) {
 }
 
 /* ── menu_showDialogOnUnselect_8047A80 ── */
-/* menu_showDialogOnUnselect_8047A80(r5 = struct ptr):
- * Puts the owner struct into its "show dialog" state (0x14), makes the
- * chatbox run text script #2 from the text archive stored in the struct,
- * and plays the menu-unselect sound. */
-Next menu_showDialogOnUnselect_8047A80(void) {
-    /* 0x14 = this struct's dialog/state id */
-    ST8(R5, 0x14);
-
-    /* chatbox_runScript(archive, script 2) */
-    R0 = LD32(R5 + 0x24);
-    R1 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80 call_chatbox_runScript_menu_showDialogOnUnselect_8047A80(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* menu-unselect sound effect */
-    R0 = SOUND_UNSELECT_68;
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menu_showDialogOnUnselect_8047A80;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menu_showDialogOnUnselect_8047A80 call_PlaySoundEffect_menu_showDialogOnUnselect_8047A80(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menu_showDialogOnUnselect_8047A80){ R2, R3, R4, R5, R6, R7, R10 };
+}
 
+/* Switch the menu to its dialog state and play the unselect sound.
+ * Sets the state byte at menu to 0x14, runs script 2 from the archive
+ * pointer at menu+0x24 in the chatbox, then plays the unselect sound.
+ * Only the chatbox's r2 result is needed, passed on to PlaySoundEffect. */
+static void menu_showDialogOnUnselect(u32 menu) {
+    u32 archive;
+    call_chatbox_runScript_result_menu_showDialogOnUnselect_8047A80 script;
+    ST8(menu, 0x14);
+    archive = LD32(menu + 0x24);
+    script = call_chatbox_runScript_menu_showDialogOnUnselect_8047A80(archive, 2);
+    call_PlaySoundEffect_menu_showDialogOnUnselect_8047A80(SOUND_UNSELECT_68, script.r2);
+}
+
+/* menu_showDialogOnUnselect_8047A80(r5 = menu) -> r2 r5 r10 (left by callees) */
+Next menu_showDialogOnUnselect_8047A80(void) {
+    menu_showDialogOnUnselect(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4418,51 +4463,52 @@ Next sub_8047CB0(void) {
 }
 
 /* ── menu_clampListScrollAfterCountChange_8047CB6 ── */
-/* menu_clampListScrollAfterCountChange_8047CB6(r5 = object):
- * Re-clamp the two u16 fields at +0x14 and +0x18 of the object at r5 after the
- * value at +0x12 changed: +0x14 is pulled down to value-1 (when value is 1..4)
- * and +0x18 is pulled down to value-5 (when value is 5 or more), each only if
- * it is currently above that bound. Callers only inspect the V flag, which
- * reflects the last comparison performed. */
-Next menu_clampListScrollAfterCountChange_8047CB6(void) {
-    u32 value = LD16(R5 + 0x12);
+/* Keeps a menu list's scroll offsets valid after its item count changed.
+ * `list` is the guest address of the list state:
+ *   u16 +0x12  item count
+ *   u16 +0x14  scroll offset used when the list is short (<= 4 items)
+ *   u16 +0x18  page offset used when the list is long (> 4 items)
+ */
+static void clamp_list_scroll_after_count_change(u32 list) {
+    s32 count = (s32)LD16(list + 0x12);
 
-    if ((s32)value > 4) {
-        /* Clamp +0x18 to at most value-5: the test is value < (+0x18)+5. */
-        u32 limit = LD16(R5 + 0x18) + 5;
-        SET_FLAGS_CMP(value, limit);
-        if ((s32)value >= (s32)limit)
-            RETURN_TO_CALLER();             /* already low enough */
-        /* The subtract below is flag-setting in the original; V ends up clear. */
-        SET_FLAGS_CMP(value, 5);
-        ST16(R5 + 0x18, value - 5);
-    } else {
-        /* For small values the +0x14 check runs instead; the TST used to skip
-         * the zero case leaves V untouched, so V still comes from this compare
-         * when we return early. */
-        SET_FLAGS_CMP(value, 4);
-        if (value != 0) {
-            u32 reduced = value - 1;
-            u32 index = LD16(R5 + 0x14);
-            SET_FLAGS_CMP(reduced, index);
-            if ((s32)reduced <= (s32)index) /* only lower it, never raise it */
-                ST16(R5 + 0x14, reduced);
-        }
+    if (count > 4) {
+        /* Long list: pull the page offset back if it runs past the new end. */
+        s32 pageOffset = (s32)LD16(list + 0x18);
+        if (count < pageOffset + 5)
+            ST16(list + 0x18, (u16)(count - 5));
+        return;
     }
+
+    /* Short list: keep the scroll offset within the remaining items. */
+    if (count == 0)
+        return;
+    count -= 1;
+    s32 scroll = (s32)LD16(list + 0x14);
+    if (count <= scroll)
+        ST16(list + 0x14, (u16)count);
+}
+
+/* menu_clampListScrollAfterCountChange_8047CB6(r5 = list state) */
+Next menu_clampListScrollAfterCountChange_8047CB6(void) {
+    clamp_list_scroll_after_count_change(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── menu_scaleValueUnlessModeOne_8047CDC ── */
-/* menu_scaleValueUnlessModeOne_8047CDC(r1 = value): scale a value by 100 unless a mode flag says otherwise.
- * Loads the first word of the struct at [r5 + 0x1C]; when it equals 1 the value
- * is left untouched, otherwise it is multiplied by 100. All registers except
- * r1 are preserved for the caller. */
+/* Multiply value by 100 unless the state word behind object+0x1C is 1.
+ * Returns value unchanged in that case. */
+static u32 scale_value_unless_state1(u32 value, u32 object) {
+    u32 state_ptr = LD32(object + 0x1C);
+    u32 state = LD32(state_ptr);
+    if (state == 1)
+        return value;
+    return value * 100;
+}
+
+/* menu_scaleValueUnlessModeOne_8047CDC(r1 = value, r5 = object) -> r1; the other outputs are restored by the original's pop */
 Next menu_scaleValueUnlessModeOne_8047CDC(void) {
-    u32 modePtr = LD32(R5 + 0x1C);
-
-    if (LD32(modePtr) != 1)
-        R1 = R1 * 100;
-
+    R1 = scale_value_unless_state1(R1, R5);
     RETURN_TO_CALLER();
 }
 

@@ -2670,23 +2670,20 @@ Next npc_rebuildInteractionArea_809F5B0(void) {
 }
 
 /* ── npc_beginChatboxState_809F5FC ── */
-/* Offsets not present in game.h; taken from the disassembly. */
-#define oOverworldNPCObject_CurState   8   /* byte  */
-#define oOverworldNPCObject_CurAction  9   /* byte  */
-#define NPC_CUR_STATE_IN_CHATBOX       8
+/* Start the chatbox state for an overworld NPC: save its current action and
+ * movement flag so they can be restored afterwards, then clear the action and
+ * the halfword that follows the movement flag. */
+static void npc_begin_chatbox_state(u32 npc) {
+    ST8(npc + oOverworldNPCObject_CurActionBackup, LD8(npc + oOverworldNPCObject_CurAction));
+    ST8(npc + oOverworldNPCObject_MovementFlagBackup, LD8(npc + oOverworldNPCObject_MovementFlag_0a));
+    ST8(npc + oOverworldNPCObject_CurState, NPC_CUR_STATE_IN_CHATBOX);
+    ST8(npc + oOverworldNPCObject_CurAction, 0);
+    ST16(npc + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+}
 
-/* npc_beginChatboxState_809F5FC (r5 = overworld NPC object):
- * Begin talking to an NPC: back up its current action and movement flags,
- * switch it to the "in chatbox" state, and clear the action/movement
- * fields while the conversation runs. */
+/* npc_beginChatboxState_809F5FC: inputs r5 = NPC object; no outputs. */
 Next npc_beginChatboxState_809F5FC(void) {
-    ST8(R5 + oOverworldNPCObject_CurActionBackup,
-        LD8(R5 + oOverworldNPCObject_CurAction));
-    ST8(R5 + oOverworldNPCObject_MovementFlagBackup,
-        LD8(R5 + oOverworldNPCObject_MovementFlag_0a));
-    ST8(R5 + oOverworldNPCObject_CurState, NPC_CUR_STATE_IN_CHATBOX);
-    ST8(R5 + oOverworldNPCObject_CurAction, 0);
-    ST16(R5 + oOverworldNPCObject_MovementFlag_0a_Unk_0b, 0);
+    npc_begin_chatbox_state(R5);
     RETURN_TO_CALLER();
 }
 

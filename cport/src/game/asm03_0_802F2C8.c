@@ -1011,11 +1011,19 @@ Next initMapTilesState_803037c(void) {
 }
 
 /* ── mapTiles_ResetDimensionsToDefault_80303E8 ── */
-/* mapTiles_ResetDimensionsToDefault_80303E8: reset the map tile grid dimensions to the default 32x32. */
-Next mapTiles_ResetDimensionsToDefault_80303E8(void) {
-    ST8(A_eMapTilesState200be70, 0x20);
-    ST8(A_eMapTilesState200be70 + 1, 0x20); /* MapHeight (byte_200BE71) */
+/* mapTiles_ResetDimensionsToDefault_80303E8: sets the map width and height
+ * in the MapTiles state to the default size of 0x20 tiles. */
+#define DEFAULT_MAP_DIMENSION 0x20
 
+static void map_tiles_reset_dimensions_to_default(void) {
+    u32 state = A_eMapTilesState200be70;
+    ST8(state + oMapTilesState200be70_MapWidth, DEFAULT_MAP_DIMENSION);
+    ST8(state + oMapTilesState200be70_MapHeight, DEFAULT_MAP_DIMENSION);
+}
+
+/* mapTiles_ResetDimensionsToDefault_80303E8(lr) -> - */
+Next mapTiles_ResetDimensionsToDefault_80303E8(void) {
+    map_tiles_reset_dimensions_to_default();
     RETURN_TO_CALLER();
 }
 
@@ -3573,72 +3581,97 @@ Next sub_8031478(void) {
 }
 
 /* ── math_pointCrossHalfPlaneTest_8031594 ── */
-/* math_pointCrossHalfPlaneTest_8031594(r0 = pointer to a {x, y} point, r2..r5 = edge coordinates):
- * Half-plane test used for polygon/hit-area rasterization. The point pointed
- * to by r0 is tested against the directed edge running from (r3, r5) to
- * (r2, r4). Returns r0 = 1 when the point lies on the negative (clockwise)
- * side of the edge, r0 = 0 when it lies on the edge or on the other side.
- *
- * The partial terms of the cross product are also left behind in registers
- * as side effects (callers of the surrounding fill routine reuse them):
- *   r6 = by - ay,  r7 = ax - bx,  r2 = bx*ay - ax*by,
- *   r3 = (by - ay)*point.x + (ax - bx)*point.y,
- *   r4 = (ax - bx)*point.y
- */
+/* Results of the half-plane test: the verdict plus the intermediate values the caller reads back. */
+struct HalfPlaneTest {
+    u32 inside;      /* r0: 1 if the signed sum is negative, else 0 */
+    u32 cross;       /* r2: line_q*line_r - line_p*line_s */
+    u32 dot;         /* r3: x*(line_s - line_r) + y*(line_p - line_q) */
+    u32 y_term;      /* r4: y*(line_p - line_q) */
+    u32 span_s_r;    /* r6: line_s - line_r */
+    u32 span_p_q;    /* r7: line_p - line_q */
+};
+
+/* Tests the point stored at point_addr (x at +0, y at +4) against the line
+ * described by (line_p, line_q, line_r, line_s). The arithmetic follows the
+ * original exactly; the verdict is inside = (sum < 0). */
+static struct HalfPlaneTest half_plane_test(u32 point_addr, u32 line_p, u32 line_q,
+                                            u32 line_r, u32 line_s) {
+    struct HalfPlaneTest t;
+
+    t.span_s_r = line_s - line_r;
+    t.span_p_q = line_p - line_q;
+    t.cross = line_q * line_r - line_p * line_s;
+
+    {
+        u32 x = LD32(point_addr);
+        u32 y = LD32(point_addr + 4);
+        t.y_term = y * t.span_p_q;
+        t.dot = x * t.span_s_r + t.y_term;
+    }
+
+    /* Sum of the three terms; the sign decides which side of the line the point is on. */
+    t.inside = ((s32)(t.cross + t.dot) < 0) ? 1 : 0;
+    return t;
+}
+
+/* math_pointCrossHalfPlaneTest_8031594(r0 = point, r2, r3, r4, r5) -> r0, r2, r3, r4, r6, r7 */
 Next math_pointCrossHalfPlaneTest_8031594(void) {
-    u32 pt = R0;
-    u32 ax = R2, bx = R3, ay = R4, by = R5;
-
-    u32 dy = by - ay;               /* -> r6 */
-    u32 dx = ax - bx;               /* -> r7 */
-    u32 base = bx * ay - ax * by;   /* -> r2 */
-
-    R4 = LD32(pt + 4) * dx;         /* (ax - bx) * point.y -> r4 */
-    R3 = LD32(pt) * dy + R4;        /* (by - ay)*point.x + r4 term -> r3 */
-
-    s32 cross = (s32)base + (s32)R3;
-
-    R2 = base;
-    R6 = dy;
-    R7 = dx;
-    R0 = (cross < 0) ? 1 : 0;
+    struct HalfPlaneTest t = half_plane_test(R0, R2, R3, R4, R5);
+    R0 = t.inside;
+    R2 = t.cross;
+    R3 = t.dot;
+    R4 = t.y_term;
+    R6 = t.span_s_r;
+    R7 = t.span_p_q;
     RETURN_TO_CALLER();
 }
 
 /* ── math_pointLeftOfLineTest_80315DC ── */
-/* math_pointLeftOfLineTest_80315DC(point = r0, p1x = r2, p2x = r3, p1y = r4, p2y = r5):
- * Line-side test. The point P = {x, y} is read from the struct at r0, and
- * P1 = (p1x, p1y), P2 = (p2x, p2y) come in as arguments. Computes the signed
- * cross product (P - P1) x (P2 - P1) — i.e. which side of the directed line
- * P1 -> P2 the point P lies on — and returns 1 in r0 when it is positive
- * (P is on the left of P1 -> P2), 0 otherwise. r5 is scratch. */
+/* Result of the point-versus-line test, one field per output register of the original. */
+typedef struct {
+    u32 leftOfLine;  /* r0: 1 if the point lies left of the line, else 0 */
+    u32 cross;       /* r2: y1*x1 - y2*x2 */
+    u32 dotTerm;     /* r3: px*dx + py*dy */
+    u32 pyDy;        /* r4: py*dy, the last product left in r4 */
+    u32 dx;          /* r6: x2 - x1 */
+    u32 dy;          /* r7: y2 - y1 */
+} PointLineTest;
+
+/* Tests whether the point stored at pointAddr (px at +0, py at +4) lies left of
+ * the line from (x1, y1) to (x2, y2). The sign of the test is taken as signed. */
+static PointLineTest math_point_left_of_line(u32 pointAddr, u32 y2, u32 y1, u32 x1, u32 x2) {
+    PointLineTest t;
+    u32 px;
+    u32 py;
+    s32 sum;
+
+    t.dx = x2 - x1;
+    t.dy = y2 - y1;
+    t.cross = y1 * x1 - y2 * x2;
+
+    px = LD32(pointAddr);
+    py = LD32(pointAddr + 4);
+    t.pyDy = py * t.dy;
+    t.dotTerm = px * t.dx + t.pyDy;
+
+    sum = (s32)(t.cross + t.dotTerm);
+    if (sum > 0)
+        t.leftOfLine = 1;
+    else
+        t.leftOfLine = 0;
+    return t;
+}
+
+/* math_pointLeftOfLineTest_80315DC(r0 = point ptr, r2 = y2, r3 = y1, r4 = x1, r5 = x2)
+ *   -> r0 = left flag, r2 = cross, r3 = dot term, r4 = py*dy, r6 = dx, r7 = dy */
 Next math_pointLeftOfLineTest_80315DC(void) {
-    u32 px = LD32(R0);
-    u32 py = LD32(R0 + 4);
-    u32 p1x = R2, p2x = R3, p1y = R4, p2y = R5;
-
-    /* Left normal of the direction P1 -> P2. */
-    u32 normX = p2y - p1y;                       /* -> r6 */
-    u32 normY = p1x - p2x;                       /* -> r7 */
-
-    /* Signed distance of P from the line, as n . P + offset where the
-     * offset places the line through P1 (== P2). */
-    u32 dotX = px * normX;                       /* -> r3 */
-    u32 dotY = py * normY;                       /* -> r4 */
-    u32 offset = p2x * p1y - p1x * p2y;          /* -> r2 */
-
-    /* The original accumulates the dot products into r3 (add r3, r3, r4),
-     * then adds the offset into r5, so r3 ends up holding dotX + dotY. */
-    u32 dot = dotX + dotY;                       /* -> r3 */
-    u32 side = (s32)(dot + offset);              /* -> r5 */
-
-    R6 = normX;
-    R7 = normY;
-    R3 = dot;
-    R4 = dotY;
-    R2 = offset;
-    R0 = (s32)side > 0 ? 1u : 0u;
-
+    PointLineTest t = math_point_left_of_line(R0, R2, R3, R4, R5);
+    R0 = t.leftOfLine;
+    R2 = t.cross;
+    R3 = t.dotTerm;
+    R4 = t.pyDy;
+    R6 = t.dx;
+    R7 = t.dy;
     RETURN_TO_CALLER();
 }
 

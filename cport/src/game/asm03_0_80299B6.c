@@ -1780,7 +1780,7 @@ static inline call_getChip8021DA8_result_folder_tallyChipsByClass_802A4FC call_g
  * The slot list starts at byte_20366C0+0x32 and ends at the 0xFFFF terminator.
  * Does nothing if byte_20366C0[0] is 0xFF. The original restores r4/r6 from the
  * stack on every path, so the adapter leaves them as the caller set them. */
-static void tally_chips_by_class(void) {
+void tally_chips_by_class(void) {
     if (LD8(A_byte_20366C0) == 0xFF)
         return;
 
@@ -6407,26 +6407,40 @@ Next runObjectStateHandler_802C1D4(void) {
 }
 
 /* ── initShuffledOrderTable42_802C1F0 ── */
-/* initShuffledOrderTable42_802C1F0(r5 = state struct):
- * Fill the 0x2A-byte table at unk_2035320 with 0..0x29, shuffle it with the
- * primary RNG, then reset the progress fields of the struct r5 points to
- * (r5[0xB] = 0, r5[3] = 4). Returns with NZ from the last constant stored. */
-Next initShuffledOrderTable42_802C1F0(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_ShuffleByteList_PrimaryRNG_result;
+/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
+static inline call_ShuffleByteList_PrimaryRNG_result call_ShuffleByteList_PrimaryRNG(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ShuffleByteList_PrimaryRNG);
+    return (call_ShuffleByteList_PrimaryRNG_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Number of entries in the shuffled order table. */
+#define SHUFFLE_ORDER_COUNT 0x2A
+
+/* Fill the order table with 0..41, shuffle it, then reset the two fields
+ * of the object that this step owns. Returns the table address, which the
+ * original leaves in r7. */
+static u32 reset_shuffled_order_table(u32 object) {
     u32 table = A_unk_2035320;
 
-    R7 = table;
-    for (u32 i = 0; i < 0x2A; i++)
+    for (u32 i = 0; i < SHUFFLE_ORDER_COUNT; i++)
         ST8(table + i, i);
 
-    R0 = table;
-    R1 = 0x2A;
-    R2 = 0x2A;
-    GUEST_CALL(ShuffleByteList_PrimaryRNG);
+    call_ShuffleByteList_PrimaryRNG(table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
 
-    ST8(R5 + 0xB, 0);
-    R0 = 4;
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 3, R0);
+    ST8(object + 0xB, 0);
+    ST8(object + 3, 4);
+    return table;
+}
+
+/* initShuffledOrderTable42_802C1F0: r5 = object pointer (preserved).
+ * r7 = order table address, as the original sets it; r6 is preserved. */
+Next initShuffledOrderTable42_802C1F0(void) {
+    R7 = reset_shuffled_order_table(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8703,21 +8717,45 @@ Next getTableEntryPtr32_802D064(void) {
 }
 
 /* ── initStateCounters100_802D08C ── */
-/* initStateCounters100_802D08C(r0 = selector flag passed through to getTableEntryPtr32_802D064):
- * Initialise a state struct: clear the byte at +0x10 and set the two
- * bytes at +0xD and +0xF to 100. Returns the struct pointer in r0 and
- * r1 = 100 (flags reflect r1). */
-Next initStateCounters100_802D08C(void) {
-    /* getTableEntryPtr32_802D064 resolves the struct to initialise and returns it in r0. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool c, v; } call_getTableEntryPtr32_802D064_result;
+/* register form: generated wrapper: getTableEntryPtr32_802D064 has no typed C interface yet */
+static inline call_getTableEntryPtr32_802D064_result call_getTableEntryPtr32_802D064(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getTableEntryPtr32_802D064);
-    u32 state = R0;
+    return (call_getTableEntryPtr32_802D064_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    ST8(state + 0x10, 0);
-    ST8(state + 0xD, 100);
-    ST8(state + 0xF, 100);
+/* Result of initStateCounters100: the table entry pointer (r0) and the
+ * counter value written to its two counters (last value left in r1). */
+typedef struct {
+    u32 entry;
+    u32 counter;
+} InitCountersResult;
 
-    R0 = state;
-    R1 = 100;
+#define STATE_COUNTER_INIT   0x64
+#define ENTRY_FLAG_OFFSET    0x10   /* byte cleared to 0 */
+#define ENTRY_COUNTER_A      0xD    /* byte set to 0x64 */
+#define ENTRY_COUNTER_B      0xF    /* byte set to 0x64 */
+
+/* Look up the table entry for the given index, clear its flag byte,
+ * and set both state counters to 100. */
+static InitCountersResult init_state_counters_100(u32 table_index) {
+    u32 entry = call_getTableEntryPtr32_802D064(table_index).r0;
+
+    ST8(entry + ENTRY_FLAG_OFFSET, 0);
+    ST8(entry + ENTRY_COUNTER_A, STATE_COUNTER_INIT);
+    ST8(entry + ENTRY_COUNTER_B, STATE_COUNTER_INIT);
+
+    InitCountersResult result = { entry, STATE_COUNTER_INIT };
+    return result;
+}
+
+/* initStateCounters100_802D08C(r0 = table index) -> r0 = entry, r1 = 0x64, flags N/Z from r1 */
+Next initStateCounters100_802D08C(void) {
+    InitCountersResult result = init_state_counters_100(R0);
+    R0 = result.entry;
+    R1 = result.counter;
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
@@ -9422,12 +9460,24 @@ Next battle_pickRandomEntryByStatTier(void) {
 }
 
 /* ── memBlock_ClearWorkArea_802D638 ── */
-/* memBlock_ClearWorkArea_802D638: clear the 0x20-byte work buffer at byte_2000070 (memBlock).
- * Arguments in r2/r3 and those registers are passed through unchanged. */
-Next memBlock_ClearWorkArea_802D638(void) {
-    R0 = A_byte_2000070; /* memBlock */
-    R1 = 0x20;           /* size in bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638 call_ZeroFillByWord_memBlock_ClearWorkArea_802D638(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_memBlock_ClearWorkArea_802D638){ R2, R3 };
+}
+
+/* Clear the memBlock work area: zero-fill 0x20 bytes at byte_2000070. */
+static void clear_memblock_work_area(void) {
+    call_ZeroFillByWord_memBlock_ClearWorkArea_802D638(A_byte_2000070, 0x20);
+}
+
+/* memBlock_ClearWorkArea_802D638(lr) -> nothing; r2/r3 are left as the callee set them. */
+Next memBlock_ClearWorkArea_802D638(void) {
+    clear_memblock_work_area();
     RETURN_TO_CALLER();
 }
 
@@ -10169,20 +10219,30 @@ Next ai_clearAllianceState(void) {
 }
 
 /* ── loadIndexedPaletteToBuffer_802E240 ── */
-/* loadIndexedPaletteToBuffer_802E240(r0 = palette index):
- * Copies one 60-halfword palette (0x3C halfwords) into the buffer at ePaletteBuffer.
- * The source palette is picked from the word-sized table at off_802E260 by index. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyHalfwords_result;
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyHalfwords);
+    return (call_CopyHalfwords_result){ R3 };
+}
+
+/* Number of halfwords copied into ePaletteBuffer (0x3C). */
+#define PALETTE_COPY_HALFWORDS 0x3C
+
+/* Copies the palette selected by `index` into ePaletteBuffer.
+ * The table at off_802E260 holds one 32-bit source pointer per index. */
+static void load_indexed_palette_to_buffer(u32 index) {
+    u32 source = LD32(A_off_802E260 + (index << 2));
+    call_CopyHalfwords(source, A_ePaletteBuffer, PALETTE_COPY_HALFWORDS);
+}
+
+/* loadIndexedPaletteToBuffer_802E240(r0 = palette index) */
 Next loadIndexedPaletteToBuffer_802E240(void) {
-    u32 index = R0;
-
-    u32 src = LD32(A_off_802E260 + index * 4);
-    u32 dest = A_ePaletteBuffer;
-
-    R0 = src;
-    R1 = dest;
-    R2 = 0x3C;
-    GUEST_CALL(CopyHalfwords); /* (u16 *src, u16 *dest, int halfwordCount) */
-
+    load_indexed_palette_to_buffer(R0);
     RETURN_TO_CALLER();
 }
 

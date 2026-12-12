@@ -9,57 +9,27 @@
 #include "runtime.h"
 
 /* ── megamanChargeShotAiAttack_80EBE00 ── */
-/* megamanChargeShotAttackAiAttack_80EBE00: dispatch one charge-shot AI attack step.
- *
- * Reads the phase byte at offset 0 of the AI attack state (r7) and tail-calls
- * the corresponding charge shot attack routine through the table off_80EBE14:
- *   +0 -> battle_aiAttackWindupTick, +4 -> battle_aiBusterAttackTick_80EBE54, +8 -> battleObject_aiAttackTickCharge_80EBEB2
- *
- * Note the original indexes the table with the raw byte (`ldr r1, [r1, r0]`),
- * so the stored phase values are byte offsets (0, 4, 8), not entry indices.
- * The tail call ("mov lr, pc; bx r1" + "pop {pc}") means the chosen routine
- * returns straight to our caller, so its register results and flags pass
- * through unchanged.
- *
- * Incoming-register artifacts kept for exactness: R0 = the phase byte (the
- * ldrb overwrites the incoming r0), and R1 = the callee's thumb entry word
- * (e.g. battle_aiAttackWindupTick+1), an artifact of loading the branch target into r1.
- */
-#define CHARGE_ATTACK_TABLE 0x080EBE14
-
-Next megamanChargeShotAiAttack_80EBE00(void) {
-    u32 phase = LD8(R7 + oAIAttackVars_HitElement);
-
-    switch (phase) {
-    case 0:
-        R0 = phase;
-        R1 = LD32(CHARGE_ATTACK_TABLE + 0); /* battle_aiAttackWindupTick (thumb) */
-        GUEST_CALL(battle_aiAttackWindupTick);
-        break;
-    case 4:
-        R0 = phase;
-        R1 = LD32(CHARGE_ATTACK_TABLE + 4); /* battle_aiBusterAttackTick_80EBE54 (thumb) */
-        GUEST_CALL(battle_aiBusterAttackTick_80EBE54);
-        break;
-    case 8:
-        R0 = phase;
-        R1 = LD32(CHARGE_ATTACK_TABLE + 8); /* battleObject_aiAttackTickCharge_80EBEB2 (thumb) */
-        GUEST_CALL(battleObject_aiAttackTickCharge_80EBEB2);
-        break;
-    default:
-        /* Any other byte would make the original branch to a word read out
-         * of the table (i.e. into code/garbage); the game never stores one.
-         * Mirror the register state the original would leave behind. */
-        R0 = phase;
-        R1 = LD32(CHARGE_ATTACK_TABLE + phase);
-        break;
-    }
-
-    /* Tail call: the callee's registers and flags go straight to our caller. */
-    RETURN_TO_CALLER();
+/* Table of attack-tick routines, indexed by the attacker's HitElement byte.
+ * The original uses that byte as a plain byte offset into the table (ldr r1, [r1, r0]). */
+static u32 attack_tick_for_element(u32 attack_vars) {
+    u8 hit_element = LD8(attack_vars + oAIAttackVars_HitElement);
+    return LD32(A_off_80EBE14 + hit_element);
 }
 
-#undef CHARGE_ATTACK_TABLE
+/* register form: the original's "bx r1" leaves the dispatched target in r1, and a
+ * callee that returns without touching r1 hands that value back to the AI caller. */
+static void run_attack_tick(u32 attack_vars) {
+    u32 tick = attack_tick_for_element(attack_vars);
+    R1 = tick;
+    GUEST_CALL_ADDR(tick);
+}
+
+/* megamanChargeShotAiAttack_80EBE00(r7 = AI attack vars).
+ * The chosen attack-tick routine returns straight to the AI caller. */
+Next megamanChargeShotAiAttack_80EBE00(void) {
+    run_attack_tick(R7);
+    RETURN_TO_CALLER();
+}
 
 /* ── battle_aiAttackWindupTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */

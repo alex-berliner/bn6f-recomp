@@ -2359,25 +2359,76 @@ Next battleObject_setupCustomChipCursorState_803C59C(void) {
 }
 
 /* ── keyItems_ResetInventoryAndGrantScenarioItems_803CD74 ── */
-/* keyItems_ResetInventoryAndGrantScenarioItems_803CD74: wipe the key-item inventory block (0x190 bytes) and re-grant the
- * starting key items: four copies of item 0x75 and one of item 0.
- * R10 is the toolkit pointer. R0-R2 and flags are clobbered; R4-R7 and up are
- * left untouched, matching the original (it saves/restores R4-R7 itself). */
-Next keyItems_ResetInventoryAndGrantScenarioItems_803CD74(void) {
-    u32 keyItems = LD32(R10 + oToolkit_KeyItemsPtr);
-
-    R0 = keyItems;
-    R1 = 0x190; /* sizeof key-item inventory */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+}
 
-    R0 = 0x75;
-    R1 = 4;
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
+/* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
+static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyItems_RemoveFromInventoryAndGive_803CDF8(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
+    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    R0 = 0;
-    R1 = 1;
-    GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
+/* keyItems_ResetInventoryAndGrantScenarioItems_803CD74: 0803CD74-0803CD98 THUMB, bn6f asm03_1_1.s:8931
+ *
+ * Clears the key item inventory, then grants two scenario items:
+ * item 0x75 x4, then item 0x00 x1.
+ *
+ * The original pushes and pops r4-r7, so r4-r7 leave the function
+ * with their entry values even though the calls below may change r5 and r7.
+ */
 
+#define KEY_ITEMS_BUFFER_BYTES 0x190
+
+typedef struct {
+    u32 r5, r7, r8, r9, r10, r11, r12;
+} KeyItemsResetResult;
+
+static KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 r5, u32 r7, u32 r9,
+                                                               u32 toolkit, u32 r11, u32 r12) {
+    /* Clear the whole key item inventory buffer. */
+    u32 keyItemsBuffer = LD32(toolkit + oToolkit_KeyItemsPtr);
+    call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(keyItemsBuffer, KEY_ITEMS_BUFFER_BYTES);
+
+    /* Grant item 0x75, quantity 4. */
+    call_keyItems_RemoveFromInventoryAndGive_803CDF8_result first =
+        call_keyItems_RemoveFromInventoryAndGive_803CDF8(0x75, 4, r5, r7, r9, r11, r12);
+
+    /* Grant item 0x00, quantity 1, using the state left by the first grant. */
+    call_keyItems_RemoveFromInventoryAndGive_803CDF8_result second =
+        call_keyItems_RemoveFromInventoryAndGive_803CDF8(0, 1, first.r5, first.r7,
+                                                         first.r9, first.r11, first.r12);
+
+    /* r5 and r7 are restored to their entry values by the original's pop. */
+    KeyItemsResetResult out = {
+        .r5 = r5,
+        .r7 = r7,
+        .r8 = second.r8,
+        .r9 = second.r9,
+        .r10 = second.r10,
+        .r11 = second.r11,
+        .r12 = second.r12,
+    };
+    return out;
+}
+
+/* keyItems_ResetInventoryAndGrantScenarioItems_803CD74 (THUMB entry point) */
+Next keyItems_ResetInventoryAndGrantScenarioItems_803CD74(void) {
+    KeyItemsResetResult res = keyItems_ResetAndGrantScenarioItems(R5, R7, R9, R10, R11, R12);
+    R5 = res.r5, R7 = res.r7, R8 = res.r8, R9 = res.r9,
+    R10 = res.r10, R11 = res.r11, R12 = res.r12;
     RETURN_TO_CALLER();
 }
 
@@ -2481,19 +2532,36 @@ Next GiveItem(void) {
 }
 
 /* ── keyItems_RemoveFromInventoryAndGive_803CDF8 ── */
-/* keyItems_RemoveFromInventoryAndGive_803CDF8(r0 = key item slot index, r1 = passed through to GiveItem):
- * mark the given key item slot as empty (not owned) in the player's key
- * item inventory, then hand the item to the player via GiveItem.
- * Leaves r0..r3 as GiveItem left them. */
-Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
-    u32 keyItems = LD32(R10 + oToolkit_KeyItemsPtr);
-
-    ST8(keyItems + R0, 0);
-
-    R2 = keyItems;
-    R3 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8;
+/* register form: generated wrapper: GiveItem has no typed C interface yet */
+static inline call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8 call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(GiveItem);
+    return (call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
+/* Clears the key-item slot at item_index (writes 0 into the toolkit's key-item table),
+ * then hands the item over to GiveItem with the same argument registers.
+ * GiveItem's results stay in the registers, so nothing is returned here. */
+static void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
+                                     u32 r11, u32 r12, u32 toolkit) {
+    u32 key_items = LD32(toolkit + oToolkit_KeyItemsPtr);
+    ST8(key_items + item_index, 0);
+    call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(item_index, r1, r5, r7, r9, r11, r12);
+}
+
+/* keyItems_RemoveFromInventoryAndGive_803CDF8 (0803CDF8, bn6f asm03_1_1.s:9012)
+ * inputs:  r0 r1 r5 r7 r9 r10 r11 r12 lr
+ * outputs: r0 r2 r3 r5-r12 (as left by GiveItem) */
+Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
+    remove_key_item_and_give(R0, R1, R5, R7, R9, R11, R12, R10);
     RETURN_TO_CALLER();
 }
 
@@ -3345,59 +3413,74 @@ Next battleObject_findSlotByAlliance_803D148(void) {
 }
 
 /* ── logoScreen_dispatch_803D1CA ── */
-/* logoScreen_dispatch_803D1CA:
- * Logo screen state machine tick. Reads the current state from
- * eLogoScreenState (offset 0) and invokes the matching state handler with
- * the state pointer in r5, then animates the "PRESS START" text.
- *
- * The state field holds a byte offset into the handler table (0x00, 0x04,
- * 0x08, 0x0C, 0x10) -- the original loads the entry with `ldr r0, [table, r1]`
- * with no shift -- so dispatch on that raw offset. Each handler is entered
- * with its own table entry (Thumb address, bit 0 set) in r0, the raw state
- * offset in r1 and the state pointer in r5, mirroring
- * `mov lr, pc; bx r0` in the original. Whatever r0/r1 the handler leaves is
- * carried into the startScreen call afterwards, since the original's `bl`
- * does not set up arguments.
- *
- * r4-r7 are saved around the calls (the original's push/pop), so the
- * caller's copies survive whatever the handlers do to them. */
-Next logoScreen_dispatch_803D1CA(void) {
-    u32 state = A_eLogoScreenState;
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    u32 index = LD8(state);                     /* oLogoScreenState_Index_00 */
-    u32 handler = LD32(A_off_803D1E4 + index);  /* table entry, Thumb bit set */
-
-    R5 = state;
-    R0 = handler;
-    R1 = index;
-
-    switch (index) {
-    case 0x00: /* logo fade-in / init */
-        GUEST_CALL(logoScreen_init_803D1FC);
-        break;
-    case 0x04:
-        GUEST_CALL(logoScreen_setupFadeWait);
-        break;
-    case 0x08:
-        GUEST_CALL(tickLogoScreenFade_803D274);
-        break;
-    case 0x0C:
-        GUEST_CALL(logoScreen_handleFade_803D298);
-        break;
-    case 0x10: /* done -- hand control back to the scene manager */
-        GUEST_CALL(logoScreen_finish_803D2A6);
-        break;
-    }
-
-    /* The state field only ever holds one of the five offsets above, so the
-     * jump table never lands anywhere else. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_startScreen_AnimatePressStart_803E938_result;
+/* register form: generated wrapper: startScreen_AnimatePressStart_803E938 has no typed C interface yet */
+static inline call_startScreen_AnimatePressStart_803E938_result call_startScreen_AnimatePressStart_803E938(u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(startScreen_AnimatePressStart_803E938);
+    return (call_startScreen_AnimatePressStart_803E938_result){ R2, R3, R8, R9, R10, R11, R12 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* logoScreen_dispatch_803D1CA: 0803D1CA-0803D1FC THUMB, bn6f asm03_1_1.s:9662
+ *
+ * Runs the current logo-screen state handler from a table indexed by the
+ * state's index byte, then runs the press-start animation step.
+ * The original saves r4-r7 on entry and restores them on exit, so the
+ * caller sees them unchanged.
+ */
+
+/* register form: the state handler takes its LogoScreenState block in r5,
+ * which GUEST_CALL_ADDR does not set. */
+static void call_state_handler(u32 handler, u32 state) {
+    R5 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+typedef struct {
+    u32 r4, r5, r6, r7;             /* restored to their entry values */
+    u32 r8, r9, r10, r11, r12;      /* results of the animation step */
+} LogoDispatchRegs;
+
+static LogoDispatchRegs logoScreen_dispatch(u32 entry_r4, u32 entry_r5,
+                                            u32 entry_r6, u32 entry_r7,
+                                            u32 r8_in, u32 r9_in,
+                                            u32 r11_in, u32 r12_in) {
+    u32 state = A_eLogoScreenState;
+
+    /* The state index is a byte; each table entry is one 32-bit handler address. */
+    u32 index = LD8(state + oLogoScreenState_Index_00);
+    u32 handler = LD32(A_off_803D1E4 + index);
+    call_state_handler(handler, state);
+
+    /* The animation step takes the state block in r5 and r7 as the original does. */
+    call_startScreen_AnimatePressStart_803E938_result res =
+        call_startScreen_AnimatePressStart_803E938(state, entry_r7, r8_in, r9_in,
+                                                   r11_in, r12_in);
+
+    LogoDispatchRegs out;
+    out.r4 = entry_r4;
+    out.r5 = entry_r5;
+    out.r6 = entry_r6;
+    out.r7 = entry_r7;
+    out.r8 = res.r8;
+    out.r9 = res.r9;
+    out.r10 = res.r10;
+    out.r11 = res.r11;
+    out.r12 = res.r12;
+    return out;
+}
+
+Next logoScreen_dispatch_803D1CA(void) {
+    LogoDispatchRegs out = logoScreen_dispatch(R4, R5, R6, R7, R8, R9, R11, R12);
+    /* One statement writes back every output register. */
+    (R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8,
+     R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12);
     RETURN_TO_CALLER();
 }
 
@@ -3627,14 +3710,30 @@ Next logoScreen_handleFade_803D298(void) {
 }
 
 /* ── logoScreen_finish_803D2A6 ── */
-/* logoScreen_finish_803D2A6(self: r5 = *const LogoScreenState):
- * Called when the logo screen finishes: switch the LCD back to the normal
- * render mode (0x40) and reinitialize the shared screen-start state.
- * Preserves r2/r3; returns with r0/r1 and flags as the last callee left them. */
-Next logoScreen_finish_803D2A6(void) {
-    R0 = 0x40;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
+static inline void call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(u32 r0) {
+    R0 = r0;
     GUEST_CALL(SetRenderInfoLCDControl);
+}
+
+typedef struct { u32 r2, r3; bool z, n, c, v; } call_startScreen_init_802F530_result;
+/* register form: generated wrapper: startScreen_init_802F530 has no typed C interface yet */
+static inline call_startScreen_init_802F530_result call_startScreen_init_802F530(void) {
     GUEST_CALL(startScreen_init_802F530);
+    return (call_startScreen_init_802F530_result){ R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the LCD control register to 0x40, then run the start-screen init.
+ * Called as the last step of the logo screen. */
+static void logoScreen_finish(void) {
+    call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(0x40);
+    call_startScreen_init_802F530();
+}
+
+/* logoScreen_finish_803D2A6: inputs r10, lr; no outputs. */
+Next logoScreen_finish_803D2A6(void) {
+    logoScreen_finish();
     RETURN_TO_CALLER();
 }
 
@@ -3777,27 +3876,30 @@ Next sub_803DCE8(void) {
 }
 
 /* ── link_getModeSelector_803DD30 ── */
-/* link_getModeSelector_803DD30: derive a small "link state" selector and return it in R0
- * (zero flag set iff the result is 0).
- *
- * It reads the jump offset slot of the structure at eStruct200BC30:
- *   offset 4 -> 0
- *   offset 8 -> 1
- *   anything else (including 0) -> the low 2 bits of the word at
- *   eLinkState + 0x48 (dword_2009A18). */
-Next link_getModeSelector_803DD30(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30 call_eStruct200BC30_getJumpOffset00_link_getModeSelector_803DD30(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    u32 jumpOffset = R0;
+    return (call_eStruct200BC30_getJumpOffset00_result_link_getModeSelector_803DD30){ R0 };
+}
 
-    if (jumpOffset == 4) {
-        R0 = 0;
-    } else if (jumpOffset == 8) {
-        R0 = 1;
-    } else {
-        /* default: dword_2009A18 (eLinkState field 0x48), masked to 2 bits */
-        R0 = LD32(A_eLinkState + 0x48) & 3;
-    }
+/* Chooses the link mode selector from the jump offset. Offset 4 gives 0 and
+ * offset 8 gives 1. Any other offset, including 0, uses the low two bits of
+ * the word at eLinkState+0x48. */
+static u32 select_link_mode(void) {
+    u32 jumpOffset = call_eStruct200BC30_getJumpOffset00_link_getModeSelector_803DD30().r0;
 
+    if (jumpOffset == 4)
+        return 0;
+    if (jumpOffset == 8)
+        return 1;
+    return LD32(A_eLinkState + (A_dword_2009A18 - 0x20099D0)) & 3;
+}
+
+/* link_getModeSelector_803DD30: -> r0 (selector), nz from r0 */
+Next link_getModeSelector_803DD30(void) {
+    R0 = select_link_mode();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4063,39 +4165,56 @@ Next link_getELinkStateAddress_803E8F8(void) {
 }
 
 /* ── init_eStartScreenAnimationControl200B1A0_1 ── */
-/* init_eStartScreenAnimationControl200B1A0_1:
- * Initialize the 8-byte e-StartScreen animation control block and mark it
- * active (state 0xB4). Preserves r2/r4; leaves r0 = 0xB4 with flags set. */
-Next init_eStartScreenAnimationControl200B1A0_1(void) {
-    u32 ctrl = A_eStartScreenAnimationControl200B1A0;
-
-    R0 = ctrl;
-    R1 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool c, v; } call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A0_1;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A0_1 call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_1(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A0_1){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 0xB4;
+/* Clears the 8-byte start-screen animation control block, then sets its byte 3 to 0xB4.
+ * Returns 0xB4, the value the original leaves in r0 for the flag update. */
+static u32 init_start_screen_animation_control(void) {
+    u32 control = A_eStartScreenAnimationControl200B1A0;
+    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_1(control, 8);
+    ST8(control + 3, 0xB4);
+    return 0xB4;
+}
+
+/* init_eStartScreenAnimationControl200B1A0_1(lr) -> r0 = 0xB4, flags N/Z from r0.
+ * C and V are left as the ZeroFillByByte call set them (MOVS #imm does not touch them). */
+Next init_eStartScreenAnimationControl200B1A0_1(void) {
+    R0 = init_start_screen_animation_control();
     SET_FLAGS_NZ(R0);
-    ST8(ctrl + 3, R0);
     RETURN_TO_CALLER();
 }
 
 /* ── init_eStartScreenAnimationControl200B1A0_2 ── */
-/* init_eStartScreenAnimationControl200B1A0_2:
- * Reset the 8-byte extra start-screen animation control struct at
- * eStartScreenAnimationControl200B1A0 (zero fill) and enable it by
- * setting its active flag at offset 3 to 1.
- * r2 and r4 are preserved; flags are left as after `movs r0, #1`. */
-Next init_eStartScreenAnimationControl200B1A0_2(void) {
-    u32 ctrl = A_eStartScreenAnimationControl200B1A0;
-
-    R0 = ctrl;
-    R1 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool c, v; } call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A0_2;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A0_2 call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A0_2){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 1;
-    SET_FLAGS_NZ(1);
-    ST8(ctrl + 3, 1);
+/* Clear the 8-byte state block of the start-screen animation controller,
+ * then set its byte at offset 3 to 1 (the "active" flag). */
+static void init_start_screen_animation_control_init_eStartScreenAnimationControl200B1A0_2(void) {
+    u32 state = A_eStartScreenAnimationControl200B1A0;
 
+    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_2(state, 8);
+    ST8(state + 0x3, 1);
+}
+
+/* init_eStartScreenAnimationControl200B1A0_2 (0803E914): no inputs used, no outputs. */
+Next init_eStartScreenAnimationControl200B1A0_2(void) {
+    init_start_screen_animation_control_init_eStartScreenAnimationControl200B1A0_2();
     RETURN_TO_CALLER();
 }
 
@@ -4346,15 +4465,17 @@ Next runPendingWorkIfFlagged_803EA1C(void) {
 }
 
 /* ── net_isLinkConnected_803EA2C ── */
-/* net_isLinkConnected_803EA2C: check the link state flag.
- * r0 = 1 if the byte at eLinkState is 0xC (link connection fully established),
- * otherwise r0 = 0. Flags (nzcv) left as the CMP leaves them. */
+/* eLinkState == 0x0C means the link is up. Returns 1 if connected, else 0. */
+static u32 link_is_connected(void) {
+    u8 link_state = LD8(A_eLinkState);
+    if (link_state == 0x0C)
+        return 1;
+    return 0;
+}
+
+/* net_isLinkConnected_803EA2C(-> r0 = 1 if link connected, else 0) */
 Next net_isLinkConnected_803EA2C(void) {
-    R0 = 0;
-    R1 = LD8(A_eLinkState); /* literal pool points at eLinkState */
-    SET_FLAGS_CMP(R1, 0xC);
-    if (R1 == 0xC)
-        R0 = 1;
+    R0 = link_is_connected();
     RETURN_TO_CALLER();
 }
 
@@ -4831,12 +4952,16 @@ Next sub_803F500(void) {
 }
 
 /* ── notZero_eByte200AD04 ── */
-/* notZero_eByte200AD04:
- * Test the event flag byte at word_200AD04 for zero.
- * Outputs: r0 = the byte, r1 = its address, nz flags set from the byte. */
+/* Returns the byte at word_200AD04 (the original leaves it in r0 and sets Z/N from it). */
+static u32 read_byte_200AD04(void) {
+    return LD8(A_word_200AD04);
+}
+
+/* notZero_eByte200AD04: returns with r1 = &word_200AD04, r0 = the byte there,
+ * and N/Z flags set from r0. */
 Next notZero_eByte200AD04(void) {
     R1 = A_word_200AD04;
-    R0 = LD8(R1);
+    R0 = read_byte_200AD04();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
