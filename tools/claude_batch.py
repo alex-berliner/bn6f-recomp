@@ -291,6 +291,7 @@ def reconcile() -> list[str]:
     ccm = _ccm()
     import funcindex
     readable = set(funcindex.readable_functions(funcindex.GAME_DIR))
+    ccm.register_parts.cache_clear()   # cached per process: the loop process outlives many batches' trees
     parts = ccm.register_parts()
     stale = []
     norm = lambda s: re.sub(r"\s+", " ", s).strip()
@@ -1009,6 +1010,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         stock = []
         refused_n = gone_n = 0
         import claude_convert
+        claude_convert.register_parts.cache_clear()   # the tree has changed since the last batch
         reg = claude_convert.register_parts()
         for pth in sorted(OUT.glob("*/result.json")):
             r = json.loads(pth.read_text())
