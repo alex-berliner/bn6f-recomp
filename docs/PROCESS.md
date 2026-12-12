@@ -973,6 +973,15 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     comment, and a word shared by name and meaning; everything else gets a hypothesis entry with the reason in its
     open questions and in `build-claude-convert/_names/document-data-kept.tsv`. No rename (the names exist);
     `document-data-tried.tsv` stops a rerun from asking again.
+  - `promote-data [--limit N] [--skip N] [-j 6] [NAME...]` (2026-12-11): every hypothesis data entry (placeholder or named)
+    with at least two referencing functions, one of them probable or confirmed (or a pointer table to two probable
+    functions), is re-judged with the readable C uses, the users' statuses, the block size, typed declarations and the
+    probable targets of a pointer table. Probable needs "yes", at least two cited real referencers (a table of probable
+    functions counts as one use), a probable cited user whose name or summary shares a word with the meaning, a size
+    that fits, and a meaning that is not a guess. A placeholder gets its proposed name (or the name that failed to apply)
+    queued in `queue.tsv`; a label in `failed.tsv` is taken out of it, so the loop retries the rename now that the entry is
+    probable. Kept ones with reasons: `promote-data-kept.tsv`; `promote-data-tried.tsv` stops a rerun.
+    Repro: `python3 tools/name_data.py promote-data --dry`; `python3 tools/north_star.py`.
 - **Struct-field entries and levels** (2026-12-11; `tools/name_data.py field-judge [--mode new|rejudge|all] [--limit N]
   [--skip N] [-j 6] [NAME...]`). An entry is named for the bare field (`Name`, a name only one struct uses) or for the struct
   field (`oStruct_Name`: names shared by several structs, and placeholder `Unk_xx` fields, whose entry says "Proposed name: X"

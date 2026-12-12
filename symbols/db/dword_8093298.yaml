@@ -1,10 +1,10 @@
 name: dword_8093298
 address: '0x08093298'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneWarpSpawnNpcScript_8093298. Cutscene body that runs after a warp: it calls a native
-  routine, plays a player animation, spawns an overworld object, shows a text box and starts a follow-up cutscene
-  process.'
+status: probable
+summary: 'Proposed name: cutsceneWarpSpawnNpcScript_8093298. Cutscene body that runs after a warp: two
+  warp scripts jump into it once the warp command has run. The spawn, animation and text steps come from
+  the definition only.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,6 +27,14 @@ evidence:
   result: 'definition and first lines: dword_8093298:: / cs_pause byte1=0xFF byte2=0x1E / cs_call_native_with_return_value
     ptr1=sub_809332C+1 / cs_ow_player_sprite_special_with_arg byte1=0x04 byte2=0xFF b / cs_write_ow_player_fixed_anim_select_8037dac
     byte2=0xFF byte'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both warp scripts end with cs_jump destination1=dword_8093298 right after their cs_warp_cmd_8038040_1
+    line. This matches a shared post-warp body that is entered, not read as data.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8093298' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
 open_questions:
 - The exact scene that is staged here and what the spawned map object is.
 sources:
@@ -36,3 +44,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

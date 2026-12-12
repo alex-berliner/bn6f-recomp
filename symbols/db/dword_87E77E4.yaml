@@ -1,9 +1,10 @@
 name: dword_87E77E4
 address: '0x087E77E4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: reqBBSBoardAnimTiles_87E77E4. Third of four consecutive 4bpp tile blocks for the request
-  board, copied to VRAM by reqBBS_vram_813E6D0, probably another animation frame.'
+status: probable
+summary: 'Proposed name: reqBBSBoardAnimTiles_87E77E4. Third of four consecutive tile blocks for the request
+  board. reqBBS_vram_813E6D0 copies it to VRAM, and reqBBS_draw_813E224 lists it in a fixed sequence of
+  frame blocks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +26,21 @@ evidence:
   result: 'definition and first lines: dword_87E77E4:: / .word 0x25090000, 0x4AB74B1B, 0x577D24D4, 0x10DF4AB7, 0x3D89
     / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x25090000, 0x4AB74 / .word 0x4F5D24D4, 0x10DF4AB7, 0x3D89739C, 0x5DA03BDF,
     0x3E71 / .word 0x7BFE3BF2, 0x77FD0000, 0x433C2E14, 0x22DD24D4, 0x10DF'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_vram_813E6D0 passes dword_87E77E4 as a source address with a copy length of 0x60 bytes,
+    paired with a destination in the work area. The label is loaded as board graphics, not code or text.
+  refs:
+  - bn6f/data/dat38_92.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E77E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: reqBBS_draw_813E224 references dword_87E771C, dword_87E7780, dword_87E77E4 and dword_87E7848
+    in order, followed by off_813E2A8. This shows four related blocks used as a sequence, which fits animation
+    frames. The 4bpp format and the drawn element are not shown in the context.
+  refs:
+  - bn6f/data/dat38_92.s
 open_questions:
 - Exact role within the frame sequence and the board element it draws.
 sources:
@@ -34,3 +50,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
+  tool: tools/name_data.py promote-data

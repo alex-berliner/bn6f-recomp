@@ -1,9 +1,9 @@
 name: off_8616598
 address: '0x08616598'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleBgAnimDescriptor_8616598. Descriptor table for a battle background animation, passed
-  to the BG anim loader with its VRAM target and script set.'
+status: probable
+summary: 'Proposed name: battleBgAnimDescriptor_8616598. Descriptor for a battle background animation.
+  It is passed to the BG animation loader with its VRAM target and script set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,20 @@ evidence:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(off_8616598|battleBgAnimDescriptor_8616598)::' bn6f/data/dat38_60.s
   result: 'definition and first lines: off_8616598:: / .word 0x88 / .word 0x18, 0x0, 0x0 / .word 0x98 / .word 0x220'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_setupBackgroundAssets passes it at two call sites, each followed by the 0x6000020 VRAM
+    target and byte_8616634 as the script set. This matches the proposed descriptor role.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8616598' bn6f | grep -v '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/Comps1/loader.s, bn6f/maps/Comps2/loader.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Comps1_LoadBGAnim and Comps2_LoadBGAnim pass it the same way, with the 0x6008020 VRAM target
+    and byte_8616634. Three using functions agree that it is a loader descriptor.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - Exact meaning of each header field and which background ids use this descriptor.
 sources:
@@ -33,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
+  tool: tools/name_data.py promote-data

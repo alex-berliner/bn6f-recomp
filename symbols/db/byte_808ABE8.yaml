@@ -1,9 +1,9 @@
 name: byte_808ABE8
 address: '0x0808ABE8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneSkipFinishScript_808ABE8. Common finish script that a skipped text cutscene jumps
-  to. It ends the cutscene by setting flags, clearing animations, respawning NPC objects and making the player visible
+status: probable
+summary: 'Proposed name: cutsceneSkipFinishScript_808ABE8. Shared finish script that skipped text cutscenes
+  jump to. It sets flags, clears animations, respawns overworld NPC objects and makes the player visible
   again.'
 evidence:
 - method: caller-analysis
@@ -25,6 +25,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_808ABE8|cutsceneSkipFinishScript_808ABE8)::' bn6f/data/dat23.s
   result: 'definition and first lines: byte_808ABE8:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_87'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both skip scripts end with cs_jump destination1=byte_808ABE8, so the label is used as a common
+    control-flow target, not read as data. This matches a shared cutscene ending.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808ABE8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The second using function (byte_808AC32) is only a hypothesis, so its agreement is weaker. The
+    first (cutsceneSkipScriptChatbox_808AC2A) is probable and agrees with the meaning.
+  refs:
+  - bn6f/data/dat23.s
 open_questions:
 - The name of the specific cutscene this finishes is not shown in the context.
 sources:
@@ -34,3 +48,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

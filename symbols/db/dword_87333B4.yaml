@@ -1,9 +1,10 @@
 name: dword_87333B4
 address: '0x087333B4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipPreviewImageTilesB_87333B4. Second image tile set for the chip and soul preview, with
-  one 32-byte tile per entry for the 42-slot chip pool.'
+status: probable
+summary: 'Proposed name: chipPreviewImageTilesB_87333B4. Preview image tile source B: 1344 bytes of tile
+  data, the alternate source to set A, chosen by a flag test in setupChipListVisual_802BF6C and passed
+  to the VRAM transfer for a chip or soul preview.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +26,20 @@ evidence:
   result: 'definition and first lines: dword_87333B4:: / .word 0x88878777, 0xB8888877, 0xB8B88887, 0xBBBB8887, 0xBCCB
     / .word 0xDCCBB888, 0xEDDCB888, 0xEDDBB888, 0xBB666688, 0xB666 / .word 0x6666B8BB, 0x666ABBAC, 0x46AAACCB, 0x14AACDAA,
     0x219D / .word 0x21D9DFFE, 0xAEEEDAAB, 0x9EEECA6A, 0x9EEE66AA, 0xCFFC'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setupChipListVisual_802BF6C loads the label into r0 on the path taken when a register test passes,
+    paired with palette B in r1. This shows the label is an alternate transfer source to set A.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87333B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_chip_soul_visual assigns the label to image_src in the B case, so it is read as the source
+    of a chip or soul image transfer.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
 - How the selection between this set and the A set is made in the caller, and whether the tile content is a distinct
   chip image or a soul image.
@@ -35,3 +50,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
+  tool: tools/name_data.py promote-data

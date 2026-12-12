@@ -1,9 +1,9 @@
 name: byte_86C1F80
 address: '0x086C1F80'
 kind: data
-status: hypothesis
-summary: 'Proposed name: sharedMapSpriteTiles_86C1F80. Shared 4bpp tile graphics copied into object VRAM for map
-  and title screens'
+status: probable
+summary: 'Proposed name: sharedMapSpriteTiles_86C1F80. An 832-byte graphics tile block copied unchanged
+  into object VRAM by the map-group loader and the title-screen loader.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +25,28 @@ evidence:
   result: 'definition and first lines: byte_86C1F80:: / .byte 0x0, 0xFF, 0xFF, 0xFF, 0x0, 0xFF, 0xEE, 0xEE, 0x0,
     0xF / .byte 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0x / .byte 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF,
     0xEE, 0xEE, 0x0, 0xF / .byte 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0xEE, 0x0, 0xFF, 0xEE, 0x'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: gfxTransfer_8033978 passes byte_86C1F80 as the source of a queued transfer to VRAM 0x6017200
+    with length 0x340, which equals the 832-byte size of the label.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C1F80' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm33.s, bn6f/data/dat38_60.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initTitleScreens_81270D0 passes the same label as a source to VRAM 0x6011400 with length 0x340.
+    The C caller load_map_gfx makes the same copy, so the block is a shared source for map and title graphics.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Element size 1 and count 832 read from the using code; the block is 832 bytes up to the next
+    symbol.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A3 -E '^byte_86C1F80::' bn6f/data/dat38_60.s
+  result: 832 x 1 = 832 of 832 bytes
 open_questions:
 - The exact content (sprites, font, or UI) is not shown by the context, and the map-group split is only described
   in the caller comment.
@@ -35,3 +57,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
+  tool: tools/name_data.py promote-data

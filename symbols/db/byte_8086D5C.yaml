@@ -1,9 +1,9 @@
 name: byte_8086D5C
 address: '0x08086D5C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: beastStartScreenAltCutscene_8086D5C. Alternate start-screen Giga Beast cutscene script,
-  chosen over byte_8086D74 in one case.'
+status: probable
+summary: 'Proposed name: beastStartScreenAltCutscene_8086D5C. Alternate Giga Beast start-screen cutscene
+  script, chosen instead of byte_8086D74 in one case.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -30,6 +30,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8086D5C|beastStartScreenAltCutscene_8086D5C)::' bn6f/data/dat21.s
   result: 'definition and first lines: byte_8086D5C:: / .byte 0x3F, 0x0, 0x6, 0x29, 0xFF, 0x31, 0x17, 0x3E / .word
     TextScriptWhoAmI / .byte 0x3A, 0xFF, 0x23, 0x4, 0x80, 0x3B, 0x3F, 0x4, 0x0, 0x0 / .byte 0x0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: startScreen_runBeastCutscene_8086FD8 loads this label as a script pointer from table off_8087100,
+    next to beastStartScreenBranchCutscene_8086D74 at off_8087104. The pair is a choice between two start-screen
+    scripts.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8086D5C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: beast_cutscene_transition sets script to this label when the condition on t.z is set, and to
+    the D74 script otherwise. So it is picked as a whole script, not read as data.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
 - The exact condition for choosing it is only partly inferred.
 sources:
@@ -43,3 +58,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9667dffe
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

@@ -1226,7 +1226,7 @@ def promote_checks(l, e, p, funcs, good_funcs, stat, summ, size) -> str | None:
     return None
 
 
-def apply_promotion(l, addr, where, e, p, run_id, size, new_name) -> None:
+def apply_promotion(l, addr, where, e, p, run_id, size, new_name, tool="promote") -> None:
     path = DB / f"{l}.yaml"
     text = path.read_text()
     dfile = rel(where[0])
@@ -1262,7 +1262,7 @@ def apply_promotion(l, addr, where, e, p, run_id, size, new_name) -> None:
     text, n = re.subn(r"^summary:.*(?:\n[ ]+\S.*)*\n", lambda _: sblock, text, count=1, flags=re.M)
     assert n == 1
     change = yaml.safe_dump([{"date": TODAY, "what": "status hypothesis -> probable: the referencing functions' entries and the code's use of the label agree with the meaning",
-                              "where": f"recomp (the commit of tools/name_data.py promote {run_id})", "tool": "tools/name_data.py promote"}],
+                              "where": f"recomp (the commit of tools/name_data.py {tool} {run_id})", "tool": f"tools/name_data.py {tool}"}],
                             sort_keys=False, width=100, allow_unicode=True)
     cm = re.search(r"^changes:\n", text, re.M)
     if cm:
@@ -1566,6 +1566,207 @@ def cmd_promote_functions(a) -> None:
         for l, k, r in results:
             f.write(f"{l}\t{k}\t{r}\n")
     print(f"promote-functions {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
+
+
+# ── promote-data: hypothesis data entries (placeholder or named) re-judged with the uses known now ───────
+
+PDSYSTEM = PSYSTEM.replace(
+    "Answer \"yes\" only when what the using functions do",
+    "You also get the label's type and size, typed C declarations of it, and, for a pointer table, the status of the\n"
+    "functions it points to. Answer \"yes\" only when at least two independent uses (two different using functions, or\n"
+    "one using function plus a table of probable functions) agree with the meaning, and what they do").replace(
+    '"cited_functions": ["using functions from the context that show it"],',
+    '"cited_functions": ["at least two using functions from the context that show it"],')
+
+
+def data_defs(wanted: set[str]) -> dict[str, tuple[Path, int]]:
+    out = {}
+    for p in sorted((BN6F / "data").rglob("*.s")):
+        for i, line in enumerate(p.read_text(errors="replace").splitlines()):
+            m = LABEL_DEF.match(line)
+            if m and line.startswith(m[1] + "::") and m[1] in wanted and m[1] not in out:
+                out[m[1]] = (p, i)
+    return out
+
+
+def typed_decls(wanted: set[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = collections.defaultdict(list)
+    for d in (ROOT / "cport" / "include", BN6F / "include"):
+        for p in sorted(d.rglob("*.h")):
+            for line in p.read_text(errors="replace").splitlines():
+                if "(" in line.split(";")[0] and "extern" not in line:
+                    continue
+                for t in TOKEN.findall(line):
+                    if t in wanted and len(out[t]) < 3:
+                        out[t].append(f"{p.name}: {line.strip()[:140]}")
+    return out
+
+
+def table_targets(where, elf_funcs, cache) -> list[str]:
+    p, i = where
+    lines = read_lines(p, cache)
+    out, j = [], i + 1
+    while j < len(lines) and not LABEL_DEF.match(lines[j]) and len(out) < 24:
+        m = re.match(r"\s*\.(?:word|4byte|long)\s+(.*)", lines[j])
+        if m:
+            for t in re.split(r"[,\s]+", strip_asm_comment(m[1]).strip()):
+                if t in elf_funcs and t not in out:
+                    out.append(t)
+        j += 1
+    return out
+
+
+def pd_context(l, where, refs, summ, stat, ccom, cache, e, size, decls, elf_funcs):
+    text, funcs, good = promote_context(l, where, refs, summ, stat, ccom, cache, e)
+    tg = table_targets(where, elf_funcs, cache)
+    extra = [f"type and size: {size} bytes from the symbol table to the next symbol"]
+    if decls.get(l):
+        extra.append("typed C declarations: " + " | ".join(decls[l]))
+    if tg:
+        extra.append("functions it points to: " + "; ".join(f"{t} ({stat.get(t, 'no entry')}; {summ.get(t, '')[:100]})" for t in tg[:10]))
+    return text + "\n" + "\n".join(extra), funcs, good, [t for t in tg if stat.get(t) in ("probable", "confirmed")]
+
+
+def failed_names() -> dict[str, str]:
+    f = OUT / "failed.tsv"
+    return {x.split("\t")[0]: x.split("\t")[1] for x in f.read_text().splitlines() if x.count("\t") >= 1} if f.exists() else {}
+
+
+def pd_checks(l, e, p, funcs, good, ptargets, stat, summ, ccom, size):
+    if p.get("holds") != "yes":
+        return f"model says {p.get('holds')}"
+    cited = list(dict.fromkeys(c for c in (p.get("cited_functions") or []) if isinstance(c, str)))
+    if any(c not in funcs for c in cited):
+        return "cited functions are not referencers"
+    uses = len(cited) + (1 if len(ptargets) >= 2 else 0)
+    if uses < 2:
+        return "fewer than two independent uses"
+    gc = [c for c in cited if stat.get(c) in ("probable", "confirmed")]
+    if not gc and len(ptargets) < 2:
+        return "no cited function has a probable or confirmed entry"
+    mw = words_of(clean(p.get("meaning")) + " " + re.sub(r"^Proposed name: (\w+)\.", r"\1", clean(e.get("summary"))))
+    seen = set()
+    for f in gc + ptargets:
+        seen |= words_of(f + " " + summ.get(f, "") + " " + ccom.get(f, ""))
+    if not (mw & seen):
+        return "no probable user's name or summary shares a word with the meaning"
+    if re.search(r"\b(maybe|unknown|unclear|guess)\b", clean(p.get("meaning")).lower()):
+        return "the meaning is itself a guess"
+    es, ec = p.get("element_size"), p.get("element_count")
+    if isinstance(es, int) and isinstance(ec, int) and es > 0 and ec > 0 and size:
+        if abs(es * ec - size) > 4 and not (size % es == 0 and es * ec <= size):
+            return f"size mismatch: {ec} x {es} = {es * ec} bytes, the block is {size}"
+    return None
+
+
+def cmd_promote_data(a) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    elf = elf_symbols()
+    names, addrs, summ = db_index()
+    stat = entry_statuses()
+    hyp = []
+    for pth in DB.glob("*.yaml"):
+        if stat.get(pth.stem) == "hypothesis" and pth.stem in elf and re.search(r"^kind: data", pth.read_text(), re.M):
+            hyp.append(pth.stem)
+    defs = data_defs(set(hyp))
+    cand = [(l, yaml.safe_load((DB / f"{l}.yaml").read_text())) for l in sorted(hyp) if l in defs]
+    refs = index_references({l for l, _ in cand})
+    elf_funcs = {n for n in elf if n in stat or FUNC_PH.match(n)}
+    ccom = c_function_comments()
+    asorted, byaddr = nm_sorted()
+    cache: dict = {}
+
+    def size_of(l):
+        k = bisect_right(asorted, elf[l])
+        return (asorted[k] - elf[l]) if k < len(asorted) else 0
+    fails = failed_names()
+    work_items = []
+    for l, e in cand:
+        funcs = {fn for _, _, fn in refs.get(l, []) if fn}
+        tg = [t for t in table_targets(defs[l], elf_funcs, cache) if stat.get(t) in ("probable", "confirmed")]
+        if (len(funcs) >= 2 and any(stat.get(f) in ("probable", "confirmed") for f in funcs)) or len(tg) >= 2:
+            work_items.append((l, e))
+    work_items.sort(key=lambda t: (t[0] not in fails, -len({fn for _, _, fn in refs[t[0]]}), elf[t[0]]))
+    tried = load_set(OUT / "promote-data-tried.tsv") if not a.retry else set()
+    work_items = [t for t in work_items if t[0] not in tried and (not a.names or t[0] in a.names)]
+    print(f"{len(cand)} hypothesis data entries with a definition; {len(work_items)} with two possible uses and a probable user, not tried yet")
+    chosen = work_items[a.skip:a.skip + a.limit]
+    if a.dry:
+        return
+    decls = typed_decls({l for l, _ in chosen})
+    used = load_set(OUT / "queue.tsv", 1) | set(summ)
+    queued = load_set(OUT / "queue.tsv")
+    counts, lock, results = collections.Counter(), threading.Lock(), []
+
+    def work(batch):
+        ctx = {l: pd_context(l, defs[l], refs, summ, stat, ccom, cache, e, size_of(l), decls, elf_funcs) for l, e in batch}
+        prompt = "Check these labels. Context follows.\n\n" + "\n\n".join(ctx[l][0] for l, _ in batch)
+        props = None
+        for attempt in (1, 2):
+            try:
+                text, _ = ask(a.model, prompt, PDSYSTEM)
+                props = {str(x.get("label")): x for x in parse_reply(text)}
+                break
+            except Exception:  # noqa: BLE001
+                pass
+        for l, e in batch:
+            with lock:
+                p = (props or {}).get(l)
+                if p is None:
+                    counts["no usable reply"] += 1
+                    continue
+                with open(OUT / "promote-data-tried.tsv", "a") as f:
+                    f.write(f"{l}\t{run_id}\n")
+                reason = pd_checks(l, e, p, ctx[l][1], ctx[l][2], ctx[l][3], stat, summ, ccom, size_of(l))
+                if reason:
+                    counts["kept: " + reason.split(":")[0].split(" (")[0][:60]] += 1
+                    results.append((l, "kept", reason))
+                    continue
+                new_name = None
+                if PLACEHOLDER.match(l):
+                    m = re.match(r"Proposed name: (\w+)\.", clean(e.get("summary")))
+                    if m:
+                        new_name = m[1]
+                    elif l in fails:
+                        new_name = fails[l]
+                    elif clean(p.get("name")):
+                        q = {**p, "decision": "name", "status": "probable", "keep_suffix": bool(p.get("keep_suffix", True))}
+                        r, nm = check_proposal(l, q, ctx[l][1], used | load_set(OUT / "queue.tsv", 1))
+                        new_name = None if r else nm
+                    if new_name and new_name in used and l not in queued and new_name not in fails.values():
+                        counts["kept: proposed name already used"] += 1
+                        results.append((l, "kept", "proposed name already used"))
+                        continue
+                try:
+                    apply_promotion(l, elf[l], defs[l], e, p, run_id, size_of(l), new_name, tool="promote-data")
+                except Exception as ex:  # noqa: BLE001
+                    counts["promotion failed"] += 1
+                    results.append((l, "failed", str(ex)[:100]))
+                    continue
+                counts["promoted"] += 1
+                if new_name:
+                    used.add(new_name)
+                    if l in fails:   # the loop skips labels in failed.tsv; the entry is probable now, so let it retry
+                        ft = OUT / "failed.tsv"
+                        keep = [x for x in ft.read_text().splitlines() if x.split("\t")[0] != l]
+                        ft.write_text("".join(x + "\n" for x in keep))
+                        counts["retried after failed"] += 1
+                    if l not in queued:
+                        queued.add(l)
+                        with open(OUT / "queue.tsv", "a") as f:
+                            f.write(f"{l}\t{new_name}\n")
+                    counts["renames queued"] += 1
+                print(f"promoted {l}{' -> ' + new_name if new_name else ''}: {clean(p['meaning'])[:100]}", flush=True)
+
+    batches = [chosen[i:i + a.per_call] for i in range(0, len(chosen), a.per_call)]
+    t0 = time.monotonic()
+    with futures.ThreadPoolExecutor(a.j) as ex:
+        list(ex.map(work, batches))
+    with open(OUT / "promote-data-kept.tsv", "a") as f:
+        for l, k, r in results:
+            f.write(f"{l}\t{k}\t{r}\n")
+    print(f"promote-data {run_id}: looked at {len(chosen)}; {dict(counts)}; {time.monotonic() - t0:.0f}s wall")
 
 
 # ── fields: entries for the named struct fields of bn6f/include/structs ──────────────────────────────────
@@ -2394,6 +2595,15 @@ def main() -> None:
     pf.add_argument("--model", default="haiku")
     pf.add_argument("--dry", action="store_true")
     pf.add_argument("--retry", action="store_true")
+    pd = sub.add_parser("promote-data")
+    pd.add_argument("names", nargs="*")
+    pd.add_argument("--limit", type=int, default=10**6)
+    pd.add_argument("--skip", type=int, default=0)
+    pd.add_argument("--per-call", type=int, default=3)
+    pd.add_argument("-j", type=int, default=6)
+    pd.add_argument("--model", default="haiku")
+    pd.add_argument("--dry", action="store_true")
+    pd.add_argument("--retry", action="store_true")
     fr = sub.add_parser("fill-rest")
     fr.add_argument("--limit", type=int, default=10**6)
     fr.add_argument("--dry", action="store_true")
@@ -2424,7 +2634,7 @@ def main() -> None:
     c = sub.add_parser("context")
     c.add_argument("label")
     a = ap.parse_args()
-    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "promote-functions": cmd_promote_functions, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
+    {"pick": cmd_pick, "run": cmd_run, "context": cmd_context, "functions": cmd_functions, "document": cmd_document, "fill": cmd_fill, "promote": cmd_promote, "promote-functions": cmd_promote_functions, "promote-data": cmd_promote_data, "fill-rest": cmd_fill_rest, "document-data": cmd_document_data, "fields": cmd_fields, "field-judge": cmd_field_judge}[a.cmd](a)
 
 
 if __name__ == "__main__":

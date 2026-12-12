@@ -1,9 +1,10 @@
 name: byte_8094916
 address: '0x08094916'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneReturnToOverworldScript_8094916. Scene end routine that fades out, resets the player
-  and NPCs, plays a pet effect, sets EVENT_E1F and warps to a new map location.'
+status: probable
+summary: 'Proposed name: cutsceneReturnToOverworldScript_8094916. Shared scene-end script reached by cutscene
+  skip. It fades, resets player and NPCs, plays a pet effect, sets EVENT_E1F, and warps to a map through
+  a warp block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +25,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8094916|cutsceneReturnToOverworldScript_8094916)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_8094916:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The probable skip script cutsceneSkipScript_8094952 sets chatbox flags and cs_jumps to byte_8094916.
+    The second skip script also fades and cs_jumps to it.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8094916' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both uses only jump into the label. Neither reads it as data. The warp and pet effect come from
+    the body alone, so the uses confirm only that it is a skip-end script.
+  refs:
+  - bn6f/data/dat27.s
 open_questions:
 - Which scene and destination map this warp leads to, and what the pet effect is for.
 sources:
@@ -33,3 +48,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

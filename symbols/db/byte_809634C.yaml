@@ -1,9 +1,9 @@
 name: byte_809634C
 address: '0x0809634C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneSkipExitScript_809634C. Shared ending script for skipped cutscenes that fades the
-  screen, clears event flags, respawns overworld objects and stops the camera script.'
+status: probable
+summary: 'Proposed name: cutsceneSkipExitScript_809634C. Shared exit script for skipped cutscenes. It
+  fades the screen, clears EVENT_137, respawns overworld NPC objects, and stops the camera script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_809634C|cutsceneSkipExitScript_809634C)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_809634C:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dword_80963A0 sets chatbox flags and cs_jumps to byte_809634C, and cutscenescript_80963A8 fades,
+    pauses and cs_jumps to it. Both use it as a shared skip ending.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809634C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The cleanup steps (free map objects, clear event flag, respawn NPCs, stop camera) appear only
+    in the body. The uses agree with the shared-exit role but do not show the individual steps.
+  refs:
+  - bn6f/data/dat27.s
 open_questions:
 - The exact game event that triggers this cleanup is not shown in the context.
 sources:
@@ -33,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

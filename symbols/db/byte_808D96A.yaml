@@ -1,9 +1,10 @@
 name: byte_808D96A
 address: '0x0808D96A'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneMapExitScript_808D96A. Cutscene exit sequence that stops map graphics animations,
-  sets story flags, respawns map NPCs and ends the camera script.'
+status: probable
+summary: 'Proposed name: cutsceneMapExitScript_808D96A. Shared cutscene exit sequence that later cutscene
+  scripts jump to. It stops map graphics animations, sets story flags, respawns map NPCs and ends the
+  camera script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +25,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_808D96A|cutsceneMapExitScript_808D96A)::' bn6f/data/dat24.s
   result: 'definition and first lines: byte_808D96A:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
     byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_123'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808D9D6 ends with cs_jump destination1=byte_808D96A, and cutscenescript_808D9DE
+    jumps back to it after its fades and pauses. Both use it as a shared ending, not as data.
+  refs:
+  - bn6f/data/dat24.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808D96A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat24.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both using functions are probable, and they agree that the label is a common ending. The specific
+    exit actions come from the label's own definition.
+  refs:
+  - bn6f/data/dat24.s
 open_questions:
 - The meaning of the gamestate bytes and of EVENT_88 and EVENT_89 is not shown in this context. The symdb note in
   the context refers to a different label.
@@ -34,3 +49,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

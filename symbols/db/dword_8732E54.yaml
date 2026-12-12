@@ -1,9 +1,9 @@
 name: dword_8732E54
 address: '0x08732E54'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipPreviewImageTilesA_8732E54. Image tile set for the chip and soul preview, with one
-  32-byte tile per entry for the 42-slot chip pool.'
+status: probable
+summary: 'Proposed name: chipPreviewImageTilesA_8732E54. Preview image tile source A: 1344 bytes of tile
+  data (42 slots x 32 bytes), passed as the VRAM transfer source for a chip or soul preview.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +25,21 @@ evidence:
   result: 'definition and first lines: dword_8732E54:: / .word 0x22222222, 0x22222222, 0x22222222, 0x22222222, 0x2222
     / .word 0xF2222222, 0xFF222222, 0xFFF22222, 0x22222222, 0x2222 / .word 0xFFF22222, 0xFFFFF222, 0xFFFFFFF2, 0xFFFFFFFF,
     0xFFFF / .word 0xFFFFFFFF, 0xFFFFF222, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setupChipListVisual_802BF6C loads the label into r0 as the first image source, with the palette
+    in r1, and branches to the shared transfer path. The label is passed as a transfer source for the
+    preview.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8732E54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: setup_chip_soul_visual assigns the label to image_src when the packed ID selects set A. It is
+    read as the source of the chip or soul image transfer.
+  refs:
+  - bn6f/data/dat38_86.s
 open_questions:
 - Whether the A and B sets are two alternate chip image sets or two halves of one set, and whether the entries map
   one-to-one to pool slots.
@@ -35,3 +50,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
+  tool: tools/name_data.py promote-data

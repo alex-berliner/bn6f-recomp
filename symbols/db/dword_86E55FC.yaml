@@ -1,9 +1,9 @@
 name: dword_86E55FC
 address: '0x086E55FC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSharedEffectGfx_86E55FC. A 256 byte block of shared effect tiles used by several
-  battle object effects, such as the panel marker, haze cover and Beast SP dialog.'
+status: probable
+summary: 'Proposed name: battleSharedEffectGfx_86E55FC. A 256 byte block of shared battle object effect
+  tiles, copied whole into object VRAM by several battle effects.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -26,6 +26,35 @@ evidence:
   result: 'definition and first lines: dword_86E55FC:: / .word 0xBB, 0xBBBAB, 0xBBBAAAB0, 0xAAAAAAB0, 0xAAAAAAB0
     / .word 0xAAAAAB00, 0xAAAAAB00, 0xAAAAAB00, 0x0, 0x0 / .word 0x0 / .word 0xBBB, 0xBBBAAA, 0xBAAAA, 0xBAAA, 0xBAA,
     0xAAAAB000'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_setHazeCoverGfx, battle_panelMarkerEffect, battleObject_runBeastSpFunction_8136DE0 and
+    sub_80E4470 each pass dword_86E55FC as the source with a copy length of 0x100 bytes. That equals the
+    full label size.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E55FC' bn6f | grep -v '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm36.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The destinations are object VRAM addresses such as 0x6017940, 0x6014800 and 0x6016F40, so the
+    block is object tile graphics for battle effects.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: expireBattleFlag_802A646 also copies 0x100 bytes from the label to 0x6016F40. This is consistent
+    with the block being shared, although that function is about flags.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Element size 4 and count 64 read from the using code; the block is 256 bytes up to the next
+    symbol.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A3 -E '^dword_86E55FC::' bn6f/data/dat38_85.s
+  result: 64 x 4 = 256 of 256 bytes
 open_questions:
 - Which single effect each of the three users actually needs from the block.
 sources:
@@ -35,3 +64,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
+  tool: tools/name_data.py promote-data

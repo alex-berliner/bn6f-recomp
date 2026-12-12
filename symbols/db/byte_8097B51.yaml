@@ -1,9 +1,9 @@
 name: byte_8097B51
 address: '0x08097B50'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneSkipClearEventScript_8097B51. Cutscene skip script that sets chatbox flags, jumps
-  past the cutscene if a flag range is clear, and clears event flag EVENT_FFF.'
+status: probable
+summary: 'Proposed name: cutsceneSkipClearEventScript_8097B51. A cutscene skip script. It sets chatbox
+  flags, branches to byte_8097B60 if a flag range is clear, and clears event flag EVENT_FFF.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,20 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8097B51|cutsceneSkipClearEventScript_8097B51)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_8097B51:: / cs_set_chatbox_flags byte2=0x40 / cs_jump_if_flag_range_clear
     byte1=0x03 event16_2=EVENT_FDC d / cs_clear_event_flag byte1=0xFF event16_2=EVENT_FFF / '
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both cutscenescript_8097AB3 and cutscenescript_8097B68 pass the label as the pointer to cs_set_cutscene_skip_script,
+    so it is run as the skip handler when the player skips a cutscene.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097B51' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The label's own commands set chatbox flags, jump on a flag range check, and clear EVENT_FFF,
+    which fits a skip handler that changes state on skip.
+  refs:
+  - bn6f/data/dat27.s
 open_questions:
 - Exactly which cutscene and flag range this skip path guards is not clear from the context.
 sources:
@@ -33,3 +47,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

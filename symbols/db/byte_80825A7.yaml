@@ -1,9 +1,10 @@
 name: byte_80825A7
 address: '0x080825A6'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneStory16MickEndScript_80825A7. Ending script for the Mick argues with Navi cutscene.
-  It plays a sound, clears effects, fades in, sets EVENT_429, and returns the player to the overworld.'
+status: probable
+summary: 'Proposed name: cutsceneStory16MickEndScript_80825A7. Ending script for the Mick argues with
+  Navi cutscene. It plays a sound, clears effects, fades in, sets EVENT_429 and returns the player to
+  the overworld.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +25,21 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_80825A7|cutsceneStory16MickEndScript_80825A7)::' bn6f/data/dat21.s
   result: 'definition and first lines: byte_80825A7:: / cs_disable_cutscene_skip_script / cs_sound_cmd_803810e byte1=0x08
     byte2=0x1F / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x02 / cs_wait_screen_fade'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_80825E6 sets chatbox flags and then cs_jump to byte_80825A7, so the skip path
+    enters the label directly.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80825A7' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutsceneSkipMickArgueStory16_80825EE fades, waits, then cs_jump to byte_80825A7. Its note calls
+    this the shared ending script, which matches the label's sound, effect clearing, event flag and overworld
+    return.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
 - Whether it loops back to itself or to a second part of the scene is not clear from the context.
 sources:
@@ -33,3 +49,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

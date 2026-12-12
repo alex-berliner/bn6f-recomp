@@ -1,9 +1,9 @@
 name: byte_8085FFF
 address: '0x08085FFE'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneWarpEvent535Script_8085FFF. Cutscene tail that fades out, sets the EVENT_535 flag,
-  plays a pet effect, and warps the player to another map.'
+status: probable
+summary: 'Proposed name: cutsceneWarpEvent535Script_8085FFF. Cutscene tail that fades out, sets the EVENT_535
+  flag, plays a pet effect, and warps the player to another map.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
@@ -24,6 +24,21 @@ evidence:
     | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_808603A, cutscenescript_8086042;
     line 1 is the definition'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: cutscenescript_808603A (skip script) cs_jumps to this label, and cutscenescript_8086042 cs_jumps
+    back to it after its fade, so both probable scripts treat it as the main cutscene body.
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8085FFF' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The body sets screen fade, writes gamestate bytes, sets EVENT_535, runs cs_do_pet_effect, and
+    issues cs_warp_cmd_8038040_2, which matches the warp and flag behaviour in the meaning. Six lines
+    are hidden.
+  refs:
+  - bn6f/data/dat21.s
 open_questions:
 - What the scene is and what EVENT_535 represents in game terms.
 sources:
@@ -33,3 +48,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
+  tool: tools/name_data.py promote-data

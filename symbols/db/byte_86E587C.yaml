@@ -1,9 +1,9 @@
 name: byte_86E587C
 address: '0x086E587C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipPanelGfxRows_86E587C. Chip panel graphics data in ROM: 0x20-byte rows indexed by panel
-  row, also used as a palette source for the chip screen.'
+status: probable
+summary: 'Proposed name: chipPanelGfxRows_86E587C. Chip panel graphics data in ROM: 0x20-byte rows indexed
+  by panel row, also used as a palette source for the chip screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,32 @@ evidence:
   result: 'definition and first lines: byte_86E587C:: / .byte 0x0, 0x0, 0xDD, 0x7F, 0x58, 0x6F, 0xB3, 0x5E, 0x2E,
     0x / .byte 0x89, 0x3D, 0x7B, 0x77, 0xB4, 0x5E, 0xA5, 0x14, 0x9C,  / .byte 0x2A, 0x2D, 0xDF, 0x17, 0xBF, 0x16,
     0x99, 0x1D, 0xDF,  / .byte 0xD4, 0x24, 0x0, 0x0, 0xDD, 0x7F, 0x79, 0x73, 0xB3, 0x'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: loadOneSpriteTileRow_80287D2 multiplies a row index by 0x20 (mul r0, r2 with r2 = 0x20), adds
+    the base byte_86E587C, and copies one 0x20-byte tile row into VRAM.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E587C' bn6f | grep -v '// symdb:'
+  result: '8 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm32.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: load_chip_panel_gfx passes chip_panel_row(chip) * 0x20 + byte_86E587C as the source address,
+    so the chip panel row index is scaled by 0x20 from this base.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: render_chip_gfx_and_text copies from byte_86E587C into a palette destination with PAL_SET_BYTES,
+    which supports the palette-source use.
+  refs:
+  - bn6f/data/dat38_85.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: clearObjectTileBlocks_81195E4 passes byte_86E587C as a copy source with a length of 0x800, which
+    is longer than the 128-byte block. This does not fit the 128-byte size.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - Whether the 0x20-byte rows are sprite tiles, palette sets, or both; the 128-byte block may hold four palette rows.
 sources:
@@ -40,3 +66,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
+  tool: tools/name_data.py promote-data

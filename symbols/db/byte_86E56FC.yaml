@@ -1,9 +1,9 @@
 name: byte_86E56FC
 address: '0x086E56FC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battlePaletteRecordTable_86E56FC. Table of 32-byte palette records (16 colors each) used
-  by battle effects such as haze and cover graphics, panel markers and the Beast SP dialog.'
+status: probable
+summary: 'Proposed name: battlePaletteRecordTable_86E56FC. Table of eight 32-byte palette records (16
+  BGR555 colours each), copied 0x20 bytes at a time by several battle effects.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,21 @@ evidence:
   result: 'definition and first lines: byte_86E56FC:: / .byte 0x0, 0x0, 0xFF, 0x7F, 0x94, 0x52, 0x3C, 0x16, 0x36,
     0x / .byte 0x1F, 0x7C, 0xBE, 0x53, 0x5A, 0x6B, 0x1F, 0x7C, 0xA5,  / .byte 0x5E, 0xE, 0x3D, 0x1, 0x5F, 0x17,
     0x9F, 0x1F, 0xDF, 0x / .byte 0xD7, 0x24, 0x0, 0x0, 0xFF, 0x7F, 0x1F, 0x7C, 0xEF, 0x'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: getPermutedRecord32_8028172 scales a permuted index by 0x20 and adds the table base, so each
+    record is 32 bytes long.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E56FC' bn6f | grep -v '// symdb:'
+  result: '7 lines in 4 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/asm36.s, bn6f/data/dat38_85.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_setHazeCoverGfx, sub_80E4470 and battle_panelMarkerEffect each queue a copy of 0x20 bytes
+    from byte_86E56FC, and battleObject_runBeastSpFunction_8136DE0 does the same. Four separate functions
+    agree on the record size.
+  refs:
+  - bn6f/data/dat38_85.s
 open_questions:
 - Whether every record is used as a palette or some are tile data, and which of the records belong to haze, cover
   or the Beast SP effect.
@@ -41,3 +56,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
+  tool: tools/name_data.py promote-data

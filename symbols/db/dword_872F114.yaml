@@ -1,9 +1,9 @@
 name: dword_872F114
 address: '0x0872F114'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleObjectAnimPalettes_872F114. Table of 23 sixteen-colour BGR555 palettes, one per battle
-  object animation state.'
+status: probable
+summary: 'Proposed name: battleObjectAnimPalettes_872F114. A table of 23 sixteen-colour BGR555 palettes,
+  32 bytes each, one per battle object animation state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -31,6 +31,28 @@ evidence:
     with the PwrAtk AI.
   refs:
   - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 computes the entry address as the base plus (index << 5),
+    a 32-byte stride, which is one 16-colour palette.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872F114' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: update_object_animation computes pattern_src as the base plus (state << 5). The same 32-byte
+    stride per state matches a per-state palette. 736 bytes divided by 32 gives 23 entries.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-11'
+  detail: Element size 32 and count 23 read from the using code; the block is 736 bytes up to the next
+    symbol.
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A3 -E '^dword_872F114::' bn6f/data/dat38_86.s
+  result: 23 x 32 = 736 of 736 bytes
 open_questions:
 - Whether the caller's pattern_src name is a misreading and these are palettes, or the palette is used as a per-state
   colour source for the sprite transfer.
@@ -41,3 +63,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
+  tool: tools/name_data.py promote-data

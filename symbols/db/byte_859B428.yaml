@@ -1,9 +1,9 @@
 name: byte_859B428
 address: '0x0859B428'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mapBgPalette_859B428. BGR555 colour palette for a map background, shared by several map
-  background descriptors that use the same tileset.'
+status: probable
+summary: 'Proposed name: mapBgPalette_859B428. BGR555 colour palette for a map background, passed as palette_ptr
+  in map background descriptors that share the compMapTileset_8598328 tileset.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +25,15 @@ evidence:
   result: 'definition and first lines: byte_859B428:: / .byte 0xA0, 0x1, 0x0, 0x0, 0x65, 0x5A, 0xC2, 0x6C, 0xA2,
     0x7 / .byte 0x1F, 0x78, 0xF8, 0x5C, 0x98, 0x32, 0x28, 0x7E, 0x40,  / .byte 0x75, 0x59, 0x1D, 0x3E, 0x1E, 0x43,
     0xDF, 0x47, 0x1F,  / .byte 0xAA, 0x74, 0x89, 0x70, 0x88, 0x64, 0x65, 0x5A, 0x0, 0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both descriptor tables store byte_859B428 in the palette_ptr field of map_bg_descriptor_struct,
+    next to the same tileset_ptr. The bytes contain 16-bit colour words such as 0x7FFF and 0x0000, which
+    fits BGR555. No code in the context reads the palette, so the element size and count are not shown.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_859B428' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s'
 open_questions:
 - Which map or area this palette belongs to is not shown in the context.
 sources:
@@ -34,3 +43,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
+  tool: tools/name_data.py promote-data

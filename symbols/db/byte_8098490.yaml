@@ -1,9 +1,9 @@
 name: byte_8098490
 address: '0x08098490'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneGfxAnimPalTransform_8098490. Cutscene graphics animation that runs a palette transform
-  and then five frame steps, loaded right after the byte_8098458 animation in several story cutscenes.'
+status: probable
+summary: 'Proposed name: cutsceneGfxAnimPalTransform_8098490. A 56-byte cutscene graphics animation script:
+  one palette transform followed by five frame steps, loaded by cs_load_gfx_anim.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -27,6 +27,22 @@ evidence:
   result: 'definition and first lines: byte_8098490:: / gfx_anim_manual_pal_transform transform_type=0x00000004
     ptr5 / gfx_anim_data data=0x80000842 delay=0x00000002 / gfx_anim_data data=0x80000C63 delay=0x00000002 / gfx_anim_data
     data=0x80001084 delay=0x00000002'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Several cutscene scripts pass the label to cs_load_gfx_anim as ptr1, right after byte_8098458,
+    which is how a graphics animation is loaded. The label is only passed as a pointer, so its contents
+    are not read directly in these uses.
+  refs:
+  - bn6f/data/dat27.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8098490' bn6f | grep -v '// symdb:'
+  result: '12 lines in 4 files: bn6f/data/dat21.s, bn6f/data/dat23.s, bn6f/data/dat24.s, bn6f/data/dat27.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The definition holds one gfx_anim_manual_pal_transform and five gfx_anim_data entries ending
+    in gfx_anim_end. Twelve bytes for the transform, forty for the data steps and four for the end marker
+    add up to the 56-byte size.
+  refs:
+  - bn6f/data/dat27.s
 open_questions:
 - The exact visual effect (flash, fade, or colour shift) and which object it targets are not shown in the context.
 sources:
@@ -36,3 +52,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
+  tool: tools/name_data.py promote-data
