@@ -814,13 +814,23 @@ def install_idiomatic(names: list[str]) -> list[str]:
 
 
 def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], mark: str) -> list[str]:
-    todo = [n for n in names if (r := load_result(n)) and r["passed"] and not r["installed"] and r.get(mark)
-            and not extra_entries(n)]
-    todo = [n for n in todo if n in where]
+    todo = []
+    for n in names:   # every name left out says why (a silent skip once kept 49 results in the stock for 13 batches)
+        r = load_result(n)
+        why = ("no result" if not r else "not passed" if not r["passed"] else "already installed" if r["installed"]
+               else f"not a {mark} result" if not r.get(mark) else "extra entries" if extra_entries(n)
+               else f"no {'register-form' if mark == 'retype' else 'typed'} part in the tree" if n not in where else "")
+        if why.startswith("not a "):
+            continue   # another install path takes it (cmd_install offers every name to both)
+        if why:
+            print(f"not installed {n}: {why}")
+        else:
+            todo.append(n)
     files = layout.read_game(game_dir=str(GAME))
     for name in sorted(todo):
         code = passed_code(name)
         if code is None:
+            print(f"not installed {name}: no passing attempt code")
             continue
         file = where[name][0]
         if file in BLOCKED_FILES:
