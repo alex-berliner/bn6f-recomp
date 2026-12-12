@@ -4569,7 +4569,7 @@ Next battle_statusListReleaseSlot_801DD34(void) {
 
 /* ── sub_801DDD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801DDD8;
+typedef struct { u32 result_first, result_second, result_third, result_fourth; bool carry, overflow; } call_call_sub_3005EBA_result_sub_801DDD8;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
 static inline call_call_sub_3005EBA_result_sub_801DDD8 call_call_sub_3005EBA_sub_801DDD8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -4582,7 +4582,7 @@ static inline call_call_sub_3005EBA_result_sub_801DDD8 call_call_sub_3005EBA_sub
     return (call_call_sub_3005EBA_result_sub_801DDD8){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8;
+typedef struct { u32 result_first, result_second; bool zero, negative; } call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8;
 /* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
 static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8 call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(u32 r0) {
     R0 = r0;
@@ -4590,20 +4590,21 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8 call_flags
     return (call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Setup call, then clear flag bit 4 (0x10) via flags_clearBits.
- * The wrappers leave r0..r3 and r6/r7 as the original does. */
-static void setup_and_clear_flag_bit4(void) {
+/* Window setup call with fixed dimensions, then clear bit 4 (0x10) of the flag word.
+ * Returns that bit mask, which the original leaves in the first argument register. */
+static u32 setup_and_clear_flag_bit4(void) {
     call_call_sub_3005EBA_sub_801DDD8(6, 0, 3, 0, 0x12, 2);
-    call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(1u << 4);
+    u32 flag_mask = 1u << 4;
+    call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(flag_mask);
+    return flag_mask;
 }
 
-/* sub_801DDD8: performs the setup call and the flag clear.
- * The original pops r4/r5 from its stack frame on return, so the adapter
- * restores the caller's values after the callee overwrites them. */
+/* sub_801DDD8: performs the setup call and the flag clear, then returns the mask as the first result.
+ * The callee overwrites two saved registers, so the adapter restores the caller's values. */
 Next sub_801DDD8(void) {
     u32 caller_r4 = R4;
     u32 caller_r5 = R5;
-    setup_and_clear_flag_bit4();
+    R0 = setup_and_clear_flag_bit4();
     R4 = caller_r4;
     R5 = caller_r5;
     RETURN_TO_CALLER();
@@ -4676,25 +4677,40 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64 call_flags
     return (call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
+/* Parameters given to the setup routine (0x3005EBA). Their game meaning is not known yet. */
+enum {
+    SETUP_PARAM_A = 6,
+    SETUP_PARAM_B = 0,
+    SETUP_PARAM_C = 3,
+    SETUP_PARAM_D = 0,
+    SETUP_PARAM_E = 0x12,
+    SETUP_PARAM_F = 2,
+};
+
 /* Flag bit cleared once the setup call has been made. */
 #define SUB_801DE64_CLEARED_FLAG (1u << 0x11)
 
 typedef struct {
-    u32 r4, r5;      /* caller's r4/r5, handed back unchanged */
-    u32 nz_value;    /* a value with the N/Z flags left by the flag clear */
-    bool v;          /* V flag left by the setup call */
+    u32 preserved_first;      /* caller's first word, handed back unchanged */
+    u32 preserved_second;     /* caller's second word, handed back unchanged */
+    u32 cleared_flag_mask;    /* the flag mask, left as the result of the flag clear */
+    u32 nz_value;             /* a value with the N/Z flags left by the flag clear */
+    bool v;                   /* V flag left by the setup call */
 } Sub801DE64Result;
 
 /* Run the 0x3005EBA routine with a fixed set of parameters, then clear flag bit 17. */
-static Sub801DE64Result setup_and_clear_flag(u32 saved_r4, u32 saved_r5) {
+static Sub801DE64Result setup_and_clear_flag(u32 preserved_first, u32 preserved_second) {
     Sub801DE64Result result;
 
-    call_call_sub_3005EBA_result_sub_801DE64 setup = call_call_sub_3005EBA_sub_801DE64(6, 0, 3, 0, 0x12, 2);
+    call_call_sub_3005EBA_result_sub_801DE64 setup = call_call_sub_3005EBA_sub_801DE64(
+        SETUP_PARAM_A, SETUP_PARAM_B, SETUP_PARAM_C,
+        SETUP_PARAM_D, SETUP_PARAM_E, SETUP_PARAM_F);
     call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64 cleared =
         call_flags_clearBits_20352C4_801BEC2_sub_801DE64(SUB_801DE64_CLEARED_FLAG);
 
-    result.r4 = saved_r4;
-    result.r5 = saved_r5;
+    result.preserved_first = preserved_first;
+    result.preserved_second = preserved_second;
+    result.cleared_flag_mask = SUB_801DE64_CLEARED_FLAG;
     result.nz_value = (cleared.n << 31) | (u32)!cleared.z;
     result.v = setup.v;
     return result;
@@ -4702,8 +4718,9 @@ static Sub801DE64Result setup_and_clear_flag(u32 saved_r4, u32 saved_r5) {
 
 Next sub_801DE64(void) {
     Sub801DE64Result result = setup_and_clear_flag(R4, R5);
-    R4 = result.r4;
-    R5 = result.r5;
+    R4 = result.preserved_first;
+    R5 = result.preserved_second;
+    R0 = result.cleared_flag_mask;
     /* C = 0 (from the original's lsl) and V as the setup call left it, then N/Z. */
     SET_FLAGS_ADD((u32)result.v * 0x7FFFFFFFu, (u32)result.v);
     SET_FLAGS_NZ(result.nz_value);
@@ -5509,26 +5526,40 @@ Next battle_loadModeGfx_801E10E(void) {
 }
 
 /* ── sub_801E138 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E138;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E138 call_flags_clearBits_20352C4_801BEC2_sub_801E138(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E138){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* Clear bit 9 (0x200) of the engine flag word at 0x20352C4, then return to the caller.
+ *
+ * Caveat: flags_clearBits_20352C4_801BEC2 has no typed C interface, so the guest call
+ * below stays in one register-form helper. The generated wrapper is removed, and the
+ * helper returns the callee's r0, r1 and r2 so the adapter can write them. The meanings
+ * of r1 and r2 are not in the symbols database, so FlagWord and Status are provisional. */
 
-/* Clear bit 9 (0x200) in the shared flags word at 0x20352C4 via flags_clearBits.
- * The callee leaves r1, r2 and the flags as it sets them. */
 #define CLEAR_FLAG_BIT_MASK 0x200
 
-static void clear_bit9_flag(void) {
-    call_flags_clearBits_20352C4_801BEC2_sub_801E138(CLEAR_FLAG_BIT_MASK);
+typedef struct {
+    u32 ReturnValue;   /* r0 after the callee */
+    u32 FlagWord;      /* r1 after the callee: flag word state (provisional name) */
+    u32 Status;        /* r2 after the callee (provisional name) */
+} ClearFlagBitsResult;
+
+/* register form: flags_clearBits_20352C4_801BEC2 has no typed C interface; the mask goes in
+ * r0 and the callee's r0, r1 and r2 come back out. */
+static ClearFlagBitsResult clear_engine_flag_bits(u32 mask) {
+    R0 = mask;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (ClearFlagBitsResult){ R0, R1, R2 };
 }
 
-/* sub_801E138: clears bit 9 of the flags word, then returns to the caller. */
+/* Clears the bit-9 engine flag and returns the callee's results. */
+static ClearFlagBitsResult clear_bit9_flag(void) {
+    return clear_engine_flag_bits(CLEAR_FLAG_BIT_MASK);
+}
+
+/* sub_801E138 (engineFlags_clearBit9Request_801E138): clears bit 9 of the flags word, then returns. */
 Next sub_801E138(void) {
-    clear_bit9_flag();
+    ClearFlagBitsResult cleared = clear_bit9_flag();
+    R0 = cleared.ReturnValue;
+    R1 = cleared.FlagWord;
+    R2 = cleared.Status;
     RETURN_TO_CALLER();
 }
 
@@ -6044,6 +6075,110 @@ Next sub_801E4B0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenuDrawHpGauges ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7; } call_CopyBackgroundTiles_result_submenuDrawHpGauges;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_submenuDrawHpGauges call_CopyBackgroundTiles_submenuDrawHpGauges(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_submenuDrawHpGauges){ R3, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_submenuDrawHpGauges;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_submenuDrawHpGauges call_flagSetBits_eStruct2035280_801BEB8_submenuDrawHpGauges(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_submenuDrawHpGauges){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define HP_GAUGE_SLOTS_OFFSET 0x28   /* u16 gauge lengths in the submenu struct */
+#define HP_GAUGE_SLOTS        4
+#define HP_GAUGE_LIST_END     0xFF
+#define HP_GAUGE_MAX_LENGTH   8
+
+#define HP_GAUGE_CAP_TOP      0xD1D6
+#define HP_GAUGE_CAP_BOTTOM   0xD1D7
+#define HP_GAUGE_BODY_TOP     0xD1D8
+#define HP_GAUGE_BODY_BOTTOM  0xD1D9
+
+/* Build a two-row gauge tilemap. Lengths up to 8 get an end cap followed by
+ * `length` body tiles per row; longer ones are 9 body tiles with no cap. */
+static void build_hp_gauge_tiles(u32 tiles, u32 length) {
+    u32 top = tiles;
+    u32 bottom;
+    u32 body_count;
+
+    if (length > HP_GAUGE_MAX_LENGTH) {
+        body_count = HP_GAUGE_MAX_LENGTH + 1;
+        bottom = tiles + body_count * 2;
+    } else {
+        body_count = length;
+        bottom = tiles + (length + 1) * 2;
+        ST16(top, HP_GAUGE_CAP_TOP);
+        ST16(bottom, HP_GAUGE_CAP_BOTTOM);
+        top += 2;
+        bottom += 2;
+    }
+
+    for (u32 i = 0; i < body_count; i++) {
+        ST16(top + i * 2, HP_GAUGE_BODY_TOP);
+        ST16(bottom + i * 2, HP_GAUGE_BODY_BOTTOM);
+    }
+}
+
+/* Draw the submenu's HP gauges, right-aligned, one every two tile rows.
+ * register form: the tile buffer lives on the guest stack and its address is
+ * passed to CopyBackgroundTiles; r4-r7, which that call's arguments and
+ * results overwrite, are restored afterwards. */
+static void draw_hp_gauges(u32 submenu) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+
+    SP -= 20 + 0x28;                 /* saved registers + tile buffer */
+    u32 tiles = SP;
+
+    for (u32 slot = 0; slot < HP_GAUGE_SLOTS; slot++) {
+        u32 entry = submenu + HP_GAUGE_SLOTS_OFFSET + slot * 2;
+        u32 length = LD16(entry);
+
+        if (length == HP_GAUGE_LIST_END)
+            break;
+        if (length == 0)
+            continue;
+
+        build_hp_gauge_tiles(tiles, length);
+
+        /* the on-screen width is taken from the low byte of the entry */
+        u32 shown = LD8(entry);
+        if (shown > HP_GAUGE_MAX_LENGTH)
+            shown = HP_GAUGE_MAX_LENGTH;
+
+        SP -= 4;
+        call_CopyBackgroundTiles_submenuDrawHpGauges(0x1D - shown, slot * 2, 3, tiles, shown + 1, 2);
+        SP += 4;
+    }
+
+    call_flagSetBits_eStruct2035280_801BEB8_submenuDrawHpGauges(1 << 13);
+
+    SP += 20 + 0x28;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* submenuDrawHpGauges(r5 = submenu struct) */
+Next submenuDrawHpGauges(void) {
+    draw_hp_gauges(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── RetrieveAndRenderEnemyVirusNamesInBattle_801E574 ── */
 /* One rendered name, as returned by selectVirusOrNaviNamesAndWhich_800EC56 in
  * r0/r1: the text script holding the name, and which variant of the name to draw. */
@@ -6421,8 +6556,12 @@ Next naviStatus_SetGfxAndStatus_801E724(void) {
 }
 
 /* ── sub_801E73C ── */
+/* Flag bit 15 (mask 0x8000) in the flag word at eStruct2035280+0x44. */
+enum { FLAG_BIT15_MASK = 0x8000u };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C;
+/* FlagWord: r1 after the clear (name guessed); Aux: r2, not identified */
+typedef struct { u32 FlagWord, Aux; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C;
 /* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
 static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C call_flags_clearBits_20352C4_801BEC2_sub_801E73C(u32 r0) {
     R0 = r0;
@@ -6430,10 +6569,9 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C call_flags
     return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E73C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Clears bit 15 (mask 0x8000) in the flags word via flags_clearBits_20352C4_801BEC2.
- * The wrapper leaves r1/r2 and the flags as the callee sets them, and r0 holds the mask. */
+/* Clears flag bit 15 in the flag word. The callee's flags and registers are left as it sets them. */
 static void clear_flag_bit15(void) {
-    call_flags_clearBits_20352C4_801BEC2_sub_801E73C(0x8000u);
+    call_flags_clearBits_20352C4_801BEC2_sub_801E73C(FLAG_BIT15_MASK);
 }
 
 /* sub_801E73C(): no inputs beyond lr. Clears flag bit 15 and returns to the caller. */

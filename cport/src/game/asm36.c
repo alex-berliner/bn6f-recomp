@@ -13474,7 +13474,7 @@ enum {
 
 /* Clear the 0x24-byte block returned by sub_8138750, then move the main
  * jumptable on to entry 0x38. */
-static void clear_state_and_advance(u32 toolkit) {
+void clear_state_and_advance(u32 toolkit) {
     u32 block = call_sub_8138750_sub_8138294();
     call_ZeroFillByWord_sub_8138294(block, CLEARED_STATE_SIZE);
 
@@ -13620,6 +13620,168 @@ Next object_clearType25AndAdvance(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8138528 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_copyBgTileBand_result;
+/* register form: generated wrapper: copyBgTileBand has no typed C interface yet */
+static inline call_copyBgTileBand_result call_copyBgTileBand(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(copyBgTileBand);
+    return (call_copyBgTileBand_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* Offsets in the work struct pointed to by r5 (names inferred from use here). */
+#define WORK_STEP        0x08   /* u8: step/state of the routine */
+#define WORK_NEXT_VALUE  0x18   /* u32: one past the value left by the tile copy */
+
+/* Copy one band of background tiles, record the position following it and
+ * move the routine to step 1. Always returns 0. */
+static u32 copy_tile_band_and_advance(u32 work) {
+    u32 last = call_copyBgTileBand(work).r3;
+
+    ST32(work + WORK_NEXT_VALUE, last + 1);
+    ST8(work + WORK_STEP, 1);
+    return 0;
+}
+
+/* sub_8138528(r5 = work struct) -> r0 = 0; r2, r4-r7 as copyBgTileBand leaves them */
+Next sub_8138528(void) {
+    R0 = copy_tile_band_and_advance(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_813853C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result;
+/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
+static inline call_sprite_advanceAnimFrame_result call_sprite_advanceAnimFrame(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sprite_advanceAnimFrame);
+    return (call_sprite_advanceAnimFrame_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Publish the object's bytes at +0xA and +0xB as two words in the toolkit's
+ * unk200a220 block, then step the sprite animation by one frame.
+ * r1 and r3 are only forwarded to sprite_advanceAnimFrame. The registers it
+ * leaves behind are this function's results. */
+static void publish_params_and_animate(u32 r1, u32 r3, u32 object, u32 toolkit) {
+    u32 block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    u32 first = LD8(object + 0xA);
+    u32 second;
+
+    ST32(block + 8, first);
+    second = LD8(object + 0xB);
+    ST32(block + 0xC, second);
+
+    /* r0 and r2 still hold the second byte and the block pointer at the call */
+    call_sprite_advanceAnimFrame(second, r1, block, r3, object);
+}
+
+/* sub_813853C(r1, r3, r5 = object, r10 = toolkit) */
+Next sub_813853C(void) {
+    publish_params_and_animate(R1, R3, R5, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138550 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138550;
+/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
+static inline call_sprite_advanceAnimFrame_result_sub_8138550 call_sprite_advanceAnimFrame_sub_8138550(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sprite_advanceAnimFrame);
+    return (call_sprite_advanceAnimFrame_result_sub_8138550){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Publish the object's halfword at +0xE to word 8 of the toolkit's 0x200A220 block,
+ * then advance the object's sprite animation by one frame.
+ * The published value and the block pointer are still in r0/r2 when the animation
+ * routine is entered, so they are passed on to it. */
+static void publish_value_and_advance_anim(u32 toolkit, u32 object, u32 r1, u32 r3) {
+    u32 block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    u32 value = LD16(object + 0xE);
+
+    ST32(block + 8, value);
+    call_sprite_advanceAnimFrame_sub_8138550(value, r1, block, r3, object);
+}
+
+/* sub_8138550(r5 = object, r10 = toolkit; r1, r3 passed through to the animation routine)
+ * Output registers are whatever sprite_advanceAnimFrame leaves in them. */
+Next sub_8138550(void) {
+    publish_value_and_advance_anim(R10, R5, R1, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138560 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138560;
+/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
+static inline call_sprite_advanceAnimFrame_result_sub_8138560 call_sprite_advanceAnimFrame_sub_8138560(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sprite_advanceAnimFrame);
+    return (call_sprite_advanceAnimFrame_result_sub_8138560){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Publish the object's current animation halfword (object +0x10) to the
+ * Unk200a220 work area (+8), then advance its sprite animation by one frame.
+ * The callee's output registers are left as it returns them. */
+static void record_anim_and_advance_sprite(u32 toolkit, u32 r1, u32 r3, u32 object) {
+    u32 work = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    u32 anim = LD16(object + 0x10);
+
+    ST32(work + 8, anim);
+    call_sprite_advanceAnimFrame_sub_8138560(anim, r1, work, r3, object);
+}
+
+/* sub_8138560(r5 = object, r10 = toolkit; r1, r3 passed on to sprite_advanceAnimFrame) */
+Next sub_8138560(void) {
+    record_anim_and_advance_sprite(R10, R1, R3, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138570 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sprite_advanceAnimFrame_result_sub_8138570;
+/* register form: generated wrapper: sprite_advanceAnimFrame has no typed C interface yet */
+static inline call_sprite_advanceAnimFrame_result_sub_8138570 call_sprite_advanceAnimFrame_sub_8138570(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sprite_advanceAnimFrame);
+    return (call_sprite_advanceAnimFrame_result_sub_8138570){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Copy the object's halfword at +0x12 into word 8 of the toolkit's
+ * Unk200a220 block, then advance the object's sprite animation by one frame.
+ * The callee's results are left in the registers for the caller. */
+static void publish_and_advance_anim(u32 r1, u32 r3, u32 object, u32 toolkit) {
+    u32 unk_block = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    u32 value = LD16(object + 0x12);
+
+    ST32(unk_block + 8, value);
+    call_sprite_advanceAnimFrame_sub_8138570(value, r1, unk_block, r3, object);
+}
+
+/* sub_8138570(r1, r3, r5 = object, r10 = toolkit) */
+Next sub_8138570(void) {
+    publish_and_advance_anim(R1, R3, R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── scriptCmdFadeScreen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_scriptCmdFadeScreen;
@@ -13649,6 +13811,103 @@ static u32 run_fade_screen_command(u32 script_state, u32 cmd) {
 /* scriptCmdFadeScreen(r5 = script state, r3 = current command) -> r0 = 0 */
 Next scriptCmdFadeScreen(void) {
     R0 = run_fade_screen_command(R5, R3);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138598 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_8138598;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_8138598 call_SetScreenFade_sub_8138598(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_8138598){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fade type passed to SetScreenFade by this script command. */
+#define SCRIPT_FADE_TYPE 8
+
+/* Offset in the script state (r5) where the script cursor is saved. */
+#define SCRIPT_CURSOR_OFFSET 0x18
+
+/* Script command, 2 bytes: [opcode, fade speed].
+ * Saves the cursor past the command, then starts the screen fade.
+ * Always returns 0. */
+static u32 script_cmd_start_fade(u32 cursor, u32 script_state) {
+    u8 fade_speed = LD8(cursor + 1);
+
+    ST32(script_state + SCRIPT_CURSOR_OFFSET, cursor + 2);
+    call_SetScreenFade_sub_8138598(SCRIPT_FADE_TYPE, fade_speed);
+    return 0;
+}
+
+/* sub_8138598(r3 = script cursor, r5 = script state) -> r0 = 0
+ * r2 and r5 are left as SetScreenFade leaves them. */
+Next sub_8138598(void) {
+    R0 = script_cmd_start_fade(R3, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81385AC ── */
+/* Offsets within the r5 object that this script command updates. */
+enum {
+    SCRIPT_STATE_ARG    = 0x09, /* u8: the command's one-byte argument */
+    SCRIPT_STATE_CURSOR = 0x18, /* u32: address of the next script byte */
+};
+
+/* Script command with one byte of argument (command byte at `script`, argument
+ * after it): store the argument and move the cursor past the 2-byte command.
+ * Always returns 0. */
+static u32 store_script_byte_arg(u32 script, u32 state) {
+    u8 argument = LD8(script + 1);
+
+    ST8(state + SCRIPT_STATE_ARG, argument);
+    ST32(state + SCRIPT_STATE_CURSOR, script + 2);
+    return 0;
+}
+
+/* sub_81385AC(r3 = script cursor, r5 = script state) -> r0 */
+Next sub_81385AC(void) {
+    R0 = store_script_byte_arg(R3, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138600 ── */
+/* Overworld NPC script interpreter.
+ * The script cursor is stored in the actor's work area. Each command starts with
+ * an opcode byte, which is the byte offset of its handler in the table at
+ * off_8138618: spawn NPC group, set state and wait frames, or sub_81386E4.
+ * A handler returns 0 to run the next command right away, or nonzero to stop
+ * for this frame. */
+
+enum { NPC_SCRIPT_CURSOR = 0x1C };
+
+/* register form: calls a script command handler through its table address.
+ * r1 (table) and r3 (script cursor) are live on entry to the handler. */
+static u32 run_npc_script_command(u32 handler, u32 table, u32 cursor) {
+    R0 = handler;
+    R1 = table;
+    R3 = cursor;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+static void run_npc_script(u32 actor) {
+    u32 yield;
+
+    do {
+        u32 cursor = LD32(actor + NPC_SCRIPT_CURSOR);
+        u32 opcode = LD8(cursor);
+        u32 handler = LD32(A_off_8138618 + opcode);
+
+        yield = run_npc_script_command(handler, A_off_8138618, cursor);
+    } while (yield == 0);
+}
+
+/* sub_8138600(r5 = actor running the script) */
+Next sub_8138600(void) {
+    run_npc_script(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13688,6 +13947,18 @@ Next object_setStateAndWaitFrames(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81386E4 ── */
+/* Constant query that always answers 1. */
+static u32 always_true(void) {
+    return 1;
+}
+
+/* sub_81386E4() -> r0 = 1 */
+Next sub_81386E4(void) {
+    R0 = always_true();
+    RETURN_TO_CALLER();
+}
+
 /* ── object_countdownTimer ── */
 /* Offsets into the object in r5. */
 #define COUNTDOWN_STATE_BYTE 3 /* byte cleared when the countdown expires */
@@ -13706,6 +13977,103 @@ static void tick_object_countdown(u32 object) {
 /* object_countdownTimer(r5 = object) */
 Next object_countdownTimer(void) {
     tick_object_countdown(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138730 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8138730;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_8138730 call_IsScreenFadeActive_sub_8138730(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_8138730){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_init_saveFresh_result;
+/* register form: generated wrapper: init_saveFresh has no typed C interface yet */
+static inline call_init_saveFresh_result call_init_saveFresh(u32 r0, u32 r2, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(init_saveFresh);
+    return (call_init_saveFresh_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: sub_8138758 has no typed C interface yet */
+static inline void call_sub_8138758(void) {
+    GUEST_CALL(sub_8138758);
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_start_postFadeSceneJump_result;
+/* register form: generated wrapper: start_postFadeSceneJump has no typed C interface yet */
+static inline call_start_postFadeSceneJump_result call_start_postFadeSceneJump(void) {
+    GUEST_CALL(start_postFadeSceneJump);
+    return (call_start_postFadeSceneJump_result){ R4, R5, R6, R7 };
+}
+
+/* Fields of the object in r5 used by this step */
+#define STEP_TIMER_OFFSET     0x04  /* u16: frames left before the step may finish */
+#define STEP_SAVE_ARG_OFFSET  0x20  /* u32: argument handed to init_saveFresh */
+
+/* Count down the step timer. Once it expires and IsScreenFadeActive reports a nonzero
+ * result (Z clear), set up a fresh save and start the post-fade scene jump.
+ * r2, r6-r9, r11 and r12 are not used here; they are passed through to init_saveFresh. */
+static void finish_fade_into_fresh_save(u32 state, u32 r2, u32 r6, u32 r7, u32 r8,
+                                        u32 r9, u32 r11, u32 r12) {
+    u32 timer = LD16(state + STEP_TIMER_OFFSET) - 1;
+    ST16(state + STEP_TIMER_OFFSET, timer);
+    if (timer != 0)
+        return;
+
+    if (call_IsScreenFadeActive_sub_8138730().z)
+        return;
+
+    call_init_saveFresh(LD32(state + STEP_SAVE_ARG_OFFSET), r2, state, r6, r7, r8, r9, r11, r12);
+    call_sub_8138758();
+    call_start_postFadeSceneJump();
+}
+
+/* sub_8138730(r5 = step state; r2, r6-r9, r11, r12 forwarded to init_saveFresh) */
+Next sub_8138730(void) {
+    finish_fade_into_fresh_save(R5, R2, R6, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138750 ── */
+/* Return the guest address of the work-RAM block at unk_2011CE0. */
+static u32 get_unk_2011CE0(void) {
+    return A_unk_2011CE0;
+}
+
+/* sub_8138750() -> r0 = address of unk_2011CE0 */
+Next sub_8138750(void) {
+    R0 = get_unk_2011CE0();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8138758 ── */
+/* Value stored in the first halfword of the render info (presumably the
+ * display control shadow, where 0x40 selects 1D OBJ tile mapping). */
+#define RENDER_INFO_INIT_VALUE 0x40
+
+/* Reset the first halfword of the toolkit's render info to 0x40.
+ * Returns the render info address. */
+static u32 reset_render_info_control(u32 toolkit) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+
+    ST16(render_info, RENDER_INFO_INIT_VALUE);
+    return render_info;
+}
+
+/* sub_8138758(r10 = toolkit) -> r0 = render info address */
+Next sub_8138758(void) {
+    R0 = reset_render_info_control(R10);
     RETURN_TO_CALLER();
 }
 
@@ -13735,5 +14103,39 @@ static void free_all_objects_of_type_25(u32 r4, u32 r5, u32 r6, u32 r7) {
 /* object_freeAllOfType25(r4-r7 passed through); r2-r12 are left as the callee leaves them */
 Next object_freeAllOfType25(void) {
     free_all_objects_of_type_25(R4, R5, R6, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81388EE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r6, r7; bool z, n, c, v; } call_call_sub_3005EBA_result_sub_81388EE;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_sub_81388EE call_call_sub_3005EBA_sub_81388EE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_sub_81388EE){ R0, R1, R2, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Derive a 5-bit value from the object's byte at +0xC (offset by 0xA0, in steps
+ * of 8) and hand it to call_sub_3005EBA along with its fixed settings. */
+static void sub_81388EE_request(u32 object) {
+    u8 biased = (u8)(LD8(object + 0xC) + 0xA0);
+    u32 step = biased >> 3;
+
+    call_call_sub_3005EBA_sub_81388EE(0, step, 1, 0xD300, 0x20, 2);
+}
+
+/* sub_81388EE(r5 = object); r4 and r5 are handed back unchanged */
+Next sub_81388EE(void) {
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    sub_81388EE_request(object);
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }

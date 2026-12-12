@@ -372,11 +372,10 @@ static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2(void) {
     return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2; } call_sub_8138294_result;
-/* register form: generated wrapper: sub_8138294 has no typed C interface yet */
-static inline call_sub_8138294_result call_sub_8138294(void) {
-    GUEST_CALL(sub_8138294);
-    return (call_sub_8138294_result){ R2 };
+void clear_state_and_advance(u32 toolkit);
+/* generated wrapper: sub_8138294 calls its typed function clear_state_and_advance directly (C values, no guest registers) */
+static inline void call_sub_8138294(void) {
+    clear_state_and_advance(A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
@@ -798,7 +797,7 @@ static inline void call_renderInfo_80017A0(void) {
 /* Reset every graphics subsystem in the order the original does.
  * Returns the value the toolkit buffer reset produced; the callers
  * registers r4-r7 are left alone by every step. */
-static u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void) {
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void) {
     call_zeroFillVRAM();
     call_ZeroFill_byte_3001960();
     call_SetDummyBGScrollCallbacks();

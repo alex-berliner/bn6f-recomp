@@ -8,6 +8,76 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_814187C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_814187C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_sub_814187C call_ZeroFillByWord_sub_814187C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_sub_814187C){ R2 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clear the 16-byte block at eStruct2001010+8, store 0x50 at +0x10,
+ * then set event flag 0x700 (movflag EVENT_700: group 7, index 0).
+ * Returns 0, which the original leaves in r0. */
+static u32 reset_event_block_and_set_flag(void) {
+    call_ZeroFillByWord_sub_814187C(A_eStruct2001010 + 8, 0x10);
+    ST8(A_eStruct2001010 + 0x10, 0x50);
+    call_SetEventFlagFromImmediate(7, 0);
+    return 0;
+}
+
+/* sub_814187C: r10 = context, no other inputs.
+ * Returns r0 = 0 and sets flags as "MOV r0, #0" does (Z set). */
+Next sub_814187C(void) {
+    R0 = reset_event_block_and_set_flag();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814189A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r7; } call_sub_814187C_result;
+/* register form: generated wrapper: sub_814187C has no typed C interface yet */
+static inline call_sub_814187C_result call_sub_814187C(void) {
+    GUEST_CALL(sub_814187C);
+    return (call_sub_814187C_result){ R2, R3, R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sub_81418F0_result;
+/* register form: generated wrapper: sub_81418F0 has no typed C interface yet */
+static inline call_sub_81418F0_result call_sub_81418F0(void) {
+    GUEST_CALL(sub_81418F0);
+    return (call_sub_81418F0_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_814189A: runs sub_814187C, then sub_81418F0, then returns to the caller.
+ * The original's r5 literal load is dropped: r4-r7 are preserved, and
+ * sub_814187C only reads r10. r0 is a clobber, so the original's mov r0, #0 is
+ * not needed. r1-r3 and c/v are left by the sub_81418F0 call and are not
+ * re-set here. */
+static void run_both_steps(void) {
+    call_sub_814187C();
+    call_sub_81418F0();
+}
+
+/* sub_814189A(): thin adapter. */
+Next sub_814189A(void) {
+    run_both_steps();
+    RETURN_TO_CALLER();
+}
+
 /* ── eventStruct_setActiveFlag_81418AA ── */
 /* eventStruct_setActiveFlag_81418AA: raise the "event struct active" flag byte (0x200101D <- 1) and
  * return 0 with Z set (the final Thumb "mov r0,#0" sets N/Z).
@@ -92,6 +162,58 @@ Next battle_getAIDataVersionFields_81418E4(void) {
     R0 = fields.field16;
     R1 = fields.field15;
     R2 = fields.field14;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81418F0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3, r4, r5; } call_getSetFlagCount_result;
+/* register form: generated wrapper: getSetFlagCount has no typed C interface yet */
+static inline call_getSetFlagCount_result call_getSetFlagCount(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getSetFlagCount);
+    return (call_getSetFlagCount_result){ R0, R3, R4, R5 };
+}
+
+/* getSetFlagCount(0), (1), (2) summed into one byte at
+ * eStruct2001010 + 0x16. Returns the two popped counts and the
+ * partial sum needed for the final flag-setting add. */
+typedef struct {
+    u32 count1;   /* popped into r1: getSetFlagCount(1) */
+    u32 count0;   /* popped into r2: getSetFlagCount(0) */
+    u32 partial;  /* getSetFlagCount(2) + getSetFlagCount(1), before the last add */
+} FlagSumResult;
+
+static FlagSumResult sum_flag_counts_and_store(void) {
+    u32 count0 = call_getSetFlagCount(0).r0;
+    u32 count1 = call_getSetFlagCount(1).r0;
+    u32 count2 = call_getSetFlagCount(2).r0;
+
+    u32 total = count2 + count1 + count0;
+    ST8(A_eStruct2001010 + (A_dword_2001024 + 2 - 0x2001010), (u8)total);
+
+    FlagSumResult result;
+    result.count1 = count1;
+    result.count0 = count0;
+    result.partial = count2 + count1;
+    return result;
+}
+
+/* sub_81418F0: sums three getSetFlagCount results, stores the low byte,
+ * and sets C/V from the final add, as the original's ADDS does. */
+Next sub_81418F0(void) {
+    /* register form: getSetFlagCount clobbers r4/r5; the original pops them back on return */
+    u32 entry_r4 = R4, entry_r5 = R5;
+
+    FlagSumResult sum = sum_flag_counts_and_store();
+    R1 = sum.count1;
+    R2 = sum.count0;
+
+    /* register form: restore r4/r5 to their entry values, as the original's pop does */
+    R4 = entry_r4;
+    R5 = entry_r5;
+
+    SET_FLAGS_ADD(sum.partial, sum.count0);
     RETURN_TO_CALLER();
 }
 
@@ -989,6 +1111,40 @@ Next e_scenarioEffectStateCountersAnySet(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81421B2 ── */
+/* Decrement the 8-bit effect counter at eScenarioEffectState2000780[slot + 0x10]
+ * if it is nonzero. Returns the new value as r0 (0 when the counter was already
+ * zero) and as r2 (count - 1, which wraps to 0xFFFFFFFF when the count was zero). */
+#define EFFECT_COUNTER_OFFSET 0x10
+
+typedef struct {
+    u32 r0;
+    u32 r2;
+} CounterStep;
+
+static CounterStep decrement_effect_counter(u32 slot) {
+    u32 counter_addr = A_eScenarioEffectState2000780 + slot + EFFECT_COUNTER_OFFSET;
+    u32 count = LD8(counter_addr);
+    CounterStep step;
+
+    step.r2 = count - 1;               /* wraps to 0xFFFFFFFF when count is 0 */
+    if (count == 0) {
+        step.r0 = 0;                   /* nothing to decrement; leave memory alone */
+        return step;
+    }
+    ST8(counter_addr, step.r2);
+    step.r0 = step.r2;
+    return step;
+}
+
+/* sub_81421B2(r0 = slot, lr = return address) -> r0, r2; r5 is untouched */
+Next sub_81421B2(void) {
+    CounterStep step = decrement_effect_counter(R0);
+    R0 = step.r0;
+    R2 = step.r2;
+    RETURN_TO_CALLER();
+}
+
 /* ── e_setScenarioEffectStateB ── */
 /* Set byte 0xB of the scenario effect state struct at 0x2000780 (byte_200078B). */
 static void set_scenario_effect_state_b(u8 value) {
@@ -1040,6 +1196,44 @@ static u32 read_scenario_effect_state_field_18(void) {
 /* inputs: lr (unused)   outputs: r0 (r4-r7 preserved) */
 Next getField0x18OfScenarioEffectState2000780_81421e0(void) {
     R0 = read_scenario_effect_state_field_18();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81421E8 ── */
+/* Result of scanning the scenario effect slot table for a value.
+ * found: 1 if the value was in the table, else 0.
+ * last:  the matching value when found, else 0 (the terminating entry). */
+typedef struct {
+    u32 found;
+    u32 last;
+} SlotSearch;
+
+/* Walk the scenario effect state table (4-byte stride, value at +0x18)
+ * until a zero entry ends the list or a matching value is found. */
+static SlotSearch find_effect_slot(u32 target) {
+    u32 slot = A_eScenarioEffectState2000780;
+    u32 value = LD32(slot + 0x18);
+
+    while (value != 0) {
+        if (value == target) {
+            SlotSearch hit = { 1, value };
+            return hit;
+        }
+        slot += 4;
+        value = LD32(slot + 0x18);
+    }
+
+    SlotSearch miss = { 0, 0 };
+    return miss;
+}
+
+/* sub_81421E8(r0 = target) -> r0 = found (0/1), r1 = matching value or 0; sets N/Z from r0.
+ * r4-r6 are restored by the original's pop, so they are left untouched here. */
+Next sub_81421E8(void) {
+    SlotSearch search = find_effect_slot(R0);
+    R0 = search.found;
+    R1 = search.last;
+    SET_FLAGS_NZ(search.found);
     RETURN_TO_CALLER();
 }
 
@@ -1119,6 +1313,35 @@ static void battleObject_perFrameUpdate(void) {
  * Results are left in r8-r12 by the callees; r0 and the flags are clobbered. */
 Next battleObject_perFrameUpdate_8142248(void) {
     battleObject_perFrameUpdate();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814227A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result;
+/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
+static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
+    GUEST_CALL(GetSoulWeaponsMapIndex);
+    return (call_GetSoulWeaponsMapIndex_result){ R0, R5 };
+}
+
+/* Look up this map's soul-weapon effect value and store it at 0x2000790
+ * (scenario effect state + 0x10). Returns 0, as the original does in r0. */
+static u32 store_soul_weapon_effect(void) {
+    call_GetSoulWeaponsMapIndex_result map = call_GetSoulWeaponsMapIndex();
+
+    /* Table of u32 entries indexed by the soul-weapon map index. */
+    u32 effect_value = LD32(A_byte_8142294 + (map.r0 << 2));
+
+    /* The original stores through the r5 it set before the call, so the
+     * target is the fixed scenario state address, not the callee's r5. */
+    ST32(A_dword_2000790, effect_value);
+    return 0;
+}
+
+/* sub_814227A(): no inputs beyond the call; r4-r7 are preserved. */
+Next sub_814227A(void) {
+    R0 = store_soul_weapon_effect();
     RETURN_TO_CALLER();
 }
 
@@ -2205,6 +2428,134 @@ Next battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8142A84 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84;
+/* register form: generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 has no typed C interface yet */
+static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84 call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_sub_8142A84(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_getPanelChipByIndexAtPlayerPos_8142B28);
+    return (call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result;
+/* register form: generated wrapper: sub_81421E8 has no typed C interface yet */
+static inline call_sub_81421E8_result call_sub_81421E8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81421E8);
+    return (call_sub_81421E8_result){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define OVERWORLD_OBJECT_STRIDE 0x78  /* bytes per eOverworldMapObjects entry */
+#define OVERWORLD_OBJECT_COUNT  0x38  /* entries scanned */
+
+/* Counts overworld objects that have a panel chip at their player position
+ * and pass the follow-up check on that chip. */
+static u32 count_matching_overworld_objects(void) {
+    u32 object_addr = A_eOverworldMapObjects;
+    u32 count = 0;
+
+    for (u32 index = 0; index < OVERWORLD_OBJECT_COUNT; index++) {
+        call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result_sub_8142A84 panel =
+            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_sub_8142A84(object_addr);
+
+        if (!panel.z) {
+            /* A chip was found: run the follow-up check on it. */
+            call_sub_81421E8_result check = call_sub_81421E8(panel.r0);
+            if (!check.z)
+                count++;
+        }
+
+        object_addr += OVERWORLD_OBJECT_STRIDE;
+    }
+    return count;
+}
+
+/* sub_8142A84(r10 passed through) -> r0 = count; r4-r7 restored to entry values */
+Next sub_8142A84(void) {
+    /* The callees clobber r4-r7; the original restores them with pop. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+
+    R0 = count_matching_overworld_objects();
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+
+    SET_FLAGS_NZ(R0);                           /* tst r0, r0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8142ADA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_ow_getPlayerTileMapIndex_8142990_result_sub_8142ADA;
+/* register form: generated wrapper: ow_getPlayerTileMapIndex_8142990 has no typed C interface yet */
+static inline call_ow_getPlayerTileMapIndex_8142990_result_sub_8142ADA call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA(void) {
+    GUEST_CALL(ow_getPlayerTileMapIndex_8142990);
+    return (call_ow_getPlayerTileMapIndex_8142990_result_sub_8142ADA){ R0, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool z, n; } call_get_isAdjacentPos_result;
+/* register form: generated wrapper: get_isAdjacentPos has no typed C interface yet */
+static inline call_get_isAdjacentPos_result call_get_isAdjacentPos(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(get_isAdjacentPos);
+    return (call_get_isAdjacentPos_result){ R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* sub_8142ADA: counts the active overworld entries (table at byte_2006670, 20 slots of
+ * 8 bytes, tile id at +4) that are adjacent to the player's current tile.
+ * Returns the count. r1 holds the tile id of the last active entry, and r5/r7 are
+ * restored to their entry values by the original's pop, so they are passed through. */
+#define OW_ENTRY_TABLE  A_byte_2006670
+#define OW_ENTRY_COUNT  0x14
+#define OW_ENTRY_SIZE   8
+#define OW_ENTRY_TILE   4
+
+typedef struct {
+    u32 count;   /* number of adjacent active entries */
+    u32 r1;      /* last tile id read (the original leaves r1 at that value) */
+    u32 r5;      /* unchanged from entry */
+    u32 r7;      /* unchanged from entry */
+} AdjacentScan;
+
+static AdjacentScan count_adjacent_entries(u32 r1_in, u32 r5_in, u32 r7_in) {
+    AdjacentScan out;
+    u32 count = 0;
+    u32 last_tile = r1_in;
+    u32 entry = OW_ENTRY_TABLE;
+
+    for (u32 slot = 0; slot < OW_ENTRY_COUNT; slot++, entry += OW_ENTRY_SIZE) {
+        /* Skip empty slots. */
+        if (LD16(entry + OW_ENTRY_TILE) == 0)
+            continue;
+
+        /* Get the player's tile, then test this entry's tile against it. */
+        struct_player_placeholder_unused:;
+        call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA();
+        last_tile = LD16(entry + OW_ENTRY_TILE);
+        if (!call_get_isAdjacentPos(call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA().r0, last_tile).z)
+            count++;
+    }
+
+    out.count = count;
+    out.r1 = last_tile;
+    out.r5 = r5_in;
+    out.r7 = r7_in;
+    return out;
+}
+
+Next sub_8142ADA(void) {
+    AdjacentScan scan = count_adjacent_entries(R1, R5, R7);
+    R1 = scan.r1;
+    R5 = scan.r5;
+    R7 = scan.r7;
+    SET_FLAGS_NZ(scan.count);
+    RETURN_TO_CALLER();
+}
+
 /* ── owMapObject_countByChipOrSomething_8142B04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result;
@@ -2310,6 +2661,101 @@ Next battleObject_getPanelChipByIndexAtPlayerPos_8142B28(void) {
     R0 = found.chip;
     R1 = found.r1;
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8142BB6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r4, r5, r6; bool z, n; } call_sub_81421E8_result_sub_8142BB6;
+/* register form: generated wrapper: sub_81421E8 has no typed C interface yet */
+static inline call_sub_81421E8_result_sub_8142BB6 call_sub_81421E8_sub_8142BB6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81421E8);
+    return (call_sub_81421E8_result_sub_8142BB6){ R1, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r6, r7; } call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6;
+/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
+static inline call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6 call_GetSoulWeaponCursorCameraCoords_sub_8142BB6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
+    return (call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6){ R0, R1, R2, R6, R7 };
+}
+
+/* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
+static inline void call_map_allocObject_8004822(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(map_allocObject_8004822);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+enum {
+    SLOT_COUNT = 20,
+    SLOT_SIZE = 8,
+    SLOT_ID = 4,            /* u16: id of what occupies the slot, 0 = empty */
+    SLOT_STATE = 6,         /* u8 */
+    SLOT_STATE_TRIGGERED = 4,
+    EFFECT_OBJECT_TYPE = 0x13,
+    EFFECT_SOUND = 0x6D
+};
+
+/* register form: the original brackets the spawn with push/pop {r0-r7}, so the
+ * spawn calls' leftovers in r1-r7 must not reach PlaySoundEffect or the caller. */
+static void spawn_slot_effect(u32 slot) {
+    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+
+    call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6 coords =
+        call_GetSoulWeaponCursorCameraCoords_sub_8142BB6(LD16(slot + SLOT_ID));
+    call_map_allocObject_8004822(EFFECT_OBJECT_TYPE, coords.r0, coords.r1, coords.r2, 0);
+
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R3 = saved_r3;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
+
+/* register form: PlaySoundEffect takes the caller's current r2, which it must be handed unchanged. */
+static void play_effect_sound(void) {
+    call_PlaySoundEffect(EFFECT_SOUND, R2);
+}
+
+/* For every occupied slot that sub_81421E8 accepts: mark it triggered, spawn an
+ * effect object at its on-screen position and play a sound. */
+static void trigger_slot_effects(void) {
+    u32 slot = A_byte_2006670;
+
+    for (s32 i = 0; i < SLOT_COUNT; i++, slot += SLOT_SIZE) {
+        u32 id = LD16(slot + SLOT_ID);
+        if (id == 0)
+            continue;
+        if (call_sub_81421E8_sub_8142BB6(id).z)
+            continue;
+
+        ST8(slot + SLOT_STATE, SLOT_STATE_TRIGGERED);
+        spawn_slot_effect(slot);
+        play_effect_sound();
+    }
+}
+
+/* sub_8142BB6(): r1-r3 are left as the last callee (or the caller) had them */
+Next sub_8142BB6(void) {
+    trigger_slot_effects();
     RETURN_TO_CALLER();
 }
 
@@ -2729,6 +3175,17 @@ Next groundmanMinigameGetPlayerGridIndex(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8143F1C ── */
+/* Empty stub: does nothing in game terms. */
+static void sub_8143F1C_stub(void) {
+}
+
+/* sub_8143F1C() */
+Next sub_8143F1C(void) {
+    sub_8143F1C_stub();
+    RETURN_TO_CALLER();
+}
+
 /* ── e_resetEffectStruct ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r6, r7; } call_initMinigameEffect_8003a64_result;
@@ -2771,6 +3228,18 @@ Next e_resetEffectStruct(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8143F58 ── */
+/* Store a value in the word at offset 0x10 of eStruct2001010 (dword_2001020). */
+static void set_struct2001010_field10(u32 value) {
+    ST32(A_eStruct2001010 + 0x10, value);
+}
+
+/* sub_8143F58(r0 = value); r4-r7 are left as the caller had them */
+Next sub_8143F58(void) {
+    set_struct2001010_field10(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── get_eStruct2001010Field10 ── */
 /* Return the word at offset 0x10 of eStruct2001010. */
 static u32 read_struct2001010_field10(void) {
@@ -2793,6 +3262,20 @@ static void set_struct2001010_field_c(u32 value) {
  * r4 and r5 are left as the caller had them, so there is nothing to write back. */
 Next e_setFieldC(void) {
     set_struct2001010_field_c(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8143F72 ── */
+/* The word at eStruct2001010 + 0xC (dword_200101C). */
+static u32 get_struct2001010_word_0c(void) {
+    return LD32(A_dword_200101C);
+}
+
+/* sub_8143F72() -> r0 = the word, Z set when it is zero.
+ * r4 and r5 are left as the caller had them. */
+Next sub_8143F72(void) {
+    R0 = get_struct2001010_word_0c();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

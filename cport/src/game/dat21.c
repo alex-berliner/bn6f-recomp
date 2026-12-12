@@ -783,7 +783,7 @@ Next cutscene_resetScenarioStateAndFlags_8083F34(void) {
 
 /* ── sub_8083F80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5; } call_Initialize_eStruct200a6a0_result;
+typedef struct { u32 scratchA, scratchB, scratchC, scratchD; } call_Initialize_eStruct200a6a0_result;
 /* register form: generated wrapper: Initialize_eStruct200a6a0 has no typed C interface yet */
 static inline call_Initialize_eStruct200a6a0_result call_Initialize_eStruct200a6a0(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -793,7 +793,7 @@ static inline call_Initialize_eStruct200a6a0_result call_Initialize_eStruct200a6
     return (call_Initialize_eStruct200a6a0_result){ R2, R3, R4, R5 };
 }
 
-typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80;
+typedef struct { u32 scratchA, scratchB, scratchC, scratchD, scratchE, scratchF, scratchG, scratchH; } call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80;
 /* register form: generated wrapper: run_eStruct200a6a0_Callback_8002484 has no typed C interface yet */
 static inline call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80 call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
@@ -803,31 +803,32 @@ static inline call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80 call_r
     return (call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-enum {
-    oSub8083F80State_Step = 1  /* byte: 0 = set up the chatbox runner, 1 = waiting to run it */
-};
-
 /* Two-step sequence: first set up the eStruct200a6a0 runner with the chatbox
  * handlers, then on a later call run its callback once `counter` has dropped
  * to 1 or below, and start over.
- * `callbackR7` is only passed through to the callback. */
-static void update_chatbox_runner(s32 counter, u32 state, u32 callbackR7) {
-    u32 step = LD8(state + oSub8083F80State_Step);
+ * `state` is the step state object: byte 1 holds the step
+ * (0 = set up the chatbox runner, 1 = waiting to run it); the object has no
+ * known struct type, so it is viewed as a byte array.
+ * `callbackArg` is only passed through to the callback; the callback leaves it
+ * untouched, so it is returned unchanged for the caller to keep. */
+static u32 update_chatbox_runner(s32 counter, u8 *state, u32 callbackArg) {
+    u32 step = state[1];
 
     if (step == 0) {
         call_Initialize_eStruct200a6a0(A_chatbox_dispatchTable_804C058 + 1,
                                        A_chatbox_clearEventAndRenderFlag_804C074 + 1, 0);
-        ST8(state + oSub8083F80State_Step, step + 1);
+        state[1] = step + 1;
     } else if (counter <= 1) {
-        call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, counter, callbackR7);
-        ST8(state + oSub8083F80State_Step, 0);
+        call_run_eStruct200a6a0_Callback_8002484_sub_8083F80(step, counter, callbackArg);
+        state[1] = 0;
     }
+    return callbackArg;
 }
 
-/* sub_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) */
+/* sub_8083F80(r0 = counter, r5 = state object, r7 = passed to the callback) -> r7 */
 Next sub_8083F80(void) {
     u32 savedR4 = R4, savedR6 = R6;  /* the calls load these; the caller keeps them */
-    update_chatbox_runner((s32)R0, R5, R7);
+    R7 = update_chatbox_runner((s32)R0, G(u8, R5), R7);
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();

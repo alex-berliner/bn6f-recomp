@@ -1051,7 +1051,7 @@ Next battleObject_initPanelObject_80C71C4(void) {
 
 /* ── sub_80C7250 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_battle_isBattleOver_result_sub_80C7250;
+typedef struct { u32 battle_status; } call_battle_isBattleOver_result_sub_80C7250;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
 static inline call_battle_isBattleOver_result_sub_80C7250 call_battle_isBattleOver_sub_80C7250(void) {
     GUEST_CALL(battle_isBattleOver);
@@ -1064,7 +1064,10 @@ static inline void call_sprite_clearFinalPalette_sub_80C7250(u32 r5) {
     GUEST_CALL(sprite_clearFinalPalette);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool v; } call_object_applyCollisionHit_801AD9E_result_sub_80C7250;
+typedef struct {
+    u32 pending_damage, damage_info, hit_target, target_addr, hit_out6, hit_out7, hit_out10;
+    bool overflow;
+} call_object_applyCollisionHit_801AD9E_result_sub_80C7250;
 /* register form: generated wrapper: object_applyCollisionHit_801AD9E has no typed C interface yet */
 static inline call_object_applyCollisionHit_801AD9E_result_sub_80C7250 call_object_applyCollisionHit_801AD9E_sub_80C7250(u32 r4, u32 r5) {
     R4 = r4;
@@ -1073,7 +1076,10 @@ static inline call_object_applyCollisionHit_801AD9E_result_sub_80C7250 call_obje
     return (call_object_applyCollisionHit_801AD9E_result_sub_80C7250){ R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_dispatchActionHandler_801B394_result_sub_80C7250;
+typedef struct {
+    u32 collision_data, handler_out4, collision_index, handler_out6, handler_out7,
+        collision_mode, handler_out9, handler_out10, handler_out11, handler_out12;
+} call_battleObject_dispatchActionHandler_801B394_result_sub_80C7250;
 /* register form: generated wrapper: battleObject_dispatchActionHandler_801B394 has no typed C interface yet */
 static inline call_battleObject_dispatchActionHandler_801B394_result_sub_80C7250 call_battleObject_dispatchActionHandler_801B394_sub_80C7250(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -1089,7 +1095,10 @@ static inline call_battleObject_dispatchActionHandler_801B394_result_sub_80C7250
     return (call_battleObject_dispatchActionHandler_801B394_result_sub_80C7250){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_object_presentCollisionData_result_sub_80C7250;
+typedef struct {
+    u32 present_out2, present_out3, present_out4, shown_object_addr, present_out6, present_out7, present_out8;
+    bool carry, overflow;
+} call_object_presentCollisionData_result_sub_80C7250;
 /* register form: generated wrapper: object_presentCollisionData has no typed C interface yet */
 static inline call_object_presentCollisionData_result_sub_80C7250 call_object_presentCollisionData_sub_80C7250(u32 r1, u32 r5, u32 r8) {
     R1 = r1;
@@ -1099,20 +1108,20 @@ static inline call_object_presentCollisionData_result_sub_80C7250 call_object_pr
     return (call_object_presentCollisionData_result_sub_80C7250){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_sub_80C7250;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_sub_80C7250 call_object_updateSpritePaused_sub_80C7250(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_sub_80C7250){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* Typed callee: steps the sprite of a battle object whose logic is paused (time-stop immune),
+ * syncing its animation to the current selection and advancing one frame.
+ * NOTE: the output registers and flags the generated wrapper used to leave behind are not
+ * reproduced by this direct call; the adapter only writes the object address back. */
+void update_paused_object_sprite(u32 obj_addr);
 
 /* Per-frame update of a battle object: once the battle is over (or when the phase flag reads 1),
  * force it into action 2; then handle hits, run the current action's handler, and present the
- * collision data and sprite. */
-static void update_battle_object_sub_80C7250(u32 obj_addr, u32 r4, u32 r8, u32 r9, u32 r11, u32 r12) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    bool battle_over = call_battle_isBattleOver_sub_80C7250().r0 != 0;
+ * collision data and sprite. Returns the object's address, which the caller leaves in the
+ * output register after the sprite update. */
+static u32 update_battle_object_sub_80C7250(BattleObject *obj, u32 attacker, u32 action_ctx_a,
+                                            u32 action_ctx_b, u32 action_ctx_c, u32 action_ctx_d) {
+    u32 obj_addr = (u32)(uintptr_t)obj;
+    bool battle_over = call_battle_isBattleOver_sub_80C7250().battle_status != 0;
 
     if (battle_over || obj->PhaseInitialized == 1) {
         /* switch to action 2, restarting from its first phase */
@@ -1123,22 +1132,28 @@ static void update_battle_object_sub_80C7250(u32 obj_addr, u32 r4, u32 r8, u32 r
     call_sprite_clearFinalPalette_sub_80C7250(obj_addr);
 
     call_object_applyCollisionHit_801AD9E_result_sub_80C7250 hit =
-        call_object_applyCollisionHit_801AD9E_sub_80C7250(r4, obj_addr);
+        call_object_applyCollisionHit_801AD9E_sub_80C7250(attacker, obj_addr);
 
     /* run the handler for the object's current action from its jump table */
     call_battleObject_dispatchActionHandler_801B394_result_sub_80C7250 action =
-        call_battleObject_dispatchActionHandler_801B394_sub_80C7250(A_off_80C7284, hit.r2, hit.r3, hit.r4,
-                                                        hit.r5, r8, r9, r11, r12);
+        call_battleObject_dispatchActionHandler_801B394_sub_80C7250(A_off_80C7284,
+                                                        hit.pending_damage, hit.damage_info,
+                                                        hit.hit_target, hit.target_addr,
+                                                        action_ctx_a, action_ctx_b,
+                                                        action_ctx_c, action_ctx_d);
 
     call_object_presentCollisionData_result_sub_80C7250 shown =
-        call_object_presentCollisionData_sub_80C7250(action.r1, action.r5, action.r8);
+        call_object_presentCollisionData_sub_80C7250(action.collision_data, action.collision_index,
+                                                     action.collision_mode);
 
-    call_object_updateSpritePaused_sub_80C7250(shown.r5);
+    /* step the sprite of the object (paused-logic object: time-stop immune) */
+    update_paused_object_sprite(shown.shown_object_addr);
+    return shown.shown_object_addr;
 }
 
-/* sub_80C7250(r5 = battle object); registers and flags are left as the last callees set them */
+/* sub_80C7250(r5 = battle object) -> r5 = the object's address */
 Next sub_80C7250(void) {
-    update_battle_object_sub_80C7250(R5, R4, R8, R9, R11, R12);
+    R5 = update_battle_object_sub_80C7250(G(BattleObject, R5), R4, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -47960,12 +47975,10 @@ static inline void call_riskyHoneyObject_update_0x0_sub_80D3404(u32 r0, u32 r1, 
     GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D3404);
 }
 
-/* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D343C has no typed C interface yet */
-static inline void call_riskyHoneyObject_update_0x0_sub_80D343C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D343C);
+void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX);
+/* generated wrapper: riskyHoneyObject_update_0x0_sub_80D343C calls its typed function risky_honey_turn_at_column directly (C values, no guest registers) */
+static inline void call_riskyHoneyObject_update_0x0_sub_80D343C(u32 turnPanelX, u32 unused_r1, u32 obj_addr) {
+    risky_honey_turn_at_column(obj_addr, turnPanelX);
 }
 
 typedef struct { u32 extra_a, object, extra_b, extra_c; } call_riskyHoneyObject_update_0x0_sub_80D3474_result;
@@ -48232,7 +48245,7 @@ static inline call_object_incParam3CycleCounter_result_riskyHoneyObject_update_0
  * direction of travel. On the target row it bounces back horizontally.
  * Otherwise it stops moving sideways and heads up or down towards that row.
  * The target row is in r1, which is read back after the cycle counter call. */
-static void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX) {
+void risky_honey_turn_at_column(u32 obj_addr, u32 turnPanelX) {
     BattleObject *obj = G(BattleObject, obj_addr);
     u32 panelX = obj->PanelX;
 

@@ -1425,8 +1425,18 @@ Next sub_803BA64(void) {
 }
 
 /* ── sub_803BA74 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74;
+/* Chatbox end-marker copy parameters: the script block's base, source offset, destination offset
+ * and byte count, as the fixed battle-screen set passes them. */
+static const u32 CHATBOX_SCRIPT_BLOCK_BASE = 0x90;
+static const u32 CHATBOX_SCRIPT_SRC_OFFSET = 0xB0;
+static const u32 CHATBOX_SCRIPT_DEST_OFFSET = 0x20;  /* not a bn6f struct field: destination offset in the script buffer */
+static const u32 CHATBOX_SCRIPT_BYTE_COUNT = 0x11;
+
+/* generated wrappers of the game functions it calls (tools/abi/gen.py)
+ * The three results are the callee's copy end, scan position and remaining entry count.
+ * This wrapper stays register form: its three result values have no typed interface yet,
+ * and a plain u32 call would lose two of them. */
+typedef struct { u32 dest_end, scan_pos, entries_left; } call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74;
 /* register form: generated wrapper: chatbox_copyScriptExpandEndMarkers has no typed C interface yet */
 static inline call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74 call_chatbox_copyScriptExpandEndMarkers_sub_803BA74(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -1438,20 +1448,24 @@ static inline call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74 call_ch
     return (call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74){ R1, R2, R3 };
 }
 
-/* Script-copy setup for the chatbox: calls chatbox_copyScriptExpandEndMarkers
- * with fixed parameters (0x90, 0xB0, 0x20, 0x11) and passes the caller's r5 through.
- * Returns the callee's r1, r2, r3. */
-static call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74 copy_chatbox_script_end_markers(u32 r5) {
-    return call_chatbox_copyScriptExpandEndMarkers_sub_803BA74(0x90, 0xB0, 0x20, 0x11, r5);
+/* Script-copy setup for the chatbox: calls chatbox_copyScriptExpandEndMarkers with the fixed
+ * end-marker parameters and the caller's count offset. The callee leaves the count offset
+ * unchanged, so it is returned as is; the callee's three results go to *result. */
+static u32 copy_chatbox_script_end_markers(u32 count_offset, call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74 *result) {
+    *result = call_chatbox_copyScriptExpandEndMarkers_sub_803BA74(
+        CHATBOX_SCRIPT_BLOCK_BASE, CHATBOX_SCRIPT_SRC_OFFSET,
+        CHATBOX_SCRIPT_DEST_OFFSET, CHATBOX_SCRIPT_BYTE_COUNT, count_offset);
+    return count_offset;
 }
 
-/* sub_803BA74: the original saves and restores r4-r7 and lr, so r5 leaves unchanged.
- * Only r1-r3 are written from the callee's results. */
+/* sub_803BA74: the count offset comes back unchanged; the three callee results are written
+ * to the output registers. */
 Next sub_803BA74(void) {
-    call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74 res = copy_chatbox_script_end_markers(R5);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    call_chatbox_copyScriptExpandEndMarkers_result_sub_803BA74 res;
+    R5 = copy_chatbox_script_end_markers(R5, &res);
+    R1 = res.dest_end;
+    R2 = res.scan_pos;
+    R3 = res.entries_left;
     RETURN_TO_CALLER();
 }
 

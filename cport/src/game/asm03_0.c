@@ -3283,7 +3283,7 @@ Next object_setStatePhase4_8027738(void) {
 
 /* ── startFadeShakeTransition_802774C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_SetScreenFade_result_sub_802774C;
+typedef struct { u32 fade_out_a, fade_out_b; } call_SetScreenFade_result_sub_802774C;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_sub_802774C call_SetScreenFade_sub_802774C(u32 r0, u32 r1) {
     R0 = r0;
@@ -3292,7 +3292,7 @@ static inline call_SetScreenFade_result_sub_802774C call_SetScreenFade_sub_80277
     return (call_SetScreenFade_result_sub_802774C){ R3, R5 };
 }
 
-typedef struct { u32 r2; } call_sub_80302B6_result;
+typedef struct { u32 shake_scratch; } call_sub_80302B6_result;
 /* register form: generated wrapper: cameraSetShake has no typed C interface yet */
 static inline call_sub_80302B6_result call_sub_80302B6(u32 r0, u32 r1) {
     R0 = r0;
@@ -3301,7 +3301,7 @@ static inline call_sub_80302B6_result call_sub_80302B6(u32 r0, u32 r1) {
     return (call_sub_80302B6_result){ R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_802774C;
+typedef struct { u32 sound_out_a, sound_chain, sound_out_b, sound_out_c, sound_out_d, sound_out_e, sound_out_f, sound_out_g; bool c, v; } call_PlaySoundEffect_result_sub_802774C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_802774C call_PlaySoundEffect_sub_802774C(u32 r0, u32 r2) {
     R0 = r0;
@@ -3310,30 +3310,37 @@ static inline call_PlaySoundEffect_result_sub_802774C call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_802774C){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Play the screen-fade + sound sequence that opens a transition, then mark
- * the work object (r5) with state 8. Field 0x40 is cleared first, the fade
- * is set up (SetScreenFade), a helper kicks off the transition, and three
- * sound effects play in order. r2 flows from cameraSetShake through the three
- * PlaySoundEffect calls (each leaves the next r2 behind); the registers the
- * original merely leaves behind (r2-r6, r10) come straight from the last
- * wrapper call, so nothing needs to be written back by hand. */
-static void start_screen_fade_transition(u32 work) {
-    ST32(work + 0x40, 0);                /* clear work+0x40 */
+enum {
+    TRANSITION_FADE_ID = 100,
+    FADE_SPEED = 8,
+    CAMERA_SHAKE_PATTERN = 1,
+    CAMERA_SHAKE_FRAMES = 40,
+    SOUND_TRANSITION_START = 0x193,
+    SOUND_TRANSITION_END = 0xBC,
+    TRANSITION_STATE_FADING = 8
+};
 
-    call_SetScreenFade_sub_802774C(0x64, 8);         /* fade setup: 100 / 8 */
+/* Open a scripted transition: clear the frame counter, set up a screen fade,
+ * start a camera shake, play three sound effects, then advance the object to
+ * state 8. Returns the value the last sound call leaves for the caller. */
+static u32 start_screen_fade_transition(BattleState *state) {
+    state->ChipUseFrameCounter = 0;
 
-    u32 r2 = call_sub_80302B6(1, 0x28).r2;
-    r2 = call_PlaySoundEffect_sub_802774C(0x193, r2).r2;              /* 0x94 + 0xFF */
-    r2 = call_PlaySoundEffect_sub_802774C(SOUND_MENU_SELECT, r2).r2;
-    call_PlaySoundEffect_sub_802774C(0xBC, r2);
+    call_SetScreenFade_sub_802774C(TRANSITION_FADE_ID, FADE_SPEED);
 
-    ST16(work + 2, 8);                   /* work state = 8 */
+    u32 chain = call_sub_80302B6(CAMERA_SHAKE_PATTERN, CAMERA_SHAKE_FRAMES).shake_scratch;
+    chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_START, chain).sound_chain;
+    chain = call_PlaySoundEffect_sub_802774C(SOUND_MENU_SELECT, chain).sound_chain;
+    chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_END, chain).sound_chain;
+
+    state->StatePhaseAndInitFlag = TRANSITION_STATE_FADING;
+    return chain;
 }
 
-/* startFadeShakeTransition_802774C(r5 = work object, r10 = context for cameraSetShake)
- * -> leaves r2 r3 r4 r5 r6 r10 as the callees left them. */
+/* startFadeShakeTransition_802774C(r5 = state object, r10 = toolkit)
+ * -> r2 result of the last sound call; r3 r4 r5 r6 r10 as the callees left them. */
 Next startFadeShakeTransition_802774C(void) {
-    start_screen_fade_transition(R5);
+    R2 = start_screen_fade_transition(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 

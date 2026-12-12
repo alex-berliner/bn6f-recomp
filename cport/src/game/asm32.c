@@ -15401,12 +15401,10 @@ Next battleObject_clearBeastOutSubmenuFlag_8117FF8(void) {
 
 /* ── sub_811800C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: calc_stepHalfwayToTarget_8118320 has no typed C interface yet */
-static inline u32 call_calc_stepHalfwayToTarget_8118320_sub_811800C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_stepHalfwayToTarget_8118320);
-    return R0;
+u32 step_halfway_to_target(u32 current, u32 target);
+/* generated wrapper: calc_stepHalfwayToTarget_8118320 calls its typed function step_halfway_to_target directly (C values, no guest registers) */
+static inline u32 call_calc_stepHalfwayToTarget_8118320_sub_811800C(u32 current, u32 target) {
+    return step_halfway_to_target(current, target);
 }
 
 /* Field offsets in the r5 work struct, named for their use here */
@@ -15462,6 +15460,43 @@ void update_submenu_entry_state(u32 entry) {
 /* sub_8118104(r5 = entry) -> no results; writes the entry's state byte. */
 Next sub_8118104(void) {
     update_submenu_entry_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_applySpriteParamForRow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setUnk0x2c_result_submenu_applySpriteParamForRow;
+/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
+static inline call_sprite_setUnk0x2c_result_submenu_applySpriteParamForRow call_sprite_setUnk0x2c_submenu_applySpriteParamForRow(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2c);
+    return (call_sprite_setUnk0x2c_result_submenu_applySpriteParamForRow){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Applies the sprite parameter for the submenu row at the object's row offset.
+ * Row = sSubmenu base row (unk_24) + object row byte (+4) - 2. Rows that are negative
+ * or at/after the submenu row count (unk_1E) are skipped. Returns object unchanged. */
+static u32 submenu_applyRowSpriteParam(u32 object) {
+    s32 row = (s32)(LD16(A_sSubmenu + 0x24) + LD8(object + 4)) - 2;
+    if (row < 0)
+        return object;
+    if (row >= (s32)LD16(A_sSubmenu + 0x1E))
+        return object;
+
+    /* word_201DA80 is an array of 4-byte entries; the u16 at +2 indexes byte_811820C
+     * as a table of u32 sprite parameters. */
+    u32 entry = A_word_201DA80 + ((u32)row << 2);
+    u32 paramIndex = (u32)LD16(entry + 2) << 2;
+    u32 spriteParam = LD32(A_byte_811820C + paramIndex);
+
+    call_sprite_setUnk0x2c_submenu_applySpriteParamForRow(spriteParam, object);
+    return object;
+}
+
+/* submenu_applySpriteParamForRow(r5 = object) -> r5 (unchanged) */
+Next submenu_applySpriteParamForRow(void) {
+    R5 = submenu_applyRowSpriteParam(R5);
     RETURN_TO_CALLER();
 }
 

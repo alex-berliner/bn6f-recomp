@@ -5481,7 +5481,7 @@ Next battle_object_detachRelatedObject2_80111B8(void) {
 
 /* ── sub_80111CA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_80111CA;
+typedef struct { u32 leftover_value; } call_battle_objectSetStateActionPhase8_result_sub_80111CA;
 /* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
 static inline call_battle_objectSetStateActionPhase8_result_sub_80111CA call_battle_objectSetStateActionPhase8_sub_80111CA(u32 r0) {
     R0 = r0;
@@ -5490,22 +5490,26 @@ static inline call_battle_objectSetStateActionPhase8_result_sub_80111CA call_bat
 }
 
 /* If the object has a second related object, switch that object to action phase 8
- * and drop the link to it. Returns the final link value, which is always 0. */
-static u32 release_related_object2(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
+ * and drop the link to it. Returns the final link value, which is always 0.
+ * leftover_value is passed in and written back only when the related object was released. */
+static u32 release_related_object2(BattleObject *object, u32 *leftover_value) {
+    /* pointer field RelatedObject2Ptr is still u32 */
+    u32 related_object = object->RelatedObject2Ptr;
 
-    if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_80111CA((uintptr_t)related);
-        related = G(BattleObject, 0);
-        object->RelatedObject2Ptr = (uintptr_t)related;
+    if (related_object != 0) {
+        call_battle_objectSetStateActionPhase8_result_sub_80111CA result =
+            call_battle_objectSetStateActionPhase8_sub_80111CA(related_object);
+        *leftover_value = result.leftover_value;
+        object->RelatedObject2Ptr = 0;
     }
-    return (uintptr_t)related;
+    return 0;
 }
 
-/* sub_80111CA(r5 = battle object) -> r0 = 0, Z set */
+/* sub_80111CA(r5 = battle object) -> r0 = 0, Z set, r1 = value left by the callee */
 Next sub_80111CA(void) {
-    R0 = release_related_object2(R5);
+    u32 leftover_value = R1;
+    R0 = release_related_object2(G(BattleObject, R5), &leftover_value);
+    R1 = leftover_value;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5705,30 +5709,30 @@ Next object_freeRelatedObjectAndExtraVars(void) {
 }
 
 /* ── sub_8011256 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_sub_8011256;
-/* register form: generated wrapper: battle_objectSetStateActionPhase8 has no typed C interface yet */
-static inline call_battle_objectSetStateActionPhase8_result_sub_8011256 call_battle_objectSetStateActionPhase8_sub_8011256(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_objectSetStateActionPhase8);
-    return (call_battle_objectSetStateActionPhase8_result_sub_8011256){ R1 };
-}
+/* The game's action-phase function, declared here so the call is typed.
+ * Forces the battle object at battle_object_addr into action phase 8 and
+ * returns the value the game leaves in the result register. */
+u32 set_object_action_phase8(u32 battle_object_addr, u32 passthrough_value);
 
 /* If this battle object has a second related object, move that object to
- * action phase 8 and drop the link to it. */
-static void release_related_object2_sub_8011256(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
+ * action phase 8 and drop the link to it. Returns the phase call's result,
+ * or passthrough_value unchanged when there is no related object. */
+static u32 release_related_object2_sub_8011256(BattleObject *object, u32 passthrough_value) {
+    /* pointer field RelatedObject2Ptr is still u32: it holds a guest address,
+     * which is only passed on, never dereferenced here */
+    u32 related_addr = object->RelatedObject2Ptr;
 
-    if (related != 0) {
-        call_battle_objectSetStateActionPhase8_sub_8011256((uintptr_t)related);
-        object->RelatedObject2Ptr = 0;
-    }
+    if (related_addr == 0)
+        return passthrough_value;
+
+    u32 result = set_object_action_phase8(related_addr, passthrough_value);
+    object->RelatedObject2Ptr = 0;
+    return result;
 }
 
-/* sub_8011256(r5 = battle object) */
+/* sub_8011256(r5 = battle object) -> r1 */
 Next sub_8011256(void) {
-    release_related_object2_sub_8011256(R5);
+    R1 = release_related_object2_sub_8011256(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 

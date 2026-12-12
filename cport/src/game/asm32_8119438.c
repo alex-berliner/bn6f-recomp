@@ -3570,32 +3570,51 @@ Next setupGuiObjectSprite_811B20C(void) {
 
 /* ── sprite_objectUpdateAnimation_811B284 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_sprite_submenuUpdateAnimAndPos_811B298_result;
+typedef struct { u32 sprite; } call_sprite_submenuUpdateAnimAndPos_811B298_result;
 /* register form: generated wrapper: sprite_submenuUpdateAnimAndPos_811B298 has no typed C interface yet */
-static inline call_sprite_submenuUpdateAnimAndPos_811B298_result call_sprite_submenuUpdateAnimAndPos_811B298(u32 r5) {
-    R5 = r5;
+static inline call_sprite_submenuUpdateAnimAndPos_811B298_result call_sprite_submenuUpdateAnimAndPos_811B298(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_submenuUpdateAnimAndPos_811B298);
     return (call_sprite_submenuUpdateAnimAndPos_811B298_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_objectUpdateAnimation_811B284;
+typedef struct {
+    u32 result0, result1, result2, result3, result4;
+    u32 sprite;
+    bool zero, negative, carry, overflow;
+} call_sprite_update_result_sprite_objectUpdateAnimation_811B284;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_objectUpdateAnimation_811B284 call_sprite_update_sprite_objectUpdateAnimation_811B284(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_sprite_objectUpdateAnimation_811B284 call_sprite_update_sprite_objectUpdateAnimation_811B284(u32 sprite) {
+    R5 = sprite;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_sprite_objectUpdateAnimation_811B284){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Animate the sprite in r5 and then run its per-frame update.
- * r2/r3 are left as sprite_update leaves them. Returns the sprite pointer in r5. */
-static u32 sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(u32 sprite) {
-    u32 afterAnim = call_sprite_submenuUpdateAnimAndPos_811B298(sprite).r5;
-    return call_sprite_update_sprite_objectUpdateAnimation_811B284(afterAnim).r5;
+/* Values the entry point hands back: the sprite pointer after the update,
+ * and the two values the update leaves behind in r2 and r3. */
+typedef struct {
+    u32 sprite;
+    u32 updateResult2;
+    u32 updateResult3;
+} ObjectAnimationResult;
+
+/* Animate the sprite, then run its per-frame update. */
+static ObjectAnimationResult sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(u32 sprite) {
+    u32 animatedSprite = call_sprite_submenuUpdateAnimAndPos_811B298(sprite).sprite;
+    call_sprite_update_result_sprite_objectUpdateAnimation_811B284 update =
+        call_sprite_update_sprite_objectUpdateAnimation_811B284(animatedSprite);
+    return (ObjectAnimationResult){ update.sprite, update.result2, update.result3 };
 }
 
-/* sprite_objectUpdateAnimation_811B284(r5 = sprite, lr = return) -> r2 r3 r5 */
+/* Entry point: the sprite pointer comes in the object register and the update's
+ * r2/r3 results are written back. The object register is restored to its entry
+ * value, as the original leaves it. */
 Next sprite_objectUpdateAnimation_811B284(void) {
-    R5 = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(R5);
+    u32 entrySprite = R5;
+    ObjectAnimationResult result = sprite_object_update_animation_sprite_objectUpdateAnimation_811B284(entrySprite);
+    R2 = result.updateResult2;
+    R3 = result.updateResult3;
+    R5 = entrySprite;
     RETURN_TO_CALLER();
 }
 

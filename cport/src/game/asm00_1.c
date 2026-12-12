@@ -5071,11 +5071,10 @@ static inline call_npc_clearOverworldNpcStateWord_8004702_result_sub_800555A cal
     return (call_npc_clearOverworldNpcStateWord_8004702_result_sub_800555A){ R2, R3 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_sub_800555A;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result_sub_800555A call_resetAllGraphicsState_8005F40_sub_800555A(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result_sub_800555A){ R4, R5, R6, R7 };
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40_sub_800555A(void) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
@@ -5307,11 +5306,10 @@ static inline call_npc_clearOverworldNpcStateWord_8004702_result_gamestate_runOv
     return (call_npc_clearOverworldNpcStateWord_8004702_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE call_resetAllGraphicsState_8005F40_gamestate_runOverworldSceneStep_80055CE(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result_gamestate_runOverworldSceneStep_80055CE){ R4, R5, R6, R7 };
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40_gamestate_runOverworldSceneStep_80055CE(void) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
@@ -5793,11 +5791,10 @@ static inline call_npc_clearOverworldNpcStateWord_8004702_result_gameState_tickF
     return (call_npc_clearOverworldNpcStateWord_8004702_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition call_resetAllGraphicsState_8005F40_gameState_tickFrameAndHandleFadeTransition(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result_gameState_tickFrameAndHandleFadeTransition){ R4, R5, R6, R7 };
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40_gameState_tickFrameAndHandleFadeTransition(void) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);

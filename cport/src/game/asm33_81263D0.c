@@ -5407,6 +5407,76 @@ Next init_loadScreenAssets(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_buildKeyItemList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_ZeroFillByByte_result_submenu_buildKeyItemList;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result_submenu_buildKeyItemList call_ZeroFillByByte_submenu_buildKeyItemList(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result_submenu_buildKeyItemList){ R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_CheckKeyItem_result_submenu_buildKeyItemList;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result_submenu_buildKeyItemList call_CheckKeyItem_submenu_buildKeyItemList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result_submenu_buildKeyItemList){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Rebuilds the key-item list at eTextScript201BF00 (0xDE bytes). Each owned key item
+ * is written to a 2-byte slot chosen by a lookup table, then zero slots are packed out
+ * and the count of owned key items is stored at offset 0x1E of the caller's struct. */
+#define KEY_ITEM_LIST        A_eTextScript201BF00
+#define KEY_ITEM_LIST_BYTES  0xDE
+#define KEY_ITEM_LIST_END    0x201BFDE    /* KEY_ITEM_LIST + KEY_ITEM_LIST_BYTES */
+#define KEY_ITEM_COUNT_OFF   0x1E         /* halfword in the caller's struct */
+
+/* info: the caller's struct pointer (r5). */
+static void build_key_item_list(u32 info) {
+    u32 count = 0;
+
+    /* Clear the list, then write one entry per owned key item (ids 0..0x6F). */
+    call_ZeroFillByByte_submenu_buildKeyItemList(KEY_ITEM_LIST, KEY_ITEM_LIST_BYTES);
+    for (u32 key = 0; key <= 0x6F; key++) {
+        call_CheckKeyItem_result_submenu_buildKeyItemList res = call_CheckKeyItem_submenu_buildKeyItemList(key);
+        if (!res.z) {
+            /* The callee leaves the loop state and list base unchanged. */
+            u32 entry = KEY_ITEM_LIST + 2 * LD8(A_byte_81286C4 + key);
+            ST8(entry, key);
+            ST8(entry + 1, res.r0);
+            count++;
+        }
+    }
+    ST16(info + KEY_ITEM_COUNT_OFF, count);
+
+    /* Pack the list: for each empty slot, pull the nonzero entries after it forward. */
+    u32 slot = KEY_ITEM_LIST;
+    for (u32 i = 0; i < 0x6F; i++, slot += 2) {
+        if (LD16(slot) != 0)
+            continue;
+        u32 write = slot;
+        u32 read = slot + 2;
+        do {
+            u16 value = LD16(read);
+            if (value != 0) {
+                ST16(write, value);
+                ST16(read, 0);
+                write += 2;
+            }
+            read += 2;
+        } while ((s32)read < (s32)KEY_ITEM_LIST_END);
+    }
+}
+
+/* submenu_buildKeyItemList(r5 = caller struct) -> r5 unchanged */
+Next submenu_buildKeyItemList(void) {
+    build_key_item_list(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_renderTextRowToVram_8128A44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;

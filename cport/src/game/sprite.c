@@ -961,24 +961,17 @@ Next sprite_makeScalable(void) {
 }
 
 /* ── sprite_makeUnscalable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool z, n, c; } call_flags_clearFlagWordBit_802FE6A_result;
-/* register form: generated wrapper: flags_clearFlagWordBit_802FE6A has no typed C interface yet */
-static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWordBit_802FE6A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearFlagWordBit_802FE6A);
-    return (call_flags_clearFlagWordBit_802FE6A_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
-}
-
 /* Sprite scale mode lives in the low two bits of SpriteFlags. */
 #define SPRITE_SCALE_MODE_MASK   0x03u
 /* Bits 1..5 of SpriteFlags3 hold the flag-word bit index of that mode. */
 #define SPRITE_SCALE_INDEX_MASK  0x3Eu
-
-typedef struct {
-    u32 r0, r1, r2, r3;    /* results, as the original leaves them */
-    u32 flags_a, flags_b;  /* ADDS operands that give the N/Z/C/V the original leaves */
-} UnscalableResult;
+/* High nibble of TypeAndSpriteOffset: the sprite's offset within the object, in 16-byte steps. */
+#define SPRITE_OFFSET_MASK       0xF0u
+/* ADDS operands that give the N/Z/C flags wanted (see add_operands_for_nzc). */
+#define ADD_ALL_ONES             0xFFFFFFFFu
+#define ADD_SIGN_BIT             0x80000000u
+#define ADD_NEG_CARRY_OPERAND    0xC0000000u
+#define ADD_TWO                  2u
 
 typedef struct {
     u32 a, b;
@@ -988,40 +981,71 @@ typedef struct {
 static AddOperands add_operands_for_nzc(bool z, bool n, bool c) {
     AddOperands ops;
     if (z) {
-        ops.a = c ? 0xFFFFFFFFu : 0u;
+        ops.a = c ? ADD_ALL_ONES : 0u;
         ops.b = c ? 1u : 0u;
     } else if (n) {
-        ops.a = c ? 0xC0000000u : 0x80000000u;
-        ops.b = c ? 0xC0000000u : 0u;
+        ops.a = c ? ADD_NEG_CARRY_OPERAND : ADD_SIGN_BIT;
+        ops.b = c ? ADD_NEG_CARRY_OPERAND : 0u;
     } else {
-        ops.a = c ? 0xFFFFFFFFu : 1u;
-        ops.b = c ? 2u : 1u;
+        ops.a = c ? ADD_ALL_ONES : 1u;
+        ops.b = c ? ADD_TWO : 1u;
     }
     return ops;
 }
 
+/* What the flag-word bit clear leaves behind. The callee's summary does not say what
+ * each output holds, so these names are inferred from the clear itself. */
+typedef struct {
+    u32 flag_word_addr;
+    u32 flag_word_after;
+    u32 flag_bit_mask;
+    bool z, n, c;
+} FlagWordClearResult;
+
+/* register form: flags_clearFlagWordBit_802FE6A has no typed C interface yet, so it is
+ * called through GUEST_CALL. The bit index goes in R0; its results and flags are read back here. */
+static FlagWordClearResult clear_flag_word_bit_guest(u32 bit_index) {
+    FlagWordClearResult res;
+    R0 = bit_index;
+    GUEST_CALL(flags_clearFlagWordBit_802FE6A);
+    res.flag_word_addr = R1;
+    res.flag_word_after = R2;
+    res.flag_bit_mask = R3;
+    res.z = ZERO_FLAG();
+    res.n = NEGATIVE_FLAG();
+    res.c = CARRY_FLAG();
+    return res;
+}
+
+/* The values the adapter writes back, plus the operands for the final flags. The four
+ * output fields mean different things on the two paths (see the body below). */
+typedef struct {
+    u32 value;          /* first output: sprite flags (unscaled) or bit index (scaled) */
+    u32 mask_or_addr;   /* second output: scale mask (unscaled) or flag word address (scaled) */
+    u32 pass_or_after;  /* third output: pass-through value (unscaled) or flag word after the clear */
+    u32 offset_or_mask; /* fourth output: sprite offset (unscaled) or flag bit mask (scaled) */
+    u32 flags_a, flags_b;  /* ADDS operands that give the N/Z/C/V the original leaves */
+} UnscalableResult;
+
 /* Clear the sprite's scale mode and its bit in the flag word, if it has one.
- * Works on the sprite part of the object, which sits at a 16-byte-aligned
- * offset given by the high nibble of the object header's TypeAndSpriteOffset.
- * The object pointer itself is not changed (the original pops it back). */
-static UnscalableResult sprite_makeUnscalable_body(u32 object_addr, u32 r2_in) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+ * The sprite part of the object sits at the offset given by the high nibble of the
+ * object header's TypeAndSpriteOffset. The object pointer itself is not changed. */
+static UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through) {
     UnscalableResult out;
-    u32 type_and_offset = object->TypeAndSpriteOffset;
-    u32 sprite_offset = type_and_offset & 0xF0u;
-    ObjectSprite *sprite = G(ObjectSprite, object_addr + sprite_offset);
+    u32 sprite_offset = object->TypeAndSpriteOffset & SPRITE_OFFSET_MASK;
+    ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + sprite_offset);
     u32 sprite_flags = sprite->SpriteFlags;
 
     if ((sprite_flags & SPRITE_SCALE_MODE_MASK) == 0) {
-        /* Not scaled: the original exits after TST, so Z=1 and N=0.
-         * C and V come from the sprite-offset add (zero for real RAM
-         * addresses), so the operands below give Z=1, N=0, C=0, V=0.
-         * r2 is returned unchanged on this path. */
+        /* Not scaled: the original exits after the test, so Z=1 and N=0.
+         * C and V come from the sprite-offset add (zero for real RAM addresses),
+         * so the operands below give Z=1, N=0, C=0, V=0.
+         * The pass-through value is returned unchanged on this path. */
         AddOperands ops = add_operands_for_nzc(true, false, false);
-        out.r0 = sprite_flags;
-        out.r1 = SPRITE_SCALE_MODE_MASK;
-        out.r2 = r2_in;
-        out.r3 = sprite_offset;
+        out.value = sprite_flags;
+        out.mask_or_addr = SPRITE_SCALE_MODE_MASK;
+        out.pass_or_after = pass_through;
+        out.offset_or_mask = sprite_offset;
         out.flags_a = ops.a;
         out.flags_b = ops.b;
         return out;
@@ -1035,27 +1059,26 @@ static UnscalableResult sprite_makeUnscalable_body(u32 object_addr, u32 r2_in) {
 
     /* The callee's results and flags are the final ones on this path.
      * V is not set by the callee, so it is taken as 0 here. */
-    call_flags_clearFlagWordBit_802FE6A_result cleared =
-        call_flags_clearFlagWordBit_802FE6A(bit_index);
+    FlagWordClearResult cleared = clear_flag_word_bit_guest(bit_index);
     AddOperands ops = add_operands_for_nzc(cleared.z, cleared.n, cleared.c);
 
-    out.r0 = bit_index;
-    out.r1 = cleared.r1;
-    out.r2 = cleared.r2;
-    out.r3 = cleared.r3;
+    out.value = bit_index;
+    out.mask_or_addr = cleared.flag_word_addr;
+    out.pass_or_after = cleared.flag_word_after;
+    out.offset_or_mask = cleared.flag_bit_mask;
     out.flags_a = ops.a;
     out.flags_b = ops.b;
     return out;
 }
 
-/* sprite_makeUnscalable(r5 = object, r2 = pass-through) -> r0..r3, flags.
- * r5 and lr are left as on entry. */
+/* sprite_makeUnscalable(object, pass-through) -> results and flags.
+ * The object pointer and the return address are left as on entry. */
 Next sprite_makeUnscalable(void) {
-    UnscalableResult res = sprite_makeUnscalable_body(R5, R2);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    UnscalableResult res = sprite_makeUnscalable_body(G(ObjectHeader, R5), R2);
+    R0 = res.value;
+    R1 = res.mask_or_addr;
+    R2 = res.pass_or_after;
+    R3 = res.offset_or_mask;
     SET_FLAGS_ADD(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }

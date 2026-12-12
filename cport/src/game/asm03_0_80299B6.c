@@ -4277,6 +4277,87 @@ Next tilemap_writeTileBlock4x3_802B51C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_cancelEntryOnB ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_subtractLookupValue has no typed C interface yet */
+static inline void call_battle_subtractLookupValue_submenu_cancelEntryOnB(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_subtractLookupValue);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB;
+/* register form: generated wrapper: battle_renderChipSelectNames has no typed C interface yet */
+static inline call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB call_battle_renderChipSelectNames_submenu_cancelEntryOnB(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_renderChipSelectNames);
+    return (call_battle_renderChipSelectNames_result_submenu_cancelEntryOnB){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_queueBcdDigitTiles_result_submenu_cancelEntryOnB;
+/* register form: generated wrapper: queueBcdDigitTiles has no typed C interface yet */
+static inline call_queueBcdDigitTiles_result_submenu_cancelEntryOnB call_queueBcdDigitTiles_submenu_cancelEntryOnB(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(queueBcdDigitTiles);
+    return (call_queueBcdDigitTiles_result_submenu_cancelEntryOnB){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_submenu_cancelEntryOnB;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_cancelEntryOnB call_PlaySoundEffect_submenu_cancelEntryOnB(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_cancelEntryOnB){ R4, R5, R6, R7, R10 };
+}
+
+/* B button bit in the joypad's held-keys halfword. */
+#define CANCEL_KEY_B        2
+
+/* The two entry slots in the submenu state (r5); 0xFF marks an empty slot. */
+#define SUBMENU_ENTRY_0     0x10
+#define SUBMENU_ENTRY_1     0x11
+#define SUBMENU_NO_ENTRY    0xFF
+
+/* On B, cancel the most recently filled entry slot of the submenu:
+ * undo its value, empty the slot, redraw the names and digits, and play the exit sound.
+ * Does nothing if B isn't held or both slots are already empty. */
+static void cancel_submenu_entry(u32 menu, u32 toolkit) {
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 slot;
+    call_queueBcdDigitTiles_result_submenu_cancelEntryOnB digits;
+
+    if (!(LD16(joypad + oJoypad_LowSensitivityHeld) & CANCEL_KEY_B))
+        return;
+
+    /* The second slot is cancelled first, then the first. */
+    slot = SUBMENU_ENTRY_1;
+    if (LD8(menu + slot) == SUBMENU_NO_ENTRY) {
+        slot = SUBMENU_ENTRY_0;
+        if (LD8(menu + slot) == SUBMENU_NO_ENTRY)
+            return;
+    }
+
+    call_battle_subtractLookupValue_submenu_cancelEntryOnB(LD8(menu + slot), menu);
+    ST8(menu + slot, SUBMENU_NO_ENTRY);
+
+    call_battle_renderChipSelectNames_submenu_cancelEntryOnB(A_unk_2031000, A_decomp_2032000, menu);
+    digits = call_queueBcdDigitTiles_submenu_cancelEntryOnB(A_unk_2030E60, A_unk_2031000, menu);
+
+    /* PlaySoundEffect also takes r2, as left by the digit queueing. */
+    call_PlaySoundEffect_submenu_cancelEntryOnB(SOUND_EXIT_SUBMENU, digits.r2);
+}
+
+/* submenu_cancelEntryOnB(r5 = submenu state, r10 = toolkit) */
+Next submenu_cancelEntryOnB(void) {
+    cancel_submenu_entry(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_subtractLookupValue ── */
 /* Byte of the object (r5) that the looked-up amount is taken from. */
 #define OBJECT_VALUE_OFFSET 0x12

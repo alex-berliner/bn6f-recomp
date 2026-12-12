@@ -4109,7 +4109,7 @@ Next ow_spawnCurNaviNpc(void) {
 
 /* ── sprite_setupScalableObjectScale ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_sprite_makeScalable_result;
+typedef struct { u32 object, scratch; } call_sprite_makeScalable_result;
 /* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
 static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
     R5 = r5;
@@ -4118,14 +4118,14 @@ static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
 }
 
 /* register form: generated wrapper: battleObject_getFromListPair_80A6E78 has no typed C interface yet */
-static inline u32 call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(u32 r5, u32 r6) {
+static inline BattleObject *call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(u32 r5, u32 r6) {
     R5 = r5;
     R6 = r6;
     GUEST_CALL(battleObject_getFromListPair_80A6E78);
-    return R0;
+    return G(BattleObject, R0);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result;
+typedef struct { u32 out_a, out_b, out_c, object, list_base, out_d; } call_sprite_setScaleParameters_result;
 /* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
 static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -4136,7 +4136,7 @@ static inline call_sprite_setScaleParameters_result call_sprite_setScaleParamete
     return (call_sprite_setScaleParameters_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale;
+typedef struct { u32 previous_value; bool c, v; } call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale;
 /* register form: generated wrapper: addToWordAt_80A6E70 has no typed C interface yet */
 static inline call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(u32 r0, u32 r5, u32 r6) {
     R0 = r0;
@@ -4146,27 +4146,35 @@ static inline call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale ca
     return (call_addToWordAt_80A6E70_result_sprite_setupScalableObjectScale){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+enum {
+    SCALABLE_FOLLOWUP_STATE_ADDEND = 6
+};
+
 /* Make the object's sprite scalable and apply the initial scale stored in its
- * list-pair entry. Always returns 1, which the callers test through the flags. */
-static u32 setup_scalable_object_scale(u32 object, u32 list_arg) {
+ * list-pair entry. Always returns 1, which the callers test through the flags.
+ * *final_object receives the object value left after the scale call. */
+static u32 setup_scalable_object_scale(u32 object, u32 list_arg, u32 *final_object) {
     call_sprite_makeScalable_result sprite = call_sprite_makeScalable(object);
 
-    u32 entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(sprite.r5, list_arg);
-    u32 scale_y = LD16(entry + 4);
-    u32 scale_x = LD16(entry + 2);
+    BattleObject *entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale(sprite.object, list_arg);
+    u32 scale_y = entry->Param1;
+    u32 scale_x = entry->Type;
 
     call_sprite_setScaleParameters_result scaled =
-        call_sprite_setScaleParameters(0, scale_x, scale_y, sprite.r5);
+        call_sprite_setScaleParameters(0, scale_x, scale_y, sprite.object);
 
-    /* add 6 to a word in the entry selected by the object and list argument */
-    call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(6, scaled.r5, scaled.r6);
+    /* add the follow-up state value to a word in the entry selected by the object and list argument */
+    call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(SCALABLE_FOLLOWUP_STATE_ADDEND, scaled.object, scaled.list_base);
 
+    *final_object = scaled.object;
     return 1;
 }
 
-/* sprite_setupScalableObjectScale(r5 = object, r6 = list argument) -> nz */
+/* sprite_setupScalableObjectScale(r5 = object, r6 = list argument) -> nz, r5 */
 Next sprite_setupScalableObjectScale(void) {
-    R0 = setup_scalable_object_scale(R5, R6);
+    u32 final_object;
+    R0 = setup_scalable_object_scale(R5, R6, &final_object);
+    R5 = final_object;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

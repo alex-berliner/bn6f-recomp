@@ -16364,35 +16364,40 @@ Next battle_objectPhase4WaitStep(void) {
 
 /* ── sub_80BB710 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_selectNextSweepPhase has no typed C interface yet */
-static inline void call_battle_selectNextSweepPhase(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_selectNextSweepPhase);
-}
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_sweepLinePanels_result;
+/* The sweep result's sound_arg is the value that feeds PlaySoundEffect's second argument. */
+typedef struct { u32 out1, sound_arg, out3, out4, out5, out6, out7; } call_battle_sweepLinePanels_result;
 /* register form: generated wrapper: battle_sweepLinePanels has no typed C interface yet */
-static inline call_battle_sweepLinePanels_result call_battle_sweepLinePanels(u32 r5) {
-    R5 = r5;
+static inline call_battle_sweepLinePanels_result call_battle_sweepLinePanels(u32 obj) {
+    R5 = obj;
     GUEST_CALL(battle_sweepLinePanels);
     return (call_battle_sweepLinePanels_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_80BB710;
+typedef struct { u32 out1, out2, out3, out4, out5, out6, out7, toolkit; bool z, n, c, v; } call_PlaySoundEffect_result_sub_80BB710;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80BB710 call_PlaySoundEffect_sub_80BB710(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_PlaySoundEffect_result_sub_80BB710 call_PlaySoundEffect_sub_80BB710(u32 sound_id, u32 sound_param) {
+    R0 = sound_id;
+    R2 = sound_param;
     GUEST_CALL(PlaySoundEffect);
     return (call_PlaySoundEffect_result_sub_80BB710){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2; } call_battle_isTimeStopMirrorActive_result;
+/* pressed_a is 1 when the related object's player pressed A this frame during a time stop */
+typedef struct { u32 pressed_a, out1, out2; } call_battle_isTimeStopMirrorActive_result;
 /* register form: generated wrapper: battle_isTimeStopMirrorActive has no typed C interface yet */
-static inline call_battle_isTimeStopMirrorActive_result call_battle_isTimeStopMirrorActive(u32 r5) {
-    R5 = r5;
+static inline call_battle_isTimeStopMirrorActive_result call_battle_isTimeStopMirrorActive(u32 obj) {
+    R5 = obj;
     GUEST_CALL(battle_isTimeStopMirrorActive);
     return (call_battle_isTimeStopMirrorActive_result){ R0, R1, R2 };
+}
+
+/* battle_selectNextSweepPhase has no typed C interface, so its call stays in the generated
+ * wrapper. The game leaves the object address in R5, and the adapter writes it back. */
+/* register form: generated wrapper: battle_selectNextSweepPhase has no typed C interface yet */
+static inline void call_battle_selectNextSweepPhase(u32 obj) {
+    R5 = obj;
+    GUEST_CALL(battle_selectNextSweepPhase);
 }
 
 #define SWEEP_SOUND_EFFECT   (0xF + 0xFF)
@@ -16400,12 +16405,11 @@ static inline call_battle_isTimeStopMirrorActive_result call_battle_isTimeStopMi
 #define SWEEP_PHASE_RUNNING  4
 #define SWEEP_NEXT_ACTION    0xC
 
-/* Advance to the next sweep phase, apply it to the line of panels and play the sweep sound.
- * The condition flags are left as PlaySoundEffect sets them. */
+/* Advance to the next sweep phase, apply it to the line of panels and play the sweep sound. */
 static void perform_line_sweep(u32 obj) {
     call_battle_selectNextSweepPhase(obj);
     call_battle_sweepLinePanels_result sweep = call_battle_sweepLinePanels(obj);
-    call_PlaySoundEffect_sub_80BB710(SWEEP_SOUND_EFFECT, sweep.r2);
+    call_PlaySoundEffect_sub_80BB710(SWEEP_SOUND_EFFECT, sweep.sound_arg);
 }
 
 /* Attack state of a battle object that sweeps a line of panels every Param1 frames,
@@ -16426,7 +16430,7 @@ static u32 update_line_sweep(u32 obj) {
         return interval;
     }
 
-    bool finished = call_battle_isTimeStopMirrorActive(obj).r0 != 0;
+    bool finished = call_battle_isTimeStopMirrorActive(obj).pressed_a != 0;
     if (!finished) {
         u32 duration = LD16(obj + oBattleObject_Timer);
         ST16(obj + oBattleObject_Timer, duration - 1);
@@ -16455,9 +16459,11 @@ static u32 update_line_sweep(u32 obj) {
     return interval;
 }
 
-/* sub_80BB710(r5 = battle object) */
+/* sub_80BB710: sweeps the battle object's line of panels. The object address is preserved in R5. */
 Next sub_80BB710(void) {
-    R0 = update_line_sweep(R5);
+    u32 obj = R5;
+    R0 = update_line_sweep(obj);
+    R5 = obj;
     RETURN_TO_CALLER();
 }
 
@@ -33171,8 +33177,17 @@ Next sub_80BF800(void) {
 }
 
 /* ── sub_80BF81C ── */
+/* Note: PlaySoundEffect, sprite_setPalette, sprite_disableAlpha and sprite_setAlpha_8002c7a
+ * have no typed C interface yet, so their register-form wrappers stay below. They are the
+ * only remaining register uses; the typed functions themselves use no guest registers. */
+
+/* Game constants used by the fade phase */
+#define FADE_SOUND_EFFECT_ID   0xFC  /* sound effect played on the first frame */
+#define FADE_PALETTE_INDEX     0x19  /* palette set on the first frame */
+#define FADE_FINISHED_PHASE    4     /* phase the object moves to when the fade ends */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_80BF81C;
+typedef struct { u32 extra1, extra2, extra4, extra5, extra6, extra7, extra10; } call_PlaySoundEffect_result_sub_80BF81C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_80BF81C call_PlaySoundEffect_sub_80BF81C(u32 r0, u32 r2) {
     R0 = r0;
@@ -33188,7 +33203,7 @@ static inline void call_sprite_setPalette_sub_80BF81C(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-typedef struct { u32 r1, r3; bool c, v; } call_sprite_disableAlpha_result_sub_80BF81C;
+typedef struct { u32 extra1, extra3; bool c, v; } call_sprite_disableAlpha_result_sub_80BF81C;
 /* register form: generated wrapper: sprite_disableAlpha has no typed C interface yet */
 static inline call_sprite_disableAlpha_result_sub_80BF81C call_sprite_disableAlpha_sub_80BF81C(u32 r5) {
     R5 = r5;
@@ -33196,7 +33211,7 @@ static inline call_sprite_disableAlpha_result_sub_80BF81C call_sprite_disableAlp
     return (call_sprite_disableAlpha_result_sub_80BF81C){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sprite_setAlpha_8002c7a_result;
+typedef struct { u32 returnValue, extra1, extra2, extra3, extra7; bool z, n, c, v; } call_sprite_setAlpha_8002c7a_result;
 /* register form: generated wrapper: sprite_setAlpha_8002c7a has no typed C interface yet */
 static inline call_sprite_setAlpha_8002c7a_result call_sprite_setAlpha_8002c7a(u32 r0, u32 r5) {
     R0 = r0;
@@ -33210,23 +33225,24 @@ static inline call_sprite_setAlpha_8002c7a_result call_sprite_setAlpha_8002c7a(u
 #define FLASH_LAST_STEP       0xF
 
 typedef struct {
-    u32 r0;       /* value left in r0 */
-    u32 nzValue;  /* a value whose N/Z flags match the ones left on return */
+    u32 resultValue;  /* value returned to the caller */
+    u32 nzValue;      /* a value whose N/Z flags match the ones left on return */
+    u32 objectAddr;   /* the object's address, passed back unchanged */
 } FlashPhaseResult_sub_80BF81C;
 
 /* Alpha-fade phase of a battle object. The first frame plays the sound, resets the
  * timers and sets the palette. After that, Timer2 advances every other frame and
  * drives the sprite's alpha level. Once it passes the last step, alpha blending is
  * turned off and the object moves to phase 4. */
-static FlashPhaseResult_sub_80BF81C update_alpha_fade_phase(u32 obj_addr, u32 soundArg) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static FlashPhaseResult_sub_80BF81C update_alpha_fade_phase(BattleObject *obj, u32 objectAddr, u32 soundArg) {
     FlashPhaseResult_sub_80BF81C result;
+    result.objectAddr = objectAddr;
 
     if (obj->PhaseInitialized == 0) {
-        call_PlaySoundEffect_sub_80BF81C(0xFC, soundArg);
+        call_PlaySoundEffect_sub_80BF81C(FADE_SOUND_EFFECT_ID, soundArg);
         obj->Timer = 0;
         obj->Timer2 = 0;
-        call_sprite_setPalette_sub_80BF81C(0x19, obj_addr);
+        call_sprite_setPalette_sub_80BF81C(FADE_PALETTE_INDEX, objectAddr);
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     } else {
         u32 frames = obj->Timer + 1;
@@ -33235,30 +33251,31 @@ static FlashPhaseResult_sub_80BF81C update_alpha_fade_phase(u32 obj_addr, u32 so
         if (frames >= FLASH_FRAMES_PER_STEP) {
             obj->Timer = 0;
 
-            u32 step = (u32)obj->Timer2 + 1;
+            u32 step = obj->Timer2 + 1;
             obj->Timer2 = step;
 
             if (step > FLASH_LAST_STEP) {
-                call_sprite_disableAlpha_sub_80BF81C(obj_addr);
+                call_sprite_disableAlpha_sub_80BF81C(objectAddr);
                 obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
-                result.r0 = 4;
-                result.nzValue = 4;
+                result.resultValue = FADE_FINISHED_PHASE;
+                result.nzValue = FADE_FINISHED_PHASE;
                 return result;
             }
         }
     }
 
     call_sprite_setAlpha_8002c7a_result alpha =
-        call_sprite_setAlpha_8002c7a(obj->Timer2, obj_addr);
-    result.r0 = alpha.r0;
-    result.nzValue = alpha.z ? 0 : (alpha.n ? 0x80000000u : 1);
+        call_sprite_setAlpha_8002c7a(obj->Timer2, objectAddr);
+    result.resultValue = alpha.returnValue;
+    result.nzValue = alpha.z ? 0 : (alpha.n ? (1u << 31) : 1);
     return result;
 }
 
 /* sub_80BF81C(r5 = battle object, r2 = passed through to PlaySoundEffect) */
 Next sub_80BF81C(void) {
-    FlashPhaseResult_sub_80BF81C result = update_alpha_fade_phase(R5, R2);
-    R0 = result.r0;
+    FlashPhaseResult_sub_80BF81C result = update_alpha_fade_phase(G(BattleObject, R5), R5, R2);
+    R0 = result.resultValue;
+    R5 = result.objectAddr;
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }
