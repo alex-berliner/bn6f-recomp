@@ -643,6 +643,13 @@ def main() -> None:
             for r in rows:
                 kinds[r[3]] = kinds.get(r[3], 0) + 1
             hints, limits, first = rewrite_hints(rows, game)
+            # a part whose unwrap the batch took out (a suite or check failed with its wrappers removed) keeps them:
+            # list it with the reason, so every wrapper with a typed callee is either removed or listed
+            for p in plans(game):
+                f = ROOT / "build-claude-convert" / "_unwrap" / p.part / "result.json"
+                r = json.loads(f.read_text()) if f.exists() else {}
+                if r.get("taken_out"):
+                    limits.setdefault(p.part, []).append(f"unwrap taken out: {' '.join(str(r['taken_out']).split())[:160]}")
             HINTS.parent.mkdir(parents=True, exist_ok=True)
             HINTS.write_text("".join(f"{n}\t{' '.join(h)}\n" for n, h in sorted(hints.items())))
             callers = [n for n in sorted(hints) if n not in first and n not in limits]
