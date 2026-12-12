@@ -650,6 +650,11 @@ def main() -> None:
                 r = json.loads(f.read_text()) if f.exists() else {}
                 if r.get("taken_out"):
                     limits.setdefault(p.part, []).append(f"unwrap taken out: {' '.join(str(r['taken_out']).split())[:160]}")
+                # out of the rule's scope (the callee has no typed function yet), listed so the file accounts for
+                # every wrapper the stats line counts as staying
+                for x in p.limits:
+                    if "has no typed function" in x and x not in limits.get(p.part, []):
+                        limits.setdefault(p.part, []).append(x)
             HINTS.parent.mkdir(parents=True, exist_ok=True)
             HINTS.write_text("".join(f"{n}\t{' '.join(h)}\n" for n, h in sorted(hints.items())))
             callers = [n for n in sorted(hints) if n not in first and n not in limits]
