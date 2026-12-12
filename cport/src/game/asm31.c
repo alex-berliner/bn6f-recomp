@@ -51323,7 +51323,7 @@ Next battle_ResetObjectTimerTo8_80C4072(void) {
 /* ── battle_SetObjectExtraFlag14_80C4086 ── */
 /* Mark a battle object's ExtraVars+0x14 flag as set.
  * A null object pointer is ignored. */
-static void set_object_extra_flag14(u32 object) {
+void set_object_extra_flag14(u32 object) {
     if (object == 0)
         return;
     ST32(object + oBattleObject_ExtraVars + 0x14, 1);

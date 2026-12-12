@@ -36,7 +36,7 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_getIndex
 
 /* Returns the byte at offset 1 of the entry pointer that byte_203CF00_getEntryPtr_800BF5C
  * yields for the given object. */
-static u32 battleObject_getIndex(u32 object) {
+u32 battleObject_getIndex(u32 object) {
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_getIndex_800B892(object).r0;
     return LD8(entry + 1);
 }
@@ -427,11 +427,10 @@ Next object_drawChipName(void) {
 
 /* ── battleObject_stepSnakeArm_800BA8A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
-static inline u32 call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getIndex_800B892);
-    return R0;
+u32 battleObject_getIndex(u32 object);
+/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
+static inline u32 call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(u32 object) {
+    return battleObject_getIndex(object);
 }
 
 /* register form: generated wrapper: object_setBattleEffectParam2_800B884 has no typed C interface yet */
@@ -639,11 +638,10 @@ static inline void call_object_setBattleEffectParam2_800B884_battle_chipUseStep(
     GUEST_CALL(object_setBattleEffectParam2_800B884);
 }
 
-/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
-static inline u32 call_battleObject_getIndex_800B892_battle_chipUseStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getIndex_800B892);
-    return R0;
+u32 battleObject_getIndex(u32 object);
+/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
+static inline u32 call_battleObject_getIndex_800B892_battle_chipUseStep(u32 object) {
+    return battleObject_getIndex(object);
 }
 
 typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_battle_chipUseStep;
@@ -822,11 +820,10 @@ Next battle_chipUseStep(void) {
 
 /* ── object_undimScreen ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
-static inline u32 call_battleObject_getIndex_800B892_object_undimScreen(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getIndex_800B892);
-    return R0;
+u32 battleObject_getIndex(u32 object);
+/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
+static inline u32 call_battleObject_getIndex_800B892_object_undimScreen(u32 object) {
+    return battleObject_getIndex(object);
 }
 
 typedef struct { u32 r2, r5; } call_SetScreenFade_result;
@@ -886,11 +883,10 @@ Next object_undimScreen(void) {
 
 /* ── battleObject_fadeScreenWaitDestroy ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
-static inline u32 call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getIndex_800B892);
-    return R0;
+u32 battleObject_getIndex(u32 object);
+/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
+static inline u32 call_battleObject_getIndex_800B892_battleObject_fadeScreenWaitDestroy(u32 object) {
+    return battleObject_getIndex(object);
 }
 
 typedef struct { u32 r2, r5; } call_SetScreenFade_result_battleObject_fadeScreenWaitDestroy;
@@ -955,11 +951,10 @@ static inline void call_object_setBattleEffectParam2_800B884_object_timefreezeEn
     GUEST_CALL(object_setBattleEffectParam2_800B884);
 }
 
-/* register form: generated wrapper: battleObject_getIndex_800B892 has no typed C interface yet */
-static inline u32 call_battleObject_getIndex_800B892(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battleObject_getIndex_800B892);
-    return R0;
+u32 battleObject_getIndex(u32 object);
+/* generated wrapper: battleObject_getIndex_800B892 calls its typed function battleObject_getIndex directly (C values, no guest registers) */
+static inline u32 call_battleObject_getIndex_800B892(u32 object) {
+    return battleObject_getIndex(object);
 }
 
 /* register form: generated wrapper: sub_800B8D8 has no typed C interface yet */

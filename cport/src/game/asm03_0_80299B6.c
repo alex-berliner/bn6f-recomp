@@ -7860,7 +7860,7 @@ Next battle_applyRewardByType_802CAA6(void) {
 /* ── battle_ClearAllianceTargetSlotIfSelf_802CDD0 ── */
 /* Clears the alliance's target slot if it points at this battle object.
  * Alliance 0 uses the base slot; any other alliance uses the slot 0xC bytes later. */
-static void clear_alliance_target_slot_if_self(u32 battle_object) {
+void clear_alliance_target_slot_if_self(u32 battle_object) {
     u32 target_slot = A_dword_203CFB0;
     if (LD8(battle_object + oBattleObject_Alliance) != 0)
         target_slot += 0xC;
@@ -9412,7 +9412,7 @@ static inline call_battle_processSelectedChip_result call_battle_processSelected
 /* battleObject_runAIScript_802DE5C: 0802DE5C-0802DE74 THUMB, bn6f asm03_0.s:17233.
  * If TestBattleFlag_0x40 reports the flag set (Z clear), run the AI script
  * for chip slot 0 and then chip slot 1. Otherwise do nothing. */
-static void run_ai_script_if_flagged(void) {
+void run_ai_script_if_flagged(void) {
     if (call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C().z)      /* Z set: flag not set, nothing to do */
         return;
     call_battle_processSelectedChip(0);

@@ -13665,10 +13665,10 @@ static inline call_spawn_t1_0x0_EffectObject_result_battleObject_runWindRecovery
     return (call_spawn_t1_0x0_EffectObject_result_battleObject_runWindRecoveryState_8017122){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 has no typed C interface yet */
-static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_ClearAllianceTargetSlotIfSelf_802CDD0);
+void clear_alliance_target_slot_if_self(u32 battle_object);
+/* generated wrapper: battle_ClearAllianceTargetSlotIfSelf_802CDD0 calls its typed function clear_alliance_target_slot_if_self directly (C values, no guest registers) */
+static inline void call_battle_ClearAllianceTargetSlotIfSelf_802CDD0(u32 battle_object) {
+    clear_alliance_target_slot_if_self(battle_object);
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_object_removePanelReserve_result;

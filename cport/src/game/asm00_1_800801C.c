@@ -10,11 +10,10 @@
 
 /* ── battle_runMainStep_800801C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_802DE5C_result;
-/* register form: generated wrapper: battleObject_runAIScript_802DE5C has no typed C interface yet */
-static inline call_sub_802DE5C_result call_sub_802DE5C(void) {
-    GUEST_CALL(battleObject_runAIScript_802DE5C);
-    return (call_sub_802DE5C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_ai_script_if_flagged(void);
+/* generated wrapper: battleObject_runAIScript_802DE5C calls its typed function run_ai_script_if_flagged directly (C values, no guest registers) */
+static inline void call_sub_802DE5C(void) {
+    run_ai_script_if_flagged();
 }
 
 /* Battle-object state dispatcher: reads the current state byte from the object's

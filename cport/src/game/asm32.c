@@ -7742,10 +7742,10 @@ static inline call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_81
     return (call_battle_spawnOwnedObject54_result_battle_initBeastOutAttack_8112E34){ R0, R3, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: battle_SetObjectExtraFlag14_80C4086 has no typed C interface yet */
-static inline void call_battle_SetObjectExtraFlag14_80C4086(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_SetObjectExtraFlag14_80C4086);
+void set_object_extra_flag14(u32 object);
+/* generated wrapper: battle_SetObjectExtraFlag14_80C4086 calls its typed function set_object_extra_flag14 directly (C values, no guest registers) */
+static inline void call_battle_SetObjectExtraFlag14_80C4086(u32 object) {
+    set_object_extra_flag14(object);
 }
 
 typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_initBeastOutAttack_8112E34;

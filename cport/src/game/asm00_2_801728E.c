@@ -3857,7 +3857,7 @@ static inline void call_battle_applyPanelEventF6Status(u32 r5) {
 
 /* If the battle object stands on an F6 panel, set its counter-hit chain to
  * front_column + 2 (capped at 7) and fire the F6 panel event. */
-static void aim_two_columns_ahead_on_special_panel(u32 battle_object, u32 front_column) {
+void aim_two_columns_ahead_on_special_panel(u32 battle_object, u32 front_column) {
     u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
     u8 panel_type = LD8(collision + COLLISION_PANEL_TYPE_OFFSET);
     if (panel_type != PANEL_TYPE_F6)
@@ -5230,13 +5230,10 @@ static inline call_battle_objectDieOnCollisionHit_801A6D6_result call_battle_obj
     return (call_battle_objectDieOnCollisionHit_801A6D6_result){ R2, R4, R7 };
 }
 
-typedef struct { u32 aux; } call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A_result;
-/* register form: generated wrapper: battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A has no typed C interface yet */
-static inline call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A_result call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A);
-    return (call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A_result){ R4 };
+void aim_two_columns_ahead_on_special_panel(u32 battle_object, u32 front_column);
+/* generated wrapper: battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A calls its typed function aim_two_columns_ahead_on_special_panel directly (C values, no guest registers) */
+static inline void call_battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(u32 front_column, u32 battle_object) {
+    aim_two_columns_ahead_on_special_panel(battle_object, front_column);
 }
 
 typedef struct { u32 poison_arg; } call_battle_aiAddCounterFromCollision_8013B20_result;
