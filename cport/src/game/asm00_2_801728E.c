@@ -3428,7 +3428,7 @@ static inline call_object_clearFlag2_result_battleObject_applyStatusEffect_801A5
 
 /* Applies the object's final status effect: patches its collision data from the
  * effect table, sets flag2 for the effect, and clears flag2 for the 0x50..0x55 range. */
-static void apply_status_effect(u32 object) {
+void apply_status_effect(u32 object) {
     u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
     u32 status = LD8(collision + oCollisionData_StatusEffectFinal);
     if (status == 0)
@@ -4173,10 +4173,10 @@ static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_proces
     GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
 }
 
-/* register form: generated wrapper: battleObject_applyStatusEffect_801A554 has no typed C interface yet */
-static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyStatusEffect_801A554);
+void apply_status_effect(u32 object);
+/* generated wrapper: battleObject_applyStatusEffect_801A554 calls its typed function apply_status_effect directly (C values, no guest registers) */
+static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResults_801A9B8(u32 object) {
+    apply_status_effect(object);
 }
 
 typedef struct { u32 object_after_toggle; u32 ai_accumulated; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResults_801A9B8;
@@ -4402,10 +4402,10 @@ static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_runPer
     GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
 }
 
-/* register form: generated wrapper: battleObject_applyStatusEffect_801A554 has no typed C interface yet */
-static inline void call_battleObject_applyStatusEffect_801A554_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyStatusEffect_801A554);
+void apply_status_effect(u32 object);
+/* generated wrapper: battleObject_applyStatusEffect_801A554 calls its typed function apply_status_effect directly (C values, no guest registers) */
+static inline void call_battleObject_applyStatusEffect_801A554_battleObject_runPerFrameUpdate_801AA48(u32 object) {
+    apply_status_effect(object);
 }
 
 void clear_chip_selection_on_air_shoe(u32 obj);
@@ -4732,10 +4732,10 @@ static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_proces
     GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
 }
 
-/* register form: generated wrapper: battleObject_applyStatusEffect_801A554 has no typed C interface yet */
-static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsByMode_801AAC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyStatusEffect_801A554);
+void apply_status_effect(u32 object);
+/* generated wrapper: battleObject_applyStatusEffect_801A554 calls its typed function apply_status_effect directly (C values, no guest registers) */
+static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsByMode_801AAC0(u32 object) {
+    apply_status_effect(object);
 }
 
 void clear_chip_selection_on_air_shoe(u32 obj);
@@ -5257,10 +5257,10 @@ static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_proces
     GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
 }
 
-/* register form: generated wrapper: battleObject_applyStatusEffect_801A554 has no typed C interface yet */
-static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyStatusEffect_801A554);
+void apply_status_effect(u32 object);
+/* generated wrapper: battleObject_applyStatusEffect_801A554 calls its typed function apply_status_effect directly (C values, no guest registers) */
+static inline void call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResultsForEnemy_801ABB8(u32 object) {
+    apply_status_effect(object);
 }
 
 void clear_chip_selection_on_air_shoe(u32 obj);
@@ -5552,10 +5552,10 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result call_G
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result){ R0, R6 };
 }
 
-/* register form: generated wrapper: battleObject_applyStatusEffect_801A554 has no typed C interface yet */
-static inline void call_battleObject_applyStatusEffect_801A554(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_applyStatusEffect_801A554);
+void apply_status_effect(u32 object);
+/* generated wrapper: battleObject_applyStatusEffect_801A554 calls its typed function apply_status_effect directly (C values, no guest registers) */
+static inline void call_battleObject_applyStatusEffect_801A554(u32 object) {
+    apply_status_effect(object);
 }
 
 void clear_chip_selection_on_air_shoe(u32 obj);

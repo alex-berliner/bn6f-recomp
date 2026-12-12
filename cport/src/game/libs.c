@@ -1077,9 +1077,10 @@ Next rfu_NI_checkCommFailCounter(void) {
 
 /* ── STWI_init_all ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: STWI_init_Callback_M has no typed C interface yet */
+void stwi_init_callback_m(void);
+/* generated wrapper: STWI_init_Callback_M calls its typed function stwi_init_callback_m directly (C values, no guest registers) */
 static inline void call_STWI_init_Callback_M(void) {
-    GUEST_CALL(STWI_init_Callback_M);
+    stwi_init_callback_m();
 }
 
 /* register form: generated wrapper: STWI_init_Callback_S has no typed C interface yet */
@@ -1211,7 +1212,7 @@ static inline void call_STWI_set_Callback_M(u32 r0) {
 
 /* STWI_init_Callback_M: reset the STWI callback to none (0), then return to the caller.
  * The original saves lr, passes 0 in r0 to STWI_set_Callback_M, and restores lr on exit. */
-static void stwi_init_callback_m(void) {
+void stwi_init_callback_m(void) {
     call_STWI_set_Callback_M(0);
 }
 

@@ -2489,11 +2489,10 @@ static inline u32 call_GetBattleMode_battleObject_initAIData_800FEEC(void) {
     return R0;
 }
 
-/* register form: generated wrapper: ai_setBeastOutPwrAtk_800FFAA has no typed C interface yet */
-static inline void call_ai_setBeastOutPwrAtk_800FFAA(u32 r0, u32 r4) {
-    R0 = r0;
-    R4 = r4;
-    GUEST_CALL(ai_setBeastOutPwrAtk_800FFAA);
+void set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, u32 ai);
+/* generated wrapper: ai_setBeastOutPwrAtk_800FFAA calls its typed function set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA directly (C values, no guest registers) */
+static inline void call_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, u32 ai) {
+    set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(new_pwr, ai);
 }
 
 /* Table-row layout: 6 bytes per row of battleAiDataTable_8020354. */
@@ -2644,7 +2643,7 @@ static bool is_beast_out_pwr(s32 value) {
 
 /* Store the new power attack unless it is invalid and the current one is valid.
  * Then, if the stored power attack is valid, normalize the B button value. */
-static void set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, u32 ai) {
+void set_beast_out_pwr_atk_ai_setBeastOutPwrAtk_800FFAA(u32 new_pwr, u32 ai) {
     u32 pwr_addr = ai + oAIData_BPwrAtk;
     u32 button_addr = ai + oAIData_BButton;
 
