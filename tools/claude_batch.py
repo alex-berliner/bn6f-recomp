@@ -58,6 +58,7 @@ import fcntl
 import datetime
 import dataclasses
 import functools
+import hashlib
 import json
 import os
 import re
@@ -359,7 +360,34 @@ def install(names: list[str], blocked: str) -> None:
             for line in r.stdout.splitlines():   # every left-out result with the layout's reason
                 if line.startswith("not installed "):
                     say(line[:400])
+                    refused(line)
     sync_header(blocked)
+
+
+def file_hashes(why: str) -> dict[str, str]:
+    """sha1 of every game file a refusal names (the files whose change can lift it)."""
+    out = {}
+    for f in sorted(set(re.findall(r"cport/src/game/[\w./-]+\.c", why))):
+        p = ROOT / f
+        out[f] = hashlib.sha1(p.read_bytes()).hexdigest() if p.exists() else ""
+    return out
+
+
+def refused(line: str) -> None:
+    """Record an install refusal (`not installed NAME: why`) in the result, with the hashes of the files it names, so
+    the stock step does not pick the same result again until one of those files changes."""
+    m = re.match(r"not installed (\S+): (.*)", line)
+    if not m or not rfile(m[1]).exists():
+        return
+    put(m[1], install_refused=m[2][:400], refused_files=file_hashes(m[2]))
+
+
+def still_refused(r: dict[str, Any]) -> bool:
+    """A refusal stands while every file it names is unchanged (a refusal that names no file stands for good)."""
+    if not r.get("install_refused"):
+        return False
+    files = r.get("refused_files") or {}
+    return file_hashes(" ".join(files)) == files
 
 
 def sync_header(blocked: str) -> None:
@@ -970,15 +998,24 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["parts"].append(f"{len(names)} named functions")
     if a.stock:
         stock = []
+        refused_n = gone_n = 0
+        import claude_convert
+        reg = claude_convert.register_parts()
         for pth in sorted(OUT.glob("*/result.json")):
             r = json.loads(pth.read_text())
             if r.get("passed") and not r.get("installed") and r["name"] not in p["names"]:
+                if still_refused(r):
+                    refused_n += 1
+                    continue
+                if r.get("retype") and r["name"] not in reg:   # typed since by another step: nothing to replace
+                    gone_n += 1
+                    continue
                 stock.append(r["name"])
         # new functions first (they are what the progress table counts), retype after
         stock.sort(key=lambda n: (bool(res(n).get("retype")), n))
         take = stock[:a.stock]
         p["names"] += take
-        p["parts"].append(f"{len(take)} earlier results")
+        p["parts"].append(f"{len(take)} earlier results ({refused_n} skipped: install refused, files unchanged; {gone_n} retypes of parts no longer in register form)")
     if a.retype:
         rows = pick(["--retype", "--limit", str(a.retype), "--max-bytes", str(a.max_bytes)], a.blocked)
         p["convert_retype"] = [n for n, _, _ in rows]
