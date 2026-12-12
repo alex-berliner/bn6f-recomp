@@ -14631,36 +14631,37 @@ Next sub_8117B4A(void) {
 }
 
 /* ── copyTwoDigitNumberTiles_8117B94 ── */
-/* copyTwoDigitNumberTiles_8117B94(r0 = entry index, r6 = destination buffer):
- * Copies two 32-byte entries from the table at unk_2031204 into the buffer
- * pointed to by r6. The index is split by dividing r0 by 10 (BIOS Div):
- * the quotient selects the first entry and the remainder the second one.
- * On return r6 points past both copied entries; r7 is left untouched. */
-Next copyTwoDigitNumberTiles_8117B94(void) {
-    u32 dest = R6;
-
-    /* svc 6 = Div: r0 = r0 / r1 (quotient), r1 = r0 % r1 (remainder). */
-    R1 = 10;
-    swi_call(6);
-    u32 quotient = R0;
-    u32 remainder = R1;
-
-    /* First entry, skipped when the whole index fits in one table row. */
-    if (quotient != 0) {
-        R0 = A_unk_2031204 + (quotient << 5);
-        R1 = dest;
-        R2 = 0x20;
-        GUEST_CALL(CopyByEightWords);
-    }
-
-    /* Second entry directly below the first one. */
-    dest += 0x20;
-    R0 = A_unk_2031204 + (remainder << 5);
-    R1 = dest;
-    R2 = 0x20;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result){ R2, R3 };
+}
 
-    R6 = dest + 0x20;
+/* Digit tiles are 0x20 bytes each in the table at A_unk_2031204. The tens tile is
+ * skipped when it is zero, and both digit slots advance dest by one tile. The
+ * original's BIOS Div (SWI 6) is signed and truncates toward zero, matching C's
+ * / and % on s32, so the digits are computed directly.
+ * Returns the advanced destination pointer. */
+static u32 copy_two_digit_tiles(u32 number, u32 dest) {
+    s32 tens = (s32)number / 10;
+    s32 ones = (s32)number % 10;
+
+    if (tens != 0)
+        call_CopyByEightWords(A_unk_2031204 + ((u32)tens << 5), dest, 0x20);
+    dest += 0x20;
+
+    call_CopyByEightWords(A_unk_2031204 + ((u32)ones << 5), dest, 0x20);
+    return dest + 0x20;
+}
+
+/* copyTwoDigitNumberTiles_8117B94(r0 = number, r6 = dest) -> r6 */
+Next copyTwoDigitNumberTiles_8117B94(void) {
+    R6 = copy_two_digit_tiles(R0, R6);
     RETURN_TO_CALLER();
 }
 
@@ -15030,20 +15031,30 @@ Next submenu_drawCursorHighlight_8117CD4(void) {
 }
 
 /* ── entity_setLookupEntryStateFromFlag_8117D10 ── */
-/* entity_setLookupEntryStateFromFlag_8117D10(r0 = flag, r1 = entity):
- * Look up the entity in the table at 0x2008450; if an entry exists for it,
- * store 4 at entry+9 when flag is nonzero, 0 otherwise. If there is no
- * entry, do nothing. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_getStructFrom2008450_result_entity_setLookupEntryStateFromFlag_8117D10;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_entity_setLookupEntryStateFromFlag_8117D10 call_getStructFrom2008450_entity_setLookupEntryStateFromFlag_8117D10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_entity_setLookupEntryStateFromFlag_8117D10){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Sets the state byte (+9) of the lookup entry for key to 0 when flag is zero, otherwise 4.
+ * Does nothing if the lookup finds no entry. */
+static void set_lookup_entry_state(u32 flag, u32 key) {
+    call_getStructFrom2008450_result_entity_setLookupEntryStateFromFlag_8117D10 found = call_getStructFrom2008450_entity_setLookupEntryStateFromFlag_8117D10(key);
+    if (found.z)
+        return;
+
+    u32 entry = found.r1;
+    u8 state = (flag == 0) ? 0 : 4;
+    ST8(entry + 9, state);
+}
+
+/* entity_setLookupEntryStateFromFlag_8117D10(r0 = flag, r1 = key) */
 Next entity_setLookupEntryStateFromFlag_8117D10(void) {
-    u32 flag = R0;
-
-    R0 = R1;
-    GUEST_CALL(getStructFrom2008450); /* answers in Z; the original branches on it */
-
-    if (!ZERO_FLAG()) {
-        u32 entry = R1;
-        ST8(entry + 9, flag != 0 ? 4 : 0);
-    }
+    set_lookup_entry_state(R0, R1);
     RETURN_TO_CALLER();
 }
 

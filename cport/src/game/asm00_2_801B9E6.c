@@ -1474,14 +1474,27 @@ Next flags_clearBits_20352C4_801BEC2(void) {
 }
 
 /* ── eStruct2035280_SetRequestBits_801BECC ── */
-/* eStruct2035280_SetRequestBits_801BECC(r0 = flag bits): set the given bits in the request dword at
- * eStruct2035280+0x40 (dword_20352C0). Leaves the struct pointer in r1 and the
- * updated dword in r2. */
+/* eStruct2035280 keeps a request-bit word at offset 0x40. Sets the bits in
+ * request_bits in that word and returns the struct's address (r1) and the
+ * updated word (r2). */
+typedef struct {
+    u32 base;   /* r1: address of eStruct2035280 */
+    u32 bits;   /* r2: request word after the OR */
+} SetRequestBitsResult;
+
+static SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits) {
+    SetRequestBitsResult result;
+    result.base = A_eStruct2035280;
+    result.bits = LD32(result.base + 0x40) | request_bits;
+    ST32(result.base + 0x40, result.bits);
+    return result;
+}
+
+/* eStruct2035280_SetRequestBits_801BECC(r0 = request bits) -> r1 = base, r2 = updated word */
 Next eStruct2035280_SetRequestBits_801BECC(void) {
-    u32 *flags = (u32 *)A_eStruct2035280;
-    R1 = A_eStruct2035280;
-    R2 = LD32(A_eStruct2035280 + 0x40) | R0;
-    ST32(A_eStruct2035280 + 0x40, R2);
+    SetRequestBitsResult result = set_request_bits_eStruct2035280_SetRequestBits_801BECC(R0);
+    R1 = result.base;
+    R2 = result.bits;
     RETURN_TO_CALLER();
 }
 
@@ -1738,28 +1751,25 @@ Next easeStepTowardTarget_801C1D0(void) {
 }
 
 /* ── easeValueTowardTarget_801C1EA ── */
-/* easeValueTowardTarget_801C1EA(r0 = value, r1 = target, r4 = state object):
- * Marks the object as active (bytes at +8/+9 set to 1), then nudges the
- * value one step toward the target. The step is proportional to the
- * remaining distance (ease-out: an eighth of the gap, plus 2), so the
- * value closes in quickly at first and slows down near the target.
- * The step is clamped so the value never overshoots past the target.
- * Returns r0 = new value, r2 = the step that was taken. */
+/* Moves value one eighth of the way toward target, plus a fixed step of 2,
+ * without ever going below target. Also sets the two status bytes at
+ * object+8 and object+9 to 1. Returns the new value. */
+static u32 ease_value_toward_target(u32 value, u32 target, u32 object) {
+    ST8(object + 8, 1);
+    ST8(object + 9, 1);
+
+    s32 distance = (s32)(value - target);
+    s32 step = (distance >> 3) + 2;
+    u32 eased = value - (u32)step;
+
+    if ((s32)eased >= (s32)target)
+        return eased;
+    return target;
+}
+
+/* easeValueTowardTarget_801C1EA(r0 = value, r1 = target, r4 = object) -> r0 */
 Next easeValueTowardTarget_801C1EA(void) {
-    R2 = 1;
-    ST8(R4 + 8, R2);
-    ST8(R4 + 9, R2);
-
-    /* ease-out step toward the target */
-    R2 = (u32)((s32)(R0 - R1) >> 3) + 2;
-    R0 -= R2;
-
-    SET_FLAGS_CMP(R0, R1);
-    if ((s32)R0 < (s32)R1) {
-        /* overshot: land exactly on the target */
-        R0 = R1;
-        SET_FLAGS_ADD(R1, 0);
-    }
+    R0 = ease_value_toward_target(R0, R1, R4);
     RETURN_TO_CALLER();
 }
 

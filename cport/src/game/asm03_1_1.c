@@ -3830,29 +3830,29 @@ Next battle_pollSIOLinkIfActive_803DE72(void) {
 }
 
 /* ── eLinkState_ResetForNewUse_803DE88 ── */
-/* eLinkState_ResetForNewUse_803DE88(r0 = state pointer):
- * Reset the link/camera state block for a new use: clear the eLinkState
- * struct, its 0x10-byte auxiliary buffer and a 0x40-byte work area, then
- * store the given pointer at eLinkState+0x58 (dword_2009A28).
- * Flags and R1 are whatever the final ZeroFillByHalfword call leaves;
- * r2-r7 are untouched. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88 call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Clears three work buffers for a fresh link session, then stores the caller's
+ * value at eLinkState+0x58. The fills run first, in the original order. */
+static void reset_link_state_for_new_use(u32 value) {
+    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_eLinkState, 0x58);
+    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_byte_200DD10, 0x10);
+    call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_unk_2009480, 0x40);
+    ST32(A_eLinkState + 0x58, value);
+}
+
+/* eLinkState_ResetForNewUse_803DE88(r0 = value) -> nothing.
+ * r2, r3, c and v are left by the last ZeroFillByHalfword call, as in the original. */
 Next eLinkState_ResetForNewUse_803DE88(void) {
-    u32 statePtr = R0;
-
-    R0 = A_eLinkState;
-    R1 = 0x58;
-    GUEST_CALL(ZeroFillByHalfword);
-
-    R0 = A_byte_200DD10;
-    R1 = 0x10;
-    GUEST_CALL(ZeroFillByHalfword);
-
-    R0 = A_unk_2009480;
-    R1 = 0x40;
-    GUEST_CALL(ZeroFillByHalfword);
-
-    ST32(A_eLinkState + 0x58, statePtr);
-
+    reset_link_state_for_new_use(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4193,11 +4193,10 @@ static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
     return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2; } call_clear_e200AD04_result;
-/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
-static inline call_clear_e200AD04_result call_clear_e200AD04_startScreen_AnimatePressStart_803E978(void) {
-    GUEST_CALL(clear_e200AD04);
-    return (call_clear_e200AD04_result){ R2 };
+void clear_word_200AD04(void);
+/* generated wrapper: clear_e200AD04 calls its typed function clear_word_200AD04 directly (C values, no guest registers) */
+static inline void call_clear_e200AD04_startScreen_AnimatePressStart_803E978(void) {
+    clear_word_200AD04();
 }
 
 void reset_state_for_new_battle(u32 battleType);
@@ -4360,20 +4359,58 @@ Next net_isLinkConnected_803EA2C(void) {
 }
 
 /* ── eStruct200BC30_getJumpOffset00 ── */
-/* eStruct200BC30_getJumpOffset00:
- * Returns the jump offset stored at the head of the eStruct200BC30 record.
- * r1 = pointer to the record, r0 = its first byte. */
+/* eStruct200BC30_getJumpOffset00: reads the byte at eStruct200BC30 (the jump-offset table base).
+ * Returns the byte and the table address; the original leaves both in r0 and r1. */
+typedef struct {
+    u32 offset_byte;
+    u32 table_base;
+} JumpOffsetResult;
+
+static JumpOffsetResult read_jump_offset00(void) {
+    JumpOffsetResult result;
+    result.table_base = A_eStruct200BC30;
+    result.offset_byte = LD8(result.table_base);
+    return result;
+}
+
+/* eStruct200BC30_getJumpOffset00(-> r0 = offset byte, r1 = table base) */
 Next eStruct200BC30_getJumpOffset00(void) {
-    R1 = A_eStruct200BC30;
-    R0 = LD8(R1);
+    JumpOffsetResult result = read_jump_offset00();
+    R0 = result.offset_byte;
+    R1 = result.table_base;
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200BC30_getJumpOffset00_pushpop ── */
-/* eStruct200BC30_getJumpOffset00_pushpop: thin trampoline that tail-calls
- * eStruct200BC30_getJumpOffset00. Results come back in r0/r1 unchanged. */
-Next eStruct200BC30_getJumpOffset00_pushpop(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result;
+/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
     GUEST_CALL(eStruct200BC30_getJumpOffset00);
+    return (call_eStruct200BC30_getJumpOffset00_result){ R0, R1 };
+}
+
+/* eStruct200BC30_getJumpOffset00_pushpop: calls eStruct200BC30_getJumpOffset00 and
+ * returns to our caller. The original pushes LR, makes the call, then pops the saved
+ * LR into PC, so the callee's LR must not leak back to our caller. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 lr;   /* return address restored after the call */
+} JumpOffsetPushPopResult;
+
+static JumpOffsetPushPopResult eStruct200BC30_jump_offset_pushpop(u32 return_address) {
+    call_eStruct200BC30_getJumpOffset00_result jump = call_eStruct200BC30_getJumpOffset00();
+    JumpOffsetPushPopResult result = { jump.r0, jump.r1, return_address };
+    return result;
+}
+
+/* eStruct200BC30_getJumpOffset00_pushpop: inputs lr; outputs r0 r1 lr */
+Next eStruct200BC30_getJumpOffset00_pushpop(void) {
+    JumpOffsetPushPopResult result = eStruct200BC30_jump_offset_pushpop(LR);
+    R0 = result.r0;
+    R1 = result.r1;
+    LR = result.lr;
     RETURN_TO_CALLER();
 }
 
@@ -4646,7 +4683,7 @@ static inline call_ZeroFillByWord_result_clearStruct200BC30_803EBAC call_ZeroFil
 
 /* Zero the 0x20-byte eStruct200BC30 block. ZeroFillByWord leaves r2 and r3 as they are
  * after the call, so the adapter below has nothing more to write. */
-static void clear_eStruct200BC30(void) {
+void clear_eStruct200BC30(void) {
     call_ZeroFillByWord_clearStruct200BC30_803EBAC(A_eStruct200BC30, 0x20);
 }
 
@@ -4763,7 +4800,7 @@ static inline call_ZeroFillByByte_result_clear_e200AD04 call_ZeroFillByByte_clea
 
 /* Zero the 4-byte word at word_200AD04 by filling it with zero bytes.
  * The ZeroFillByByte wrapper leaves r2 as the original does, so nothing is returned. */
-static void clear_word_200AD04(void) {
+void clear_word_200AD04(void) {
     call_ZeroFillByByte_clear_e200AD04(A_word_200AD04, 4);
 }
 

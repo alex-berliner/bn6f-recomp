@@ -402,83 +402,139 @@ Next battle_addBarrierHitAdjust_800F1DC(void) {
 }
 
 /* ── enemy_getStruct1 ── */
-/* enemy_getStruct1(r0 = enemy index):
- * Resolves an enemy index to its per-enemy struct pointer.
- * GetVerActorTyAndAIIdx_80182B4 gives (version, actor_type, ai_index); the
- * actor_type selects one of the top-level tables (virus / navi / player) and
- * the ai_index indexes within it.
- * r0 = struct pointer, r2 = AI index * 4. */
-Next enemy_getStruct1(void) {
-    u32 enemy_idx = R0;
-
-    R0 = enemy_idx;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool v; } call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1 call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct1(u32 r0) {
+    R0 = r0;
     GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    const u8 *info = (const u8 *)R0; /* version, actor_type, ai_index */
+    return (call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1){ R0, OVERFLOW_FLAG() };
+}
 
-    u32 actor_type = LD8((u32)info + 1);
-    u32 ai_index   = LD8((u32)info + 2);
+/* enemy_getStruct1: 0800F214-0800F23C THUMB, bn6f asm00_2.s:685
+ *
+ * Looks up an enemy's info record (version, actor type, AI index), then
+ * returns the entry from a two-level table: the first level is indexed by
+ * actor type, the second by AI index. Both tables hold 32-bit pointers.
+ */
+static u32 lookup_enemy_struct1(u32 enemy_index) {
+    u32 info = call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct1(enemy_index).r0;
 
-    u32 per_type_table = LD32(A_off_800F230 + (actor_type << 2));
+    u8 actor_type = LD8(info + 1);
+    u8 ai_index = LD8(info + 2);
 
-    R2 = ai_index << 2;
-    R0 = LD32(per_type_table + R2);
+    u32 ai_table = LD32(A_off_800F230 + ((u32)actor_type << 2));
+    return LD32(ai_table + ((u32)ai_index << 2));
+}
+
+/* enemy_getStruct1(r0 = enemy index) -> r0 */
+Next enemy_getStruct1(void) {
+    R0 = lookup_enemy_struct1(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── enemy_getStruct2 ── */
-/* enemy_getStruct2(r0 = enemy_idx):
- * Resolve an enemy index into a pointer to its per-version data record.
- * The version/actor-type/AI lookup returns a triple; the actor type selects one
- * of the virus/navi/player table groups, the AI index picks a table within the
- * group, and the version selects a 6-byte record inside that table.
- * r0 = pointer to the record, r3 = 6 (record size, as in the original). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2 call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
+    return (call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2){ R0 };
+}
+
+/* enemy_getStruct2: 0800F23C-0800F26C THUMB, bn6f asm00_2.s:727
+ * Looks up the 6-byte version record for an enemy by its actor type and AI index.
+ * Returns the record address in r0 and 6 (the record size) in r3, as the original leaves it. */
+
+typedef struct {
+    u32 r0;   /* address of the version record */
+    u32 r3;   /* record size, left in r3 by the original */
+} Struct2Lookup;
+
+#define VERSION_RECORD_SIZE 6
+
+static Struct2Lookup lookup_enemy_struct2(u32 enemy_idx) {
+    /* Enemy header: version, actor type and AI index bytes */
+    u32 header = call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(enemy_idx).r0;
+    u32 version = LD8(header + 0);
+    u32 actor_type = LD8(header + 1);
+    u32 ai_index = LD8(header + 2);
+
+    /* Table of per-actor-type tables (the literal pool word is the table's address) */
+    u32 actor_type_table = LD32(A_off_800F260 + actor_type * 4);
+
+    /* Per-actor-type table of AI tables */
+    u32 ai_table = LD32(actor_type_table + ai_index * 4);
+
+    /* Version records are VERSION_RECORD_SIZE bytes each */
+    Struct2Lookup result;
+    result.r0 = ai_table + version * VERSION_RECORD_SIZE;
+    result.r3 = VERSION_RECORD_SIZE;
+    return result;
+}
+
+/* enemy_getStruct2(r0 = enemy_idx) -> r0 = record address, r3 = record size */
 Next enemy_getStruct2(void) {
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4); /* r0 = &{version, actor_type, ai_index} */
-
-    u32 info      = R0;
-    u32 version   = LD8(info + 0);
-    u32 actorType = LD8(info + 1);
-    u32 aiIndex   = LD8(info + 2);
-
-    u32 groupTable = LD32(A_off_800F260 + actorType * 4);
-    u32 recordTable = LD32(groupTable + aiIndex * 4);
-
-    R0 = recordTable + version * 6;
-    R3 = 6; /* the original leaves the multiplier in r3 */
+    Struct2Lookup result = lookup_enemy_struct2(R0);
+    R0 = result.r0;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── enemy_getArmPosition_800F26C ── */
-/* enemy_getArmPosition_800F26C(r0 = enemy ID):
- * For IDs 0xCD..0xFF, return the 5-byte entry from the table enemyArmPositionTable_8021220
- * indexed by (ID - 0xCD). For any other ID, treat it as a regular enemy and
- * return the first two bytes of its struct (via enemy_getStruct1) with the
- * remaining outputs zeroed.
- * Outputs: r0..r4 (in the table path, r4 is the 5th byte; in the struct path
- * r4 is left untouched). */
-Next enemy_getArmPosition_800F26C(void) {
-    u32 id = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
+static inline u32 call_enemy_getStruct1(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(enemy_getStruct1);
+    return R0;
+}
 
-    if ((u32)(id - 0xCD) > 0x32) {
-        /* Not one of the special IDs: look up the enemy's own struct. */
-        R0 = id;
-        GUEST_CALL(enemy_getStruct1);
-        u32 struct1 = R0;
+/* Arm position record returned by get_arm_position: five byte-sized values
+ * (the table entries, or the struct-derived pair with zeroed tail). */
+typedef struct {
+    u32 v0, v1, v2, v3, v4;
+} ArmPosition;
 
-        R0 = LD8(struct1 + 0);
-        R1 = LD8(struct1 + 1);
-        R2 = 0;
-        R3 = 0;
-        RETURN_TO_CALLER();
+/* Arm ids 0xCD..0xFF (offset 0..0x32) index a 5-byte-per-entry table. */
+#define ARM_ID_FIRST        0xCD
+#define ARM_ID_MAX_OFFSET   0x32
+#define ARM_TABLE_ENTRY_SIZE 5
+
+/* Looks up the position record for an arm id. Ids outside the table range
+ * go through enemy_getStruct1 instead. In that case v4 is passed through unchanged. */
+static ArmPosition get_arm_position(u32 armId, u32 v4In) {
+    ArmPosition pos;
+    u32 offset = armId - ARM_ID_FIRST;
+
+    if (offset > ARM_ID_MAX_OFFSET) {
+        u32 st = call_enemy_getStruct1(armId);
+        pos.v0 = LD8(st);
+        pos.v1 = LD8(st + 1);
+        pos.v2 = 0;
+        pos.v3 = 0;
+        pos.v4 = v4In;
+        return pos;
     }
 
-    /* Special ID: fetch its fixed 5-byte data record. */
-    u32 entry = A_enemyArmPositionTable_8021220 + (id - 0xCD) * 5;
-    R0 = LD8(entry + 0);
-    R1 = LD8(entry + 1);
-    R2 = LD8(entry + 2);
-    R3 = LD8(entry + 3);
-    R4 = LD8(entry + 4);
+    u32 entry = A_enemyArmPositionTable_8021220 + offset * ARM_TABLE_ENTRY_SIZE;
+    pos.v0 = LD8(entry);
+    pos.v1 = LD8(entry + 1);
+    pos.v2 = LD8(entry + 2);
+    pos.v3 = LD8(entry + 3);
+    pos.v4 = LD8(entry + 4);
+    return pos;
+}
+
+/* enemy_getArmPosition_800F26C(r0 = arm id, r4 = passed through) -> r0..r4 */
+Next enemy_getArmPosition_800F26C(void) {
+    ArmPosition pos = get_arm_position(R0, R4);
+    R0 = pos.v0;
+    R1 = pos.v1;
+    R2 = pos.v2;
+    R3 = pos.v3;
+    R4 = pos.v4;
     RETURN_TO_CALLER();
 }
 

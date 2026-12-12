@@ -1670,10 +1670,10 @@ static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_Confir
     return (call_submenu_ConfirmExitAndFade_811FB64_result){ R2, R4, R5, R6, R7, R10 };
 }
 
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline void call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38_battle_cursorMoveAndDispatchNext_8126E10(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_battle_cursorMoveAndDispatchNext_8126E10;
@@ -3537,28 +3537,96 @@ Next battle_sceneReset_8127A1C(void) {
 }
 
 /* ── emailMenu_runSubStateTick_8127ACC ── */
-/* emailMenu_runSubStateTick_8127ACC: per-frame update for a battle object (r5 = object pointer).
- *
- * The byte at offset 2 in the object selects one of four state handlers via
- * the jump table at off_8127AF8. The byte is used directly as a *byte*
- * offset into that word table (no shift in the original), so the valid
- * values are 0, 4, 8 and 12. After the state-specific handler, the common
- * update sequence runs for every object. */
-Next emailMenu_runSubStateTick_8127ACC(void) {
-    /* State handler from off_8127AF8 (setFadeModeIfFading_8127B08, B18, B94, BE4), entered
-     * as the original: r0 = handler, r1 = state byte (chatbox_completeCutsceneStep reads r1). */
-    R1 = LD8(R5 + 2);
-    R0 = LD32(0x08127AF8u + R1);
-    GUEST_CALL_ADDR(R0);
-
-    /* Common update steps, run regardless of the state handler above. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battleObject_drawIconSprites_81281E0_result;
+/* register form: generated wrapper: battleObject_drawIconSprites_81281E0 has no typed C interface yet */
+static inline call_battleObject_drawIconSprites_81281E0_result call_battleObject_drawIconSprites_81281E0(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battleObject_drawIconSprites_81281E0);
-    GUEST_CALL(fieldEntityTileAnimTick_8127F54);
-    GUEST_CALL(sub_8127FE4);
-    GUEST_CALL(battle_checkSubFlags_8128280);
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battleObject_drawIconSprites_81281E0_result){ R5 };
+}
 
+typedef struct { u32 r5; } call_fieldEntityTileAnimTick_8127F54_result;
+/* register form: generated wrapper: fieldEntityTileAnimTick_8127F54 has no typed C interface yet */
+static inline call_fieldEntityTileAnimTick_8127F54_result call_fieldEntityTileAnimTick_8127F54(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(fieldEntityTileAnimTick_8127F54);
+    return (call_fieldEntityTileAnimTick_8127F54_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_sub_8127FE4_result;
+/* register form: generated wrapper: sub_8127FE4 has no typed C interface yet */
+static inline call_sub_8127FE4_result call_sub_8127FE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8127FE4);
+    return (call_sub_8127FE4_result){ R5 };
+}
+
+typedef struct { u32 r5; } call_battle_checkSubFlags_8128280_result;
+/* register form: generated wrapper: battle_checkSubFlags_8128280 has no typed C interface yet */
+static inline call_battle_checkSubFlags_8128280_result call_battle_checkSubFlags_8128280(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_checkSubFlags_8128280);
+    return (call_battle_checkSubFlags_8128280_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_emailMenu_runSubStateTick_8127ACC;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_emailMenu_runSubStateTick_8127ACC call_entity_runAllUpdateHandlers_80465BC_emailMenu_runSubStateTick_8127ACC(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_emailMenu_runSubStateTick_8127ACC){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_emailMenu_runSubStateTick_8127ACC;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_emailMenu_runSubStateTick_8127ACC call_battle_updateEStructSprites_80465F8_emailMenu_runSubStateTick_8127ACC(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_emailMenu_runSubStateTick_8127ACC){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* emailMenu_runSubStateTick_8127ACC: entity update pipeline.
+ * Runs the state handler selected by the entity's state byte (entity + 2),
+ * then battleObject_drawIconSprites_81281E0, the tile-animation tick, sub_8127FE4, the sub-flag check,
+ * the update handlers, and the sprite update, in that order.
+ * Outputs r8-r12 are left by battle_updateEStructSprites_80465F8. */
+
+/* register form: the state handler is a run-time table entry reached through a
+ * code address, so it is called with GUEST_CALL_ADDR. It may change r4-r7 and r5,
+ * which the following calls depend on. */
+static void call_state_handler_emailMenu_runSubStateTick_8127ACC(u32 handler_addr, u32 state_offset) {
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+/* register form: battleObject_drawIconSprites_81281E0 takes r4-r7 exactly as the dispatched handler left
+ * them. The handler is only known at run time, so these values are forwarded
+ * straight from the guest registers instead of being passed in as parameters.
+ * Returns the entity pointer (r5) that battleObject_drawIconSprites_81281E0 leaves behind. */
+static u32 run_entity_setup_after_handler(void) {
+    return call_battleObject_drawIconSprites_81281E0(R4, R5, R6, R7).r5;
+}
+
+static void run_entity_update_pipeline(u32 entity) {
+    /* The state byte is a byte offset into the handler table. */
+    u32 state_offset = LD8(entity + 2);
+    u32 handler_addr = LD32(A_off_8127AF8 + state_offset);
+
+    call_state_handler_emailMenu_runSubStateTick_8127ACC(handler_addr, state_offset);
+
+    entity = run_entity_setup_after_handler();
+    entity = call_fieldEntityTileAnimTick_8127F54(entity).r5;
+    entity = call_sub_8127FE4(entity).r5;
+    entity = call_battle_checkSubFlags_8128280(entity).r5;
+
+    call_entity_runAllUpdateHandlers_80465BC_emailMenu_runSubStateTick_8127ACC();
+    call_battle_updateEStructSprites_80465F8_emailMenu_runSubStateTick_8127ACC();
+}
+
+/* emailMenu_runSubStateTick_8127ACC(r2 r4 r5 r6 r7 r10 lr) -> r8 r9 r10 r11 r12 */
+Next emailMenu_runSubStateTick_8127ACC(void) {
+    run_entity_update_pipeline(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6508,11 +6576,10 @@ static inline call_battle_resetEStructRecords_8046664_result call_battle_resetES
     return (call_battle_resetEStructRecords_8046664_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2; } call_clearStruct200BC30_803EBAC_result;
-/* register form: generated wrapper: clearStruct200BC30_803EBAC has no typed C interface yet */
-static inline call_clearStruct200BC30_803EBAC_result call_clearStruct200BC30_803EBAC(void) {
-    GUEST_CALL(clearStruct200BC30_803EBAC);
-    return (call_clearStruct200BC30_803EBAC_result){ R2 };
+void clear_eStruct200BC30(void);
+/* generated wrapper: clearStruct200BC30_803EBAC calls its typed function clear_eStruct200BC30 directly (C values, no guest registers) */
+static inline void call_clearStruct200BC30_803EBAC(void) {
+    clear_eStruct200BC30();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result;
@@ -7042,12 +7109,10 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_r
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_menu_runScreens3Step_81295D8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_chatbox_set_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_set_eFlags2009F38_result call_chatbox_set_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-    return (call_chatbox_set_eFlags2009F38_result){ R2 };
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_menu_runScreens3Step_81295D8;
@@ -9737,39 +9802,58 @@ Next scene_loadAndStartCutscene_812AF18(void) {
 }
 
 /* ── decomp_buildInitRefTable_812AF3C ── */
-/* decomp_buildInitRefTable_812AF3C: build the init-reference table at unk_201D020 from the template
- * at off_812B024, then decompress-and-copy the data it describes.
- *
- * The source table is 0x60 bytes, i.e. six groups of four words. In each group
- * the first two words form one reference that getKeyedTableEntry_811FB84 resolves to a single
- * pointer-sized entry; the remaining two words are copied through unchanged.
- * The rebuilt table (24 words) is terminated with a 0 word and handed to
- * decompAndCopyData, which expands the referenced data into place. */
-Next decomp_buildInitRefTable_812AF3C(void) {
-    u32 dest = A_unk_201D020;
-    u32 src  = A_off_812B024;
-    u32 out  = 0;   /* write offset into the rebuilt table */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C;
+/* register form: generated wrapper: getKeyedTableEntry_811FB84 has no typed C interface yet */
+static inline call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getKeyedTableEntry_811FB84);
+    return (call_getKeyedTableEntry_811FB84_result_decomp_buildInitRefTable_812AF3C){ R0, R4, R5, R6, R7 };
+}
 
-    for (u32 in = 0; in < 0x60; in += 16) {
-        /* resolve the two-word reference that opens each group */
-        R0 = LD32(src + in);
-        R1 = LD32(src + in + 4);
-        GUEST_CALL(getKeyedTableEntry_811FB84);
-        ST32(dest + out, R0);
-        out += 4;
-
-        /* copy the two plain words that follow it */
-        ST32(dest + out, LD32(src + in + 8));
-        out += 4;
-        ST32(dest + out, LD32(src + in + 12));
-        out += 4;
-    }
-
-    /* NUL-terminate the reference table */
-    ST32(dest + out, 0);
-
-    R0 = dest;
+typedef struct { u32 r1, r2, r3; } call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_decomp_buildInitRefTable_812AF3C){ R1, R2, R3 };
+}
+
+#define INIT_REF_SOURCE_SIZE 0x60  /* 8 records of 12 bytes */
+
+/* Build a zero-terminated list of init refs in RAM and process it.
+ * Each source record is { key, index, word1, word2 }: the key and index pick a
+ * table entry that becomes the ref's first word, and the other two words are
+ * copied unchanged. A source record is 16 bytes only if all four are distinct,
+ * so the loop advances by 4 bytes per word read. */
+static void build_and_load_init_refs(void) {
+    u32 src = 0;
+    u32 dst = 0;
+
+    do {
+        u32 key = LD32(A_off_812B024 + src);
+        src += 4;
+        u32 index = LD32(A_off_812B024 + src);
+        src += 4;
+
+        ST32(A_unk_201D020 + dst, call_getKeyedTableEntry_811FB84_decomp_buildInitRefTable_812AF3C(key, index).r0);
+        dst += 4;
+
+        for (int i = 0; i < 2; i++) {
+            ST32(A_unk_201D020 + dst, LD32(A_off_812B024 + src));
+            dst += 4;
+            src += 4;
+        }
+    } while ((s32)src < INIT_REF_SOURCE_SIZE);
+
+    ST32(A_unk_201D020 + dst, 0);  /* list terminator */
+    call_decompAndCopyData_decomp_buildInitRefTable_812AF3C(A_unk_201D020);
+}
+
+/* decomp_buildInitRefTable_812AF3C(); r4-r7 are left as on entry */
+Next decomp_buildInitRefTable_812AF3C(void) {
+    build_and_load_init_refs();
     RETURN_TO_CALLER();
 }
 

@@ -1169,26 +1169,45 @@ Next battle_drawBattleStartOverlay_8033F80(void) {
 }
 
 /* ── doPETEffect_8033fc0 ── */
-/* doPETEffect_8033fc0(r0 = PET effect index):
- * Records the requested PET effect in the eS2011E30 state block and
- * clears its pending-effect byte. When the effect index is 3, also
- * plays the associated sound effect (0x9B).
- * Non-sound path: r0 = effect index, r1 = 0, flags from `cmp r0, #3`.
- * Sound path: r0/r1 and flags are whatever PlaySoundEffect leaves. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_doPETEffect_8033fc0;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_doPETEffect_8033fc0 call_PlaySoundEffect_doPETEffect_8033fc0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_doPETEffect_8033fc0){ R1, R2, R3, R4, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* doPETEffect_8033fc0: 08033FC0-08033FDC THUMB, bn6f asm03_1_0.s:1080 */
+
+#define SOUND_PET_EFFECT 0x9B
+
+/* Records the requested PET effect. For effect 3, also plays SOUND_PET_EFFECT.
+ * Returns the value that the original leaves in r0. */
+static u32 do_pet_effect(u32 effect_index, u32 sound_arg2) {
+    ST8(A_eS2011E30 + oS2011E30_EffectPending, 0);
+    ST8(A_eS2011E30 + oS2011E30_Idx_04, effect_index);
+
+    if (effect_index != 3)
+        return effect_index;
+
+    /* The callee's flags and r1-r4/r6/r7/r10 are left by the wrapper call. */
+    call_PlaySoundEffect_doPETEffect_8033fc0(SOUND_PET_EFFECT, sound_arg2);
+    return SOUND_PET_EFFECT;
+}
+
+/* doPETEffect_8033fc0(r0 = effect index, r2 = sound argument) -> r0 */
 Next doPETEffect_8033fc0(void) {
-    u32 effect = R0;
+    u32 effect_index = R0;
 
+    /* Flags from cmp r0, #3 apply when PlaySoundEffect is not called.
+     * The callee overwrites them otherwise. */
+    SET_FLAGS_CMP(effect_index, 3);
+    /* mov r1, #0 applies on the no-call path. The callee overwrites r1 otherwise. */
     R1 = 0;
-    ST8(A_eS2011E30 + 7, R1);      /* clear pending-effect flag */
-    ST8(A_eS2011E30 + 4, effect);  /* store new effect index */
 
-    if (effect == 3) {
-        R0 = 0x9B;
-        GUEST_CALL(PlaySoundEffect);
-    } else {
-        R0 = effect;
-        SET_FLAGS_CMP(effect, 3);
-    }
+    R0 = do_pet_effect(effect_index, R2);
     RETURN_TO_CALLER();
 }
 
@@ -3319,31 +3338,50 @@ Next tryStartNotificationCutscene_8035054(void) {
 }
 
 /* ── cutscene_TryStartNotification_8035084 ── */
-/* cutscene_TryStartNotification_8035084: show the "notification" cutscene.
- * Returns 1 if the cutscene was *not* started (Slip is running, a cutscene is
- * already active, or there is nothing to notify), 0 if it was started. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsNotSlipRunningAndNotInCutscene_result_cutscene_TryStartNotification_8035084;
+/* register form: generated wrapper: IsNotSlipRunningAndNotInCutscene has no typed C interface yet */
+static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_TryStartNotification_8035084 call_IsNotSlipRunningAndNotInCutscene_cutscene_TryStartNotification_8035084(void) {
+    GUEST_CALL(IsNotSlipRunningAndNotInCutscene);
+    return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_TryStartNotification_8035084){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; bool z, n; } call_claimNextPendingRequest_8035756_result;
+/* register form: generated wrapper: claimNextPendingRequest_8035756 has no typed C interface yet */
+static inline call_claimNextPendingRequest_8035756_result call_claimNextPendingRequest_8035756(void) {
+    GUEST_CALL(claimNextPendingRequest_8035756);
+    return (call_claimNextPendingRequest_8035756_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; } call_StartCutscene_result_cutscene_TryStartNotification_8035084;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_cutscene_TryStartNotification_8035084 call_StartCutscene_cutscene_TryStartNotification_8035084(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_cutscene_TryStartNotification_8035084){ R2 };
+}
+
+/* cutscene_TryStartNotification_8035084: if the field is free and a notification
+ * is pending, start its cutscene. Returns 0 if a cutscene was started, else 1.
+ * r2 is left behind by the StartCutscene call, so it is not written here. */
+static u32 try_start_notification(void) {
+    /* Bail out if a slip is running or a cutscene is already active. */
+    if (call_IsNotSlipRunningAndNotInCutscene_cutscene_TryStartNotification_8035084().z)
+        return 1;
+
+    /* Take the next pending request; bail out if there is none. */
+    call_claimNextPendingRequest_8035756_result claim = call_claimNextPendingRequest_8035756();
+    if (claim.z)
+        return 1;
+
+    call_StartCutscene_cutscene_TryStartNotification_8035084(A_CutsceneScriptNotification_8098BB8, claim.r0);
+    return 0;
+}
+
+/* cutscene_TryStartNotification_8035084(lr, r10 on entry) -> r2 (unchanged here), r0 = 0 started / 1 not */
 Next cutscene_TryStartNotification_8035084(void) {
-    u32 result;
-
-    /* Bail out if the Slip effect is running or a cutscene is already active. */
-    GUEST_CALL(IsNotSlipRunningAndNotInCutscene); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        /* Ask whether there is a pending notification; if so, start its
-         * cutscene, passing the notification kind as the parameter. */
-        GUEST_CALL(claimNextPendingRequest_8035756);
-        if (R0 != 0) {
-            R1 = R0;                                   /* notification parameter */
-            R0 = A_CutsceneScriptNotification_8098BB8; /* CutsceneScript */
-            GUEST_CALL(StartCutscene);
-            result = 0;
-        } else {
-            result = 1;
-        }
-    } else {
-        result = 1;
-    }
-
-    R0 = result;
+    R0 = try_start_notification();
     RETURN_TO_CALLER();
 }
 

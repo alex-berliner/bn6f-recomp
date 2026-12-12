@@ -2142,10 +2142,10 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
     return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline void call_chatbox_set_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 /* Chatbox tick logic for sub_8046E84.
@@ -4457,13 +4457,25 @@ Next menu_scaleValueUnlessModeOne_8047CDC(void) {
 }
 
 /* ── copy_table_80469F0_to_202F800_8047CEC ── */
-/* copy_table_80469F0_to_202F800_8047CEC: copy the 0x168-word table at byte_80469F0 (ROM) into
- * the working buffer at byte_202F800 (RAM). */
-Next copy_table_80469F0_to_202F800_8047CEC(void) {
-    R0 = A_byte_80469F0;   /* source: word table in ROM */
-    R1 = A_byte_202F800;   /* destination: EWRAM buffer */
-    R2 = 0x168;            /* word count */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline void call_CopyWords_copy_table_80469F0_to_202F800_8047CEC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyWords);
+}
+
+/* Size argument passed to CopyWords, as in the original. */
+#define COPY_TABLE_SIZE 0x168
+
+/* Copy the 0x168-sized table at 0x080469F0 into the work buffer at 0x0202F800. */
+static void copy_table_to_work_buffer(void) {
+    call_CopyWords_copy_table_80469F0_to_202F800_8047CEC(A_byte_80469F0, A_byte_202F800, COPY_TABLE_SIZE);
+}
+
+Next copy_table_80469F0_to_202F800_8047CEC(void) {
+    copy_table_to_work_buffer();
     RETURN_TO_CALLER();
 }
 

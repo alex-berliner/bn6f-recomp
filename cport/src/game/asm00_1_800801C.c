@@ -4600,7 +4600,7 @@ Next battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
 /* ── clearBattleCounters_800A0C6 ── */
 /* Clear the two 64-bit battle counter pairs: dword_2036820/24 and dword_2036828/2C.
  * The second pair sits 8 bytes after the first, as in the original's add r0, #8. */
-static void clear_battle_counters(void) {
+void clear_battle_counters(void) {
     u32 first_pair = A_dword_2036820;
     ST32(first_pair, 0);
     ST32(first_pair + (A_dword_2036824 - 0x2036820), 0);
@@ -5832,52 +5832,32 @@ Next battle_getStateByte0d_800A7E2(void) {
 }
 
 /* ── encryption_decryptPackTable30_800a7ea ── */
-/* encryption_decryptPackTable30_800a7ea(r0 = address of a table of 30 packed halfwords):
- * Decrypt every entry of the table in place by feeding each halfword to
- * encryption_applyPack_8006e70. Each halfword is split into its low 9 bits
- * (passed in r0) and its high 7 bits (passed in r1), with r2 = 0.
- * The table pointer register (r0 on entry) and the caller's r4/r6 are
- * preserved; r0/r1/r2 are left holding the final split values, and the
- * flags come from the last loop-counter compare. */
-Next encryption_decryptPackTable30_800a7ea(void) {
-    u32 tableAddr = R0;
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 lastPayload = 0;
-    u32 lastKey = 0;
-    u32 entry;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_encryption_applyPack_8006e70_result_encryption_decryptPackTable30_800a7ea;
+/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
+static inline call_encryption_applyPack_8006e70_result_encryption_decryptPackTable30_800a7ea call_encryption_applyPack_8006e70_encryption_decryptPackTable30_800a7ea(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_applyPack_8006e70);
+    return (call_encryption_applyPack_8006e70_result_encryption_decryptPackTable30_800a7ea){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    for (entry = 0; entry < 30; entry++) {
-        u32 packed = LD16(tableAddr);
-        u32 payload = packed & 0x1FF; /* low 9 bits */
-        u32 key = packed >> 9;        /* high 7 bits */
-
-        R0 = payload;
-        R1 = key;
-        R2 = 0;
-        R4 = tableAddr; /* loop registers stay live across the call */
-        R6 = entry;
-
-        /* The original spills the payload around the call; keep the guest
-           stack layout identical in case the callee looks at it. */
-        SP -= 4;
-        ST32(SP, payload);
-        GUEST_CALL(encryption_applyPack_8006e70);
-        SP += 4;
-
-        lastPayload = payload;
-        lastKey = key;
-        tableAddr += 2;
+/* Walks a table of 30 packed 16-bit entries. The low 9 bits of each entry
+ * are an index passed to encryption_applyPack_8006e70. The original also
+ * loads the upper bits (>> 9) into r1, but that callee does not read r1,
+ * so they are not passed. */
+static void decrypt_pack_table30(u32 table) {
+    for (u32 entry_no = 0; entry_no < 30; entry_no++) {
+        u32 packed = LD16(table);
+        u32 pack_index = packed & 0x1FF;
+        call_encryption_applyPack_8006e70_encryption_decryptPackTable30_800a7ea(pack_index);
+        table += 2;
     }
+}
 
-    /* The loop leaves the last split values in r0/r1 and r2 = 0, and the
-       pop {r4,r6} restores the caller's registers before returning. */
-    R0 = lastPayload;
-    R1 = lastKey;
-    R2 = 0;
-    R4 = savedR4;
-    R6 = savedR6;
-    SET_FLAGS_CMP(entry, 30); /* final iteration compared counter (0x1E) vs 0x1E */
+/* r4 is saved on entry and restored by the original's pop, so it is not
+ * written here. */
+Next encryption_decryptPackTable30_800a7ea(void) {
+    decrypt_pack_table30(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6397,46 +6377,61 @@ Next list_tryAddUniqueEntry_800AA1A(void) {
 }
 
 /* ── compactEntryWords_800AA64 ── */
-/* compactEntryWords_800AA64: compact the 7-word entry (0x1C bytes) returned by
- * getNextEntryAddress_800AAAE. Non-zero words are shifted to the front of the
- * entry and the remainder is zero-filled, so the entry has no holes.
- * Leaves R0 = 0, R1/R3 = one past the entry's last word, and flags from the
- * final CMP of the fill loop. The incoming R4 is preserved.
- * Inputs: R0 is passed through to getNextEntryAddress_800AAAE. */
-Next compactEntryWords_800AA64(void) {
-    u32 savedR4 = R4;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getNextEntryAddress_800AAAE_result_compactEntryWords_800AA64;
+/* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
+static inline call_getNextEntryAddress_800AAAE_result_compactEntryWords_800AA64 call_getNextEntryAddress_800AAAE_compactEntryWords_800AA64(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getNextEntryAddress_800AAAE);
-    u32 entry = R0;
+    return (call_getNextEntryAddress_800AAAE_result_compactEntryWords_800AA64){ R0 };
+}
 
-    u32 end = entry + 0x1C; /* the entry is 7 words long */
-    u32 src = entry;
-    u32 dst = entry;
+/* Compacts the non-zero words of a 7-word entry block to its front, then zero-fills the rest.
+ * The block is found by getNextEntryAddress_800AAAE and spans 0x1C bytes. */
+#define COMPACT_ENTRY_BYTES 0x1C
 
-    /* Move every non-zero word to the front of the entry. */
-    while (src != end) {
-        u32 word = LD32(src);
-        if (word != 0) {
-            ST32(dst, word);
-            dst += 4;
+typedef struct {
+    u32 write_ptr;  /* first word after the compacted entries (ends in r1) */
+    u32 end_ptr;    /* one past the end of the block (ends in r3, also the flag compare value) */
+} CompactWords;
+
+static CompactWords compact_entry_words(u32 r0_in) {
+    /* The original passes its incoming r0 straight through to the lookup. */
+    u32 block = call_getNextEntryAddress_800AAAE_compactEntryWords_800AA64(r0_in).r0;
+    u32 end = block + COMPACT_ENTRY_BYTES;
+    u32 read_ptr = block;
+    u32 write_ptr = block;
+
+    /* Copy every non-zero word forward, keeping order. The loop body runs at least once,
+     * matching the original's do-while structure. */
+    do {
+        u32 value = LD32(read_ptr);
+        if (value != 0) {
+            ST32(write_ptr, value);
+            write_ptr += 4;
         }
-        src += 4;
+        read_ptr += 4;
+    } while (read_ptr != end);
+
+    /* Zero-fill the freed tail of the block. */
+    while (write_ptr != end) {
+        ST32(write_ptr, 0);
+        write_ptr += 4;
     }
 
-    /* Zero-fill the unused tail. */
-    while (dst != end) {
-        ST32(dst, 0);
-        dst += 4;
-    }
+    CompactWords result = { write_ptr, end };
+    return result;
+}
 
+/* compactEntryWords_800AA64(r0 = unused, lr = return address) -> r0 = 0, r1 = write pointer, r3 = end pointer.
+ * Flags come from comparing r1 with r4 (the end pointer), as the original's last cmp does.
+ * r4 is preserved by the original's pop, so it is not written here. */
+Next compactEntryWords_800AA64(void) {
+    CompactWords res = compact_entry_words(R0);
     R0 = 0;
-    R1 = dst; /* == end */
-    R3 = src; /* == end */
-    R4 = savedR4;
-    /* The original's last flag-setting instruction is `cmp r1, r4` with
-     * r4 still holding the entry end (it is restored only afterwards). */
-    SET_FLAGS_CMP(R1, R3);
-
+    R1 = res.write_ptr;
+    R3 = res.end_ptr;
+    SET_FLAGS_CMP(res.write_ptr, res.end_ptr);
     RETURN_TO_CALLER();
 }
 
@@ -7507,24 +7502,32 @@ Next someChipHandValidationHappensHere_800B090(void) {
 }
 
 /* ── encryption_applyPackList_800B110 ── */
-/* encryption_applyPackList_800B110: walk the halfword table at word_800B128 (pack indices,
- * 0-terminated) and re-apply each encryption pack through
- * encryption_applyPack_8006e70. Nothing else in the table region is touched.
- * Preserves r1-r7 like the original (r4 is pushed/popped there). */
-Next encryption_applyPackList_800B110(void) {
-    u32 savedR4 = R4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_encryption_applyPack_8006e70_result;
+/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
+static inline call_encryption_applyPack_8006e70_result call_encryption_applyPack_8006e70(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_applyPack_8006e70);
+    return (call_encryption_applyPack_8006e70_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    for (u32 entry = A_word_800B128;; entry += 2) {
-        u16 packId = LD16(entry);
-        if (packId == 0)
+/* Apply each encryption pack in the zero-terminated halfword list at word_800B128.
+ * Each entry is a pack index; the list ends at the first 0 entry. */
+static void encryption_applyPackList(void) {
+    u32 entry = A_word_800B128;
+
+    for (;;) {
+        u16 pack_index = LD16(entry);
+        if (pack_index == 0)
             break;
-        R0 = packId;
-        /* the original holds the table cursor in r4 across the call */
-        R4 = entry;
-        GUEST_CALL(encryption_applyPack_8006e70);
+        call_encryption_applyPack_8006e70((u32)pack_index);
+        entry += 2;
     }
+}
 
-    R4 = savedR4;
+/* encryption_applyPackList_800B110: no arguments or results; r10 and lr pass through. */
+Next encryption_applyPackList_800B110(void) {
+    encryption_applyPackList();
     RETURN_TO_CALLER();
 }
 
@@ -8061,98 +8064,141 @@ Next battle_doBothTrackedIdsMatch_800B46C(void) {
 }
 
 /* ── eStruct200A008_setBattleResult ── */
-/* eStruct200A008_setBattleResult(r0 = battle result):
- * Store the battle result byte at byte_200A009 (one byte past
- * eOWPlayerObjectEnd), leaving the field's base address in r1. */
+/* Stores the battle result byte at eOWPlayerObjectEnd + 1.
+ * Returns the address of eOWPlayerObjectEnd, which the original leaves in r1. */
+static u32 set_battle_result(u32 result) {
+    u32 object_end = A_eOWPlayerObjectEnd;
+    ST8(object_end + 0x1, result);
+    return object_end;
+}
+
+/* eStruct200A008_setBattleResult(r0 = result byte) -> r1 = eOWPlayerObjectEnd */
 Next eStruct200A008_setBattleResult(void) {
-    R1 = A_eOWPlayerObjectEnd;
-    ST8(R1 + 1, R0);
+    R1 = set_battle_result(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_getBattleResult ── */
-/* eStruct200A008_getBattleResult: return the battle-result flag stored at
- * byte_200A009 (one byte past the start of the OW player object table).
- * Outputs: r0 = flag value, r1 = eOWPlayerObjectEnd (0x200A008). */
+/* eStruct200A008_getBattleResult: reads the byte just past eOWPlayerObjectEnd
+ * (the battle-result byte at 0x200A009). Returns that byte and the address
+ * of eOWPlayerObjectEnd, which the original leaves in r1. */
+typedef struct {
+    u32 result;
+    u32 objectEndAddr;
+} BattleResultRead;
+
+static BattleResultRead read_battle_result(void) {
+    BattleResultRead out;
+    out.objectEndAddr = A_eOWPlayerObjectEnd;
+    out.result = LD8(A_eOWPlayerObjectEnd + 1);
+    return out;
+}
+
+/* eStruct200A008_getBattleResult(-> r0 = battle result byte, r1 = object end address) */
 Next eStruct200A008_getBattleResult(void) {
-    R1 = A_eOWPlayerObjectEnd;   /* literal pool value: eOWPlayerObjectEnd */
-    R0 = LD8(R1 + 1);                         /* byte_200A009 */
+    BattleResultRead read = read_battle_result();
+    R0 = read.result;
+    R1 = read.objectEndAddr;
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_setUnk00 ── */
-/* eStruct200A008_setUnk00(r0 = value):
- * stores a single byte at the eOWPlayerObject_SpriteData_Size location. */
+/* Store the low byte of value at eOWPlayerObjectEnd (the original strb through a literal-pool address). */
+static void set_ow_player_object_end(u8 value) {
+    ST8(A_eOWPlayerObjectEnd, value);
+}
+
+/* eStruct200A008_setUnk00(r0 = value) -> no outputs; r1 is clobbered and not returned. */
 Next eStruct200A008_setUnk00(void) {
-    ST8(A_eOWPlayerObjectEnd, R0);
+    set_ow_player_object_end((u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_setUnk02 ── */
-/* eStruct200A008_setUnk02(r0 = value):
- * Stores r0 into the byte at offset 2 of the struct at 0x200A008
- * (byte_200A00A), leaving the struct base address in r1. */
+/* eStruct200A008_setUnk02: stores the low byte of its argument at
+ * eOWPlayerObjectEnd + 2 (byte_200A00A). Returns the eOWPlayerObjectEnd
+ * base address, which the original leaves in r1. */
+static u32 store_ow_player_object_end_unk02(u8 value) {
+    u32 base = A_eOWPlayerObjectEnd;
+    ST8(base + (A_byte_200A00A - 0x200A008), value);
+    return base;
+}
+
+/* eStruct200A008_setUnk02(r0 = value, lr = return address) -> r1 */
 Next eStruct200A008_setUnk02(void) {
-    u32 value = R0;
-
-    R1 = A_eOWPlayerObjectEnd;
-    ST8(R1 + 2, value);
-
+    R1 = store_ow_player_object_end_unk02((u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_setUnk04 ── */
-/* eStruct200A008_setUnk04(r0 = value):
- * Write a 16-bit value to the field at offset +4 of the struct based at
- * eOWPlayerObject_SpriteData_Size (i.e. word_200A00C). Used as a simple
- * setter for that field; nothing else is touched. */
+/* Store the low halfword of 'value' into the overworld player object's end-state
+ * field at eOWPlayerObjectEnd + 4 (word_200A00C). */
+static void eOWPlayerObject_setUnk04(u32 value) {
+    u32 field_addr = A_eOWPlayerObjectEnd + (A_word_200A00C - 0x200A008);
+    ST16(field_addr, (u16)value);
+}
+
+/* eStruct200A008_setUnk04(r0 = value) -> no outputs; clobbers r1 */
 Next eStruct200A008_setUnk04(void) {
-    u32 structBase = A_eOWPlayerObjectEnd; /* 0x200A008 */
-    ST16(structBase + 4, R0);
+    eOWPlayerObject_setUnk04(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_getUnk04 ── */
-/* eStruct200A008_getUnk04: return the u16 field at 0x200A00C (the player's
- * overworld object struct's "Unk04" field). Result in r0. */
+/* Returns the 16-bit value at offset 4 of eOWPlayerObjectEnd (the word at 0x200A00C).
+ * The original loads the object's base address from a literal pool and reads a halfword
+ * from it, so r1 is clobbered and no flags are set. */
+#define OW_PLAYER_OBJECT_END_UNK04_OFFSET 0x4
+
+static u32 read_player_object_end_unk04(void) {
+    u32 object_end = A_eOWPlayerObjectEnd;
+    return (u32)LD16(object_end + OW_PLAYER_OBJECT_END_UNK04_OFFSET);
+}
+
+/* eStruct200A008_getUnk04() -> r0 */
 Next eStruct200A008_getUnk04(void) {
-    R0 = LD16(A_eOWPlayerObjectEnd + 4);
+    R0 = read_player_object_end_unk04();
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_setUnk06 ── */
-/* eStruct200A008_setUnk06(r0 = value):
- * Store r0 as a halfword at word_200A00E — the +0x6 field of the
- * struct whose base is the literal eOWPlayerObjectEnd. */
+/* Store a halfword into the field at word_200A00E in the eOWPlayerObject block.
+ * eOWPlayerObjectEnd is the base address; the field sits at +0x6. */
+static void set_ow_player_object_field06(u16 value) {
+    ST16(A_eOWPlayerObjectEnd + (A_word_200A00E - 0x200A008), value);
+}
+
+/* eStruct200A008_setUnk06(r0 = value) -> nothing (clobbers r1) */
 Next eStruct200A008_setUnk06(void) {
-    ST16(A_eOWPlayerObjectEnd + 6, R0);
+    set_ow_player_object_field06((u16)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── eStruct200A008_getUnk06 ── */
-/* eStruct200A008_getUnk06:
- * read the halfword field at offset 6 of the struct at eOWPlayerObjectEnd
- * (word_200A00E) and return it in r0. */
-#define word_200A00E (A_eOWPlayerObjectEnd + 6)
+/* Reads the halfword at the unk06 field of the OW player object-end block.
+ * The field address is A_word_200A00E, which sits 6 bytes past 200A008. */
+static u32 read_ow_player_unk06(void) {
+    return LD16(A_eOWPlayerObjectEnd + (A_word_200A00E - 0x200A008));
+}
 
+/* eStruct200A008_getUnk06: returns the halfword in r0 (r1 is clobbered). */
 Next eStruct200A008_getUnk06(void) {
-    R0 = LD16(word_200A00E);
+    R0 = read_ow_player_unk06();
     RETURN_TO_CALLER();
 }
 
-#undef word_200A00E
-
 /* ── eStruct200A008_setUnk03 ── */
-/* eStruct200A008_setUnk03(r0 = value):
- * Store the low byte of r0 into the byte just past the end of the overworld
- * player object (byte_200A00B, the "unk03" field of struct 200A008).
- * Leaves r1 = end-of-player-object address (200A008), as the original does. */
+/* Store the low byte of value at eOWPlayerObjectEnd + 3 (byte_200A00B).
+ * Returns the address of eOWPlayerObjectEnd, which the original leaves in r1. */
+static u32 set_player_object_end_byte(u8 value) {
+    u32 player_object_end = A_eOWPlayerObjectEnd;
+    ST8(player_object_end + (A_byte_200A00B - 0x200A008), value);
+    return player_object_end;
+}
+
+/* eStruct200A008_setUnk03(r0 = value) -> r1 = &eOWPlayerObjectEnd */
 Next eStruct200A008_setUnk03(void) {
-    u32 base = A_eOWPlayerObjectEnd;
-
-    ST8(base + 3, R0);
-    R1 = base;
-
+    R1 = set_player_object_end_byte((u8)R0);
     RETURN_TO_CALLER();
 }
 

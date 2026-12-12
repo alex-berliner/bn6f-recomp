@@ -1412,50 +1412,120 @@ Next scrollStrip_update_8026BF4(void) {
 }
 
 /* ── custMenuUpdateWaitSelectionState_8026CCC ── */
-/* custMenuUpdateWaitSelectionState_8026CCC — per-frame update of the S20364C0 custom-menu object (self in R5).
- *
- * Asks battleObject_computePuppeteerSwitchElement_802A220 for the menu's current result:
- *   - anything but 0xFF: latch it into the object at +0x38, switch the object
- *     to its 0x40 handler (which routes through custMenuMainMaybe_8026A88 and
- *     triggers battleObject_chipSelectUpdate), clear the frame counter at +0x40, and return.
- *   - 0xFF (nothing chosen yet): run the menu's update handlers with the
- *     current joypad state and tick the frame counter at +0x40. */
-Next custMenuUpdateWaitSelectionState_8026CCC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC;
+/* register form: generated wrapper: battleObject_computePuppeteerSwitchElement_802A220 has no typed C interface yet */
+static inline call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC call_battleObject_computePuppeteerSwitchElement_802A220_custMenuUpdateWaitSelectionState_8026CCC(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(battleObject_computePuppeteerSwitchElement_802A220);
-    u32 result = R0;
+    return (call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC){ R0, R1, R2, R3, R4, R5, R6 };
+}
 
-    if (result != 0xFF) {
-        SET_FLAGS_CMP(result, 0xFF);
+typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_custMenuSomeHandler_8028B74_result;
+/* register form: generated wrapper: custMenuSomeHandler_8028B74 has no typed C interface yet */
+static inline call_custMenuSomeHandler_8028B74_result call_custMenuSomeHandler_8028B74(u32 r2, u32 r3, u32 r5, u32 r6, u32 r7) {
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(custMenuSomeHandler_8028B74);
+    return (call_custMenuSomeHandler_8028B74_result){ R4, R5, R6, R8, R9, R10, R11, R12 };
+}
 
-        /* record the selection and hand control to the 0x40 state handler */
-        ST16(R5 + oS20364C0_PuppeteerSwitchElement, result);
-        ST8(R5 + 1, 0x40);   /* oS20364C0_JumpOffset01 */
-        ST8(R5 + 2, 0);      /* oS20364C0_StateHandled */
-        ST32(R5 + 0x40, 0);
+typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_custMenuDispatchSelection_8028820_result;
+/* register form: generated wrapper: battle_custMenuDispatchSelection_8028820 has no typed C interface yet */
+static inline call_battle_custMenuDispatchSelection_8028820_result call_battle_custMenuDispatchSelection_8028820(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_custMenuDispatchSelection_8028820);
+    return (call_battle_custMenuDispatchSelection_8028820_result){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
+}
 
-        R0 = 0;
-        SET_FLAGS_NZ(0);
-    } else {
-        /* menu still open: feed it the joypad, update it, tick its counter */
-        u32 savedR7 = R7;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battleObject_chipSelectAnimTick_8029C08_result_custMenuUpdateWaitSelectionState_8026CCC;
+/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
+static inline call_battleObject_chipSelectAnimTick_8029C08_result_custMenuUpdateWaitSelectionState_8026CCC call_battleObject_chipSelectAnimTick_8029C08_custMenuUpdateWaitSelectionState_8026CCC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+    return (call_battleObject_chipSelectAnimTick_8029C08_result_custMenuUpdateWaitSelectionState_8026CCC){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-        R7 = LD32(R10 + 4);   /* oToolkit_JoypadPtr */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battleStreamingGfxTransfer_802899C_result_custMenuUpdateWaitSelectionState_8026CCC;
+/* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
+static inline call_battleStreamingGfxTransfer_802899C_result_custMenuUpdateWaitSelectionState_8026CCC call_battleStreamingGfxTransfer_802899C_custMenuUpdateWaitSelectionState_8026CCC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleStreamingGfxTransfer_802899C);
+    return (call_battleStreamingGfxTransfer_802899C_result_custMenuUpdateWaitSelectionState_8026CCC){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        GUEST_CALL(custMenuSomeHandler_8028B74); /* (self, joypad) */
-        GUEST_CALL(battle_custMenuDispatchSelection_8028820);
-        GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);                 /* (self) */
-        GUEST_CALL(battleStreamingGfxTransfer_802899C);
-        GUEST_CALL(battle_endingBgUpdate_8029D34);
+typedef struct { u32 r2, r3, r4, r5, r6; } call_battle_endingBgUpdate_8029D34_result_custMenuUpdateWaitSelectionState_8026CCC;
+/* register form: generated wrapper: battle_endingBgUpdate_8029D34 has no typed C interface yet */
+static inline call_battle_endingBgUpdate_8029D34_result_custMenuUpdateWaitSelectionState_8026CCC call_battle_endingBgUpdate_8029D34_custMenuUpdateWaitSelectionState_8026CCC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_endingBgUpdate_8029D34);
+    return (call_battle_endingBgUpdate_8029D34_result_custMenuUpdateWaitSelectionState_8026CCC){ R2, R3, R4, R5, R6 };
+}
 
-        u32 counter = LD32(R5 + 0x40);
-        R0 = counter + 1;
-        ST32(R5 + 0x40, R0);
-        SET_FLAGS_ADD(counter, 1);
+/* Mirrors the registers that custMenuUpdateWaitSelectionState_8026CCC returns.
+ * r10 is never changed on any path, so it is not returned. */
+typedef struct {
+    u32 r2, r3, r4, r5, r6, r8, r9, r11, r12;
+} CustMenuWaitRegs;
 
-        /* r7 is only scratch here; the original pops it back for the caller */
-        R7 = savedR7;
+/* Wait-for-selection step of the custom menu. Once the puppeteer switch element
+ * is known, it is latched and the menu moves on. Until then, each menu sub-system
+ * is ticked in order, and the wait counter at +0x40 is advanced.
+ * r8, r9, r11 and r12 are passed through unchanged on the latch path. */
+static CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
+                                                    u32 r8, u32 r9, u32 r10,
+                                                    u32 r11, u32 r12) {
+    call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC sw =
+        call_battleObject_computePuppeteerSwitchElement_802A220_custMenuUpdateWaitSelectionState_8026CCC(r2, r5);
+
+    if (sw.r0 != 0xFF) {
+        /* A switch element was chosen: latch it, request the chip select
+         * update, and reset the wait counter. */
+        ST16(sw.r5 + oS20364C0_PuppeteerSwitchElement, sw.r0);
+        ST8(sw.r5 + oS20364C0_JumpOffset01, 0x40);
+        ST8(sw.r5 + oS20364C0_StateHandled, 0);
+        ST32(sw.r5 + 0x40, 0);
+
+        CustMenuWaitRegs latched = { sw.r2, sw.r3, sw.r4, sw.r5, sw.r6, r8, r9, r11, r12 };
+        return latched;
     }
 
+    /* Nothing chosen yet: run the menu sub-systems and count the wait. */
+    u32 joypad = LD32(r10 + oToolkit_JoypadPtr);
+
+    call_custMenuSomeHandler_8028B74_result menu =
+        call_custMenuSomeHandler_8028B74(sw.r2, sw.r3, sw.r5, sw.r6, joypad);
+    call_battle_custMenuDispatchSelection_8028820_result dispatch =
+        call_battle_custMenuDispatchSelection_8028820(menu.r5, menu.r6);
+    call_battleObject_chipSelectAnimTick_8029C08_result_custMenuUpdateWaitSelectionState_8026CCC anim =
+        call_battleObject_chipSelectAnimTick_8029C08_custMenuUpdateWaitSelectionState_8026CCC(dispatch.r5);
+    call_battleStreamingGfxTransfer_802899C_result_custMenuUpdateWaitSelectionState_8026CCC sub =
+        call_battleStreamingGfxTransfer_802899C_custMenuUpdateWaitSelectionState_8026CCC(anim.r5);
+    call_battle_endingBgUpdate_8029D34_result_custMenuUpdateWaitSelectionState_8026CCC bg =
+        call_battle_endingBgUpdate_8029D34_custMenuUpdateWaitSelectionState_8026CCC(sub.r5);
+
+    ST32(bg.r5 + 0x40, LD32(bg.r5 + 0x40) + 1);
+
+    CustMenuWaitRegs waiting = { bg.r2, bg.r3, bg.r4, bg.r5, bg.r6,
+                                 dispatch.r8, dispatch.r9, dispatch.r11, dispatch.r12 };
+    return waiting;
+}
+
+/* custMenuUpdateWaitSelectionState_8026CCC(r2, r5, r6, r10) -> r2..r6, r8..r12 */
+Next custMenuUpdateWaitSelectionState_8026CCC(void) {
+    /* r7 is preserved by the original (push/pop). The calls above overwrite it
+     * with the joypad pointer and other values, so save the entry value here
+     * and put it back before returning. */
+    u32 entry_r7 = R7;
+    CustMenuWaitRegs o = custMenuUpdateWaitSelection(R2, R5, R6, R8, R9, R10, R11, R12);
+    R2 = o.r2, R3 = o.r3, R4 = o.r4, R5 = o.r5, R6 = o.r6;
+    R8 = o.r8, R9 = o.r9, R11 = o.r11, R12 = o.r12;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5569,21 +5639,28 @@ Next gfx_QueueNext64ByteChunk_8028204(void) {
 }
 
 /* ── data_getRecordPtrById_8028214 ── */
-/* data_getRecordPtrById_8028214(r0 = record id):
- * Returns a pointer to a 64-byte record for the given id.
- * Ids 0x1B and 0x1C are special-cased and return byte_802A700 instead.
- * Any other id above the table is clamped to the last entry (0x1B).
- * Result in r0; r2 is preserved. */
-Next data_getRecordPtrById_8028214(void) {
-    u32 id = R0;
+/* Record ids 0x1B and 0x1C both map to the special record at byte_802A700.
+ * Any other id at or above 0x1C is clamped to 0x1B. Each record is 0x40 bytes
+ * into the table at dword_86E591C. */
+#define RECORD_ID_SPECIAL_A  0x1B
+#define RECORD_ID_SPECIAL_B  0x1C
+#define RECORD_ID_LAST_TABLE 0x1B
+#define RECORD_SIZE_SHIFT    6
 
-    if (id == 0x1B || id == 0x1C) {
-        R0 = A_byte_802A700;
-    } else {
-        if ((s32)id > 0x1C)
-            id = 0x1B;
-        R0 = A_dword_86E591C + (id << 6);
-    }
+static u32 record_ptr_by_id(u32 record_id) {
+    if (record_id == RECORD_ID_SPECIAL_A || record_id == RECORD_ID_SPECIAL_B)
+        return A_byte_802A700;
+
+    /* Signed compare, as the original's blt does. Ids below 0x1C keep their value. */
+    if ((s32)record_id >= RECORD_ID_SPECIAL_B)
+        record_id = RECORD_ID_LAST_TABLE;
+
+    return (record_id << RECORD_SIZE_SHIFT) + A_dword_86E591C;
+}
+
+/* data_getRecordPtrById_8028214(r0 = record id) -> r0 = record pointer */
+Next data_getRecordPtrById_8028214(void) {
+    R0 = record_ptr_by_id(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7349,43 +7426,81 @@ Next customScreen_confirmPlaceChip(void) {
 }
 
 /* ── custMenuPressOK_8028D3A ── */
-/* custMenuPressOK_8028D3A: "OK" pressed in the custom screen menu.
- * r5 = menu state struct (oS20364C0_*). Runs the pre-OK bookkeeping calls,
- * dispatches one of the two highlight handlers depending on the current
- * selection state, then triggers the handler switch in custMenuMainMaybe_8026A88
- * by setting the jump offset at r5+1 to 8, clears the counter at r5+2, plays the
- * select sound and returns 0 in r0 (Z set, as after Thumb `mov r0, #0`).
- * The original returns via `pop {pc}`, i.e. to the LR captured on entry, so the
- * entry LR must be preserved across the guest calls. */
-Next custMenuPressOK_8028D3A(void) {
-    u32 return_address = LR;
-    u32 menu = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_custMenu_confirmAndProcessSelectedChips_8029110_result;
+/* register form: generated wrapper: custMenu_confirmAndProcessSelectedChips_8029110 has no typed C interface yet */
+static inline call_custMenu_confirmAndProcessSelectedChips_8029110_result call_custMenu_confirmAndProcessSelectedChips_8029110(u32 r5) {
+    R5 = r5;
     GUEST_CALL(custMenu_confirmAndProcessSelectedChips_8029110);
+    return (call_custMenu_confirmAndProcessSelectedChips_8029110_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6, r7; } call_custom_resetSelectedChipState_80293F8_result;
+/* register form: generated wrapper: custom_resetSelectedChipState_80293F8 has no typed C interface yet */
+static inline call_custom_resetSelectedChipState_80293F8_result call_custom_resetSelectedChipState_80293F8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(custom_resetSelectedChipState_80293F8);
+    return (call_custom_resetSelectedChipState_80293F8_result){ R1, R2, R3, R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_battle_queueEmotionSpriteRequestBit_802937A_result;
+/* register form: generated wrapper: battle_queueEmotionSpriteRequestBit_802937A has no typed C interface yet */
+static inline call_battle_queueEmotionSpriteRequestBit_802937A_result call_battle_queueEmotionSpriteRequestBit_802937A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_queueEmotionSpriteRequestBit_802937A);
+    return (call_battle_queueEmotionSpriteRequestBit_802937A_result){ R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4; } call_sub_80293B0_result;
+/* register form: generated wrapper: sub_80293B0 has no typed C interface yet */
+static inline call_sub_80293B0_result call_sub_80293B0(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(sub_80293B0);
+    return (call_sub_80293B0_result){ R1, R2, R3, R4 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_custMenuPressOK_8028D3A;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_custMenuPressOK_8028D3A call_PlaySoundEffect_custMenuPressOK_8028D3A(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_custMenuPressOK_8028D3A){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* custMenuPressOK_8028D3A: after confirming the selected chips, run the pending
+ * action or cursor-animation step, then queue the select sound. */
+static void custMenu_pressOK(u32 menu) {
+    /* Confirm and process the selected chips; the menu base may change. */
+    call_custMenu_confirmAndProcessSelectedChips_8029110_result confirm =
+        call_custMenu_confirmAndProcessSelectedChips_8029110(menu);
+    menu = confirm.r5;
+
+    call_custom_resetSelectedChipState_80293F8_result cursor = call_custom_resetSelectedChipState_80293F8(menu);
+    u32 soundArg2 = cursor.r2;
+    u32 lastR3 = cursor.r3;
 
     if (LD8(menu + oS20364C0_HasPendingAction) != 0) {
-        R0 = LD8(menu + oS20364C0_HasPendingAction);
-        GUEST_CALL(battle_queueEmotionSpriteRequestBit_802937A);
-    } else {
-        u16 unk3a = LD16(menu + oS20364C0_CursorAnimPhase);
-        if (unk3a != 0) {
-            R0 = unk3a;
-            GUEST_CALL(sub_80293B0);
-        }
+        call_battle_queueEmotionSpriteRequestBit_802937A_result pending = call_battle_queueEmotionSpriteRequestBit_802937A(menu);
+        menu = pending.r5;
+        soundArg2 = pending.r2;
+    } else if (LD16(menu + oS20364C0_CursorAnimPhase) != 0) {
+        call_sub_80293B0_result anim = call_sub_80293B0(lastR3, menu);
+        soundArg2 = anim.r2;
     }
 
-    /* hand control back to the custom menu main loop with jump offset 8
-     * (these two fields are addressed by raw offsets in the disassembly) */
-    ST8(menu + 1, 8);
-    ST16(menu + 2, 0);
+    /* Trigger scrollStrip_update_8026BF4 via custMenuMainMaybe_8026A88. */
+    ST8(menu + oS20364C0_JumpOffset01, 8);
+    ST16(menu + oS20364C0_StateHandled, 0);
 
-    R0 = SOUND_SELECT_82;
-    GUEST_CALL(PlaySoundEffect);
+    /* The sound call's flags (c, v) are the last flag-setting result. */
+    call_PlaySoundEffect_custMenuPressOK_8028D3A(SOUND_SELECT_82, soundArg2);
+}
 
-    LR = return_address;
+Next custMenuPressOK_8028D3A(void) {
+    custMenu_pressOK(R5);
     R0 = 0;
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -7579,22 +7694,63 @@ Next ow_tryJackIn(void) {
 }
 
 /* ── customScreen_ExitSequence_8028E32 ── */
-/* customScreen_ExitSequence_8028E32: exit sequence for the Custom screen.
- * Runs the close-out steps (update the custom screen state after the player
- * unselects a chip, then the two follow-up updates) and finally calls
- * battle_customScreenReloadFromChipEntries_8028250 with r0 = 0 before returning to the caller. */
-Next customScreen_ExitSequence_8028E32(void) {
-    u32 return_address = LR;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_classifyActiveChipElements_8028E4C_result;
+/* register form: generated wrapper: classifyActiveChipElements_8028E4C has no typed C interface yet */
+static inline call_classifyActiveChipElements_8028E4C_result call_classifyActiveChipElements_8028E4C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(classifyActiveChipElements_8028E4C);
+    return (call_classifyActiveChipElements_8028E4C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_updateCustomScreen_WhenUnselectingChip_8028EC8_result;
+/* register form: generated wrapper: updateCustomScreen_WhenUnselectingChip_8028EC8 has no typed C interface yet */
+static inline call_updateCustomScreen_WhenUnselectingChip_8028EC8_result call_updateCustomScreen_WhenUnselectingChip_8028EC8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(updateCustomScreen_WhenUnselectingChip_8028EC8);
+    return (call_updateCustomScreen_WhenUnselectingChip_8028EC8_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_updateActiveChipSlotB_state_8028F48_result;
+/* register form: generated wrapper: battle_updateActiveChipSlotB_state_8028F48 has no typed C interface yet */
+static inline call_battle_updateActiveChipSlotB_state_8028F48_result call_battle_updateActiveChipSlotB_state_8028F48(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_updateActiveChipSlotB_state_8028F48);
+    return (call_battle_updateActiveChipSlotB_state_8028F48_result){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_battle_updateExtraSlotChipKeepFlag_8028F84_result;
+/* register form: generated wrapper: battle_updateExtraSlotChipKeepFlag_8028F84 has no typed C interface yet */
+static inline call_battle_updateExtraSlotChipKeepFlag_8028F84_result call_battle_updateExtraSlotChipKeepFlag_8028F84(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_updateExtraSlotChipKeepFlag_8028F84);
+    return (call_battle_updateExtraSlotChipKeepFlag_8028F84_result){ R4, R6, R7 };
+}
 
-    R0 = 0;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_customScreenReloadFromChipEntries_8028250_result;
+/* register form: generated wrapper: battle_customScreenReloadFromChipEntries_8028250 has no typed C interface yet */
+static inline call_battle_customScreenReloadFromChipEntries_8028250_result call_battle_customScreenReloadFromChipEntries_8028250(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_customScreenReloadFromChipEntries_8028250);
+    return (call_battle_customScreenReloadFromChipEntries_8028250_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    LR = return_address;
+/* Exit sequence of the custom screen: finish each chip-slot update in order, then
+ * reload the chip entries in mode 0. Each callee leaves its results in the registers. */
+static void customScreen_exitSequence(u32 selectedSlot) {
+    u32 slot = selectedSlot;
+
+    slot = call_classifyActiveChipElements_8028E4C(slot).r5;
+    slot = call_updateCustomScreen_WhenUnselectingChip_8028EC8(slot).r5;
+    slot = call_battle_updateActiveChipSlotB_state_8028F48(slot).r5;
+    call_battle_updateExtraSlotChipKeepFlag_8028F84(slot);
+
+    call_battle_customScreenReloadFromChipEntries_8028250(0);
+}
+
+/* Thin adapter: r5 is the selected slot; r10 is passed through by the wrappers. */
+Next customScreen_ExitSequence_8028E32(void) {
+    customScreen_exitSequence(R5);
     RETURN_TO_CALLER();
 }
 

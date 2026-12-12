@@ -150,9 +150,10 @@ static inline call_main_initToolkitAndOtherSubsystems_result call_main_initToolk
     return (call_main_initToolkitAndOtherSubsystems_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
+void clear_word_200AD04(void);
+/* generated wrapper: clear_e200AD04 calls its typed function clear_word_200AD04 directly (C values, no guest registers) */
 static inline void call_clear_e200AD04(void) {
-    GUEST_CALL(clear_e200AD04);
+    clear_word_200AD04();
 }
 
 #define SOFT_RESET_BUTTONS   0xF   /* A | B | Select | Start */

@@ -2255,73 +2255,71 @@ Next StartCutscene(void) {
 }
 
 /* ── cutscene_end_8036ED4 ── */
-/* Script value the cutscene interpreter is parked on when a cutscene ends:
- * the "script position" marker consumed by the dummy cutscene script. */
-#define CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1 1
-
-/* cutscene_end_8036ED4: end/abandon the currently running cutscene.
- *
- * Parks the cutscene script interpreter on the dummy "do nothing" script
- * (script position 1), clears the state used to resume a script after a
- * cutscene skip, zeroes two halfword fields of the s2001c04 struct, and
- * clears event flag EVENT_1731.
- *
- * r10 = toolkit. Returns with r1/r3/c/v exactly as ClearEventFlagFromImmediate
- * left them (callers branch on its flags and reuse its r1/r3). */
-Next cutscene_end_8036ED4(void) {
-    u32 cutscene = LD32(R10 + oToolkit_CutsceneStatePtr);
-
-    /* Point the script interpreter at the dummy cutscene script. */
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos,
-         CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos2, A_DummyCutsceneScript);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos3, A_DummyCutsceneScript);
-    ST32(cutscene + oCutsceneState_CutsceneScriptPos4, A_DummyCutsceneScript);
-
-    /* Nothing to run if the player skips out of this cutscene. */
-    ST32(cutscene + oCutsceneState_CutsceneScriptAfterCutsceneSkip, 0);
-
-    /* Clear the two halfword counters in the s2001c04 struct. */
-    u32 unk2001c04 = LD32(R10 + oToolkit_S2001c04_Ptr);
-    ST16(unk2001c04 + oS2001c04_EncounterStepAccumulator, 0);
-    ST16(unk2001c04 + oS2001c04_EncounterRollValue, 0);
-
-    /* ClearEventFlagFromImmediate(EVENT_1731): flag group 0x17, bit 0x31. */
-    R0 = 0x17;
-    R1 = 0x31;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
-
-    RETURN_TO_CALLER();
+    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* ── cutscene_forceEndCurrent_8036EFE ── */
-/* Names from the disassembly that this translation unit needs. */
-#define CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1 1u /* dummy/end marker script id */
-#define EVENT_1731 0x1731u                            /* event flag cleared when the cutscene ends */
+/* cutscene_end_8036ED4: 08036ED4-08036EFE THUMB, bn6f map_script_cutscene.s:2622 */
 
-/* cutscene_forceEndCurrent_8036EFE: force-end whatever cutscene is running. Point the
- * cutscene script interpreter at the dummy script (which immediately
- * finishes the cutscene), drop any "resume after skip" callback, and
- * clear the event flag that gated the cutscene.
- * Preserves r4-r7; leaves the flags as ClearEventFlagFromImmediate left them. */
-Next cutscene_forceEndCurrent_8036EFE(void) {
-    u32 cutscene = LD32(R10 + oToolkit_CutsceneStatePtr);
-
-    /* Jump the script interpreter onto the dummy end-of-cutscene script. */
+/* Resets the cutscene script pointers and the encounter counters, then clears EVENT_1731.
+ * `toolkit` is the toolkit pointer the original reads from r10. */
+static void end_cutscene(u32 toolkit) {
+    u32 cutscene = LD32(toolkit + oToolkit_CutsceneStatePtr);
     ST32(cutscene + oCutsceneState_CutsceneScriptPos, CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1);
     ST32(cutscene + oCutsceneState_CutsceneScriptPos2, A_DummyCutsceneScript);
     ST32(cutscene + oCutsceneState_CutsceneScriptPos3, A_DummyCutsceneScript);
     ST32(cutscene + oCutsceneState_CutsceneScriptPos4, A_DummyCutsceneScript);
-
-    /* Nothing to resume into if the player skips the cutscene. */
     ST32(cutscene + oCutsceneState_CutsceneScriptAfterCutsceneSkip, 0);
 
-    /* ClearEventFlagFromImmediate(EVENT_1731): the flag id is passed split
-     * as r0 = high byte (0x17), r1 = low byte (0x31). */
-    R0 = EVENT_1731 >> 8;
-    R1 = EVENT_1731 & 0xFF;
-    GUEST_CALL(ClearEventFlagFromImmediate);
+    u32 encounter = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    ST16(encounter + oS2001c04_EncounterStepAccumulator, 0);
+    ST16(encounter + oS2001c04_EncounterRollValue, 0);
 
+    /* movflag EVENT_1731: flag passed as r0 = 0x17, r1 = 0x31 */
+    call_ClearEventFlagFromImmediate(0x17, 0x31);
+}
+
+Next cutscene_end_8036ED4(void) {
+    end_cutscene(R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── cutscene_forceEndCurrent_8036EFE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE call_ClearEventFlagFromImmediate_cutscene_forceEndCurrent_8036EFE(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_cutscene_forceEndCurrent_8036EFE){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Force the current cutscene to end: point its script position and skip-continuation
+ * at the dummy script, clear the continuation, then clear EVENT_1731.
+ * The adapter's outputs (r1, r3) come from the ClearEventFlagFromImmediate call. */
+static void cutscene_forceEnd_current(u32 toolkit) {
+    u32 cutscene = LD32(toolkit + oToolkit_CutsceneStatePtr);
+    u32 dummy_script = A_DummyCutsceneScript;
+
+    ST32(cutscene + oCutsceneState_CutsceneScriptPos, CUTSCENE_SCRIPT_UNK_MAGIC_SCRIPT_VALUE_0x1);
+    ST32(cutscene + oCutsceneState_CutsceneScriptPos2, dummy_script);
+    ST32(cutscene + oCutsceneState_CutsceneScriptPos3, dummy_script);
+    ST32(cutscene + oCutsceneState_CutsceneScriptPos4, dummy_script);
+    ST32(cutscene + oCutsceneState_CutsceneScriptAfterCutsceneSkip, 0);
+
+    /* EVENT_1731 is passed as r0 = 0x17, r1 = 0x31 */
+    call_ClearEventFlagFromImmediate_cutscene_forceEndCurrent_8036EFE(0x17, 0x31);
+}
+
+Next cutscene_forceEndCurrent_8036EFE(void) {
+    cutscene_forceEnd_current(R10);
     RETURN_TO_CALLER();
 }
 
@@ -2505,23 +2503,31 @@ Next SetCutsceneCameraScript(void) {
 }
 
 /* ── cutsceneCamera_focusCameraOnPlayerMaybe_8036faa ── */
-/* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa:
- * Point the cutscene camera at the player. Loads the game state from the
- * toolkit (r10), fetches the overworld player object from it, and calls
- * camera_writeUnk03_14_80301b2 with the address of its coordinate field
- * (plus the mode argument 1). The `add r1, #imm` on the way in sets the
- * flags, which the caller may inspect, so reproduce that too. */
-Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    R0 = 1;
-    R1 = player + oOWPlayerObject_Coords;
-    /* Thumb "add r1, #imm" is an ADDS: N/Z/C/V all come from this add. */
-    SET_FLAGS_ADD(player, oOWPlayerObject_Coords);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa;
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa call_camera_writeUnk03_14_80301b2_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_writeUnk03_14_80301b2);
+    return (call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa){ R2 };
+}
 
+/* Points the camera at the overworld player's coordinates.
+ * Takes the toolkit pointer (r10) and returns the coords pointer,
+ * which the original leaves in r1 across the call to camera_writeUnk03_14_80301b2. */
+static u32 focus_camera_on_player_coords(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    u32 coords = player + oOWPlayerObject_Coords;
+
+    call_camera_writeUnk03_14_80301b2_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(1, coords);   /* 1 is the original's first argument */
+    return coords;
+}
+
+/* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(r10 = toolkit) -> r1 (coords); r2 comes from the callee */
+Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
+    R1 = focus_camera_on_player_coords(R10);
     RETURN_TO_CALLER();
 }
 

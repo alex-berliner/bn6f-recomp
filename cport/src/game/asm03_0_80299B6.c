@@ -5814,39 +5814,40 @@ Next battle_objectDispatchByType_802BEB4(void) {
 }
 
 /* ── custMenu_handleInputQueuePop_802BED4 ── */
-/* custMenu_handleInputQueuePop_802BED4(r5 = custom-menu object):
- * Pop the next halfword from the menu input queue and act on it.
- *  - Queue empty (value 0): run the "back out" path — set the jump offset
- *    (r5+1) to 8, which routes the next state step to scrollStrip_update_8026BF4 via the
- *    menu main handler, and clear the halfword at r5+2.
- *  - Otherwise: store the popped value into Unk_10, choose the hold timer
- *    for Unk_0b (1 frame when the byte at Unk_0c is set, otherwise 30
- *    frames), and set the byte at r5+3 to 4 to advance the menu state.
- * Final register/flag state (per path): R0 = 0 and nz=0 on the empty path,
- * R0 = 4 and nz=4 on the consumed path; R1 holds the Unk_0c byte there and
- * is left as queue_popHalfword_802C8D4 returned it otherwise. c/v untouched. */
-Next custMenu_handleInputQueuePop_802BED4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: queue_popHalfword_802C8D4 has no typed C interface yet */
+static inline u32 call_queue_popHalfword_802C8D4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(queue_popHalfword_802C8D4);
-    u32 value = R0;
+    return R0;
+}
 
-    if (value == 0) {
-        /* nothing queued: hand control back to the state dispatcher */
-        ST8(R5 + 1, 8);         /* oS20364C0_JumpOffset01 */
-        ST16(R5 + 2, 0);        /* oS20364C0_StateHandled */
-        R0 = 0;
-        SET_FLAGS_NZ(0);
-    } else {
-        ST16(R5 + oS20364C0_ChipSelectScrollTimer, value);
+/* custMenu_handleInputQueuePop_802BED4: pops one queued input halfword.
+ * Empty queue: leave the chip-select menu and start the scroll strip update.
+ * Input popped: store it as the scroll timer, then set the step timer
+ * (30 frames, or 1 frame when the first battle tutorial step is active) and
+ * advance to menu step 4. */
+static void custMenu_handleInputQueuePop(u32 menuState) {
+    u32 poppedInput = call_queue_popHalfword_802C8D4(menuState);
 
-        /* short confirmation hold if Unk_0c says so, otherwise a long one */
-        R1 = LD8(R5 + oS20364C0_FirstBattleTutorialStep);
-        u32 hold = (R1 != 0) ? 1 : 0x1E;
-        ST8(R5 + oS20364C0_CustMenuStepTimer, hold);
-
-        R0 = 4;
-        ST8(R5 + 3, 4);         /* oS20364C0_CustMenuStep */
-        SET_FLAGS_NZ(4);
+    if (poppedInput == 0) {
+        ST8(menuState + oS20364C0_JumpOffset01, 8);
+        ST16(menuState + oS20364C0_StateHandled, 0);
+        return;
     }
+
+    ST16(menuState + oS20364C0_ChipSelectScrollTimer, poppedInput);
+
+    u32 stepTimer = 1;
+    if (LD8(menuState + oS20364C0_FirstBattleTutorialStep) == 0)
+        stepTimer = 0x1E;
+    ST8(menuState + oS20364C0_CustMenuStepTimer, stepTimer);
+    ST8(menuState + oS20364C0_CustMenuStep, 4);
+}
+
+/* custMenu_handleInputQueuePop_802BED4: r5 = menu state (no results, flags clobbered) */
+Next custMenu_handleInputQueuePop_802BED4(void) {
+    custMenu_handleInputQueuePop(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6961,31 +6962,50 @@ Next battle_drawBattleTimerDigits_802C4E8(void) {
 }
 
 /* ── decodePackedIdFields_802C54C ── */
-/* decodePackedIdFields_802C54C(r0 = packed id):
- * Splits a packed id into its fields and returns them:
- *   r0 = group (bits 14-15; 0xFF if the id is the 0xFFFF sentinel),
- *   r1 = low field (bits 0-8 for group 0, bits 0-13 otherwise),
- *   r2 = middle field (bits 9-13, only produced for group 0;
- *        left untouched for other groups). */
+/* Packed ID layout (from the lifter's analysis):
+ *   0xFFFF            -> "none": kind 0xFF, low 0xFFFF, high unchanged
+ *   bits 15..14 == 0  -> kind 0: low = bits 8..0, high = packed >> 9
+ *   bits 15..14 != 0  -> kind = tag (1 or 2), or 3 for any other tag;
+ *                        low = bits 13..0, high unchanged
+ * The "high" value is the caller's r2, passed in and returned unchanged
+ * on the paths that do not write r2. */
+#define PACKED_ID_NONE          0xFFFF
+#define PACKED_ID_TAG_SHIFT     14
+#define PACKED_ID_PAYLOAD_MASK  0x3FFF
+#define PACKED_ID_SUB_MASK      0x1FF
+#define PACKED_ID_SUB_SHIFT     9
+#define PACKED_ID_NONE_KIND     0xFF
+
+typedef struct {
+    u32 kind;   /* r0 */
+    u32 low;    /* r1 */
+    u32 high;   /* r2 */
+} PackedIdFields;
+
+static PackedIdFields decode_packed_id_decodePackedIdFields_802C54C(u32 packed, u32 high_in) {
+    /* Sentinel: nothing to decode, r2 untouched. */
+    if (packed == PACKED_ID_NONE)
+        return (PackedIdFields){PACKED_ID_NONE_KIND, PACKED_ID_NONE, high_in};
+
+    u32 tag = packed >> PACKED_ID_TAG_SHIFT;
+
+    /* Tag 0: a short field plus a high field taken from the upper bits. */
+    if (tag == 0)
+        return (PackedIdFields){0,
+                                packed & PACKED_ID_SUB_MASK,
+                                packed >> PACKED_ID_SUB_SHIFT};
+
+    /* Tags 1 and 2 keep their value as the kind; any other tag maps to 3. */
+    u32 kind = (tag == 1 || tag == 2) ? tag : 3;
+    return (PackedIdFields){kind, packed & PACKED_ID_PAYLOAD_MASK, high_in};
+}
+
+/* decodePackedIdFields_802C54C(r0 = lr) -> r0, r1, r2 */
 Next decodePackedIdFields_802C54C(void) {
-    u32 packed = R0;
-
-    if (packed == 0xFFFF) {
-        /* Sentinel id: report it as group 0xFF. */
-        R0 = 0xFF;
-        R1 = 0xFFFF;
-        RETURN_TO_CALLER();
-    }
-
-    u32 group = packed >> 14;
-    if (group == 0) {
-        R0 = 0;
-        R2 = packed >> 9;
-        R1 = packed & 0x1FF;
-    } else {
-        R0 = (group == 1) ? 1 : (group == 2) ? 2 : 3;
-        R1 = packed & 0x3FFF;
-    }
+    PackedIdFields fields = decode_packed_id_decodePackedIdFields_802C54C(R0, R2);
+    R0 = fields.kind;
+    R1 = fields.low;
+    R2 = fields.high;
     RETURN_TO_CALLER();
 }
 
@@ -7986,24 +8006,74 @@ Next sound_pushRequest_802CA5C(void) {
 }
 
 /* ── eStruct200A008_redrawOnDirtyFlags_802CA82 ── */
-/* eStruct200A008_redrawOnDirtyFlags_802CA82:
- * Refresh handler for the eStruct at 0x200A008: whenever its unk04 field is
- * non-zero, run the redraw pair decodePackedIdFields_802C54C + battle_applyRewardByType_802CAA6, then do the same
- * for unk06. Both fields are checked independently (both may trigger).
- * r4-r7 and everything else are passed through untouched. */
-Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: eStruct200A008_getUnk04 has no typed C interface yet */
+static inline u32 call_eStruct200A008_getUnk04(void) {
     GUEST_CALL(eStruct200A008_getUnk04);
-    if (R0 != 0) {
-        GUEST_CALL(decodePackedIdFields_802C54C);
-        GUEST_CALL(battle_applyRewardByType_802CAA6);
-    }
+    return R0;
+}
 
+typedef struct { u32 r0, r1, r2; } call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82;
+/* register form: generated wrapper: decodePackedIdFields_802C54C has no typed C interface yet */
+static inline call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82 call_decodePackedIdFields_802C54C_eStruct200A008_redrawOnDirtyFlags_802CA82(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decodePackedIdFields_802C54C);
+    return (call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82){ R0, R1, R2 };
+}
+
+typedef struct { u32 r2, r5, r6, r7; } call_battle_applyRewardByType_802CAA6_result;
+/* register form: generated wrapper: battle_applyRewardByType_802CAA6 has no typed C interface yet */
+static inline call_battle_applyRewardByType_802CAA6_result call_battle_applyRewardByType_802CAA6(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battle_applyRewardByType_802CAA6);
+    return (call_battle_applyRewardByType_802CAA6_result){ R2, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: eStruct200A008_getUnk06 has no typed C interface yet */
+static inline u32 call_eStruct200A008_getUnk06(void) {
     GUEST_CALL(eStruct200A008_getUnk06);
-    if (R0 != 0) {
-        GUEST_CALL(decodePackedIdFields_802C54C);
-        GUEST_CALL(battle_applyRewardByType_802CAA6);
-    }
+    return R0;
+}
 
+/* Registers the redraw code carries through: r5-r7 are the outputs.
+ * r4 is saved and restored by the original, so the adapter never writes it. */
+typedef struct {
+    u32 r5;
+    u32 r6;
+    u32 r7;
+} RedrawRegs;
+
+/* Redraws one dirty entry if its lookup returned a nonzero packed ID.
+ * Returns the r5-r7 left by battle_applyRewardByType_802CAA6, or the input values unchanged when nothing was redrawn. */
+static RedrawRegs redraw_if_dirty(u32 packedId, RedrawRegs regs) {
+    if (packedId == 0)
+        return regs;
+
+    call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82 fields = call_decodePackedIdFields_802C54C_eStruct200A008_redrawOnDirtyFlags_802CA82(packedId);
+    call_battle_applyRewardByType_802CAA6_result drawn = call_battle_applyRewardByType_802CAA6(fields.r0, fields.r1, fields.r2);
+
+    regs.r5 = drawn.r5;
+    regs.r6 = drawn.r6;
+    regs.r7 = drawn.r7;
+    return regs;
+}
+
+/* Checks both dirty-flag slots in order and redraws each one that is set. */
+static RedrawRegs redraw_on_dirty_flags(RedrawRegs regs) {
+    regs = redraw_if_dirty(call_eStruct200A008_getUnk04(), regs);
+    regs = redraw_if_dirty(call_eStruct200A008_getUnk06(), regs);
+    return regs;
+}
+
+/* eStruct200A008_redrawOnDirtyFlags_802CA82: inputs r5-r7 are passed through, outputs r5-r7 */
+Next eStruct200A008_redrawOnDirtyFlags_802CA82(void) {
+    RedrawRegs regs = { R5, R6, R7 };
+    regs = redraw_on_dirty_flags(regs);
+    R5 = regs.r5;
+    R6 = regs.r6;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 

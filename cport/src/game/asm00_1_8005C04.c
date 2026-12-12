@@ -319,7 +319,7 @@ static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_
 
 /* Switch to the shop subsystem. Remember the map group being left, fade the
  * screen out, and set the subsystem index so the scenario loop picks up the shop. */
-static void launch_shop(u32 request_arg, u32 toolkit_addr) {
+void launch_shop(u32 request_arg, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
@@ -1015,11 +1015,10 @@ static inline call_sub_802FDB0_result call_sub_802FDB0(void) {
     return (call_sub_802FDB0_result){ R2, R3, R4 };
 }
 
-typedef struct { u32 r2, r3; } call_cleareMemory_802FF2C_result;
-/* register form: generated wrapper: cleareMemory_802FF2C has no typed C interface yet */
-static inline call_cleareMemory_802FF2C_result call_cleareMemory_802FF2C(void) {
-    GUEST_CALL(cleareMemory_802FF2C);
-    return (call_cleareMemory_802FF2C_result){ R2, R3 };
+void clear_work_buffers(void);
+/* generated wrapper: cleareMemory_802FF2C calls its typed function clear_work_buffers directly (C values, no guest registers) */
+static inline void call_cleareMemory_802FF2C(void) {
+    clear_work_buffers();
 }
 
 /* runSetupStepAndClearWorkArea_8005F6C: 08005F6C-08005F78 THUMB, bn6f asm00_1.s:6459
@@ -1038,11 +1037,10 @@ Next runSetupStepAndClearWorkArea_8005F6C(void) {
 
 /* ── sub_8005F78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_cleareMemory_802FF2C_result_sub_8005F78;
-/* register form: generated wrapper: cleareMemory_802FF2C has no typed C interface yet */
-static inline call_cleareMemory_802FF2C_result_sub_8005F78 call_cleareMemory_802FF2C_sub_8005F78(void) {
-    GUEST_CALL(cleareMemory_802FF2C);
-    return (call_cleareMemory_802FF2C_result_sub_8005F78){ R2, R3 };
+void clear_work_buffers(void);
+/* generated wrapper: cleareMemory_802FF2C calls its typed function clear_work_buffers directly (C values, no guest registers) */
+static inline void call_cleareMemory_802FF2C_sub_8005F78(void) {
+    clear_work_buffers();
 }
 
 /* start_screen_resetSpritePoolFromTable1_802FDB4 has no generated wrapper and no A_ macro, so call it through its
@@ -4269,9 +4267,10 @@ static inline void call_camera_resetToOrigin_8007338(void) {
     camera_reset_to_origin();
 }
 
-/* register form: generated wrapper: clearBattleCounters_800A0C6 has no typed C interface yet */
+void clear_battle_counters(void);
+/* generated wrapper: clearBattleCounters_800A0C6 calls its typed function clear_battle_counters directly (C values, no guest registers) */
 static inline void call_clearBattleCounters_800A0C6(void) {
-    GUEST_CALL(clearBattleCounters_800A0C6);
+    clear_battle_counters();
 }
 
 void reset_battle_buffers(void);

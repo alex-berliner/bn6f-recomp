@@ -90,21 +90,28 @@ Next writeByteToWorkSlots0And1_800B8AC(void) {
 }
 
 /* ── entryTable_isSlotIdMatch_800B8C2 ── */
-/* entryTable_isSlotIdMatch_800B8C2(r0 = slot/index):
- * Calls byte_203CF00_getEntryPtr_800BF5C with the given argument, reads the byte it points to, and
- * reports whether that byte matches the original argument.
- * Returns r0 = 1 if equal, 0 otherwise; r2 is left holding the original argument. */
-Next entryTable_isSlotIdMatch_800B8C2(void) {
-    u32 arg = R0;
-
-    R0 = arg;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_entryTable_isSlotIdMatch_800B8C2;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_entryTable_isSlotIdMatch_800B8C2 call_byte_203CF00_getEntryPtr_800BF5C_entryTable_isSlotIdMatch_800B8C2(u32 r0) {
+    R0 = r0;
     GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_entryTable_isSlotIdMatch_800B8C2){ R0 };
+}
 
-    u8 value = LD8(R0);
+/* Returns 1 if the byte at the entry pointed to by getEntryPtr(value) equals value, else 0.
+ * The comparison is on the full 32-bit value, matching the original cmp of a zero-extended
+ * byte against the saved argument. */
+static u32 entry_byte_matches(u32 value) {
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_entryTable_isSlotIdMatch_800B8C2(value).r0;
+    if ((u32)LD8(entry) == value)
+        return 1;
+    return 0;
+}
 
-    R2 = arg;                      /* original's `pop {r2}` restores the saved r0 */
-    R0 = (value == arg) ? 1 : 0;
-
+/* entryTable_isSlotIdMatch_800B8C2(r0 = value) -> r0 (1 if matched, else 0); flags are not part of the contract. */
+Next entryTable_isSlotIdMatch_800B8C2(void) {
+    R0 = entry_byte_matches(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1998,48 +2005,49 @@ Next battle_setPanelState(void) {
 }
 
 /* ── countMatchingRun_800C84A ── */
-/* countMatchingRun_800C84A(r0 = start row, r1 = step):
- * Measures a run of identically-valued entries in a byte table whose entries
- * are 8 bytes apart. battle_getPanelEntry_800C8C2 is asked for the address of the entry lying
- * next to the start row in the direction given by step (+1/-1); the value
- * stored there is the run's value, and the run grows entry by entry for as
- * long as the row counter stays within the 1..6 range and the entries keep
- * matching it.
- * Returns r0 = run length, r1 = the value the run consists of.
- * r4-r6 are only scratch here and are restored for the caller. */
-Next countMatchingRun_800C84A(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-
-    u32 row = R0;   /* row the run starts from */
-    u32 step = R1;  /* which way to walk along the column (1 or -1) */
-
-    /* The original copies r0->r4 and r1->r5 before the call; the lookup
-     * helper takes them as its arguments and preserves r4/r5, so the copies
-     * double as both scratch state and arguments. R2/R3/R6 still hold their
-     * incoming values here, as in the original. */
-    R4 = row;
-    R5 = step;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getPanelEntry_800C8C2 has no typed C interface yet */
+static inline u32 call_battle_getPanelEntry_800C8C2(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_getPanelEntry_800C8C2);
+    return R0;
+}
 
-    u32 cell = R0;              /* address of the first entry of the run */
-    u32 stride = 8u * step;     /* entries sit 8 bytes apart */
-    u32 runValue = LD8(cell);   /* value every entry of the run shares */
-    u32 runLength = 1;
+/* Result of countMatchingRun: r0 = run length, r1 = byte shared by the run. */
+typedef struct {
+    u32 count;
+    u32 shared_byte;
+} MatchRun;
 
-    cell += stride;
-    while ((u32)(row - 1) <= 5u && LD8(cell) == runValue) {
-        runLength++;
-        cell += stride;
-        row += step;
+/* Counts panels in a row from `start` in direction `step` whose first byte
+ * matches the start panel's. The panel table stride is 8 bytes per step.
+ * The column bound is checked before each cell is read. */
+static MatchRun count_matching_run(u32 start, u32 step) {
+    u32 pos = start;
+    u32 cell = call_battle_getPanelEntry_800C8C2(start);
+    u8 first_byte = LD8(cell);
+    u32 cell_stride = 8 * step;
+    u32 count = 1;
+
+    cell += cell_stride;
+    while (pos - 1 <= 5 && LD8(cell) == first_byte) {
+        count++;
+        cell += cell_stride;
+        pos += step;
     }
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R0 = runLength;
-    R1 = runValue;
+    MatchRun run;
+    run.count = count;
+    run.shared_byte = first_byte;
+    return run;
+}
+
+/* countMatchingRun_800C84A(r0 = start, r1 = step) -> r0 = count, r1 = shared byte.
+ * r4 and r6 are restored by the original's pop, so they are left untouched. */
+Next countMatchingRun_800C84A(void) {
+    MatchRun run = count_matching_run(R0, R1);
+    R0 = run.count;
+    R1 = run.shared_byte;
     RETURN_TO_CALLER();
 }
 
@@ -4257,50 +4265,77 @@ Next battle_checkPanelGroupAlliance(void) {
 }
 
 /* ── convertBattleObjectXYToPanelXY_800E24C ── */
-/* convertBattleObjectXYToPanelXY_800E24C(r5 = battle object):
- * wrapper that reads the object's pixel-space X/Y and converts them to
- * panel coordinates. Returns the panel X/Y in r0/r1 (via the callee). */
-Next convertBattleObjectXYToPanelXY_800E24C(void) {
-    R0 = LD32(R5 + oBattleObject_X);
-    R1 = LD32(R5 + oBattleObject_Y);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6; } call_convertXYToPanelXY_800E258_result;
+/* register form: generated wrapper: convertXYToPanelXY_800E258 has no typed C interface yet */
+static inline call_convertXYToPanelXY_800E258_result call_convertXYToPanelXY_800E258(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(convertXYToPanelXY_800E258);
+    return (call_convertXYToPanelXY_800E258_result){ R0, R1, R2, R3, R5, R6 };
+}
+
+/* Panel coordinates produced by convertXYToPanelXY_800E258. */
+typedef struct {
+    u32 panel_x;   /* r0 */
+    u32 panel_y;   /* r1 */
+} PanelXY;
+
+/* Converts a battle object's pixel X/Y position to panel X/Y.
+ * Reads the object's X and Y fields and passes them to the shared converter. */
+static PanelXY convert_battle_object_to_panel_xy(u32 object) {
+    u32 x = LD32(object + oBattleObject_X);
+    u32 y = LD32(object + oBattleObject_Y);
+    call_convertXYToPanelXY_800E258_result conv = call_convertXYToPanelXY_800E258(x, y);
+    PanelXY panel = { conv.r0, conv.r1 };
+    return panel;
+}
+
+/* convertBattleObjectXYToPanelXY_800E24C: r5 = battle object -> r0 = panel X, r1 = panel Y.
+ * r5 is preserved. */
+Next convertBattleObjectXYToPanelXY_800E24C(void) {
+    PanelXY panel = convert_battle_object_to_panel_xy(R5);
+    R0 = panel.panel_x;
+    R1 = panel.panel_y;
     RETURN_TO_CALLER();
 }
 
 /* ── convertXYToPanelXY_800E258 ── */
-/* convertXYToPanelXY_800E258(r0 = X as 16.16 fixed point, r1 = Y as 16.16 fixed point):
- * convert a screen-space position into battle-field panel coordinates.
- * The field's origin sits 160px right / 32px down in screen space and each
- * panel is 40px wide by 24px tall, so panel = (whole-pixel coord + origin) / size.
- * Both divisions are done with the BIOS Divide routine (swi 6), which returns
- * the quotient in r0 and the remainder in r1; only the quotient is used.
- * Returns: r0 = panel column, r1 = panel row.
- * Flag notes: the trailing `mov r1, r0` is really an encoded `lsls r1, r0, #0`,
- * so it refreshes only N/Z (from the panel row). The BIOS Divide is the last
- * instruction that touches C/V, and it leaves both clear, which is the same
- * flag pattern an ADDS-of-zero produces, so we mirror that here. */
+#define SWI_DIV       6
+#define PANEL_WIDTH   0x28
+#define PANEL_HEIGHT  0x18
+#define PANEL_BIAS_X  0xA0   /* shifts world X so that it divides into panel columns */
+#define PANEL_BIAS_Y  0x20   /* shifts world Y so that it divides into panel rows */
+
+typedef struct {
+    u32 column;
+    u32 row;
+} PanelPosition;
+
+/* BIOS Div: signed numerator / denominator, returning the quotient.
+ * It also leaves the BIOS's r3 result behind, which is an output of this function. */
+static u32 bios_div(s32 numerator, s32 denominator) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
+    R0 = (u32)numerator;
+    R1 = (u32)denominator;
+    swi_call(SWI_DIV);
+    return R0;
+}
+
+/* Convert a 16.16 fixed-point field position into battle panel coordinates. */
+static PanelPosition position_to_panel(s32 x, s32 y) {
+    PanelPosition panel;
+
+    panel.column = bios_div((x >> 16) + PANEL_BIAS_X, PANEL_WIDTH);
+    panel.row = bios_div((y >> 16) + PANEL_BIAS_Y, PANEL_HEIGHT);
+    return panel;
+}
+
+/* convertXYToPanelXY_800E258(r0 = X, r1 = Y) -> r0 = panel column, r1 = panel row */
 Next convertXYToPanelXY_800E258(void) {
-    /* Keep only the whole-pixel part of each fixed-point coordinate. */
-    s32 screenX = (s32)R0 >> 16;
-    s32 screenY = (s32)R1 >> 16;
-
-    /* Panel column = (screenX + 160) / 40 */
-    R0 = (u32)(screenX + 0xA0);
-    R1 = 0x28;
-    swi_call(6);                    /* BIOS Div: r0 = quotient, r1 = remainder */
-    u32 panelX = R0;
-
-    /* Panel row = (screenY + 32) / 24 */
-    R0 = (u32)(screenY + 0x20);
-    R1 = 0x18;
-    swi_call(6);
-
-    /* r1 = panel row, with N/Z taken from it and C/V left clear. */
-    R1 = R0;
-    SET_FLAGS_ADD(R0, 0);
-
-    R0 = panelX;                    /* panel column, saved across the second divide */
-
+    PanelPosition panel = position_to_panel((s32)R0, (s32)R1);
+    R0 = panel.column;
+    R1 = panel.row;
+    SET_FLAGS_ADD(R1, 0);
     RETURN_TO_CALLER();
 }
 

@@ -116,30 +116,40 @@ Next SetInterruptCallback(void) {
 }
 
 /* ── crt0_start_800027C ── */
-/* crt0_start_800027C: start.s trampoline (0800027C).
- *
- * The original code is the standard ARMv4 long-call idiom:
- *   push {lr}              -- remember our caller's return address
- *   ldr r1, =sub_3005E18+1 -- Thumb entry point of the routine
- *   mov lr, pc             -- return address = the `pop {r0}` below
- *   bx r1                  -- call it (no BLX on ARM7TDMI)
- *   pop {r0}               -- execution comes back here...
- *   bx r0                  -- ...and returns to our caller
- *
- * In other words: run sub_3005E18 as a plain subroutine, then return
- * normally. No arguments are passed and no result is produced; R4 and
- * every other register the callee doesn't own must survive untouched.
- */
+/* Boot trampoline: calls the routine at sub_3005E18 through its Thumb address
+ * (low bit set, as the original's bx needs), then returns to the caller.
+ * The original saves LR on the stack and pops it back for the return,
+ * so no stack handling is needed here. */
+static void call_boot_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A_sub_3005E18 + 1);
+}
+
+/* crt0_start_800027C: no inputs used, no outputs. Returns to the caller. */
 Next crt0_start_800027C(void) {
-    GUEST_CALL(sub_3005E18);
+    call_boot_routine();
     RETURN_TO_CALLER();
 }
 
 /* ── crt0_entry_trampoline_8000288 ── */
-/* crt0_entry_trampoline_8000288: trampoline that invokes init_installCommIntrHandlers as a leaf call and
- * returns straight back to our own caller. init_installCommIntrHandlers's results in
- * r2/r3 are passed through unchanged; r4 is untouched. */
+/* crt0_entry_trampoline_8000288: 08000288-0800029C THUMB, bn6f start.s:245.
+ * Calls init_installCommIntrHandlers through its code address, then returns to
+ * the caller's return address. The original pushes lr, calls, pops it into r0
+ * and branches there, so the saved return address is the entry lr. */
+
+/* Call a guest function by code address (thumb bit included). */
+static void call_guest_init(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(address);
+}
+
+/* Run the interrupt-handler init, then hand back the return address that was
+ * in lr on entry. Returns that address for the adapter to jump to. */
+static u32 crt0_trampoline_run_init(u32 return_address) {
+    call_guest_init(A_init_installCommIntrHandlers + 1);
+    return return_address;
+}
+
+/* crt0_entry_trampoline_8000288(lr) -> returns to lr; r4 is preserved. */
 Next crt0_entry_trampoline_8000288(void) {
-    GUEST_CALL(init_installCommIntrHandlers);
+    LR = crt0_trampoline_run_init(LR);
     RETURN_TO_CALLER();
 }

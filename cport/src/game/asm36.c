@@ -614,12 +614,10 @@ static inline call_chatbox_runScript_803FD9C_result_OpenSaveMenu8132BA8 call_cha
     return (call_chatbox_runScript_803FD9C_result_OpenSaveMenu8132BA8){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_chatbox_set_eFlags2009F38_result;
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_set_eFlags2009F38_result call_chatbox_set_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-    return (call_chatbox_set_eFlags2009F38_result){ R1, R2 };
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 /* OpenSaveMenu8132BA8 (08132BA8-08132C34): clears VRAM and palettes, sets up the
@@ -776,12 +774,10 @@ static inline call_SetScreenFade_result_SaveMenuUpdate8132C68 call_SetScreenFade
     return (call_SetScreenFade_result_SaveMenuUpdate8132C68){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_chatbox_set_eFlags2009F38_result_SaveMenuUpdate8132C68;
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_set_eFlags2009F38_result_SaveMenuUpdate8132C68 call_chatbox_set_eFlags2009F38_SaveMenuUpdate8132C68(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-    return (call_chatbox_set_eFlags2009F38_result_SaveMenuUpdate8132C68){ R2 };
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38_SaveMenuUpdate8132C68(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_saveMenuTextGfx_8132F4C_result_SaveMenuUpdate8132C68;

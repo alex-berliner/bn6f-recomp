@@ -17,13 +17,10 @@ static inline u32 call_chatbox_selectCompTextByMap_8040730(u32 r0) {
     return R0;
 }
 
-typedef struct { u32 r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
-    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R2, R3 };
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 typedef struct { u32 r0, r2, r3; } call_chatbox_selectCompTextByMap_8040794_result;
@@ -73,11 +70,10 @@ static inline u32 call_chatbox_selectCompTextByMap_8040730_chatbox_uncompMapText
     return R0;
 }
 
-/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
-static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
 }
 
 /* Select the map's compressed text archive and decompress it into the shared buffer.
@@ -3930,12 +3926,10 @@ Next chatbox_F2_clearmsgbox(void) {
 
 /* ── chatbox_F3_control ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_chatbox_set_eFlags2009F38_result_chatbox_F3_control;
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_set_eFlags2009F38_result_chatbox_F3_control call_chatbox_set_eFlags2009F38_chatbox_F3_control(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
-    return (call_chatbox_set_eFlags2009F38_result_chatbox_F3_control){ R1, R2 };
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38_chatbox_F3_control(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result_chatbox_F3_control;
@@ -5223,12 +5217,10 @@ static inline call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_
     return (call_chatbox_setflags_3e_result_chatbox_textScriptAction_openShop_80424BC){ R1 };
 }
 
-typedef struct { u32 r2, r3, r6, r7; } call_subsystem_launchShop_result;
-/* register form: generated wrapper: subsystem_launchShop has no typed C interface yet */
-static inline call_subsystem_launchShop_result call_subsystem_launchShop(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(subsystem_launchShop);
-    return (call_subsystem_launchShop_result){ R2, R3, R6, R7 };
+void launch_shop(u32 request_arg, u32 toolkit_addr);
+/* generated wrapper: subsystem_launchShop calls its typed function launch_shop directly (C values, no guest registers) */
+static inline void call_subsystem_launchShop(u32 request_arg) {
+    launch_shop(request_arg, A_eToolkit);
 }
 
 /* chatbox_textScriptAction_openShop_80424BC: open the shop once per text script.
@@ -7325,10 +7317,10 @@ static inline call_chatbox_clearFlags_3e_result_chatbox_80434E0 call_chatbox_cle
     return (call_chatbox_clearFlags_3e_result_chatbox_80434E0){ R1 };
 }
 
-/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
-static inline void call_chatbox_set_eFlags2009F38_chatbox_80434E0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_set_eFlags2009F38);
+void chatbox_or_eFlags2009F38(u32 bits);
+/* generated wrapper: chatbox_set_eFlags2009F38 calls its typed function chatbox_or_eFlags2009F38 directly (C values, no guest registers) */
+static inline void call_chatbox_set_eFlags2009F38_chatbox_80434E0(u32 bits) {
+    chatbox_or_eFlags2009F38(bits);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_chatbox_entryMatchesBuffer_8042EE8_result;

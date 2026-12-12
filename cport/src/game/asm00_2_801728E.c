@@ -1751,9 +1751,10 @@ static inline call_ZeroFillByWord_result_collision_resetAllHitData_801986C call_
     return (call_ZeroFillByWord_result_collision_resetAllHitData_801986C){ R2, R3 };
 }
 
-/* register form: generated wrapper: clearScratchBuffer_2034F60_8019FA4 has no typed C interface yet */
+void clear_scratch_buffer(void);
+/* generated wrapper: clearScratchBuffer_2034F60_8019FA4 calls its typed function clear_scratch_buffer directly (C values, no guest registers) */
 static inline void call_clearScratchBuffer_2034F60_8019FA4(void) {
-    GUEST_CALL(clearScratchBuffer_2034F60_8019FA4);
+    clear_scratch_buffer();
 }
 
 /* Clear the hit data of every collision slot: zero each slot's memory block and
@@ -2025,7 +2026,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 
 /* Zero-fill the 0xA0-byte scratch buffer at unk_2034F60 (ZeroFillByWord, word-granular).
  * Called with lr as the return address; no registers are returned. */
-static void clear_scratch_buffer(void) {
+void clear_scratch_buffer(void) {
     call_ZeroFillByWord(A_unk_2034F60, 0xA0);   /* memBlock = scratch buffer, size = 0xA0 bytes */
 }
 

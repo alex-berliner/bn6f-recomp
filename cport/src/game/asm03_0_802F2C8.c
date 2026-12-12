@@ -282,7 +282,7 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 r0,
 /* Clear the 32-bit word at dword_2009A2C, then zero-fill 0x180 bytes' worth of
  * entries at word_200A6F0 (ZeroFillByEightWords takes the count in words).
  * Results: none. r2/r3 are left as ZeroFillByEightWords leaves them. */
-static void clear_work_buffers(void) {
+void clear_work_buffers(void) {
     ST32(A_dword_2009A2C, 0);
     call_ZeroFillByEightWords(A_word_200A6F0, 0x180);
 }
