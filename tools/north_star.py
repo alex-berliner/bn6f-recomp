@@ -402,6 +402,72 @@ def snippets(fn) -> list[str]:
     return out
 
 
+_U32_PTR: dict[str, set[str]] = {}
+BLOCKED_PTR_FIELDS = ROOT / "build-claude-convert" / "_idiomatic" / "blocked-ptr-fields.tsv"
+
+
+def u32_pointer_fields() -> set[str]:
+    """The pointer fields (names) cport/include/bn6f_structs.h still declares `u32` (`/* 0x.. -> T */`): a G(T, ...) through
+    one of them cannot go until tools/ptr_pass.py and tools/header_sync.py have typed the field."""
+    f = ROOT / "cport" / "include" / "bn6f_structs.h"
+    key = f"{f.stat().st_mtime_ns}"
+    if key not in _U32_PTR:
+        _U32_PTR.clear()
+        _U32_PTR[key] = {n for n, t in re.findall(r"^\s+u32(?:_a\d)? (\w+)(?:\[\d+\])?;\s*/\* 0x\w+ -> (\w+) \*/$", f.read_text(), re.M)
+                         if t != "void"}
+    return _U32_PTR[key]
+
+
+def ptr_field_blockers(name: str) -> list[str]:
+    """The u32 pointer fields (known pointee) that keep NAME's part from level 1 for now, else []: a rewrite follows
+    a pointer field with `p->F->X`, and while F is a u32 the only way is G(T, ...), which idiomatic() rejects, so no
+    attempt can pass. The part is blocked when
+      a. its only failed criterion is the G cast and every G argument is a path ending in such a field, or
+      b. it still reads memory by LD/ST or offsets (the rewrite is to come) and names such a field: an offset constant
+         `oToolkit_GameStatePtr`, or a member `.GameStatePtr`, `->GameStatePtr`.
+    Cheap and a little greedy on b (a part that only reads the field as a number is blocked too): the list is kept in
+    build-claude-convert/_idiomatic/blocked-ptr-fields.tsv, and tools/ptr_pass.py clears it field by field."""
+    fields = u32_pointer_fields()
+    fns = typed_parts().get(name, [])
+    if not fns or not fields:
+        return []
+    failed = part_failures(name)
+    found = set()
+    if failed == [CRITERIA[11]]:
+        for fn in fns:
+            for m in GUEST_CAST.finditer(fn.text):
+                depth, i, comma = 0, m.end() - 1, None
+                while i < len(fn.text):
+                    depth += fn.text[i] in "(["
+                    depth -= fn.text[i] in ")]"
+                    if fn.text[i] == "," and depth == 1 and comma is None:
+                        comma = i
+                    if depth == 0:
+                        break
+                    i += 1
+                arg = re.sub(r"^\(u32\)\(uintptr_t\)", "", fn.text[(comma or m.end()) + 1:i].strip())
+                last = re.search(r"(?:\.|->)(\w+)(?:\[[^\]]*\])?$", arg) if re.fullmatch(r"[\w.>\[\]-]+", arg) else None
+                if not (last and last[1] in fields):
+                    return []
+                found.add(last[1])
+        return sorted(found)
+    if failed:
+        text = "\n".join(fn.text for fn in fns)
+        found = {f for f in fields if re.search(r"\bo\w+_" + re.escape(f) + r"\b|(?:\.|->)\s*" + re.escape(f) + r"\b", text)}
+    return sorted(found)
+
+
+def note_ptr_blocked(rows: dict[str, list[str]], examined: set[str]) -> None:
+    """Keep BLOCKED_PTR_FIELDS (part TAB fields): the parts in ROWS are in it, the other EXAMINED ones are not."""
+    old = {}
+    if BLOCKED_PTR_FIELDS.exists():
+        old = {l.split("\t")[0]: l.split("\t")[1] for l in BLOCKED_PTR_FIELDS.read_text().splitlines() if "\t" in l}
+    old = {n: f for n, f in old.items() if n not in examined}
+    old.update({n: ",".join(f) for n, f in rows.items()})
+    BLOCKED_PTR_FIELDS.parent.mkdir(parents=True, exist_ok=True)
+    BLOCKED_PTR_FIELDS.write_text("".join(f"{n}\t{f}\n" for n, f in sorted(old.items())))
+
+
 def idiomatic_text(code: str) -> tuple[bool, list[str]]:
     """idiomatic() for C text that is not in the tree (a candidate part): (whether it has a typed function and
     none breaks a criterion, `function: reason` entries for the ones that do)."""

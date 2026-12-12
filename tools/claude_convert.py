@@ -245,6 +245,7 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
     have_snapshots = set(os.listdir(SNAPSHOTS))
     rank: dict[str, int] = {}
     out = []
+    blocked_ptr: dict[str, list[str]] = {}
     for name in executed:
         unit = units[name]
         src = (unit.asm or "?").split(":")[0]
@@ -255,8 +256,12 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
             continue
         if (source and src != source) or (prefix and not name.startswith(prefix)):
             continue
+        if fields := north_star.ptr_field_blockers(name):      # only G() through still-u32 pointer fields left: no point
+            blocked_ptr[name] = fields
+            continue
         rank[name] = {("register-named value",): 0, ("bare numeric offset in LD/ST",): 1}.get(tuple(fails), 2)
         out.append(Candidate(name, unit.hi - unit.lo, src, unit.lo))
+    north_star.note_ptr_blocked(blocked_ptr, set(blocked_ptr) | {c.name for c in out})
     if order == "unlock":
         counts = north_star.unlock_counts()
         return sorted(out, key=lambda c: (bool(north_star.untyped_callees(c.name)), unlock_key(c.name, counts),
@@ -351,8 +356,13 @@ Rules:
    - A RAM global `A_eToolkit` is the variable `eToolkit` (a Toolkit): `LD32(A_eToolkit + oToolkit_RenderInfoPtr)` is
      `eToolkit.RenderInfoPtr`; `ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, v)` is
      `eBGScrollCBCounters.Counter0 = v`. Use `++`, `+=` and `|=` where the original does a load, an operation and a store.
-   - A pointer field is a u32; its comment after `->` says what it points to. Follow it with `G(T, expr)`:
-     `ST16(render_info + oRenderInfo_BGScrollXOffset, x)` is `G(RenderInfo, eToolkit.RenderInfoPtr)->BGScrollXOffset = x`.
+   - A pointer field whose header line reads `T *Name` is a real C pointer: follow it directly, with no cast:
+     `ST16(render_info + oRenderInfo_BGScrollXOffset, x)` is `eToolkit.RenderInfoPtr->BGScrollXOffset = x`; keep a
+     pointer in a `T *` local (`GameState *state = eToolkit.GameStatePtr;`), never in a u32. Store 0 as `NULL`.
+     A field the header still declares as `u32 Name; /* 0x.. -> T */` is a pointer the header cannot type yet (other
+     code uses it as a number). Follow it with `G(T, ...)` and the comment `/* pointer field Name is still u32 */`.
+     The part cannot reach level 1 while a G() is left (the check rejects it): this is no failure of yours, do not
+     retry or work around it. Finish the rest of the part once and stop; tools/ptr_pass.py types the field.
      A parameter that is a pointer to a struct takes the struct pointer type (`BattleObject *obj`, the adapter passes
      `G(BattleObject, R5)`); a function that only touches the header (Flags, Index, SpriteOffset, ListIndex) of a battle
      or overworld object takes `ObjectHeader *`. When a u32 parameter is used as the base of oX_Y offsets, its type is
@@ -475,7 +485,8 @@ def struct_definitions(part: str, _unused: list[str]) -> str:
     head = ("Typed globals this part uses: " + ", ".join(f"`{g}` is a {globals_[g]}" for g in globs) + "\n") if globs else ""
     if not blocks and not head:
         return ""
-    return ("Generated definitions (cport/include/bn6f_structs.h; a u32 `->` T member is a pointer to T: follow it with G(T, ...)):\n"
+    return ("Generated definitions (cport/include/bn6f_structs.h; a `T *` member is a pointer: follow it directly, `obj->RenderInfoPtr->X`; a u32 member whose "
+            "comment says `-> T` is a pointer the header has not typed yet: the part cannot reach level 1, keep its G(T, ...) and stop):\n"
             + head + "\n".join(blocks) + "\n")
 
 
@@ -931,6 +942,10 @@ def cmd_install(args: argparse.Namespace) -> None:
         import struct_sig
         print("installed:", " ".join(struct_sig.apply(args.names)))
         return
+    if args.ptrs:
+        import ptr_pass
+        print("installed:", " ".join(ptr_pass.apply(args.names)))
+        return
     if args.casts:
         import cast_pass
         print("installed:", " ".join(cast_pass.apply(args.names)))
@@ -977,6 +992,10 @@ def cmd_uninstall(args: argparse.Namespace) -> None:
     if args.struct_sig:
         import struct_sig
         print("taken out:", " ".join(struct_sig.restore(args.names)))
+        return
+    if args.ptrs:
+        import ptr_pass
+        print("taken out:", " ".join(ptr_pass.restore(args.names)))
         return
     if args.casts:
         import cast_pass
@@ -1109,6 +1128,7 @@ def main() -> None:
     p.add_argument("--structs", action="store_true", help="the parts rewritten to struct access (tools/struct_pass.py)")
     p.add_argument("--struct-sig", action="store_true", help="the parts whose parameters became struct pointers (tools/struct_sig.py)")
     p.add_argument("--casts", action="store_true", help="the parts that lost redundant casts (tools/cast_pass.py)")
+    p.add_argument("--ptrs", action="store_true", help="the parts whose pointer-field uses were rewritten (tools/ptr_pass.py)")
     p.add_argument("--constants", action="store_true", help="the parts whose numbers got names (tools/constants_pass.py)")
     p.set_defaults(fn=cmd_install)
     p = sub.add_parser("finish")
@@ -1120,6 +1140,7 @@ def main() -> None:
     p.add_argument("--structs", action="store_true", help="the parts rewritten to struct access (build-claude-convert/_structs)")
     p.add_argument("--struct-sig", action="store_true", help="the parts whose parameters became struct pointers (build-claude-convert/_structsig)")
     p.add_argument("--casts", action="store_true", help="the parts that lost redundant casts (build-claude-convert/_casts)")
+    p.add_argument("--ptrs", action="store_true", help="the parts whose pointer-field uses were rewritten (build-claude-convert/_ptrs)")
     p.add_argument("--constants", action="store_true", help="the parts whose numbers got names (build-claude-convert/_constants)")
     p.set_defaults(fn=cmd_uninstall)
     p = sub.add_parser("report")
@@ -1135,6 +1156,9 @@ def main() -> None:
                    "(tools/struct_pass.py; no model; each part passes farm.py's test first)")
     p.add_argument("--struct-sig", type=int, default=0, dest="struct_sig", help="retype this many functions' `u32 p_addr` parameters to `T *p`, "
                    "with every caller, prototype and wrapper (tools/struct_sig.py; no model; each part passes farm.py's test first)")
+    p.add_argument("--ptr-pass", type=int, default=0, dest="ptr_pass", help="take the numeric uses off struct pointer fields in groups of "
+                   "parts totalling about this many (tools/ptr_pass.py; no model; GBA object identical per part, each part passes farm.py's test "
+                   "first; the batch then regenerates the header: tools/header_sync.py)")
     p.add_argument("--casts", type=int, default=0, help="remove casts and conversions that change nothing from this many typed parts "
                    "(tools/cast_pass.py; no model; the GBA object is identical per part and each part passes farm.py's test first)")
     p.add_argument("--constants", type=int, default=0, help="name the numbers of this many typed parts "

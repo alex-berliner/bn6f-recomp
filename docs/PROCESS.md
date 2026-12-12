@@ -734,6 +734,48 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   `chatbox_storeWord_8045EDC` folds an `adds` into the store offset (`str r,[r,#0x4c]`, plus a nop). LTO inlines code
   whose operand is a pointer now, and the compiler schedules it differently. A header whose pointer fields are all
   `u32` (the same file otherwise) gives a byte-identical `.text`. The route suite on the spare is the proof for these 4.
+- **Pointer pass and header sync** (2026-12-11, user: `G(T, x)` is not idiomatic, so a part that follows a still-`u32` pointer
+  field can never reach level 1; `tools/ptr_pass.py`, `tools/header_sync.py`, `batch --ptr-pass N`; no model). Of the 79 pointer
+  fields, 55 have no struct to point to and 8 were typed; the other 16 have a known pointee and keep numeric uses.
+  `python3 tools/ptr_pass.py stats` lists, per field, its uses by kind and what is left in the way:
+  - **null** `p->F = 0;` becomes `p->F = NULL;` (NULL is the constant 0 of bn6f_equates.h, so both field types take it);
+  - **wrap** `u32 x = p->F + 4;` becomes `u32 x = (uintptr_t)p->F + 4;`: the number is made from the pointer on purpose,
+    and an integer cast before the field is a use `gen_structs` accepts whatever follows it (it casts the field first, so
+    there is no scaling by `sizeof(*F)`); a local that struct_infer types (`u32 g = eToolkit.GameStatePtr;`) is not wrapped:
+    it becomes `GameState *g` by struct_infer and the struct pass;
+  - left, counted: `store: u32 parameter` (`obj->F = parent_addr;`: struct_sig retypes the parameter, the store is a pointer
+    store then), `store: u32 value` (a register or a result field), `store: pointer value` (`p->F = (uintptr_t)q;`) and
+    `store: global address` (`p->F = A_eName;`): these two need the typed field to compile, so they are the next step
+    after a flip, `infer`, `compound` (`p->F += 4`), `address-of`, `outside part` (a file head or a header).
+  A field is READY when only null and wrap uses are left; every edit stays only if the part's GBA object code (cast_pass's
+  compare) is identical with it, and each part passes farm.py's test (`batch --ptr-pass N` takes groups of ready fields'
+  parts, a group is the parts that share a field, all or nothing; results in `build-claude-convert/_ptrs/NAME`, reused by input
+  hash; the commit message says "Ptrs batch").
+  **Header sync.** The generator reads uses by their text, and a typed use (`Joypad *j = toolkit->JoypadPtr;`) looks unsafe to
+  that rule (a regeneration in this state un-typed Joypad, Camera, Chatbox, SubMenu and S200A220 and broke 12 files). So
+  `tools/header_sync.py sync` writes the proposed header to a scratch include directory, compiles every file of the tree
+  (GBA and -m32 host, `-fsyntax-only`, int-conversion and incompatible-pointer errors on: about 8 s) and keeps a field as it was
+  when its change does not compile (`gen_structs.py --hold-typed/--hold-u32`). The batch runs it after every install and
+  every take-out, on the tree it is going to build and suite (blocked files from HEAD), so a field flips exactly when the
+  last use that needed a `u32` is gone, in the same batch as the edit, and the header goes into the batch's commit with
+  `cport/bn6f_globals.ld`. A take-out that brings back a numeric use un-flips the field. cast_pass's cache is keyed by the
+  header too (a cast that was removable with a `u32` field is needed with a `T *` one).
+  **Prompt and picker.** Rule 3 of the idiomatic prompt says a `T *` field is followed directly (`obj->RenderInfoPtr->X`), and a
+  field still `u32` means the part cannot reach level 1 yet (keep the G, stop). `north_star.ptr_field_blockers(NAME)` finds
+  the parts whose rewrite needs such a field (only G() through it left, or LD/ST still to rewrite that names it);
+  `batch --idiomatic` and `--idiomatic-names` skip them and list them with the field names in
+  `build-claude-convert/_idiomatic/blocked-ptr-fields.tsv`. Tests: `python3 -m pytest tools/test_ptr_pass.py -q`.
+  Pilot (2026-12-11, scratch copy of cport/src/game, -m32 host; `python3 tools/ptr_pass.py stats` and `list` reproduce the
+  first line, `python3 tools/header_sync.py sync --game DIR --header H --linker L` the flips): of the 16 `u32` fields with a
+  known pointee, 9 are ready (GameStatePtr, BattleStatePtr, RenderInfoPtr, NaviStatsPtr, OverworldPlayerObjectPtr,
+  S2001c04_Ptr, Unk200f3a0_Ptr, BattleObjectPtr, Warp2011bb0_Ptr): 34 wrap edits in 33 parts (9 groups), 33 of 33 pass
+  `farm.test`, GBA object identical for every edit; header_sync typed all 9 and the whole tree compiles for the GBA and the
+  host: typed pointer fields 8 -> 17 of 79. Blockers left by field after the pass (and after struct_sig and struct_infer):
+  RelatedObject1Ptr 140 (130 u32 parameters, 9 u32 values, 1 pointer value; 10), CollisionDataPtr 15 (3 parameters, 12 values; 12),
+  RelatedObject2Ptr 9 (8), Unk2009740_Ptr 7 (all `infer`: 0 once the struct pass has typed the locals), Next 2, Prev 1,
+  AIDataPtr 1. Struct pass over the scratch copy with its header: `G(T, field)` casts it can drop 81 -> 533, parts it makes
+  idiomatic 8 -> 32 (+24 unlocked). The route suite on the spare is the proof for the GBA code of the flipped fields (a typed
+  pointer is scheduled differently by LTO in a few functions, see above).
 - **Struct pass** (2026-12-11; `tools/struct_pass.py`, `batch --structs N`; no model): rewrites the typed functions of
   a part from `LDn(A_eX + oX_F)`, `STn(p + oX_F, v)` and `LD16(A_<io label>)` to `eX.F`, `p->F = v;`, `REG_DISPCNT`,
   and a pointer field chain to `G(GameState, eToolkit.GameStatePtr)->MapGroup`. It reads the header

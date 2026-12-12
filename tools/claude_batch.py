@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One conversion batch, end to end (the `batch` command of tools/claude_convert.py; docs/PROCESS.md §4).
 
-  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--unwrap N] [--structs N] [--struct-sig N] [--casts N] [--constants N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
+  tools/claude_convert.py batch [--retype N] [--idiomatic N] [--unwrap N] [--structs N] [--struct-sig N] [--ptr-pass N] [--casts N] [--constants N] [--new N] [--source A.s,B.s | auto] [--max-bytes 400] [--order unlock|address] [-j 8]
                                 [--stock N] [--names NAME... | --names-file FILE] [--idiomatic-names FILE] [--batches K]
 
 What one batch does, in order (each step is restartable; state is build-claude-convert/_batch/state.json):
@@ -19,6 +19,12 @@ To stop between batches: touch build-claude-convert/_batch/stop (the loop remove
      and REG_ access (tools/struct_pass.py: no model; each part must pass farm.py's test on the rewritten text
      before it joins the batch; results in build-claude-convert/_structs/NAME; same install, gate, suite,
      bisect and commit as the rest),
+     --ptr-pass N parts (in groups: parts that share a pointer field) whose numeric uses of a struct pointer field
+     (`u32 x = p->F + 4;`, `p->F = 0;`) become forms a `T *` field takes too, so that tools/header_sync.py can type
+     the field (tools/ptr_pass.py: no model; an edit stays only when the part's GBA object is identical; each
+     part passes farm.py's test first; results in build-claude-convert/_ptrs/NAME; the commit message says
+     "Ptrs batch"). After every install and take-out the batch regenerates cport/include/bn6f_structs.h from the
+     tree it is going to build, keeps the flips that compile, and commits the header with the batch,
      --struct-sig N functions whose `u32 p_addr` parameters become `T *p`, with every caller, prototype and
      forwarding wrapper updated (tools/struct_sig.py: no model; a group is the parts one retype touches, all
      installed together; each part passes farm.py's test on its new text first; results in
@@ -121,6 +127,8 @@ IDIOM: set[str] = set()     # this batch's idiomatic rewrites: their results are
 UNWRAP: set[str] = set()    # this batch's unwraps (tools/unwrap.py): results in OUT/_unwrap/NAME, no model
 STRUCTS: set[str] = set()   # this batch's struct rewrites (tools/struct_pass.py): results in OUT/_structs/NAME, no model
 SIGS: set[str] = set()      # this batch's struct signatures (tools/struct_sig.py): results in OUT/_structsig/NAME, no model
+PTRS: set[str] = set()      # this batch's pointer-field uses (tools/ptr_pass.py): results in OUT/_ptrs/NAME, no model
+FLIPS: dict[str, list[str]] = {"typed": [], "u32": [], "held": []}    # what tools/header_sync.py changed in this batch
 CASTS: set[str] = set()     # this batch's cast clean-ups (tools/cast_pass.py): results in OUT/_casts/NAME, no model
 CONSTS: set[str] = set()    # this batch's named constants (tools/constants_pass.py): results in OUT/_constants/NAME, no model
 
@@ -146,7 +154,7 @@ def idiom_failed(name: str) -> bool:
 
 def rfile(name: str) -> Path:
     return (OUT / "_idiomatic" if name in IDIOM else OUT / "_unwrap" if name in UNWRAP else
-            OUT / "_structs" if name in STRUCTS else OUT / "_structsig" if name in SIGS else OUT / "_casts" if name in CASTS else OUT / "_constants" if name in CONSTS else OUT) / name / "result.json"
+            OUT / "_structs" if name in STRUCTS else OUT / "_structsig" if name in SIGS else OUT / "_casts" if name in CASTS else OUT / "_ptrs" if name in PTRS else OUT / "_constants" if name in CONSTS else OUT) / name / "result.json"
 
 
 def res(name: str) -> dict[str, Any]:
@@ -334,27 +342,60 @@ def install(names: list[str], blocked: str) -> None:
     sigs = [n for n in todo if n in SIGS]
     casts = [n for n in todo if n in CASTS]
     consts = [n for n in todo if n in CONSTS]
-    for group in ([n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS and res(n).get("retype")], idiom, unwrap, structs, sigs, casts, consts,
-                  [n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS and not res(n).get("retype")]):
+    ptrs = [n for n in todo if n in PTRS]
+    for group in ([n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS and res(n).get("retype")], idiom, unwrap, structs, sigs, ptrs, casts, consts,
+                  [n for n in todo if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS and not res(n).get("retype")]):
         if group:
             flag = ["--idiomatic"] if group is idiom else ["--unwrap"] if group is unwrap else \
-                ["--structs"] if group is structs else ["--struct-sig"] if group is sigs else ["--casts"] if group is casts else ["--constants"] if group is consts else []
+                ["--structs"] if group is structs else ["--struct-sig"] if group is sigs else ["--ptrs"] if group is ptrs else ["--casts"] if group is casts else ["--constants"] if group is consts else []
             r = cc("install", *flag, *group, timeout=3600, blocked=blocked)
             say("install", len(group), (r.stdout[-200:] + r.stderr[-300:]).replace("\n", " | "))
             for line in r.stdout.splitlines():   # every left-out result with the layout's reason
                 if line.startswith("not installed "):
                     say(line[:400])
+    sync_header(blocked)
+
+
+def sync_header(blocked: str) -> None:
+    """cport/include/bn6f_structs.h for the tree this batch is going to build and suite (tools/header_sync.py): a pointer
+    field is typed exactly when no code in that tree needs it to be a u32, and a flip that does not compile is held.
+    Runs after every install and take-out, so the header and the tree the suite sees always agree."""
+    import header_sync
+    if PLAN_ONLY:
+        return
+    game = None
+    stg = None
+    if blocked:                      # the suite builds the blocked files as they are in HEAD
+        stg = stage("hsync", blocked)
+        game = stg
+    try:
+        r = header_sync.sync(game)
+    except SystemExit as e:
+        raise Stop(f"header_sync failed: {e}")
+    finally:
+        if stg is not None:
+            sh(f"rm -rf {stg}")
+    for k in ("typed", "u32", "held"):
+        for f in r[k]:
+            if f not in FLIPS[k]:
+                FLIPS[k].append(f)
+    for f in r["typed"]:
+        if f in FLIPS["u32"]:
+            FLIPS["u32"].remove(f)
+    say("header: typed now", ", ".join(r["typed"]) or "-", "; u32 again", ", ".join(r["u32"]) or "-",
+        "; held", ", ".join(r["held"]) or "-", f"; {r['typed_total']} typed pointer fields")
 
 
 def uninstall(names: list[str], why: str, blocked: str = "") -> None:
     names = [n for n in names if res(n)["installed"]]
-    for group, flag in (([n for n in names if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS], []), ([n for n in names if n in IDIOM], ["--idiomatic"]),
+    for group, flag in (([n for n in names if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS], []), ([n for n in names if n in IDIOM], ["--idiomatic"]),
                         ([n for n in names if n in UNWRAP], ["--unwrap"]), ([n for n in names if n in STRUCTS], ["--structs"]),
-                        ([n for n in names if n in SIGS], ["--struct-sig"]), ([n for n in names if n in CASTS], ["--casts"]), ([n for n in names if n in CONSTS], ["--constants"])):
+                        ([n for n in names if n in SIGS], ["--struct-sig"]), ([n for n in names if n in PTRS], ["--ptrs"]), ([n for n in names if n in CASTS], ["--casts"]), ([n for n in names if n in CONSTS], ["--constants"])):
         if group:
             cc("uninstall", *flag, *group, blocked=blocked)
     for n in names:
         put(n, passed=False, installed=False, taken_out=why)
+    sync_header(blocked)
 
 
 def reinstall(names: list[str], blocked: str) -> None:
@@ -556,8 +597,9 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
     n_st = sum(1 for n in ins if n in STRUCTS)
     n_sg = sum(1 for n in ins if n in SIGS)
     n_ca = sum(1 for n in ins if n in CASTS)
+    n_pt = sum(1 for n in ins if n in PTRS)
     n_co = sum(1 for n in ins if n in CONSTS)
-    kind = "constants" if n_co == len(ins) else "convert+constants" if n_co else "casts" if n_ca == len(ins) else "convert+casts" if n_ca else "struct-sig" if n_sg and n_sg == len(ins) else "convert+struct-sig" if n_sg else "structs" if n_st == len(ins) else "convert+structs" if n_st else \
+    kind = "ptrs" if n_pt == len(ins) else "convert+ptrs" if n_pt else "constants" if n_co == len(ins) else "convert+constants" if n_co else "casts" if n_ca == len(ins) else "convert+casts" if n_ca else "struct-sig" if n_sg and n_sg == len(ins) else "convert+struct-sig" if n_sg else "structs" if n_st == len(ins) else "convert+structs" if n_st else \
         "unwrap" if n_un == len(ins) else "convert+unwrap" if n_un else \
         ("idiomatic" if n_id == len(ins) else "convert+idiomatic") if n_id else \
         "convert+retype" if 0 < n_rt < len(ins) else ("retype" if n_rt else "convert")
@@ -571,9 +613,19 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
         f = line[3:].strip().strip('"')
         if f.startswith(GAME + "/") and os.path.basename(f) not in blocked.split(","):
             paths.append(f)
+    for hf in ("cport/include/bn6f_structs.h", "cport/bn6f_globals.ld"):       # tools/header_sync.py's output
+        if sh(["git", "status", "--porcelain", "--", hf]).stdout.strip():
+            paths.append(hf)
     paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
     paths = [f for f in dict.fromkeys(paths) if (ROOT / f).exists()]
-    what = (f"{n_co} typed parts name their numbers now "
+    flips = (f" Pointer fields typed by this batch (tools/header_sync.py, from the installed tree, every file compiled for the GBA and "
+             f"the -m32 host): {', '.join(FLIPS['typed'])}." if FLIPS["typed"] else "") + \
+            (f" Back to u32: {', '.join(FLIPS['u32'])}." if FLIPS["u32"] else "") + \
+            (f" Held (the flip did not compile): {', '.join(FLIPS['held'])}." if FLIPS["held"] else "")
+    what = (f"{n_pt} typed parts take the numeric uses off struct pointer fields now "
+            f"({sum(sum(res(n).get('converted', {}).values()) for n in ins if n in PTRS)} edits: NULL stores and (uintptr_t) wraps, GBA object code identical per part; "
+            f"no model, tools/ptr_pass.py)" if n_pt and n_pt == len(ins) else
+            f"{n_co} typed parts name their numbers now "
             f"({sum(sum(res(n).get('converted', {}).values()) for n in ins if n in CONSTS)} literals replaced by constants of bn6f "
             f"or symbols/constants, same values; no model, tools/constants_pass.py)" if n_co and n_co == len(ins) else
             f"{n_ca} typed parts lose casts and conversions that change nothing "
@@ -592,9 +644,9 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
             f"no model, tools/unwrap.py)" if n_un == len(ins) else
             f"{n_id} typed parts rewritten as idiomatic C (north_star.rewritten() passes; {len(ins) - n_id} more "
             f"are typed C with thin adapters)" if n_id else f"{len(ins)} more functions are typed C with thin adapters")
-    msg = (f"{kind.capitalize()} batch {p['N']}: {what} " +
+    msg = (f"{kind.capitalize()} batch {p['N']}: {what}{flips} " +
            (f"(no model call: the callees' adapters are the call; their typed functions were tested by their own batches); " if n_un == len(ins) else
-           f"(no model call: each part passed farm.py's test on the rewritten text before it was installed); " if n_st == len(ins) or n_sg == len(ins) or n_ca == len(ins) or n_co == len(ins) else
+           f"(no model call: each part passed farm.py's test on the rewritten text before it was installed); " if n_st == len(ins) or n_sg == len(ins) or n_ca == len(ins) or n_co == len(ins) or n_pt == len(ins) else
            f"({pas} of {att} passed farm.py's test; haiku first, sonnet if it failed); ") +
            f"route suite on the spare, "
            f"clean build, tools/verify/suite.sh -j 14 --tag {tag}: 123 of 123 routes passed; {after}\n\n{ATTRIBUTION}")
@@ -930,7 +982,14 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         done = {n for n in (x.parent.name for x in (OUT / "_idiomatic").glob("*/result.json"))
                 if json.loads((OUT / "_idiomatic" / n / "result.json").read_text()).get("installed")}
         wanted = [l.split()[0] for l in Path(a.idiomatic_names).read_text().splitlines() if l.strip() and not l.startswith("#")]
-        wanted = [n for n in wanted if n not in done and n not in p["names"] and not idiom_failed(n)][:a.idiomatic]
+        wanted = [n for n in wanted if n not in done and n not in p["names"] and not idiom_failed(n)]
+        import north_star
+        blocked_ptr = {n: f for n in wanted if (f := north_star.ptr_field_blockers(n))}     # only G() through u32 pointer fields left
+        north_star.note_ptr_blocked(blocked_ptr, set(wanted))
+        if blocked_ptr:
+            say(f"idiomatic: {len(blocked_ptr)} named parts wait for a typed pointer field, not rewritten "
+                f"(build-claude-convert/_idiomatic/blocked-ptr-fields.tsv)")
+        wanted = [n for n in wanted if n not in blocked_ptr][:a.idiomatic]
         p["convert_idiomatic"] = wanted
         IDIOM.update(wanted)
         p["names"] += wanted
@@ -955,6 +1014,32 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["names"] += p["convert_unwrap"]
         p["parts"].append(f"unwrap {len(rows)} parts ({sum(len(x.unwrap) for x in rows)} wrappers, "
                           f"{sum(1 for x in rows if not x.left)} end with no GUEST_CALL)")
+    if getattr(a, "ptr_pass", 0):
+        import ptr_pass
+        skip = set()
+        for pth in (OUT / "_ptrs").glob("*/result.json"):
+            r = json.loads(pth.read_text())
+            if r.get("taken_out") or r.get("installed") or (r.get("report") and not r.get("passed")):
+                skip.add(pth.parent.name)       # taken out, installed, or its rewrite failed farm.py's test
+        picked, sizes = [], {}
+
+        def ptr_cand(g: list) -> Cand:
+            def run(g: list = g) -> bool:
+                for x in g:
+                    ptr_pass.stub(x.part)
+                done = ptr_pass.prepare([x.part for x in g])
+                return all(done.get(x.part, {}).get("passed") for x in g)
+            return Cand([x.part for x in g], [x.old for x in g], ptr_pass.OUT, run)
+
+        # a group (the parts of the fields that share a part) is all or nothing: one failed part drops the group
+        pick_ranked((ptr_cand(g) for g in ptr_pass.ranked()),
+                    lambda c: not set(c.parts) & (skip | set(p["names"])),
+                    lambda c: picked.extend(c.parts), lambda: len(picked) >= a.ptr_pass,
+                    plan_workers(a), not getattr(a, "no_reuse", False), "ptr-pass")
+        p["convert_ptrs"] = picked
+        PTRS.update(picked)
+        p["names"] += picked
+        p["parts"].append(f"ptr-pass {len(picked)} parts ({sum(sum(res(n)['converted'].values()) for n in picked)} edits)")
     if getattr(a, "structs", 0):
         import struct_pass
         skip = set()
@@ -1028,7 +1113,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         picked = []
         # one step per part per batch: rfile() finds a result by the step sets
         pick_ranked((simple_cand(constants_pass, x) for x in constants_pass.ranked()),
-                    lambda c: not (c.parts[0] in skip or c.parts[0] in p["names"] or c.parts[0] in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS),
+                    lambda c: not (c.parts[0] in skip or c.parts[0] in p["names"] or c.parts[0] in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | PTRS),
                     lambda c: picked.append(c.parts[0]), lambda: len(picked) >= a.constants,
                     plan_workers(a), not getattr(a, "no_reuse", False), "constants")
         p["convert_constants"] = picked
@@ -1061,7 +1146,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["parts"].append("new " + ", ".join(f"{s} {sum(1 for _, x in rows if x == s)}" for s in dict.fromkeys(x for _, x in rows)))
     p["names"] = list(dict.fromkeys(p["names"]))
     p["retype_n"] = len(p["convert_retype"])
-    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS and rfile(n).exists() and not res(n).get("retype"))
+    p["new_n"] = len(p["convert_new"]) or sum(1 for n in p["names"] if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS and rfile(n).exists() and not res(n).get("retype"))
     p["desc"] = "; ".join(p["parts"]) or "nothing picked"
     return p
 
@@ -1091,6 +1176,10 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
     SIGS.update(p.get("convert_sigs", []))
     CASTS.clear()
     CASTS.update(p.get("convert_casts", []))
+    PTRS.clear()
+    PTRS.update(p.get("convert_ptrs", []))
+    for v in FLIPS.values():
+        v.clear()
     CONSTS.clear()
     CONSTS.update(p.get("convert_constants", []))
     say(f"batch {p['N']}: {p['desc']} ({len(p['names'])} functions)")
@@ -1098,14 +1187,14 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
     if not p.get("converted"):
         convert(p["convert_retype"], True, a)
         convert(p.get("convert_idiomatic", []), False, a)
-        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS and not rfile(n).exists()], False, a)
+        convert([n for n in p["names"] if n not in p["convert_retype"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS and not rfile(n).exists()], False, a)
         p["names"] = [n for n in p["names"] if rfile(n).exists()]
         p["converted"] = True
         save_state(st)
     batch = [n for n in p["names"] if res(n).get("winner") and not res(n).get("taken_out", None) or res(n).get("installed")]
     if not p.get("prefiltered"):
         stock = [n for n in batch if res(n)["passed"] and not res(n)["installed"] and n not in p["convert_retype"]
-                 and n not in p["convert_new"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS]
+                 and n not in p["convert_new"] and n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS]
         keep = set(preserves_prefilter(stock)) | (set(batch) - set(stock))
         batch = [n for n in batch if n in keep]
         p["prefiltered"] = True
