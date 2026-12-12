@@ -3,8 +3,9 @@ address: '0x080D65FC'
 kind: function
 previous_names: []
 status: probable
-summary: 'CircGun object step: while its angle is unset (0xFF), the user''s A press during the time stop or Timer2
-  running out sets the angle from Param2, then runs the current phase''s handler.'
+summary: 'Proposed name: battleObject_circGunAimAndStep_80D65FC. CircGun object step: while its angle
+  is unset (0xFF), the user''s A press during the time stop or Timer2 running out sets the angle from
+  Param2, then runs the current phase''s handler.'
 interface: (r5 = battle object) -> void
 details: 'DirectionAngle 0xFF: Timer2 counts down; when it goes negative, or when battle_findPlayer(Alliance)''s
   AIData has oAIData_TimeStopMirrorHeld bit 0 (A pressed during a time stop), DirectionAngle = Param2. Then dispatches
@@ -18,6 +19,28 @@ evidence:
   - docs/reviews/chip-inputs.md
   reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D65FC; python3 tools/chip_inputs.py --readers
     | grep -w sub_80D65FC
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: While DirectionAngle is 0xFF, Timer2 counts down and the code checks the player's AIData time
+    stop bit, then copies Param2 into DirectionAngle. It then dispatches the phase handler from off_80D668C
+    indexed by CurPhase.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When PanelXY changes and the angle is set, the code decrements the angle, calls battle_spawnLinkedType8AObject,
+    and increments ExtraVars. When the angle reaches zero it sets CurAction to 4 and resets the phase.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_runCurActionUpdate dispatches this function through the CurAction jump table, so it is
+    one of the action handlers of the battle object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D65FC|battleObject_circGunAimAndStep_80D65FC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
 sources:
 - Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)
 changes:
