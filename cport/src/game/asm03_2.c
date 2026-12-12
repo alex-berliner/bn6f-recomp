@@ -11072,6 +11072,133 @@ Next ow_loadCurrentMap(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t3_setupFullScreenBattleBackground ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_t3_setupFullScreenBattleBackground;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_t3_setupFullScreenBattleBackground call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_t3_setupFullScreenBattleBackground){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r12; bool z, n, c, v; } call_t3_showFullScreenBackground_result;
+/* register form: generated wrapper: t3_showFullScreenBackground has no typed C interface yet */
+static inline call_t3_showFullScreenBackground_result call_t3_showFullScreenBackground(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(t3_showFullScreenBackground);
+    return (call_t3_showFullScreenBackground_result){ R0, R1, R2, R3, R8, R9, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call chatbox_initWindowReqAndEnqueue through its code address, as the original does. */
+static void init_chatbox_window(u32 request) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = request;
+    R1 = A_chatbox_initWindowReqAndEnqueue + 1;
+    GUEST_CALL_ADDR(A_chatbox_initWindowReqAndEnqueue + 1);
+}
+
+/* Set up the full-screen battle background: load its tiles and palette, point a background
+ * layer at it with no scroll, open the chatbox window and show the picture.
+ *   state:       the screen's state block (+0xD palette number, +0x10 next step)
+ *   chatbox_arg: passed on to the chatbox window request
+ *   toolkit:     the game's toolkit pointer table */
+static void setup_full_screen_battle_background(u32 state, u32 chatbox_arg, u32 toolkit) {
+    call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_byte_86A34C0, 0x600CFE0, 0x20);
+
+    /* one 32-byte palette per background variant */
+    u32 palette_index = LD8(state + 0xD);
+    call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_fullScreenBattleBgPalette_86A3480 + (palette_index << 5),
+                                          A_byte_3001B00, 0x20);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + 0xA, 0x1F09);   /* background control value */
+    ST16(render_info + 0x1A, 0);       /* reset the layer's scroll position */
+    ST16(render_info + 0x18, 0);
+
+    init_chatbox_window(chatbox_arg);
+
+    ST8(state + 0x10, 4);              /* advance to step 4 */
+    call_t3_showFullScreenBackground(state);
+}
+
+/* t3_setupFullScreenBattleBackground(r5 = state, r7 = chatbox argument, r10 = toolkit).
+ * The output registers and flags are those left by t3_showFullScreenBackground. */
+Next t3_setupFullScreenBattleBackground(void) {
+    setup_full_screen_battle_background(R5, R7, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── t3_showFullScreenBackground ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_CopyBackgroundTiles_result_t3_showFullScreenBackground;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_t3_showFullScreenBackground call_CopyBackgroundTiles_t3_showFullScreenBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_t3_showFullScreenBackground){ R4, R6, R7 };
+}
+
+#define DISPCNT_SHOW_BG3_AND_WIN0 0x2800
+#define MARKER_ARRIVED_STATE      8
+
+typedef struct {
+    u32 r0;       /* value left in r0 */
+    u32 nz_value; /* value the N/Z flags reflect on exit */
+} FullScreenBgResult;
+
+typedef struct {
+    u32 r0;
+    bool zero;
+} MarkerProjResult;
+
+/* ow_updateMarkerProj, called through its address with the object in r5. */
+static MarkerProjResult update_marker_projection(u32 address, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+    MarkerProjResult result;
+
+    R0 = address;
+    R5 = object;
+    GUEST_CALL_ADDR(address);
+    result.r0 = R0;
+    result.zero = ZERO_FLAG();
+    return result;
+}
+
+/* Turn on the full-screen background layer and draw its 30x20 tilemap, then update the marker
+ * projection. If that reports a non-zero result, advance the object to state 8. */
+static FullScreenBgResult show_full_screen_background(u32 toolkit, u32 object) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info, LD16(render_info) | DISPCNT_SHOW_BG3_AND_WIN0);
+
+    /* x 0, y 0, screen block 3, 30x20 tiles (one full screen) */
+    call_CopyBackgroundTiles_t3_showFullScreenBackground(0, 0, 3, A_FullScreenBackgroundTilemap, 30, 20);
+
+    MarkerProjResult marker = update_marker_projection(A_ow_updateMarkerProj + 1, object);
+    if (marker.zero)
+        return (FullScreenBgResult){ marker.r0, 0 };
+
+    ST8(object + 0x10, MARKER_ARRIVED_STATE);
+    return (FullScreenBgResult){ MARKER_ARRIVED_STATE, MARKER_ARRIVED_STATE };
+}
+
+/* t3_showFullScreenBackground(r5 = object, r10 = toolkit) -> r0, flags */
+Next t3_showFullScreenBackground(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    FullScreenBgResult result = show_full_screen_background(R10, R5);
+    R0 = result.r0;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_804CBA0 ── */
 /* Empty hook: does nothing in the original game (it only saves and restores registers). */
 static void empty_hook(void) {

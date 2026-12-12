@@ -1002,6 +1002,18 @@ Next mapTiles_ResetDimensionsToDefault_80303E8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t3_setMapTilesSize64 ── */
+/* Set the map's tile dimensions to 64x64. */
+static void set_map_tiles_size_64(void) {
+    ST8(A_eMapTilesState200be70 + oMapTilesState200be70_MapWidth, 0x40);
+    ST8(A_eMapTilesState200be70 + oMapTilesState200be70_MapHeight, 0x40);
+}
+
+Next t3_setMapTilesSize64(void) {
+    set_map_tiles_size_64();
+    RETURN_TO_CALLER();
+}
+
 /* ── decompAndCopyMapTiles_8030472 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
