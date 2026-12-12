@@ -13559,13 +13559,10 @@ static inline void call_CopyWords_sub_8137790(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(CopyWords);
 }
 
-typedef struct { u32 r2, r4, r6, r7; } call_sChip_loadRecordIntoSlot_8021AB4_result;
-/* register form: generated wrapper: sChip_loadRecordIntoSlot_8021AB4 has no typed C interface yet */
-static inline call_sChip_loadRecordIntoSlot_8021AB4_result call_sChip_loadRecordIntoSlot_8021AB4_sub_8137790(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sChip_loadRecordIntoSlot_8021AB4);
-    return (call_sChip_loadRecordIntoSlot_8021AB4_result){ R2, R4, R6, R7 };
+void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit_addr);
+/* generated wrapper: sChip_loadRecordIntoSlot_8021AB4 calls its typed function load_record_into_slot directly (C values, no guest registers) */
+static inline void call_sChip_loadRecordIntoSlot_8021AB4_sub_8137790(u32 src, u32 slot_index) {
+    load_record_into_slot(src, slot_index, A_eToolkit);
 }
 
 typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_sub_8137790;

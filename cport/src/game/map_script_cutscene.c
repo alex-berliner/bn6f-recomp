@@ -1538,66 +1538,84 @@ Next MapScriptCutsceneCmd_write_word(void) {
 }
 
 /* ── MapScriptCutsceneCmd_write_gamestate_byte ── */
-/* MapScriptCutsceneCmd_write_gamestate_byte (0x08035EF2):
- * Map script cutscene command "write gamestate byte". Reads two bytes from
- * the script stream: a gamestate offset and a value, then stores the value
- * into the gamestate at that offset.
- *   r4  = value to write (and offset adjust)
- *   r7  = script stream pointer (advanced by 3: opcode + 2 operands)
- *   r10 = toolkit (for the gamestate pointer)
- * Always returns r0 = 1. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_gamestate_byte;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_gamestate_byte call_ReadMapScriptByte_MapScriptCutsceneCmd_write_gamestate_byte(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_gamestate_byte){ R4, R7 };
+}
+
+/* MapScriptCutsceneCmd_write_gamestate_byte: 08035EF2-08035F0E THUMB, bn6f map_script_cutscene.s:1208
+ * Reads two script bytes. The first gives an offset into the game state, and the
+ * second is stored as one byte at that address. Advances the script pointer by 3.
+ * Returns the final script pointer in r7 and the second byte in r4. Flags from r0 = 1. */
+
+typedef struct {
+    u32 r4;   /* second script byte (stored value) */
+    u32 r7;   /* script pointer after the command */
+} GamestateWriteResult;
+
+static GamestateWriteResult write_gamestate_byte(u32 toolkit, u32 script_ptr) {
+    /* Read the game state pointer before any script reads run, as the original does. */
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+
+    /* First script byte: offset into the game state. */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_gamestate_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_gamestate_byte(1, script_ptr);
+    u32 target = game_state + offset_read.r4;
+
+    /* Second script byte: value to write. */
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_gamestate_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_gamestate_byte(2, offset_read.r7);
+    ST8(target, value_read.r4);
+
+    GamestateWriteResult result;
+    result.r4 = value_read.r4;
+    result.r7 = value_read.r7 + 3;   /* skip the command's 3 bytes */
+    return result;
+}
+
+/* sub_8035EF2 entry: r7 = script pointer, r10 = toolkit -> r4, r7, flags */
 Next MapScriptCutsceneCmd_write_gamestate_byte(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-
-    /* First operand: offset within the gamestate. */
-    R0 = gameState;
-    R6 = 1;                              /* ReadMapScriptByte mode 1 */
-    GUEST_CALL(ReadMapScriptByte);
-    u32 address = R0 + R4;
-
-    /* Second operand: byte value to store there. */
-    R0 = gameState;
-    R6 = 2;                              /* ReadMapScriptByte mode 2 */
-    GUEST_CALL(ReadMapScriptByte);
-    ST8(address, R4);
-
-    /* Consume the opcode and its two operand bytes. */
-    u32 scriptPtr = R7;
-    R7 = scriptPtr + 3;
-    SET_FLAGS_ADD(scriptPtr, 3);
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);                    /* Thumb "mov r0,#1" sets N/Z only */
+    GamestateWriteResult result = write_gamestate_byte(R10, R7);
+    R4 = result.r4;
+    R7 = result.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_write_eStruct2001c04_byte ── */
-/* MapScriptCutsceneCmd_write_eStruct2001c04_byte:
- * Map script "write byte into the S2001c04 struct" command. Reads two bytes
- * from the script stream (an offset and a value, selected via r6 = 1/2) and
- * stores the value at S2001c04[offset]. Consumes 3 script bytes (r7 += 3)
- * and returns 1 in r0. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte){ R4, R7 };
+}
+
+/* Reads a script byte (offset 1) to get a byte offset, then reads a second
+ * script byte (offset 2) and stores it through the toolkit's S2001c04 pointer
+ * at that offset. Returns the script position advanced past the three bytes. */
+static u32 write_eStruct2001c04_byte(u32 script_pos, u32 toolkit) {
+    u32 base = LD32(toolkit + oToolkit_S2001c04_Ptr);
+
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(1, script_pos);
+    u32 target = base + offset_read.r4;
+
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte value_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(2, offset_read.r7);
+    ST8(target, value_read.r4);
+
+    return value_read.r7 + 3;
+}
+
+/* MapScriptCutsceneCmd_write_eStruct2001c04_byte: r7 = script position, r10 = toolkit.
+ * Outputs r7 = advanced position; flags come from the final MOVS r0, #1 (N=0, Z=0). */
 Next MapScriptCutsceneCmd_write_eStruct2001c04_byte(void) {
-    u32 s2001c04 = LD32(R10 + oToolkit_S2001c04_Ptr);
-
-    /* First script byte: the offset within the struct. */
-    R0 = s2001c04;
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptByte);
-    u32 offset = R4;
-
-    /* Second script byte: the value to store. */
-    R0 = s2001c04 + offset;
-    R6 = 2;
-    GUEST_CALL(ReadMapScriptByte);
-
-    ST8(R0, R4);
-
-    R7 += 3;
-    SET_FLAGS_ADD(R7, 3);
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    R7 = write_eStruct2001c04_byte(R7, R10);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -1739,36 +1757,65 @@ Next MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(void) {
 }
 
 /* ── MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims ── */
-/* MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims (08035F6A):
- * Map script / cutscene command "stop GFX animation(s)".
- *
- * Reads one byte from the script stream: 0xFF means "stop every GFX anim",
- * any other value is the slot number of a single anim to stop. The command
- * is always 2 bytes long, so the script pointer (r7) advances by 2, and the
- * command reports success by returning 1 in r0. */
-Next MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(void) {
-    /* ReadMapScriptByte is called with r6 = 1 (read one byte) and hands the
-     * byte it read back in r4. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims call_ReadMapScriptByte_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims){ R4, R7 };
+}
 
-    if (R4 == 0xFF) {
-        /* Stop all GFX anims, slots 0 .. NUM_GFX_ANIMS-1. r4 doubles as the
-         * loop counter and is preserved by TerminateGFXAnim, so it ends up
-         * as NUM_GFX_ANIMS, exactly as in the original. */
-        for (R4 = 0; (s32)R4 < (s32)NUM_GFX_ANIMS; R4++) {
-            R0 = R4;
-            GUEST_CALL(TerminateGFXAnim);
-        }
+typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_TerminateGFXAnim_result;
+/* register form: generated wrapper: TerminateGFXAnim has no typed C interface yet */
+static inline call_TerminateGFXAnim_result call_TerminateGFXAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TerminateGFXAnim);
+    return (call_TerminateGFXAnim_result){ R1, R2, R4, R5, R6, R7 };
+}
+
+/* MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims: 08035F6A-08035F98 THUMB
+ * Reads a target byte from the map script. 0xFF terminates every GFX animation
+ * slot; any other value terminates only that slot. Advances the script
+ * position past the 2-byte command. */
+typedef struct {
+    u32 r4;   /* last animation index (or the one terminated) */
+    u32 r7;   /* script position after the command */
+} GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims;
+
+static GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims terminate_gfx_anims_cmd(u32 script_pos) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims read = call_ReadMapScriptByte_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(1, script_pos);
+    GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims out;
+    out.r4 = read.r4;
+    out.r7 = read.r7;
+
+    if (read.r4 == 0xFF) {
+        /* Terminate every GFX animation slot, in order. */
+        u32 slot = 0;
+        do {
+            /* register form: TerminateGFXAnim also reads its slot index from guest r4 */
+            R4 = slot;
+            call_TerminateGFXAnim_result t = call_TerminateGFXAnim(slot);
+            slot = t.r4 + 1;
+            out.r7 = t.r7;
+        } while ((s32)slot < NUM_GFX_ANIMS);
+        out.r4 = slot;
     } else {
-        /* Stop only the anim whose slot number was read. */
-        R0 = R4;
-        GUEST_CALL(TerminateGFXAnim);
+        /* Terminate just the one slot named by the script. */
+        call_TerminateGFXAnim_result t = call_TerminateGFXAnim(read.r4);
+        out.r4 = t.r4;
+        out.r7 = t.r7;
     }
 
-    /* Advance the script pointer past this 2-byte command and return 1. */
-    R7 = R7 + 2;
-    SET_FLAGS_ADD(R7, 2);
+    out.r7 += 2;   /* skip the command's 2 bytes */
+    return out;
+}
+
+Next MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(void) {
+    GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims result = terminate_gfx_anims_cmd(R7);
+    R4 = result.r4;
+    R7 = result.r7;
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1968,56 +2015,81 @@ Next RunSecondaryContinuousMapScript(void) {
 }
 
 /* ── ReadMapScriptByte ── */
-/* ReadMapScriptByte: fetch the next byte of the map script.
- * The caller passes the script pointer in r7 and a byte offset in r6;
- * the byte at that address is returned in r4. Flags are left as the
- * address computation (adds r7, r7, r6) set them. r7 itself is unchanged. */
+/* ReadMapScriptByte: 08036094-0803609C THUMB, bn6f map_script_cutscene.s:1547
+ * Reads one byte of map script data at base + offset.
+ * r4 gets the zero-extended byte. r7 is restored by the original's pop,
+ * so it is unchanged. The flags are clobbered and need no update. */
+
+/* Returns the script byte at (base + offset). */
+static u8 read_map_script_byte(u32 base, u32 offset) {
+    return LD8(base + offset);
+}
+
+/* ReadMapScriptByte(r6 = offset, r7 = base) -> r4 */
 Next ReadMapScriptByte(void) {
-    u32 addr = R7 + R6;
-    SET_FLAGS_ADD(R7, R6);
-    R4 = LD8(addr);
+    R4 = read_map_script_byte(R7, R6);
     RETURN_TO_CALLER();
 }
 
 /* ── ReadMapScriptSignedByte ── */
-/* ReadMapScriptSignedByte(r6 = offset, r7 = map script pointer):
- * Reads the signed byte at r7 + r6 and returns it in r4.
- * (r7 is preserved — it still points at the script for the next read.) */
-Next ReadMapScriptSignedByte(void) {
-    u32 addr = R7 + R6;
+/* ReadMapScriptSignedByte (0x0803609C): reads the byte at base + offset and
+ * returns it sign-extended to 32 bits. Makes no other changes to state. */
+static s32 read_map_script_signed_byte_ReadMapScriptSignedByte(u32 base, u32 offset) {
+    s8 value = (s8)LD8(base + offset);
+    return value;
+}
 
-    R4 = (u32)(s32)(s8)LD8(addr);
+/* ReadMapScriptSignedByte(r6 = offset, r7 = base) -> r4. r7 is returned unchanged. */
+Next ReadMapScriptSignedByte(void) {
+    R4 = (u32)read_map_script_signed_byte_ReadMapScriptSignedByte(R7, R6);
     RETURN_TO_CALLER();
 }
 
 /* ── ReadMapScriptHalfword ── */
-/* ReadMapScriptHalfword: 080360A8 (map script interpreter helper)
- * Read the little-endian halfword at (r7 + r6):
- *   r4 = full 16-bit value, r6 = low byte, r7 unchanged. */
-Next ReadMapScriptHalfword(void) {
-    u32 addr = R7 + R6;
+/* ReadMapScriptHalfword: 080360A8-080360B6 THUMB, bn6f map_script_cutscene.s:1580.
+ * Reads a little-endian halfword at (base + offset). Returns the halfword in r4 and its
+ * low byte in r6; r7 is left as the caller passed it. */
 
-    u32 high = LD8(addr + 1);
+typedef struct {
+    u32 halfword;   /* little-endian 16-bit value, zero-extended */
+    u32 low_byte;   /* byte at the address, also the value of r6 on return */
+} MapScriptHalfword;
+
+static MapScriptHalfword read_map_script_halfword(u32 base, u32 offset) {
+    u32 addr = base + offset;
     u32 low = LD8(addr);
+    u32 high = LD8(addr + 1);
 
-    R4 = (high << 8) | low;
-    R6 = low;
+    MapScriptHalfword result;
+    result.low_byte = low;
+    result.halfword = (high << 8) | low;
+    return result;
+}
+
+/* ReadMapScriptHalfword(r6 = offset, r7 = base) -> r4 = halfword, r6 = low byte */
+Next ReadMapScriptHalfword(void) {
+    MapScriptHalfword value = read_map_script_halfword(R7, R6);
+    R4 = value.halfword;
+    R6 = value.low_byte;
     RETURN_TO_CALLER();
 }
 
 /* ── ReadMapScriptSignedHalfword ── */
-/* ReadMapScriptSignedHalfword(r6 = offset, r7 = script pointer):
- * Reads the little-endian halfword at (r7 + r6) and sign-extends it.
- *   r4 = the sign-extended halfword value,
- *   r6 = its low byte.
- * r7 is only used as a scratch pointer internally and is preserved. */
-Next ReadMapScriptSignedHalfword(void) {
-    u32 addr = R7 + R6;
-    u32 low = LD8(addr);
-    u32 high = LD8(addr + 1);
+/* Read a little-endian signed 16-bit value at base + offset (script data).
+ * The original adds base and offset, loads the low byte at the address and
+ * the high byte one past it, then sign-extends the 16-bit result to 32 bits. */
+static u32 read_map_script_signed_halfword(u32 base, u32 offset) {
+    u32 addr = base + offset;
+    u32 low_byte = LD8(addr);
+    u32 high_byte = LD8(addr + 1);
+    u16 raw = (u16)((high_byte << 8) | low_byte);
+    return (u32)(s32)(s16)raw;
+}
 
-    R6 = low;
-    R4 = (u32)((s32)((high << 8) | low) << 16 >> 16);
+/* ReadMapScriptSignedHalfword(r6 = offset, r7 = script base) -> r4
+ * r7 is saved and restored by the original, so it is not written here. */
+Next ReadMapScriptSignedHalfword(void) {
+    R4 = read_map_script_signed_halfword(R7, R6);
     RETURN_TO_CALLER();
 }
 
@@ -2097,13 +2169,28 @@ Next playCertainMapMusicBasedOnEventByte_8036e44(void) {
 }
 
 /* ── PlayMapMusic ── */
-/* PlayMapMusic():
- * Play the music track assigned to the current map. The track number is a
- * byte stored in the map/cutscene state (S2001c04) pointed to by the toolkit. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlayMusic_result_PlayMapMusic;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result_PlayMapMusic call_PlayMusic_PlayMapMusic(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result_PlayMapMusic){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Play the map's background music. The song id is stored in the S2001c04
+ * block, which the toolkit pointer (r10) leads to. r2 is passed through to
+ * PlayMusic unchanged. */
+static void play_map_music(u32 pass_through_r2, u32 toolkit) {
+    u32 script_block = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u8 map_song = LD8(script_block + oS2001c04_MapMusic);
+    call_PlayMusic_PlayMapMusic((u32)map_song, pass_through_r2);
+}
+
+/* PlayMapMusic: () -> (); r10 = toolkit pointer, r2 passed through to PlayMusic */
 Next PlayMapMusic(void) {
-    u32 mapState = LD32(R10 + oToolkit_S2001c04_Ptr);
-    R0 = LD8(mapState + 4); /* oS2001c04_MapMusic */
-    GUEST_CALL(PlayMusic); /* (song: u8) -> () */
+    play_map_music(R2, R10);
     RETURN_TO_CALLER();
 }
 
@@ -3086,31 +3173,40 @@ Next CutsceneCameraCmd_write_camera_field_03_14(void) {
 }
 
 /* ── ReadCutsceneCameraScriptHalfword ── */
-/* ReadCutsceneCameraScriptHalfword(r0 = script offset, r1 = script base):
- * reads a little-endian halfword from the cutscene camera script at
- * [r1 + r0] and returns it in r0. r1-r3 are preserved. */
+/* Read a little-endian halfword from a cutscene camera script.
+ * The script is at `script_base`, and `offset` is the byte position in it.
+ * Returns the 16-bit value (low byte first) as a u32. */
+static u32 read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(u32 script_base, u32 offset) {
+    u32 addr = script_base + offset;
+    u32 low_byte = LD8(addr);
+    u32 high_byte = LD8(addr + 1);
+    return (high_byte << 8) | low_byte;
+}
+
+/* ReadCutsceneCameraScriptHalfword(r0 = offset, r1 = script base) -> r0
+ * r1, r2 and r3 are preserved; the flags are clobbered and not returned. */
 Next ReadCutsceneCameraScriptHalfword(void) {
-    u32 pos = R1 + R0;
-
-    /* Read byte-by-byte: the address is generally unaligned, so a
-     * 32-bit load would rotate on real hardware and read wrong bytes. */
-    R0 = (LD8(pos + 1) << 8) | LD8(pos);
-
+    R0 = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(R1, R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ReadCutsceneCameraScriptSignedHalfword ── */
-/* ReadCutsceneCameraScriptSignedHalfword(r0 = camera script pointer, r1 = offset
- * into the script): fetch the signed 16-bit value at script+offset and return it
- * sign-extended in r0.
- *
- * The offset can be odd, so the value is assembled from two byte reads exactly
- * as the original does (a single aligned halfword load would read the wrong
- * bytes); r1-r3 are preserved. */
+/* ReadCutsceneCameraScriptSignedHalfword: 0803746E-08037480 THUMB, bn6f map_script_cutscene.s:3667 */
+
+/* Reads a little-endian 16-bit value at base + offset and sign-extends it to 32 bits.
+ * Returns the sign-extended value. */
+static u32 read_cutscene_camera_script_s16(u32 script_base, u32 offset) {
+    u32 addr = script_base + offset;
+    u32 high_byte = LD8(addr + 1);
+    u32 low_byte = LD8(addr);
+    u16 raw = (u16)((high_byte << 8) | low_byte);
+    return (u32)(s32)(s16)raw;
+}
+
+/* sub_ReadCutsceneCameraScriptSignedHalfword(r0 = offset, r1 = script base) -> r0
+ * r1-r3 are restored by the original's pop, so only r0 is written. */
 Next ReadCutsceneCameraScriptSignedHalfword(void) {
-    u32 addr = R1 + R0;
-    u32 value = LD8(addr) | (LD8(addr + 1) << 8);
-    R0 = (u32)(s32)(s16)value;
+    R0 = read_cutscene_camera_script_s16(R1, R0);
     RETURN_TO_CALLER();
 }
 
@@ -5318,80 +5414,105 @@ Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(void) {
 }
 
 /* ── MapScriptSubCmd_free_ow_map_object ── */
-/* MapScriptSubCmd_free_ow_map_object: map-script sub-command that releases one
- * overworld map object.
- *   r4: command word; its low nibble is the index into the cutscene state's
- *       owMapObjectPtrs array
- *   r5: cutscene state pointer (preserved)
- *   r7: script cursor, advanced by 2 (the command's operand pair)
- * Always reports success (r0 = 1). */
-Next MapScriptSubCmd_free_ow_map_object(void) {
-    u32 cutsceneState = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object call_FreeOverworldMapObject_MapScriptSubCmd_free_ow_map_object(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object){ R1, R2, R3 };
+}
 
-    /* Turn the slot index in r4 into a byte offset within the cutscene state. */
-    R1 = 0xF;
-    R4 = ((R4 & R1) << 2) + oCutsceneState_owMapObjectPtrs_44;
+/* MapScriptSubCmd_free_ow_map_object: 08037F6E-08037F90 THUMB, bn6f map_script_cutscene.s:5533 */
 
-    u32 object = LD32(cutsceneState + R4);
-    if (object != 0) {
-        /* Slot in use: clear the registered pointer and hand the object to
-         * the deallocator. */
-        R0 = 0;
-        ST32(object + R4, R0);
-        R5 = object;
-        GUEST_CALL(FreeOverworldMapObject);
+/* Results of the typed body. r1 is 0xF when the slot is empty, else the callee's r1. */
+typedef struct {
+    u32 r1, r4, r5, r7;
+} FreeOwMapObjectResult;
+
+/* Frees the overworld map object in cutscene slot (r4 & 0xF), if one is set.
+ * r4 gets the computed slot offset, r5 comes back unchanged, r7 advances by 2.
+ * The clear is stored through the loaded object pointer, as the original does. */
+static FreeOwMapObjectResult free_ow_map_object_slot(u32 r4, u32 r5, u32 r7) {
+    FreeOwMapObjectResult res;
+    u32 index = ((r4 & 0xF) << 2) + oCutsceneState_owMapObjectPtrs_44;
+    u32 object = LD32(r5 + index);
+
+    res.r4 = index;
+    res.r5 = r5;
+    res.r7 = r7 + 2;
+
+    if (object == 0) {
+        res.r1 = 0xF;
+        return res;
     }
 
-    /* Restore r5 (the callee is free to clobber it), step the script cursor
-     * past this command, and report success. */
-    R5 = cutsceneState;
-    SET_FLAGS_ADD(R7, 2);
-    R7 = R7 + 2;
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    ST32(object + index, 0);
+    call_FreeOverworldMapObject_result_MapScriptSubCmd_free_ow_map_object freed = call_FreeOverworldMapObject_MapScriptSubCmd_free_ow_map_object(object);
+    res.r1 = freed.r1;
+    return res;
+}
+
+/* MapScriptSubCmd_free_ow_map_object(r4 = slot, r5 = cutscene state, r7 = script pointer)
+ * Flags: nz from the final mov r0, #1 (always nonzero). */
+Next MapScriptSubCmd_free_ow_map_object(void) {
+    FreeOwMapObjectResult res = free_ow_map_object_slot(R4, R5, R7);
+    R1 = res.r1;
+    R4 = res.r4;
+    R5 = res.r5;
+    R7 = res.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptSubCmd_free_all_spawned_ow_map_objects ── */
-/* MapScriptSubCmd_free_all_spawned_ow_map_objects (0x08037F90):
- * Cutscene script sub-command: release every overworld map object that the
- * current script spawned. Walks the owMapObjectPtrs array in the cutscene
- * state (r5), freeing each non-null entry and clearing its slot, then
- * advances the script pointer (r7) past this command and returns r0 = 1.
- * The map object itself is passed to FreeOverworldMapObject in r5. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_FreeOverworldMapObject_result;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
+}
 
-/* The end-of-array symbol isn't in the shared header; the pointer array
- * spans offsets 0x44..0x6C in the cutscene state, ending at 0x70. */
-#define oCutsceneState_owMapObjectPtrsEnd_70 (oCutsceneState_owMapObjectPtrs_44 + 0x2C)
+/* Results of the free-all loop: r4 ends one past the last slot, r5 is the cutscene
+ * state base (restored after each call), r7 is advanced by 2. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r7;
+} FreeMapObjectsResult;
 
-Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
-    u32 statePtr = R5;
-    /* r1 stays live across the loop: it is zeroed for the slot clear, but
-     * the callee is free to clobber it and nothing restores it afterwards. */
-    u32 r1 = R1;
+/* Free every overworld map object pointer in the cutscene state at base. Each slot
+ * from owMapObjectPtrs up to owMapObjectPtrsEnd is cleared and its object freed if non-null. */
+static FreeMapObjectsResult free_all_spawned_ow_map_objects(u32 base, u32 r7) {
+    FreeMapObjectsResult res;
+    u32 slot = oCutsceneState_owMapObjectPtrs_44;
 
-    for (R4 = oCutsceneState_owMapObjectPtrs_44;
-         (s32)R4 < (s32)oCutsceneState_owMapObjectPtrsEnd_70;
-         R4 += 4) {
-        u32 object = LD32(statePtr + R4);
+    do {
+        u32 object = LD32(base + slot);
         if (object != 0) {
-            r1 = 0;
-            ST32(statePtr + R4, r1);
-            R5 = object;
-            GUEST_CALL(FreeOverworldMapObject);
-            R5 = statePtr;  /* original pops the saved r5 back after the call */
-            r1 = R1;        /* whatever the callee left behind */
+            ST32(base + slot, 0);
+            call_FreeOverworldMapObject(object);
         }
-    }
-    /* R4 leaves the loop at owMapObjectPtrsEnd_70, as in the original. */
+        slot += 4;
+    } while ((s32)slot <= (s32)(oCutsceneState_owMapObjectPtrsEnd_70 - 4));
 
-    R1 = r1;                /* keep the live r1 in the guest register file */
+    res.r4 = slot;
+    res.r5 = base;
+    res.r7 = r7 + 2;
+    return res;
+}
 
-    SET_FLAGS_ADD(R7, 2);   /* adds r7, #2: skip this script command */
-    R7 = R7 + 2;
-
+/* MapScriptSubCmd_free_all_spawned_ow_map_objects: r5 = cutscene state base, r7 = script pointer.
+ * Returns with r0 = 1 and N/Z from that value (N=0, Z=0). */
+Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
+    FreeMapObjectsResult res = free_all_spawned_ow_map_objects(R5, R7);
     R0 = 1;
-    SET_FLAGS_NZ(R0);       /* movs r0, #1 sets n/z only; c/v stay from the adds */
+    R4 = res.r4;
+    R5 = res.r5;
+    R7 = res.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -5749,38 +5870,55 @@ Next MapScriptCutsceneCmd_sound_cmd_80380ea(void) {
 }
 
 /* ── MapScriptCutsceneCmd_sound_cmd_803810e ── */
-/* MapScriptCutsceneCmd_sound_cmd_803810e: "play sound" cutscene script command.
- * Reads two bytes from the script (first via parameter bank 1, then bank 2),
- * dispatches the resulting sound cue (r0 = second byte, r1 = first byte),
- * marks the background music indicator in the game state (0x63 = music changed),
- * and advances the script pointer past the opcode and its two operands.
- * Returns 1 in r0; also leaves the game-state pointer in r1. */
-Next MapScriptCutsceneCmd_sound_cmd_803810e(void) {
-    /* First operand byte. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    R1 = R4;
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){ R4, R7 };
+}
 
-    /* Second operand byte. */
-    R6 = 2;
-    GUEST_CALL(ReadMapScriptByte);
-    R0 = R4;
-
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sound_dispatchCueHandler_800068A_result;
+/* register form: generated wrapper: sound_dispatchCueHandler_800068A has no typed C interface yet */
+static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCueHandler_800068A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sound_dispatchCueHandler_800068A);
+    return (call_sound_dispatchCueHandler_800068A_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
 
-    /* Flag the BGM as changed so the engine picks the new track up.
-     * The original leaves the game-state pointer in r1. */
-    R1 = LD32(R10 + oToolkit_GameStatePtr);
-    ST8(R1 + oGameState_BGMusicIndicator, 0x63);
+/* Cutscene command: reads two script bytes, plays the sound cue they name,
+ * then sets the BG music indicator to 0x63.
+ * Returns the GameState pointer (left in r1) and the script position
+ * advanced by 3 (r7 after the sound cue, plus 3). */
+typedef struct {
+    u32 game_state;
+    u32 script_pos;
+} CutsceneSoundCmdResult;
 
-    /* Advance the script pointer past opcode + two operand bytes.
-     * Thumb "adds" sets C/V from the addition; "movs r0, #1" afterwards
-     * only refreshes N/Z, so the carry from this add must survive. */
-    R7 = R7 + 3;
-    SET_FLAGS_ADD(R7, 3);
+static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u32 script_pos, u32 toolkit) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e first = call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(1, script_pos);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e second = call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(2, first.r7);
 
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    /* The cue handler takes the second byte as r0 and the first as r1. */
+    call_sound_dispatchCueHandler_800068A_result sound =
+        call_sound_dispatchCueHandler_800068A(second.r4, first.r4);
+
+    /* Read the game state after the cue, as the original does. */
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_BGMusicIndicator, 0x63);
+
+    CutsceneSoundCmdResult result = { game_state, sound.r7 + 3 };
+    return result;
+}
+
+Next MapScriptCutsceneCmd_sound_cmd_803810e(void) {
+    CutsceneSoundCmdResult result = map_script_cutscene_sound_cmd(R7, R10);
+    R1 = result.game_state;
+    R7 = result.script_pos;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 

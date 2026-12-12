@@ -498,33 +498,51 @@ Next object_removePanelReserve(void) {
 }
 
 /* ── RemoveBattleObjectPanelReserves ── */
-/* RemoveBattleObjectReserves (0x0801BB78): called with r5 = battle object.
- * If the object's header flags (byte at offset 0) have bit 0x20 set ("this
- * object holds panel reserves"), sweep the whole 7x4 battlefield — columns
- * 7..1 outer-indexed by rows 4..1, exactly the original's downward-counting
- * loop order — and release every panel reserve owned by this object.
- * r6/r7 are restored to their incoming values; r2/r3 end up holding
- * whatever the last callee left there, as in the original. */
-Next RemoveBattleObjectPanelReserves(void) {
-    if (!(LD8(R5) & 0x20)) /* oObjectHeader_Flags is offset 0 */
-        RETURN_TO_CALLER();
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_object_getPanelDataOffset_result;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffset(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result){ R0, R2, R3 };
+}
 
-    /* row counts down 4..1 (original r7), col counts down 7..1 (original r6) */
-    for (u32 row = 4; row != 0; row--) {
-        for (u32 col = 7; col != 0; col--) {
-            R0 = col;
-            R1 = row;
-            GUEST_CALL(object_getPanelDataOffset);
+typedef struct { u32 r2, r3; } call_object_removePanelReserve_result;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result){ R2, R3 };
+}
 
-            u32 panel = R0;
-            if (panel != 0 && LD32(panel + oPanelData_ReserverObjectPtr) == R5) {
-                /* this panel is reserved by our object: clear it */
-                R0 = col;
-                R1 = row;
-                GUEST_CALL(object_removePanelReserve);
-            }
+/* Object header flag: only objects with this bit set are checked for panel reservations. */
+#define OBJECT_FLAG_MAY_RESERVE_PANELS 0x20
+
+/* The battle field's playable panels are numbered from 1. */
+#define LAST_PANEL_X 7
+#define LAST_PANEL_Y 4
+
+/* Release every panel on the battle field that is reserved by this object. */
+static void remove_battle_object_panel_reserves(u32 object) {
+    if (!(LD8(object + oObjectHeader_Flags) & OBJECT_FLAG_MAY_RESERVE_PANELS))
+        return;
+
+    for (u32 y = LAST_PANEL_Y; y != 0; y--) {
+        for (u32 x = LAST_PANEL_X; x != 0; x--) {
+            u32 panel = call_object_getPanelDataOffset(x, y).r0;
+
+            if (panel != 0 && LD32(panel + oPanelData_ReserverObjectPtr) == object)
+                call_object_removePanelReserve(x, y, object);
         }
     }
+}
+
+/* RemoveBattleObjectPanelReserves(r5 = battle object); r6 and r7 are left unchanged */
+Next RemoveBattleObjectPanelReserves(void) {
+    remove_battle_object_panel_reserves(R5);
     RETURN_TO_CALLER();
 }
 

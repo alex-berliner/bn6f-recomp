@@ -2613,17 +2613,35 @@ Next owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(void) {
 }
 
 /* ── ReadOWPlayerObjectCoords ── */
-/* ReadOWPlayerObjectCoords: read the overworld player object's position.
- * Inputs:  r10 = toolkit pointer.
- * Outputs: r0 = X, r1 = Y, r2 = Z, r3 = pointer to the OW player object. */
-Next ReadOWPlayerObjectCoords(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+/* Overworld player object coordinates and the object pointer itself. */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 z;
+    u32 object;
+} OWPlayerCoords;
 
-    R0 = LD32(player + oOWPlayerObject_X);
-    R1 = LD32(player + oOWPlayerObject_Y);
-    R2 = LD32(player + oOWPlayerObject_Z);
-    R3 = player;
+/* Read the overworld player object through the toolkit's game state.
+ * toolkit: pointer to the toolkit (r10 on entry). */
+static OWPlayerCoords read_ow_player_coords(u32 toolkit) {
+    OWPlayerCoords coords;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 object = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    coords.x = LD32(object + oOWPlayerObject_X);
+    coords.y = LD32(object + oOWPlayerObject_Y);
+    coords.z = LD32(object + oOWPlayerObject_Z);
+    coords.object = object;
+    return coords;
+}
+
+/* ReadOWPlayerObjectCoords: r10 = toolkit -> r0 = X, r1 = Y, r2 = Z, r3 = player object pointer */
+Next ReadOWPlayerObjectCoords(void) {
+    OWPlayerCoords coords = read_ow_player_coords(R10);
+    R0 = coords.x;
+    R1 = coords.y;
+    R2 = coords.z;
+    R3 = coords.object;
     RETURN_TO_CALLER();
 }
 

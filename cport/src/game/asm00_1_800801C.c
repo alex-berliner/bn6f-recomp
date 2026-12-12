@@ -4381,13 +4381,29 @@ Next fifo_resetWriteCounter_800A01C(void) {
 }
 
 /* ── PauseBattle ── */
-/* PauseBattle (0800A028): set the battle-paused flag on the current game state.
- * r10 = toolkit; returns r0 = 1, r1 = game state pointer, NZ from r0 = 1. */
+/* Set the battle-paused flag in the game state.
+ * Returns r0 = 1 (the value stored) and r1 = the game state pointer. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} PauseBattleResult;
+
+static PauseBattleResult pause_battle(u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_BattlePaused, 1);
+    PauseBattleResult result = { 1, game_state };
+    return result;
+}
+
+/* PauseBattle: 0800A028-0800A032 THUMB
+ *   inputs:  r10 lr
+ *   outputs: nz r0 r1
+ *   clobbers: - */
 Next PauseBattle(void) {
-    R1 = LD32(R10 + oToolkit_GameStatePtr);
-    R0 = 1;
+    PauseBattleResult result = pause_battle(R10);
+    R0 = result.r0;
+    R1 = result.r1;
     SET_FLAGS_NZ(R0);
-    ST8(R1 + oGameState_BattlePaused, R0);
     RETURN_TO_CALLER();
 }
 

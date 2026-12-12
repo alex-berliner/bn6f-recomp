@@ -8374,11 +8374,10 @@ Next GetBattleModeFromBattleSettings(void) {
 
 /* ── GetBattleEffects ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffectsFromBattleSettings has no typed C interface yet */
-static inline u32 call_GetBattleEffectsFromBattleSettings(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleEffectsFromBattleSettings);
-    return R0;
+u32 get_battle_effects_from_settings(u32 settings);
+/* generated wrapper: GetBattleEffectsFromBattleSettings calls its typed function get_battle_effects_from_settings directly (C values, no guest registers) */
+static inline u32 call_GetBattleEffectsFromBattleSettings(u32 settings) {
+    return get_battle_effects_from_settings(settings);
 }
 
 /* Reads the battle settings from the battle state that the toolkit at
@@ -8411,11 +8410,10 @@ Next GetBattleEffectsFromBattleSettings(void) {
 
 /* ── GetBattleSettingsUnk01 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleSettingsUnk01FromBattleSettings has no typed C interface yet */
-static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleSettingsUnk01FromBattleSettings);
-    return R0;
+u32 get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings);
+/* generated wrapper: GetBattleSettingsUnk01FromBattleSettings calls its typed function get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings directly (C values, no guest registers) */
+static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings) {
+    return get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(battle_settings);
 }
 
 /* GetBattleSettingsUnk01: 0802D258-0802D266 THUMB, bn6f asm03_0.s:15647.
@@ -8448,11 +8446,10 @@ Next GetBattleSettingsUnk01FromBattleSettings(void) {
 
 /* ── GetBattlePanelColumnPattern ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattlePanelColumnPatternFromBattleSettings has no typed C interface yet */
-static inline u32 call_GetBattlePanelColumnPatternFromBattleSettings(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattlePanelColumnPatternFromBattleSettings);
-    return R0;
+u32 get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_settings);
+/* generated wrapper: GetBattlePanelColumnPatternFromBattleSettings calls its typed function get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings directly (C values, no guest registers) */
+static inline u32 call_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_settings) {
+    return get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(battle_settings);
 }
 
 /* Returns the column pattern for the current battle's panel layout.
@@ -8476,7 +8473,7 @@ Next GetBattlePanelColumnPattern(void) {
 
 /* Read the battle-panel column pattern byte from a battle settings block.
  * Returns the byte zero-extended to 32 bits, as ldrb r0 does. */
-static u32 get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_settings) {
+u32 get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_settings) {
     return (u32)LD8(battle_settings + oBattleSettings_ColumnPattern);
 }
 
