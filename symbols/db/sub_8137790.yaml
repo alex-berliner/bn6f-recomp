@@ -2,8 +2,9 @@ name: sub_8137790
 address: '0x08137790'
 kind: function
 status: probable
-summary: When a new Beast chip is registered, shifts the currently equipped S-chip record from slot 1 to slot 2
-  and loads the caller's record into slot 1, updating the beast-chip state bytes and a NaviStats flag.
+summary: 'Proposed name: chipCycle_rotateSChipSlotsAndReapply_8137790. When a new Beast chip is registered,
+  shifts the currently equipped S-chip record from slot 1 to slot 2 and loads the caller''s record into
+  slot 1, updating the beast-chip state bytes and a NaviStats flag.'
 interface: (r0-r3 = sChip_loadRecordIntoSlot args with the record for slot 1, r4 = record pointer, r7 = unused input)
   -> r0 = 1 if the shift ran, else 0
 details: 'Reads byte_20018EE (unk_20018EC+2); if its high nibble is 1 it sets the return flag, swaps byte_20018ED
@@ -30,6 +31,29 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
     investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
     proposal broke the naming style)'
+- method: caller-analysis
+  date: '2026-12-12'
+  detail: GiveFolder places a folder into a slot, fills in its chips and record, and refreshes the PET
+    NaviStats, which matches a routine that loads a newly registered chip record into slot 1 and shifts
+    the previous one down.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137790|chipCycle_rotateSChipSlotsAndReapply_8137790'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-12'
+  detail: The function copies the 60-byte record at slot index 1 to slot index 2 with CopyWords, then
+    calls sChip_loadRecordIntoSlot_8021AB4 with the caller's record for slot 1, so the S-chip slots are
+    rotated.
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-12'
+  detail: It swaps the two beast-chip state bytes at 20018ED and 20018EE when the high nibble of the newer
+    byte is 1, and then sets PET stat 0x2D from 1 to 2 if it reads 1.
+  refs:
+  - cport/src/game/asm36.c
 coverage:
 - beastsp
 open_questions:
