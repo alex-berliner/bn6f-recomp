@@ -3554,7 +3554,7 @@ static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
 
     /* Effect bit 0x400 increments the event count; otherwise it is reset from the settings. */
     if (effects & 0x400) {
-        event_count = (u32)G(BattleState, state)->State4EventCount + 1;
+        event_count = G(BattleState, state)->State4EventCount + 1;
     } else {
         event_count = LD8(G(BattleState, state)->BattleSettings + 5);
     }

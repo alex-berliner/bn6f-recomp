@@ -332,9 +332,9 @@ static seat_bus_result seat_player_for_bus_ride(u32 toolkit_addr, u32 entry_r5) 
     call_owPlayer_zeroS2000AA0Param0x4_809e312();
 
     /* The overworld player object lives behind the toolkit's game state. */
-    player = G(OWPlayerObject, (u32)(uintptr_t)toolkit->GameStatePtr->OverworldPlayerObjectPtr);
+    player = G(OWPlayerObject, toolkit->GameStatePtr->OverworldPlayerObjectPtr);
 
-    loaded = call_sprite_load(0x80, 0x18, 0x37, (u32)(uintptr_t)player);
+    loaded = call_sprite_load(0x80, 0x18, 0x37, (uintptr_t)player);
     r5 = loaded.r5;
 
     /* Use the animation id stored in the player object. */

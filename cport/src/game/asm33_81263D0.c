@@ -8904,14 +8904,28 @@ Next object_drawByKindThenCommit_8129F28(void) {
 
 /* ── eLink_initSessionForNewUse_8129F48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_crt0_entry_trampoline_8000288_result;
+
+/* Values named for the game's use of them. Their meanings are inferred from
+ * the callees' summaries; the object type value is the one the code stores
+ * into the object. */
+enum {
+    LINK_OBJECT_TYPE = 4,            /* object type written into the link session object */
+    LINK_RESET_ARG = 4,              /* argument to the e-Link state reset */
+    CAMERA_BLOCK_SIZE = 0x10,        /* camera/screen block size argument */
+    CAMERA_LAYOUT_ID = 3,            /* camera layout record index */
+    CAMERA_BUFFER_SELECT = 2,        /* which destination buffer set to zero-fill */
+    LINK_SIGNATURE = 0x42523545,     /* ASCII "BR5E", link session signature */
+    LINK_CONFIG_FLAGS = 0x2000,      /* link configuration flags */
+};
+
+typedef struct { u32 trampoline_result; } call_crt0_entry_trampoline_8000288_result;
 /* register form: generated wrapper: crt0_entry_trampoline_8000288 has no typed C interface yet */
 static inline call_crt0_entry_trampoline_8000288_result call_crt0_entry_trampoline_8000288(void) {
     GUEST_CALL(crt0_entry_trampoline_8000288);
     return (call_crt0_entry_trampoline_8000288_result){ R4 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48;
+typedef struct { u32 state_word0, state_word1, state_word2, state_word3; } call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48;
 /* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
 static inline call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48 call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(u32 r0) {
     R0 = r0;
@@ -8919,14 +8933,14 @@ static inline call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48 call_eLi
     return (call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_803DEAC_result;
+typedef struct { u32 run_word0, run_word1, run_word2, run_word3; } call_sub_803DEAC_result;
 /* register form: generated wrapper: sub_803DEAC has no typed C interface yet */
 static inline call_sub_803DEAC_result call_sub_803DEAC(void) {
     GUEST_CALL(sub_803DEAC);
     return (call_sub_803DEAC_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCE8_result;
+typedef struct { u32 camera_word0, camera_word1, camera_word2, camera_word3; } call_sub_803DCE8_result;
 /* register form: generated wrapper: sub_803DCE8 has no typed C interface yet */
 static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
@@ -8937,7 +8951,7 @@ static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u
     return (call_sub_803DCE8_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_sub_803EF60_result;
+typedef struct { u32 buffer_word0, buffer_word1; bool carry, overflow; } call_sub_803EF60_result;
 /* register form: generated wrapper: sub_803EF60 has no typed C interface yet */
 static inline call_sub_803EF60_result call_sub_803EF60(void) {
     GUEST_CALL(sub_803EF60);
@@ -8950,7 +8964,7 @@ static inline void call_sub_803EA78(void) {
     mode_dispatch();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCD8_result;
+typedef struct { u32 link_word0, link_word1, link_word2, link_word3; } call_sub_803DCD8_result;
 /* register form: generated wrapper: sub_803DCD8 has no typed C interface yet */
 static inline call_sub_803DCD8_result call_sub_803DCD8(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -8960,7 +8974,11 @@ static inline call_sub_803DCD8_result call_sub_803DCD8(u32 r0, u32 r1, u32 r2) {
     return (call_sub_803DCD8_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81322E8_result;
+/* The dispatcher's results: the object address is the one it leaves for the caller. */
+typedef struct {
+    u32 scratch2, scratch3, scratch4, object_addr, scratch6, scratch7,
+        scratch8, scratch9, scratch10, scratch11, scratch12;
+} call_sub_81322E8_result;
 /* register form: generated wrapper: dispatchObjectMethod_81322E8 has no typed C interface yet */
 static inline call_sub_81322E8_result call_sub_81322E8(u32 r5) {
     R5 = r5;
@@ -8968,23 +8986,25 @@ static inline call_sub_81322E8_result call_sub_81322E8(u32 r5) {
     return (call_sub_81322E8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* Sets up the link state object at `state` (r5). Writes 4 at offset 2,
- * then runs the link-state reset and init calls in order. */
-static void setup_link_state(u32 state) {
+/* Sets up the link session object `obj` (guest address `state_addr`): tags it,
+ * resets the link state and runs the init sequence in order, then hands the
+ * object to the object dispatcher. Returns the object address the dispatcher
+ * leaves for the caller. */
+static u32 setup_link_state(BattleObject *obj, u32 state_addr) {
     call_crt0_entry_trampoline_8000288();
-    ST8(state + 2, 4);
-    call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(4);
+    obj->Type = LINK_OBJECT_TYPE;
+    call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(LINK_RESET_ARG);
     call_sub_803DEAC();
-    call_sub_803DCE8(0x10, 3, 2, 0);
+    call_sub_803DCE8(CAMERA_BLOCK_SIZE, CAMERA_LAYOUT_ID, CAMERA_BUFFER_SELECT, 0);
     call_sub_803EF60();
     call_sub_803EA78();
-    call_sub_803DCD8(0x42523545, 0x2000, 0);
-    call_sub_81322E8(state);
+    call_sub_803DCD8(LINK_SIGNATURE, LINK_CONFIG_FLAGS, 0);
+    return call_sub_81322E8(state_addr).object_addr;
 }
 
-/* eLink_initSessionForNewUse_8129F48(r5 = state) -> r5 r6 r10 r11 (left by the last callee) */
+/* eLink_initSessionForNewUse_8129F48: object address in, object address out. */
 Next eLink_initSessionForNewUse_8129F48(void) {
-    setup_link_state(R5);
+    R5 = setup_link_state(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

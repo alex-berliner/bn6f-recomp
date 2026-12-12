@@ -1502,41 +1502,47 @@ Next battle_tickChipLockout_8089CB4(void) {
 
 /* ── cutscene_startCameraScript ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result;
+typedef struct { u32 matrix_value; CutsceneState *cutscene; } call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result;
 /* register form: generated wrapper: battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA has no typed C interface yet */
 static inline call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(void) {
     GUEST_CALL(battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA);
-    return (call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result){ R3, R5 };
+    return (call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result){ R3, G(CutsceneState, R5) };
 }
 
-typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result_cutscene_startCameraScript;
+typedef struct { u32 script_arg_out, script_aux_out; } call_SetCutsceneCameraScript_result_cutscene_startCameraScript;
 /* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
-static inline call_SetCutsceneCameraScript_result_cutscene_startCameraScript call_SetCutsceneCameraScript_cutscene_startCameraScript(u32 r0) {
-    R0 = r0;
+static inline call_SetCutsceneCameraScript_result_cutscene_startCameraScript call_SetCutsceneCameraScript_cutscene_startCameraScript(u32 script) {
+    R0 = script;
     GUEST_CALL(SetCutsceneCameraScript);
     return (call_SetCutsceneCameraScript_result_cutscene_startCameraScript){ R1, R2 };
 }
 
 /* cutscene_startCameraScript: 08089CC4-08089CDC THUMB, bn6f asm23.s:1861
  *
- * Point the battle object's camera script at byte_8089480, run the camera
- * setup for it, and set the flag at +0x13. The object comes from the
- * battleObject call (r5 is overwritten there, so it is not an input).
+ * Point the cutscene state's camera script at byte_8089480, run the camera
+ * setup for it, and set the script-active flag. The cutscene state comes
+ * from the scenario effect call. Returns the matrix value that call
+ * leaves behind, which the caller expects as a result.
  */
-void start_cutscene_camera_script(void) {
+static u32 start_camera_script_returning_matrix_value(void) {
     call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result init =
         call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA();
-    u32 object = init.r5;
+    CutsceneState *cutscene = init.cutscene;
 
-    ST32(object + 0x3C, A_byte_8089480);      /* camera script pointer */
+    cutscene->CutsceneCameraScriptPtr = A_byte_8089480;
     call_SetCutsceneCameraScript_cutscene_startCameraScript(A_byte_8089480);
-    ST8(object + 0x13, 1);                    /* mark script as started */
+    cutscene->CutsceneCameraScriptActive = 1;
+    return init.matrix_value;
 }
 
-/* cutscene_startCameraScript: no register results of its own; the callee
- * wrappers leave r1-r3 and r5 as the original does. */
+void start_cutscene_camera_script(void) {
+    start_camera_script_returning_matrix_value();
+}
+
+/* cutscene_startCameraScript: the callee wrappers leave the other results
+ * as the original does; the matrix value is written here. */
 Next cutscene_startCameraScript(void) {
-    start_cutscene_camera_script();
+    R3 = start_camera_script_returning_matrix_value();
     RETURN_TO_CALLER();
 }
 

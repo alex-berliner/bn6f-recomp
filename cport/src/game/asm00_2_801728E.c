@@ -1264,7 +1264,7 @@ static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj_addr, u32 r2, 
     /* Returned unchanged by paths where no callee changes these registers. */
     DispatchRegs unchanged = {battleObj_addr, r8, r9, r10, r11, r12};
     AIData *aiData = G(AIData, battleObj->AIDataPtr);
-    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + AI_ATTACK_VARS_OFFSET);
+    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + AI_ATTACK_VARS_OFFSET);
     call_GetAIDataUnk0x48Flag_result req;
     call_GetAIData_Unk_44_Flag_result queued;
 
@@ -1273,7 +1273,7 @@ static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj_addr, u32 r2, 
     req = call_GetAIDataUnk0x48Flag(battleObj_addr);
     if (req.r0 & AI_REQ48_BEAST_TRANSFORM) {
         call_battle_runBeastTransformationAction_8014A38_result res =
-            call_battle_runBeastTransformationAction_8014A38(r2, r4, battleObj_addr, (u32)(uintptr_t)aiData, (u32)(uintptr_t)attackVars,
+            call_battle_runBeastTransformationAction_8014A38(r2, r4, battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars,
                                                              r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
@@ -1281,14 +1281,14 @@ static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj_addr, u32 r2, 
     req = call_GetAIDataUnk0x48Flag(battleObj_addr);
     if (req.r0 & AI_REQ48_HIT_DISPATCH) {
         call_ai_dispatchHitElementHandler_result res =
-            call_ai_dispatchHitElementHandler(battleObj_addr, (u32)(uintptr_t)aiData, (u32)(uintptr_t)attackVars);
+            call_ai_dispatchHitElementHandler(battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
 
     req = call_GetAIDataUnk0x48Flag(battleObj_addr);
     if (req.r0 & AI_REQ48_HIT_EFFECT) {
         call_battle_applyHitElementEffect_result res =
-            call_battle_applyHitElementEffect(r2, req.r3, r4, battleObj_addr, (u32)(uintptr_t)aiData, (u32)(uintptr_t)attackVars,
+            call_battle_applyHitElementEffect(r2, req.r3, r4, battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars,
                                               r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
@@ -1297,7 +1297,7 @@ static DispatchRegs battle_ai_dispatchQueuedAttacks(u32 battleObj_addr, u32 r2, 
     if (req.r0 & AI_REQ48_ATTACK_RESET) {
         attackVars->AiDifficultyTier = 0;
         call_sub_802D926_result res =
-            call_sub_802D926(r2, req.r3, r4, battleObj_addr, (u32)(uintptr_t)aiData, (u32)(uintptr_t)attackVars, r8, r9, r11, r12);
+            call_sub_802D926(r2, req.r3, r4, battleObj_addr, (uintptr_t)aiData, (uintptr_t)attackVars, r8, r9, r11, r12);
         return (DispatchRegs){res.r5, res.r8, res.r9, res.r10, res.r11, res.r12};
     }
 
@@ -5837,7 +5837,7 @@ static void finish_collision_hit_reaction(u32 entry_r4, u32 object_addr) {
         return;
 
     call_object_removeCollisionData_result_object_finishCollisionHitReaction_801AD12 removed =
-        call_object_removeCollisionData_object_finishCollisionHitReaction_801AD12(entry_r4, object_addr, (u32)(uintptr_t)collision);
+        call_object_removeCollisionData_object_finishCollisionHitReaction_801AD12(entry_r4, object_addr, (uintptr_t)collision);
     if (call_battle_isBattleOver_object_finishCollisionHitReaction_801AD12().r0 != 0)
         return;
     if (call_object_getFlag_object_finishCollisionHitReaction_801AD12(object_addr) & HIT_REACTION_BLOCKED_FLAG)
@@ -5937,7 +5937,7 @@ static void resolve_collision_hit(u32 r4, u32 object_addr) {
     if (!(call_battle_getFlags_object_resolveCollisionHit() & BATTLE_FLAG_RESOLVE_HITS))
         return;
 
-    call_object_removeCollisionData_object_resolveCollisionHit(r4, object_addr, (u32)(uintptr_t)collision_data);
+    call_object_removeCollisionData_object_resolveCollisionHit(r4, object_addr, (uintptr_t)collision_data);
 
     if (call_battle_isBattleOver_object_resolveCollisionHit().r0 != 0)
         return;
@@ -6057,7 +6057,7 @@ static void object_applyCollisionHit(u32 savedR4, u32 obj_addr) {
     if ((call_battle_getFlags_object_applyCollisionHit_801AD9E() & 1) == 0)
         return;
 
-    call_object_removeCollisionData_object_applyCollisionHit_801AD9E(savedR4, obj_addr, (u32)(uintptr_t)collisionData);
+    call_object_removeCollisionData_object_applyCollisionHit_801AD9E(savedR4, obj_addr, (uintptr_t)collisionData);
 
     if (call_battle_isBattleOver_object_applyCollisionHit_801AD9E().r0 != 0)
         return;

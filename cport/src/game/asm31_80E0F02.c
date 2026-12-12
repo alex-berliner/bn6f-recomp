@@ -1452,8 +1452,7 @@ Next battle_spawnAndLinkTypeF_80E1620(void) {
  * 0x12, r1 = byte 0x13 of its target object. */
 
 /* r5 = battle object; returns target position as (x, y) */
-static void get_target_object_pos(u32 battleObject_addr, u32 *outX, u32 *outY) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+static void get_target_object_pos(BattleObject *battleObject, u32 *outX, u32 *outY) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 target = aiData->TargetObjectPtr;
     *outX = LD8(target + 0x12);
@@ -1463,7 +1462,7 @@ static void get_target_object_pos(u32 battleObject_addr, u32 *outX, u32 *outY) {
 /* ai_getTargetObjectPos(r5 = battle object) -> r0 = x, r1 = y */
 Next ai_getTargetObjectPos(void) {
     u32 x, y;
-    get_target_object_pos(R5, &x, &y);
+    get_target_object_pos(G(BattleObject, R5), &x, &y);
     R0 = x;
     R1 = y;
     RETURN_TO_CALLER();
@@ -3987,7 +3986,7 @@ static CollectorLeftovers call_panel_collector(u32 collector, u32 table, u32 tra
 static void init_panel_trail(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 trailData = A_byte_80E2588
-                  + (u32)object->Param1 * PANEL_TRAIL_DATA_SIZE;
+                  + object->Param1 * PANEL_TRAIL_DATA_SIZE;
     ST32(object_addr + oBattleObject_ExtraVars, trailData);
 
     /* battle_collectShuffledMatchingPanels or battle_pickRandomPanelXInRow */
@@ -4395,7 +4394,7 @@ static void init_variant_object(u32 obj_addr, u32 r2) {
             obj->Param1 = 0x11;
     }
 
-    u32 variant = A_byte_80E272C + (u32)obj->Param1 * VARIANT_ENTRY_SIZE;
+    u32 variant = A_byte_80E272C + obj->Param1 * VARIANT_ENTRY_SIZE;
     ST32(obj_addr + oBattleObject_ExtraVars, variant);
 
     u32 routine = LD32(A_off_80E291C + LD8(variant + VARIANT_SETUP_OFFSET));
@@ -4483,7 +4482,7 @@ static void update_listed_panels(u32 obj_addr, u32 panelType, bool apply) {
  * r2 is only passed through to the warning sound call. */
 static void update_panel_change(u32 obj_addr, u32 soundR2) {
     BattleObject *obj = G(BattleObject, obj_addr);
-    u32 timer = (u32)obj->Timer - 1;
+    u32 timer = obj->Timer - 1;
     obj->Timer = timer;
 
     if (timer != 0) {
@@ -4540,7 +4539,7 @@ static void free_object_with_related(u32 object_addr) {
     BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
 
     if (related != 0)
-        ST32((u32)(uintptr_t)related + oBattleObject_ObjectHeader, 0);
+        ST32(related + oBattleObject_ObjectHeader, 0);
 
     call_object_freeMemory_sub_80E29E6(object_addr);
 }
@@ -4582,7 +4581,7 @@ enum {
 static u32 collect_matching_panels(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     u32 filter_table = LD32(obj_addr + oBattleObject_ExtraVars);
-    u32 filter = filter_table + ((u32)obj->Alliance << 3);
+    u32 filter = filter_table + (obj->Alliance << 3);
     u32 required_flags = LD32(filter + 4);
     u32 banned_flags = LD32(filter + 8);
     u32 panel_list = obj_addr + PANEL_LIST_OFFSET_sub_80E29F8;
@@ -5778,7 +5777,7 @@ static void forward_object_to_sub_80CE0EC(u32 obj_addr, u32 r1, u32 r3) {
     u32 chip_id = LD32(obj_addr + oBattleObject_ChipID);
     u32 params = obj->Params;
 
-    call_battleObject_spawnRelatedObject4d_80CE0EC((u32)(uintptr_t)related_object, r1, element, r3, params, obj_addr, damage, chip_id);
+    call_battleObject_spawnRelatedObject4d_80CE0EC((uintptr_t)related_object, r1, element, r3, params, obj_addr, damage, chip_id);
 }
 
 /* sub_80E358C(r1, r3, r5 = battle object) */
@@ -7816,7 +7815,7 @@ static u32 update_attached_arm_coords(u32 obj_addr) {
                                                arm->DirectionFlip);
 
     /* Read all three words from the arm before writing any of them to the object. */
-    u32 arm_block = (u32)(uintptr_t)arm + ARM_BLOCK_OFFSET;
+    u32 arm_block = (uintptr_t)arm + ARM_BLOCK_OFFSET;
     u32 obj_block = obj_addr + ARM_BLOCK_OFFSET;
     u32 new_x = LD32(arm_block)     + (pos.r0 << 16);
     u32 new_z = LD32(arm_block + 4) - COORD_WORD_BIAS;
@@ -7826,10 +7825,10 @@ static u32 update_attached_arm_coords(u32 obj_addr) {
     ST32(obj_block + 8, new_y);
 
     /* Sprite and panel updates. */
-    call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E((u32)(uintptr_t)arm);
+    call_obj_getSpriteFlag10AndRenderInfoHigh_8002F3E((uintptr_t)arm);
     invoke_loc_8002F02();
     call_sprite_getMosaicScalingParameters_result mosaic =
-        call_sprite_getMosaicScalingParameters((u32)(uintptr_t)arm);
+        call_sprite_getMosaicScalingParameters((uintptr_t)arm);
     call_sprite_setAlpha(mosaic.r0, mosaic.r2, obj_addr);
     call_object_setPanelsFromCoordinates(obj_addr);
     call_object_isCurrentPanelValid_result_battleObject_updateAttachedArmCoords_80E4AAE panel = call_object_isCurrentPanelValid_battleObject_updateAttachedArmCoords_80E4AAE(obj_addr);
@@ -7845,7 +7844,7 @@ static u32 update_attached_arm_coords(u32 obj_addr) {
         obj->Flags = flags;
 
         /* Keep the object alive while the arm reports bit 31 set. */
-        if (call_object_getFlag_battleObject_updateAttachedArmCoords_80E4AAE((u32)(uintptr_t)arm) & 0x80000000u)
+        if (call_object_getFlag_battleObject_updateAttachedArmCoords_80E4AAE((uintptr_t)arm) & 0x80000000u)
             return obj_addr;
     }
 
@@ -10938,9 +10937,9 @@ static TimerTick tick_phase_timer(u32 obj_addr) {
     s32 timer;
 
     tick.old_timer = obj->Timer;
-    timer = (s32)tick.old_timer - 1;
+    timer = tick.old_timer - 1;
     obj->Timer = timer;
-    tick.r0 = (u32)timer;
+    tick.r0 = timer;
 
     if (timer < 0) {
         tick.r0 = 8;
@@ -10974,7 +10973,7 @@ static struct TimerTick_sub_80E7450 tick_action_timer(u32 object_addr) {
     s32 time_left;
 
     tick.old_timer = object->Timer;
-    time_left = (s32)tick.old_timer - 1;
+    time_left = tick.old_timer - 1;
     object->Timer = time_left;
     tick.r0 = time_left;
 
@@ -12198,38 +12197,51 @@ Next sub_80E8288(void) {
 
 /* ── sub_80E829E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_battle_isTimeStop_result_sub_80E829E;
+typedef struct { u32 time_stop_bits, scratch_value; } call_battle_isTimeStop_result_sub_80E829E;
 /* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_sub_80E829E call_battle_isTimeStop_sub_80E829E(void) {
     GUEST_CALL(battle_isTimeStop);
     return (call_battle_isTimeStop_result_sub_80E829E){ R0, R1 };
 }
 
-/* register form: the flags returned to the caller are whatever the phase handler leaves (nz, c, v),
- * or the TST of the time-stop check when it is skipped. A typed result cannot carry the
- * handler's flags through without disturbing them, and the thin adapter cannot branch. */
-static void run_periodic_element_damage(u32 object) {
-    u32 time_stopped = call_battle_isTimeStop_sub_80E829E().r0;
+/* register form: when the update is skipped, the caller gets the flags of the time-stop
+ * check (TST of its result); only the guest flags can carry that, and the thin adapter
+ * cannot branch to set them on this path only. */
+static void leave_time_stop_flags(u32 time_stop_bits) {
+    SET_FLAGS_NZ(time_stop_bits);
+}
+
+/* register form: the phase handler is looked up in the phase table (no struct: table of
+ * handler addresses) and called through a code address, with the phase offset and the
+ * handler address in its argument registers and the flags of the time-stop check; it
+ * leaves its own nz/c/v flags for the caller, which no typed result can carry. */
+static void call_phase_handler_sub_80E829E(u32 phase_offset, u32 time_stop_bits) {
+    u32 handler = LD32(A_off_80E82B8 + phase_offset);
+    R0 = phase_offset;
+    R1 = handler;
+    SET_FLAGS_NZ(time_stop_bits);
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current phase handler of a periodic element damage object,
+ * unless time is stopped. */
+static void run_periodic_element_damage(BattleObject *object) {
+    u32 time_stop_bits = call_battle_isTimeStop_sub_80E829E().time_stop_bits;
 
     /* Periodic element damage is frozen during time stop. */
-    if (time_stopped != 0) {
-        SET_FLAGS_NZ(time_stopped);
+    if (time_stop_bits != 0) {
+        leave_time_stop_flags(time_stop_bits);
         return;
     }
 
     /* CurPhase is a byte offset into the table: 0 = init, 4 = apply damage. */
-    u32 phase = LD8(object + oBattleObject_CurPhase);
-    u32 handler = LD32(A_off_80E82B8 + phase);
-
-    R0 = phase;
-    R1 = handler;
-    SET_FLAGS_NZ(time_stopped);   /* the handler is entered with the check's flags */
-    GUEST_CALL_ADDR(handler);
+    u8 phase_offset = object->CurPhase;
+    call_phase_handler_sub_80E829E(phase_offset, time_stop_bits);
 }
 
 /* sub_80E829E(r5 = battle object) */
 Next sub_80E829E(void) {
-    run_periodic_element_damage(R5);
+    run_periodic_element_damage(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

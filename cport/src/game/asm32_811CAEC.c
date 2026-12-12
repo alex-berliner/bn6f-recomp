@@ -4262,8 +4262,7 @@ static void run_screen_handler(u8 screen, u32 submenu, u32 handler_arg2, u32 han
  * stream alone. handler_arg2/3 are the words the screen handlers read from
  * r2/r3; they come straight from SubMenuControl's caller and are handed
  * through untouched. */
-static void update_submenu(u32 toolkit_addr, u32 handler_arg2, u32 handler_arg3) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_submenu(Toolkit *toolkit, u32 handler_arg2, u32 handler_arg3) {
     SubMenu *submenu = toolkit->SubmenuPtr; /* submenu state */
 
     run_screen_handler(submenu->idx_00, (u32)(uintptr_t)submenu, handler_arg2, handler_arg3);
@@ -4281,7 +4280,7 @@ static void update_submenu(u32 toolkit_addr, u32 handler_arg2, u32 handler_arg3)
 /* SubMenuControl(r10 = toolkit); r8-r12 pass through the screen handler,
  * r4-r7 are returned to the caller unchanged. */
 Next SubMenuControl(void) {
-    update_submenu(R10, R2, R3);
+    update_submenu(G(Toolkit, R10), R2, R3);
     RETURN_TO_CALLER();
 }
 

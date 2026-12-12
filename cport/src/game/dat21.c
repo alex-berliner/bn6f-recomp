@@ -138,41 +138,55 @@ Next cutscene_storeTableEntry2Ptr_80822B8(void) {
 /* ── cutscene_saveRealWorldPosFixed_80824C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, u32 toolkit);
-/* register form: generated wrapper: saveRealWorldPos_8001092 runs its typed function save_real_world_position directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_sub_8001092(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    save_real_world_position(R0, R1, R2, R3, R4, R10);
-}
 
-/* What cutscene_saveRealWorldPosFixed_80824C8 hands back: the caller's r4, restored after the call
- * (the original pushes and pops it), and the value its final mov sets the flags from. */
+/* Fixed values the original passes to the save. */
+enum {
+    FIXED_FACING = 4,
+    FIXED_MAP_ID = 0x502 /* map id the game saves here; no name yet */
+};
+
+/* What the fixed save leaves for the adapter to write back. The typed callee does not change
+ * y, z or facing, so they still hold the values they were given. restored_value is the caller's
+ * value, which the original pops back after the call. flag_source is the value the final mov
+ * sets the flags from. */
 typedef struct {
-    u32 saved_r4;
-    u32 flag_value;
+    u32 y_after_call;
+    u32 z_after_call;
+    u32 facing_after_call;
+    u32 restored_value;
+    u32 flag_source;
 } FixedCallResult;
 
-/* Make one fixed call to saveRealWorldPos_8001092 (arguments 0, 0, 0, 4, 0x502).
- * The wrapper overwrites r4 with 0x502, so the caller's r4 is passed through
- * and returned for the adapter to put back. The original ends with r0 = 0,
- * which sets the caller-visible flags (Z set). */
-static FixedCallResult run_fixed_sub_8001092_call(u32 caller_r4) {
+/* Make one fixed call to save_real_world_position: x 0, y 0, z 0, facing FIXED_FACING,
+ * map id FIXED_MAP_ID, toolkit = eToolkit. The caller's value is passed through
+ * and returned for the adapter to put back. */
+static FixedCallResult run_fixed_save_real_world_pos(u32 value_to_restore) {
     FixedCallResult result;
-    call_sub_8001092(0, 0, 0, 4, 0x502);
-    result.saved_r4 = caller_r4;
-    result.flag_value = 0;
+    u32 y = 0;
+    u32 z = 0;
+    u32 facing = FIXED_FACING;
+
+    save_real_world_position(0, y, z, facing, FIXED_MAP_ID, A_eToolkit);
+
+    result.y_after_call = y;
+    result.z_after_call = z;
+    result.facing_after_call = facing;
+    result.restored_value = value_to_restore;
+    result.flag_source = 0;
     return result;
 }
 
 /* cutscene_saveRealWorldPosFixed_80824C8() -> N/Z flags from 0 (Z set).
- * r1-r3 are whatever saveRealWorldPos_8001092 left there; r4 is restored, r5 and r7 are preserved. */
+ * The adapter writes back the values the fixed save left in the output registers;
+ * the restored value is written back, and the other preserved registers are untouched. */
 Next cutscene_saveRealWorldPosFixed_80824C8(void) {
-    FixedCallResult result = run_fixed_sub_8001092_call(R4);
-    R4 = result.saved_r4;
-    SET_FLAGS_NZ(result.flag_value);
+    FixedCallResult result = run_fixed_save_real_world_pos(R4);
+    R1 = result.y_after_call;
+    R2 = result.z_after_call;
+    R3 = result.facing_after_call;
+    R4 = result.restored_value;
+    R0 = result.flag_source;
+    SET_FLAGS_NZ(result.flag_source);
     RETURN_TO_CALLER();
 }
 

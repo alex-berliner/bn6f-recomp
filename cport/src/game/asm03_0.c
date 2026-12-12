@@ -7836,7 +7836,7 @@ static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
     /* first byte: 0xFF when nothing was picked */
     ST8(SELECTED_OUTPUT, menu->NumChipsSelected == 0 ? 0xFF : 0);
 
-    u32 tag = (u32)G(BattleState, toolkit->BattleStatePtr)->BattlePhase - 1;
+    u32 tag = G(BattleState, toolkit->BattleStatePtr)->BattlePhase - 1;
     u32 source = CHIP_BUFFER;
     for (u32 i = 0; i < CHIP_SLOTS; i++) {
         u32 dest = SELECTED_OUTPUT + 2 * i;

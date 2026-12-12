@@ -7062,7 +7062,7 @@ static u32 start_attack(u32 obj_addr, u32 attackVars_addr) {
     navi = call_battle_ai_getActorInfo_801595E_sub_80151D4(obj->Alliance).r0 - 0x17;
     effectVariant = navi << 17;
 
-    effectParam = (0x3F + navi) | ((u32)obj->Alliance << 8);
+    effectParam = (0x3F + navi) | (obj->Alliance << 8);
     call_spawn_t1_0x0_EffectObject_result_sub_80151D4 first = call_spawn_t1_0x0_EffectObject_sub_80151D4(
         LD32(obj_addr + oBattleObject_X),
         LD32(obj_addr + oBattleObject_X + 4),
@@ -7078,7 +7078,7 @@ static u32 start_attack(u32 obj_addr, u32 attackVars_addr) {
         G(ObjectHeader, effect)->Flags = G(ObjectHeader, effect)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
         call_PlaySoundEffect_sub_80151D4(SOUND_CHARGE_PULSE, 4);
 
-        effectParam = 0x3E | effectVariant | ((u32)obj->Alliance << 8);
+        effectParam = 0x3E | effectVariant | (obj->Alliance << 8);
         call_spawn_t1_0x0_EffectObject_result_sub_80151D4 second = call_spawn_t1_0x0_EffectObject_sub_80151D4(
             LD32(obj_addr + oBattleObject_X),
             LD32(obj_addr + oBattleObject_X + 4),

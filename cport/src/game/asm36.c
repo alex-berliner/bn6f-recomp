@@ -1694,12 +1694,10 @@ static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C
     return (call_chatbox_GetState_8045F4C_result){ R0 };
 }
 
-typedef struct { u32 battle_state; } call_sub_8134FE0_result;
-/* register form: generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 has no typed C interface yet */
-static inline call_sub_8134FE0_result call_sub_8134FE0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_resetSlotFieldsAndFlags_8134FE0);
-    return (call_sub_8134FE0_result){ R4 };
+u32 reset_battle_object_slots(u32 obj);
+/* generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 calls its typed function reset_battle_object_slots directly (C values, no guest registers) */
+static inline void call_sub_8134FE0(u32 obj) {
+    reset_battle_object_slots(obj);
 }
 
 /* Highlighted submenu entries */
@@ -6259,7 +6257,7 @@ static inline call_getStructFrom2008450_result_sub_8134FE0 call_getStructFrom200
  * clear bits 0x60 of the word at +0x4C and zero the word at +0x64.
  * Returns the last field offset used (r2 = 0x60). r4 is saved and restored by the
  * original, so it is not written here. */
-static u32 reset_battle_object_slots(u32 obj) {
+u32 reset_battle_object_slots(u32 obj) {
     u32 last_field_offset = 0;
 
     for (u32 off = 0; off <= 4; off += 4) {
@@ -7953,8 +7951,8 @@ static void beast_exit_or_finish_battle(void) {
     u8 state = LD8(stateAddr);
 
     /* Clear the submenu buffer (128 bytes). */
-    SubMenu *submenuBuf = G(SubMenu, (u32)(uintptr_t)G(Toolkit, toolkit)->SubmenuPtr);
-    call_ZeroFillByWord_result fill = call_ZeroFillByWord((u32)(uintptr_t)submenuBuf, ZERO_FILL_SUBMENU_BUFFER);
+    SubMenu *submenuBuf = G(SubMenu, G(Toolkit, toolkit)->SubmenuPtr);
+    call_ZeroFillByWord_result fill = call_ZeroFillByWord((uintptr_t)submenuBuf, ZERO_FILL_SUBMENU_BUFFER);
 
     if (state == 0x28) {
         call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();

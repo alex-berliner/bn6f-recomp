@@ -7461,8 +7461,7 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastP
  * battle context the damage-scaling helper reads. Returns 0x4A in r0
  * (the next state/step the caller dispatches on); r5 passes through
  * untouched. */
-static u32 init_beast_pwr_attack_vars(u32 attack_vars_addr, u32 context) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 context) {
     /* Clear the persistent attack state. */
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->ChipUseDelay = 0;
@@ -7480,7 +7479,7 @@ static u32 init_beast_pwr_attack_vars(u32 attack_vars_addr, u32 context) {
 
 /* ai_initBeastPwrAttackVars(r5 = battle context, r7 = AIAttackVars ptr, r10) -> r0 */
 Next ai_initBeastPwrAttackVars(void) {
-    R0 = init_beast_pwr_attack_vars(R7, R5);
+    R0 = init_beast_pwr_attack_vars(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
 }
 
@@ -7995,8 +7994,7 @@ static inline call_battle_beastPwrAtk_addScaledBase_8012642_result_ai_initBeastP
 /* Set up the AI attack variables for the Beast form's power attack.
  * Damage is the Beast power attack's scaled value (arguments 0x32 and 10).
  * Returns 0x57. */
-static u32 init_beast_power_atk_vars(u32 attack_vars_addr, u32 r5) {
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 init_beast_power_atk_vars(AIAttackVars *attack_vars, u32 r5) {
     u32 damage = call_battle_beastPwrAtk_addScaledBase_8012642_ai_initBeastPowerAtkVars(0x32, 0xA, r5).r0;
 
     attack_vars->Damage = damage;
@@ -8012,7 +8010,7 @@ static u32 init_beast_power_atk_vars(u32 attack_vars_addr, u32 r5) {
 /* ai_initBeastPowerAtkVars(r5 = battle object, r7 = AI attack vars) -> r0;
  * r3 and r5 stay as the damage calculation leaves them. */
 Next ai_initBeastPowerAtkVars(void) {
-    R0 = init_beast_power_atk_vars(R7, R5);
+    R0 = init_beast_power_atk_vars(G(AIAttackVars, R7), R5);
     RETURN_TO_CALLER();
 }
 
@@ -8055,20 +8053,18 @@ static inline call_megamanChargeShotBPwrAtk_init_8011A26_result call_megamanChar
  * With no queued steps left, the attack is set up by the power attack init instead
  * (which also supplies the result and may change r3 and r5).
  * Otherwise take the next step off the queue and fill in its attack variables. */
-static u32 prep_charge_shot_b_attack(u32 navi, u32 ai_data_addr, u32 attack_vars_addr) {
-    AIData *ai_data = G(AIData, ai_data_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+static u32 prep_charge_shot_b_attack(u32 navi, AIData *ai_data, AIAttackVars *attack_vars) {
     u32 steps_left = ai_data->ChargeShotStepIndex;
     if (steps_left == 0)
-        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, attack_vars_addr).r0;
+        return call_megamanChargeShotBPwrAtk_init_8011A26(navi, (u32)(uintptr_t)attack_vars).r0;
 
     steps_left--;
     ai_data->ChargeShotStepIndex = steps_left;
 
     /* Pack the step into the low half and its table value into the high half. */
-    u32 step = LD8(ai_data_addr + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
+    u32 step = LD8((u32)(uintptr_t)ai_data + AI_DATA_CHARGE_SHOT_STEPS + steps_left);
     u32 step_param = LD16(A_byte_80E98C0 + (step & 0xF) * 2);
-    ST32(attack_vars_addr + oAIAttackVars_ScratchVar, step | (step_param << 16));
+    ST32((u32)(uintptr_t)attack_vars + oAIAttackVars_ScratchVar, step | (step_param << 16));
 
     attack_vars->Damage = 200;
     attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_BEAST_SCALED;
@@ -8084,7 +8080,7 @@ static u32 prep_charge_shot_b_attack(u32 navi, u32 ai_data_addr, u32 attack_vars
 
 /* ai_megamanChargeShotBPrepAttack(r5 = navi, r6 = AI data, r7 = attack vars) -> r0 */
 Next ai_megamanChargeShotBPrepAttack(void) {
-    R0 = prep_charge_shot_b_attack(R5, R6, R7);
+    R0 = prep_charge_shot_b_attack(R5, G(AIData, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

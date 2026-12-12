@@ -744,7 +744,7 @@ static u32 handle_chip_use_cursor(u32 menu, u32 toolkit_addr) {
 
     u32 heldNow = toolkit->JoypadPtr->LowSensitivityHeld;
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
-    u32 listParam = LD8((u32)(uintptr_t)s2001c04 + 5);
+    u32 listParam = LD8((uintptr_t)s2001c04 + 5);
     call_menu_moveCursorLeftRight_811FA0C_result move =
         call_menu_moveCursorLeftRight_811FA0C(heldNow, listParam, 0, LD8(menu + 0xC),
                                               aux4, menu, aux6, aux7);

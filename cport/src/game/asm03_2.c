@@ -7626,7 +7626,7 @@ Next sub_804A61C(void) {
 
 /* ── menuCopyBackgroundTiles_804A7C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0;
+typedef struct { u32 scratch; } call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0;
 /* register form: generated wrapper: battle_drawChipSelectFighterNames_81200EC has no typed C interface yet */
 static inline call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0 call_battle_drawChipSelectFighterNames_81200EC_menuCopyBackgroundTiles_804A7C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -7638,7 +7638,7 @@ static inline call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBack
     return (call_battle_drawChipSelectFighterNames_81200EC_result_menuCopyBackgroundTiles_804A7C0){ R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r6, r7; bool c, v; } call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0;
+typedef struct { u32 row, bg_block, tile_map, saved_a, saved_b; bool c, v; } call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0 call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -7651,7 +7651,7 @@ static inline call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0 ca
     return (call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0){ R1, R2, R3, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r7; } call_battle_loadFolderChipGfx_8120390_result;
+typedef struct { u32 scratch; } call_battle_loadFolderChipGfx_8120390_result;
 /* register form: generated wrapper: battle_loadFolderChipGfx_8120390 has no typed C interface yet */
 static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolderChipGfx_8120390(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -7664,7 +7664,7 @@ static inline call_battle_loadFolderChipGfx_8120390_result call_battle_loadFolde
     return (call_battle_loadFolderChipGfx_8120390_result){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_buildChipFolderOamPack_81203E4_result;
+typedef struct { u32 scratch; } call_battle_buildChipFolderOamPack_81203E4_result;
 /* register form: generated wrapper: battle_buildChipFolderOamPack_81203E4 has no typed C interface yet */
 static inline call_battle_buildChipFolderOamPack_81203E4_result call_battle_buildChipFolderOamPack_81203E4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -7677,7 +7677,7 @@ static inline call_battle_buildChipFolderOamPack_81203E4_result call_battle_buil
     return (call_battle_buildChipFolderOamPack_81203E4_result){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0;
+typedef struct { u32 scratch; } call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0;
 /* register form: generated wrapper: battle_loadChipIconSlots_8120458 has no typed C interface yet */
 static inline call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0 call_battle_loadChipIconSlots_8120458_menuCopyBackgroundTiles_804A7C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -7689,7 +7689,7 @@ static inline call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTil
     return (call_battle_loadChipIconSlots_8120458_result_menuCopyBackgroundTiles_804A7C0){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_fillChipPackEntries_81204C4_result;
+typedef struct { u32 scratch; } call_battle_fillChipPackEntries_81204C4_result;
 /* register form: generated wrapper: battle_fillChipPackEntries_81204C4 has no typed C interface yet */
 static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChipPackEntries_81204C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -7701,7 +7701,7 @@ static inline call_battle_fillChipPackEntries_81204C4_result call_battle_fillChi
     return (call_battle_fillChipPackEntries_81204C4_result){ R7 };
 }
 
-typedef struct { u32 r7; } call_battle_decodePanelTiles_8120618_result;
+typedef struct { u32 scratch; } call_battle_decodePanelTiles_8120618_result;
 /* register form: generated wrapper: battle_decodePanelTiles_8120618 has no typed C interface yet */
 static inline call_battle_decodePanelTiles_8120618_result call_battle_decodePanelTiles_8120618(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
@@ -7719,68 +7719,102 @@ static inline call_battle_decodePanelTiles_8120618_result call_battle_decodePane
 #define PANEL_ROW       4
 #define PANEL_HEIGHT    0xE
 
-/* Argument in r5 of the list-drawing routines */
+/* Argument of the list-drawing routines: number of list rows */
 #define LIST_ROWS       7
+
+/* Argument of the fighter name drawing routine */
+#define FIGHTER_NAME_PALETTE        0xB
+
+/* VRAM destination of the folder chip graphics */
+#define FOLDER_CHIP_GFX_VRAM        0x6007600
+/* VRAM destination of the chip folder OAM pack graphics */
+#define CHIP_FOLDER_PACK_VRAM       0x6006B80
 
 /* Tile map entry: palette number in the top 4 bits, first tile number below */
 #define TILE_ENTRY(palette, tile) (((palette) << 12) | (tile))
 
+/* Base tile map entries (palette + first tile) of each list column */
+#define CHIP_FOLDER_PACK_TILE_ENTRY TILE_ENTRY(0xA, 0x35C)
+#define CHIP_ICON_TILE_ENTRY        TILE_ENTRY(0xB, 0x216)
+#define PACK_ENTRY_TILE_ENTRY       TILE_ENTRY(9, 0x34F)
+#define LAST_PANEL_TILE_ENTRY       TILE_ENTRY(0xB, 0x200)
+
 /* Panel columns are given as 0x1E (the screen width in tiles) past the visible column */
 #define PANEL_COLUMN(x) ((x) - 0x1E)
+
+/* Where each list column is copied (tile map column) and how wide it is (tiles) */
+enum {
+    FIGHTER_NAMES_COLUMN = 0x21,
+    FIGHTER_NAMES_WIDTH = 8,
+    FOLDER_CHIP_COLUMN = 0x1F,
+    FOLDER_CHIP_WIDTH = 2,
+    CHIP_FOLDER_PACK_COLUMN = 0x29,
+    CHIP_FOLDER_PACK_WIDTH = 2,
+    CHIP_ICON_COLUMN = 0x2B,
+    CHIP_ICON_WIDTH = 1,
+    PACK_ENTRY_COLUMN = 0x2C,
+    PACK_ENTRY_WIDTH = 2,
+    LAST_PANEL_COLUMN = 0x2E,
+    LAST_PANEL_WIDTH = 2
+};
 
 /* Halfword of the menu state passed to every list-drawing routine */
 #define MENU_LIST_POSITION(menu) LD16((menu) + 0x2E)
 
-/* Draw each column of the chip list menu and copy it to the background. */
-static void copy_menu_background_tiles(u32 menu) {
+/* Draw each column of the chip list menu and copy it to the background.
+ * Returns the row value the last background copy leaves behind. */
+static u32 copy_menu_background_tiles(u32 menu) {
+    call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0 copy;
+
     /* fighter names */
     call_battle_drawChipSelectFighterNames_81200EC_menuCopyBackgroundTiles_804A7C0(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20345FC, 0xB, LIST_ROWS);
-    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x21), PANEL_ROW, BG_TILE_BLOCK,
-                             A_eTileIds20345FC, 8, PANEL_HEIGHT);
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20345FC, FIGHTER_NAME_PALETTE, LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(FIGHTER_NAMES_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds20345FC, FIGHTER_NAMES_WIDTH, PANEL_HEIGHT);
 
     /* folder chip graphics */
     call_battle_loadFolderChipGfx_8120390(
         MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20346DC, A_byte_804A264,
-        0x6007600, LIST_ROWS);
-    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x1F), PANEL_ROW, BG_TILE_BLOCK,
-                             A_eTileIds20346DC, 2, PANEL_HEIGHT);
+        FOLDER_CHIP_GFX_VRAM, LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(FOLDER_CHIP_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds20346DC, FOLDER_CHIP_WIDTH, PANEL_HEIGHT);
 
     /* chip folder / pack column */
     call_battle_buildChipFolderOamPack_81203E4(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034714, TILE_ENTRY(0xA, 0x35C),
-        0x6006B80, LIST_ROWS);
-    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x29), PANEL_ROW, BG_TILE_BLOCK,
-                             A_eTileIds2034714, 2, PANEL_HEIGHT);
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034714, CHIP_FOLDER_PACK_TILE_ENTRY,
+        CHIP_FOLDER_PACK_VRAM, LIST_ROWS);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(CHIP_FOLDER_PACK_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds2034714, CHIP_FOLDER_PACK_WIDTH, PANEL_HEIGHT);
 
     /* chip icons */
     call_battle_loadChipIconSlots_8120458_menuCopyBackgroundTiles_804A7C0(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds203474C, TILE_ENTRY(0xB, 0x216),
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds203474C, CHIP_ICON_TILE_ENTRY,
         LIST_ROWS);
-    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x2B), PANEL_ROW, BG_TILE_BLOCK,
-                             A_eTileIds203474C, 1, PANEL_HEIGHT);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(CHIP_ICON_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds203474C, CHIP_ICON_WIDTH, PANEL_HEIGHT);
 
     /* pack entries */
     call_battle_fillChipPackEntries_81204C4(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034768, TILE_ENTRY(9, 0x34F),
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034768, PACK_ENTRY_TILE_ENTRY,
         LIST_ROWS);
-    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x2C), PANEL_ROW, BG_TILE_BLOCK,
-                             A_eTileIds2034768, 2, PANEL_HEIGHT);
+    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(PACK_ENTRY_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds2034768, PACK_ENTRY_WIDTH, PANEL_HEIGHT);
 
     /* last panel column */
     call_battle_decodePanelTiles_8120618(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20347A0, TILE_ENTRY(0xB, 0x200),
+        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20347A0, LAST_PANEL_TILE_ENTRY,
         LIST_ROWS);
-    call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(0x2E), PANEL_ROW, BG_TILE_BLOCK,
-                             A_eTileIds20347A0, 2, PANEL_HEIGHT);
+    copy = call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(LAST_PANEL_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
+                             A_eTileIds20347A0, LAST_PANEL_WIDTH, PANEL_HEIGHT);
+    return copy.row;
 }
 
 /* menuCopyBackgroundTiles_804A7C0(r5 = menu state)
- * r1-r3 and C/V are left as the last copy set them; r4 and r5 are restored. */
+ * The row output is left as the last copy set it; r4 and r5 are restored. */
 Next menuCopyBackgroundTiles_804A7C0(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    copy_menu_background_tiles(R5);
+    R1 = copy_menu_background_tiles(R5);
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -10596,29 +10630,35 @@ Next battleObject_dispatchBeastOutAction_804CBA4(void) {
 
 /* ── clear_renderBlendEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_zeroFill_e2009740_result;
+typedef struct { u32 fill_base, fill_end, fill_result, fill_extra; bool z, n, c, v; } call_zeroFill_e2009740_result;
 /* register form: generated wrapper: zeroFill_e2009740 has no typed C interface yet */
 static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
     GUEST_CALL(zeroFill_e2009740);
     return (call_zeroFill_e2009740_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* clear_renderBlendEffect: r10 = toolkit. Clears bit 0x800 in the render info
- * control halfword, writes 0x3F0B to its +0xA halfword, then runs zeroFill.
- * zeroFill's results (r2, r3) are left in place for the caller. */
-static void clear_blend_effect(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
-    u16 control = renderInfo->LCDControl;
-    control = control & ~0x800u;
-    renderInfo->LCDControl = control;
-    renderInfo->DisplayControlBits = 0x3F0B;
-    call_zeroFill_e2009740();
+/* LCDControl bit of the render effect flag that this function clears. */
+/* DisplayControlBits value that resets the blend state. */
+enum {
+    RENDER_EFFECT_FLAG = 0x800,
+    BLEND_RESET_DISPLAY_BITS = 0x3F0B
+};
+
+/* Tears down the active render/blend effect: clears the effect flag in the
+ * render info, resets its blend state, then zero-fills the effect scratch
+ * struct. Returns the fill's result for the adapter to pass on. */
+static u32 clear_blend_effect(void) {
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
+    renderInfo->LCDControl &= ~RENDER_EFFECT_FLAG;
+    renderInfo->DisplayControlBits = BLEND_RESET_DISPLAY_BITS;
+    /* The fill is reached through its generated wrapper: the typed prototype
+     * zero_fill_toolkit_buffer is not declared in the headers yet. */
+    return call_zeroFill_e2009740().fill_result;
 }
 
-/* clear_renderBlendEffect(r10 = toolkit) */
+/* clear_renderBlendEffect: the caller's result is the fill's result in R2. */
 Next clear_renderBlendEffect(void) {
-    clear_blend_effect(R10);
+    R2 = clear_blend_effect();
     RETURN_TO_CALLER();
 }
 

@@ -2575,8 +2575,14 @@ Next sprite_updateSlideInCutscene(void) {
 }
 
 /* ── clearBeastOutState ── */
+/* EVENT_F5 as the two flag bytes passed to ClearEventFlagFromImmediate */
+enum {
+    EVENT_F5_BANK = 0x00,
+    EVENT_F5_STATE = 0xF5,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
+typedef struct { u32 flag_scratch; } call_ClearEventFlagFromImmediate_result;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
 static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
     R0 = r0;
@@ -2585,7 +2591,11 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
     return (call_ClearEventFlagFromImmediate_result){ R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result;
+typedef struct {
+    u32 scratch_a, scratch_b, scratch_c, scratch_d,
+        scratch_e, scratch_f, scratch_g, scratch_h;
+    bool carry, overflow;
+} call_doPETEffect_8033fc0_result;
 /* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
 static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u32 r2) {
     R0 = r0;
@@ -2595,52 +2605,31 @@ static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u
 }
 
 void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962(void) {
-    init_effect_state();
-}
-
 void init_struct_2001010(void);
-/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
-static inline void call_zeroFill_8003AB2(void) {
-    init_struct_2001010();
-}
-
 void clear_effect_active_flag(void);
-/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
-static inline void call_scenario_ClearEffectActiveFlag_800399A(void) {
-    clear_effect_active_flag();
-}
-
-typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result;
 u32 ack_new_flag_byte(void);
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA runs its typed function ack_new_flag_byte directly (the adapter's statements, no GUEST_CALL) */
-static inline call_event_ackNewFlagByte_8003AEA_result call_event_ackNewFlagByte_8003AEA(void) {
-    R1 = ack_new_flag_byte();
-    return (call_event_ackNewFlagByte_8003AEA_result){ R1 };
-}
 
 /* clearBeastOutState: clears the two beast-out event flags, runs the PET
- * effect setup and teardown calls, and returns 0 (the original's final
- * `mov r0, #0`). The incoming r2 is passed through to doPETEffect_8033fc0. */
+ * effect setup and teardown calls, and returns the new-flag byte that was
+ * acked. effect_arg is passed through to the PET effect call. */
 static u32 clear_beast_out_state(u32 effect_arg) {
-    /* EVENT_F5: flag halves r0 = 0x00, r1 = 0xF5 */
-    call_ClearEventFlagFromImmediate(0x00, 0xF5);
-    /* EVENT_1725: flag halves r0 = 0x17, r1 = 0x25 */
+    /* clear event flag EVENT_F5 */
+    call_ClearEventFlagFromImmediate(EVENT_F5_BANK, EVENT_F5_STATE);
+    /* clear event flag EVENT_1725 */
     call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_STATE_RESET);
 
+    /* PET effect index 1 */
     call_doPETEffect_8033fc0(1, effect_arg);
-    call_scenario_initEffectState_8003962();
-    call_zeroFill_8003AB2();
-    call_scenario_ClearEffectActiveFlag_800399A();
-    call_event_ackNewFlagByte_8003AEA();
-
-    return 0;
+    init_effect_state();
+    init_struct_2001010();
+    clear_effect_active_flag();
+    return ack_new_flag_byte();
 }
 
-/* clearBeastOutState(r2 = effect_arg, r10 = preserved) -> r0 = 0, flags from r0 */
+/* clearBeastOutState(effect_arg = R2) -> R1 = acked flag byte, R0 = 0, flags from R0 */
 Next clearBeastOutState(void) {
-    R0 = clear_beast_out_state(R2);
+    R1 = clear_beast_out_state(R2);
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

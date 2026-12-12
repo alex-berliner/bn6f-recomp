@@ -1340,9 +1340,9 @@ static void update_player_collision_and_pos(u32 player) {
     G(OWPlayerObject, player)->NextX = old_x;
     G(OWPlayerObject, player)->NextY = old_y;
     G(OWPlayerObject, player)->NextZ = old_z;
-    G(OWPlayerObject, player)->X = (u32)shared->PlayerX;
-    G(OWPlayerObject, player)->Y = (u32)shared->PlayerY;
-    G(OWPlayerObject, player)->Z = (u32)shared->PlayerZ;
+    G(OWPlayerObject, player)->X = shared->PlayerX;
+    G(OWPlayerObject, player)->Y = shared->PlayerY;
+    G(OWPlayerObject, player)->Z = shared->PlayerZ;
 
     /* Either apply the fixed animation, or let the current substate handler run. */
     if (shared->fixOWPlayerAnim_15 == 0) {
@@ -3006,7 +3006,7 @@ static void ow_restore_player_sprite_after_beast_out(u32 toolkit_addr) {
     eStruct2000aa0.Sprite_04 = 0;   /* byte_2000AA4 */
 
     GameState *game_state = toolkit->GameStatePtr;
-    u32 player = (u32)(uintptr_t)game_state->OverworldPlayerObjectPtr;
+    u32 player = (uintptr_t)game_state->OverworldPlayerObjectPtr;
 
     /* Load the player's sprite; the callee returns the object pointer in r5. */
     player = call_sprite_load_ow_restorePlayerSpriteAfterBeastOut(0x80, 0x18, 0x48, player).r5;
@@ -3112,11 +3112,11 @@ static u32 apply_beast_out_form(u32 toolkit_addr, u32 caller_r5) {
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* replace the player's sprite, resuming the animation it was playing */
-    call_sprite_load_ow_applyBeastOutForm(0x80, 0x1C, 0x54, (u32)(uintptr_t)player);
-    call_sprite_setAnimation(player->AnimationSelect, (u32)(uintptr_t)player);
-    call_sprite_loadAnimationData((u32)(uintptr_t)player);
-    call_sprite_noShadow_ow_applyBeastOutForm((u32)(uintptr_t)player);
-    call_sprite_update((u32)(uintptr_t)player);
+    call_sprite_load_ow_applyBeastOutForm(0x80, 0x1C, 0x54, (uintptr_t)player);
+    call_sprite_setAnimation(player->AnimationSelect, (uintptr_t)player);
+    call_sprite_loadAnimationData((uintptr_t)player);
+    call_sprite_noShadow_ow_applyBeastOutForm((uintptr_t)player);
+    call_sprite_update((uintptr_t)player);
 
     call_gameState_setUnk09_8001172(0x54);
 

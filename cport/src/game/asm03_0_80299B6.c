@@ -2975,7 +2975,7 @@ static void set_targeting_state(u32 menu, u32 state) {
  * Returns the value left in r3: the joypad pointer, unless a callee replaced it. */
 static u32 update_panel_target_cursor(u32 menu, u32 toolkit_addr, u32 r2) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 r3 = (u32)(uintptr_t)toolkit->JoypadPtr;
+    u32 r3 = (uintptr_t)toolkit->JoypadPtr;
     u32 keys = G(Joypad, r3)->LowSensitivityHeld;
 
     /* A direction that would leave the 3x3 area falls through to the next key */

@@ -3077,13 +3077,13 @@ static void reset_state_for_new_location(u32 toolkit_addr) {
     ST8(0x200ACE0 + 0x1C,   0xFF);
 
     /* Allow the player to move in the new location */
-    call_set_player_can_move((u32)(uintptr_t)gs);
+    call_set_player_can_move((uintptr_t)gs);
 
     /* Camera interaction flag and global transition byte */
     ST8(0x20099CC, 0);  /* eCamera + 0x4C */
     ST8(0x20096D0, 0);  /* eRenderDirtyFlags */
 
-    call_sub_8004702((u32)(uintptr_t)gs);
+    call_sub_8004702((uintptr_t)gs);
 
     /* Clear navigation / interaction event flags */
     evt_clear(EVT_1703);
@@ -3092,20 +3092,20 @@ static void reset_state_for_new_location(u32 toolkit_addr) {
     evt_clear(EVT_172D);
 
     /* Reset scenario effects, ack flag bytes, pet menu, encryption pack list */
-    call_clear_effect_active((u32)(uintptr_t)gs);
-    call_ack_new_flag_byte((u32)(uintptr_t)gs);
-    call_pet_clear_menu((u32)(uintptr_t)gs);
-    call_encryption_apply_pack((u32)(uintptr_t)gs);
+    call_clear_effect_active((uintptr_t)gs);
+    call_ack_new_flag_byte((uintptr_t)gs);
+    call_pet_clear_menu((uintptr_t)gs);
+    call_encryption_apply_pack((uintptr_t)gs);
 
     /* Clear "transition pending" (EVENT_91) */
     evt_clear(EVT_0091);
 
     /* Re-set EVENT_91 if transition-check returns non-zero (original beq skips the set) */
-    if (call_sub_803C3E0((u32)(uintptr_t)gs) != 0)
+    if (call_sub_803C3E0((uintptr_t)gs) != 0)
         evt_set(EVT_0091);
 
     /* Refresh shop inventory from item table */
-    call_shop_copy_item_table((u32)(uintptr_t)gs);
+    call_shop_copy_item_table((uintptr_t)gs);
 }
 
 /* scenario_prepareEnterMap_8004D48(r10 = Toolkit) — preserves r4-r7; r2/r3 from callees are free */
@@ -4272,7 +4272,7 @@ static void finish_battle_and_enter_map(u32 toolkit_addr) {
     /* queue the enter-map transition (subsystem index 0xC) */
     gameState->SubsystemIndex = 0xC;
 
-    init_battle_structs_and_vram((u32)(uintptr_t)gameState->CurBattleDataPtr, (u32)(uintptr_t)gameState);
+    init_battle_structs_and_vram((uintptr_t)gameState->CurBattleDataPtr, (uintptr_t)gameState);
 
     word_fill(A_eLogoScreenState, 0x2180, ~0u);
 }

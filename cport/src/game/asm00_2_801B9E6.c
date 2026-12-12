@@ -5399,7 +5399,7 @@ Next setStruct2035280Field26_801E0C8(void) {
 
 /* ── event_markStepDoneAndPlayFinishEffects_801E0DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
+typedef struct { u32 out_a, out_b, out_c, out_d; bool v; } call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
 static inline call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -5412,7 +5412,7 @@ static inline call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffect
     return (call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC){ R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
+typedef struct { u32 first_out, second_out; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
 /* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
 static inline call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(u32 r0) {
     R0 = r0;
@@ -5420,33 +5420,49 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndP
     return (call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* play_finish_effect: one call of call_sub_3005EBA with the fixed arguments
- * (r1 = 2, r2 = 3, r3 = 0, r4 = 4, r5 = 2) and the given effect id in r0.
- * The wrapper leaves r4..r7 as the callee returned them. */
+/* Fixed arguments of the finish effect draw call, and the effect ids. */
+enum {
+    FINISH_EFFECT_ARG1 = 2,
+    FINISH_EFFECT_ARG2 = 3,
+    FINISH_EFFECT_ARG3 = 0,
+    FINISH_EFFECT_ARG4 = 4,
+    FINISH_EFFECT_ARG5 = 2,
+    FINISH_EFFECT_FIRST_ID = 6,
+    FINISH_EFFECT_SECOND_ID = 0x1A,
+    STEP_DONE_MARK = 0xFF,
+    CLEAR_FLAG_EVENT_BIT = 10,
+};
+
+/* Plays one finish effect with the fixed arguments. */
 static void play_finish_effect(u32 effect_id) {
-    call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(effect_id, 2, 3, 0, 4, 2);
+    call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(
+        effect_id, FINISH_EFFECT_ARG1, FINISH_EFFECT_ARG2, FINISH_EFFECT_ARG3,
+        FINISH_EFFECT_ARG4, FINISH_EFFECT_ARG5);
 }
 
-/* Marks the step as done (both state bytes set to 0xFF), plays the two
- * finish effects, then clears bit 10 of the flags word.
- * The wrappers leave r0..r3 and r6/r7 in their guest registers, which is
- * the value the original leaves there too. */
-static void mark_step_done_and_play_finish_effects(u32 step) {
-    ST8(step + 0x8, 0xFF);
-    ST8(step + 0xA, 0xFF);
-    play_finish_effect(6);
-    play_finish_effect(0x1A);
-    call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(1u << 10);
+/* Marks the step as done (state and phase set to the done mark), plays the
+ * two finish effects, then clears the event flag bit.
+ * Returns what the flag-clearing call leaves for the caller. */
+static call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC
+mark_step_done_and_play_finish_effects(BattleObject *step) {
+    step->CurState = STEP_DONE_MARK;
+    step->CurPhase = STEP_DONE_MARK;
+    play_finish_effect(FINISH_EFFECT_FIRST_ID);
+    play_finish_effect(FINISH_EFFECT_SECOND_ID);
+    return call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(1u << CLEAR_FLAG_EVENT_BIT);
 }
 
-/* Entry point. The original restores r4 and r5 from its push/pop pair, so
- * they are captured on entry and written back after the typed call. */
+/* Entry point. The original restores the step pointer and the saved
+ * register from its push/pop pair, so they are written back after the call. */
 Next event_markStepDoneAndPlayFinishEffects_801E0DC(void) {
-    u32 step = R5;
+    u32 step_addr = R5;
     u32 saved_r4 = R4;
-    mark_step_done_and_play_finish_effects(step);
+    call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC res =
+        mark_step_done_and_play_finish_effects(G(BattleObject, step_addr));
+    R1 = res.first_out;
+    R2 = res.second_out;
     R4 = saved_r4;
-    R5 = step;
+    R5 = step_addr;
     RETURN_TO_CALLER();
 }
 
@@ -6145,37 +6161,32 @@ Next RetrieveAndRenderEnemyVirusNamesInBattle_801E574(void) {
 }
 
 /* ── flags_clearBit14Thunk_801E5E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0 call_flags_clearBits_20352C4_801BEC2_sub_801E5E0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* flags_clearBits_20352C4_801BEC2 is called with r0 = 1 << 14 (bit 14).
- * The wrapper returns r1 and r2; r0 is passed through unchanged. */
+/* Result of clearing flag bits: the mask that was passed in, plus the two
+ * values the flag-clearing routine leaves behind. */
 typedef struct {
-    u32 r0, r1, r2;
+    u32 mask;
+    u32 flags_after;
+    u32 secondary;
 } ClearBitsResult;
 
+/* register form: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline ClearBitsResult clear_flag_bits_raw_flags_clearBit14Thunk_801E5E0(u32 mask) {
+    R0 = mask;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (ClearBitsResult){ mask, R1, R2 };
+}
+
+/* Clears bit 14 (0x4000) in the flag word and returns the routine's results. */
 static ClearBitsResult clear_flag_bit_14(void) {
-    ClearBitsResult out;
-    call_flags_clearBits_20352C4_801BEC2_result_sub_801E5E0 res =
-        call_flags_clearBits_20352C4_801BEC2_sub_801E5E0(1u << 14);
-    out.r0 = 1u << 14;
-    out.r1 = res.r1;
-    out.r2 = res.r2;
-    return out;
+    return clear_flag_bits_raw_flags_clearBit14Thunk_801E5E0(1u << 14);
 }
 
 /* flags_clearBit14Thunk_801E5E0(lr) -> r0 r1 r2: clears bit 14 of the flag word and returns. */
 Next flags_clearBit14Thunk_801E5E0(void) {
     ClearBitsResult res = clear_flag_bit_14();
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
+    R0 = res.mask;
+    R1 = res.flags_after;
+    R2 = res.secondary;
     RETURN_TO_CALLER();
 }
 

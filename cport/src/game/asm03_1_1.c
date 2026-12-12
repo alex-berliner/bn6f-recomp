@@ -1049,7 +1049,7 @@ Next handleMenuAction90_803AD80(void) {
 
 /* ── menuSelectElement_803AE98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_menuSelectElement_803AE98;
+typedef struct { u32 sound_r2, sound_r3, sound_r4, sound_r5, sound_r6, sound_r7, sound_toolkit; } call_PlaySoundEffect_result_menuSelectElement_803AE98;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_menuSelectElement_803AE98 call_PlaySoundEffect_menuSelectElement_803AE98(u32 r0, u32 r2) {
     R0 = r0;
@@ -1058,7 +1058,7 @@ static inline call_PlaySoundEffect_result_menuSelectElement_803AE98 call_PlaySou
     return (call_PlaySoundEffect_result_menuSelectElement_803AE98){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r5; } call_sub_803BF70_result;
+typedef struct { u32 element_addr; } call_sub_803BF70_result;
 /* register form: generated wrapper: sub_803BF70 has no typed C interface yet */
 static inline call_sub_803BF70_result call_sub_803BF70(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -1068,7 +1068,7 @@ static inline call_sub_803BF70_result call_sub_803BF70(u32 r0, u32 r1, u32 r5) {
     return (call_sub_803BF70_result){ R5 };
 }
 
-typedef struct { u32 r0; bool z, n; } call_sub_803A878_result;
+typedef struct { u32 turn_value; bool z, n; } call_sub_803A878_result;
 /* register form: generated wrapper: battle_markTurnCompleted_803A878 has no typed C interface yet */
 static inline call_sub_803A878_result call_sub_803A878(u32 r5) {
     R5 = r5;
@@ -1076,7 +1076,7 @@ static inline call_sub_803A878_result call_sub_803A878(u32 r5) {
     return (call_sub_803A878_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c, v; } call_menuClearElementSelection_result;
+typedef struct { u32 scratch0, scratch1, aux, scratch3, toolkit; bool z, n, c, v; } call_menuClearElementSelection_result;
 /* register form: generated wrapper: menuClearElementSelection has no typed C interface yet */
 static inline call_menuClearElementSelection_result call_menuClearElementSelection(u32 r2, u32 r5) {
     R2 = r2;
@@ -1085,28 +1085,36 @@ static inline call_menuClearElementSelection_result call_menuClearElementSelecti
     return (call_menuClearElementSelection_result){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* menuSelectElement_803AE98 (0803AE98): select action for a menu element.
+enum {
+    MENU_SELECT_SUBWINDOW = 0x11,
+    MENU_SELECT_SUBWINDOW_ENTRY_ID = 0x90
+};
+
+/* menuSelectElement_803AE98: select action for a menu element.
  * If the element's index is still below its count, play the select sound,
- * clear the flag at +0x13, then run the two follow-up steps on the element.
- * Otherwise clear the element's selection instead. */
-static void select_menu_element(u32 aux, u32 element) {
-    u8 index = LD8(element + 0x11);
-    u16 count = LD16(element + 0x26);
+ * clear the flag, then run the two follow-up steps on the element.
+ * Otherwise clear the element's selection instead.
+ * element_addr is the guest address of element; returns the element address
+ * the caller is left with. */
+static u32 select_menu_element(u32 aux, BattleObject *element, u32 element_addr) {
+    u8 index = element->CurAnimCopy;
+    u16 count = element->MaxHP;
 
     if (index >= count) {
-        call_menuClearElementSelection(aux, element);
-        return;
+        call_menuClearElementSelection(aux, element_addr);
+        return element_addr;
     }
 
     call_PlaySoundEffect_menuSelectElement_803AE98(SOUND_MENU_SELECT, aux);
-    ST8(element + 0x13, 0);
-    element = call_sub_803BF70(0x11, 0x90, element).r5;
-    call_sub_803A878(element);
+    element->PanelY = 0;
+    element_addr = call_sub_803BF70(MENU_SELECT_SUBWINDOW, MENU_SELECT_SUBWINDOW_ENTRY_ID, element_addr).element_addr;
+    call_sub_803A878(element_addr);
+    return element_addr;
 }
 
-/* menuSelectElement_803AE98(r2 = aux, r5 = element); r10 is left by the callee. */
+/* menuSelectElement_803AE98(r2 = aux, r5 = element) -> r5 */
 Next menuSelectElement_803AE98(void) {
-    select_menu_element(R2, R5);
+    R5 = select_menu_element(R2, G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

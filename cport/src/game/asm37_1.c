@@ -1432,68 +1432,63 @@ Next soulWeapons_apply_8142510(void) {
 
 /* ── cutscene_dispatchEventFlags_8142618 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
+typedef struct { u32 scratch_a, scratch_b, scratch_c; bool z, n; } call_check_playerCanAdvanceForward_8034C36_result;
 /* register form: generated wrapper: check_playerCanAdvanceForward_8034C36 has no typed C interface yet */
 static inline call_check_playerCanAdvanceForward_8034C36_result call_check_playerCanAdvanceForward_8034C36(void) {
     GUEST_CALL(check_playerCanAdvanceForward_8034C36);
     return (call_check_playerCanAdvanceForward_8034C36_result){ R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result;
-/* register form: generated wrapper: battle_getSoulWeaponBase_81427CE has no typed C interface yet */
-static inline call_battle_getSoulWeaponBase_81427CE_result call_battle_getSoulWeaponBase_81427CE(void) {
-    GUEST_CALL(battle_getSoulWeaponBase_81427CE);
-    return (call_battle_getSoulWeaponBase_81427CE_result){ R0, R4, R5, R7 };
-}
-
 typedef struct { bool z, n; } call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618;
 /* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618 call_TestEventFlag_cutscene_dispatchEventFlags_8142618(u32 r0) {
-    R0 = r0;
+static inline call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618 call_TestEventFlag_cutscene_dispatchEventFlags_8142618(u32 flag_id) {
+    R0 = flag_id;
     GUEST_CALL(TestEventFlag);
     return (call_TestEventFlag_result_cutscene_dispatchEventFlags_8142618){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618;
+typedef struct { u32 flag_id_out, scratch; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618 call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618 call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 flag_group, u32 flag_id) {
+    R0 = flag_group;
+    R1 = flag_id;
     GUEST_CALL(TestEventFlagFromImmediate);
     return (call_TestEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline void call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 flag_group, u32 flag_id) {
+    R0 = flag_group;
+    R1 = flag_id;
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-typedef struct { u32 r2; bool z, n; } call_sub_80357AE_result;
+typedef struct { u32 scratch; bool z, n; } call_sub_80357AE_result;
 /* register form: generated wrapper: ow_checkCoordInteractionAllowed_80357AE has no typed C interface yet */
 static inline call_sub_80357AE_result call_sub_80357AE(void) {
     GUEST_CALL(ow_checkCoordInteractionAllowed_80357AE);
     return (call_sub_80357AE_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r5; bool z, n; } call_StartCutscene_result_cutscene_dispatchEventFlags_8142618;
+typedef struct { u32 cutscene_state, script_ptr; bool z, n; } call_StartCutscene_result_cutscene_dispatchEventFlags_8142618;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_cutscene_dispatchEventFlags_8142618 call_StartCutscene_cutscene_dispatchEventFlags_8142618(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_StartCutscene_result_cutscene_dispatchEventFlags_8142618 call_StartCutscene_cutscene_dispatchEventFlags_8142618(u32 script, u32 param) {
+    R0 = script;
+    R1 = param;
     GUEST_CALL(StartCutscene);
     return (call_StartCutscene_result_cutscene_dispatchEventFlags_8142618){ R2, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618;
+typedef struct { u32 flag_group_out, flag_id_out, scratch; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618;
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618 call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618 call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(u32 flag_group, u32 flag_id) {
+    R0 = flag_group;
+    R1 = flag_id;
     GUEST_CALL(ClearEventFlagFromImmediate);
     return (call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlags_8142618){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
+
+u32 soul_weapon_base_value(void);
 
 /* Event flag groups and IDs for cutscene gating (from movflag macros). */
 #define EVT_GROUP_7   7
@@ -1512,82 +1507,16 @@ static inline call_ClearEventFlagFromImmediate_result_cutscene_dispatchEventFlag
  *
  * 1. Confirm the player can advance forward and the soul-weapon event flag is set.
  * 2. Check EVENT_742 / EVENT_743 to decide whether to start the "advance forward"
- *    cutscene (via ow_checkCoordInteractionAllowed_80357AE) or to set one of the flags for the first time.
+ *    cutscene or to set one of the flags for the first time.
  * 3. Independently check EVENT_746 and EVENT_747, starting their cutscenes if set,
  *    then clearing both.
- *
- * The context pointer (r10) is used to read player state at offset 0x3C.
  */
-static void dispatch_event_cutscenes(u32 context) {
-    /* Cannot advance forward: skip to flag clearing */
-    if (call_check_playerCanAdvanceForward_8034C36().z) {
-        /* fall through to clear */
-    } else if (call_TestEventFlag_cutscene_dispatchEventFlags_8142618(call_battle_getSoulWeaponBase_81427CE().r0).z) {
-        /* Soul weapon flag not set: skip to clear */
-    } else {
-        bool set_743_only = false;
-        bool state_byte_nonzero = false;
-        bool skip_clear = false;
-
-        /* Test EVENT_742: if the flag is NOT set (z), check player state byte */
-        if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742).z) {
-            /* EVENT_742 IS set – check EVENT_743 */
-            if (call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743).z) {
-                /* EVENT_743 not set: set it and skip the clear block */
-                call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
-                skip_clear = true;
-            } else if (call_sub_80357AE().z) {
-                /* EVENT_743 is set and ow_checkCoordInteractionAllowed_80357AE confirms: start cutscene */
-                call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_ADVANCE_FORWARD, 0);
-                /* fall through to clear */
-            }
-            /* else: ow_checkCoordInteractionAllowed_80357AE returned non-zero, fall through to clear */
-        } else {
-            /* EVENT_742 NOT set: read player state byte at r10+0x3C, +0x11 */
-            u32 battle_data = LD32(context + 0x3C);
-            if (LD8(battle_data + 0x11) != 0) {
-                call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742);
-            }
-            /* Whether we set it or not, skip the clear block */
-            skip_clear = true;
-        }
-
-        /* Clear advance-forward flags unless the path skipped it */
-        if (!skip_clear) {
-            call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742);
-            call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
-        }
-
-        /* EVENT_746 cutscene */
-        if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_746).z)
-            call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_EVENT_746, 0);
-
-        /* EVENT_747 cutscene */
-        if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_747).z)
-            call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_EVENT_747, 0);
-
-        /* Clear both regardless of whether we entered the early branches */
-        call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_746);
-        call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_747);
-    }
-
-    /* Paths that jumped to loc_814266C (clear + fall through to loc_814267C) */
-    /* Those need the 742/743 clear AND the 746/747 section. */
-    /* Re-do for the two outer beq targets: */
-}
-
-/*
- * The control flow has two outer early-exits (z from check_playerCanAdvanceForward
- * or z from TestEventFlag) that go to loc_814266C, which clears 742/743 then falls
- * through to loc_814267C (the 746/747 section). The inner paths either go directly
- * to loc_814267C (skip clear) or go through loc_814266C.  Restructure:
- */
-static void cutscene_dispatch(u32 context) {
+static void cutscene_dispatch(void) {
     bool do_clear_742_743;
 
     if (call_check_playerCanAdvanceForward_8034C36().z) {
         do_clear_742_743 = true;
-    } else if (call_TestEventFlag_cutscene_dispatchEventFlags_8142618(call_battle_getSoulWeaponBase_81427CE().r0).z) {
+    } else if (call_TestEventFlag_cutscene_dispatchEventFlags_8142618(soul_weapon_base_value()).z) {
         do_clear_742_743 = true;
     } else {
         do_clear_742_743 = false;
@@ -1598,18 +1527,17 @@ static void cutscene_dispatch(u32 context) {
                 /* 743 not set: set it, skip clear */
                 call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
             } else {
-                /* 743 is set: check if we should start the advance cutscene */
+                /* 743 is set: start the advance cutscene if the interaction check says so */
                 if (call_sub_80357AE().z) {
                     call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_ADVANCE_FORWARD, 0);
                 }
                 do_clear_742_743 = true;
             }
         } else {
-            /* EVENT_742 NOT set: check player state byte */
-            u32 battle_data = LD32(context + 0x3C);
-            if (LD8(battle_data + 0x11) != 0)
+            /* EVENT_742 not set: set it if a coord interaction was triggered */
+            GameState *game_state = eToolkit.GameStatePtr;
+            if (game_state->CoordInteractionTriggered != 0)
                 call_SetEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_742);
-            /* Skip clear (original goes to loc_814267C directly) */
         }
     }
 
@@ -1618,11 +1546,11 @@ static void cutscene_dispatch(u32 context) {
         call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_743);
     }
 
-    /* EVENT_746 section */
+    /* EVENT_746 cutscene */
     if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_746).z)
         call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_EVENT_746, 0);
 
-    /* EVENT_747 section */
+    /* EVENT_747 cutscene */
     if (!call_TestEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_747).z)
         call_StartCutscene_cutscene_dispatchEventFlags_8142618(SCRIPT_EVENT_747, 0);
 
@@ -1630,9 +1558,9 @@ static void cutscene_dispatch(u32 context) {
     call_ClearEventFlagFromImmediate_cutscene_dispatchEventFlags_8142618(EVT_GROUP_7, EVT_747);
 }
 
-/* cutscene_dispatchEventFlags_8142618(r10) -> r2, r3, r5, r7 from callees */
+/* cutscene_dispatchEventFlags_8142618() -> r2, r3, r5, r7 from callees */
 Next cutscene_dispatchEventFlags_8142618(void) {
-    cutscene_dispatch(R10);
+    cutscene_dispatch();
     RETURN_TO_CALLER();
 }
 
@@ -1754,24 +1682,17 @@ Next clearSoulWeaponsMapState(void) {
 }
 
 /* ── getSoulWeaponsMapParam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam call_GetSoulWeaponsMapIndex_getSoulWeaponsMapParam(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_getSoulWeaponsMapParam){ R0 };
-}
+/* Map index of the current soul-weapons map, from the game's lookup (0xFF if the map is not on the list). */
+u32 get_soul_weapons_map_index(u32 toolkit);
 
-/* getSoulWeaponsMapParam: returns the map parameter byte for the current soul-weapons map index.
- * Returns the byte from the table at byte_814279C, indexed by the map index.
- * The original restores r7 from the stack on exit (pop {r4-r7,pc}), so r7 leaves
- * as it entered and the adapter does not write it. */
+/* Returns the map parameter byte for the current soul-weapons map.
+ * Indexes the byte table at byte_814279C by the map index. */
 u32 soul_weapons_map_param(void) {
-    u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponsMapParam().r0;
+    u32 map_index = get_soul_weapons_map_index(A_eToolkit);
     return LD8(A_byte_814279C + map_index);
 }
 
-/* getSoulWeaponsMapParam(r10 = entry, lr = return) -> r0 */
+/* getSoulWeaponsMapParam: game entry point. Returns the map parameter to the caller. */
 Next getSoulWeaponsMapParam(void) {
     R0 = soul_weapons_map_param();
     RETURN_TO_CALLER();
@@ -1828,27 +1749,25 @@ Next battle_getSoulWeaponBase_81427CE(void) {
 }
 
 /* ── getSoulWeaponId ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetSoulWeaponsMapIndex_result_getSoulWeaponId;
+/* Position of the current map in the soul weapons map list; 0xFF if the map is not listed. */
 u32 get_soul_weapons_map_index(u32 toolkit);
-/* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
-static inline call_GetSoulWeaponsMapIndex_result_getSoulWeaponId call_GetSoulWeaponsMapIndex_getSoulWeaponId(void) {
-    R0 = get_soul_weapons_map_index(R10);
-    return (call_GetSoulWeaponsMapIndex_result_getSoulWeaponId){ R0 };
-}
 
-/* Soul weapon ID table: one u16 per map index, starting at A_byte_8142804.
- * Returns the ID for a map index (the original's lsl #1 / ldrh pair). */
+/* Soul weapon ID table: one u16 per map index, starting at A_byte_8142804 (halfword stride).
+ * Returns the soul weapon ID for a map index. */
 static u32 soul_weapon_id_from_map_index(u32 map_index) {
     u32 entry_addr = A_byte_8142804 + map_index * 2;
-    return LD16(entry_addr);
+    return (u16)LD16(entry_addr);
 }
 
-/* getSoulWeaponId: r0 = soul weapon ID for the current map index.
- * Clobbers r1 and lr; preserves r4-r7 and r10. */
+/* Soul weapon ID for the current map: find the map's list position, then look up its ID. */
+static u32 current_soul_weapon_id(void) {
+    u32 map_index = get_soul_weapons_map_index(A_eToolkit);
+    return soul_weapon_id_from_map_index(map_index);
+}
+
+/* getSoulWeaponId: returns the soul weapon ID for the current map. */
 Next getSoulWeaponId(void) {
-    u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponId().r0;
-    R0 = soul_weapon_id_from_map_index(map_index);
+    R0 = current_soul_weapon_id();
     RETURN_TO_CALLER();
 }
 
@@ -2903,26 +2822,27 @@ Next e_decrementCountdown(void) {
 }
 
 /* ── groundmanMinigame_getCountdownScaled40_8143F90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_sub_8143F72_result;
+/* generated wrapper of the game function it calls (tools/abi/gen.py) */
+typedef struct { u32 remaining; u32 flag_word; } call_sub_8143F72_result;
 /* register form: generated wrapper: sub_8143F72 has no typed C interface yet */
 static inline call_sub_8143F72_result call_sub_8143F72(void) {
     GUEST_CALL(sub_8143F72);
     return (call_sub_8143F72_result){ R0, R5 };
 }
 
-typedef struct { u32 r0, r4; } call_groundmanMinigame_getCountdownStart_8143BFC_result;
-/* register form: generated wrapper: groundmanMinigame_getCountdownStart_8143BFC has no typed C interface yet */
-static inline call_groundmanMinigame_getCountdownStart_8143BFC_result call_groundmanMinigame_getCountdownStart_8143BFC(void) {
-    GUEST_CALL(groundmanMinigame_getCountdownStart_8143BFC);
-    return (call_groundmanMinigame_getCountdownStart_8143BFC_result){ R0, R4 };
-}
-
 /* 40.0 in 16.16 fixed point */
 #define COUNTDOWN_SCALE_FIXED (0x28 << 16)
 
+/* Countdown start value of the current minigame map (7800 or 7500).
+ * register form: the routine at groundmanMinigame_getCountdownStart_8143BFC has no typed C interface yet */
+static u32 groundman_countdown_start_groundmanMinigame_getCountdownScaled40_8143F90(void) {
+    GUEST_CALL(groundmanMinigame_getCountdownStart_8143BFC);
+    return R0;
+}
+
 /* BIOS Div (svc 6): signed numerator / denominator, quotient in r0. */
-static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+/* Not static: other files call it directly. */
+u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
     R0 = numerator;
     R1 = denominator;
     swi_call(6);
@@ -2930,17 +2850,17 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
 }
 
 /* Rescale the Groundman minigame countdown so that its starting value maps to
- * 40.0 (16.16 fixed point): (40 << 16) / start * current. */
+ * 40.0 (16.16 fixed point): (40 << 16) / start * remaining. */
 static u32 groundman_countdown_scaled_40(void) {
-    u32 current = call_sub_8143F72().r0;
-    u32 start = call_groundmanMinigame_getCountdownStart_8143BFC().r0;
+    u32 remaining = call_sub_8143F72().remaining;
+    u32 start = groundman_countdown_start_groundmanMinigame_getCountdownScaled40_8143F90();
 
-    return bios_div(COUNTDOWN_SCALE_FIXED, start) * current;
+    return bios_div(COUNTDOWN_SCALE_FIXED, start) * remaining;
 }
 
-/* groundmanMinigame_getCountdownScaled40_8143F90(r10) -> r0, r5 */
+/* Adapter: returns the scaled countdown in R0. R4 and R5 are restored
+ * because the callees overwrite them and the original restores them. */
 Next groundmanMinigame_getCountdownScaled40_8143F90(void) {
-    /* the callees write r4/r5; the original restores both before returning */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     R0 = groundman_countdown_scaled_40();
