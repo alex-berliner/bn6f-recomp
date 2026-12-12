@@ -6161,6 +6161,31 @@ Next sub_80E359E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x2b_80E35A4 ── */
+/* Call a state handler through its code address. The original leaves the state
+ * offset in r0 and the handler address in r1 on entry to the handler. */
+static void call_state_handler_t4_0x2b_80E35A4(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Time-freeze attack object: run the handler for its current state
+ * (begin the time freeze, perform the attack, end the time freeze).
+ * CurState is a byte offset into the handler table (0, 4 or 8). */
+static void run_timefreeze_state_t4_0x2b_80E35A4(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E35B8 + state);
+
+    call_state_handler_t4_0x2b_80E35A4(state, handler);
+}
+
+/* t4_0x2b_80E35A4(r5 = battle object); results are whatever the state handler leaves. */
+Next t4_0x2b_80E35A4(void) {
+    run_timefreeze_state_t4_0x2b_80E35A4(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E35C4 ── */
 /* Call one dim-screen action handler. The original leaves the action offset in r0 and the
  * handler address in r1 on entry to the handler; its registers and flags go back to our caller. */
@@ -6231,6 +6256,55 @@ Next battle_copyObjectIdentityFields(void) {
     u32 parent = R5;
     R0 = spawn_with_parent_identity(R1, R2, R3, R4, parent);
     R5 = parent;
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x2d_80E37F4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t4_0x2d_80E37F4;
+/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
+static inline call_object_updateSpritePaused_result_t4_0x2d_80E37F4 call_object_updateSpritePaused_t4_0x2d_80E37F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpritePaused);
+    return (call_object_updateSpritePaused_result_t4_0x2d_80E37F4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t4_0x2d_80E37F4;
+/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
+static inline call_object_updateSpriteTimestop_result_t4_0x2d_80E37F4 call_object_updateSpriteTimestop_t4_0x2d_80E37F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimestop);
+    return (call_object_updateSpriteTimestop_result_t4_0x2d_80E37F4){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Calls the state handler at the given Thumb code address. The handler takes the
+ * object in r5 and the object's current state in r0. The guest only reads back r0,
+ * so the caller assumes the handler leaves r5 unchanged. */
+/* register form: the handler is reached through a code address, with the object in r5 */
+static u32 call_state_handler_t4_0x2d_80E37F4(u32 handler, u32 obj, u32 state) {
+    R5 = obj;
+    R0 = state;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Runs the object's current state handler, then updates its sprite. Param1 == 4
+ * selects the timestop sprite update. Returns the object pointer (r5). */
+static u32 update_object_sprite(u32 obj) {
+    u8 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E3818 + state);
+
+    call_state_handler_t4_0x2d_80E37F4(handler, obj, state);
+
+    u8 param1 = LD8(obj + oBattleObject_Param1);
+    if (param1 == 4)
+        return call_object_updateSpriteTimestop_t4_0x2d_80E37F4(obj).r5;
+    return call_object_updateSpritePaused_t4_0x2d_80E37F4(obj).r5;
+}
+
+/* t4_0x2d_80E37F4: r5 = object. Returns the object pointer in r5. */
+Next t4_0x2d_80E37F4(void) {
+    R5 = update_object_sprite(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6628,6 +6702,51 @@ Next battle_spawnLinkedPanelObject(void) {
     /* The original's last flag-setting op before the branch is ADDS r0, r5, #0,
      * which leaves C and V clear on both paths. */
     SET_FLAGS_ADD(0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x2e_80E39A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t4_0x2e_80E39A0;
+/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
+static inline call_object_updateSpritePaused_result_t4_0x2e_80E39A0 call_object_updateSpritePaused_t4_0x2e_80E39A0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpritePaused);
+    return (call_object_updateSpritePaused_result_t4_0x2e_80E39A0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t4_0x2e_80E39A0;
+/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
+static inline call_object_updateSpriteTimestop_result_t4_0x2e_80E39A0 call_object_updateSpriteTimestop_t4_0x2e_80E39A0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimestop);
+    return (call_object_updateSpriteTimestop_result_t4_0x2e_80E39A0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Calls the per-state handler (battleObject_initBeastSp, battleObject_runBeastSpActionHandler,
+ * object_freeMemory) through its code address. The handler receives CurState in r0. */
+static void call_state_handler_t4_0x2e_80E39A0(u32 handler, u32 cur_state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = cur_state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the state handler for a beast-SP object, then updates its sprite.
+ * CurState is a byte offset into the handler table (entries at +0, +4, +8). */
+static void update_beast_sp_object(u32 obj) {
+    u8 cur_state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E39C4 + cur_state);
+    call_state_handler_t4_0x2e_80E39A0(handler, cur_state);
+
+    /* Param3 == 1 selects the timestop sprite update, anything else the paused one. */
+    u8 param3 = LD8(obj + oBattleObject_Param3);
+    if (param3 == 1)
+        call_object_updateSpriteTimestop_t4_0x2e_80E39A0(obj);
+    else
+        call_object_updateSpritePaused_t4_0x2e_80E39A0(obj);
+}
+
+Next t4_0x2e_80E39A0(void) {
+    update_beast_sp_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7524,6 +7643,31 @@ Next sub_80E3FC4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x33_80E40EC ── */
+/* Call a state handler through its code address. It starts with the state offset in r0 and
+ * its own address in r1, and whatever it leaves in the registers and flags is passed back. */
+static void call_state_handler_t4_0x33_80E40EC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Time-freeze attack object update: run the handler for the object's current state
+ * (begin the time freeze, perform the attack, end the time freeze).
+ * CurState is a byte offset into the table of handler pointers. */
+static void update_time_freeze_object_t4_0x33_80E40EC(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E4100 + state);
+
+    call_state_handler_t4_0x33_80E40EC(state, handler);
+}
+
+/* t4_0x33_80E40EC(r5 = battle object) */
+Next t4_0x33_80E40EC(void) {
+    update_time_freeze_object_t4_0x33_80E40EC(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E410C ── */
 /* Call one phase handler through its address. The handler receives the action
  * offset in r0 and its own address in r1, as the original dispatcher leaves them. */
@@ -7610,6 +7754,32 @@ Next sub_80E4164(void) {
     R3 = result.element;
     R5 = result.parent;
     SET_FLAGS_ADD(R0, 0);   /* mov r0, r5: N/Z from the object, C and V clear */
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x34_80E4188 ── */
+/* Enter a state handler through its address, passing it what the original
+ * leaves in the registers: r0 = state, r1 = handler address. */
+static void run_state_handler_t4_0x34_80E4188(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a time-freeze battle object: run the handler for its
+ * current state (begin the time freeze, act, end the time freeze).
+ * CurState is already a byte offset into the handler table (0, 4, 8). */
+static void update_timefreeze_object_t4_0x34_80E4188(u32 obj) {
+    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E419C + state);
+
+    run_state_handler_t4_0x34_80E4188(state, handler);
+}
+
+/* t4_0x34_80E4188(r5 = battle object); registers and flags come back as the
+ * state handler leaves them. */
+Next t4_0x34_80E4188(void) {
+    update_timefreeze_object_t4_0x34_80E4188(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7748,6 +7918,31 @@ Next sub_80E4288(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x35_80E4344 ── */
+/* Call one state handler through its code address. The handler is entered with
+ * r0 = state table offset and r1 = its own address, as the original leaves them. */
+static void call_state_handler_t4_0x35_80E4344(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Main routine of type-4 object 0x35: run the handler for its current state.
+ * CurState is a byte offset into the table of word pointers:
+ *   0 = object_initWithParamTable, 4 = sub_80E43A8 (update), 8 = object_freeMemory */
+static void run_t4_0x35_state(u32 obj) {
+    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E4358 + state);
+
+    call_state_handler_t4_0x35_80E4344(state, handler);
+}
+
+/* t4_0x35_80E4344(r5 = battle object); results are those of the state handler */
+Next t4_0x35_80E4344(void) {
+    run_t4_0x35_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E43F6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_object_spawnType4_result_sub_80E43F6;
@@ -7788,6 +7983,33 @@ Next sub_80E43F6(void) {
     R1 = spawn_object_for_parent(parent, R1, R2, R3, R4);
     R5 = parent;                  /* the spawn left the new object in r5 */
     SET_FLAGS_ADD(0, 0);          /* carry and overflow end up clear */
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x3b_80E4910 ── */
+/* Call a time-freeze state handler through its code address.
+ * r0 holds the state offset and r1 the handler address, as in the original.
+ * The handler's registers and flags pass through to our caller. */
+static u32 call_state_handler_t4_0x3b_80E4910(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Run the handler for the object's current state:
+ * time freeze begin, the active phase (sub_80E4930), or time freeze end.
+ * CurState is a byte offset into the table of handlers. */
+static void run_timefreeze_state_t4_0x3b_80E4910(u32 obj) {
+    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E4924 + state);
+
+    call_state_handler_t4_0x3b_80E4910(state, handler);
+}
+
+/* t4_0x3b_80E4910(r5 = battle object) */
+Next t4_0x3b_80E4910(void) {
+    run_timefreeze_state_t4_0x3b_80E4910(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9769,6 +9991,33 @@ Next battle_spawnObject42LinkedToSource(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x43_80E55C0 ── */
+/* Call a state handler through its code address. */
+static void call_state_handler_t4_0x43_80E55C0(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the battle object's current state:
+ *   0: object_timefreezeBegin
+ *   4: battle_updateRegionAttackObject
+ *   8: battle_holdPanelTarget
+ * CurState is already a byte offset into the handler table.
+ * The handlers get the object (r5) and the other registers just as this function received them. */
+static void run_attack_object_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E55D4 + state);
+
+    call_state_handler_t4_0x43_80E55C0(state, handler);
+}
+
+/* t4_0x43_80E55C0(r5 = battle object) */
+Next t4_0x43_80E55C0(void) {
+    run_attack_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateRegionAttackObject ── */
 /* Run one region attack handler. The handler works on the object still in r5
  * (and takes r2 and r10 as they were on entry); r0/r1 hold the table offset and
@@ -9863,6 +10112,31 @@ Next battle_offsetPointByAngle(void) {
     R2 = A_math_sinTable;
     R3 = point.tableOffset;
     SET_FLAGS_ADD(point.y - point.yOffset, point.yOffset);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x45_80E5944 ── */
+/* Call a battle object state handler through its code address.
+ * register form: the handler is reached by address, with the state offset in r0
+ * and its own address in r1, as the jump-table dispatch leaves them. */
+static void call_state_handler_t4_0x45_80E5944(u32 state, u32 handler) {
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current phase of this time-freeze object: begin, execute its action,
+ * or end the time freeze. CurState is a byte offset into the handler table. */
+static void run_timefreeze_state_t4_0x45_80E5944(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E5958 + state);
+
+    call_state_handler_t4_0x45_80E5944(state, handler);
+}
+
+/* t4_0x45_80E5944(r5 = battle object); results are whatever the state handler leaves */
+Next t4_0x45_80E5944(void) {
+    run_timefreeze_state_t4_0x45_80E5944(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10123,6 +10397,35 @@ Next battle_releaseParam2SlotForObject_80E5BA2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x48_80E5C2C ── */
+/* Call a battle object's state handler through its code address.
+ * The handler is entered with r0 = state and r1 = its own address, as in the original;
+ * whatever it leaves in the registers and flags is passed straight back to the caller. */
+static void call_state_handler_t4_0x48_80E5C2C(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of this battle object type: run the handler for its current state.
+ * Table at off_80E5C40:
+ *   0: battle_initSpriteFromParams (initialize)
+ *   4: sub_80E5CA0                 (update)
+ *   8: object_freeMemory           (destroy)
+ * CurState is already a byte offset into the table. */
+static void update_object_by_state_t4_0x48_80E5C2C(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E5C40 + state);
+
+    call_state_handler_t4_0x48_80E5C2C(state, handler);
+}
+
+/* t4_0x48_80E5C2C(r5 = battle object) */
+Next t4_0x48_80E5C2C(void) {
+    update_object_by_state_t4_0x48_80E5C2C(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setState8 ── */
 /* State value 8, with action, phase and phase-initialized all cleared. */
 #define OBJECT_STATE_8 8
@@ -10140,6 +10443,31 @@ static u32 set_object_state8(u32 object_addr) {
 /* object_setState8(r0 = battle object) -> r1 */
 Next object_setState8(void) {
     R1 = set_object_state8(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x4a_80E5E00 ── */
+/* Call a state handler through its code address, with r0/r1 as the dispatcher leaves them.
+ * Whatever the handler leaves in registers and flags is passed on to our caller. */
+static void call_state_handler_t4_0x4a_80E5E00(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of this time-freeze object:
+ * object_timefreezeBegin, sub_80E5E20 or object_timefreezeEnd.
+ * CurState is a byte offset into the handler table (0, 4, 8). */
+static void update_timefreeze_object_t4_0x4a_80E5E00(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E5E14 + state);
+
+    call_state_handler_t4_0x4a_80E5E00(state, handler);
+}
+
+/* t4_0x4a_80E5E00(r5 = battle object) */
+Next t4_0x4a_80E5E00(void) {
+    update_timefreeze_object_t4_0x4a_80E5E00(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10242,6 +10570,31 @@ Next battle_spawnObj74InitFromRelated(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x4b_80E5ECC ── */
+/* Call a state handler through its code address (`mov lr, pc; bx r1`).
+ * The handler receives the state offset in r0 and its own address in r1. */
+static void call_state_handler_t4_0x4b_80E5ECC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current state of this time-freeze object:
+ * object_timefreezeBegin, sub_80E5EEC (the attack itself) or object_timefreezeEnd.
+ * CurState is already a byte offset into the table (0, 4, 8). */
+static void run_timefreeze_state_t4_0x4b_80E5ECC(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E5EE0 + state);
+
+    call_state_handler_t4_0x4b_80E5ECC(state, handler);
+}
+
+/* t4_0x4b_80E5ECC(r5 = battle object); registers and flags are left as the state handler sets them */
+Next t4_0x4b_80E5ECC(void) {
+    run_timefreeze_state_t4_0x4b_80E5ECC(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E5EEC ── */
 /* Call one step handler of the dimming sequence. The handler receives the
  * action offset in r0 and its own address in r1, as the original's jump does. */
@@ -10339,6 +10692,36 @@ Next sub_80E5F78(void) {
     R3 = result.element;
     R5 = result.parent;
     SET_FLAGS_ADD(result.object, 0); /* `mov r0, r5` is ADDS r0, r5, #0 */
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x4e_80E6088 ── */
+/* Byte offsets into the handler table, as stored in the object's CurState. */
+enum {
+    TIMEFREEZE_STATE_BEGIN = 0x0,  /* object_timefreezeBegin */
+    TIMEFREEZE_STATE_ACTIVE = 0x4, /* sub_80E60A8 */
+    TIMEFREEZE_STATE_END = 0x8     /* object_timefreezeEnd */
+};
+
+/* register form: calls a state handler through its code address, with r0 = state
+ * and r1 = handler as the original leaves them (r5 already holds the object). */
+static void call_state_handler_t4_0x4e_80E6088(u32 state, u32 handler) {
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current time-freeze state (begin, active or end) of a battle object. */
+static void update_timefreeze_object_t4_0x4e_80E6088(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E609C + state);
+
+    call_state_handler_t4_0x4e_80E6088(state, handler);
+}
+
+/* t4_0x4e_80E6088(r5 = battle object); outputs are whatever the state handler leaves */
+Next t4_0x4e_80E6088(void) {
+    update_timefreeze_object_t4_0x4e_80E6088(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10488,6 +10871,30 @@ Next sub_80E61D2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x52_80E6758 ── */
+/* Call one time-freeze state handler through its code address.
+ * The handler gets the state in r0, its own address in r1 and the object in r5. */
+static void call_state_handler_t4_0x52_80E6758(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the time-freeze object's current state: begin, active (sub_80E6778) or end.
+ * CurState is a byte offset into the handler table. */
+static void update_timefreeze_object_t4_0x52_80E6758(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E676C + state);
+
+    call_state_handler_t4_0x52_80E6758(state, handler);
+}
+
+/* t4_0x52_80E6758(r5 = battle object); registers and flags come back as the state handler leaves them */
+Next t4_0x52_80E6758(void) {
+    update_timefreeze_object_t4_0x52_80E6758(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E6778 ── */
 /* Call one step of the sequence through its code address. The step gets the same r0/r1
  * the original leaves there: the action offset and its own address. */
@@ -10511,6 +10918,30 @@ static void run_guardian_summon_step(u32 object_addr) {
 /* sub_80E6778(r5 = battle object); registers and flags are left as the step leaves them */
 Next sub_80E6778(void) {
     run_guardian_summon_step(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x53_80E680C ── */
+/* Call a time-freeze state handler through its code address.
+ * The original has the table offset in r0 and the handler address in r1 at the call. */
+static void call_time_freeze_state(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Time freeze update: run the handler for the battle object's current state
+ * (begin, active, end). CurState is a byte offset into the pointer table. */
+static void update_time_freeze(u32 battle_object) {
+    u32 state = LD8(battle_object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E6820 + state);
+
+    call_time_freeze_state(state, handler);
+}
+
+/* t4_0x53_80E680C(r5 = battle object); registers and flags are left as the state handler sets them */
+Next t4_0x53_80E680C(void) {
+    update_time_freeze(R5);
     RETURN_TO_CALLER();
 }
 
@@ -10589,6 +11020,31 @@ Next sub_80E6878(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x57_80E6E44 ── */
+/* Call a state handler by its code address. The handler works on the object in r5;
+ * r0 and r1 hold the state offset and handler address, as at the original call. */
+static void call_state_handler_t4_0x57_80E6E44(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of object type 4, #0x57: run the handler for its current state.
+ * The table at off_80E6E58 holds: set up state entry params, run the object's
+ * action, and free the object. CurState is already a byte offset into the table. */
+static void update_object_by_state_t4_0x57_80E6E44(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E6E58 + state);
+
+    call_state_handler_t4_0x57_80E6E44(state, handler);
+}
+
+/* t4_0x57_80E6E44(r5 = battle object) */
+Next t4_0x57_80E6E44(void) {
+    update_object_by_state_t4_0x57_80E6E44(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setStateEntryParams ── */
 /* Set a battle object's entry parameters and put it into the update state.
  * The word store also resets the action, phase and phase-initialized bytes. */
@@ -10664,6 +11120,33 @@ Next battle_spawnObjectWithCopiedProps(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x58_80E6F88 ── */
+/* Call a time-freeze state handler through its code address.
+ * The handler is entered with r0 = state and r1 = its own address, as in the original.
+ * Its registers and flags are left in place for our caller. */
+static u32 call_time_freeze_state_t4_0x58_80E6F88(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Run the current step of the time freeze for this battle object:
+ * object_timefreezeBegin, sub_80E6FA8 or object_timefreezeEnd.
+ * CurState is already a byte offset into the handler table (0, 4, 8). */
+static void update_time_freeze_t4_0x58_80E6F88(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E6F9C + state);
+
+    call_time_freeze_state_t4_0x58_80E6F88(state, handler);
+}
+
+/* t4_0x58_80E6F88(r5 = battle object); outputs are whatever the state handler leaves */
+Next t4_0x58_80E6F88(void) {
+    update_time_freeze_t4_0x58_80E6F88(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E7008 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E7008;
@@ -10733,6 +11216,31 @@ Next sub_80E7008(void) {
     R3 = result.element;
     R5 = result.parent;
     SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x59_80E702C ── */
+/* Call a state handler through its code address. It gets the state offset in r0 and its own
+ * address in r1, as the original dispatch leaves them. */
+static void call_state_handler_t4_0x59_80E702C(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Time-freeze object update: run the handler for the object's current state
+ * (begin the time freeze, execute the current action state, or end the time freeze).
+ * CurState is a byte offset into the table of handler pointers. */
+static void update_time_freeze_object_t4_0x59_80E702C(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E7040 + state);
+
+    call_state_handler_t4_0x59_80E702C(state, handler);
+}
+
+/* t4_0x59_80E702C(r5 = battle object); result registers and flags are the handler's */
+Next t4_0x59_80E702C(void) {
+    update_time_freeze_object_t4_0x59_80E702C(R5);
     RETURN_TO_CALLER();
 }
 
@@ -11190,6 +11698,31 @@ Next battle_markObjectDead_80E71B8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x5b_80E71C4 ── */
+/* Call a state handler by its code address, with the registers the original
+ * has at the call: r0 = state offset, r1 = handler address. */
+static void call_state_handler_t4_0x5b_80E71C4(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of this time-freeze attack object:
+ * begin the time freeze, perform the attack, then end the time freeze.
+ * CurState is already a byte offset into the handler table. */
+static void update_timefreeze_attack(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E71D8 + state);
+
+    call_state_handler_t4_0x5b_80E71C4(state, handler);
+}
+
+/* t4_0x5b_80E71C4(r5 = battle object); registers and flags are left as the handler sets them */
+Next t4_0x5b_80E71C4(void) {
+    update_timefreeze_attack(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E71E4 ── */
 /* Call one dim-screen step through its code address. The step receives the action offset in r0 and
  * its own address in r1, as the original dispatcher leaves them; whatever it leaves in the registers
@@ -11516,6 +12049,32 @@ Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x5e_80E7568 ── */
+/* Call a state handler through its code address, with r0 = state offset and
+ * r1 = handler address, as the original dispatcher leaves them. */
+static u32 call_state_handler_t4_0x5e_80E7568(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Time-freeze attack object: run the handler for its current state
+ * (begin the time freeze, perform the action, end the time freeze).
+ * CurState is already a byte offset into the table of handler pointers. */
+static void run_timefreeze_object_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E757C + state);
+
+    call_state_handler_t4_0x5e_80E7568(state, handler);
+}
+
+/* t4_0x5e_80E7568(r5 = battle object); registers and flags come from the handler */
+Next t4_0x5e_80E7568(void) {
+    run_timefreeze_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E7588 ── */
 /* register form: calls a handler through its code address.
  * The handler starts with r0 = action offset and r1 = its own address. */
@@ -11597,6 +12156,31 @@ Next sub_80E7600(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x5f_80E7624 ── */
+/* Call one state handler through its code address. The handler gets the state offset in r0
+ * and its own address in r1, as the original dispatch leaves them. */
+static void call_state_handler_t4_0x5f_80E7624(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of a time freeze chip object:
+ * time freeze begin -> chip name screen -> time freeze end.
+ * CurState is a byte offset into the handler table. */
+static void update_timefreeze_chip(u32 obj) {
+    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E7638 + state);
+
+    call_state_handler_t4_0x5f_80E7624(state, handler);
+}
+
+/* t4_0x5f_80E7624(r5 = battle object); registers and flags are left as the state handler sets them */
+Next t4_0x5f_80E7624(void) {
+    update_timefreeze_chip(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_chipNameScreenStep ── */
 /* Call a chip name screen phase handler through its code address.
  * The handler gets the action offset in r0 and its own address in r1, as in the
@@ -11621,6 +12205,32 @@ static void chip_name_screen_step(u32 object_addr) {
 /* object_chipNameScreenStep(r5 = battle object); outputs are whatever the phase handler leaves */
 Next object_chipNameScreenStep(void) {
     chip_name_screen_step(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x60_80E76F8 ── */
+/* Call a state handler through its code address. The handler is entered with
+ * r0 = state offset and r1 = its own address, as the original dispatcher leaves them. */
+static void enter_state_handler(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of the object: run the handler for its current state
+ * (0: sub_80E7718, 4: object_waitTimerThenFree, 8: object_freeMemory).
+ * CurState is already a byte offset into the table of word pointers.
+ * Registers and flags are left as the handler leaves them. */
+static void update_object_by_state_t4_0x60_80E76F8(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E770C + state);
+
+    enter_state_handler(state, handler);
+}
+
+/* t4_0x60_80E76F8(r5 = battle object) */
+Next t4_0x60_80E76F8(void) {
+    update_object_by_state_t4_0x60_80E76F8(R5);
     RETURN_TO_CALLER();
 }
 
@@ -11801,6 +12411,42 @@ Next sub_80E78AE(void) {
     SetWordResult result = set_object_word8(R0, R1);
     R1 = result.r1;
     SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x62_80E78BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t4_0x62_80E78BC;
+/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
+static inline call_object_updateSpriteTimestop_result_t4_0x62_80E78BC call_object_updateSpriteTimestop_t4_0x62_80E78BC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimestop);
+    return (call_object_updateSpriteTimestop_result_t4_0x62_80E78BC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call one of the object's state handlers through its code address.
+ * The handler is entered with r0 = state offset and r1 = its own address. */
+static void call_state_handler_t4_0x62_80E78BC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of this type-4 object: run the handler for its current state
+ * (sub_80E78E0, battle_updateTimedDespawn or object_freeMemory), then update
+ * its sprite, respecting timestop. */
+static void update_object(u32 object) {
+    /* CurState is a byte offset into the table of handler pointers */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E78D4 + state);
+
+    call_state_handler_t4_0x62_80E78BC(state, handler);
+    call_object_updateSpriteTimestop_t4_0x62_80E78BC(object);
+}
+
+/* t4_0x62_80E78BC(r5 = object); registers and flags are left as the sprite update leaves them */
+Next t4_0x62_80E78BC(void) {
+    update_object(R5);
     RETURN_TO_CALLER();
 }
 
@@ -11996,6 +12642,31 @@ Next object_delete(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x65_80E7BFC ── */
+/* Call one state handler through its code address. The handler is entered with
+ * r0 = state and r1 = its own address, as the original leaves them. */
+static void call_state_handler_t4_0x65_80E7BFC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of a time-freeze chip's object: begin the freeze,
+ * update the chip name display, or end the freeze. */
+static void update_timefreeze_object_t4_0x65_80E7BFC(u32 object) {
+    /* CurState is a byte offset into the table (0, 4, 8) */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E7C10 + state);
+
+    call_state_handler_t4_0x65_80E7BFC(state, handler);
+}
+
+/* t4_0x65_80E7BFC(r5 = battle object); results are whatever the state handler leaves */
+Next t4_0x65_80E7BFC(void) {
+    update_timefreeze_object_t4_0x65_80E7BFC(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E7CA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_object_spawnType4_result_sub_80E7CA8;
@@ -12178,6 +12849,34 @@ Next object_spawnBattleChip(void) {
     R3 = chip.element;
     R5 = chip.parent;
     SET_FLAGS_ADD(chip.object, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x69_80E7F38 ── */
+/* Call a state handler through its code address. The original leaves the state
+ * offset in r0 and the handler address in r1 when it makes the call. */
+static void call_state_handler_t4_0x69_80E7F38(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of the snake arm time-freeze attack. CurState is a byte
+ * offset into the handler table:
+ *   0: object_timefreezeBegin
+ *   4: battleObject_snakeArmStepAction
+ *   8: object_timefreezeEnd */
+static void run_snake_arm_state_t4_0x69_80E7F38(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E7F4C + state);
+
+    call_state_handler_t4_0x69_80E7F38(state, handler);
+}
+
+/* t4_0x69_80E7F38(r5 = battle object); the other registers and flags are
+ * passed through to the state handler and returned as it leaves them. */
+Next t4_0x69_80E7F38(void) {
+    run_snake_arm_state_t4_0x69_80E7F38(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12517,6 +13216,32 @@ Next battle_spawnObject6B_linkRelated_80E8124(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x6e_80E8268 ── */
+/* Call a state handler through its code address. The handler receives the state
+ * offset in r0 and its own address in r1, as the original leaves them. */
+static void call_state_handler_t4_0x6e_80E8268(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of battle object type 4, 0x6E: run the handler for the
+ * object's current state. CurState is a byte offset into the word table
+ * (sub_80E8288, sub_80E829E, object_freeMemory). */
+static void run_object_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E827C + state);
+
+    call_state_handler_t4_0x6e_80E8268(handler, state);
+}
+
+/* t4_0x6e_80E8268(r5 = battle object); registers and flags are left as the
+ * state handler leaves them. */
+Next t4_0x6e_80E8268(void) {
+    run_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E8288 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_80E829E_result;
@@ -12723,6 +13448,34 @@ Next sub_80E8396(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x70_80E857C ── */
+/* Call a state handler through its code address. The handler receives the same
+ * r0 (state offset) and r1 (its own address) as in the original dispatch, and
+ * its results are left in the registers for our caller. */
+static void call_state_handler_t4_0x70_80E857C(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of this battle object: run the handler for its current state.
+ * CurState is a byte offset into the table:
+ *   0: battleResetObjectActionState (init)
+ *   4: sub_80E85A8                  (update)
+ *   8: object_freeMemory            (destroy) */
+static void update_object_by_state_t4_0x70_80E857C(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E8590 + state);
+
+    call_state_handler_t4_0x70_80E857C(state, handler);
+}
+
+/* t4_0x70_80E857C(r5 = battle object); registers and flags come back as the handler leaves them */
+Next t4_0x70_80E857C(void) {
+    update_object_by_state_t4_0x70_80E857C(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleResetObjectActionState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80E85A8_result;
@@ -12894,6 +13647,42 @@ Next sub_80E862E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x71_80E8688 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t4_0x71_80E8688;
+/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
+static inline call_object_updateSpritePaused_result_t4_0x71_80E8688 call_object_updateSpritePaused_t4_0x71_80E8688(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpritePaused);
+    return (call_object_updateSpritePaused_result_t4_0x71_80E8688){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run one state handler of this object through its code address.
+ * The handler works on the object in r5; r0/r1 hold the state and the handler, as in the original. */
+static void run_state_handler_t4_0x71_80E8688(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of battle object type 4, index 0x71:
+ * run the handler for the current state (two behaviour states, then free the object),
+ * then advance its sprite with the paused-aware update. */
+static void update_object_0x71(u32 object) {
+    /* CurState is a byte offset into the table of handler pointers. */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E86A0 + state);
+
+    run_state_handler_t4_0x71_80E8688(state, handler);
+    call_object_updateSpritePaused_t4_0x71_80E8688(object);
+}
+
+/* t4_0x71_80E8688(r5 = battle object) */
+Next t4_0x71_80E8688(void) {
+    update_object_0x71(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── setRelatedObject1FromR5 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_setRelatedObject1FromR5;
@@ -12965,6 +13754,40 @@ Next ai_setAttackParamCooldown(void) {
     u32 flagResult = set_attack_param_cooldown(R0, &cooldown);
     R1 = cooldown;
     SET_FLAGS_NZ(flagResult);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x72_80E8794 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t4_0x72_80E8794;
+/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
+static inline call_object_updateSpritePaused_result_t4_0x72_80E8794 call_object_updateSpritePaused_t4_0x72_80E8794(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpritePaused);
+    return (call_object_updateSpritePaused_result_t4_0x72_80E8794){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call one of the object's state handlers through its code address.
+ * The handler gets the state offset in r0 and its own address in r1, as the original leaves them. */
+static void call_state_handler_t4_0x72_80E8794(u32 state_offset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state_offset;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of this type-4 object: run the handler for its current state
+ * (init, update or free), then advance its sprite with the paused-aware updater. */
+static void update_t4_0x72(u32 object) {
+    u32 state_offset = LD8(object + oBattleObject_CurState);   /* byte offset into the handler table */
+    u32 handler = LD32(A_off_80E87AC + state_offset);
+
+    call_state_handler_t4_0x72_80E8794(state_offset, handler);
+    call_object_updateSpritePaused_t4_0x72_80E8794(object);
+}
+
+/* t4_0x72_80E8794(r5 = battle object) */
+Next t4_0x72_80E8794(void) {
+    update_t4_0x72(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13050,6 +13873,31 @@ Next sub_80E8894(void) {
     DestroyObjectResult result = destroy_object_if_present(R0, R1);
     R1 = result.r1;
     SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x76_80E8B00 ── */
+/* Call a state handler through its code address. The handler gets the state offset in r0
+ * and its own address in r1, as in the original; whatever it leaves in the registers and
+ * flags passes straight through to our caller. */
+static void call_state_handler_t4_0x76_80E8B00(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Time-freeze attack object: run the handler for its current state
+ * (begin the time freeze, perform the action, end the time freeze).
+ * CurState is already a byte offset into the table of handler pointers. */
+static void update_timefreeze_object_t4_0x76_80E8B00(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+
+    call_state_handler_t4_0x76_80E8B00(state, LD32(A_off_80E8B14 + state));
+}
+
+/* t4_0x76_80E8B00(r5 = battle object) */
+Next t4_0x76_80E8B00(void) {
+    update_timefreeze_object_t4_0x76_80E8B00(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13261,6 +14109,31 @@ Next sub_80E8BE2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x78_80E8EE0 ── */
+/* Call one state handler through its code address. The handler finds its object
+ * in r5; r0 and r1 hold the state offset and handler address, as in the original. */
+static void call_state_handler_t4_0x78_80E8EE0(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run this type-4 object's handler for its current state:
+ * spawn the staggered children, run the (no-op) action, or free the object.
+ * CurState is a byte offset into the table of handler pointers. */
+static void update_staggered_spawner(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E8EF4 + state);
+
+    call_state_handler_t4_0x78_80E8EE0(state, handler);
+}
+
+/* t4_0x78_80E8EE0(r5 = battle object) */
+Next t4_0x78_80E8EE0(void) {
+    update_staggered_spawner(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_dispatchCurActionNoop_80E8F5C ── */
 /* Call a current-action handler through its code address. The original leaves the
  * action's table offset in r0 and the handler address in r1 for the callee. */
@@ -13395,6 +14268,32 @@ Next ai_freeAttackObjects(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x7c_80E9120 ── */
+/* register form: calls a state handler through its code address.
+ * The handler receives r0 = state offset, r1 = handler address, and the
+ * object pointer still in r5. Its registers and flags pass on to our caller. */
+static void call_state_handler_t4_0x7c_80E9120(u32 state, u32 handler) {
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run one frame of this time-freeze object's current state:
+ * begin (object_timefreezeBegin), active (sub_80E9140) or end
+ * (object_timefreezeEnd). CurState is a byte offset into the handler table. */
+static void update_timefreeze_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E9134 + state);
+
+    call_state_handler_t4_0x7c_80E9120(state, handler);
+}
+
+/* t4_0x7c_80E9120(r5 = battle object) -> whatever the state handler leaves */
+Next t4_0x7c_80E9120(void) {
+    update_timefreeze_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E9140 ── */
 /* Call one step of the sequence through its code address.
  * The step receives r0 = action offset and r1 = its own address, as in the original;
@@ -13419,6 +14318,30 @@ static void run_dim_screen_action_sub_80E9140(u32 object_addr) {
 /* sub_80E9140(r5 = battle object) */
 Next sub_80E9140(void) {
     run_dim_screen_action_sub_80E9140(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x7f_80E9310 ── */
+/* Call a state handler through its code address. The handler receives the state
+ * offset in r0 and its own address in r1, as the original leaves them; whatever
+ * it returns in registers and flags passes straight back to our caller. */
+static void call_state_handler_t4_0x7f_80E9310(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of the time-freeze object's state machine:
+ * begin, active, or end. CurState is a byte offset into the handler table. */
+static void run_timefreeze_state_t4_0x7f_80E9310(u32 obj) {
+    u32 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E9324 + state);
+
+    call_state_handler_t4_0x7f_80E9310(state, handler);
+}
+
+Next t4_0x7f_80E9310(void) {
+    run_timefreeze_state_t4_0x7f_80E9310(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13578,6 +14501,32 @@ Next sub_80E943E(void) {
     R3 = element;
     R5 = parent;    /* the spawner returns the new object in r5 */
     SET_FLAGS_ADD(object, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x80_80E9460 ── */
+/* Call a state handler through its code address. The handler also sees the
+ * state offset in r0 and its own address in r1, as the original leaves them. */
+static void call_state_handler_t4_0x80_80E9460(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the battle object's current state:
+ *   set the start panel X by alliance, then update while the battle is active,
+ *   then free the object.
+ * CurState is a byte offset into the handler table (0, 4, 8). */
+static void run_battle_object_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E9474 + state);
+
+    call_state_handler_t4_0x80_80E9460(state, handler);
+}
+
+/* t4_0x80_80E9460(r5 = battle object); registers and flags are left as the state handler leaves them */
+Next t4_0x80_80E9460(void) {
+    run_battle_object_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13755,6 +14704,32 @@ Next nullsub_12(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x84_80E9570 ── */
+/* Call one state handler by address, with r0 = state and r1 = handler as the
+ * original leaves them. Whatever the handler leaves in registers and flags
+ * passes straight through to our caller. */
+static void call_state_handler_t4_0x84_80E9570(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of the time-freeze transformation sequence:
+ * begin the time freeze, run the custom-screen transform, then end the freeze.
+ * CurState is a byte offset into the handler table (0, 4, 8). */
+static void run_timefreeze_transform_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E9584 + state);
+
+    call_state_handler_t4_0x84_80E9570(state, handler);
+}
+
+/* t4_0x84_80E9570(r5 = battle object) */
+Next t4_0x84_80E9570(void) {
+    run_timefreeze_transform_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_customScreenTransformRunAction ── */
 /* Calls one step of the transform sequence through its code address.
  * The handler receives r0 = action offset and r1 = its own address, as in the original;
@@ -13919,6 +14894,31 @@ Next sub_80E979C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x88_80E9994 ── */
+/* Call a state handler through its code address. The handler sees the state offset
+ * in r0 and its own address in r1, as the original dispatcher leaves them. */
+static void call_state_handler_t4_0x88_80E9994(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run this battle object's handler for its current state:
+ * battle_wait40FramesInit, battle_objectUpdate or object_freeMemoryWrapper_8016C9C.
+ * CurState is a byte offset into the table of handler pointers. */
+static void run_object_state_t4_0x88_80E9994(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E99A8 + state);
+
+    call_state_handler_t4_0x88_80E9994(state, handler);
+}
+
+/* t4_0x88_80E9994(r5 = battle object); registers and flags are left as the handler sets them */
+Next t4_0x88_80E9994(void) {
+    run_object_state_t4_0x88_80E9994(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_wait40FramesInit ── */
 /* Start a 40-frame wait on a battle object: arm its timer and move it to the
  * update state (this also resets the action, phase and phase-initialized bytes).
@@ -14079,6 +15079,44 @@ Next sub_80E9A1C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x89_80E9AF0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_battleObject_tickSpriteAnim_801BC24_result_t4_0x89_80E9AF0;
+/* register form: generated wrapper: battleObject_tickSpriteAnim_801BC24 has no typed C interface yet */
+static inline call_battleObject_tickSpriteAnim_801BC24_result_t4_0x89_80E9AF0 call_battleObject_tickSpriteAnim_801BC24_t4_0x89_80E9AF0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_tickSpriteAnim_801BC24);
+    return (call_battleObject_tickSpriteAnim_801BC24_result_t4_0x89_80E9AF0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the handler for the object's current state. The handler gets the state
+ * offset in r0 and its own address in r1, as the original dispatch leaves them. */
+/* register form: call through the state jump table */
+static void run_state_handler_t4_0x89_80E9AF0(u32 state, u32 handler) {
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of battle object type 4, index 0x89: run its current state
+ * (setup, follow the related object's arm position, or free itself), then
+ * advance its sprite animation. */
+static void update_arm_attached_object(u32 object) {
+    /* CurState is a byte offset into the table of handler pointers */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E9B08 + state);
+
+    run_state_handler_t4_0x89_80E9AF0(state, handler);
+    call_battleObject_tickSpriteAnim_801BC24_t4_0x89_80E9AF0(object);
+}
+
+/* t4_0x89_80E9AF0(r5 = battle object); registers and flags are left as the
+ * sprite animation tick returns them */
+Next t4_0x89_80E9AF0(void) {
+    update_arm_attached_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_spawnLinkedType4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnLinkedType4;
@@ -14120,6 +15158,32 @@ static u32 spawn_linked_type4(u32 r1, u32 r2, u32 r3, u32 r4, u32 parent_addr) {
 /* battle_spawnLinkedType4(r1-r4 = spawn arguments, r5 = parent object, r7 = slot for the child) */
 Next battle_spawnLinkedType4(void) {
     R5 = spawn_linked_type4(R1, R2, R3, R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x8b_80E9DF0 ── */
+/* Call a time-freeze state handler through its table entry. The handlers get
+ * the object in r5 (still in place), the state offset in r0 and their own
+ * address in r1. */
+static void call_state_handler_t4_0x8b_80E9DF0(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the current step of this object's time-freeze sequence: begin, dispatch
+ * the current action, or end. CurState is a byte offset into the handler table
+ * (0, 4 or 8). */
+static void run_timefreeze_state_t4_0x8b_80E9DF0(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E9E04 + state);
+
+    call_state_handler_t4_0x8b_80E9DF0(state, handler);
+}
+
+/* t4_0x8b_80E9DF0(r5 = battle object) */
+Next t4_0x8b_80E9DF0(void) {
+    run_timefreeze_state_t4_0x8b_80E9DF0(R5);
     RETURN_TO_CALLER();
 }
 
@@ -14246,6 +15310,31 @@ Next battle_spawnDimRegionFromParams(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x8c_80EA010 ── */
+/* Call a state handler through its code address. The object stays in r5; the handlers
+ * also see the state offset in r0 and their own address in r1, as in the original. */
+static void call_state_handler_t4_0x8c_80EA010(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run this battle object's handler for its current state. off_80EA020 holds:
+ *   set up the update phase, dispatch the phase update, free the object.
+ * CurState is a byte offset into that table. */
+static void update_object_by_state_t4_0x8c_80EA010(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80EA020 + state);
+
+    call_state_handler_t4_0x8c_80EA010(state, handler);
+}
+
+/* t4_0x8c_80EA010(r5 = battle object) */
+Next t4_0x8c_80EA010(void) {
+    update_object_by_state_t4_0x8c_80EA010(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setStateUpdatePhase ── */
 /* Runs the battle object's phase update (defined elsewhere). */
 void dispatch_phase_update(u32 object_addr);
@@ -14321,6 +15410,31 @@ static void update_timed_self_destruct(u32 obj_addr) {
 /* object_updateTimedSelfDestruct(r5 = battle object) */
 Next object_updateTimedSelfDestruct(void) {
     update_timed_self_destruct(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x90_80EA364 ── */
+/* Call one state handler through its code address, with r0 = state offset and
+ * r1 = handler address, as the original's jump-table dispatch leaves them. */
+static void call_state_handler_t4_0x90_80EA364(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of battle object type 4, index 0x90: run the handler for its
+ * current state (sub_80EA384, sub_80EA3A4, or object_freeMemory).
+ * CurState is a byte offset into the table of handler pointers. */
+static void update_t4_0x90(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80EA378 + state);
+
+    call_state_handler_t4_0x90_80EA364(state, handler);
+}
+
+/* t4_0x90_80EA364(r5 = battle object); registers and flags are left as the state handler sets them */
+Next t4_0x90_80EA364(void) {
+    update_t4_0x90(R5);
     RETURN_TO_CALLER();
 }
 

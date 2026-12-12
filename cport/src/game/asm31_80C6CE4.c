@@ -94692,6 +94692,31 @@ Next object_spawnRelatedChildEffect_80E08C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x6_80E08FC ── */
+/* Call a state handler through its table address. r5 still holds the object,
+ * and r0/r1 are left as the original dispatcher sets them. */
+static void call_state_handler_t4_0x6_80E08FC(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame entry of this battle effect object: run the handler for its current
+ * state (init, update arm-attached effect, or free). CurState is a byte offset
+ * into the table of handler pointers. */
+static void run_arm_effect_object_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E0910 + state);
+
+    call_state_handler_t4_0x6_80E08FC(state, handler);
+}
+
+/* t4_0x6_80E08FC(r5 = battle object) */
+Next t4_0x6_80E08FC(void) {
+    run_arm_effect_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80E091C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5; } call_sprite_load_result_sub_80E091C;
@@ -94964,6 +94989,61 @@ static u32 spawn_parent_linked_obj6(u32 x, u32 y, u32 z, u32 params, u32 parent_
  * r3 and r6 are left as object_spawnType4 returns them; r5 is the parent again. */
 Next battle_spawnParentLinkedObj6(void) {
     R5 = spawn_parent_linked_obj6(R1, R2, R3, R4, R5, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── t4_0x7_80E0AD4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_t4_0x7_80E0AD4(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result_t4_0x7_80E0AD4;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_t4_0x7_80E0AD4 call_battle_isPaused_t4_0x7_80E0AD4(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_t4_0x7_80E0AD4){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_UpdateBattleObjectSprite_result;
+/* register form: generated wrapper: UpdateBattleObjectSprite has no typed C interface yet */
+static inline call_UpdateBattleObjectSprite_result call_UpdateBattleObjectSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(UpdateBattleObjectSprite);
+    return (call_UpdateBattleObjectSprite_result){ R1, R2, R3, R5 };
+}
+
+/* Run the object's handler for its current state (init, update or free).
+ * The handler gets r0 = state offset and r1 = its own address, with r5 = the object.
+ * Returns r5 as the handler leaves it. */
+static u32 run_state_handler_t4_0x7_80E0AD4(u32 state, u32 handler, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    R5 = object;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+/* Per-frame entry of battle sprite object type 0x7: dispatch on the current state,
+ * then update the sprite unless the battle is paused and flag bit 0 is set. */
+static void update_sprite_object_type7(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E0AFC + state);
+
+    object = run_state_handler_t4_0x7_80E0AD4(state, handler, object);
+
+    if ((call_battle_getFlags_t4_0x7_80E0AD4() & 1) != 0) {
+        if (!call_battle_isPaused_t4_0x7_80E0AD4().z)
+            return;
+    }
+    call_UpdateBattleObjectSprite(object);
+}
+
+/* t4_0x7_80E0AD4(r5 = battle object) */
+Next t4_0x7_80E0AD4(void) {
+    update_sprite_object_type7(R5);
     RETURN_TO_CALLER();
 }
 
