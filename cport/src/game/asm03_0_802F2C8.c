@@ -1320,94 +1320,87 @@ Next ow_redrawTilemapAtCamera(void) {
 }
 
 /* ── EnterMap_RunMapGroupAsmFunction_8030A00 ── */
-/* EnterMap_RunMapGroupAsmFunction_8030A00(r0 = map group number):
- * Dispatch to the EnterMap handler for the given map group. The group
- * number selects one of three jumptables:
- *   >= UNKNOWN_MAP_GROUP_START (0xF0): "unknown" table, index minus 0xF0
- *   >= INTERNET_MAP_GROUP_START:       internet table, index minus the base
- *   otherwise:                          real-world table, index as-is
- * The handler is entered with R0 = its own jumptable entry address and
- * R1 = the base of its jumptable. The original achieves the call with
- * `mov lr, pc; bx r0`, i.e. the handler returns to the `pop {pc}` right
- * after the call, which returns straight to *our* caller — so this whole
- * function behaves as a tail call and the handler's registers (r2, r4-r12)
- * pass through unchanged to the caller. */
+/* Calls a map-group handler through its code address, as the original does with
+ * `mov lr, pc; bx r0`. r0 = handler address, r1 = jump table base. */
+static void call_map_group_handler(u32 handler, u32 table_base) {
+    /* register form: the handler's inputs are r0 (its address) and r1 (the table base) */
+    R0 = handler;
+    R1 = table_base;
+    GUEST_CALL_ADDR(handler);
+}
 
-/* Value `mov lr, pc` leaves in LR at 0x08030A1C: the address of the
- * following `pop {pc}` (PC reads as current instruction + 4 in Thumb). */
-#define HANDLER_RETURN_ADDRESS 0x08030A20u
+/* Picks the jump table for a map group and runs the handler stored at its entry.
+ * Groups from UNKNOWN_MAP_GROUP_START up use the unknown-group table, groups from
+ * INTERNET_MAP_GROUP_START up use the internet table, and the rest use the real-world table. */
+static void run_map_group_function(u32 map_group) {
+    u32 table_base;
+    u32 index;
+    u32 handler;
 
-Next EnterMap_RunMapGroupAsmFunction_8030A00(void) {
-    u32 returnAddress = LR; /* our caller's return address, restored below */
-    u32 group = R0;
-    u32 table;
-
-    if ((s32)group >= (s32)UNKNOWN_MAP_GROUP_START) {
-        table = A_EnterMap_UnkMapGroupJumptable;
-        group -= UNKNOWN_MAP_GROUP_START;
-    } else if ((s32)group >= (s32)INTERNET_MAP_GROUP_START) {
-        table = A_EnterMap_InternetMapGroupJumptable;
-        group -= INTERNET_MAP_GROUP_START;
+    if ((s32)map_group >= (s32)UNKNOWN_MAP_GROUP_START) {
+        table_base = A_EnterMap_UnkMapGroupJumptable;
+        index = map_group - UNKNOWN_MAP_GROUP_START;
+    } else if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
+        table_base = A_EnterMap_InternetMapGroupJumptable;
+        index = map_group - INTERNET_MAP_GROUP_START;
     } else {
-        table = A_EnterMap_RealWorldMapGroupJumptable;
+        table_base = A_EnterMap_RealWorldMapGroupJumptable;
+        index = map_group;
     }
 
-    {
-        /* Entries are word-sized function addresses. */
-        u32 handler = LD32(table + (group << 2));
+    handler = LD32(table_base + (index << 2));
+    call_map_group_handler(handler, table_base);
+}
 
-        R0 = handler; /* the handler sees its own entry address in R0 */
-        R1 = table;   /* ...and its jumptable base in R1 */
-        LR = HANDLER_RETURN_ADDRESS;
-
-        /* Indirect guest call: the callee runs with the register state
-         * above and returns to HANDLER_RETURN_ADDRESS, which hands
-         * control back to us just like the original's pop {pc} would. */
-        dispatch(handler);
-    }
-
-    /* The handler has returned "to the pop {pc}": return to our caller
-     * with the handler's results in the registers it left behind. */
-    LR = returnAddress;
+/* EnterMap_RunMapGroupAsmFunction_8030A00: r0 = map group.
+ * Outputs (r5 r8 r9 r10 r11 r12) come from the handler it runs. */
+Next EnterMap_RunMapGroupAsmFunction_8030A00(void) {
+    run_map_group_function(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── LoadGFXAnimsForMapGroup ── */
-/* LoadGFXAnimsForMapGroup(r0 = map group, r1 = map number) -> ()
- * Loads the GFX anims for the given map group by dispatching through one of
- * three jumptables: real-world groups use their index directly, internet
- * groups and the trailing "unknown" range use indexes relative to the start
- * of their range. Each handler is entered with r0 = index * 4 (the byte
- * offset used to fetch its jumptable entry) and r2 = its own entry address,
- * and returns to the instruction following the dispatch, after which this
- * function returns to its own caller. */
-Next LoadGFXAnimsForMapGroup(void)
-{
-    u32 return_lr = LR;
-    s32 group = (s32)R0;
-    u32 table;
+/* Calls the map group's loader through a code address (register form).
+ * r0 = shifted table index, r1 = map_number exactly as the caller passed it,
+ * r2 = loader address. The loader's own results in r1, r2 and r4-r12 are left alone. */
+/* register form: call through a code address (mov lr, pc; bx rN) */
+static void call_map_group_loader(u32 loader_addr, u32 shifted_index, u32 map_number) {
+    R0 = shifted_index;
+    R1 = map_number;
+    R2 = loader_addr;
+    GUEST_CALL_ADDR(loader_addr);
+}
 
-    if (group >= (s32)UNKNOWN_MAP_GROUP_START) {
+/* Picks the jump table for map_group (unknown range, internet, or real world)
+ * and runs that group's loader. Values are full 32-bit, with signed range checks
+ * as in the original cmp/bge sequence. */
+static void load_gfx_anims_for_map_group(u32 map_group, u32 map_number) {
+    u32 table;
+    u32 index;
+    u32 shifted_index;
+
+    if ((s32)map_group >= (s32)UNKNOWN_MAP_GROUP_START) {
         table = A_UnkMapGroupRangeLoadGFXAnimsJumptable;
-        group -= UNKNOWN_MAP_GROUP_START;
-    } else if (group >= (s32)INTERNET_MAP_GROUP_START) {
+        index = map_group - UNKNOWN_MAP_GROUP_START;
+    } else if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
         table = A_InternetMapGroupLoadGFXAnimsJumptable;
-        group -= INTERNET_MAP_GROUP_START;
+        index = map_group - INTERNET_MAP_GROUP_START;
     } else {
         table = A_RealWorldMapGroupLoadGFXAnimsJumptable;
+        index = map_group;
     }
 
-    u32 handler = LD32(table + (u32)group * 4);
+    shifted_index = index << 2;
+    call_map_group_loader(LD32(table + shifted_index), shifted_index, map_number);
+}
 
-    R0 = (u32)group << 2;
-    R2 = handler;
-
-    /* mov lr, pc: the handler returns to the pop {pc} that follows the
-     * dispatch, which returns to this function's caller. */
-    LR = 0x08030A50;
-    dispatch(handler); /* bx r2 */
-
-    LR = return_lr;
+/* LoadGFXAnimsForMapGroup(r0 = map_group, r1 = map_number).
+ * The loader clobbers LR, so the caller's return address is saved first and
+ * restored before returning (the original's push {lr} / pop {pc}). */
+Next LoadGFXAnimsForMapGroup(void) {
+    u32 return_addr = LR;
+    load_gfx_anims_for_map_group(R0, R1);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 

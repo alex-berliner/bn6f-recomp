@@ -467,37 +467,26 @@ Next sub_8132614(void) {
 }
 
 /* ── HandleSaveMenu8132B88 ── */
-/* HandleSaveMenu8132B88: dispatcher for the save-menu scene.
- *
- * R5 points at the save-menu work area; the byte at offset 1 holds the
- * scene's current state. The original uses that byte *directly* as a byte
- * offset into the jump table (no <<2), so the stored values are the word
- * offsets themselves:
- *   0 = OpenSaveMenu8132BA8  - open the save menu
- *   4 = SaveMenuUpdate8132C34 - run the save menu (update)
- *   8 = ExitSaveMenu8132CA0  - leave the save menu (called repeatedly
- *                              while the screen dims)
- *
- * At the call the original has R0 = the raw table entry (the handler's
- * address, thumb bit set) and R1 = the state byte; both are reproduced here
- * even though the handlers take no arguments. The handler returns to this
- * function (the `mov lr, pc` / `pop {pc}` pair), which then returns to this
- * function's caller, so the handler's registers and flags pass through.
- */
+/* Calls a handler through its code address (a jump table entry, Thumb bit set).
+ * The handler sees the same registers the original passes it (r5 = menu state,
+ * r4 and r10 untouched) and returns with its results left in the registers. */
+static void call_save_menu_handler(u32 handler_address) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler_address);
+}
+
+/* Save menu state dispatcher. The state byte at [state+1] selects a handler
+ * from SaveMenuJumpTable8132B9C (entries: open, update, exit). The index is the
+ * raw byte with no scaling, as in the original `ldr r0, [r0, r1]`. */
+static void dispatch_save_menu_phase(u32 state) {
+    u8 phase = LD8(state + 1);
+    u32 handler = LD32(A_SaveMenuJumpTable8132B9C + phase);
+    call_save_menu_handler(handler);
+}
+
+/* HandleSaveMenu8132B88: r5 = menu state pointer. Returns to the caller
+ * with the handler's results left in the registers. */
 Next HandleSaveMenu8132B88(void) {
-    u32 state = LD8(R5 + 1);
-
-    /* Reproduce the original's table lookup: the raw byte indexes the table
-     * by bytes, and the loaded handler pointer ends up in R0. */
-    R0 = LD32(A_SaveMenuJumpTable8132B9C + state);
-    R1 = state;
-
-    switch (state) {
-    case 0: GUEST_CALL(OpenSaveMenu8132BA8);   break;
-    case 4: GUEST_CALL(SaveMenuUpdate8132C34); break;
-    case 8: GUEST_CALL(ExitSaveMenu8132CA0);   break;
-    }
-
+    dispatch_save_menu_phase(R5);
     RETURN_TO_CALLER();
 }
 

@@ -5364,26 +5364,22 @@ Next object_checkEnemyOrAllyPanel_800E680(void) {
 }
 
 /* ── IsR2BetweenR0AndR1 ── */
-/* IsR2BetweenR0AndR1: 0800E6E8 THUMB
- * Returns whether r2 lies in (min(r0,r1), max(r0,r1)] — note the lower
- * bound is exclusive, the upper bound inclusive. Result is left in r0
- * and also copied to r3. */
-Next IsR2BetweenR0AndR1(void) {
-    s32 a = (s32)R0;
-    s32 b = (s32)R1;
-    s32 value = (s32)R2;
-    s32 result;
-
-    if (a <= b) {
-        /* r0..r1 given in ascending order. */
-        result = (value > a && value <= b);
-    } else {
-        /* Range was given reversed: r1 is the lower bound. */
-        result = (value > b && value <= a);
+/* IsR2BetweenR0AndR1: returns 1 when value lies in (lower, upper], where the two
+ * bounds may be given in either order; returns 0 otherwise. */
+static u32 is_value_in_range(s32 value, s32 bound_a, s32 bound_b) {
+    s32 lower = bound_a;
+    s32 upper = bound_b;
+    if (bound_a > bound_b) {
+        lower = bound_b;
+        upper = bound_a;
     }
+    return (value > lower && value <= upper) ? 1 : 0;
+}
 
-    R3 = (u32)result;
-    R0 = (u32)result;
+/* IsR2BetweenR0AndR1(r0 = bound A, r1 = bound B, r2 = value) -> r0 = r3 = 0 or 1 */
+Next IsR2BetweenR0AndR1(void) {
+    R0 = is_value_in_range((s32)R2, (s32)R0, (s32)R1);
+    R3 = R0;
     RETURN_TO_CALLER();
 }
 

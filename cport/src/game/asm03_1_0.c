@@ -632,12 +632,10 @@ static inline call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68 
     return (call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5; } call_gfxTransfer_8033DA0_result;
-/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
-static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gfxTransfer_8033DA0);
-    return (call_gfxTransfer_8033DA0_result){ R5 };
+void queue_navi_gfx(u32 base_offset);
+/* generated wrapper: gfxTransfer_8033DA0 calls its typed function queue_navi_gfx directly (C values, no guest registers) */
+static inline void call_gfxTransfer_8033DA0(u32 base_offset) {
+    queue_navi_gfx(base_offset);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68;

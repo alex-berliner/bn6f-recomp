@@ -8357,70 +8357,132 @@ Next sub_802D150(void) {
 }
 
 /* ── GetBattleModeFromBattleSettings ── */
-/* GetBattleModeFromBattleSettings(r0 = battle settings pointer):
- * return the battle mode byte stored at offset 3 of the settings struct. */
+/* Battle settings record: the battle mode is the byte at offset 3. */
+#define BATTLE_SETTINGS_MODE_OFFSET 3
+
+/* Returns the battle mode byte from a battle settings record (zero-extended). */
+static u32 get_battle_mode_from_settings(u32 settings) {
+    return LD8(settings + BATTLE_SETTINGS_MODE_OFFSET);
+}
+
+/* GetBattleModeFromBattleSettings: 0802D242-0802D246 THUMB
+ * inputs: r0 = settings pointer; outputs: r0 = battle mode */
 Next GetBattleModeFromBattleSettings(void) {
-    R0 = LD8(R0 + 3);
+    R0 = get_battle_mode_from_settings(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── GetBattleEffects ── */
-/* GetBattleEffects: 0802D246-0802D254 THUMB, bn6f asm03_0.s:14417
- * Fetches the battle-effects bitmask for the current battle: load the
- * battle state from the toolkit, its battle settings from the battle
- * state, and delegate to GetBattleEffectsFromBattleSettings. */
-Next GetBattleEffects(void) {
-    u32 *battleState = (u32 *)LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD32((u32)battleState + oBattleState_BattleSettings);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffectsFromBattleSettings has no typed C interface yet */
+static inline u32 call_GetBattleEffectsFromBattleSettings(u32 r0) {
+    R0 = r0;
     GUEST_CALL(GetBattleEffectsFromBattleSettings);
+    return R0;
+}
+
+/* Reads the battle settings from the battle state that the toolkit at
+ * toolkit_ptr points to, then returns the battle effects they produce. */
+static u32 get_battle_effects(u32 toolkit_ptr) {
+    u32 battle_state = LD32(toolkit_ptr + oToolkit_BattleStatePtr);
+    u32 settings = LD32(battle_state + oBattleState_BattleSettings);
+    return call_GetBattleEffectsFromBattleSettings(settings);
+}
+
+/* GetBattleEffects: r10 = toolkit pointer -> r0 = battle effects.
+ * Returns to the caller via lr, as the original's pop {pc} does. */
+Next GetBattleEffects(void) {
+    R0 = get_battle_effects(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── GetBattleEffectsFromBattleSettings ── */
-/* GetBattleEffectsFromBattleSettings(r0 = battle settings ptr):
- * returns the optional-effect settings word from the battle settings struct. */
+/* Returns the unknown option-settings word stored in a battle settings struct.
+ * settings: pointer to the battle settings struct (guest address). */
+static u32 get_battle_effects_from_settings(u32 settings) {
+    return LD32(settings + oBattleSettings_UnkOptSettings);
+}
+
+/* GetBattleEffectsFromBattleSettings(r0 = settings ptr) -> r0 = battle effects word */
 Next GetBattleEffectsFromBattleSettings(void) {
-    R0 = LD32(R0 + 8 /* oBattleSettings_UnkOptSettings */);
+    R0 = get_battle_effects_from_settings(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── GetBattleSettingsUnk01 ── */
-/* GetBattleSettingsUnk01():
- * Return the settings field (Unk01) of the current battle's BattleSettings,
- * fetched via GetBattleSettingsUnk01FromBattleSettings. */
-Next GetBattleSettingsUnk01(void) {
-    u32 battleSettings = LD32(LD32(R10 + oToolkit_BattleStatePtr) + oBattleState_BattleSettings);
-
-    R0 = battleSettings;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleSettingsUnk01FromBattleSettings has no typed C interface yet */
+static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 r0) {
+    R0 = r0;
     GUEST_CALL(GetBattleSettingsUnk01FromBattleSettings);
-    /* result already in R0 */
+    return R0;
+}
+
+/* GetBattleSettingsUnk01: 0802D258-0802D266 THUMB, bn6f asm03_0.s:15647.
+ * Reads the battle settings from the battle state of the toolkit pointed to by r10,
+ * then returns the unk01 value computed from them. */
+static u32 get_battle_settings_unk01(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+    return call_GetBattleSettingsUnk01FromBattleSettings(battle_settings);
+}
+
+/* GetBattleSettingsUnk01(r10 = toolkit) -> r0 */
+Next GetBattleSettingsUnk01(void) {
+    R0 = get_battle_settings_unk01(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── GetBattleSettingsUnk01FromBattleSettings ── */
-/* GetBattleSettingsUnk01FromBattleSettings(r0 = battle settings pointer):
- * return the byte at offset 1 (unknown setting 01) of the battle settings struct. */
+/* Reads the byte at offset 1 of a battle settings block (the "unk01" field).
+ * Returns the byte zero-extended, as ldrb does. */
+static u32 get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings) {
+    return LD8(battle_settings + 1);
+}
+
+/* GetBattleSettingsUnk01FromBattleSettings(r0 = battle settings ptr) -> r0 */
 Next GetBattleSettingsUnk01FromBattleSettings(void) {
-    R0 = LD8(R0 + 1);
+    R0 = get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── GetBattlePanelColumnPattern ── */
-/* GetBattlePanelColumnPattern:
- * Returns the current battle panel column pattern, reading it from the
- * battle settings of the battle state the toolkit (r10) points at. */
-Next GetBattlePanelColumnPattern(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD32(battleState + oBattleState_BattleSettings);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattlePanelColumnPatternFromBattleSettings has no typed C interface yet */
+static inline u32 call_GetBattlePanelColumnPatternFromBattleSettings(u32 r0) {
+    R0 = r0;
     GUEST_CALL(GetBattlePanelColumnPatternFromBattleSettings);
+    return R0;
+}
+
+/* Returns the column pattern for the current battle's panel layout.
+ * Reads the battle state through the toolkit pointer (r10) and passes its
+ * battle settings to the panel-pattern routine. */
+static u32 get_battle_panel_column_pattern(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+    return call_GetBattlePanelColumnPatternFromBattleSettings(battle_settings);
+}
+
+/* GetBattlePanelColumnPattern(r10 = toolkit) -> r0 */
+Next GetBattlePanelColumnPattern(void) {
+    R0 = get_battle_panel_column_pattern(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── GetBattlePanelColumnPatternFromBattleSettings ── */
-/* GetBattlePanelColumnPatternFromBattleSettings(r0 = battle settings ptr):
- * returns the panel column pattern byte (offset 6) from the battle settings. */
+/* Byte offset of the column pattern inside the battle settings struct. */
+#define oBattleSettings_ColumnPattern 6
+
+/* Read the battle-panel column pattern byte from a battle settings block.
+ * Returns the byte zero-extended to 32 bits, as ldrb r0 does. */
+static u32 get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(u32 battle_settings) {
+    return (u32)LD8(battle_settings + oBattleSettings_ColumnPattern);
+}
+
+/* GetBattlePanelColumnPatternFromBattleSettings(r0 = battle settings) -> r0 */
 Next GetBattlePanelColumnPatternFromBattleSettings(void) {
-    R0 = LD8(R0 + 6);
+    R0 = get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(R0);
     RETURN_TO_CALLER();
 }
 

@@ -1081,42 +1081,27 @@ Next battleObject_initChipSpriteSlotBuffer_8126818(void) {
 }
 
 /* ── HandleMegaManStatusMenu8126B4C ── */
-/* HandleMegaManStatusMenu8126B4C: top-level dispatcher for the MegaMan
- * status menu. The menu object's state byte ([R5+1]) selects one of three
- * handlers from the jump table at off_8126B60.
- *
- * The state byte is stored as a byte offset into the table (0, 4 or 8),
- * since the original indexes it with an unscaled `ldr r0, [r0, r1]`.
- * The original tail-dispatches to the handler with LR set to its own
- * epilogue, so the handler's return goes straight back to this function's
- * caller; the table word it dispatched through is still in R0 and the raw
- * state byte is still in R1 when the handler starts. */
-Next HandleMegaManStatusMenu8126B4C(void) {
-    u32 state = LD8(R5 + 1);
-
-    /* Load the table entry exactly as the original does (byte offset),
-     * so R0 entering the handler is the dispatched address (Thumb bit set). */
-    u32 entry = LD32(A_off_8126B60 + state);
-
-    R0 = entry;
+/* Call a handler through its code address. The handler reads and writes the
+ * guest registers as the original did: r0 = handler address, r1 = state index. */
+static void call_menu_handler_address(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
     R1 = state;
+    GUEST_CALL_ADDR(handler);
+}
 
-    switch (state) {
-    case 0:
-        GUEST_CALL(battle_petNaviDisplayInit_8126B6C);   /* state 0 handler */
-        break;
-    case 4:
-        GUEST_CALL(battle_petNaviDisplayUpdate_8126CC0);   /* state 4 handler */
-        break;
-    case 8:
-        GUEST_CALL(pet_menuScreenTick_8126FF0);   /* state 8 handler */
-        break;
-    default:
-        /* Unreachable in the game: the handlers keep the state byte within
-         * the table. The original would branch through a garbage word. */
-        break;
-    }
+/* Look up the status-menu handler for the object's current state and run it.
+ * The state byte sits at offset 1 of the object. The table is indexed by the
+ * raw byte value (not scaled by 4), as the original does. */
+static void run_status_menu_handler(u32 battle_object) {
+    u8 state = LD8(battle_object + 1);
+    u32 handler = LD32(A_off_8126B60 + state);
+    call_menu_handler_address(handler, state);
+}
 
+/* HandleMegaManStatusMenu8126B4C: inputs r5 (battle object); the handler's
+ * results are left in the registers by the callee. */
+Next HandleMegaManStatusMenu8126B4C(void) {
+    run_status_menu_handler(R5);
     RETURN_TO_CALLER();
 }
 

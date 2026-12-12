@@ -27283,18 +27283,28 @@ Next highlightPanelIfSomeCondition_8109660(void) {
 }
 
 /* ── GetAllianceDependentPanelParamArgs ── */
-/* GetAllianceDependentPanelParamArgs(r3 = panel param table base,
- *                                    r5 = battle object):
- * Reads the two words of the panel param entry selected by the object's
- * alliance (each alliance row is 8 bytes). Returns r2 = first word (param),
- * r3 = second word (args pointer), with flags from "row + 4". */
-Next GetAllianceDependentPanelParamArgs(void) {
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
-    u32 row = R3 + (alliance << 3);   /* entry is 8 bytes per alliance */
+/* Two words of a panel-parameter table, picked by the owning object's alliance.
+ * Each alliance has an 8-byte entry: the first word goes to r2, the second to r3. */
+typedef struct {
+    u32 first;
+    u32 second;
+} PanelParamPair;
 
-    R2 = LD32(row);
-    R3 = LD32(row + 4);
-    SET_FLAGS_ADD(row, 4);
+static PanelParamPair get_alliance_dependent_panel_param_args(u32 table_base, u32 object) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 entry = table_base + (alliance << 3);
+
+    PanelParamPair pair;
+    pair.first = LD32(entry);
+    pair.second = LD32(entry + 4);
+    return pair;
+}
+
+/* GetAllianceDependentPanelParamArgs(r3 = table base, r5 = battle object) -> r2, r3 */
+Next GetAllianceDependentPanelParamArgs(void) {
+    PanelParamPair pair = get_alliance_dependent_panel_param_args(R3, R5);
+    R2 = pair.first;
+    R3 = pair.second;
     RETURN_TO_CALLER();
 }
 

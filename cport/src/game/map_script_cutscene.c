@@ -1602,32 +1602,53 @@ Next MapScriptCutsceneCmd_write_eStruct2001c04_byte(void) {
 }
 
 /* ── MapScriptCutsceneCmd_load_gfx_anim ── */
-/* MapScriptCutsceneCmd_load_gfx_anim (0x08035F2A):
- * Map script opcode handler for loading a GFX animation.
- *
- * Entry state: R0 = map script state (passed straight through to the script
- * reader), R7 = script stream cursor. The handler reads one 32-bit operand
- * from the stream (ReadMapScriptWord leaves it in R4), passes it to
- * LoadGFXAnim as the GFXAnimScript pointer, then advances the cursor past
- * the opcode byte plus the 4-byte operand (5 bytes total) and returns 1.
- *
- * Register contract: r5/r8/r9/r12 preserved; flags on return are N/Z from
- * R0 = 1 and C/V from the cursor addition, matching the original's
- * ADDS r7, #5 followed by MOVS r0, #1. */
-Next MapScriptCutsceneCmd_load_gfx_anim(void) {
-    R6 = 1;                          /* mode flag consumed by ReadMapScriptWord */
-    GUEST_CALL(ReadMapScriptWord);   /* reads the operand word -> R4 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anim(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim){ R4, R6, R7 };
+}
 
-    R0 = R4;                         /* the GFXAnimScript * that was read */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
+static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
+    R0 = r0;
     GUEST_CALL(LoadGFXAnim);
+    return (call_LoadGFXAnim_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    u32 cursor = R7;
-    R7 = cursor + 5;
-    SET_FLAGS_ADD(cursor, 5);        /* C/V from the cursor advance */
+/* MapScriptCutsceneCmd_load_gfx_anim: 08035F2A-08035F3E (bn6f map_script_cutscene.s:1259)
+ * Reads a GFX animation script pointer from the map script, loads it, and skips
+ * past the 5-byte command. Returns the advanced script pointer and r0 = 1. */
+typedef struct {
+    u32 script;   /* new script pointer (r7) */
+    u32 result;   /* always 1 (r0) */
+} GfxAnimCmdResult;
 
-    R0 = 1;
-    SET_FLAGS_NZ(R0);                /* N/Z from the return value */
+static GfxAnimCmdResult load_gfx_anim_cmd(u32 script) {
+    GfxAnimCmdResult out;
 
+    /* Read the GFX anim script pointer (1 word) from the map script. */
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_load_gfx_anim read = call_ReadMapScriptWord_MapScriptCutsceneCmd_load_gfx_anim(1, script);
+
+    /* Load the animation; LoadGFXAnim leaves the advanced script pointer in r7. */
+    call_LoadGFXAnim_result anim = call_LoadGFXAnim(read.r4);
+
+    /* Skip the 5 bytes of this command after the loader has consumed its data. */
+    out.script = anim.r7 + 5;
+    out.result = 1;
+    return out;
+}
+
+/* Adapter: r7 = script pointer -> r7 = advanced pointer, r0 = 1 (sets N/Z from r0). */
+Next MapScriptCutsceneCmd_load_gfx_anim(void) {
+    GfxAnimCmdResult cmd = load_gfx_anim_cmd(R7);
+    R7 = cmd.script;
+    R0 = cmd.result;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1754,42 +1775,48 @@ Next MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims(void) {
 }
 
 /* ── MapScriptCutsceneCmd_do_pet_effect ── */
-/* MapScriptCutsceneCmd_do_pet_effect (08035F98):
- * Map script command that triggers a PET effect. The effect argument is
- * encoded in one of two ways:
- *   - a single script byte used as an index into the table at r5, or
- *   - a 0xFF marker followed by the effect id itself (direct value).
- * ReadMapScriptByte fetches the next script byte into r4; r6 tells it which
- * kind of operand we are currently reading (1 = indirect, 2 = direct).
- * Afterwards the script pointer r7 is advanced by 3 and the command reports
- * success (r0 = 1). The ADDS on r7 leaves C/V set as its carry/overflow,
- * which the script interpreter branches on; the final MOV only updates N/Z. */
-Next MapScriptCutsceneCmd_do_pet_effect(void) {
-    u32 effect;
-    u32 scriptPtrBeforeAdvance;
-
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_do_pet_effect;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_do_pet_effect call_ReadMapScriptByte_MapScriptCutsceneCmd_do_pet_effect(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_do_pet_effect){ R4, R7 };
+}
 
-    if (R4 == 0xFF) {
-        /* 0xFF marker: the effect id follows directly in the script. */
-        R6 = 2;
-        GUEST_CALL(ReadMapScriptByte);
-        effect = R4;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_doPETEffect_8033fc0_result;
+/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
+static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(doPETEffect_8033fc0);
+    return (call_doPETEffect_8033fc0_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* MapScriptCutsceneCmd_do_pet_effect helper. The command's first script byte
+ * is either an index into the script data or 0xFF, which means a literal
+ * byte follows. Runs the PET effect with that parameter and returns the
+ * script cursor after the command: the effect's cursor plus 3. */
+static u32 map_script_pet_effect(u32 second_arg, u32 script_base, u32 cursor) {
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_do_pet_effect first = call_ReadMapScriptByte_MapScriptCutsceneCmd_do_pet_effect(1, cursor);
+    u32 param;
+
+    if (first.r4 != 0xFF) {
+        param = LD8(script_base + first.r4);
     } else {
-        /* Otherwise the byte indexes the effect table at r5. */
-        effect = LD8(R5 + R4);
+        call_ReadMapScriptByte_result_MapScriptCutsceneCmd_do_pet_effect literal = call_ReadMapScriptByte_MapScriptCutsceneCmd_do_pet_effect(2, first.r7);
+        param = literal.r4;
     }
 
-    R0 = effect;
-    GUEST_CALL(doPETEffect_8033fc0);
+    call_doPETEffect_8033fc0_result effect = call_doPETEffect_8033fc0(param, second_arg);
+    return effect.r7 + 3;
+}
 
-    /* add r7, #3: C/V come from the carry/overflow of this addition. */
-    scriptPtrBeforeAdvance = R7;
-    R7 = scriptPtrBeforeAdvance + 3;
-    SET_FLAGS_ADD(scriptPtrBeforeAdvance, 3);
-
-    /* mov r0, #1: updates N/Z only; C/V keep the ADDS result. */
+/* MapScriptCutsceneCmd_do_pet_effect(r2 = second arg, r5 = script base, r7 = cursor)
+ * -> r7 = new cursor, r0 = 1 (flags NZ from r0 = 1) */
+Next MapScriptCutsceneCmd_do_pet_effect(void) {
+    R7 = map_script_pet_effect(R2, R5, R7);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2234,13 +2261,17 @@ Next clearCutsceneScriptPosIfMagicValue0x1_8036F24(void) {
 }
 
 /* ── IsCutsceneScriptNonNull ── */
-/* IsCutsceneScriptNonNull: check whether a cutscene is running with a script
- * attached. R10 = toolkit. Leaves R0 = current cutscene script pointer and the
- * NZ flags set from testing it, so callers can branch on "script != NULL". */
-Next IsCutsceneScriptNonNull(void) {
-    u32 cutsceneState = LD32(R10 + oToolkit_CutsceneStatePtr);
+/* Returns the cutscene script position pointer of the toolkit at `toolkit`
+ * (0 when no cutscene script is running). */
+static u32 cutscene_script_position(u32 toolkit) {
+    u32 cutscene_state = LD32(toolkit + oToolkit_CutsceneStatePtr);
+    return LD32(cutscene_state + oCutsceneState_CutsceneScriptPos);
+}
 
-    R0 = LD32(cutsceneState + oCutsceneState_CutsceneScriptPos);
+/* IsCutsceneScriptNonNull(r10 = toolkit) -> r0, with NZ set from r0.
+ * Callers branch on Z: Z clear means a cutscene script position is set. */
+Next IsCutsceneScriptNonNull(void) {
+    R0 = cutscene_script_position(R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3298,32 +3329,53 @@ Next CutsceneCmd_wait_chatbox(void) {
 }
 
 /* ── CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe ── */
-/* Cutscene script command: hold the script until the player's overworld
- * sprite reaches a particular animation frame.
- *
- * Reads one byte from the map script (the frame to wait for), asks the
- * engine for the player sprite's current frame, and compares the two.
- * While they differ it returns 0 so the script interpreter keeps waiting;
- * once they match it skips past the command (r7 += 2) and returns 1.
- * The comparison flags are left over from the frame comparison / pointer
- * update so the interpreter can branch on them as well. */
-Next CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(void) {
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    GUEST_CALL(getOWPlayerSpriteFrameParameters_809E434);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe){ R4, R7 };
+}
 
-    SET_FLAGS_CMP(R0, R4);
-    if (R0 == R4) {
-        /* frame matched: consume the command's operand and report success */
-        SET_FLAGS_ADD(R7, 2);
-        R7 += 2;
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+typedef struct { u32 r0, r1, r2, r3, r5; } call_getOWPlayerSpriteFrameParameters_809E434_result;
+/* register form: generated wrapper: getOWPlayerSpriteFrameParameters_809E434 has no typed C interface yet */
+static inline call_getOWPlayerSpriteFrameParameters_809E434_result call_getOWPlayerSpriteFrameParameters_809E434(void) {
+    GUEST_CALL(getOWPlayerSpriteFrameParameters_809E434);
+    return (call_getOWPlayerSpriteFrameParameters_809E434_result){ R0, R1, R2, R3, R5 };
+}
+
+/* Script command: wait until the player sprite's current frame equals the frame
+ * byte stored in the script. Consumes the frame byte. On a match, also skips the
+ * two-byte operand (cursor += 2). Returns matched = 1 on a match, else 0. */
+typedef struct {
+    u32 matched;
+    u32 cursor;
+} FrameWaitResult;
+
+static FrameWaitResult wait_if_player_frame_matches(u32 cursor) {
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe script = call_ReadMapScriptByte_CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(1, cursor);
+    call_getOWPlayerSpriteFrameParameters_809E434_result sprite =
+        call_getOWPlayerSpriteFrameParameters_809E434();
+
+    FrameWaitResult result;
+    result.cursor = script.r7;
+    if (sprite.r0 == script.r4) {
+        result.cursor += 2;
+        result.matched = 1;
     } else {
-        /* still waiting on the frame */
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
+        result.matched = 0;
     }
+    return result;
+}
+
+/* Returns r0 = matched (1 or 0); r7 = script cursor. Flags come from r0 (MOV #imm). */
+Next CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(void) {
+    FrameWaitResult wait = wait_if_player_frame_matches(R7);
+    R7 = wait.cursor;
+    R0 = wait.matched;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3445,50 +3497,53 @@ Next CutsceneCmd_wait_camera_script(void) {
 }
 
 /* ── CutsceneCmd_wait_var_equal ── */
-/* CutsceneCmd_wait_var_equal: cutscene script command "wait until variable == value".
- *
- * Runs two reads through ReadMapScriptByte (r6 selects the read mode). The
- * first call fetches the byte to compare against; the script stream is then
- * peeked at [r5 + r4] and that byte handed to the second call, which leaves
- * the comparison target in r4.
- *
- * If the returned byte matches r4, the whole 3-byte command is consumed
- * (the script pointer r7 skips past it) and r0 = 1 reports the wait as done.
- * Otherwise r0 = 0 so the command is retried next update, with the script
- * pointer left on it.
- *
- * Flags: all three flag-setting instructions here are Thumb flag-setting
- * forms (cmp r0, r4 / adds r7, #3 / movs r0, #imm), so each one updates the
- * flags as it goes. The final flags are:
- *   equal path    - C/V from the r7 += 3 addition, N/Z from movs r0, #1
- *   not-equal path- C/V from the compare, N/Z from movs r0, #0
- */
-Next CutsceneCmd_wait_var_equal(void) {
-    /* First read: fetch the byte to compare against. */
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal){ R4, R7 };
+}
 
-    /* Peek at the next script byte and feed it back as the read position. */
-    R0 = LD8(R5 + R4);
+/* CutsceneCmd_wait_var_equal (0x08037808): reads two script bytes and
+ * compares the variable at varBase[index] with the second value.
+ * On a match the script cursor skips 3 bytes. */
+typedef struct {
+    u32 r4;       /* second script value (the comparison target) */
+    u32 cursor;   /* script cursor after the reads, advanced by 3 on match */
+    u32 matched;  /* 1 if the values are equal, else 0 */
+} WaitVarEqualResult;
 
-    /* Second read: consume the byte and leave the comparison target in r4. */
-    R6 = 2;
-    GUEST_CALL(ReadMapScriptByte);
+static WaitVarEqualResult cutscene_wait_var_equal(u32 varBase, u32 cursor) {
+    WaitVarEqualResult res;
 
-    /* movs' N/Z results overwrite the compare's on both paths; the compare's
-     * C/V survive only on the not-taken path. */
-    SET_FLAGS_CMP(R0, R4);
-    if (R0 == R4) {
-        /* Match: consume the whole command and report done. */
-        R7 += 3;
-        SET_FLAGS_ADD(R7, 3); /* sets N/Z/C/V, but the movs below resets N/Z */
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+    /* First script byte gives the variable index. */
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal index_read = call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(1, cursor);
+    u32 var_value = LD8(varBase + index_read.r4);
+
+    /* Second script byte gives the value to compare against. */
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_var_equal value_read = call_ReadMapScriptByte_CutsceneCmd_wait_var_equal(2, index_read.r7);
+
+    res.r4 = value_read.r4;
+    res.cursor = value_read.r7;
+    if (var_value == value_read.r4) {
+        res.cursor += 3;
+        res.matched = 1;
     } else {
-        /* Still waiting: keep the script pointer on this command. */
-        R0 = 0;
-        SET_FLAGS_NZ(R0); /* C/V stay as the compare left them */
+        res.matched = 0;
     }
+    return res;
+}
+
+/* CutsceneCmd_wait_var_equal(r5 = var base, r7 = script cursor) -> r4, r7, r0 = matched */
+Next CutsceneCmd_wait_var_equal(void) {
+    WaitVarEqualResult res = cutscene_wait_var_equal(R5, R7);
+    R4 = res.r4;
+    R7 = res.cursor;
+    R0 = res.matched;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3825,43 +3880,64 @@ Next CutsceneCmd_jump_if_var_equal(void) {
 }
 
 /* ── MapScriptCutsceneCmd_jump_if_battle_result_equals ── */
-/* MapScriptCutsceneCmd_jump_if_battle_result_equals (0x0803793A)
- *
- * Map-script cutscene command "jump if battle result equals <n>", encoded as
- *   [opcode][expected result byte][32-bit destination address]
- *
- * Reads the expected battle-result byte from the script, asks the battle
- * system for the result that was actually obtained, and on a match continues
- * the script at the 32-bit destination address stored in the command.
- * If the results differ, the script pointer skips past the whole 6-byte
- * command instead. R0 = 1 is returned either way.
- *
- * Entry: R0 = value passed through to eStruct200A008_getBattleResult
- *        R7 = current map script position
- * Exit:  R7 = next script position (destination on match, +6 otherwise)
- */
-Next MapScriptCutsceneCmd_jump_if_battle_result_equals(void) {
-    R6 = 1;                                     /* operand width: byte */
-    GUEST_CALL(ReadMapScriptByte);              /* expected result -> R4 */
-    u32 expected = R4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R4, R7 };
+}
 
-    GUEST_CALL(eStruct200A008_getBattleResult); /* actual battle result -> R0 */
-    u32 battleResult = R0;
+typedef struct { u32 r0, r1; } call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
+/* register form: generated wrapper: eStruct200A008_getBattleResult has no typed C interface yet */
+static inline call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_eStruct200A008_getBattleResult_MapScriptCutsceneCmd_jump_if_battle_result_equals(void) {
+    GUEST_CALL(eStruct200A008_getBattleResult);
+    return (call_eStruct200A008_getBattleResult_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R0, R1 };
+}
 
-    if (battleResult == expected) {
-        R6 = 2;                                 /* operand width: word */
-        GUEST_CALL(ReadMapScriptWord);          /* destination address -> R4 */
-        /* mov r7, r4 assembles to adds r7, r4, #0, so it flags like an add. */
-        SET_FLAGS_ADD(R4, 0);
-        R7 = R4;
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals){ R4, R6 };
+}
+
+/* MapScriptCutsceneCmd_jump_if_battle_result_equals: 0803793A-0803795C THUMB, bn6f map_script_cutscene.s:4504
+ * Reads a map-script byte and compares a battle-result value against it. On a match,
+ * reads a script word and resumes from it. Otherwise skips 6 bytes ahead.
+ * Always sets the flags as for r0 = 1 (r0 itself is clobbered). */
+typedef struct {
+    u32 r4;
+    u32 r7;
+} BattleResultJumpState;
+
+static BattleResultJumpState jump_if_battle_result_equals(u32 script_pos) {
+    BattleResultJumpState out;
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_jump_if_battle_result_equals byte_cmd = call_ReadMapScriptByte_MapScriptCutsceneCmd_jump_if_battle_result_equals(1, script_pos);
+    u32 battle_result = call_eStruct200A008_getBattleResult_MapScriptCutsceneCmd_jump_if_battle_result_equals().r0;
+
+    if (battle_result == byte_cmd.r4) {
+        /* Match: the script position comes from the word that follows. */
+        call_ReadMapScriptWord_result_MapScriptCutsceneCmd_jump_if_battle_result_equals word = call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_battle_result_equals(2, byte_cmd.r7);
+        out.r4 = word.r4;
+        out.r7 = word.r4;
     } else {
-        /* add r7, #6 also sets carry/overflow, which stay live until return. */
-        SET_FLAGS_ADD(R7, 6);
-        R7 += 6;
+        /* No match: skip past the 6-byte jump operand. */
+        out.r4 = byte_cmd.r4;
+        out.r7 = byte_cmd.r7 + 6;
     }
+    return out;
+}
 
-    R0 = 1;
-    SET_FLAGS_NZ(R0);                           /* mov r0, #1 */
+Next MapScriptCutsceneCmd_jump_if_battle_result_equals(void) {
+    BattleResultJumpState state = jump_if_battle_result_equals(R7);
+    R4 = state.r4;
+    R7 = state.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -4296,39 +4372,53 @@ Next CutsceneCmd_decomp_text_archive(void) {
 }
 
 /* ── DecompressTextArchiveForCutscene ── */
-/* DecompressTextArchiveForCutscene: 08037AD0-08037AEC THUMB, bn6f map_script_cutscene.s:4516 */
-/*   inputs:  r0 r2 r3 lr
- *   outputs: c v r0 r1 r2 r3 lr
- *   clobbers (unused by callers): nz
- *   preserved: - */
-/* (CompText *archive) -> TextScriptArchive*
- *
- * Text archives referenced from cutscene scripts carry a "compressed" tag in
- * the top bit of their pointer. If the tag is clear the pointer is used as-is;
- * if it is set, the tagged bit is stripped and the LZ77-compressed data at
- * that address is expanded into the shared decompression buffer, returning a
- * pointer just past its 4-byte header (the script data proper).
- */
-Next DecompressTextArchiveForCutscene(void) {
-    s32 archive = (s32)R0;
-
-    SET_FLAGS_CMP(archive, 0);
-    if (archive >= 0) {
-        /* already an uncompressed pointer: hand it back untouched */
-        R0 = (u32)archive;
-        RETURN_TO_CALLER();
-    }
-
-    /* strip the "compressed" tag bit (lsl #1 / lsr #1 clears bit 31) */
-    u32 src = ((u32)archive << 1) >> 1;
-
-    R0 = src;
-    R1 = A_eDecompressionBuf2034A00;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R1, R2, R3 };
+}
 
-    /* skip the LZ77 header; the ADD (Thumb format 3) sets the outgoing flags */
-    R0 = A_eDecompressionBuf2034A00 + 4;
-    SET_FLAGS_ADD(A_eDecompressionBuf2034A00, 4);
+/* DecompressTextArchiveForCutscene(r0 = archive) -> r0 r1 r2 r3
+ * If the archive pointer's top bit is clear, it is an uncompressed pointer and is
+ * returned unchanged. Otherwise the top bit marks a compressed archive: it is cleared
+ * to get the source address, the LZ77 data is decompressed into the cutscene buffer,
+ * and the buffer pointer plus 4 is returned (skipping the 4-byte header).
+ * r1 to r3 are returned unchanged on the uncompressed path. */
+typedef struct {
+    u32 result;
+    u32 r1;
+    u32 r2;
+    u32 r3;
+} ArchiveDecompressResult;
+
+static ArchiveDecompressResult decompress_text_archive_for_cutscene(u32 archive, u32 r1_in, u32 r2_in, u32 r3_in) {
+    ArchiveDecompressResult out = { archive, r1_in, r2_in, r3_in };
+
+    if ((s32)archive >= 0)
+        return out;
+
+    u32 compressed_src = archive & 0x7FFFFFFFu;
+    call_SWI_LZ77UnCompReadNormalWrite8bit_result dec =
+        call_SWI_LZ77UnCompReadNormalWrite8bit(compressed_src, A_eDecompressionBuf2034A00);
+
+    out.result = A_eDecompressionBuf2034A00 + 4;
+    out.r1 = dec.r1;
+    out.r2 = dec.r2;
+    out.r3 = dec.r3;
+    return out;
+}
+
+/* DecompressTextArchiveForCutscene: 08037AD0-08037AEC THUMB, bn6f map_script_cutscene.s:4818 */
+Next DecompressTextArchiveForCutscene(void) {
+    ArchiveDecompressResult res = decompress_text_archive_for_cutscene(R0, R1, R2, R3);
+    R0 = res.result;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 
@@ -4797,47 +4887,84 @@ Next CutsceneCmd_move_player_in_facing_direction(void) {
 }
 
 /* ── CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac ── */
-/* CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac:
- * Map-script cutscene command that sets the overworld player's fixed
- * animation select. It takes two script operands:
- *   - the animation value: an immediate byte, or (when the first script
- *     read yields the 0xFF marker) an index into the table at R5;
- *   - a flag: when nonzero, the animation value is a relative offset that
- *     gets added to the player's current facing direction.
- * Always reports success (R0 = 1) and advances the script pointer (R7)
- * past this command. */
-Next CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(void) {
-    /* First operand: a mode-2 script read returns 0xFF if the value is
-     * stored as a raw byte right after it, otherwise it returns an index
-     * into the lookup table at R5 and the value is loaded from there. */
-    R6 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    if (R4 == 0xFF) {
-        R6 = 3;
-        GUEST_CALL(ReadMapScriptByte);
-    } else {
-        R4 = LD8(R5 + R4);
-    }
+    return (call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac){ R4, R7 };
+}
 
-    /* Second operand: read a flag; a nonzero flag turns the animation
-     * value into an offset from the player's facing direction. */
-    R0 = R4;
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptByte);
-    if (R4 != 0) {
-        R4 = R0; /* GetOWPlayerFacingDirection preserves R4 */
-        GUEST_CALL(GetOWPlayerFacingDirection);
-        R0 = R0 + R4;
-    }
+/* register form: generated wrapper: GetOWPlayerFacingDirection has no typed C interface yet */
+static inline u32 call_GetOWPlayerFacingDirection(void) {
+    GUEST_CALL(GetOWPlayerFacingDirection);
+    return R0;
+}
 
-    /* Apply the animation select to the overworld player. */
+typedef struct { u32 r1, r3; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
+    R0 = r0;
     GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, R3 };
+}
 
-    /* Advance the script pointer past this command and report success. */
-    SET_FLAGS_ADD(R7, 4);
-    R7 = R7 + 4;
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+/* Outputs of the fixed-animation-select command: the callee's r1/r3 plus the
+ * r4 and r7 the original leaves behind. */
+typedef struct {
+    u32 r1, r3, r4, r7;
+} FixedAnimSelectResult;
+
+/* Read the animation index and mode from the map script, then set the player's
+ * fixed animation. Mode 0 uses the index as-is; mode != 0 offsets it by the
+ * player's facing direction. */
+static FixedAnimSelectResult write_fixed_anim_select(u32 script_base, u32 script_pos) {
+    FixedAnimSelectResult out;
+    call_ReadMapScriptByte_result_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac read;
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result set;
+    u32 anim_index, anim_select, r4_out;
+
+    /* Index byte: 0xFF means the real index follows as an immediate byte;
+     * otherwise it is an offset into the script's index table. */
+    read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(2, script_pos);
+    script_pos = read.r7;
+    if (read.r4 == 0xFF) {
+        read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(3, script_pos);
+        script_pos = read.r7;
+        anim_index = read.r4;
+    } else {
+        anim_index = (u32)LD8(script_base + read.r4);
+    }
+
+    /* Mode byte: 0 = absolute, nonzero = relative to facing direction. */
+    read = call_ReadMapScriptByte_CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(1, script_pos);
+    script_pos = read.r7;
+    r4_out = read.r4;
+    anim_select = anim_index;
+    if (r4_out != 0) {
+        r4_out = anim_index;
+        anim_select = call_GetOWPlayerFacingDirection() + anim_index;
+    }
+
+    set = call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(anim_select);
+    out.r1 = set.r1;
+    out.r3 = set.r3;
+    out.r4 = r4_out;
+    out.r7 = script_pos + 4;   /* skip the command's 4 parameter bytes */
+    return out;
+}
+
+/* Thin adapter: r5 = script base, r7 = script position in; r1, r3, r4, r7 out;
+ * flags as MOV r0, #1 leaves them. */
+Next CutsceneCmd_write_or_offset_ow_player_fixed_anim_select_8037dac(void) {
+    FixedAnimSelectResult res = write_fixed_anim_select(R5, R7);
+    R1 = res.r1;
+    R3 = res.r3;
+    R4 = res.r4;
+    R7 = res.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -5444,52 +5571,105 @@ Next CutsceneCmd_warp_cmd_8038040(void) {
 }
 
 /* ── MapScriptCutsceneCmd_play_sound ── */
-/* MapScriptCutsceneCmd_play_sound: map script command "play sound".
- * Reads the sound effect ID as a halfword from the script (argument in R6),
- * plays it, then advances the script cursor R7 past opcode + operand and
- * returns 1 so the interpreter continues with the next command.
- * Flags come from the `adds r7, #3` cursor advance (MOV sets none). */
-Next MapScriptCutsceneCmd_play_sound(void) {
-    R6 = 1;                          /* argument for ReadMapScriptHalfword */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound;
+/* register form: generated wrapper: ReadMapScriptHalfword has no typed C interface yet */
+static inline call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound call_ReadMapScriptHalfword_MapScriptCutsceneCmd_play_sound(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptHalfword);
-    R0 = R4;                         /* the halfword is delivered in R4 */
+    return (call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound){ R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    u32 cursor = R7;
-    R7 = cursor + 3;                 /* skip opcode word + halfword */
-    SET_FLAGS_ADD(cursor, 3);
-    R0 = 1;                          /* tell the interpreter to keep running */
-    SET_FLAGS_NZ(1);                 /* `movs r0, #1`: the dispatch loop's `bne` reads Z, not cursor + 3 */
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* Advance the map script past a play-sound command. The sound id is a halfword
+ * read from the script (r6 = 1 selects the halfword read). The command occupies
+ * 3 bytes in total, so the returned script pointer is the callee's r7 plus 3. */
+static u32 cutscene_play_sound(u32 script_ptr, u32 sfx_arg2) {
+    call_ReadMapScriptHalfword_result_MapScriptCutsceneCmd_play_sound read = call_ReadMapScriptHalfword_MapScriptCutsceneCmd_play_sound(1, script_ptr);
+    call_PlaySoundEffect_result sfx = call_PlaySoundEffect(read.r4, sfx_arg2);
+    return sfx.r7 + 3;
+}
+
+/* r2 is passed through to PlaySoundEffect; r7 in, new script pointer out.
+ * The original's last flag-setting instruction is mov r0, #1, so the flags come from 1. */
+Next MapScriptCutsceneCmd_play_sound(void) {
+    R7 = cutscene_play_sound(R7, R2);
+    R0 = 1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── MapScriptCutsceneCmd_play_music ── */
-/* MapScriptCutsceneCmd_play_music: "play music" map script command.
- *
- * The command's halfword operand is a song id. If it is negative, the music is
- * instead chosen from the byte of the event/cutscene currently running.
- * Always advances the script pointer past the operand and returns 1 so the
- * script keeps running. */
-Next MapScriptCutsceneCmd_play_music(void) {
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptSignedHalfword); /* result comes back in R4 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music;
+/* register form: generated wrapper: ReadMapScriptSignedHalfword has no typed C interface yet */
+static inline call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music call_ReadMapScriptSignedHalfword_MapScriptCutsceneCmd_play_music(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptSignedHalfword);
+    return (call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music){ R4, R7 };
+}
 
-    if ((s32)R4 < 0) {
-        /* Negative id: play the music tied to the current event byte. */
-        GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
-        GUEST_CALL(PlayMapMusic);
+typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
+/* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
+static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
+    GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
+    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMapMusic_result;
+/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
+static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(PlayMapMusic);
+    return (call_PlayMapMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMusic_result;
+/* register form: generated wrapper: PlayMusic has no typed C interface yet */
+static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlayMusic);
+    return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+/* Cutscene command: play music. The halfword that follows is a song id. A negative
+ * value selects the map's event-byte music instead. Returns the script pointer
+ * advanced past the 3-byte command. The original leaves r2 unchanged on the
+ * song-id path, so it is passed in as param2. */
+static u32 map_script_play_music(u32 param2, u32 script) {
+    call_ReadMapScriptSignedHalfword_result_MapScriptCutsceneCmd_play_music song =
+        call_ReadMapScriptSignedHalfword_MapScriptCutsceneCmd_play_music(1, script);
+    script = song.r7;
+
+    if ((s32)song.r4 < 0) {
+        /* Event-byte music, then the map's default music. */
+        call_playCertainMapMusicBasedOnEventByte_8036e44_result event_music =
+            call_playCertainMapMusicBasedOnEventByte_8036e44();
+        call_PlayMapMusic_result map_music = call_PlayMapMusic(event_music.r2);
+        script = map_music.r7;
     } else {
-        /* Non-negative id: play that song directly. */
-        R0 = R4;
-        GUEST_CALL(PlayMusic);
+        call_PlayMusic_result music = call_PlayMusic(song.r4, param2);
+        script = music.r7;
     }
 
-    /* Skip past the opcode plus the halfword operand in the script. */
-    u32 scriptPtr = R7;
-    R7 = scriptPtr + 3;
-    SET_FLAGS_ADD(scriptPtr, 3);
+    return script + 3;
+}
 
-    R0 = 1; /* tell the script interpreter to continue */
-    SET_FLAGS_NZ(R0);
+/* sub_80380C8(r2 = param2, r7 = script pointer) -> r7 advanced by 3, flags from mov r0, #1 */
+Next MapScriptCutsceneCmd_play_music(void) {
+    R7 = map_script_play_music(R2, R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 

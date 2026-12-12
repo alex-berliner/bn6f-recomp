@@ -10,9 +10,10 @@
 
 /* ── weatherComp_putPlayerBack_808F810 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+void set_event_flag_e17_b0_f7(void);
+/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+    set_event_flag_e17_b0_f7();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_thunk_tailLoc808FA90_r0eq0_808FA7C_result;
@@ -94,11 +95,10 @@ static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u
     return (call_sub_808FA8C_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3; } call_weather_requestMapParams_808FD64_result;
-/* register form: generated wrapper: weather_requestMapParams_808FD64 has no typed C interface yet */
-static inline call_weather_requestMapParams_808FD64_result call_weather_requestMapParams_808FD64(void) {
-    GUEST_CALL(weather_requestMapParams_808FD64);
-    return (call_weather_requestMapParams_808FD64_result){ R1, R2, R3 };
+void request_map_params(u32 toolkit_addr);
+/* generated wrapper: weather_requestMapParams_808FD64 calls its typed function request_map_params directly (C values, no guest registers) */
+static inline void call_weather_requestMapParams_808FD64(void) {
+    request_map_params(A_eToolkit);
 }
 
 /* Weather-component state block, reached through the pointer stored at A_owPlayerStatePtr_808F5D4. */
@@ -1311,7 +1311,7 @@ static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
 /* Load the four halfwords for the current map and hand them to req_setFourParams.
  * r2/r3 afterwards are whatever req_setFourParams leaves there (they are this
  * function's outputs, produced by the callee itself). */
-static void request_map_params(u32 toolkit_addr)
+void request_map_params(u32 toolkit_addr)
 {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
@@ -1425,11 +1425,10 @@ static inline call_initScenarioEffect_8003914_result call_initScenarioEffect_800
     return (call_initScenarioEffect_8003914_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r3, r4; } call_bbs_requestOnEventBE4_809003C_result_weatherComp_init_808FDC0;
-/* register form: generated wrapper: bbs_requestOnEventBE4_809003C has no typed C interface yet */
-static inline call_bbs_requestOnEventBE4_809003C_result_weatherComp_init_808FDC0 call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(void) {
-    GUEST_CALL(bbs_requestOnEventBE4_809003C);
-    return (call_bbs_requestOnEventBE4_809003C_result_weatherComp_init_808FDC0){ R1, R3, R4 };
+void bbs_request_scene(void);
+/* generated wrapper: bbs_requestOnEventBE4_809003C calls its typed function bbs_request_scene directly (C values, no guest registers) */
+static inline void call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(void) {
+    bbs_request_scene();
 }
 
 /* Event flags, as (group, index) pairs for the *EventFlagFromImmediate functions */
@@ -2157,7 +2156,7 @@ static void play_sound_loc_809E306(u32 sound_id) {
 /* BBS request hook: once the BE4 story event flag is set, play the mailbox
  * sound, put the game state into the BBS substate and raise the BBS request flag.
  * Nothing happens while the event flag is still clear. */
-static void bbs_request_scene(void) {
+void bbs_request_scene(void) {
     /* TestEventFlagFromImmediate leaves Z set when the flag is clear. */
     if (call_TestEventFlagFromImmediate_sub_809003C(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG).z)
         return;

@@ -5902,30 +5902,32 @@ Next battle_IsBattleEnding_800A97A(void) {
 }
 
 /* ── LoadVirusNameIDsForUpToFourSlots_800A998 ── */
-/* LoadVirusNameIDsForUpToFourSlots_800A998(r0 = name_id_arr: *u16[4]):
- * Collects the NameIDs of the living actors on one side of the battle
- * (the side selected by oBattleState_PlayerSide, flipped via 1^side) into
- * the caller's 4-slot u16 array, skipping empty actor slots.
- * Returns the number of entries written.
- * r4 is saved and restored by the original, so it stays unchanged. */
-Next LoadVirusNameIDsForUpToFourSlots_800A998(void) {
-    u32 out = R0;
+/* LoadVirusNameIDsForUpToFourSlots_800A998 (0800A998): copies the name IDs of the
+ * virus actors on the opposing side (the side not selected by PlayerSide) into
+ * name_id_arr, skipping empty slots. Returns the number of IDs written.
+ * The original restores r4 with pop, so r4 is left unchanged. */
+static u32 load_virus_name_ids(u32 name_id_arr, u32 toolkit) {
+    u32 battle = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 player_side = LD8(battle + oBattleState_PlayerSide);
 
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    /* 1 ^ side: flip the actor list selector. */
-    u32 side = 1 ^ LD8(battleState + oBattleState_PlayerSide);
-    u32 actors = battleState + side * 0x10 + oBattleState_AliveBattleActors;
+    /* Alive-actor list for the side opposite the player: 0x10 bytes per side */
+    u32 side_offset = ((1u ^ (u32)player_side) * 0x10u) + oBattleState_AliveBattleActors;
+    u32 actor_list = battle + side_offset;
 
-    u32 byteOffset = 0;
-    for (u32 i = 0; i < 4; i++) {
-        u32 actor = LD32(actors + i * 4);
+    u32 stored = 0;
+    for (u32 slot = 0; slot < 4; slot++) {
+        u32 actor = LD32(actor_list + slot * 4);
         if (actor != 0) {
-            ST16(out + byteOffset, LD16(actor + oBattleObject_NameID));
-            byteOffset += 2;
+            ST16(name_id_arr + stored * 2, LD16(actor + oBattleObject_NameID));
+            stored++;
         }
     }
+    return stored;
+}
 
-    R0 = byteOffset >> 1; /* number of entries to process */
+/* LoadVirusNameIDsForUpToFourSlots_800A998(r0 = name_id_arr, r10 = toolkit) -> r0 */
+Next LoadVirusNameIDsForUpToFourSlots_800A998(void) {
+    R0 = load_virus_name_ids(R0, R10);
     RETURN_TO_CALLER();
 }
 
