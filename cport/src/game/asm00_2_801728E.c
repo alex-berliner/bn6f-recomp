@@ -3807,50 +3807,125 @@ Next battle_resetFlashingInvisTimer_801A67E(void) {
 }
 
 /* ── battle_incrementAllianceStatOnCollisionHit_801A6B4 ── */
-/* battle_incrementAllianceStatOnCollisionHit_801A6B4(r5 = battle object):
- * Check the object's collision data (battle_checkHPDigit4State_801A6E8); if it reports a hit,
- * increment the navi stat byte at offset 0x18 of the object's alliance
- * stats, capped at 7. R4 (the collision data pointer) is restored on return. */
-Next battle_incrementAllianceStatOnCollisionHit_801A6B4(void) {
-    u32 savedR4 = R4;
-
-    R4 = LD32(R5 + oBattleObject_CollisionDataPtr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r7; } call_battle_checkHPDigit4State_801A6E8_result;
+/* register form: generated wrapper: battle_checkHPDigit4State_801A6E8 has no typed C interface yet */
+static inline call_battle_checkHPDigit4State_801A6E8_result call_battle_checkHPDigit4State_801A6E8(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(battle_checkHPDigit4State_801A6E8);
+    return (call_battle_checkHPDigit4State_801A6E8_result){ R0, R2, R7 };
+}
 
-    if (R0 != 0) {
-        R1 = 0x18;
-        GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4){ R0, R6 };
+}
 
-        u32 level = R0 + 1;
-        if ((s32)level > 7)
-            level = 7;
+typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4){ R6, R7 };
+}
 
-        R1 = 0x18;
-        R2 = level;
-        GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
-    }
+/* battle_incrementAllianceStatOnCollisionHit_801A6B4 (0x0801A6B4):
+ * If the battle object's collision check passes, raise its alliance stat
+ * (index 0x18) by one, capped at 7. The result registers are the r6/r7
+ * left by the last callee on the path taken. */
+#define NAVI_STAT_ALLIANCE_INDEX 0x18u
+#define NAVI_STAT_ALLIANCE_MAX   7
 
-    R4 = savedR4;
+typedef struct {
+    u32 r6;
+    u32 r7;
+} AllianceStatHitResult;
+
+static AllianceStatHitResult increment_alliance_stat_on_collision_hit(u32 battleObject, u32 entryR6) {
+    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    call_battle_checkHPDigit4State_801A6E8_result check =
+        call_battle_checkHPDigit4State_801A6E8(collisionData, battleObject);
+
+    /* Early exit: r6 is unchanged, r7 comes from the collision check. */
+    AllianceStatHitResult result = { entryR6, check.r7 };
+    if (check.r0 == 0)
+        return result;
+
+    u32 currentStat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
+        NAVI_STAT_ALLIANCE_INDEX, battleObject).r0;
+    u32 newStat = currentStat + 1u;
+    if ((s32)newStat > NAVI_STAT_ALLIANCE_MAX)
+        newStat = NAVI_STAT_ALLIANCE_MAX;
+
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_incrementAllianceStatOnCollisionHit_801A6B4 set =
+        call_SetBattleNaviStatsByte_AllianceFromBattleObject_battle_incrementAllianceStatOnCollisionHit_801A6B4(
+            NAVI_STAT_ALLIANCE_INDEX, newStat, battleObject);
+    result.r6 = set.r6;
+    result.r7 = set.r7;
+    return result;
+}
+
+/* battle_incrementAllianceStatOnCollisionHit_801A6B4(r5 = battle object, lr = return) */
+Next battle_incrementAllianceStatOnCollisionHit_801A6B4(void) {
+    u32 entryR4 = R4;
+    u32 entryR6 = R6;
+    AllianceStatHitResult regs = increment_alliance_stat_on_collision_hit(R5, entryR6);
+    R6 = regs.r6;
+    R7 = regs.r7;
+    /* register form: restore the preserved r4 that the wrapper calls overwrite */
+    R4 = entryR4;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_objectDieOnCollisionHit_801A6D6 ── */
-/* battle_objectDieOnCollisionHit_801A6D6(r5 = battle object):
- * Check the object's collision data (passed to battle_checkHPDigit4State_801A6E8 in r4); if it
- * reports a hit, the object's HP is zeroed. r4 is saved and restored around
- * the call, r7 passes through untouched. */
-Next battle_objectDieOnCollisionHit_801A6D6(void) {
-    u32 savedR4 = R4;
-
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R4 = collisionData;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r7; } call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6;
+/* register form: generated wrapper: battle_checkHPDigit4State_801A6E8 has no typed C interface yet */
+static inline call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(battle_checkHPDigit4State_801A6E8);
+    return (call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6){ R0, R2, R7 };
+}
 
-    if (R0 != 0)
-        ST16(R5 + oBattleObject_HP, 0);
+/* battle_objectDieOnCollisionHit_801A6D6: if the object's collision check reports a hit,
+ * set its HP to zero. The saved r4 is returned unchanged, since the original pops it back.
+ * Returns r2 and r7 from the collision check, and r4 as passed in. */
+typedef struct {
+    u32 r2;
+    u32 r4;
+    u32 r7;
+} ObjectDieResult;
 
-    R4 = savedR4;
+static ObjectDieResult object_die_on_collision_hit(u32 saved_r4, u32 obj) {
+    ObjectDieResult out;
+    u32 collision_data = LD32(obj + oBattleObject_CollisionDataPtr);
+    call_battle_checkHPDigit4State_801A6E8_result_battle_objectDieOnCollisionHit_801A6D6 check =
+        call_battle_checkHPDigit4State_801A6E8_battle_objectDieOnCollisionHit_801A6D6(collision_data, obj);
+
+    /* A nonzero result means the object was hit: kill it by zeroing its HP. */
+    if (check.r0 != 0)
+        ST16(obj + oBattleObject_HP, 0);
+
+    out.r2 = check.r2;
+    out.r4 = saved_r4;
+    out.r7 = check.r7;
+    return out;
+}
+
+/* battle_objectDieOnCollisionHit_801A6D6: r5 = object -> r2, r4, r7 */
+Next battle_objectDieOnCollisionHit_801A6D6(void) {
+    ObjectDieResult res = object_die_on_collision_hit(R4, R5);
+    R2 = res.r2;
+    R4 = res.r4;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

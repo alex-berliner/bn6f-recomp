@@ -1903,31 +1903,52 @@ Next battle_checkEmotionAllowsAction_802A57E(void) {
 }
 
 /* ── battle_isBeastOverEnabled_802A5A0 ── */
-/* battle_isBeastOverEnabled_802A5A0: check whether the "cross beast" state applies this battle.
- * Returns 1 in r0 when all of the following hold:
- *   - the byte at active-chip slot 8 is not 8,
- *   - the battle mode is none of 1, 6, 7 or 9 (special modes),
- *   - the navi stats byte 0x61 of the current battle state equals 1.
- * r4 is preserved (saved/restored by the original), r6 and r10 untouched. */
-Next battle_isBeastOverEnabled_802A5A0(void) {
-    u32 result = 0;
-
-    R0 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_battle_isBeastOverEnabled_802A5A0;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_battle_isBeastOverEnabled_802A5A0 call_getLocOfActiveChips_8027E1C_battle_isBeastOverEnabled_802A5A0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getLocOfActiveChips_8027E1C);
-    if (LD8(R0) != 8) {
-        GUEST_CALL(GetBattleMode);
-        u32 battleMode = R0;
-        if (battleMode != 1 && battleMode != 6 && battleMode != 7 && battleMode != 9) {
-            u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-            R0 = LD8(battleState + oBattleState_PlayerSide);
-            R1 = 0x61;
-            GUEST_CALL(GetBattleNaviStatsByte);
-            if (R0 == 1)
-                result = 1;
-        }
-    }
+    return (call_getLocOfActiveChips_8027E1C_result_battle_isBeastOverEnabled_802A5A0){ R0 };
+}
 
-    R0 = result;
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_isBeastOverEnabled_802A5A0(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_isBeastOverEnabled_802A5A0;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_battle_isBeastOverEnabled_802A5A0 call_GetBattleNaviStatsByte_battle_isBeastOverEnabled_802A5A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result_battle_isBeastOverEnabled_802A5A0){ R0, R6 };
+}
+
+/* Beast Over is enabled when the chip at the front of the active list is not
+ * the empty slot (8), the battle mode is not one of the excluded modes
+ * (1, 6, 7, 9), and the player's navi stats byte 0x61 equals 1.
+ * Returns 1 if enabled, else 0. */
+static u32 is_beast_over_enabled(u32 battle_toolkit) {
+    u32 front_chip_id = LD8(call_getLocOfActiveChips_8027E1C_battle_isBeastOverEnabled_802A5A0(8).r0);
+    if (front_chip_id == 8)
+        return 0;
+
+    u32 battle_mode = call_GetBattleMode_battle_isBeastOverEnabled_802A5A0();
+    if (battle_mode == 1 || battle_mode == 6 || battle_mode == 7 || battle_mode == 9)
+        return 0;
+
+    u32 battle_state = LD32(battle_toolkit + oToolkit_BattleStatePtr);
+    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    u32 beast_over_stat = call_GetBattleNaviStatsByte_battle_isBeastOverEnabled_802A5A0(player_side, 0x61).r0;
+    return beast_over_stat == 1 ? 1 : 0;
+}
+
+/* battle_isBeastOverEnabled_802A5A0(r10 = battle toolkit) -> r0 */
+Next battle_isBeastOverEnabled_802A5A0(void) {
+    R0 = is_beast_over_enabled(R10);
     RETURN_TO_CALLER();
 }
 
@@ -7446,19 +7467,30 @@ Next queue_popHalfword_802C8D4(void) {
 }
 
 /* ── battle_getStateTableEntryPtr_802C8EA ── */
-/* battle_getStateTableEntryPtr_802C8EA: select the 8-byte entry of the dword_2036820 table indexed by
- * the battle state's current Unk_0d slot.
- *   r10 = toolkit
- *   out r0 = &dword_2036820[Unk_0d], r2 = Unk_0d * 8,
- *   flags as left by the final address add. */
-Next battle_getStateTableEntryPtr_802C8EA(void) {
-    u32 battleState;
+/* Find this side's entry in the battle state table.
+ * toolkit: pointer to the Toolkit struct (r10 on entry).
+ * Returns the table entry address and the byte offset (PlayerSide * 8). */
+typedef struct {
+    u32 entry;        /* r0: dword_2036820 + offset */
+    u32 side_offset;  /* r2: PlayerSide * 8 */
+} StateTableLookup;
 
-    R1 = R10;
-    battleState = LD32(R1 + oToolkit_BattleStatePtr);
-    R2 = (u32)LD8(battleState + oBattleState_PlayerSide) * 8;
-    R0 = A_dword_2036820 + R2;
-    SET_FLAGS_ADD(A_dword_2036820, R2);
+static StateTableLookup find_state_table_entry(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    u32 side_offset = player_side * 8;
+
+    StateTableLookup lookup;
+    lookup.entry = A_dword_2036820 + side_offset;
+    lookup.side_offset = side_offset;
+    return lookup;
+}
+
+/* battle_getStateTableEntryPtr_802C8EA: r10 = toolkit -> r0 = entry, r2 = offset */
+Next battle_getStateTableEntryPtr_802C8EA(void) {
+    StateTableLookup lookup = find_state_table_entry(R10);
+    R0 = lookup.entry;
+    R2 = lookup.side_offset;
     RETURN_TO_CALLER();
 }
 
@@ -8091,23 +8123,21 @@ Next zeroFill_802CE54(void) {
 }
 
 /* ── battle_getStoryFlagFromBattleState_802CE60 ── */
-/* battle_getStoryFlagFromBattleState_802CE60(r0 = index):
- * Fetch one 16-byte entry from the table at unk_2036720. The index is
- * scrambled by XORing it with the current battle state's shuffle key
- * (oBattleState_PlayerSide) before scaling it to the entry size, so callers
- * get a shuffled-but-deterministic entry for the current battle.
- * Returns r0 = entry halfword at +0, r1 = entry word at +4,
- *         r2 = entry halfword at +2. */
+/* Story-flag table: 0x10-byte entries starting at A_unk_2036720.
+ * Fields read here: u16 at +0, u16 at +2 (unused), u32 at +4 (unused).
+ * The row is the caller's value flipped by the player side.
+ * Returns the entry's first halfword. */
+static u16 story_flag_from_battle_state(u32 caller_value, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    u32 row = caller_value ^ player_side;
+    u32 entry = row * 0x10 + A_unk_2036720;
+    return LD16(entry);
+}
+
+/* battle_getStoryFlagFromBattleState_802CE60(r0 = caller value, r10 = toolkit) -> r0 */
 Next battle_getStoryFlagFromBattleState_802CE60(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 shuffleKey = LD8(battleState + oBattleState_PlayerSide);
-
-    u32 entry = A_unk_2036720 + ((R0 ^ shuffleKey) * 0x10);
-
-    R1 = LD32(entry + 4);
-    R2 = LD16(entry + 2);
-    R0 = LD16(entry);
-
+    R0 = story_flag_from_battle_state(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -9252,28 +9282,39 @@ Next battle_clearObjectIndexedByte(void) {
 }
 
 /* ── battle_initPlayerTracker_802D6A0 ── */
-/* battle_initPlayerTracker_802D6A0: initialise the battle's player-tracking block (dword_203C970)
- * at the start of a battle:
- *   +0x0: counter, cleared
- *   +0x4: flag, set to 1
- *   +0x8: BattleObject pointer of the player's side   (alliance 0)
- *   +0xC: BattleObject pointer of the enemy's side    (alliance 1)
- * r4-r7/r10 are preserved; r0-r2 and flags are scratch. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6; } call_battle_findPlayer_result;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result call_battle_findPlayer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result){ R0, R2, R4, R5, R6 };
+}
+
+/* Reset the player tracker at dword_203C970: clear the flag word, store the
+ * player objects found for alliance 0 and 1, and set the active byte.
+ * The original addresses the stores through r5, which holds dword_203C970
+ * when they run, so the stores use those labels directly. */
+static void init_player_tracker(void) {
+    ST32(A_dword_203C970, 0);
+
+    call_battle_findPlayer_result first = call_battle_findPlayer(0);
+    ST32(A_dword_203C978, first.r0);
+
+    call_battle_findPlayer_result second = call_battle_findPlayer(1);
+    ST32(A_dword_203C97C, second.r0);
+    ST8(A_byte_203C974, 1);
+}
+
+/* battle_initPlayerTracker_802D6A0 (0802D6A0): no arguments. The original pops
+ * r5-r7 from the stack before returning, so they hand back their entry values;
+ * the callees' r2/r4 results are left as the last call set them. */
 Next battle_initPlayerTracker_802D6A0(void) {
-    u32 tracker = A_dword_203C970;
-
-    ST32(tracker, 0);
-
-    R0 = 0;                                  /* player's side */
-    GUEST_CALL(battle_findPlayer);
-    ST32(tracker + 8, R0);
-
-    R0 = 1;                                  /* enemy's side */
-    GUEST_CALL(battle_findPlayer);
-    ST32(tracker + 0xC, R0);
-
-    ST8(tracker + 4, 1);
-
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_player_tracker();
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -9568,22 +9609,39 @@ Next battle_setupAllianceEntryKind3_802DFC8(void) {
 }
 
 /* ── battle_initWorkArea_802DFFC ── */
-/* battle_initWorkArea_802DFFC: initialize the battle work area.
- * Zeroes the 0x3A0-byte battle work buffer, records the battle object table
- * pointer in the battle state, and zeroes an allied structure. r2/r3/r4 are
- * untouched throughout. */
-Next battle_initWorkArea_802DFFC(void) {
-    /* clear the whole battle work buffer: 0xE8 words = 0x3A0 bytes */
-    R0 = A_unk_2036120;
-    R1 = 0xE8 << 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_battle_initWorkArea_802DFFC;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_initWorkArea_802DFFC call_ZeroFillByWord_battle_initWorkArea_802DFFC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_initWorkArea_802DFFC){ R2, R3 };
+}
 
-    /* battle state's object-table pointer field = battle object 0 */
-    R0 = A_eT1BattleObject0;
-    ST32(A_unk_20362F0 + 0x44, R0); /* dword_2036334 */
-
+typedef struct { u32 r2; } call_zeroFill_802E544_result;
+/* register form: generated wrapper: zeroFill_802E544 has no typed C interface yet */
+static inline call_zeroFill_802E544_result call_zeroFill_802E544(void) {
     GUEST_CALL(zeroFill_802E544);
+    return (call_zeroFill_802E544_result){ R2 };
+}
 
+/* battle_initWorkArea_802DFFC: clear the battle work area, then point the
+ * object at offset 0x44 to eT1BattleObject0. r2 is whatever
+ * zeroFill_802E544 leaves behind, so the adapter does not write it. */
+static void init_battle_work_area(void) {
+    /* Zero 0xE8 words (0x3A0 bytes) of the battle work area. */
+    call_ZeroFillByWord_battle_initWorkArea_802DFFC(A_unk_2036120, 0xE8 << 2);
+
+    /* Store the battle object pointer at work area + 0x44. */
+    ST32(A_dword_2036334, A_eT1BattleObject0);
+
+    call_zeroFill_802E544();
+}
+
+/* battle_initWorkArea_802DFFC: no arguments, returns to the caller via lr. */
+Next battle_initWorkArea_802DFFC(void) {
+    init_battle_work_area();
     RETURN_TO_CALLER();
 }
 
@@ -9862,26 +9920,40 @@ Next loadIndexedPaletteToBuffer_802E240(void) {
 }
 
 /* ── battle_getAllianceEntryStatus_802E4B8 ── */
-/* battle_getAllianceEntryStatus_802E4B8(r5 = battle object):
- * Fetch the alliance entry for the battle object's alliance slot and return its
- * status code in r0: 9 if the byte at entry+0x50 is set, 13 if the byte at
- * entry+0x54 is set, otherwise 1. r7 is only used as scratch internally and is
- * restored on return (the original pushes/pops it). r1 = 0x54 is left behind on
- * the paths that read the +0x54 flag byte. */
-Next battle_getAllianceEntryStatus_802E4B8(void) {
-    /* r0 = this object's alliance slot index */
-    R0 = LD8(R5 + oBattleObject_Alliance);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_getEntryPtr_2036120_1D0_802E070_result_battle_getAllianceEntryStatus_802E4B8;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_getAllianceEntryStatus_802E4B8 call_getEntryPtr_2036120_1D0_802E070_battle_getAllianceEntryStatus_802E4B8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result_battle_getAllianceEntryStatus_802E4B8){ R0, R1 };
+}
 
-    u32 entry = R0;
+/* Entry-status flags read from the alliance entry (offsets 0x50 and 0x54). */
+#define ENTRY_FLAG_A_OFS 0x50   /* nonzero: entry is in state 9 */
+#define ENTRY_FLAG_B_OFS 0x54   /* nonzero: entry is in state 0xD */
 
-    if (LD8(entry + 0x50) != 0) {
-        R0 = 9;
-        RETURN_TO_CALLER();
-    }
+/* Returns the status code for a battle object's alliance entry:
+ * 9 if flag A is set, 0xD if flag B is set, otherwise 1. */
+static u32 allianceEntryStatus(u32 battleObject) {
+    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_getAllianceEntryStatus_802E4B8(alliance).r0;
 
-    R1 = 0x54;
-    R0 = (LD8(entry + 0x54) != 0) ? 0xD : 1;
+    if (LD8(entry + ENTRY_FLAG_A_OFS) != 0)
+        return 9;
+    if (LD8(entry + ENTRY_FLAG_B_OFS) != 0)
+        return 0xD;
+    return 1;
+}
+
+/* battle_getAllianceEntryStatus_802E4B8: r5 = battle object -> r0 = status.
+ * The original pops r7 and lr back to their entry values, so restore both. */
+Next battle_getAllianceEntryStatus_802E4B8(void) {
+    u32 savedR7 = R7;
+    u32 savedLR = LR;
+    R0 = allianceEntryStatus(R5);
+    R7 = savedR7;
+    LR = savedLR;
     RETURN_TO_CALLER();
 }
 

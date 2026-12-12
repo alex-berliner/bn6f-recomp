@@ -13111,86 +13111,115 @@ Next battleObject_handleActionCollision_80C9C5C(void) {
 }
 
 /* ── battle_objectCountdownFireAttackTick_80C9CA2 ── */
-/* battle_objectCountdownFireAttackTick_80C9CA2: per-tick countdown for a battle object (r5 = object).
- *
- * Decrements the object's timer; while it is still nonzero there is nothing
- * more to do this frame. Once it reaches zero the object "fires": the game
- * asks for the direction towards the player, battle_spawnAndInitObject2F_80C9CDA places the attack
- * on the panel in front of the object, and the object switches to action 4.
- *
- * The original pushes/pops r4 and r6 around the calls: battle_spawnAndInitObject2F_80C9CDA clobbers
- * r6, but callers expect this routine to preserve it (along with r4/r5/r7),
- * so both are saved and restored on the firing path as well. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_objectCountdownFireAttackTick_80C9CA2;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result_battle_objectCountdownFireAttackTick_80C9CA2 call_object_getFrontDirection_battle_objectCountdownFireAttackTick_80C9CA2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFrontDirection);
+    return (call_object_getFrontDirection_result_battle_objectCountdownFireAttackTick_80C9CA2){ R0 };
+}
 
-/* The CurAction field has no named macro in the headers; the disassembly
- * stores it at struct offset 9 (strb r0, [r5,#9]). */
-#define oBattleObject_CurAction_sub_80C9CA2 9
+typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_spawnAndInitObject2F_80C9CDA_result;
+/* register form: generated wrapper: battle_spawnAndInitObject2F_80C9CDA has no typed C interface yet */
+static inline call_battle_spawnAndInitObject2F_80C9CDA_result call_battle_spawnAndInitObject2F_80C9CDA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_spawnAndInitObject2F_80C9CDA);
+    return (call_battle_spawnAndInitObject2F_80C9CDA_result){ R1, R2, R3, R5, R7 };
+}
 
+/* Results the tick leaves in registers: r1 and r5. */
+typedef struct {
+    u32 r1;
+    u32 r5;
+} FireTickResult;
+
+/* Counts down the object's fire-attack timer. When the timer reaches zero, fires the
+ * attack at the panel in front of the object and sets the object's action to 4.
+ * Returns r1 and r5 unchanged unless the attack fired. */
+static FireTickResult countdown_fire_attack_tick(u32 r1, u32 r2, u32 r4, u32 r5) {
+    FireTickResult result = { r1, r5 };
+
+    /* Count down the timer. A 32-bit subtract wraps 0 to 0xFFFFFFFF, which is nonzero. */
+    u32 timer = (u32)(LD16(r5 + oBattleObject_Timer) - 1);
+    ST16(r5 + oBattleObject_Timer, (u16)timer);
+
+    if (timer != 0)
+        return result;
+
+    /* Target panel = the panel in front of the object, offset by its panel X and Y. */
+    u32 front_direction = call_object_getFrontDirection_battle_objectCountdownFireAttackTick_80C9CA2(r5).r0;
+    u32 target_x = front_direction + LD8(r5 + oBattleObject_PanelX);
+    u32 panel_y = LD8(r5 + oBattleObject_PanelY);
+    u32 z = LD32(r5 + oBattleObject_Z);
+    u32 damage_disabler = LD32(r5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+
+    call_battle_spawnAndInitObject2F_80C9CDA_result fire =
+        call_battle_spawnAndInitObject2F_80C9CDA(target_x, panel_y, r2, z, r4, r5, damage_disabler);
+
+    /* Set the action to 4 on the object that the fire routine left in r5. */
+    ST8(fire.r5 + oBattleObject_CurAction, 4);
+
+    result.r1 = fire.r1;
+    result.r5 = fire.r5;
+    return result;
+}
+
+/* battle_objectCountdownFireAttackTick_80C9CA2: inputs r2 r4 r5 lr; outputs r1 r5; r6 preserved */
 Next battle_objectCountdownFireAttackTick_80C9CA2(void) {
-    u32 obj = R5;
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-
-    /* Tick the countdown (halfword field); flags come from the subtraction. */
-    u32 timer = LD16(obj + oBattleObject_Timer);
-    R0 = timer - 1;
-    ST16(obj + oBattleObject_Timer, R0);
-    SET_FLAGS_CMP(timer, 1);
-
-    if (R0 != 0) { /* still counting down */
-        RETURN_TO_CALLER();
-    }
-
-    /* Timer expired: aim at the panel between the object and the player. */
-    GUEST_CALL(object_getFrontDirection); /* r0 = direction to the player */
-
-    R0 += LD8(obj + oBattleObject_PanelX);
-    R1 = LD8(obj + oBattleObject_PanelY);
-    R3 = LD32(obj + oBattleObject_Z);
-    R6 = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-
-    GUEST_CALL(battle_spawnAndInitObject2F_80C9CDA); /* places the attack; r1/r3/c/v are its outputs */
-
-    /* Attack launched: move the object into its post-attack action state. */
-    R0 = 4;
-    SET_FLAGS_NZ(R0);
-    ST8(obj + oBattleObject_CurAction_sub_80C9CA2, R0);
-
-    /* Callees preserve r4 but not r6; restore both as the original's pop does. */
-    R4 = savedR4;
-    R6 = savedR6;
+    /* register form: the call_battle_spawnAndInitObject2F_80C9CDA wrapper overwrites r6 with its damage-disabler
+     * argument, and the original restores the entry value of r6 from its saved stack frame.
+     * C cannot express that restore without reading and writing r6 here. */
+    u32 entry_r6 = R6;
+    FireTickResult result = countdown_fire_attack_tick(R1, R2, R4, R5);
+    R1 = result.r1;
+    R5 = result.r5;
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_objectDestroyWhenAnimFrameDone_80C9CC4 ── */
-/* State constant used by the battle-object state machine: the "destroyed"
- * state this helper moves an object into once its death animation ends. */
-#define CUR_STATE_DESTROY 8
-
-/* battle_objectDestroyWhenAnimFrameDone_80C9CC4 (r5 = battle object):
- * Query the object's current animation frame parameters; while the frame
- * still carries the 0x80 bit the death animation is running, so do nothing.
- * Once the bit clears, drop the object's collision region and switch it to
- * the destroyed state.
- * Leaves r1 = 0x80 (from the TST operand) as the original does. Flags: on the
- * early-out path nz comes from the TST; on the destroy path nz comes from
- * MOVS r0, #CUR_STATE_DESTROY. c/v are whatever the last callee left. */
-Next battle_objectDestroyWhenAnimFrameDone_80C9CC4(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_objectDestroyWhenAnimFrameDone_80C9CC4;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_objectDestroyWhenAnimFrameDone_80C9CC4 call_sprite_getFrameParameters_battle_objectDestroyWhenAnimFrameDone_80C9CC4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
-    u32 frameParams = R0;
+    return (call_sprite_getFrameParameters_result_battle_objectDestroyWhenAnimFrameDone_80C9CC4){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R1 = 0x80; /* operand of the TST below, live in r1 on both paths */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battle_objectDestroyWhenAnimFrameDone_80C9CC4;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battle_objectDestroyWhenAnimFrameDone_80C9CC4 call_object_clearCollisionRegion_battle_objectDestroyWhenAnimFrameDone_80C9CC4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battle_objectDestroyWhenAnimFrameDone_80C9CC4){ R1 };
+}
 
-    if (frameParams & 0x80) {
-        GUEST_CALL(object_clearCollisionRegion);
+/* Destroy the object once its current animation frame has the 0x80 flag set.
+ * Clears the object's collision region and switches it to CUR_STATE_DESTROY.
+ * Returns the value r1 holds on exit: 0x80 if nothing was done, otherwise
+ * whatever object_clearCollisionRegion left in r1. */
+static u32 destroy_when_anim_frame_done(u32 object) {
+    u32 r1_out = 0x80;
+    u32 frame_flags = call_sprite_getFrameParameters_battle_objectDestroyWhenAnimFrameDone_80C9CC4(object).r0;
 
-        R0 = CUR_STATE_DESTROY;
-        ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-        SET_FLAGS_NZ(R0); /* MOVS r0, #CUR_STATE_DESTROY */
-    } else {
-        SET_FLAGS_NZ(frameParams & 0x80); /* TST r0, r1 */
+    if ((frame_flags & 0x80) != 0) {
+        r1_out = call_object_clearCollisionRegion_battle_objectDestroyWhenAnimFrameDone_80C9CC4(object).r1;
+        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
     }
+    return r1_out;
+}
 
+/* battle_objectDestroyWhenAnimFrameDone_80C9CC4(r5 = object) -> r1 */
+Next battle_objectDestroyWhenAnimFrameDone_80C9CC4(void) {
+    R1 = destroy_when_anim_frame_done(R5);
     RETURN_TO_CALLER();
 }
 
@@ -16403,18 +16432,27 @@ Next battle_aiRandomMoveStep(void) {
 }
 
 /* ── battle_objectDestroyWithRelated2Unlink_80CAC44 ── */
-/* battle_objectDestroyWithRelated2Unlink_80CAC44: destroy a battle object (r5 = object to destroy).
- * Before destroying it, break the back-link from its related object: if that
- * object's header field (at offset 0) still points at this object, clear it so
- * it doesn't reference a soon-to-be-dead object. Flags and r0-r3 afterwards
- * are whatever object_genericDestroy leaves behind. */
-Next battle_objectDestroyWithRelated2Unlink_80CAC44(void) {
-    u32 related = LD32(R5 + oBattleObject_RelatedObject2Ptr);
-
-    if (LD32(related) == R5)
-        ST32(related, 0);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_battle_objectDestroyWithRelated2Unlink_80CAC44;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_battle_objectDestroyWithRelated2Unlink_80CAC44 call_object_genericDestroy_battle_objectDestroyWithRelated2Unlink_80CAC44(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_battle_objectDestroyWithRelated2Unlink_80CAC44){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* If the related object's header points back at this object, clear it,
+ * then destroy this object. */
+static void destroy_object_unlink_related2(u32 object) {
+    u32 related = LD32(object + oBattleObject_RelatedObject2Ptr);
+    if (LD32(related + oBattleObject_ObjectHeader) == object)
+        ST32(related + oBattleObject_ObjectHeader, 0);
+    call_object_genericDestroy_battle_objectDestroyWithRelated2Unlink_80CAC44(object);
+}
+
+/* battle_objectDestroyWithRelated2Unlink_80CAC44(r5 = object) */
+Next battle_objectDestroyWithRelated2Unlink_80CAC44(void) {
+    destroy_object_unlink_related2(R5);
     RETURN_TO_CALLER();
 }
 

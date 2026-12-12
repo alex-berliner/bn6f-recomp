@@ -28634,38 +28634,46 @@ Next battle_attackTimerExpireExit(void) {
 }
 
 /* ── battle_objFirstPhaseInitAndCommonUpdate_8109F4C ── */
-/* battle_objFirstPhaseInitAndCommonUpdate_8109F4C(r5 = battle object):
- * Per-frame update for a battle object. While the object is still in its
- * first phase (CurPhase == 0), initialize its ExtraVars word (offset 0x64)
- * to Alliance ^ DirectionFlip (alignment adjusted by facing flip), run
- * list_tryAddUniqueEntry_800AA1A with that value, and clear the byte at offset 0x07;
- * this setup runs only once. Afterwards, run the object's common update
- * routine battle_ResetObjectActionState_80165B8 in both cases.
- *
- * Flag contract: battle_ResetObjectActionState_80165B8 only updates the NZ flags, so C/V at return
- * are whatever the `cmp r0, #0` on CurPhase left (C=1, V=0), except on the
- * taken path where list_tryAddUniqueEntry_800AA1A's C/V win. The cmp is therefore reproduced
- * explicitly before the branch. */
-Next battle_objFirstPhaseInitAndCommonUpdate_8109F4C(void) {
-    u32 phase = LD8(R5 + oBattleObject_CurPhase);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r7; bool c, v; } call_list_tryAddUniqueEntry_800AA1A_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C;
+/* register form: generated wrapper: list_tryAddUniqueEntry_800AA1A has no typed C interface yet */
+static inline call_list_tryAddUniqueEntry_800AA1A_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C call_list_tryAddUniqueEntry_800AA1A_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(list_tryAddUniqueEntry_800AA1A);
+    return (call_list_tryAddUniqueEntry_800AA1A_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C){ R1, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* cmp r0, #0 (r0 = CurPhase): byte is unsigned, so never borrows */
-    SET_FLAGS_CMP(phase, 0);
+typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C;
+/* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
+static inline call_battle_ResetObjectActionState_80165B8_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C call_battle_ResetObjectActionState_80165B8_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+    return (call_battle_ResetObjectActionState_80165B8_result_battle_objFirstPhaseInitAndCommonUpdate_8109F4C){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    if (phase == 0) {
-        u32 side = LD8(R5 + oBattleObject_Alliance) ^ LD8(R5 + oBattleObject_DirectionFlip);
+/* battle_objFirstPhaseInitAndCommonUpdate_8109F4C
+ * On the object's first phase (CurPhase == 0): store alliance XOR direction flip in
+ * ExtraVars+4, register the object in the unique list, and clear Param4.
+ * Every call: reset the object's action state.
+ * Returns the list call's r1 on the first-phase path, otherwise r1_in unchanged. */
+static u32 first_phase_init_and_common_update(u32 obj, u32 r1_in) {
+    u32 r1 = r1_in;
 
-        ST32(R5 + oBattleObject_ExtraVars + 4, side);
-
-        /* list_tryAddUniqueEntry_800AA1A(r0 = alliance ^ facing flip, r1 = facing flip) */
-        R0 = side;
-        R1 = LD8(R5 + oBattleObject_DirectionFlip);
-        GUEST_CALL(list_tryAddUniqueEntry_800AA1A);
-
-        ST8(R5 + 0x07, 0);
+    if (LD8(obj + oBattleObject_CurPhase) == 0) {
+        u32 facing = (u32)(LD8(obj + oBattleObject_Alliance) ^ LD8(obj + oBattleObject_DirectionFlip));
+        ST32(obj + (oBattleObject_ExtraVars + 4), facing);
+        r1 = call_list_tryAddUniqueEntry_800AA1A_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(facing, obj).r1;
+        ST8(obj + oBattleObject_Param4, 0);
     }
 
-    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+    call_battle_ResetObjectActionState_80165B8_battle_objFirstPhaseInitAndCommonUpdate_8109F4C(obj);
+    return r1;
+}
+
+/* battle_objFirstPhaseInitAndCommonUpdate_8109F4C: inputs r5 lr, outputs r1 */
+Next battle_objFirstPhaseInitAndCommonUpdate_8109F4C(void) {
+    R1 = first_phase_init_and_common_update(R5, R1);
     RETURN_TO_CALLER();
 }
 

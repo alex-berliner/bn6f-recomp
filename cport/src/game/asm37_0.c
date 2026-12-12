@@ -847,10 +847,15 @@ Next getWorkAreaPtr_2006CF8_813BD0C(void) {
 }
 
 /* ── battle_loadNavicustProgramTable_813BD10 ── */
-/* battle_loadNavicustProgramTable_813BD10: load the address of unk_2006C88 into r7.
- * A tiny getter used by callers that then access that RAM area. */
+/* Returns the address of the Navicust program table buffer in EWRAM.
+ * battle_loadNavicustProgramTable_813BD10 only supplies this pointer in r7; it does not read or write the table. */
+static u32 navicust_program_table_address(void) {
+    return A_unk_2006C88;
+}
+
+/* battle_loadNavicustProgramTable_813BD10(lr) -> r7 = table address */
 Next battle_loadNavicustProgramTable_813BD10(void) {
-    R7 = A_unk_2006C88;
+    R7 = navicust_program_table_address();
     RETURN_TO_CALLER();
 }
 
@@ -1920,11 +1925,16 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
 }
 
 /* ── battle_naviStatsClearHalfword_813C678 ── */
-/* battle_naviStatsClearHalfword_813C678: clear the halfword referenced by the toolkit's Unk2004334 pointer
- * (r10 = toolkit). */
+/* Clears the halfword that the toolkit's Unk2004334 pointer refers to.
+ * The pointer is loaded from the toolkit struct at `toolkit`; nothing is returned. */
+static void clear_toolkit_unk2004334_halfword(u32 toolkit) {
+    u32 target = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    ST16(target, 0);
+}
+
+/* battle_naviStatsClearHalfword_813C678(r10 = toolkit) -> no outputs */
 Next battle_naviStatsClearHalfword_813C678(void) {
-    u32 ptr = LD32(R10 + oToolkit_Unk2004334_Ptr);
-    ST16(ptr, 0);
+    clear_toolkit_unk2004334_halfword(R10);
     RETURN_TO_CALLER();
 }
 

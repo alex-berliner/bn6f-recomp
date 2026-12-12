@@ -1587,20 +1587,66 @@ Next nullsub_58(void) {
 }
 
 /* ── battle_loadChipPreviewGfxInit_801BFEE ── */
-/* battle_loadChipPreviewGfxInit_801BFEE: enable (pass 1 to battle_loadChipPreviewGfxFromHandTable_801C002); all results (r0-r3, flags)
- * come straight from that call. */
-Next battle_loadChipPreviewGfxInit_801BFEE(void) {
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE;
+/* register form: generated wrapper: battle_loadChipPreviewGfxFromHandTable_801C002 has no typed C interface yet */
+static inline call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE call_battle_loadChipPreviewGfxFromHandTable_801C002_battle_loadChipPreviewGfxInit_801BFEE(u32 r0, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_loadChipPreviewGfxFromHandTable_801C002);
+    return (call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE){ R4, R5, R6, R7 };
+}
+
+/* Loads chip-preview graphics from the hand table, selector 1.
+ * Returns the callee's r4..r7 unchanged. */
+static call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE
+load_chip_preview_gfx_from_hand(u32 r4, u32 r6, u32 r7) {
+    /* Selector 1 is passed in r0 (the original sets r0 = 1 before the call). */
+    return call_battle_loadChipPreviewGfxFromHandTable_801C002_battle_loadChipPreviewGfxInit_801BFEE(1, r4, r6, r7);
+}
+
+/* battle_loadChipPreviewGfxInit_801BFEE: r4 r6 r7 in -> r4 r5 r6 r7 out. */
+Next battle_loadChipPreviewGfxInit_801BFEE(void) {
+    call_battle_loadChipPreviewGfxFromHandTable_801C002_result_battle_loadChipPreviewGfxInit_801BFEE res =
+        load_chip_preview_gfx_from_hand(R4, R6, R7);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_loadChipPreviewGfxDefault_801BFF8 ── */
-/* battle_loadChipPreviewGfxDefault_801BFF8: invoke battle_loadChipPreviewGfxFromHandTable_801C002 with r0 = 0 and let its results
- * (registers and flags) pass straight through to the caller. */
-Next battle_loadChipPreviewGfxDefault_801BFF8(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_loadChipPreviewGfxFromHandTable_801C002_result;
+/* register form: generated wrapper: battle_loadChipPreviewGfxFromHandTable_801C002 has no typed C interface yet */
+static inline call_battle_loadChipPreviewGfxFromHandTable_801C002_result call_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_loadChipPreviewGfxFromHandTable_801C002);
+    return (call_battle_loadChipPreviewGfxFromHandTable_801C002_result){ R4, R5, R6, R7 };
+}
+
+/* Load the chip preview graphics using hand-table entry 0 (the default).
+ * Passes r4, r6, r7 through; returns the callee's r4-r7 unchanged. */
+static call_battle_loadChipPreviewGfxFromHandTable_801C002_result
+load_chip_preview_gfx_default(u32 r4, u32 r6, u32 r7) {
+    return call_battle_loadChipPreviewGfxFromHandTable_801C002(0, r4, r6, r7);
+}
+
+/* battle_loadChipPreviewGfxDefault_801BFF8: 0801BFF8-0801C002 THUMB
+ * inputs: r4 r6 r7 r10 lr; outputs: r4 r5 r6 r7 */
+Next battle_loadChipPreviewGfxDefault_801BFF8(void) {
+    call_battle_loadChipPreviewGfxFromHandTable_801C002_result res =
+        load_chip_preview_gfx_default(R4, R6, R7);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -2557,33 +2603,27 @@ Next chatbox_drawHPNumber_801C906(void) {
 }
 
 /* ── battle_initObjectStoryFlags_801C984 ── */
-/* battle_initObjectStoryFlags_801C984: query battle_getStoryFlagFromBattleState_802CE60 twice and store the answers as 0/1 flags:
- *   [r5+7] = (battle_getStoryFlagFromBattleState_802CE60(0) != 0)
- *   [r5+9] = (battle_getStoryFlagFromBattleState_802CE60(1) != 0)
- * The result of the second query is also left in r0, with flags matching
- * the original's final CMP/MOVS. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStoryFlagFromBattleState_802CE60 has no typed C interface yet */
+static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getStoryFlagFromBattleState_802CE60);
+    return R0;
+}
+
+/* battle_initObjectStoryFlags_801C984: sets the byte at object+7 to 1 if
+ * battle story flag 0 is set, else 0, then does the same for flag 1 into object+9. */
+static void init_object_story_flags(u32 object) {
+    u32 flag0 = call_battle_getStoryFlagFromBattleState_802CE60(0);
+    ST8(object + 7, flag0 != 0 ? 1 : 0);
+
+    u32 flag1 = call_battle_getStoryFlagFromBattleState_802CE60(1);
+    ST8(object + 9, flag1 != 0 ? 1 : 0);
+}
+
+/* battle_initObjectStoryFlags_801C984(r5 = object) -> no registers or flags */
 Next battle_initObjectStoryFlags_801C984(void) {
-    u32 flag;
-
-    /* First query, normalize the answer to 0/1 and store it. */
-    R0 = 0;
-    GUEST_CALL(battle_getStoryFlagFromBattleState_802CE60);
-    flag = (R0 != 0);
-    ST8(R5 + 7, flag);
-
-    /* Second query: the raw return value is kept in r0 (0 or non-zero,
-     * matching the original's conditional `mov r0, #1`), and the flags
-     * come from either the CMP or the MOVS, depending on the path. */
-    R0 = 1;
-    GUEST_CALL(battle_getStoryFlagFromBattleState_802CE60);
-    if (R0 != 0) {
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
-    } else {
-        SET_FLAGS_CMP(R0, 0);
-    }
-    ST8(R5 + 9, R0);
-
+    init_object_story_flags(R5);
     RETURN_TO_CALLER();
 }
 

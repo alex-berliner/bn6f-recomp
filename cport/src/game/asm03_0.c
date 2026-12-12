@@ -2253,25 +2253,21 @@ Next chatbox_dispatchStateHandler_802728C(void) {
 }
 
 /* ── battle_loadObjTableEntryAndSetState4_80272B8 ── */
-/* battle_loadObjTableEntryAndSetState4_80272B8: load the AI/behavior table entry selected by the object's
- * state byte (+0xC) into the object (+0x40) and switch its state to 4.
- * Inputs: R5 = object pointer. Outputs: R0 = 4, R1 = table base, nz/c. */
+/* Set the object's table entry pointer from its table index, then set its state to 4.
+ * The index is the byte at +0xC, scaled to a 4-byte entry in the table at off_8027BEC.
+ * The entry pointer goes to +0x40 and the state halfword at +2 becomes 4. */
+static void battle_loadObjTableEntryAndSetState4(u32 obj) {
+    u32 table_index = LD8(obj + 0xC);
+    u32 table_offset = table_index << 2;
+    u32 entry = LD32(A_off_8027BEC + table_offset);
+
+    ST32(obj + 0x40, entry);
+    ST16(obj + 2, 4);
+}
+
+/* Inputs: r5 = object. Outputs: none. r0, r1 and the flags are clobbered. */
 Next battle_loadObjTableEntryAndSetState4_80272B8(void) {
-    u32 tableBase = A_off_8027BEC;
-
-    u32 index = LD8(R5 + 0xC);
-    /* carry flag comes from the bit shifted out of the LSL by 2
-     * (a byte value shifted left twice can never set it, but keep it exact) */
-    u32 carryOut = (index >> 30) & 1;
-
-    ST32(R5 + 0x40, LD32(tableBase + (index << 2)));
-
-    R1 = tableBase;
-    R0 = 4;
-    cpu.c = carryOut;
-    SET_FLAGS_NZ(R0); /* flags as left by "mov r0, #4" */
-
-    ST16(R5 + 2, 4);
+    battle_loadObjTableEntryAndSetState4(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5343,31 +5339,39 @@ Next getPermutedRecord32_8028172(void) {
 }
 
 /* ── battle_getChipElementData_80281A8 ── */
-/* battle_getChipElementData_80281A8(r0 = chip id):
- * Returns the element/attribute data associated with a battle chip.
- * The id is masked to its 9-bit chip number; the sentinel id 0x1FF
- * ("no chip") maps to the default data blob battleNoChipElementData_86E601C instead of
- * doing a chip-data lookup. For a real chip, the pointer stored at
- * offset 0x20 in its ChipData record is returned.
- * Returns: r0 = data pointer. r1/r2 are preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_battle_getChipElementData_80281A8;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_battle_getChipElementData_80281A8 call_getChip8021DA8_battle_getChipElementData_80281A8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_battle_getChipElementData_80281A8){ R0 };
+}
+
+/* Mask of the chip id bits; the masked value 0x1FF is a sentinel meaning "no chip". */
+#define CHIP_ID_MASK 0x1FF
+/* Offset of the element field inside a ChipData record. */
+#define CHIP_DATA_ELEMENT_OFFSET 0x20
+
+/* Returns the element data for a chip id. The sentinel id maps to the static
+ * default entry; any other id is looked up and its element field is read. */
+static u32 get_chip_element_data(u32 chip_id) {
+    u32 index = chip_id & CHIP_ID_MASK;
+    if (index == CHIP_ID_MASK)
+        return A_battleNoChipElementData_86E601C;
+    u32 chip_data = call_getChip8021DA8_battle_getChipElementData_80281A8(index).r0;
+    return LD32(chip_data + CHIP_DATA_ELEMENT_OFFSET);
+}
+
+/* battle_getChipElementData_80281A8(r0 = chip id) -> r0 = element data.
+ * The lookup call clobbers r1 and r2; the original restores them from its stack,
+ * so the entry values are saved here and written back before returning. */
 Next battle_getChipElementData_80281A8(void) {
-    u32 chipId = R0 & 0x1FF;
-
-    if (chipId == 0x1FF) {
-        /* Invalid/placeholder chip: hand back the fallback data. */
-        R0 = A_battleNoChipElementData_86E601C;
-    } else {
-        /* Look up the chip record and fetch its data pointer (r1/r2 are
-         * callee-saved here, so keep them across the call like the
-         * original's push/pop does). */
-        u32 savedR1 = R1, savedR2 = R2;
-        R0 = chipId;
-        GUEST_CALL(getChip8021DA8);
-        R1 = savedR1;
-        R2 = savedR2;
-        R0 = LD32(R0 + 0x20);
-    }
-
+    u32 entry_r1 = R1;
+    u32 entry_r2 = R2;
+    R0 = get_chip_element_data(R0);
+    R1 = entry_r1;
+    R2 = entry_r2;
     RETURN_TO_CALLER();
 }
 
@@ -5706,31 +5710,64 @@ Next battle_endActionSetup_8028310(void) {
 }
 
 /* ── battle_loadGfxChunkBySelector_8028320 ── */
-/* battle_loadGfxChunkBySelector_8028320: load battle graphics, selected by R7.
- *
- * R7 == 1: queue an eight-word-aligned GFX transfer of a 0x100-byte block
- *          (the graphics chunk at byte_86E79CC + 0x300) into the destination
- *          buffer passed in R1.
- * R7 != 1: run battle_loadGfxChunkBySelectorWithRows_802868C on the data table at byte_802A700 with selector
- *          R3 = 3, then advance the destination pointer in R1 by 0xC0
- *          (the size of one loaded chunk), setting the flags from that add.
- *
- * R0-R3 and the nz/c/v flags are returned exactly as the original leaves
- * them: in the queued-transfer path they come from the queue routine, in
- * the other path from the ADD that bumps R1. R4-R7 are untouched. */
-Next battle_loadGfxChunkBySelector_8028320(void) {
-    if (R7 == 1) {
-        R0 = A_byte_86E79CC + 0x300;  /* source chunk in ROM */
-        R2 = 0x100;                   /* chunk size */
-        GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320 call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320;
+/* register form: generated wrapper: battle_loadGfxChunkBySelectorWithRows_802868C has no typed C interface yet */
+static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(u32 r0, u32 r1, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
+    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
+    return (call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Output registers of battle_loadGfxChunkBySelector_8028320. */
+typedef struct {
+    u32 r1, r3, r4, r7;
+} battle_gfx_chunk_regs;
+
+/* Load a GFX chunk for the given selector.
+ * Selector 1 queues a fixed 0x100-byte transfer from byte_86E79CC + 0x300.
+ * Any other selector loads the rows chunk from byte_802A700 and returns r1 + 0xC0.
+ * r1 is passed through unchanged on the selector-1 path. */
+static battle_gfx_chunk_regs load_gfx_chunk_by_selector(u32 r1_in, u32 selector) {
+    battle_gfx_chunk_regs out;
+
+    if (selector == 1) {
+        call_QueueEightWordAlignedGFXTransfer_result_battle_loadGfxChunkBySelector_8028320 q =
+            call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(A_byte_86E79CC + 0x300, r1_in, 0x100);
+        out.r1 = r1_in;
+        out.r3 = q.r3;
+        out.r4 = q.r4;
+        out.r7 = q.r7;
     } else {
-        R0 = A_byte_802A700;
-        R3 = 3;
-        GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
-        u32 bumped = R1 + 0xC0;
-        SET_FLAGS_ADD(R1, 0xC0);      /* flags of ADDS r1, r1, #0xC0 */
-        R1 = bumped;
+        call_battle_loadGfxChunkBySelectorWithRows_802868C_result_battle_loadGfxChunkBySelector_8028320 rows =
+            call_battle_loadGfxChunkBySelectorWithRows_802868C_battle_loadGfxChunkBySelector_8028320(A_byte_802A700, r1_in, 3);
+        out.r1 = rows.r1 + 0xC0;
+        out.r3 = rows.r3;
+        out.r4 = rows.r4;
+        out.r7 = rows.r7;
     }
+    return out;
+}
+
+/* battle_loadGfxChunkBySelector_8028320(r1, r7 = selector) -> r1, r3, r4, r7 */
+Next battle_loadGfxChunkBySelector_8028320(void) {
+    battle_gfx_chunk_regs regs = load_gfx_chunk_by_selector(R1, R7);
+    R1 = regs.r1;
+    R3 = regs.r3;
+    R4 = regs.r4;
+    R7 = regs.r7;
     RETURN_TO_CALLER();
 }
 

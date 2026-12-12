@@ -13738,10 +13738,16 @@ Next clearChipGiftRecordAndTakeChipsSlot0_8137808(void) {
 }
 
 /* ── battle_getPlayerCurState_8137884 ── */
-/* battle_getPlayerCurState_8137884(r0 = index):
- * look up a byte in the table at unk_20018EC and return it. */
+/* battle_getPlayerCurState_8137884: returns the current state byte for the player
+ * at the given index, read from the table at unk_20018EC.
+ * Original: ldrb r0, [table + index]. Result is zero-extended to 32 bits. */
+static u32 battle_getPlayerCurState(u32 playerIndex) {
+    return (u32)LD8(A_unk_20018EC + playerIndex);
+}
+
+/* battle_getPlayerCurState_8137884(r0 = player index) -> r0 */
 Next battle_getPlayerCurState_8137884(void) {
-    R0 = LD8(A_unk_20018EC + R0);
+    R0 = battle_getPlayerCurState(R0);
     RETURN_TO_CALLER();
 }
 

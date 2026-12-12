@@ -649,25 +649,47 @@ Next entity_runStateHandler_8046450(void) {
 }
 
 /* ── battle_initEStructArr_804657C ── */
-/* battle_initEStructArr_804657C: initialise eStructArr2008450.
- * Zero-fills the whole 0x528-byte array (15 entries of 0x58 bytes each),
- * then sets every entry's byte at +2 to 0x20 and its byte at +3 to the
- * 0-based entry index.
- * Preserves r2-r7; leaves r1 as ZeroFillByWord left it. */
-Next battle_initEStructArr_804657C(void) {
-    R0 = A_eStructArr2008450;
-    R1 = 0x528;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_battle_initEStructArr_804657C;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_initEStructArr_804657C call_ZeroFillByWord_battle_initEStructArr_804657C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_initEStructArr_804657C){ R1, R2, R3 };
+}
 
-    u32 entry = A_eStructArr2008450;
-    for (u32 i = 0; i < 15; i++) {
-        ST8(entry + 2, 0x20);   /* element type */
-        ST8(entry + 3, i);      /* entry index */
-        entry += 0x58;
+/* battle_initEStructArr_804657C: 0804657C-080465A0 THUMB, bn6f asm03_2.s:745
+ *
+ * Clears the 15-entry eStruct array (0x528 bytes), then stamps each entry:
+ * byte +2 = 0x20 (init marker), byte +3 = the entry's index.
+ *
+ * The original's push {r4-r7,lr} / pop {r4-r7,pc} restores r4-r7 on return,
+ * so the loop counter in r7 never escapes. The only visible effect on registers
+ * is the flags from the loop's final CMP r7, #0xF, where r7 = 15. */
+#define ESTRUCT_ARRAY_BYTES 0x528   /* 15 entries of 0x58 bytes */
+#define ESTRUCT_ENTRY_SIZE  0x58
+#define ESTRUCT_ENTRY_COUNT 15
+#define ESTRUCT_INIT_MARK   0x20
+
+static void init_eStructArr(void) {
+    u32 base = A_eStructArr2008450;
+
+    call_ZeroFillByWord_battle_initEStructArr_804657C(base, ESTRUCT_ARRAY_BYTES);
+
+    u32 entry = base;
+    for (u32 index = 0; index < ESTRUCT_ENTRY_COUNT; index++) {
+        ST8(entry + 2, ESTRUCT_INIT_MARK);
+        ST8(entry + 3, index);
+        entry += ESTRUCT_ENTRY_SIZE;
     }
+}
 
-    /* Flags come from the init loop's final `cmp r7, #0xF` (r7 == 0xF here). */
-    SET_FLAGS_CMP(0xF, 0xF);
+/* battle_initEStructArr_804657C(): no register results. Flags are those of the
+ * loop's final CMP r7, #0xF with r7 = 15, so Z=1 N=0 C=1 V=0. */
+Next battle_initEStructArr_804657C(void) {
+    init_eStructArr();
+    SET_FLAGS_CMP(ESTRUCT_ENTRY_COUNT, 0xF);
     RETURN_TO_CALLER();
 }
 
@@ -856,21 +878,43 @@ Next battle_resetEStructRecords_8046664(void) {
 }
 
 /* ── battle_initEmotionTableEntry_8046670 ── */
-/* battle_initEmotionTableEntry_8046670(r0 = id byte, r1 = slot index, r2 = param word):
- * initialize one 0x58-byte entry of eStructArr2008450 for r1*0x58:
- * set the entry's id byte, type 9 marker, param word, and clear its counter.
- * Returns r0 = pointer to the entry, r1 = r1*0x58, flags from ADDS r0, entry, #0. */
+/* Size of one emotion-table entry in eStructArr2008450. */
+#define EMOTION_ENTRY_SIZE 0x58
+/* Tag byte written at the start of every initialized entry. */
+#define EMOTION_ENTRY_TAG 9
+
+typedef struct {
+    u32 entry_addr;  /* guest address of the initialized entry */
+    u32 offset;      /* byte offset of the entry from the table base (original r1 after mul) */
+} EmotionEntryResult;
+
+/* Initialize emotion-table slot `index`: store the tag, the byte `kind`
+ * (at +1), the word `value` (at +4) and clear the word at +8.
+ * Returns the entry address and the slot offset. */
+static EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value) {
+    EmotionEntryResult result;
+    u32 offset = index * EMOTION_ENTRY_SIZE;
+    u32 entry = A_eStructArr2008450 + offset;
+
+    ST8(entry + 1, kind);
+    ST8(entry, EMOTION_ENTRY_TAG);
+    ST32(entry + 4, value);
+    ST32(entry + 8, 0);
+
+    result.entry_addr = entry;
+    result.offset = offset;
+    return result;
+}
+
+/* battle_initEmotionTableEntry_8046670(r0 = kind, r1 = index, r2 = value)
+ * -> r0 = entry address, r1 = slot offset.
+ * Flags: N/Z from the returned address. C and V are cleared, matching the
+ * original's final MOVS and its MULS (which leaves C undefined and V alone). */
 Next battle_initEmotionTableEntry_8046670(void) {
-    u32 entry = A_eStructArr2008450 + R1 * 0x58;
-
-    ST8(entry + 1, R0);   /* id byte            */
-    ST8(entry,      9);   /* entry type = 9     */
-    ST32(entry + 4, R2);  /* parameter          */
-    ST32(entry + 8, 0);   /* counter/state = 0  */
-
-    R1 = R1 * 0x58;       /* original leaves the scaled index in r1 */
-    R0 = entry;
-    SET_FLAGS_ADD(entry, 0);  /* adds r0, entry, #0: N/Z from entry, C set, V clear */
+    EmotionEntryResult res = init_emotion_table_entry((u8)R0, R1, R2);
+    R0 = res.entry_addr;
+    R1 = res.offset;
+    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1850,23 +1894,34 @@ Next shop_initScreen_8046D4C(void) {
 }
 
 /* ── battle_objectAdvanceCounterToState8_8046DDC ── */
-/* battle_objectAdvanceCounterToState8_8046DDC: advance the counter at (R5+8) by 2. Once it reaches 0x15,
- * clamp it there and move the object at R5 into state 8 (byte at R5+0).
- * Then runs shopBuyMenu_updateFrame_8047134 (which reads R5) and returns 0. */
-Next battle_objectAdvanceCounterToState8_8046DDC(void) {
-    u32 counter = (u32)LD8(R5 + 8) + 2;
-
-    ST8(R5 + 8, counter);
-
-    if ((s32)counter >= 0x15) {
-        ST8(R5 + 8, 0x15);
-        ST8(R5, 8);
-    }
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_battle_objectAdvanceCounterToState8_8046DDC;
+/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
+static inline call_shopBuyMenu_updateFrame_8047134_result_battle_objectAdvanceCounterToState8_8046DDC call_shopBuyMenu_updateFrame_8047134_battle_objectAdvanceCounterToState8_8046DDC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_shopBuyMenu_updateFrame_8047134_result_battle_objectAdvanceCounterToState8_8046DDC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+/* Advance the object's state counter by 2. Once it reaches 0x15 or more, clamp it
+ * to 0x15 and switch the object's main state to 8. Then run the shared frame update
+ * for the object. Nothing is returned: r0 is clobbered and the flags are not part of
+ * the contract. */
+static void battle_objectAdvanceCounterToState8(u32 object) {
+    u32 counter_addr = object + 8;
+    u32 counter = (u32)LD8(counter_addr) + 2;
+
+    ST8(counter_addr, counter);
+    if ((s32)counter >= 0x15) {
+        ST8(counter_addr, 0x15);
+        ST8(object, 8);
+    }
+    call_shopBuyMenu_updateFrame_8047134_battle_objectAdvanceCounterToState8_8046DDC(object);
+}
+
+/* battle_objectAdvanceCounterToState8_8046DDC(r5 = object) */
+Next battle_objectAdvanceCounterToState8_8046DDC(void) {
+    battle_objectAdvanceCounterToState8(R5);
     RETURN_TO_CALLER();
 }
 

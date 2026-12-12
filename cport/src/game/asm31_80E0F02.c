@@ -18388,24 +18388,35 @@ Next aiAttack_lookupTierAttackValue_80EBB34(void) {
 }
 
 /* ── battle_getSpecialActorSlotIfAiMatches_80EBB78 ── */
-/* battle_getSpecialActorSlotIfAiMatches_80EBB78(r5 = battle object):
- * Reads the object's AI data and checks for a specific actor: actor type 1
- * with AI index 0x12 and version 4. R0 = that actor's slot (0xC), or 0.
- * R2 ends holding the AI data's version byte; R7 is untouched (the original
- * only uses it as scratch and restores it on return). */
-Next battle_getSpecialActorSlotIfAiMatches_80EBB78(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 actorType = LD8(aiData);                    /* oAIData_ActorType (offset 0) */
-    u32 aiIndex = LD8(aiData + 1);                  /* oAIData_AIIndex   (offset 1) */
+/* Result of the AI check: the actor slot (0xC if the AI matches, else 0)
+ * and the AI version byte the original leaves in r2. */
+typedef struct {
+    u32 slot;
+    u32 version;
+} AiMatchResult;
+
+/* Returns slot 0xC when the object's AI is the special actor type (1),
+ * AI index 0x12, version 4. Otherwise returns slot 0. */
+static AiMatchResult battle_getSpecialActorSlotIfAiMatches(u32 object) {
+    AiMatchResult result;
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    u32 actorType = LD8(aiData + oAIData_ActorType);
+    u32 aiIndex = LD8(aiData + oAIData_AIIndex);
     u32 version = LD8(aiData + oAIData_Version_16);
 
-    R2 = version;
-
-    u32 slot = 0;
+    result.version = version;
+    result.slot = 0;
     if (actorType == 1 && aiIndex == 0x12 && version == 4)
-        slot = 0xC;
+        result.slot = 0xC;
+    return result;
+}
 
-    R0 = slot;
+/* Thin adapter. The original's pop restores r4 and r7 on return,
+ * so they are left untouched here. */
+Next battle_getSpecialActorSlotIfAiMatches_80EBB78(void) {
+    AiMatchResult match = battle_getSpecialActorSlotIfAiMatches(R5);
+    R0 = match.slot;
+    R2 = match.version;
     RETURN_TO_CALLER();
 }
 
@@ -18750,27 +18761,23 @@ Next aiAttack_windupTick_80EBD3C(void) {
 }
 
 /* ── battle_getAiIndexFlag_80EBD68 ── */
-/* battle_getAiIndexFlag_80EBD68(r5 = battle object):
- * For an AI-controlled actor (actor type == 2), return the per-AI-index byte
- * from the table at off_80EBD80 (custom AI slot flags); anything else returns 0.
- * Flags are left as the original leaves them: from CMP actorType,#2, with the
- * "mov r0,#0" path additionally forcing N=0/Z=1 (Thumb MOV-immediate sets flags). */
+/* Returns the AI index flag for a battle object: 0 unless its AI data has
+ * ActorType 2, in which case it is the byte from the flag table indexed by
+ * the AI index. */
+static u32 get_ai_index_flag(u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u8 actor_type = LD8(ai_data + oAIData_ActorType);
+
+    if (actor_type != 2)
+        return 0;
+
+    u8 ai_index = LD8(ai_data + oAIData_AIIndex);
+    return LD8(A_off_80EBD80 + ai_index);
+}
+
+/* battle_getAiIndexFlag_80EBD68(r5 = battle object) -> r0 */
 Next battle_getAiIndexFlag_80EBD68(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 actorType = LD8(aiData + 0);        /* oAIData_ActorType */
-
-    /* CMP r1, #2 */
-    SET_FLAGS_CMP(actorType, 2);
-
-    if (actorType == 2) {
-        u32 aiIndex = LD8(aiData + 1);      /* oAIData_AIIndex */
-        R0 = LD8(A_off_80EBD80 + aiIndex);
-        /* only ldrb's since the CMP: flags stay as CMP left them */
-    } else {
-        R0 = 0;
-        /* mov r0, #0 in Thumb sets N and Z; C and V keep the CMP's values */
-        SET_FLAGS_NZ(0);
-    }
+    R0 = get_ai_index_flag(R5);
     RETURN_TO_CALLER();
 }
 

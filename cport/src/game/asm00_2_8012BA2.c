@@ -13359,41 +13359,45 @@ Next battleAdvanceObjectPhase_8016D08(void) {
 }
 
 /* ── battle_objectCountdownPhaseOrReset_8016E3C ── */
-/* battle_objectCountdownPhaseOrReset_8016E3C (r5 = battle object):
- * Count down the object's current phase; once the decrement wraps below zero,
- * fully reset the object: clear its flag bitfields, clear its sub-counter,
- * and hand its saved state/action word back to the state machine.
- * Returns the decremented phase in r0 (0 on the reset path). */
-Next battle_objectCountdownPhaseOrReset_8016E3C(void) {
-    u32 phase = LD8(R5 + oBattleObject_CurPhase);
-
-    /* phase-- (SUBS sets N/Z/C/V for the bge below) */
-    SET_FLAGS_CMP(phase, 1);
-    phase -= 1;
-    ST8(R5 + oBattleObject_CurPhase, phase);
-
-    if ((s32)phase >= 0) {
-        /* Original leaves the decremented phase in r0 on this path. */
-        R0 = phase;
-        RETURN_TO_CALLER();
-    }
-
-    /* Phase expired: reset the object. */
-    R0 = 0x101000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016E3C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
-    R0 = 0x10;
+}
+
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battle_objectCountdownPhaseOrReset_8016E3C){ R1, R2 };
+}
 
-    R0 = 0;
-    ST8(R5 + oBattleObject_AIType, R0);
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized,   /* asm: str at +0x8 (state..phase-init); +0xA only worked by store alignment */
-         LD32(R5 + oBattleObject_PendingStateAction));
+/* Counts down the object's current phase. While the countdown is still running,
+ * do nothing more. When it reaches zero, clear the object's flags, reset its AI
+ * type, and move the pending state action into the current slot. */
+static void battle_object_countdown_phase_or_reset(u32 battle_object) {
+    /* Decrement the phase byte. The byte is zero-extended, so a result of -1 (phase was 0) is negative. */
+    u32 phase = (u32)LD8(battle_object + oBattleObject_CurPhase) - 1;
+    ST8(battle_object + oBattleObject_CurPhase, (u8)phase);
+    if ((s32)phase >= 0)
+        return;
 
-    /* Thumb `mov r0, #0` is MOVS, so it sets N/Z (C/V still come from
-     * object_clearFlag2); the following store doesn't touch flags. */
-    SET_FLAGS_NZ(R0);
-    ST32(R5 + oBattleObject_PendingStateAction, R0);
+    /* Countdown finished: clear the object flags and AI type, then apply the pending state. */
+    call_object_clearFlag_battle_objectCountdownPhaseOrReset_8016E3C(0x101000, battle_object);
+    call_object_clearFlag2_battle_objectCountdownPhaseOrReset_8016E3C(0x10, battle_object);
+    ST8(battle_object + oBattleObject_AIType, 0);
+    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+         LD32(battle_object + oBattleObject_PendingStateAction));
+    ST32(battle_object + oBattleObject_PendingStateAction, 0);
+}
 
+/* battle_objectCountdownPhaseOrReset_8016E3C(r5 = battle object) -> r1 (left by object_clearFlag2) */
+Next battle_objectCountdownPhaseOrReset_8016E3C(void) {
+    battle_object_countdown_phase_or_reset(R5);
     RETURN_TO_CALLER();
 }
 

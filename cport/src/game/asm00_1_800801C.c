@@ -4420,18 +4420,26 @@ Next UnpauseBattle(void) {
 }
 
 /* ── battle_isPaused ── */
-/* battle_isPaused (0x0800A03C):
- * Read the battle-paused flag from the current game state.
- * r10 = toolkit pointer. Returns r0 = oGameState_BattlePaused byte and
- * leaves Z set iff the game is paused (r0 == 0); r1 = game state pointer. */
+/* Result of reading the battle pause flag from the game state. */
+typedef struct {
+    u32 paused;      /* BattlePaused byte of the game state: nonzero while paused */
+    u32 game_state;  /* game state pointer, left in r1 for the caller */
+} BattlePauseQuery;
+
+/* Follow toolkit -> game state and read the paused byte. */
+static BattlePauseQuery query_battle_paused(u32 toolkit) {
+    BattlePauseQuery q;
+    q.game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    q.paused = LD8(q.game_state + oGameState_BattlePaused);
+    return q;
+}
+
+/* battle_isPaused(r10 = toolkit) -> r0 = paused flag, r1 = game state; flags NZ from r0 */
 Next battle_isPaused(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 paused = LD8(gameState + oGameState_BattlePaused);
-
-    R0 = paused;
-    R1 = gameState;
-    SET_FLAGS_NZ(paused);
-
+    BattlePauseQuery q = query_battle_paused(R10);
+    R0 = q.paused;
+    R1 = q.game_state;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4530,31 +4538,65 @@ Next getRecordFlagBit3(void) {
 }
 
 /* ── battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 ── */
-/* battle_isTimeStopPauseOrBattleFlags0x20_800a0a4:
- * Predicate consulted all over the battle engine to decide whether battle
- * time is currently standing still. It yields 1 when
- *   - battle_isTimeStop() reports an active time-stop, or
- *   - battle_isPaused() reports the game is NOT paused, or
- *   - battle_getFlags() has bit 0x20 set,
- * and 0 only when none of those hold.
- * r1 is left as the last callee left it on the early exits, and is 0x20 on
- * the battle_getFlags() path; callers rely on this. */
-Next battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
-    GUEST_CALL(battle_isTimeStop); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        R0 = 1;
-        RETURN_TO_CALLER();
-    }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 call_battle_isTimeStop_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
+typedef struct { u32 r0, r1; } call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 call_battle_isPaused_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
     GUEST_CALL(battle_isPaused);
-    if (R0 == 0) {
-        R0 = 1;
-        RETURN_TO_CALLER();
+    return (call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4){ R0, R1 };
+}
+
+/* register form: generated wrapper: battle_getFlags has no typed C interface yet */
+static inline u32 call_battle_getFlags_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
+    GUEST_CALL(battle_getFlags);
+    return R0;
+}
+
+/* Result of the pause/flags check: r0 = 1 if the battle is time-stopped, paused,
+ * or has flag 0x20 set, else 0. r1 is whatever the last call left there. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} PauseFlagCheckResult;
+
+static PauseFlagCheckResult battle_pause_flag_check(void) {
+    PauseFlagCheckResult out;
+
+    /* Time stop active (Z clear): the battle counts as blocked. */
+    call_battle_isTimeStop_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 time_stop = call_battle_isTimeStop_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4();
+    if (!time_stop.z) {
+        out.r0 = 1;
+        out.r1 = time_stop.r1;
+        return out;
     }
 
-    GUEST_CALL(battle_getFlags);
-    R1 = 0x20;
-    R0 = (R0 & 0x20) != 0;
+    /* Not paused: the check passes with no block. */
+    call_battle_isPaused_result_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 paused = call_battle_isPaused_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4();
+    if (paused.r0 == 0) {
+        out.r0 = 1;
+        out.r1 = paused.r1;
+        return out;
+    }
+
+    /* Blocked only if flag 0x20 is set. The original sets r1 = 0x20 before the test. */
+    u32 flags = call_battle_getFlags_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4();
+    out.r1 = 0x20;
+    out.r0 = (flags & 0x20) ? 1 : 0;
+    return out;
+}
+
+/* battle_isTimeStopPauseOrBattleFlags0x20_800a0a4: r10 lr -> r0 r1 lr */
+Next battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
+    PauseFlagCheckResult res = battle_pause_flag_check();
+    R0 = res.r0;
+    R1 = res.r1;
     RETURN_TO_CALLER();
 }
 
@@ -4640,81 +4682,128 @@ Next relatedToIsBattleOver_800A11C(void) {
 }
 
 /* ── battle_getPhaseMode_800A152 ── */
-/* battle_getPhaseMode_800A152: pick the current battle-mode id from the battle state.
- * Returns 0 while time is stopped; otherwise one of 1/2/7 depending on
- * which phase flags are set in the battle state:
- *   - flag at +4 clear: 2, or 1 once the flag at +0x0d is set
- *   - flag at +4 set, flag at +5 clear: 1, or 2 once +0x0d is set
- *   - flag at +4 set, flag at +5 set:   7 if flag at +0x0b is set, else 0
- * Also leaves the last-read state byte in r1 and the +0x0d byte in r2
- * for the caller. Flags come from the last TST of that byte (or from
- * battle_isTimeStop on the time-stop path). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_battle_isTimeStop_result_battle_getPhaseMode_800A152;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_getPhaseMode_800A152 call_battle_isTimeStop_battle_getPhaseMode_800A152(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_getPhaseMode_800A152){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Phase modes returned by battle_getPhaseMode_800A152.
+ * Values 1 and 2 are the two side-dependent results; 7 means the battle is over. */
+enum {
+    PHASE_MODE_NONE        = 0,   /* time stopped, or no phase applies */
+    PHASE_MODE_SIDE_FIRST  = 1,   /* the player-side or opponent-side phase, see below */
+    PHASE_MODE_SIDE_SECOND = 2,   /* the other side's phase */
+    PHASE_MODE_BATTLE_OVER = 7,   /* battle-over condition flag is set */
+};
+
+/* Results of battle_getPhaseMode: r0 = mode, r1 and r2 as the original leaves them. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+} PhaseModeResult;
+
+/* Picks the side-dependent mode: the player side (side == 0) gets `on_player_side`,
+ * the other side gets the other mode. */
+static u32 mode_for_side(u32 player_side, u32 on_player_side, u32 on_other_side) {
+    return (player_side == 0) ? on_player_side : on_other_side;
+}
+
+/* toolkit: the toolkit pointer (r10 on entry). entry_r2: r2 on entry, which the
+ * time-stop path returns unchanged. */
+static PhaseModeResult get_phase_mode(u32 toolkit, u32 entry_r2) {
+    PhaseModeResult res;
+    call_battle_isTimeStop_result_battle_getPhaseMode_800A152 stop = call_battle_isTimeStop_battle_getPhaseMode_800A152();
+
+    /* While time is stopped there is no phase: r1 is the time-stop result, r2 is unchanged. */
+    if (!stop.z) {
+        res.r0 = PHASE_MODE_NONE;
+        res.r1 = stop.r1;
+        res.r2 = entry_r2;
+        return res;
+    }
+
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    u32 alive_turn = LD8(battle_state + oBattleState_AliveActorTurnIndex);
+    res.r2 = player_side;
+    res.r1 = alive_turn;
+
+    if (alive_turn == 0) {
+        /* Our side's turn: the side picks which of the two phases applies. */
+        res.r0 = mode_for_side(player_side, PHASE_MODE_SIDE_SECOND, PHASE_MODE_SIDE_FIRST);
+        return res;
+    }
+
+    u32 opponent_alive = LD8(battle_state + oBattleState_OpponentAliveCount);
+    res.r1 = opponent_alive;
+
+    if (opponent_alive == 0) {
+        /* No opponents left: the other ordering of the two phases applies. */
+        res.r0 = mode_for_side(player_side, PHASE_MODE_SIDE_FIRST, PHASE_MODE_SIDE_SECOND);
+        return res;
+    }
+
+    u32 battle_over = LD8(battle_state + oBattleState_BattleOverConditionFlag);
+    res.r1 = battle_over;
+    res.r0 = (battle_over != 0) ? PHASE_MODE_BATTLE_OVER : PHASE_MODE_NONE;
+    return res;
+}
+
+/* battle_getPhaseMode_800A152: r10 = toolkit, r2 = entry r2 -> r0 r1 r2 */
 Next battle_getPhaseMode_800A152(void) {
-    GUEST_CALL(battle_isTimeStop); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        R0 = 0;
-        RETURN_TO_CALLER();
-    }
-
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    u8 unk0d = LD8(battle + oBattleState_PlayerSide);
-    u8 unk04 = LD8(battle + 4); /* oBattleState_AliveActorTurnIndex */
-
-    R2 = unk0d;
-    R1 = unk04;
-
-    if (unk04 == 0) {
-        R0 = (unk0d != 0) ? 1 : 2;
-        SET_FLAGS_NZ(unk0d);
-    } else {
-        u8 unk05 = LD8(battle + 5); /* oBattleState_OpponentAliveCount */
-        R1 = unk05;
-        if (unk05 == 0) {
-            R0 = (unk0d != 0) ? 2 : 1;
-            SET_FLAGS_NZ(unk0d);
-        } else {
-            R1 = LD8(battle + oBattleState_BattleOverConditionFlag);
-            R0 = (R1 != 0) ? 7 : 0;
-            SET_FLAGS_NZ(R1);
-        }
-    }
+    PhaseModeResult res = get_phase_mode(R10, R2);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_isBattleOver ── */
-/* battle_isBattleOver: check whether the current battle should end.
- * Reads the battle state through the toolkit pointer in r10.
- * Returns r0 = 0 only when all end-of-battle conditions hold:
- * the two state flags (oBattleState_AliveAllianceCount/13) must be set and
- * oBattleState_BattleOverConditionFlag must be clear; otherwise r0 = 1.
- * r3 = the battle state pointer; r1 = the last flag byte examined;
- * flags reflect the last test. */
+/* Result of the battle-over check. The original leaves r1 holding the last byte it
+ * tested and r3 holding the battle state pointer, so both are returned as well. */
+typedef struct {
+    u32 result;       /* r0: 1 while the battle is running, 0 when it is over */
+    u32 lastByte;     /* r1: the last byte the original loaded and tested */
+    u32 battleState;  /* r3: battle state pointer from the toolkit */
+} BattleOverResult;
+
+/* The battle is over when no alliance is alive, or the secondary flag is clear,
+ * or the battle-over condition flag is set. */
+static BattleOverResult check_battle_over(u32 toolkit) {
+    BattleOverResult out;
+
+    out.battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+
+    /* No alive alliances: still "running" from the caller's point of view. */
+    out.lastByte = LD8(out.battleState + oBattleState_AliveAllianceCount);
+    out.result = 1;
+    if (out.lastByte == 0)
+        return out;
+
+    out.lastByte = LD8(out.battleState + oBattleState_BattleOverSecondaryFlag);
+    if (out.lastByte == 0)
+        return out;
+
+    out.lastByte = LD8(out.battleState + oBattleState_BattleOverConditionFlag);
+    if (out.lastByte != 0)
+        return out;
+
+    /* Battle is over. The condition flag tested above was zero, so lastByte is already 0. */
+    out.result = 0;
+    return out;
+}
+
+/* battle_isBattleOver(r10 = toolkit) -> r0 = result, r1 = last byte, r3 = battle state; flags from r1 */
 Next battle_isBattleOver(void) {
-    R0 = 1;
-
-    R3 = LD32(R10 + oToolkit_BattleStatePtr);
-
-    u32 flag12 = LD8(R3 + oBattleState_AliveAllianceCount);
-    R1 = flag12;
-    SET_FLAGS_NZ(flag12);
-    if (flag12 == 0)
-        RETURN_TO_CALLER();
-
-    u32 flag13 = LD8(R3 + oBattleState_BattleOverSecondaryFlag);
-    R1 = flag13;
-    SET_FLAGS_NZ(flag13);
-    if (flag13 == 0)
-        RETURN_TO_CALLER();
-
-    u32 flag0b = LD8(R3 + oBattleState_BattleOverConditionFlag);
-    R1 = flag0b;
-    SET_FLAGS_NZ(flag0b);
-    if (flag0b != 0)
-        RETURN_TO_CALLER();
-
-    /* All conditions met: battle is over. */
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+    BattleOverResult check = check_battle_over(R10);
+    R0 = check.result;
+    R1 = check.lastByte;
+    R3 = check.battleState;
+    SET_FLAGS_NZ(check.lastByte);
     RETURN_TO_CALLER();
 }
 
@@ -4913,30 +5002,31 @@ Next battle_clearFlags(void) {
 }
 
 /* ── battle_initTypeAndFieldFromSettings_800A2F8 ── */
-/* battle_initTypeAndFieldFromSettings_800A2F8: initialize battle state fields at battle start.
- *
- * - Stores (navi stats halfword at 0x3E) / 100 into the navi stats byte at
- *   0x2B (via the BIOS divide call).
- * - Copies the battle type and battlefield from the current battle settings
- *   into the battle state, so the rest of the battle code can read them
- *   from one place.
- *
- * Outputs: r3 = battle state pointer; r2 and r4 are untouched. */
+/* BIOS Div (svc 6): r0 / r1 -> r0. Operands and result are in guest registers. */
+static u32 bios_div_battle_initTypeAndFieldFromSettings_800A2F8(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Converts the navi's HP (offset 0x3E of the navi stats) into a percentage of 100
+ * and stores it at offset 0x2B. Then copies the battle type and battlefield from
+ * the battle settings into the battle state. */
+static void battle_init_type_and_field(u32 toolkit) {
+    u32 navi_stats = LD32(toolkit + oToolkit_NaviStatsPtr);
+    u16 hp = LD16(navi_stats + 0x3E);
+    u32 percent = bios_div_battle_initTypeAndFieldFromSettings_800A2F8(hp, 100);
+    ST8(navi_stats + 0x2B, (u8)percent);
+
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 settings = LD32(battle_state + oBattleState_BattleSettings);
+    ST8(battle_state + oBattleState_BattleType, LD8(settings + oBattleSettings_BattleType));
+    ST8(battle_state + oBattleState_BattleField, LD8(settings + oBattleSettings_Battlefield));
+}
+
 Next battle_initTypeAndFieldFromSettings_800A2F8(void) {
-    u32 naviStats = LD32(R10 + oToolkit_NaviStatsPtr);
-
-    R0 = LD16(naviStats + 0x3E);
-    R1 = 100;
-    swi_call(6); /* BIOS Div: R0 = R0 / R1, R1 = remainder */
-    ST8(naviStats + 0x2B, R0);
-
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 settings = LD32(battle + oBattleState_BattleSettings);
-
-    ST8(battle + 6, LD8(settings + 0)); /* battlefield */
-    ST8(battle + oBattleState_BattleType, LD8(settings + 3));
-
-    R3 = battle; /* the original leaves the battle state pointer in r3 */
+    battle_init_type_and_field(R10);
     RETURN_TO_CALLER();
 }
 
@@ -5192,27 +5282,48 @@ Next pet_getCurNaviStatusPair_800A506(void) {
 }
 
 /* ── battle_getNaviStatsByte_800A540 ── */
-/* battle_getNaviStatsByte_800A540(r0 = arg0, r1 = arg1): fetch one byte of the currently
- * selected navi's stats. If the battle-effect flag 0x200000 is set, read it
- * from the active navi's stats block (0x203CCE0, keeping r0 as passed in);
- * otherwise read it from the current PET's navi stats.
- * Returns the byte in r0; r4 and r6 are preserved. */
-Next battle_getNaviStatsByte_800A540(void) {
-    u32 arg0 = R0;
-    u32 arg1 = R1;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_getNaviStatsByte_800A540(void) {
     GUEST_CALL(GetBattleEffects);
-    u32 effects = R0;
+    return R0;
+}
 
-    if (effects & 0x200000) {
-        /* effect active: arg0 still holds the battle-effects result */
-        R1 = arg1;
-        GUEST_CALL(GetNaviStats203CCE0Byte);
-    } else {
-        R0 = arg0;
-        R1 = arg1;
-        GUEST_CALL(GetCurPETNaviStatsByte);
-    }
+/* register form: generated wrapper: GetNaviStats203CCE0Byte has no typed C interface yet */
+static inline u32 call_GetNaviStats203CCE0Byte(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(GetNaviStats203CCE0Byte);
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result;
+/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
+static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsByte);
+    return (call_GetCurPETNaviStatsByte_result){ R0, R3 };
+}
+
+/* Battle effect bit that selects the alternate navi-stat source. */
+#define BATTLE_EFFECT_BIT_200000 0x200000u
+
+/* Navi stat lookup. If the battle effect bit is set, read the stat through
+ * GetNaviStats203CCE0Byte (stat index only). Otherwise read it from the current
+ * PET's navi stats for the given slot. Returns the stat byte.
+ * The original leaves r3 as the callee left it, so only the result is returned. */
+static u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex) {
+    u32 battleEffects = call_GetBattleEffects_battle_getNaviStatsByte_800A540();
+
+    if (battleEffects & BATTLE_EFFECT_BIT_200000)
+        return call_GetNaviStats203CCE0Byte(statIndex);
+
+    return call_GetCurPETNaviStatsByte(naviSlot, statIndex).r0;
+}
+
+/* battle_getNaviStatsByte_800A540(r0 = naviSlot, r1 = statIndex) -> r0 */
+Next battle_getNaviStatsByte_800A540(void) {
+    R0 = battle_getNaviStatsByte(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -5513,10 +5624,15 @@ Next battle_advanceUnk40IfFlagSet_800A6A6(void) {
 }
 
 /* ── battle_getStateUnk40_800A704 ── */
-/* battle_getStateUnk40_800A704: return the value stored at oBattleState_ChipUseFrameCounter of the
- * current battle state (accessed through the r10 toolkit pointer). */
+/* Reads the chip-use frame counter from the battle state reached through the toolkit. */
+static u32 battle_get_chip_use_frame_counter(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    return LD32(battle_state + oBattleState_ChipUseFrameCounter);
+}
+
+/* battle_getStateUnk40_800A704(r10 = toolkit) -> r0 = chip-use frame counter */
 Next battle_getStateUnk40_800A704(void) {
-    R0 = LD32(LD32(R10 + oToolkit_BattleStatePtr) + oBattleState_ChipUseFrameCounter);
+    R0 = battle_get_chip_use_frame_counter(R10);
     RETURN_TO_CALLER();
 }
 
@@ -5688,11 +5804,16 @@ Next IsCurSubsystemInUse(void) {
 }
 
 /* ── battle_getStateByte0d_800A7E2 ── */
-/* battle_getStateByte0d_800A7E2: return the byte at oBattleState_PlayerSide of the current battle state
- * (r10 = toolkit). */
+/* Returns the player side of the current battle. The toolkit struct holds a
+ * pointer to the battle state, and the side is a byte inside that state. */
+static u32 battle_player_side(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    return LD8(battle_state + oBattleState_PlayerSide);
+}
+
+/* battle_getStateByte0d_800A7E2(r10 = toolkit) -> r0 = player side */
 Next battle_getStateByte0d_800A7E2(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD8(battleState + oBattleState_PlayerSide);
+    R0 = battle_player_side(R10);
     RETURN_TO_CALLER();
 }
 
@@ -6085,17 +6206,32 @@ Next battle_GetObjectByteAt14_800A9E2(void) {
 }
 
 /* ── battle_networkInvert ── */
-/* battle_networkInvert(r0 = value, r10 = toolkit):
- * XORs r0 with the byte at battleState->Unk_0d and returns the result in r0.
- * Also leaves the battle state pointer in r1, the toggled byte in r2, and the
- * NZ flags set from the result (the original's EOR is its last flag setter). */
+/* battle_networkInvert: 0800A9EC-0800A9F6 THUMB, bn6f asm00_1.s:17678
+ * Reads the player side from the battle state reached through the toolkit
+ * (r10) and XORs it into r0. Also leaves the battle state pointer in r1 and
+ * the side byte in r2, as the original does. */
+typedef struct {
+    u32 result;       /* r0: value ^ player side */
+    u32 battle_state; /* r1: pointer to the battle state */
+    u32 player_side;  /* r2: player side byte, zero-extended */
+} InvertResult;
+
+static InvertResult battle_network_invert(u32 value, u32 toolkit) {
+    InvertResult out;
+    /* Battle state pointer lives in the toolkit struct. */
+    out.battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    /* Player side is a byte in the battle state. */
+    out.player_side = LD8(out.battle_state + oBattleState_PlayerSide);
+    out.result = value ^ out.player_side;
+    return out;
+}
+
+/* battle_networkInvert(r0 = value, r10 = toolkit) -> r0, r1, r2; sets NZ from r0 */
 Next battle_networkInvert(void) {
-    u32 value = R0;
-
-    R1 = LD32(R10 + oToolkit_BattleStatePtr);
-    R2 = LD8(R1 + oBattleState_PlayerSide);
-    R0 = value ^ R2;
-
+    InvertResult res = battle_network_invert(R0, R10);
+    R0 = res.result;
+    R1 = res.battle_state;
+    R2 = res.player_side;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

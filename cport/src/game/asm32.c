@@ -8585,40 +8585,60 @@ Next battle_packObjStateBitToAttrCode_8113154(void) {
 }
 
 /* ── battle_initAttackFromPreset_8113162 ── */
-/* battle_initAttackFromPreset_8113162: initialize an attack on a battle object.
- * r4 = object supplying the attack index (its +0x16 byte selects one preset),
- * r5 = context object whose +0x13 state byte must pass battle_pickRandomRowObjectFields_810971A's check,
- * r7 = object whose attack fields are (re)initialized from the preset tables.
- * Returns early without touching r7 if the check fails; flags on that path come
- * from the "state == 0" comparison, otherwise from object_setAttack0. */
-Next battle_initAttackFromPreset_8113162(void) {
-    R0 = LD8(R5 + 0x13);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result_battle_initAttackFromPreset_8113162;
+/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
+static inline call_battle_pickRandomRowObjectFields_810971A_result_battle_initAttackFromPreset_8113162 call_battle_pickRandomRowObjectFields_810971A_battle_initAttackFromPreset_8113162(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
+    return (call_battle_pickRandomRowObjectFields_810971A_result_battle_initAttackFromPreset_8113162){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* cmp r0, #0 from the original: caller may branch on these flags. */
-    SET_FLAGS_CMP(R0, 0);
-    if (R0 == 0)
-        RETURN_TO_CALLER();
-
-    /* Attack preset selected by the attacker's +0x16 index. */
-    u32 preset = LD8(R4 + 0x16);
-
-    /* Per-preset stat tables: power, element/type, hit behavior, etc. */
-    ST8 (R7 + 0xF,  LD8 (A_byte_81130DE + preset));
-    ST8 (R7 + 0xE,  LD8 (A_byte_81130D8 + preset));
-    ST8 (R7 + 0xC,  LD8 (A_byte_81130C6 + preset));
-    ST8 (R7 + 0x18, LD8 (A_byte_81130D2 + preset));
-    ST16(R7 + 0x8,  LD8 (A_byte_81130C0 + preset));
-
-    /* Fixed width of 10 for this attack. */
-    ST16(R7 + 0xA, 10);
-
-    /* Per-preset word-sized field (e.g. sprite/animation pointer). */
-    R1 = preset << 2;
-    ST32(R7 + 0x30, LD32(A_byte_81130A8 + R1));
-
-    R0 = 10;
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_battle_initAttackFromPreset_8113162;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_battle_initAttackFromPreset_8113162 call_object_setAttack0_battle_initAttackFromPreset_8113162(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_battle_initAttackFromPreset_8113162){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_initAttackFromPreset_8113162: 08113162-081131A2 THUMB (bn6f).
+ * Picks a random row object for the object at r5. If one is found, fills the
+ * attack struct (r7) from the preset index at holder+0x16 (r4) using the preset
+ * tables, then sets the attack with object_setAttack0. */
+static void init_attack_from_preset(u32 rowObj) {
+    call_battle_pickRandomRowObjectFields_810971A_result_battle_initAttackFromPreset_8113162 pick =
+        call_battle_pickRandomRowObjectFields_810971A_battle_initAttackFromPreset_8113162(LD8(rowObj + 0x13), rowObj);
+
+    if (pick.r0 == 0)
+        return;
+
+    /* Use the registers as the callee left them. */
+    u32 holder = pick.r4;
+    u32 attack = pick.r7;
+    u32 preset = LD8(holder + 0x16);
+
+    /* Per-preset byte fields of the attack struct. */
+    ST8(attack + 0xF,  LD8(A_byte_81130DE + preset));
+    ST8(attack + 0xE,  LD8(A_byte_81130D8 + preset));
+    ST8(attack + 0xC,  LD8(A_byte_81130C6 + preset));
+    ST8(attack + 0x18, LD8(A_byte_81130D2 + preset));
+
+    /* Halfword fields: one byte from the table, then a fixed value of 10. */
+    ST16(attack + 0x8, LD8(A_byte_81130C0 + preset));
+    ST16(attack + 0xA, 0xA);
+
+    /* Word field: 4-byte entry of the table, indexed by preset * 4. */
+    ST32(attack + 0x30, LD32(A_byte_81130A8 + preset * 4));
+
+    call_object_setAttack0_battle_initAttackFromPreset_8113162(0xA, pick.r5);
+}
+
+/* r5 -> (r1, r3, r5 left by the callees) */
+Next battle_initAttackFromPreset_8113162(void) {
+    init_attack_from_preset(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12690,32 +12710,57 @@ Next battle_objectRunBehaviorStep_8116D6C(void) {
 }
 
 /* ── battle_moveSpriteLeftUntilX170_8116D90 ── */
-/* battle_moveSpriteLeftUntilX170_8116D90(r5 = battle object):
- * Drift the object's sprite 16 px to the left; once its x coordinate has
- * reached 0xAA or below, clamp it to exactly 0xAA and advance the object's
- * state byte to 4. r2 is left holding the 0xAA boundary constant on both
- * paths, matching the original. Flags reflect the last flag-setting
- * instruction (CMP on the early-out path, MOVS #4 plus callee flags
- * otherwise). */
-Next battle_moveSpriteLeftUntilX170_8116D90(void) {
-    R0 = -(u32)0x10;                    /* add (-16, 0) to the sprite position */
-    R1 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
+static inline void call_sprite_addCoordinates(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_addCoordinates);
+}
 
-    GUEST_CALL(sprite_getCoordinates);  /* r0 = x, r1 = y */
+typedef struct { u32 r0, r1, r3; } call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90;
+/* register form: generated wrapper: sprite_getCoordinates has no typed C interface yet */
+static inline call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 call_sprite_getCoordinates_battle_moveSpriteLeftUntilX170_8116D90(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getCoordinates);
+    return (call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90){ R0, R1, R3 };
+}
 
-    R2 = 0xAA;                          /* boundary constant, kept in r2 */
-    if ((s32)R0 > (s32)R2) {
-        SET_FLAGS_CMP(R0, R2);
-        RETURN_TO_CALLER();
-    }
-
-    R0 = R2;                            /* snap x back to the boundary... */
+typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 call_sprite_setCoordinates_battle_moveSpriteLeftUntilX170_8116D90(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 4;                             /* ...and mark the object as finished */
-    SET_FLAGS_NZ(R0);
-    ST8(R5 + 9, R0);
+/* battle_moveSpriteLeftUntilX170_8116D90 at 0x08116D90.
+ * Moves the sprite 16 px left. Once its X is at or left of 170 (0xAA),
+ * it snaps X to 170 and sets the byte at +9 to 4. */
+
+#define MOVE_STEP_LEFT   0xFFFFFFF0u  /* -16 */
+#define MOVE_STOP_X      0xAA         /* 170 */
+#define STATE_AFTER_STOP 4
+
+static void move_sprite_left_until_x170(u32 sprite) {
+    call_sprite_addCoordinates(MOVE_STEP_LEFT, 0, sprite);
+
+    call_sprite_getCoordinates_result_battle_moveSpriteLeftUntilX170_8116D90 pos = call_sprite_getCoordinates_battle_moveSpriteLeftUntilX170_8116D90(sprite);
+
+    /* Signed compare, as the original's bgt: stop once X is past the limit. */
+    if ((s32)pos.r0 > MOVE_STOP_X)
+        return;
+
+    call_sprite_setCoordinates_battle_moveSpriteLeftUntilX170_8116D90(MOVE_STOP_X, pos.r1, sprite);
+    ST8(sprite + 9, STATE_AFTER_STOP);
+}
+
+/* Adapter: r5 = sprite. No results or flags. */
+Next battle_moveSpriteLeftUntilX170_8116D90(void) {
+    move_sprite_left_until_x170(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13826,33 +13871,38 @@ Next battle_playObjectTripleSound_81176D0(void) {
 }
 
 /* ── battle_getObjectPairOddByteClamped8_811774C ── */
-/* battle_getObjectPairOddByteClamped8_811774C(r5 = object/state pointer):
- * Look up a byte in the table at unk_201C400. The index is taken from the
- * byte at [r5+4], doubled and incremented (i.e. the odd entry of a byte
- * pair), and the result is clamped to at most 8.
- * Returns: r0 = clamped table value, r1 = table index.
- * Flags: as if `cmp value, #8` ran; on the clamp path n/z are then
- * re-set by `mov r0, #8` (c/v keep the comparison's values). */
+/* battle_getObjectPairOddByteClamped8_811774C: 0811774C-08117764 THUMB
+ *
+ * Reads the byte at the odd offset (index * 2 + 1) of the table at
+ * A_unk_201C400, where index is the byte at +4 of the object, and clamps
+ * the result to 8. Values up to 8 pass through unchanged.
+ */
+static u32 get_object_pair_odd_byte_clamped8(u32 object) {
+    u32 pair_index = LD8(object + 4);
+    u32 odd_offset = pair_index * 2 + 1;
+    u32 value = LD8(A_unk_201C400 + odd_offset);
+
+    if (value <= 8)
+        return value;
+    return 8;
+}
+
+/* sub_811774C(r5 = object) -> r0. r1 and the flags are clobbered, so they are not set. */
 Next battle_getObjectPairOddByteClamped8_811774C(void) {
-    u32 index = (LD8(R5 + 4) << 1) + 1;
-    u32 value = LD8(A_unk_201C400 + index);
-
-    SET_FLAGS_CMP(value, 8);
-    if ((s32)value > 8) {
-        value = 8;
-        SET_FLAGS_NZ(value);
-    }
-
-    R0 = value;
-    R1 = index;
+    R0 = get_object_pair_odd_byte_clamped8(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getFixedSoundAttrValue_8117764 ── */
-/* battle_getFixedSoundAttrValue_8117764: return 9, setting Z/N from that value. */
+/* battle_getFixedSoundAttrValue_8117764 (08117764-08117768, THUMB): returns the constant 9 in r0.
+ * The original sets nothing else the caller reads (nz is clobbered). */
+static u32 get_constant_nine(void) {
+    return 9;
+}
+
+/* battle_getFixedSoundAttrValue_8117764(lr = return address) -> r0 */
 Next battle_getFixedSoundAttrValue_8117764(void) {
-    R0 = 9;
-    SET_FLAGS_NZ(R0);
+    R0 = get_constant_nine();
     RETURN_TO_CALLER();
 }
 

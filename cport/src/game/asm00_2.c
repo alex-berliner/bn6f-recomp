@@ -9,70 +9,90 @@
 #include "runtime.h"
 
 /* ── battle_getSelectedChipForUse_800ED90 ── */
-/* battle_getSelectedChipForUse_800ED90(r0 = battle object):
- * Collect the chip data the object currently has selected for use.
- *
- * If the object's name ID decodes to kind 2, the selection comes from that
- * side's battle hand: getBattleHandAddr_8010018 gives the hand, the byte at
- * its start selects a card entry (2 bytes per slot, after a 2-byte header),
- * and the entry's fields are combined into the results:
- *   r0 = chip ID              (entry +0x00)
- *   r1 = entry sub-value      (entry +0x0C)
- *   r2 = entry +0x18 value plus battle_chipElementWeaknessBonus_800EF34(chip) plus entry +0x24 value
- * Otherwise the object's own oBattleObject_Chip field is returned with
- * r1/r2 cleared. r3 always receives the object's ChipsHeld count.
- *
- * Flag contract: V is left as the original's last flag-setting instruction
- * on each path (the kind comparison, or the final adds on the hand path);
- * nz/c are clobbered.
- */
-Next battle_getSelectedChipForUse_800ED90(void) {
-    u32 obj = R0;
-    u32 savedR5 = R5;
-    u32 savedR7 = R7;
-
-    /* The callees below run with r5 = object, exactly like the original
-     * (mov r5, r0 before the first call). r5/r7 are pushed by the original
-     * and restored on return, so save them here and write them back before
-     * returning. */
-    R5 = obj;
-
-    R0 = LD16(obj + oBattleObject_NameID);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getSelectedChipForUse_800ED90;
+/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
+static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getSelectedChipForUse_800ED90 call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(u32 r0) {
+    R0 = r0;
     GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    u32 kind = R0;
-    SET_FLAGS_CMP(kind, 2);
+    return (call_unpackVerActorTyAndAIIdx_800F29C_result_battle_getSelectedChipForUse_800ED90){ R0, R2 };
+}
 
-    if (kind != 2) {
-        /* Not hand-driven: expose the object's own chip selection. */
-        R0 = LD16(obj + oBattleObject_Chip);
-        R1 = 0;
-        R2 = 0;
-        R3 = LD8(obj + oBattleObject_ChipsHeld);
-        R5 = savedR5;
-        R7 = savedR7;
-        RETURN_TO_CALLER();
+typedef struct { u32 r0; } call_getBattleHandAddr_8010018_result_battle_getSelectedChipForUse_800ED90;
+/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
+static inline call_getBattleHandAddr_8010018_result_battle_getSelectedChipForUse_800ED90 call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getBattleHandAddr_8010018);
+    return (call_getBattleHandAddr_8010018_result_battle_getSelectedChipForUse_800ED90){ R0 };
+}
+
+typedef struct { u32 r0, r4, r6, r7; } call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90;
+/* register form: generated wrapper: battle_chipElementWeaknessBonus_800EF34 has no typed C interface yet */
+static inline call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battle_chipElementWeaknessBonus_800EF34);
+    return (call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90){ R0, R4, R6, R7 };
+}
+
+/* battle_getSelectedChipForUse_800ED90: 0800ED90-0800EDD0 THUMB, bn6f asm00_2.s:20
+ * Returns the chip-use stats of a battle object. Actor type 2 reads the hand entry
+ * for the object's alliance and adds the element weakness bonus; other actors
+ * report their queued chip with zeroed r1/r2.
+ * Callee-saved r5 and r7 are restored to their entry values. */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r4, r5, r6, r7;
+} ChipSelection;
+
+static ChipSelection select_chip_for_use(u32 object, u32 entry_r4, u32 entry_r5,
+                                         u32 entry_r6, u32 entry_r7) {
+    ChipSelection out;
+    u32 name_id = LD16(object + oBattleObject_NameID);
+    u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(name_id).r0;
+
+    if (actor_type != 2) {
+        out.r0 = LD16(object + oBattleObject_Chip);
+        out.r1 = 0;
+        out.r2 = 0;
+        out.r3 = LD8(object + oBattleObject_ChipsHeld);
+        out.r4 = entry_r4;
+        out.r5 = entry_r5;
+        out.r6 = entry_r6;
+        out.r7 = entry_r7;
+        return out;
     }
 
-    /* Address of the card entry selected in this side's battle hand. */
-    R0 = LD8(obj + oBattleObject_Alliance);
-    GUEST_CALL(getBattleHandAddr_8010018);
-    u32 hand = R0;
-    u32 entry = hand + 2 * LD8(hand) + 2;
-    R7 = entry;
+    /* Hand entry for this alliance: 2-byte header, then 2 bytes per count unit. */
+    {
+        u32 hand = call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(LD8(object + oBattleObject_Alliance)).r0;
+        u32 chip_addr = hand + 2 * LD8(hand) + 2;
+        call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 bonus =
+            call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(LD16(chip_addr), 0, entry_r4,
+                                                         object, entry_r6, chip_addr);
 
-    R0 = LD16(entry);
-    R1 = 0;
-    GUEST_CALL(battle_chipElementWeaknessBonus_800EF34);
+        /* Stats read through the chip entry the callee left in r7. */
+        out.r0 = LD16(bonus.r7);
+        out.r1 = LD16(bonus.r7 + 0xC);
+        out.r2 = LD16(bonus.r7 + 0x18) + bonus.r0 + LD16(bonus.r7 + 0x24);
+        out.r3 = LD8(object + oBattleObject_ChipsHeld);
+        out.r4 = bonus.r4;
+        out.r5 = entry_r5;
+        out.r6 = bonus.r6;
+        out.r7 = entry_r7;
+        return out;
+    }
+}
 
-    u32 baseValue = LD16(entry + 0x18) + R0;
-    u32 extra = LD16(entry + 0x24);
-    R2 = baseValue + extra;
-    SET_FLAGS_ADD(baseValue, extra);
-    R1 = LD16(entry + 0xC);
-    R0 = LD16(entry);
-    R3 = LD8(obj + oBattleObject_ChipsHeld);
-    R5 = savedR5;
-    R7 = savedR7;
+/* Thin adapter. The comma expression writes all eight result registers in one statement. */
+Next battle_getSelectedChipForUse_800ED90(void) {
+    ChipSelection out = select_chip_for_use(R0, R4, R5, R6, R7);
+    R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3,
+    R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     RETURN_TO_CALLER();
 }
 
@@ -977,15 +997,30 @@ Next battle_checkEmergeDirectionFlip(void) {
 }
 
 /* ── battle_getObjectAllianceTeam_800F49E ── */
-/* battle_getObjectAllianceTeam_800F49E(r5 = battle object):
- * Look up the object's alliance entry: r0 = allianceTeams[alliance],
- * r1 = pointer to the allianceTeams table (dword_203CFA0). */
-Next battle_getObjectAllianceTeam_800F49E(void) {
-    u32 allianceTable = A_dword_203CFA0;
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
+/* battle_getObjectAllianceTeam_800F49E: look up the team entry for a battle
+ * object's alliance in the table at dword_203CFA0.
+ * Inputs: r5 = battle object pointer. Outputs: r0 = table entry, r1 = table base. */
 
-    R1 = allianceTable;
-    R0 = LD32(allianceTable + alliance * 4);
+typedef struct {
+    u32 team;       /* r0: entry indexed by the object's alliance */
+    u32 table_base; /* r1: base address of the alliance team table */
+} AllianceTeamLookup;
+
+static AllianceTeamLookup lookup_alliance_team(u32 battle_object) {
+    AllianceTeamLookup result;
+    u8 alliance = LD8(battle_object + oBattleObject_Alliance);
+
+    result.table_base = A_dword_203CFA0;
+    /* Each table entry is one 32-bit word, so scale the alliance index by 4. */
+    result.team = LD32(result.table_base + ((u32)alliance << 2));
+    return result;
+}
+
+Next battle_getObjectAllianceTeam_800F49E(void) {
+    AllianceTeamLookup lookup = lookup_alliance_team(R5);
+
+    R0 = lookup.team;
+    R1 = lookup.table_base;
     RETURN_TO_CALLER();
 }
 
@@ -2591,40 +2626,60 @@ Next sub_800FE28(void) {
 }
 
 /* ── battle_getAiDifficultyTier_800FE36 ── */
-/* battle_getAiDifficultyTier_800FE36(r5 = battle object):
- * Maps the AI data's difficulty byte to a tier (0-2) in r0, but only when the
- * AI data version is exactly 4. Note the original clobbers r0 with the loaded
- * version byte even when it bails out early, so r0 = version on that path.
- * Also returns: r1 = AI data pointer, r2 = raw difficulty byte (version 4 only).
- * Flags reflect the last comparison performed, as in the original. */
-Next battle_getAiDifficultyTier_800FE36(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    R1 = aiData;
+/* Result of the AI difficulty lookup. The flag operands are the values the
+ * original's last compare used, so the adapter can reproduce its N/Z/C/V. */
+typedef struct {
+    u32 tier;      /* r0 */
+    u32 aiData;    /* r1: AI data pointer */
+    u32 r2;        /* r2: difficulty byte, or the entry value when version != 4 */
+    u32 flagLhs;   /* left operand of the final compare */
+    u32 flagRhs;   /* right operand of the final compare */
+} AiTierResult;
 
-    /* ldrb writes the version into r0 before the check, so r0 holds it
-     * even if we return early below. */
+#define AI_DATA_VERSION_REQUIRED 4
+#define AI_TIER_LOW_MAX          3   /* difficulty <= 3 -> tier 0 */
+#define AI_TIER_MID_MAX          6   /* difficulty 4..6 -> tier 1, above -> tier 2 */
+
+/* Maps the AI difficulty byte to a tier 0..2. Returns the version byte as the
+ * tier when the AI data version is not 4 (the original does the same). */
+static AiTierResult get_ai_difficulty_tier(u32 battleObject, u32 entryR2) {
+    AiTierResult res;
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
     u32 version = LD8(aiData + oAIData_Version_16);
-    R0 = version;
-    SET_FLAGS_CMP(version, 4);
-    if (version != 4) {
-        /* Wrong AI data version: bail out, flags from the version compare. */
-        RETURN_TO_CALLER();
+
+    res.aiData = aiData;
+    res.r2 = entryR2;      /* unchanged on this path */
+
+    if (version != AI_DATA_VERSION_REQUIRED) {
+        res.tier = version;
+        res.flagLhs = version;
+        res.flagRhs = AI_DATA_VERSION_REQUIRED;
+        return res;
     }
 
     u32 difficulty = LD8(aiData + oAIData_AiDifficultyTier);
-    R2 = difficulty;
+    res.r2 = difficulty;
+    res.flagLhs = difficulty;
 
-    R0 = 0;
-    SET_FLAGS_CMP(difficulty, 3);
-    if ((s32)difficulty > 3) {
-        R0 = 1;
-        SET_FLAGS_CMP(difficulty, 6);
-        if ((s32)difficulty > 6) {
-            R0 = 2;
-            /* Thumb "mov rN, #imm" sets NZ; the final MOV leaves those flags. */
-            SET_FLAGS_NZ(R0);
-        }
+    if (difficulty <= AI_TIER_LOW_MAX) {
+        res.tier = 0;
+        res.flagRhs = AI_TIER_LOW_MAX;
+    } else {
+        /* For difficulty > 6 the original's MOV #2 leaves N/Z clear and C/V from
+         * the compare, which matches the compare against 6 exactly. */
+        res.flagRhs = AI_TIER_MID_MAX;
+        res.tier = (difficulty <= AI_TIER_MID_MAX) ? 1 : 2;
     }
+    return res;
+}
+
+/* battle_getAiDifficultyTier_800FE36(r5 = battle object, lr) -> r0, r1, r2, flags */
+Next battle_getAiDifficultyTier_800FE36(void) {
+    AiTierResult res = get_ai_difficulty_tier(R5, R2);
+    R0 = res.tier;
+    R1 = res.aiData;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
     RETURN_TO_CALLER();
 }
 

@@ -1710,21 +1710,16 @@ Next getTable12Record_800D730_800C6D6(void) {
 }
 
 /* ── battle_getPanelDataPtr_800C6E0 ── */
-/* Panel geometry on the battle field: 8 columns per row, and each panel's
- * data entry is 0x20 bytes inside ePanelData. */
-#define PANELS_PER_ROW 8
-#define PANEL_SIZE     0x20
+/* battle_getPanelDataPtr_800C6E0: returns the address of the panel entry at
+ * (column, row) in ePanelData. Each row is 8 entries wide and each entry is 0x20 bytes. */
+static u32 panel_data_ptr(u32 column, u32 row) {
+    u32 panel_index = column + row * 8;
+    return panel_index * 0x20 + A_ePanelData;
+}
 
-/* battle_getPanelDataPtr_800C6E0(r0 = panel column, r1 = panel row):
- * compute the address of a panel's data entry in ePanelData.
- * Returns r0 = &ePanelData[(row * 8 + column) * 0x20]; r2 is left at 8
- * (a leftover scratch value callers rely on as an output). */
+/* battle_getPanelDataPtr_800C6E0(r0 = column, r1 = row) -> r0 */
 Next battle_getPanelDataPtr_800C6E0(void) {
-    u32 panelIndex = R0 + R1 * PANELS_PER_ROW;
-
-    R0 = panelIndex * PANEL_SIZE + A_ePanelData;
-    R2 = PANELS_PER_ROW;
-
+    R0 = panel_data_ptr(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -2046,10 +2041,17 @@ Next countMatchingRun_800C84A(void) {
 }
 
 /* ── battle_getPanelEntry_800C8C2 ── */
-/* battle_getPanelEntry_800C8C2(r0 = panel index): return a pointer to the panel's entry in the
- * battle panel array at unk_2034010 (each entry is 8 bytes). */
+/* Each battle panel entry is 8 bytes, stored back to back from unk_2034010. */
+#define BATTLE_PANEL_ENTRY_SIZE 8
+
+/* Address of the battle panel entry at panel_index. */
+static u32 battle_panel_entry_address(u32 panel_index) {
+    return A_unk_2034010 + panel_index * BATTLE_PANEL_ENTRY_SIZE;
+}
+
+/* battle_getPanelEntry_800C8C2(r0 = panel index) -> r0 = panel entry address */
 Next battle_getPanelEntry_800C8C2(void) {
-    R0 = A_unk_2034010 + 8 * R0;
+    R0 = battle_panel_entry_address(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5130,51 +5132,100 @@ Next battle_getHitModifierOffsets_800E548(void) {
 }
 
 /* ── battle_objectCheckPanelByAlliance_800E5AC ── */
-/* battle_objectCheckPanelByAlliance_800E5AC(r0, r1 = panel parameters, r5 = battle object):
- *
- * Gate for object/panel interaction. First object_isValidPanel decides
- * whether the panel identified by the two parameters exists at all; it
- * reports "invalid" by returning zero in r0 (and setting Z to match, which
- * is why the original can branch straight after the call). For an invalid
- * panel the whole call returns 0 in r0.
- *
- * Otherwise the panel flag is fetched with object_getFlag. Bit 4 of that
- * flag picks which half of the per-alliance table at byte_800E660 to use,
- * and the object's alliance picks the 8-byte row inside it. The two words
- * stored there are passed, together with the original two parameters, to
- * object_checkPanelParameters, whose r1-r3 results and flags are returned
- * to the caller unchanged.
- *
- * r4-r7 are preserved; r1-r3 are untouched when the panel is invalid and
- * come from object_checkPanelParameters otherwise.
- */
-Next battle_objectCheckPanelByAlliance_800E5AC(void) {
-    u32 paramA = R0;
-    u32 paramB = R1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n, c, v; } call_object_isValidPanel_result_battle_objectCheckPanelByAlliance_800E5AC;
+/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
+static inline call_object_isValidPanel_result_battle_objectCheckPanelByAlliance_800E5AC call_object_isValidPanel_battle_objectCheckPanelByAlliance_800E5AC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_isValidPanel);
+    return (call_object_isValidPanel_result_battle_objectCheckPanelByAlliance_800E5AC){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* isValidPanel and getFlag both see the original r0/r1 (isValidPanel
-     * may adjust them and getFlag consumes the result), so R0/R1 are left
-     * alone until both calls are done. */
-    GUEST_CALL(object_isValidPanel); /* answers in Z; the original branches on it */
-    if (ZERO_FLAG()) {                  /* invalid panel */
-        R0 = 0;
-        SET_FLAGS_NZ(R0);           /* mov r0,#0: Z set, C/V untouched */
-        RETURN_TO_CALLER();
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC;
+/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
+static inline call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC call_object_checkPanelParameters_battle_objectCheckPanelByAlliance_800E5AC(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_checkPanelParameters);
+    return (call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Operands for SET_FLAGS_ADD(a, b) that leave Z = z, N = n, V = v. */
+static void nzv_as_add_operands(bool z, bool n, bool v, u32 *a, u32 *b) {
+    if (z) {
+        /* 0 + 0 sets Z only; 0x80000000 + 0x80000000 also overflows (V). */
+        *a = v ? 0x80000000u : 0;
+        *b = *a;
+    } else if (n) {
+        if (v) { *a = 0x40000000u; *b = 0x40000000u; }   /* N and V */
+        else   { *a = 0xFFFFFFFFu; *b = 0; }             /* N only */
+    } else {
+        if (v) { *a = 0x80000000u; *b = 0x80000001u; }   /* V only */
+        else   { *a = 1; *b = 0; }                       /* no flags */
+    }
+}
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+    u32 r5;
+    u32 flag_a;   /* SET_FLAGS_ADD operands that carry the N, Z, V flags */
+    u32 flag_b;
+} PanelCheckResult;
+
+/* Check the panel at (panel_x, panel_y) for the battle object. The table row
+ * depends on the object's alliance and on bit 0x10 of its flags. */
+static PanelCheckResult check_panel_by_alliance(u32 panel_x, u32 panel_y,
+                                                u32 r3_in, u32 object) {
+    PanelCheckResult res;
+    call_object_isValidPanel_result_battle_objectCheckPanelByAlliance_800E5AC valid = call_object_isValidPanel_battle_objectCheckPanelByAlliance_800E5AC(panel_x, panel_y);
+
+    if (valid.z) {
+        /* Not a valid panel: the result is 0, so Z is set and N is clear.
+         * V keeps the value left by the validity check. */
+        res.r1 = valid.r1;
+        res.r3 = r3_in;
+        res.r5 = object;
+        nzv_as_add_operands(true, false, valid.v, &res.flag_a, &res.flag_b);
+        return res;
     }
 
-    GUEST_CALL(object_getFlag);
-    u32 flag = R0;
+    u32 flags = call_object_getFlag_battle_objectCheckPanelByAlliance_800E5AC(object);
+    u32 row_offset = 0;
+    if (flags & 0x10)
+        row_offset = 0x10;
+    row_offset += (u32)LD8(object + oBattleObject_Alliance) << 3;
 
-    u32 entry = (flag & 0x10)       /* bit 4 of the panel flag: table half */
-              + ((u32)LD8(R5 + oBattleObject_Alliance) << 3);
+    u32 entry = A_byte_800E660 + row_offset;
+    u32 word0 = LD32(entry);
+    u32 word1 = LD32(entry + 4);
 
-    R2 = LD32(A_byte_800E660 + entry);
-    R3 = LD32(A_byte_800E660 + entry + 4);
-    R0 = paramA;
-    R1 = paramB;
-    GUEST_CALL(object_checkPanelParameters);
+    call_object_checkPanelParameters_result_battle_objectCheckPanelByAlliance_800E5AC check =
+        call_object_checkPanelParameters_battle_objectCheckPanelByAlliance_800E5AC(panel_x, panel_y, word0, word1);
+    res.r1 = check.r1;
+    res.r3 = check.r3;
+    res.r5 = check.r5;
+    nzv_as_add_operands(check.z, check.n, check.v, &res.flag_a, &res.flag_b);
+    return res;
+}
 
-    /* r1-r3 and the flags pass through from object_checkPanelParameters. */
+/* battle_objectCheckPanelByAlliance_800E5AC(r0 = panel_x, r1 = panel_y, r3, r5 = object) -> r1 r3 r5, flags */
+Next battle_objectCheckPanelByAlliance_800E5AC(void) {
+    PanelCheckResult res = check_panel_by_alliance(R0, R1, R3, R5);
+    R1 = res.r1;
+    R3 = res.r3;
+    R5 = res.r5;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
