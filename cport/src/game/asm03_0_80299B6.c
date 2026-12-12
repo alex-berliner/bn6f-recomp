@@ -5981,10 +5981,10 @@ Next setupChipListVisual_802BF6C(void) {
 
 /* ── battle_chipSelectAnimTileStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_fillChipSelectRow_802C588 has no typed C interface yet */
-static inline void call_battle_fillChipSelectRow_802C588(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_fillChipSelectRow_802C588);
+void battle_fillChipSelectRow(u32 dest);
+/* generated wrapper: battle_fillChipSelectRow_802C588 calls its typed function battle_fillChipSelectRow directly (C values, no guest registers) */
+static inline void call_battle_fillChipSelectRow_802C588(u32 dest) {
+    battle_fillChipSelectRow(dest);
 }
 
 typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectAnimTileStep;
@@ -6907,7 +6907,7 @@ Next decodePackedIdFields_802C54C(void) {
 #define CHIP_SELECT_FIRST_TILE 0xC1E8u
 #define CHIP_SELECT_ROW_LEN    0x2Au
 
-static void battle_fillChipSelectRow(u32 dest) {
+void battle_fillChipSelectRow(u32 dest) {
     u32 tile = CHIP_SELECT_FIRST_TILE;
     for (u32 i = 0; i < CHIP_SELECT_ROW_LEN; i++) {
         ST16(dest, tile);

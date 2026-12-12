@@ -4898,7 +4898,7 @@ Next battle_setFlags(void) {
 /* Clear the given bits in the battle state's flag halfword.
  * toolkit: the toolkit pointer (r10); its BattleStatePtr field points to the battle state.
  * Returns the new flag value, which the original leaves in r2. */
-static u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit) {
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     u32 flags = LD16(battle_state + oBattleState_BattleStateFlags);
     flags &= ~flags_to_clear;
@@ -7641,7 +7641,7 @@ static inline call_battle_requestSetBattleMode_80200A4_result call_battle_reques
 
 /* Backs up the battle state so it can be restored on restart, then requests battle mode 0x32.
  * Entry: r10 = toolkit pointer. Clobbers r0-r3, flags, lr. */
-static void backup_battle_state_for_restart(u32 toolkit) {
+void backup_battle_state_for_restart(u32 toolkit) {
     /* Copy the 0x50-byte snapshot of the first working area. */
     call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, 0x50);
 

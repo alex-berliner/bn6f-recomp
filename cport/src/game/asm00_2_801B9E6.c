@@ -5054,12 +5054,10 @@ Next battle_setEnemyCountFromNaviStats_801DF8C(void) {
 
 /* ── ClearCustGauge ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_battle_clearFlags_result;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result){ R2 };
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+/* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
+static inline void call_battle_clearFlags(u32 flags_to_clear) {
+    battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
 /* ClearCustGauge: zero the 16-bit custom-gauge field at eStruct2035280+0x20,

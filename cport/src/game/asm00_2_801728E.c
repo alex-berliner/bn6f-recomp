@@ -3736,7 +3736,7 @@ static inline call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648 ca
 #define COLLISION_FLAG_TIMER_GATE 0x00000004  /* bit that must be set to clear the timer */
 #define COLLISION_FLAG_BLOCK      0x00001000  /* bit that, if set, blocks clearing */
 
-static u32 clear_invis_flash_timer(u32 battle_object) {
+u32 clear_invis_flash_timer(u32 battle_object) {
     /* battle_isPaused sets Z; Z clear means paused, so leave. */
     if (!call_battle_isPaused_battle_clearInvisFlashTimer_801A648().z)
         return 0;
@@ -3951,7 +3951,7 @@ static void raise_navi_stat_capped(u32 statIndex, u32 battleObject) {
 }
 
 /* If the object's panel event is F6, raise both navi stats and apply the F6 panel status. */
-static void battle_buffTwoStatsPlus2OnEventF6(u32 battleObject) {
+void battle_buffTwoStatsPlus2OnEventF6(u32 battleObject) {
     u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
     if (LD8(collisionData + COLLISION_EVENT_TYPE_OFFSET) != PANEL_EVENT_F6)
         return;
@@ -4049,7 +4049,7 @@ Next battle_installBarrier(void) {
 /* ── battle_clearAIDataAndBarrier_801A7F4 ── */
 /* Clear the subordinate-object pointer in the battle object's AI data, then
  * clear its barrier flag in the collision data. Writes only the two fields. */
-static void clear_AI_data_and_barrier(u32 battleObject) {
+void clear_AI_data_and_barrier(u32 battleObject) {
     u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
     ST32(aiData + oAIData_SubordinateObjectPtr, 0);
 
@@ -4318,10 +4318,10 @@ void clear_chip_selection_on_air_shoe(u32 obj);
 u32 update_barrier_status(u32 obj, u32 incoming_status);
 u32 battle_object_clear_pending_hit_if_collision_processed(u32 battle_object);
 
-/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
-static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+void apply_flatten_hit_status(u32 object);
+/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResults_801A9B8(u32 object) {
+    apply_flatten_hit_status(object);
 }
 
 void apply_status_effect(u32 object);
@@ -4354,12 +4354,10 @@ static inline call_battleObject_tickCounterTimer_801A420_result_battleObject_pro
     return (call_battleObject_tickCounterTimer_801A420_result_battleObject_processCollisionResults_801A9B8){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 out_3; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
-static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResults_801A9B8 call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
-    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResults_801A9B8){ R3 };
+u32 clear_invis_flash_timer(u32 battle_object);
+/* generated wrapper: battle_clearInvisFlashTimer_801A648 calls its typed function clear_invis_flash_timer directly (C values, no guest registers) */
+static inline void call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResults_801A9B8(u32 battle_object) {
+    clear_invis_flash_timer(battle_object);
 }
 
 typedef struct { u32 out_0, out_1, out_2, out_3, out_object, out_6, out_toolkit; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_processCollisionResults_801A9B8;
@@ -4526,12 +4524,10 @@ static inline call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_bat
     return (call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_runPerFrameUpdate_801AA48){ R6, R7 };
 }
 
-typedef struct { u32 buffScratch, buffExtra; } call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_runPerFrameUpdate_801AA48;
-/* register form: generated wrapper: battle_buffTwoStatsPlus2OnEventF6_801A720 has no typed C interface yet */
-static inline call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_runPerFrameUpdate_801AA48 call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_buffTwoStatsPlus2OnEventF6_801A720);
-    return (call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_runPerFrameUpdate_801AA48){ R6, R7 };
+void battle_buffTwoStatsPlus2OnEventF6(u32 battleObject);
+/* generated wrapper: battle_buffTwoStatsPlus2OnEventF6_801A720 calls its typed function battle_buffTwoStatsPlus2OnEventF6 directly (C values, no guest registers) */
+static inline void call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_runPerFrameUpdate_801AA48(u32 battleObject) {
+    battle_buffTwoStatsPlus2OnEventF6(battleObject);
 }
 
 void apply_chip_alliance_effect(u32 battle_object);
@@ -4547,10 +4543,10 @@ static inline void call_battle_applyHitModifierFlags_battleObject_runPerFrameUpd
     GUEST_CALL(battle_applyHitModifierFlags);
 }
 
-/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
-static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+void apply_flatten_hit_status(u32 object);
+/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_runPerFrameUpdate_801AA48(u32 object) {
+    apply_flatten_hit_status(object);
 }
 
 void apply_status_effect(u32 object);
@@ -4595,12 +4591,10 @@ static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198
     battle_object_clear_pending_hit_if_collision_processed(battle_object);
 }
 
-typedef struct { u32 flashScratch; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_runPerFrameUpdate_801AA48;
-/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
-static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_runPerFrameUpdate_801AA48 call_battle_clearInvisFlashTimer_801A648_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
-    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_runPerFrameUpdate_801AA48){ R3 };
+u32 clear_invis_flash_timer(u32 battle_object);
+/* generated wrapper: battle_clearInvisFlashTimer_801A648 calls its typed function clear_invis_flash_timer directly (C values, no guest registers) */
+static inline void call_battle_clearInvisFlashTimer_801A648_battleObject_runPerFrameUpdate_801AA48(u32 battle_object) {
+    clear_invis_flash_timer(battle_object);
 }
 
 typedef struct { u32 resultWord, resultDetail, collisionWord, scratchWord, objectWord, extraScratch, toolkitWord; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_runPerFrameUpdate_801AA48;
@@ -4877,10 +4871,10 @@ static inline void call_battleObject_applyHitModifierFlags_801AEB0(u32 object, u
     apply_hit_modifiers(object, collision);
 }
 
-/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
-static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsByMode_801AAC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+void apply_flatten_hit_status(u32 object);
+/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsByMode_801AAC0(u32 object) {
+    apply_flatten_hit_status(object);
 }
 
 void apply_status_effect(u32 object);
@@ -4925,12 +4919,10 @@ static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198
     battle_object_clear_pending_hit_if_collision_processed(battle_object);
 }
 
-typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsByMode_801AAC0;
-/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
-static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsByMode_801AAC0 call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsByMode_801AAC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
-    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_processCollisionResultsByMode_801AAC0){ R3 };
+u32 clear_invis_flash_timer(u32 battle_object);
+/* generated wrapper: battle_clearInvisFlashTimer_801A648 calls its typed function clear_invis_flash_timer directly (C values, no guest registers) */
+static inline void call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResultsByMode_801AAC0(u32 battle_object) {
+    clear_invis_flash_timer(battle_object);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6, r10; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_processCollisionResultsByMode_801AAC0;
@@ -5135,10 +5127,10 @@ static inline void call_battle_applyHitModifierFlags(u32 r5, u32 r7) {
     GUEST_CALL(battle_applyHitModifierFlags);
 }
 
-/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
-static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+void apply_flatten_hit_status(u32 object);
+/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_handleCollisionAndStatusTick_801AB40(u32 object) {
+    apply_flatten_hit_status(object);
 }
 
 void apply_status_effect_family1(u32 object);
@@ -5183,12 +5175,10 @@ static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198
     battle_object_clear_pending_hit_if_collision_processed(battle_object);
 }
 
-typedef struct { u32 result; } call_battle_clearInvisFlashTimer_801A648_result_battleObject_handleCollisionAndStatusTick_801AB40;
-/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
-static inline call_battle_clearInvisFlashTimer_801A648_result_battleObject_handleCollisionAndStatusTick_801AB40 call_battle_clearInvisFlashTimer_801A648_battleObject_handleCollisionAndStatusTick_801AB40(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
-    return (call_battle_clearInvisFlashTimer_801A648_result_battleObject_handleCollisionAndStatusTick_801AB40){ R3 };
+u32 clear_invis_flash_timer(u32 battle_object);
+/* generated wrapper: battle_clearInvisFlashTimer_801A648 calls its typed function clear_invis_flash_timer directly (C values, no guest registers) */
+static inline void call_battle_clearInvisFlashTimer_801A648_battleObject_handleCollisionAndStatusTick_801AB40(u32 battle_object) {
+    clear_invis_flash_timer(battle_object);
 }
 
 typedef struct { u32 out0, out1, out2, out3; u32 object; u32 out6, out10; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_handleCollisionAndStatusTick_801AB40;
@@ -5399,10 +5389,10 @@ static inline call_object_clearFlag2_result_battleObject_processCollisionResults
     return (call_object_clearFlag2_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R2 };
 }
 
-/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
-static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+void apply_flatten_hit_status(u32 object);
+/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
+static inline void call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResultsForEnemy_801ABB8(u32 object) {
+    apply_flatten_hit_status(object);
 }
 
 void apply_status_effect(u32 object);
@@ -5676,10 +5666,10 @@ static inline void call_sub_801AEB0(u32 object, u32 collision) {
     apply_hit_modifiers(object, collision);
 }
 
-/* register form: generated wrapper: battle_applyFlattenHitStatus_800EB26 has no typed C interface yet */
-static inline void call_battle_applyFlattenHitStatus_800EB26(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_applyFlattenHitStatus_800EB26);
+void apply_flatten_hit_status(u32 object);
+/* generated wrapper: battle_applyFlattenHitStatus_800EB26 calls its typed function apply_flatten_hit_status directly (C values, no guest registers) */
+static inline void call_battle_applyFlattenHitStatus_800EB26(u32 object) {
+    apply_flatten_hit_status(object);
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_handlePanelDamage_8013F1E_result;
@@ -5757,12 +5747,10 @@ static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198
     battle_object_clear_pending_hit_if_collision_processed(battle_object);
 }
 
-typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result;
-/* register form: generated wrapper: battle_clearInvisFlashTimer_801A648 has no typed C interface yet */
-static inline call_battle_clearInvisFlashTimer_801A648_result call_battle_clearInvisFlashTimer_801A648(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearInvisFlashTimer_801A648);
-    return (call_battle_clearInvisFlashTimer_801A648_result){ R3 };
+u32 clear_invis_flash_timer(u32 battle_object);
+/* generated wrapper: battle_clearInvisFlashTimer_801A648 calls its typed function clear_invis_flash_timer directly (C values, no guest registers) */
+static inline void call_battle_clearInvisFlashTimer_801A648(u32 battle_object) {
+    clear_invis_flash_timer(battle_object);
 }
 
 typedef struct { u32 r2, r3, r5, r6, r10; bool v; } call_object_spawnHiteffect_result;

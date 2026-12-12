@@ -1499,9 +1499,10 @@ static inline call_folder_tallyChipsByClass_802A4FC_result call_folder_tallyChip
     return (call_folder_tallyChipsByClass_802A4FC_result){ R4, R6 };
 }
 
-/* register form: generated wrapper: battle_backupStateForRestart_800B3A2 has no typed C interface yet */
+void backup_battle_state_for_restart(u32 toolkit);
+/* generated wrapper: battle_backupStateForRestart_800B3A2 calls its typed function backup_battle_state_for_restart directly (C values, no guest registers) */
 static inline void call_battle_backupStateForRestart_800B3A2(void) {
-    GUEST_CALL(battle_backupStateForRestart_800B3A2);
+    backup_battle_state_for_restart(A_eToolkit);
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */

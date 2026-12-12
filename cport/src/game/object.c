@@ -978,12 +978,10 @@ static inline void call_battle_resetObjAnimState_800B89C(u32 r0) {
     GUEST_CALL(battle_resetObjAnimState_800B89C);
 }
 
-typedef struct { u32 r2; } call_battle_clearFlags_result;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result){ R2 };
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+/* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
+static inline void call_battle_clearFlags(u32 flags_to_clear) {
+    battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
 /* Alliance byte of a battle object, and the opposing side (alliance ^ 1). */
@@ -6029,7 +6027,7 @@ static inline call_object_clearFlag2_result_battle_applyFlattenHitStatus_800EB26
 
 /* If the object was hit and its final status is not in the exempt range,
  * set the flatten status and update the object's flag2 bits. */
-static void apply_flatten_hit_status(u32 object) {
+void apply_flatten_hit_status(u32 object) {
     u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
 
     if ((LD32(collision + oCollisionData_FlagsFromCollision) & COLLISION_FLAG_HIT) == 0)

@@ -5884,12 +5884,10 @@ static inline call_ClearAIDataUnk0x48Flag_result_battle_aiAttackTickBeastSp_8014
     return (call_ClearAIDataUnk0x48Flag_result_battle_aiAttackTickBeastSp_8014CC0){ R3 };
 }
 
-typedef struct { u32 r2; } call_battle_clearFlags_result_battle_aiAttackTickBeastSp_8014CC0;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result_battle_aiAttackTickBeastSp_8014CC0 call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result_battle_aiAttackTickBeastSp_8014CC0){ R2 };
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+/* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
+static inline void call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(u32 flags_to_clear) {
+    battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result_battle_aiAttackTickBeastSp_8014CC0;
@@ -6461,12 +6459,10 @@ static inline call_ClearAIDataUnk0x48Flag_result call_ClearAIDataUnk0x48Flag(u32
     return (call_ClearAIDataUnk0x48Flag_result){ R3 };
 }
 
-typedef struct { u32 r2; } call_battle_clearFlags_result;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result){ R2 };
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+/* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
+static inline void call_battle_clearFlags(u32 flags_to_clear) {
+    battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result;
@@ -8135,12 +8131,10 @@ static inline call_ClearAIDataUnk0x48Flag_result_ai_attackTimerFinishStep call_C
     return (call_ClearAIDataUnk0x48Flag_result_ai_attackTimerFinishStep){ R3 };
 }
 
-typedef struct { u32 r2; } call_battle_clearFlags_result_ai_attackTimerFinishStep;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result_ai_attackTimerFinishStep call_battle_clearFlags_ai_attackTimerFinishStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result_ai_attackTimerFinishStep){ R2 };
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+/* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
+static inline void call_battle_clearFlags_ai_attackTimerFinishStep(u32 flags_to_clear) {
+    battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
 typedef struct { u32 r3; } call_ClearAIData_Unk_44_Flag_result_ai_attackTimerFinishStep;
@@ -8932,12 +8926,10 @@ static inline call_ClearAIDataUnk0x48Flag_result_ai_attackRushForward call_Clear
     return (call_ClearAIDataUnk0x48Flag_result_ai_attackRushForward){ R3 };
 }
 
-typedef struct { u32 r2; } call_battle_clearFlags_result_ai_attackRushForward;
-/* register form: generated wrapper: battle_clearFlags has no typed C interface yet */
-static inline call_battle_clearFlags_result_ai_attackRushForward call_battle_clearFlags_ai_attackRushForward(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearFlags);
-    return (call_battle_clearFlags_result_ai_attackRushForward){ R2 };
+u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+/* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
+static inline void call_battle_clearFlags_ai_attackRushForward(u32 flags_to_clear) {
+    battle_clear_flags(flags_to_clear, A_eToolkit);
 }
 
 typedef struct { u32 r1; } call_object_setCollisionRegion_result;
@@ -13583,10 +13575,10 @@ static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
     return (call_sprite_setFlip_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_clearAIDataAndBarrier_801A7F4 has no typed C interface yet */
-static inline void call_battle_clearAIDataAndBarrier_801A7F4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearAIDataAndBarrier_801A7F4);
+void clear_AI_data_and_barrier(u32 battleObject);
+/* generated wrapper: battle_clearAIDataAndBarrier_801A7F4 calls its typed function clear_AI_data_and_barrier directly (C values, no guest registers) */
+static inline void call_battle_clearAIDataAndBarrier_801A7F4(u32 battleObject) {
+    clear_AI_data_and_barrier(battleObject);
 }
 
 typedef struct { u32 allianceCount; } call_relatedToIsBattleOver_800A11C_result;
