@@ -8150,12 +8150,10 @@ static inline void call_next_exitToMap_811F728(void) {
     exit_to_map(A_eToolkit);
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r10; } call_PlayMapMusic_result;
-/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
-static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(PlayMapMusic);
-    return (call_PlayMapMusic_result){ R1, R2, R3, R5, R6, R7, R10 };
+void play_map_music(u32 pass_through_r2, u32 toolkit);
+/* generated wrapper: PlayMapMusic calls its typed function play_map_music directly (C values, no guest registers) */
+static inline void call_PlayMapMusic(u32 pass_through_r2) {
+    play_map_music(pass_through_r2, A_eToolkit);
 }
 
 /* battle_beastSpExitOrFinishBattle_8135B54: once the screen fade has finished, close the

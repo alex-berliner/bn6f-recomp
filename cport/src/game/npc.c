@@ -742,11 +742,10 @@ Next NPCCommand_free_and_end(void) {
 
 /* ── NPCCommand_jump_if_flag_set ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 typedef struct { u32 r0, r1, r3; bool z, n; } call_TestEventFlag_result;
@@ -1657,11 +1656,10 @@ Next NPCCommand_wait_anim_frame(void) {
 
 /* ── NPCCommand_set_color_shader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 typedef struct { u32 r3; } call_sprite_setColorShader_result;
@@ -2406,11 +2404,10 @@ Next NPCCommand_jump_alt(void) {
 
 /* ── NPCCommand_init_groundman_minigame_prog ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ReadNPCScriptHalfword has no typed C interface yet */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptHalfword);
-    return R0;
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr);
+/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(u32 addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
 typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_NPCCommand_init_groundman_minigame_prog;
@@ -2754,7 +2751,7 @@ Next npc_overworld_CheckStateFlags50000_809F638(void) {
 /* ── ReadNPCScriptHalfword ── */
 /* Read a little-endian halfword from a script stream at addr.
  * Returns the 16-bit value zero-extended to 32 bits. */
-static u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr) {
+u32 read_npc_script_halfword_ReadNPCScriptHalfword(u32 addr) {
     u32 low_byte = LD8(addr);
     u32 high_byte = LD8(addr + 1);
     return (high_byte << 8) | low_byte;

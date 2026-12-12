@@ -2182,7 +2182,7 @@ static inline call_PlayMusic_result_PlayMapMusic call_PlayMusic_PlayMapMusic(u32
 /* Play the map's background music. The song id is stored in the S2001c04
  * block, which the toolkit pointer (r10) leads to. r2 is passed through to
  * PlayMusic unchanged. */
-static void play_map_music(u32 pass_through_r2, u32 toolkit) {
+void play_map_music(u32 pass_through_r2, u32 toolkit) {
     u32 script_block = LD32(toolkit + oToolkit_S2001c04_Ptr);
     u8 map_song = LD8(script_block + oS2001c04_MapMusic);
     call_PlayMusic_PlayMapMusic((u32)map_song, pass_through_r2);

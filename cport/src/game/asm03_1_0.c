@@ -2131,12 +2131,10 @@ static inline call_StoreMapScriptsThenRunOnInitMapScript_result call_StoreMapScr
     return (call_StoreMapScriptsThenRunOnInitMapScript_result){ R2, R10, R11 };
 }
 
-typedef struct { u32 r10; } call_PlayMapMusic_result;
-/* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
-static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
-    R2 = r2;
-    GUEST_CALL(PlayMapMusic);
-    return (call_PlayMapMusic_result){ R10 };
+void play_map_music(u32 pass_through_r2, u32 toolkit);
+/* generated wrapper: PlayMapMusic calls its typed function play_map_music directly (C values, no guest registers) */
+static inline void call_PlayMapMusic(u32 pass_through_r2) {
+    play_map_music(pass_through_r2, A_eToolkit);
 }
 
 // Typed wrappers are generated for the game functions listed below; call them, don't define them.
