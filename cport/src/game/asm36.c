@@ -13207,11 +13207,11 @@ static inline call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C_resul
 }
 
 typedef struct { u32 r0, r2, r4, r6, r7; } call_sub_8137790_result;
-/* register form: generated wrapper: sub_8137790 has no typed C interface yet */
+/* register form: generated wrapper: chipCycle_rotateSChipSlotsAndReapply_8137790 has no typed C interface yet */
 static inline call_sub_8137790_result call_sub_8137790(u32 r4, u32 r7) {
     R4 = r4;
     R7 = r7;
-    GUEST_CALL(sub_8137790);
+    GUEST_CALL(chipCycle_rotateSChipSlotsAndReapply_8137790);
     return (call_sub_8137790_result){ R0, R2, R4, R6, R7 };
 }
 
@@ -13299,7 +13299,7 @@ Next GiveFolder(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8137790 ── */
+/* ── chipCycle_rotateSChipSlotsAndReapply_8137790 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: CopyWords has no typed C interface yet */
 static inline void call_CopyWords_sub_8137790(u32 r0, u32 r1, u32 r2) {
@@ -13337,7 +13337,7 @@ static inline call_SetCurPETNaviStatsByte_result call_SetCurPETNaviStatsByte(u32
     return (call_SetCurPETNaviStatsByte_result){ R2 };
 }
 
-/* sub_8137790: rotates two saved PET state bytes. When the high nibble of the
+/* chipCycle_rotateSChipSlotsAndReapply_8137790: rotates two saved PET state bytes. When the high nibble of the
  * newer byte is 1, it copies one chip record and re-applies PET stat 0x2D.
  * Returns 1 if the rotation ran, else 0. r4, r6 and r7 are restored to their
  * entry values, as the original's pop does. */
@@ -13382,7 +13382,7 @@ static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, u32 toolkit) {
 }
 
 /* Thin adapter: r0 = flag, r4/r6/r7 restored to their entry values. */
-Next sub_8137790(void) {
+Next chipCycle_rotateSChipSlotsAndReapply_8137790(void) {
     ChipCycleResult res = cycle_chip_record(R4, R6, R7, R10);
     R0 = res.result;
     R4 = res.r4;
