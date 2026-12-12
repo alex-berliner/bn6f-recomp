@@ -95,6 +95,30 @@ constants:
   - start_attack_phase_sub_80BEEA2
   - spawn_temp_attack_delay_phase
   - dash_move_start
+- name: CUR_ANIM_WAIT
+  value: 11
+  status: hypothesis
+  summary: A hold animation an object stays in while it waits for another animation or step to finish; the meaning
+    differs by object type (snake arm, charge attack, and generic play-and-wait).
+  uses:
+  - play_anim_and_wait_action10
+  - init_snake_arm_mover
+  - ai_charge_step
+- name: CUR_ANIM_NEXT_STEP
+  value: 13
+  status: hypothesis
+  summary: The follow-up animation an object switches to once a wait on another animation completes, so its meaning
+    is the next step after a wait.
+  uses:
+  - wait_anim8_then_next
+  - init_parent_linked_enemy
+- name: CUR_ANIM_DIM_ATTACK
+  value: 14
+  status: hypothesis
+  summary: The attack animation that the dim attack step runs while it starts and updates the attack.
+  uses:
+  - start_dim_attack
+  - update_dim_attack
 - name: CUR_ANIM_WAIT_TIMER
   value: 15
   status: hypothesis
@@ -150,5 +174,11 @@ constants:
   uses:
   - run_column_attack_phase
   - start_attack_sub_80F7DBA
+- name: CUR_ANIM_RISING_SHOT
+  value: 23
+  status: hypothesis
+  summary: The animation an object plays when it is initialized as a rising shot.
+  uses:
+  - initRisingShot
 model: haiku
 proposed: '2026-12-11'

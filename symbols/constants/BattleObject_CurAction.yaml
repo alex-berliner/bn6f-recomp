@@ -32,6 +32,13 @@ constants:
   - process_collision
   - update_object_state
   - update_state
+- name: CUR_ACTION_DYING
+  value: 6
+  status: hypothesis
+  summary: An object in this action is excluded from barrier updates, so it is treated as going down rather than
+    active (on virus objects the same value is excluded from the virus update path as well).
+  uses:
+  - update_barrier_status
 - name: CUR_ACTION_DELAY_WAIT
   value: 8
   status: hypothesis
@@ -126,5 +133,17 @@ constants:
   summary: Object waits until a panel count condition is met before continuing.
   uses:
   - update_panel_count_wait
+- name: CUR_ACTION_BEAST_WAVE_ATTACK
+  value: 65
+  status: hypothesis
+  summary: The action of a beast wave attack, which selects a specific lock-on type when the object is in this state.
+  uses:
+  - get_lockon_type
+- name: CUR_ACTION_GUARD
+  value: 82
+  status: hypothesis
+  summary: The guard action, checked to determine the result of guarding.
+  uses:
+  - get_action_result
 model: haiku
 proposed: '2026-12-11'

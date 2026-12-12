@@ -70,6 +70,12 @@ constants:
   - ai_chargedRepeatSpawner
   - tick_attack_step
   - ai_attack_tick_sub_80ED394
+- name: AI_ATTACK_STEP_TIMER_SNAKE_ARM_PART_START
+  value: 12
+  status: hypothesis
+  summary: Starting countdown for a snake arm attack part, set when that part begins.
+  uses:
+  - snake_arm_attack_part
 - name: AI_ATTACK_STEP_TIMER_PERIODIC_TRIGGER
   value: 13
   status: hypothesis
@@ -85,6 +91,12 @@ constants:
   - ai_attack_timer_update
   - attack_periodic_tick
   - beast_sp_attack_step
+- name: AI_ATTACK_STEP_TIMER_VELOCITY_STEP
+  value: 16
+  status: hypothesis
+  summary: Countdown set when the AI attack velocity is applied, checked to know when the velocity phase ends.
+  uses:
+  - set_attack_velocity
 - name: AI_ATTACK_STEP_TIMER_TIMEOUT
   value: 20
   status: hypothesis
@@ -95,6 +107,12 @@ constants:
   - ai_attack_vars_exit_state
   - update_attack_step_timer_sub_80F7FA2
   - attack_begin
+- name: AI_ATTACK_STEP_TIMER_WINDUP_WAIT
+  value: 21
+  status: hypothesis
+  summary: Longer windup wait countdown set at the start of the windup tick.
+  uses:
+  - ai_attack_windup_tick_sub_80EEC90
 - name: AI_ATTACK_STEP_TIMER_CHARGE_FIRE
   value: 24
   status: hypothesis
@@ -113,6 +131,36 @@ constants:
   - rush_forward_arrive
   - attack_step_countdown
   - wood_element_step
+- name: AI_ATTACK_STEP_TIMER_GUARD_COUNTDOWN
+  value: 34
+  status: hypothesis
+  summary: Countdown that runs before the attack steps into its guard phase.
+  uses:
+  - ai_attack_step_sub_8109E98
+- name: AI_ATTACK_STEP_TIMER_SELECT_PANEL
+  value: 35
+  status: hypothesis
+  summary: Countdown set while the attack selects a panel, ticked until the selection finishes.
+  uses:
+  - tick_select_panel
+- name: AI_ATTACK_STEP_TIMER_CHIP_ATTACK
+  value: 40
+  status: hypothesis
+  summary: Countdown set when a chip attack starts its tick sequence.
+  uses:
+  - chip_attack_tick_impl
+- name: AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_FRAME
+  value: 53
+  status: hypothesis
+  summary: Frame count of the beast transform effect, compared against the current frame to advance the effect.
+  uses:
+  - update_attack
+- name: AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_START
+  value: 54
+  status: hypothesis
+  summary: Starting countdown for the beast transform effect, set when the attack begins.
+  uses:
+  - start_attack
 - name: AI_ATTACK_STEP_TIMER_WAIT_LONG
   value: 60
   status: hypothesis
@@ -120,5 +168,11 @@ constants:
   uses:
   - set_element4_and_wait60
   - advance_move_step
+- name: AI_ATTACK_STEP_TIMER_CHOOSE_CYCLE
+  value: 100
+  status: hypothesis
+  summary: Countdown reset when the AI picks its next attack in the attack cycle.
+  uses:
+  - choose_ai_attack
 model: haiku
 proposed: '2026-12-11'

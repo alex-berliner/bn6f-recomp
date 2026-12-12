@@ -1,0 +1,42 @@
+group: BattleObjectZ16
+prefix: BATTLE_OBJ_Z16_
+contexts:
+- field:BattleObject.Z16
+constants:
+- name: BATTLE_OBJ_Z16_DASH_FORWARD
+  value: 16
+  status: hypothesis
+  summary: Step set when an object starts its forward dash, which the dash update phase then advances.
+  uses:
+  - start_dash
+- name: BATTLE_OBJ_Z16_SPAWN_INIT
+  value: 20
+  status: hypothesis
+  summary: Initial step or wait value written when an object is spawned or initialized, with the meaning depending
+    on the object type.
+  uses:
+  - init_battle_enemy
+  - init_battle_object_sub_80CF5EC
+  - init_battle_object_sub_80D07FC
+- name: BATTLE_OBJ_Z16_TIMED_WAIT
+  value: 40
+  status: hypothesis
+  summary: Timed wait value that holds an object's action for a set period before its next step, with the exact
+    meaning depending on the object type.
+  uses:
+  - init_laser_shot
+  - update_timed_anim_action
+  - init_sweep_obstacle
+- name: BATTLE_OBJ_Z16_INACTIVE
+  value: 255
+  status: hypothesis
+  summary: Sentinel meaning no active step, set when an object is spawned, deactivated, or finished waiting, with
+    the exact role depending on the object type.
+  uses:
+  - initRisingShot
+  - battle_phase_anim_wait_update
+  - spawn_object_init_state
+  - hop_sideways
+  - deactivate_battle_object
+model: haiku
+proposed: '2026-12-11'

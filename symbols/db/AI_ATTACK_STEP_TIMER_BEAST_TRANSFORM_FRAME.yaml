@@ -1,0 +1,28 @@
+name: AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_FRAME
+address: '0x35'
+kind: constant
+status: hypothesis
+summary: Frame count of the beast transform effect, compared against the current frame to advance the effect. (the
+  value 0x35 of field:AIAttackVars.StepTimer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x35 into a register right before it touches AIAttackVars.StepTimer, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?AIAttackVars_StepTimer\b' bn6f/asm bn6f/maps | grep -cE
+    '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(53|0x35)$'
+  result: 1 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x35 for field:AIAttackVars.StepTimer: update_attack. Frame count of the beast transform
+    effect, compared against the current frame to advance the effect.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_FRAME = 0x35 in bn6f/constants/enums/recomp_constants.inc
+    and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

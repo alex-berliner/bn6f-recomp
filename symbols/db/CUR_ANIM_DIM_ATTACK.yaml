@@ -1,0 +1,26 @@
+name: CUR_ANIM_DIM_ATTACK
+address: '0xe'
+kind: constant
+status: hypothesis
+summary: The attack animation that the dim attack step runs while it starts and updates the attack. (the value 0xe
+  of field:BattleObject.CurAnim).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0xe into a register right before it touches BattleObject.CurAnim, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_CurAnim\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(14|0xe)$'
+  result: 15 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xe for field:BattleObject.CurAnim: start_dim_attack, update_dim_attack. The attack
+    animation that the dim attack step runs while it starts and updates the attack.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant CUR_ANIM_DIM_ATTACK = 0xe in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

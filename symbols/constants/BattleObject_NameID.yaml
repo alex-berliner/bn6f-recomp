@@ -19,11 +19,77 @@ constants:
   uses:
   - update_battle_object_sprite
   - status_list_add
+- name: BATTLE_OBJECT_NAME_ID_TARGET_RANGE_FIRST
+  value: 79
+  status: hypothesis
+  summary: Lowest name ID in the range of target kinds that count_battle_targets counts.
+  uses:
+  - count_battle_targets
+- name: BATTLE_OBJECT_NAME_ID_TARGET_RANGE_LAST
+  value: 84
+  status: hypothesis
+  summary: Highest name ID in the range of target kinds that count_battle_targets counts.
+  uses:
+  - count_battle_targets
+- name: BATTLE_OBJECT_NAME_ID_VIRUS_RANGE_FIRST
+  value: 163
+  status: hypothesis
+  summary: Lowest name ID in the range that apply_virus_collision_reactions treats as a virus.
+  uses:
+  - apply_virus_collision_reactions
+- name: BATTLE_OBJECT_NAME_ID_VIRUS_RANGE_LAST
+  value: 168
+  status: hypothesis
+  summary: Highest name ID in the range that apply_virus_collision_reactions treats as a virus.
+  uses:
+  - apply_virus_collision_reactions
+- name: BATTLE_OBJECT_NAME_ID_OBSTACLE
+  value: 206
+  status: hypothesis
+  summary: Name ID given to a battle object initialized as an obstacle.
+  uses:
+  - battleObject_initObstacle
+- name: BATTLE_OBJECT_NAME_ID_INVULNERABLE
+  value: 210
+  status: hypothesis
+  summary: Name ID given to a battle object initialized as invulnerable.
+  uses:
+  - battleObject_initializeInvulnerable
+- name: BATTLE_OBJECT_NAME_ID_RANDOM_PANEL
+  value: 218
+  status: hypothesis
+  summary: Name ID given to an object placed on a random panel.
+  uses:
+  - init_object_on_random_panel
+- name: BATTLE_OBJECT_NAME_ID_TIMED_1HP
+  value: 227
+  status: hypothesis
+  summary: Name ID given to a timed object that has 1 HP.
+  uses:
+  - init_timed_1hp_object
+- name: BATTLE_OBJECT_NAME_ID_AIRSPIN
+  value: 229
+  status: hypothesis
+  summary: Name ID given to the airspin effect object when it is activated.
+  uses:
+  - airspin_activate
 - name: BATTLE_OBJECT_NAME_ID_STATUS_LIST_MEMBER
   value: 235
   status: hypothesis
   summary: An extra name ID that status_list_add accepts in addition to the 0x49 to 0x4E block.
   uses:
   - status_list_add
+- name: BATTLE_OBJECT_NAME_ID_SNAKE_ARM_RANGE_FIRST
+  value: 371
+  status: hypothesis
+  summary: Lowest name ID in the range that snake_arm_follow_target treats as snake arm segments.
+  uses:
+  - snake_arm_follow_target
+- name: BATTLE_OBJECT_NAME_ID_SNAKE_ARM_RANGE_LAST
+  value: 376
+  status: hypothesis
+  summary: Highest name ID in the range that snake_arm_follow_target treats as snake arm segments.
+  uses:
+  - snake_arm_follow_target
 model: haiku
 proposed: '2026-12-11'

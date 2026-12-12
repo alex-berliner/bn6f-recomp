@@ -1,0 +1,26 @@
+name: BATTLE_OBJECT_TIMER_PHASE4_DELAY
+address: '0x1e'
+kind: constant
+status: hypothesis
+summary: Longer delay of 30 ticks before the object's phase 4 action proceeds. (the value 0x1e of field:BattleObject.TimerAndTimer2).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x1e into a register right before it touches BattleObject.TimerAndTimer2, so this value
+    is stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_TimerAndTimer2\b' bn6f/asm bn6f/maps | grep
+    -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(30|0x1e)$'
+  result: 10 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x1e for field:BattleObject.TimerAndTimer2: phase4_delay_wait. Longer delay of 30
+    ticks before the object''s phase 4 action proceeds.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_TIMER_PHASE4_DELAY = 0x1e in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

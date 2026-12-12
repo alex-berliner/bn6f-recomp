@@ -1,0 +1,25 @@
+name: BATTLE_OBJECT_NAME_ID_AIRSPIN
+address: '0xe5'
+kind: constant
+status: hypothesis
+summary: Name ID given to the airspin effect object when it is activated. (the value 0xe5 of field:BattleObject.NameID).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0xe5 into a register right before it touches BattleObject.NameID, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_NameID\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(229|0xe5)$'
+  result: 1 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0xe5 for field:BattleObject.NameID: airspin_activate. Name ID given to the airspin
+    effect object when it is activated.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_NAME_ID_AIRSPIN = 0xe5 in bn6f/constants/enums/recomp_constants.inc and cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

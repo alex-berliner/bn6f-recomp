@@ -49,6 +49,12 @@ constants:
   summary: A six-frame wait at the start of an attack phase.
   uses:
   - start_attack_phase
+- name: BATTLE_OBJECT_TIMER_LUNGE_PAUSE
+  value: 7
+  status: hypothesis
+  summary: A timing point inside the lunge update where the lunge pauses or changes step.
+  uses:
+  - lunge_update
 - name: BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP
   value: 8
   status: hypothesis
@@ -77,6 +83,12 @@ constants:
   - beast_change_leap_update
   - buster_shot_phase
   - timed_self_destruct_phase
+- name: BATTLE_OBJECT_TIMER_WAIT_BEFORE_ACTION
+  value: 11
+  status: hypothesis
+  summary: A short wait before the object sets its next action.
+  uses:
+  - obj_wait_then_set_action
 - name: BATTLE_OBJECT_TIMER_TWELVE_FRAME_WAIT
   value: 12
   status: hypothesis
@@ -112,6 +124,12 @@ constants:
   - update_ground_shake
   - wait_then_set_action4
   - update_panel_break_expire
+- name: BATTLE_OBJECT_TIMER_VOLLEY_SHOT_START
+  value: 18
+  status: hypothesis
+  summary: The timer value set when a volley shot begins.
+  uses:
+  - start_volley_shot
 - name: BATTLE_OBJECT_TIMER_ATTACK_DELAY
   value: 20
   status: hypothesis
@@ -120,6 +138,12 @@ constants:
   - delay_step
   - update_arm_charge
   - phase_spawn_attack_and_effect
+- name: BATTLE_OBJECT_TIMER_DESTRUCTION_START
+  value: 21
+  status: hypothesis
+  summary: The timer value set when an object begins its destruction sequence.
+  uses:
+  - begin_destruction_sequence
 - name: BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT
   value: 30
   status: hypothesis
@@ -141,6 +165,18 @@ constants:
   - snakearm_spawn_when_parent_dies
   - spawn_after_related_defeated
   - spawn_on_linked_object_defeat
+- name: BATTLE_OBJECT_TIMER_PHASE_START
+  value: 35
+  status: hypothesis
+  summary: The timer value set by the phase timer dispatch when a new phase begins.
+  uses:
+  - run_phase_timer
+- name: BATTLE_OBJECT_TIMER_COLLISION_EXPIRE
+  value: 37
+  status: hypothesis
+  summary: The timer value after which a spawned collision region expires.
+  uses:
+  - spawn_collision_region_and_expire
 - name: BATTLE_OBJECT_TIMER_FORTY_FRAME_WAIT
   value: 40
   status: hypothesis
@@ -149,6 +185,20 @@ constants:
   - update_arm_charge
   - update_bombPanelBomb
   - start_40_frame_wait
+- name: BATTLE_OBJECT_TIMER_INIT_SPAWN_DELAY
+  value: 50
+  status: hypothesis
+  summary: The initial delay set when an object loads its state and spawns.
+  uses:
+  - init_state_load_and_spawn
+- name: BATTLE_OBJECT_TIMER_ATTACK_STEP_START
+  value: 54
+  status: hypothesis
+  summary: The timer value set at the start of an attack step, such as firing or starting an effect (the exact step
+    differs by object).
+  uses:
+  - fire_attack_step
+  - start_attack
 - name: BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT
   value: 60
   status: hypothesis
@@ -173,11 +223,32 @@ constants:
   summary: A one-hundred-frame wait before a spawn phase runs.
   uses:
   - tick_spawn_t3b6_phase
+- name: BATTLE_OBJECT_TIMER_ATTACK_FIRE_THRESHOLD
+  value: 105
+  status: hypothesis
+  summary: The timer value at which a pending attack fires from the panel.
+  uses:
+  - tick_attack_timer
 - name: BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT
   value: 120
   status: hypothesis
   summary: A one-hundred-twenty-frame wait, about two seconds, before the object advances from its wait phase.
   uses:
   - battle_object_phase_tick
+- name: BATTLE_OBJECT_TIMER_TIMED_LIFETIME
+  value: 6000
+  status: hypothesis
+  summary: A long lifetime timer for objects that remove themselves after a fixed time, such as obstacles and timed
+    1 HP objects.
+  uses:
+  - init_object_on_random_panel
+  - battleObject_initObstacle
+  - init_timed_1hp_object
+- name: BATTLE_OBJECT_TIMER_CRACK_BLINK_OUT
+  value: 65535
+  status: hypothesis
+  summary: A sentinel timer value that starts the blink-out handler for a cracked panel.
+  uses:
+  - crack_panel_blink_out
 model: haiku
 proposed: '2026-12-11'

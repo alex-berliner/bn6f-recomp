@@ -1,0 +1,28 @@
+name: BATTLE_OBJECT_TIMER_TIMED_LIFETIME
+address: '0x1770'
+kind: constant
+status: hypothesis
+summary: A long lifetime timer for objects that remove themselves after a fixed time, such as obstacles and timed
+  1 HP objects. (the value 0x1770 of field:BattleObject.Timer).
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The assembly loads 0x1770 into a register right before it touches BattleObject.Timer, so this value is
+    stored into the field (or compared with it) as a literal.
+  reproduce: grep -rn --include='*.s' -B1 -E 'o(T[0-9])?BattleObject_Timer\b' bn6f/asm bn6f/maps | grep -cE '[0-9]-[[:space:]]*movs?[[:space:]]+r[0-7],[[:space:]]*#(6000|0x1770)$'
+  result: 0 lines
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Functions that use 0x1770 for field:BattleObject.Timer: init_object_on_random_panel, battleObject_initObstacle,
+    init_timed_1hp_object. A long lifetime timer for objects that remove themselves after a fixed time, such as
+    obstacles and timed 1 HP objects.'
+related: []
+sources:
+- tools/constants.py propose (haiku, 2026-12-11); nothing run, so a hypothesis
+changes:
+- date: '2026-12-11'
+  what: new constant BATTLE_OBJECT_TIMER_TIMED_LIFETIME = 0x1770 in bn6f/constants/enums/recomp_constants.inc and
+    cport/include/bn6f_constants.h
+  where: bn6f recomp-fixes
+  tool: tools/constants.py generate
+open_questions: []

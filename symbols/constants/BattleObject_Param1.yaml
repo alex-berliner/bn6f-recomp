@@ -68,11 +68,23 @@ constants:
   - snakearm_launch
   - handle_no_collision
   - handle_collision
+- name: BATTLE_OBJECT_PARAM1_SNAKEARM_LAST
+  value: 14
+  status: hypothesis
+  summary: The highest snakearm param1 value, used as the upper bound of the range that snakearm_launch accepts.
+  uses:
+  - snakearm_launch
 - name: BATTLE_OBJECT_PARAM1_NONE
   value: 255
   status: hypothesis
   summary: A sentinel meaning no variant was given when spawning a panel collision object.
   uses:
   - spawn_panel_collision_object
+- name: BATTLE_OBJECT_PARAM1_CLEARED
+  value: 32767
+  status: hypothesis
+  summary: The sentinel value written to param1 when a battle object slot is cleared.
+  uses:
+  - sprite_clear_slot
 model: haiku
 proposed: '2026-12-11'

@@ -1,0 +1,49 @@
+group: BattleObjectTimer
+prefix: BATTLE_OBJECT_TIMER_
+contexts:
+- field:BattleObject.TimerAndTimer2
+constants:
+- name: BATTLE_OBJECT_TIMER_BRIEF_COLLISION_INIT
+  value: 2
+  status: hypothesis
+  summary: Initial timer value set when a brief collision object is created, before its short-lived collision logic
+    runs.
+  uses:
+  - init_brief_collision_object
+- name: BATTLE_OBJECT_TIMER_WAIT
+  value: 3
+  status: hypothesis
+  summary: Short standard wait step shared by several object types; the game meaning differs by object (waiting
+    out an animation, a destroy countdown, a panel check, or a panel action).
+  uses:
+  - update_timed_anim_action
+  - start_anim_then_wait
+  - update_destroy_countdown
+  - check_panel_hole
+  - update_panel_wait
+- name: BATTLE_OBJECT_TIMER_DELAY_DESTROY
+  value: 4
+  status: hypothesis
+  summary: Countdown step that delays the object before it is destroyed.
+  uses:
+  - delay_then_destroy
+- name: BATTLE_OBJECT_TIMER_PANEL_FALL_WAIT
+  value: 5
+  status: hypothesis
+  summary: Wait step before the object falls once the panel beneath it has broken.
+  uses:
+  - fall_if_panel_broken_phase
+- name: BATTLE_OBJECT_TIMER_EFFECT_DESTROY
+  value: 8
+  status: hypothesis
+  summary: Step in a timed effect's destroy sequence that runs when its timer expires.
+  uses:
+  - update_timed_effect
+- name: BATTLE_OBJECT_TIMER_PHASE4_DELAY
+  value: 30
+  status: hypothesis
+  summary: Longer delay of 30 ticks before the object's phase 4 action proceeds.
+  uses:
+  - phase4_delay_wait
+model: haiku
+proposed: '2026-12-11'

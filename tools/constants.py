@@ -575,7 +575,9 @@ def cmd_propose(a) -> None:
         if not values:
             print(f"{key}: no unnamed values")
             continue
-        prompt = f"Context: {key}\n" + json.dumps(
+        f = GROUPS / (re.sub(r"[^A-Za-z0-9]+", "_", key.removeprefix("field:")).strip("_") + ".yaml")
+        old = yaml.safe_load(f.read_text()) if f.exists() else None
+        prompt = f"Context: {key}\n" + (f"Names already exist for other values of this context; use the prefix {old['prefix']}\n" if old else "") + json.dumps(
             {f"{v:#x}": {"uses": d["n_c"] + d["n_asm"], "c_examples": d["c"], "asm_examples": d["asm"]}
              for v, d in list(values.items())[:a.max_values]}, indent=1)
         text, usage = name_data.ask(a.model, prompt, SYSTEM)
@@ -585,6 +587,8 @@ def cmd_propose(a) -> None:
         except json.JSONDecodeError:
             print(f"{key}: the reply is not JSON")
             continue
+        if old:
+            reply["prefix"] = old["prefix"]
         group, why = check_proposal(key, values, reply, taken)
         for w in why:
             print(f"  refused {w}")
@@ -592,7 +596,11 @@ def cmd_propose(a) -> None:
             group["model"] = a.model
             group["proposed"] = __import__("datetime").date.today().isoformat()
             GROUPS.mkdir(parents=True, exist_ok=True)
-            f = GROUPS / (re.sub(r"[^A-Za-z0-9]+", "_", key.removeprefix("field:")).strip("_") + ".yaml")
+            if old:   # a later round adds values to the group; the names already there stay as they are
+                have = {c["value"] for c in old["constants"]}
+                group["constants"] = sorted(old["constants"] + [c for c in group["constants"] if c["value"] not in have],
+                                            key=lambda c: c["value"])
+                group = {**old, "constants": group["constants"]}
             f.write_text(yaml.safe_dump(group, sort_keys=False, width=110))
             print(f"{key}: {len(group['constants'])} of {len(values)} unnamed values named -> {f.relative_to(ROOT)}")
 

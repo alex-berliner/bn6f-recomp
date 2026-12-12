@@ -96,14 +96,23 @@
 #ifndef AI_ATTACK_STEP_TIMER_INTRO_WAIT
 #define AI_ATTACK_STEP_TIMER_INTRO_WAIT 0xau	/* Wait used while an attack, transformation or spawner plays its intro. */
 #endif
+#ifndef AI_ATTACK_STEP_TIMER_SNAKE_ARM_PART_START
+#define AI_ATTACK_STEP_TIMER_SNAKE_ARM_PART_START 0xcu	/* Starting countdown for a snake arm attack part, set when that part begins. */
+#endif
 #ifndef AI_ATTACK_STEP_TIMER_PERIODIC_TRIGGER
 #define AI_ATTACK_STEP_TIMER_PERIODIC_TRIGGER 0xdu	/* Step checked by the periodic tick that triggers a repeated action. */
 #endif
 #ifndef AI_ATTACK_STEP_TIMER_PERIODIC_RESET
 #define AI_ATTACK_STEP_TIMER_PERIODIC_RESET 0xfu	/* Value set after a periodic tick so the cycle starts over. */
 #endif
+#ifndef AI_ATTACK_STEP_TIMER_VELOCITY_STEP
+#define AI_ATTACK_STEP_TIMER_VELOCITY_STEP 0x10u	/* Countdown set when the AI attack velocity is applied, checked to know when the v */
+#endif
 #ifndef AI_ATTACK_STEP_TIMER_TIMEOUT
 #define AI_ATTACK_STEP_TIMER_TIMEOUT 0x14u	/* Default attack timeout of 20 frames before the attack exits or holds. */
+#endif
+#ifndef AI_ATTACK_STEP_TIMER_WINDUP_WAIT
+#define AI_ATTACK_STEP_TIMER_WINDUP_WAIT 0x15u	/* Longer windup wait countdown set at the start of the windup tick. */
 #endif
 #ifndef AI_ATTACK_STEP_TIMER_CHARGE_FIRE
 #define AI_ATTACK_STEP_TIMER_CHARGE_FIRE 0x18u	/* Step where a charge or hop finishes and fires its attack. */
@@ -111,8 +120,26 @@
 #ifndef AI_ATTACK_STEP_TIMER_WAIT_STANDARD
 #define AI_ATTACK_STEP_TIMER_WAIT_STANDARD 0x1eu	/* Standard 30 frame countdown used to start or reset many attack steps. */
 #endif
+#ifndef AI_ATTACK_STEP_TIMER_GUARD_COUNTDOWN
+#define AI_ATTACK_STEP_TIMER_GUARD_COUNTDOWN 0x22u	/* Countdown that runs before the attack steps into its guard phase. */
+#endif
+#ifndef AI_ATTACK_STEP_TIMER_SELECT_PANEL
+#define AI_ATTACK_STEP_TIMER_SELECT_PANEL 0x23u	/* Countdown set while the attack selects a panel, ticked until the selection finis */
+#endif
+#ifndef AI_ATTACK_STEP_TIMER_CHIP_ATTACK
+#define AI_ATTACK_STEP_TIMER_CHIP_ATTACK 0x28u	/* Countdown set when a chip attack starts its tick sequence. */
+#endif
+#ifndef AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_FRAME
+#define AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_FRAME 0x35u	/* Frame count of the beast transform effect, compared against the current frame to */
+#endif
+#ifndef AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_START
+#define AI_ATTACK_STEP_TIMER_BEAST_TRANSFORM_START 0x36u	/* Starting countdown for the beast transform effect, set when the attack begins. */
+#endif
 #ifndef AI_ATTACK_STEP_TIMER_WAIT_LONG
 #define AI_ATTACK_STEP_TIMER_WAIT_LONG 0x3cu	/* Long wait of 60 frames (one second) before the next move step. */
+#endif
+#ifndef AI_ATTACK_STEP_TIMER_CHOOSE_CYCLE
+#define AI_ATTACK_STEP_TIMER_CHOOSE_CYCLE 0x64u	/* Countdown reset when the AI picks its next attack in the attack cycle. */
 #endif
 
 /* AIStateScriptId: field:AIState.ScriptId */
@@ -135,6 +162,9 @@
 #endif
 #ifndef CUR_ACTION_HIT_REACTION
 #define CUR_ACTION_HIT_REACTION 0x5u	/* Object reacts to a collision or hit by entering a flinch-like state. */
+#endif
+#ifndef CUR_ACTION_DYING
+#define CUR_ACTION_DYING 0x6u	/* An object in this action is excluded from barrier updates, so it is treated as g */
 #endif
 #ifndef CUR_ACTION_DELAY_WAIT
 #define CUR_ACTION_DELAY_WAIT 0x8u	/* Object waits out a delay before moving on to its next step, such as after a jump */
@@ -169,6 +199,12 @@
 #ifndef CUR_ACTION_PANEL_COUNT_WAIT
 #define CUR_ACTION_PANEL_COUNT_WAIT 0x24u	/* Object waits until a panel count condition is met before continuing. */
 #endif
+#ifndef CUR_ACTION_BEAST_WAVE_ATTACK
+#define CUR_ACTION_BEAST_WAVE_ATTACK 0x41u	/* The action of a beast wave attack, which selects a specific lock-on type when th */
+#endif
+#ifndef CUR_ACTION_GUARD
+#define CUR_ACTION_GUARD 0x52u	/* The guard action, checked to determine the result of guarding. */
+#endif
 
 /* BattleObjectCurAnim: field:BattleObject.CurAnim */
 #ifndef CUR_ANIM_SETTLE
@@ -198,6 +234,15 @@
 #ifndef CUR_ANIM_DELAY
 #define CUR_ANIM_DELAY 0xau	/* The object pauses for a delay before its next action, such as starting an attack */
 #endif
+#ifndef CUR_ANIM_WAIT
+#define CUR_ANIM_WAIT 0xbu	/* A hold animation an object stays in while it waits for another animation or step */
+#endif
+#ifndef CUR_ANIM_NEXT_STEP
+#define CUR_ANIM_NEXT_STEP 0xdu	/* The follow-up animation an object switches to once a wait on another animation c */
+#endif
+#ifndef CUR_ANIM_DIM_ATTACK
+#define CUR_ANIM_DIM_ATTACK 0xeu	/* The attack animation that the dim attack step runs while it starts and updates t */
+#endif
 #ifndef CUR_ANIM_WAIT_TIMER
 #define CUR_ANIM_WAIT_TIMER 0xfu	/* The object waits for a timer to run out and then switches to a new action. */
 #endif
@@ -218,6 +263,9 @@
 #endif
 #ifndef CUR_ANIM_COLUMN_ATTACK
 #define CUR_ANIM_COLUMN_ATTACK 0x15u	/* The object runs a column attack that hits a whole column of panels. */
+#endif
+#ifndef CUR_ANIM_RISING_SHOT
+#define CUR_ANIM_RISING_SHOT 0x17u	/* The animation an object plays when it is initialized as a rising shot. */
 #endif
 
 /* BattleObjectCurAnim: field:BattleObject.CurAnimCopy */
@@ -323,8 +371,41 @@
 #ifndef BATTLE_OBJECT_NAME_ID_BLOCK_LAST
 #define BATTLE_OBJECT_NAME_ID_BLOCK_LAST 0x4eu	/* Last ID of the 0x49 to 0x4E block that sprite and status code use as the upper b */
 #endif
+#ifndef BATTLE_OBJECT_NAME_ID_TARGET_RANGE_FIRST
+#define BATTLE_OBJECT_NAME_ID_TARGET_RANGE_FIRST 0x4fu	/* Lowest name ID in the range of target kinds that count_battle_targets counts. */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_TARGET_RANGE_LAST
+#define BATTLE_OBJECT_NAME_ID_TARGET_RANGE_LAST 0x54u	/* Highest name ID in the range of target kinds that count_battle_targets counts. */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_VIRUS_RANGE_FIRST
+#define BATTLE_OBJECT_NAME_ID_VIRUS_RANGE_FIRST 0xa3u	/* Lowest name ID in the range that apply_virus_collision_reactions treats as a vir */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_VIRUS_RANGE_LAST
+#define BATTLE_OBJECT_NAME_ID_VIRUS_RANGE_LAST 0xa8u	/* Highest name ID in the range that apply_virus_collision_reactions treats as a vi */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_OBSTACLE
+#define BATTLE_OBJECT_NAME_ID_OBSTACLE 0xceu	/* Name ID given to a battle object initialized as an obstacle. */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_INVULNERABLE
+#define BATTLE_OBJECT_NAME_ID_INVULNERABLE 0xd2u	/* Name ID given to a battle object initialized as invulnerable. */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_RANDOM_PANEL
+#define BATTLE_OBJECT_NAME_ID_RANDOM_PANEL 0xdau	/* Name ID given to an object placed on a random panel. */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_TIMED_1HP
+#define BATTLE_OBJECT_NAME_ID_TIMED_1HP 0xe3u	/* Name ID given to a timed object that has 1 HP. */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_AIRSPIN
+#define BATTLE_OBJECT_NAME_ID_AIRSPIN 0xe5u	/* Name ID given to the airspin effect object when it is activated. */
+#endif
 #ifndef BATTLE_OBJECT_NAME_ID_STATUS_LIST_MEMBER
 #define BATTLE_OBJECT_NAME_ID_STATUS_LIST_MEMBER 0xebu	/* An extra name ID that status_list_add accepts in addition to the 0x49 to 0x4E bl */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_SNAKE_ARM_RANGE_FIRST
+#define BATTLE_OBJECT_NAME_ID_SNAKE_ARM_RANGE_FIRST 0x173u	/* Lowest name ID in the range that snake_arm_follow_target treats as snake arm seg */
+#endif
+#ifndef BATTLE_OBJECT_NAME_ID_SNAKE_ARM_RANGE_LAST
+#define BATTLE_OBJECT_NAME_ID_SNAKE_ARM_RANGE_LAST 0x178u	/* Highest name ID in the range that snake_arm_follow_target treats as snake arm se */
 #endif
 
 /* BattleObjectParam1: field:BattleObject.Param1 */
@@ -352,8 +433,14 @@
 #ifndef BATTLE_OBJECT_PARAM1_SNAKEARM_FIRST
 #define BATTLE_OBJECT_PARAM1_SNAKEARM_FIRST 0xcu	/* The first value of the snake arm launch range (12 to 14), also tested directly d */
 #endif
+#ifndef BATTLE_OBJECT_PARAM1_SNAKEARM_LAST
+#define BATTLE_OBJECT_PARAM1_SNAKEARM_LAST 0xeu	/* The highest snakearm param1 value, used as the upper bound of the range that sna */
+#endif
 #ifndef BATTLE_OBJECT_PARAM1_NONE
 #define BATTLE_OBJECT_PARAM1_NONE 0xffu	/* A sentinel meaning no variant was given when spawning a panel collision object. */
+#endif
+#ifndef BATTLE_OBJECT_PARAM1_CLEARED
+#define BATTLE_OBJECT_PARAM1_CLEARED 0x7fffu	/* The sentinel value written to param1 when a battle object slot is cleared. */
 #endif
 
 /* BattleObjectPhase: field:BattleObject.PhaseInitialized */
@@ -383,6 +470,9 @@
 #ifndef BATTLE_OBJECT_TIMER_ATTACK_START_WAIT
 #define BATTLE_OBJECT_TIMER_ATTACK_START_WAIT 0x6u	/* A six-frame wait at the start of an attack phase. */
 #endif
+#ifndef BATTLE_OBJECT_TIMER_LUNGE_PAUSE
+#define BATTLE_OBJECT_TIMER_LUNGE_PAUSE 0x7u	/* A timing point inside the lunge update where the lunge pauses or changes step. */
+#endif
 #ifndef BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP
 #define BATTLE_OBJECT_TIMER_EIGHT_FRAME_STEP 0x8u	/* An eight-frame interval used for bounce steps, ground shake, panel blinking, and */
 #endif
@@ -391,6 +481,9 @@
 #endif
 #ifndef BATTLE_OBJECT_TIMER_ACTION_WAIT
 #define BATTLE_OBJECT_TIMER_ACTION_WAIT 0xau	/* A ten-frame wait before the object switches to its next action, or before a self */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_WAIT_BEFORE_ACTION
+#define BATTLE_OBJECT_TIMER_WAIT_BEFORE_ACTION 0xbu	/* A short wait before the object sets its next action. */
 #endif
 #ifndef BATTLE_OBJECT_TIMER_TWELVE_FRAME_WAIT
 #define BATTLE_OBJECT_TIMER_TWELVE_FRAME_WAIT 0xcu	/* A twelve-frame wait used for panel attack waits, spawn collision setup, pulsing  */
@@ -404,8 +497,14 @@
 #ifndef BATTLE_OBJECT_TIMER_SIXTEEN_FRAME_WAIT
 #define BATTLE_OBJECT_TIMER_SIXTEEN_FRAME_WAIT 0x10u	/* A sixteen-frame wait used by ground shake, action-four waits, and panel break ex */
 #endif
+#ifndef BATTLE_OBJECT_TIMER_VOLLEY_SHOT_START
+#define BATTLE_OBJECT_TIMER_VOLLEY_SHOT_START 0x12u	/* The timer value set when a volley shot begins. */
+#endif
 #ifndef BATTLE_OBJECT_TIMER_ATTACK_DELAY
 #define BATTLE_OBJECT_TIMER_ATTACK_DELAY 0x14u	/* A twenty-frame delay before an attack or spawned effect starts. */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_DESTRUCTION_START
+#define BATTLE_OBJECT_TIMER_DESTRUCTION_START 0x15u	/* The timer value set when an object begins its destruction sequence. */
 #endif
 #ifndef BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT
 #define BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT 0x1eu	/* A thirty-frame wait, about half a second, before an open panel attack, a panel b */
@@ -413,8 +512,20 @@
 #ifndef BATTLE_OBJECT_TIMER_SPAWN_DELAY
 #define BATTLE_OBJECT_TIMER_SPAWN_DELAY 0x20u	/* A thirty-two-frame delay before an object spawns or fades out in response to a p */
 #endif
+#ifndef BATTLE_OBJECT_TIMER_PHASE_START
+#define BATTLE_OBJECT_TIMER_PHASE_START 0x23u	/* The timer value set by the phase timer dispatch when a new phase begins. */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_COLLISION_EXPIRE
+#define BATTLE_OBJECT_TIMER_COLLISION_EXPIRE 0x25u	/* The timer value after which a spawned collision region expires. */
+#endif
 #ifndef BATTLE_OBJECT_TIMER_FORTY_FRAME_WAIT
 #define BATTLE_OBJECT_TIMER_FORTY_FRAME_WAIT 0x28u	/* A forty-frame wait used for arm charging, bomb panel bombs, and a general 40-fra */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_INIT_SPAWN_DELAY
+#define BATTLE_OBJECT_TIMER_INIT_SPAWN_DELAY 0x32u	/* The initial delay set when an object loads its state and spawns. */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_ATTACK_STEP_START
+#define BATTLE_OBJECT_TIMER_ATTACK_STEP_START 0x36u	/* The timer value set at the start of an attack step, such as firing or starting a */
 #endif
 #ifndef BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT
 #define BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT 0x3cu	/* A sixty-frame wait, about one second, used while a sound or sound effect plays,  */
@@ -425,8 +536,17 @@
 #ifndef BATTLE_OBJECT_TIMER_HUNDRED_FRAME_WAIT
 #define BATTLE_OBJECT_TIMER_HUNDRED_FRAME_WAIT 0x64u	/* A one-hundred-frame wait before a spawn phase runs. */
 #endif
+#ifndef BATTLE_OBJECT_TIMER_ATTACK_FIRE_THRESHOLD
+#define BATTLE_OBJECT_TIMER_ATTACK_FIRE_THRESHOLD 0x69u	/* The timer value at which a pending attack fires from the panel. */
+#endif
 #ifndef BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT
 #define BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT 0x78u	/* A one-hundred-twenty-frame wait, about two seconds, before the object advances f */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_TIMED_LIFETIME
+#define BATTLE_OBJECT_TIMER_TIMED_LIFETIME 0x1770u	/* A long lifetime timer for objects that remove themselves after a fixed time, suc */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_CRACK_BLINK_OUT
+#define BATTLE_OBJECT_TIMER_CRACK_BLINK_OUT 0xffffu	/* A sentinel timer value that starts the blink-out handler for a cracked panel. */
 #endif
 
 /* BattleObjectTimer2: field:BattleObject.Timer2 */
@@ -468,6 +588,40 @@
 #endif
 #ifndef BATTLE_OBJ_TIMER2_ATTACK_WAIT
 #define BATTLE_OBJ_TIMER2_ATTACK_WAIT 0x12cu	/* A long wait of 300 frames before or during a panel attack phase. */
+#endif
+
+/* BattleObjectTimer: field:BattleObject.TimerAndTimer2 */
+#ifndef BATTLE_OBJECT_TIMER_BRIEF_COLLISION_INIT
+#define BATTLE_OBJECT_TIMER_BRIEF_COLLISION_INIT 0x2u	/* Initial timer value set when a brief collision object is created, before its sho */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_WAIT
+#define BATTLE_OBJECT_TIMER_WAIT 0x3u	/* Short standard wait step shared by several object types; the game meaning differ */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_DELAY_DESTROY
+#define BATTLE_OBJECT_TIMER_DELAY_DESTROY 0x4u	/* Countdown step that delays the object before it is destroyed. */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_PANEL_FALL_WAIT
+#define BATTLE_OBJECT_TIMER_PANEL_FALL_WAIT 0x5u	/* Wait step before the object falls once the panel beneath it has broken. */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_EFFECT_DESTROY
+#define BATTLE_OBJECT_TIMER_EFFECT_DESTROY 0x8u	/* Step in a timed effect's destroy sequence that runs when its timer expires. */
+#endif
+#ifndef BATTLE_OBJECT_TIMER_PHASE4_DELAY
+#define BATTLE_OBJECT_TIMER_PHASE4_DELAY 0x1eu	/* Longer delay of 30 ticks before the object's phase 4 action proceeds. */
+#endif
+
+/* BattleObjectZ16: field:BattleObject.Z16 */
+#ifndef BATTLE_OBJ_Z16_DASH_FORWARD
+#define BATTLE_OBJ_Z16_DASH_FORWARD 0x10u	/* Step set when an object starts its forward dash, which the dash update phase the */
+#endif
+#ifndef BATTLE_OBJ_Z16_SPAWN_INIT
+#define BATTLE_OBJ_Z16_SPAWN_INIT 0x14u	/* Initial step or wait value written when an object is spawned or initialized, wit */
+#endif
+#ifndef BATTLE_OBJ_Z16_TIMED_WAIT
+#define BATTLE_OBJ_Z16_TIMED_WAIT 0x28u	/* Timed wait value that holds an object's action for a set period before its next  */
+#endif
+#ifndef BATTLE_OBJ_Z16_INACTIVE
+#define BATTLE_OBJ_Z16_INACTIVE 0xffu	/* Sentinel meaning no active step, set when an object is spawned, deactivated, or  */
 #endif
 
 /* BattleSubPhaseInit: field:BattleState.SubPhaseInitFlag */
