@@ -735,45 +735,99 @@ Next getBattleObjectPalette_800F334(void) {
 #undef ACTOR_TYPE_VIRUS
 
 /* ── battle_dispatchActorHandlerByType_800F35C ── */
-/* battle_dispatchActorHandlerByType_800F35C: dispatch an actor to its type-specific AI/behavior handler.
- *
- * The real work is done by indexByActorTypeAndAIIdxThenDispatch_800F420,
- * which indexes the table passed in R0 by the actor's type (and AI index)
- * and tail-calls the resulting handler. Here we only supply the dispatch
- * table, whose three entries select among:
- *   off_8109250 - virus handlers
- *   off_80F2604 - navi handlers
- *   off_80EA9A0 - player handlers
- * Everything except R0/R1 is passed through to (and left as set by) the
- * dispatched handler, so the caller sees its results in R2-R12. */
-Next battle_dispatchActorHandlerByType_800F35C(void) {
-    R0 = A_off_800F36C;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C;
+/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
+static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
+    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* battle_dispatchActorHandlerByType_800F35C: 0800F35C-0800F378 THUMB, bn6f asm00_2.s:965
+ * Passes the actor-type handler table (virus, navi, player) to the indexing dispatcher,
+ * which picks the handler by actor type and AI index. Returns the dispatcher's results. */
+static void dispatch_actor_handler(u32 r4, u32 r5, u32 r7, u32 r8,
+                                   u32 *out_r5, u32 *out_r6, u32 *out_r7, u32 *out_r8,
+                                   u32 *out_r9, u32 *out_r10, u32 *out_r11, u32 *out_r12) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C res =
+        call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(A_off_800F36C, r4, r5, r7, r8);
+
+    *out_r5 = res.r5;
+    *out_r6 = res.r6;
+    *out_r7 = res.r7;
+    *out_r8 = res.r8;
+    *out_r9 = res.r9;
+    *out_r10 = res.r10;
+    *out_r11 = res.r11;
+    *out_r12 = res.r12;
+}
+
+Next battle_dispatchActorHandlerByType_800F35C(void) {
+    dispatch_actor_handler(R4, R5, R7, R8,
+                           &R5, &R6, &R7, &R8, &R9, &R10, &R11, &R12);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_dispatchActorByTypeAndAIIdx_800F378 ── */
-/* battle_dispatchActorByTypeAndAIIdx_800F378: dispatch the battle object described by R0's table through
- * indexByActorTypeAndAIIdxThenDispatch_800F420. The table at off_800F388
- * groups the per-actor-type dispatch tables:
- *   [0] virus, [1] navi, [2] player;
- * the callee indexes it by the object's actor type and AI index, then jumps
- * to the matching handler. This is a plain tail call: flags (c/v) and R1-R12
- * pass straight through from the callee to our caller. */
-Next battle_dispatchActorByTypeAndAIIdx_800F378(void) {
-    R0 = A_off_800F388;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorByTypeAndAIIdx_800F378;
+/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
+static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorByTypeAndAIIdx_800F378 call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorByTypeAndAIIdx_800F378(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
+    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorByTypeAndAIIdx_800F378){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Dispatch an actor through the type/AI-index table at A_off_800F388
+ * (virus, navi, player). The callee leaves its results in the guest
+ * registers, so nothing is returned here. */
+static void dispatch_actor_by_type_and_ai_index(u32 actorType, u32 aiIndex, u32 arg5, u32 arg6) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorByTypeAndAIIdx_800F378(A_off_800F388, actorType, aiIndex, arg5, arg6);
+}
+
+/* battle_dispatchActorByTypeAndAIIdx_800F378: r4 r5 r7 r8 in, tail-returns to caller */
+Next battle_dispatchActorByTypeAndAIIdx_800F378(void) {
+    dispatch_actor_by_type_and_ai_index(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_dispatchActorAIByTypeAndAIIdx_800F394 ── */
-/* battle_dispatchActorAIByTypeAndAIIdx_800F394: run the per-actor handler selected by the actor's type and
- * AI index. R0 points to a table of three handler tables (off_800F3A4)
- * that indexByActorTypeAndAIIdxThenDispatch_800F420 picks from; everything
- * else is forwarded through registers untouched. */
-Next battle_dispatchActorAIByTypeAndAIIdx_800F394(void) {
-    R0 = A_off_800F3A4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorAIByTypeAndAIIdx_800F394;
+/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
+static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorAIByTypeAndAIIdx_800F394 call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorAIByTypeAndAIIdx_800F394(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
+    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorAIByTypeAndAIIdx_800F394){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_dispatchActorAIByTypeAndAIIdx_800F394: forwards the actor's registers to
+ * indexByActorTypeAndAIIdxThenDispatch_800F420, passing the address of the
+ * dispatch table (off_800F3A4) in r0. The callee leaves r3-r12 and the V flag
+ * set, so nothing is copied back here. */
+static void dispatch_actor_ai_by_type_and_ai_idx(u32 actor_r4, u32 actor_r5,
+                                                 u32 actor_r7, u32 actor_r8) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorAIByTypeAndAIIdx_800F394(A_off_800F3A4,
+                                                      actor_r4, actor_r5,
+                                                      actor_r7, actor_r8);
+}
+
+/* sub_800F394(r4, r5, r7, r8, r10) -> r3-r12, V. r10 passes through unchanged. */
+Next battle_dispatchActorAIByTypeAndAIIdx_800F394(void) {
+    dispatch_actor_ai_by_type_and_ai_idx(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -869,12 +923,29 @@ Next ai_dispatchByTypeAndIndex_800F3E8(void) {
 }
 
 /* ── battle_dispatchActorTurnByTypeAndAIIdx_800F404 ── */
-/* battle_dispatchActorTurnByTypeAndAIIdx_800F404: run the current battle actor's turn logic.
- * Looks up the handler for the actor's type/AI index via the version dispatch
- * table at off_800F414 and tail-calls the shared dispatcher with it. */
-Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
-    R0 = A_off_800F414;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorTurnByTypeAndAIIdx_800F404;
+/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
+static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorTurnByTypeAndAIIdx_800F404 call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorTurnByTypeAndAIIdx_800F404(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
     GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
+    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorTurnByTypeAndAIIdx_800F404){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Dispatches an actor turn through the type/AI-index table at off_800F414.
+ * The callee's results (r3-r12, c, v) stay in the registers the call leaves,
+ * so this function returns nothing. */
+static void dispatch_actor_turn_by_type_and_ai_idx(u32 actor_r4, u32 actor_r5, u32 actor_r7, u32 actor_r8) {
+    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorTurnByTypeAndAIIdx_800F404(A_off_800F414, actor_r4, actor_r5, actor_r7, actor_r8);
+}
+
+/* battle_dispatchActorTurnByTypeAndAIIdx_800F404: r4 r5 r7 r8 in; r10 and lr pass through; no flags. */
+Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
+    dispatch_actor_turn_by_type_and_ai_idx(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -2139,40 +2210,79 @@ Next ai_tryUseChipAttack(void) {
 }
 
 /* ── battle_drawCardToHand_800FC7C ── */
-/* battle_drawCardToHand_800FC7C(r5 = battle object):
- * Draw the next card from the alliance's deck into its battle hand.
- * The hand buffer holds a byte card count followed by 2-byte card slots;
- * a slot value of 0xFFFF marks the end of the deck. Does nothing when the
- * hand already holds 5 cards or the deck is exhausted.
- * Leaves r1 = next card id, r2 = 0xFFFF (deck-empty marker), r3 = hand
- * address; flags come from the last comparison/add performed. */
-Next battle_drawCardToHand_800FC7C(void) {
-    R0 = LD8(R5 + oBattleObject_Alliance);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C;
+/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
+static inline call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getBattleHandAddr_8010018);
+    return (call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C){ R0, R1 };
+}
 
-    u32 hand = R0;
-    R3 = hand;
+/* battle_drawCardToHand_800FC7C: 0800FC7C-0800FC9E THUMB, bn6f asm00_2.s:2352
+ * Draws the next card into the object's hand, if the hand has room and the
+ * next slot is not empty. The hand is a count byte followed by 16-bit slots.
+ * Outputs: r1 = the slot value (or the callee's r1 when the hand is full),
+ * r2 = 0xFFFF unless the hand is full, r3 = hand address. Flags: C and V as
+ * the original's last compare or add leaves them. */
 
-    u32 count = LD8(hand);
-    if ((s32)count >= 5) {
-        /* Hand is full: report the comparison against the hand limit. */
-        SET_FLAGS_CMP(count, 5);
-        RETURN_TO_CALLER();
+#define BATTLE_HAND_CAPACITY 5
+#define BATTLE_HAND_EMPTY    0xFFFF
+
+typedef struct {
+    u32 r1;        /* value for r1 */
+    u32 r3;        /* hand address */
+    u32 flag_a;    /* CMP operands that reproduce the C and V flags */
+    u32 flag_b;
+    u32 r2_value;  /* value for r2 when r2_mask is all ones */
+    u32 r2_mask;   /* all ones if r2 is set by this function, else 0 */
+} DrawCardResult;
+
+static DrawCardResult draw_card_to_hand(u32 object) {
+    DrawCardResult res;
+    call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C hand =
+        call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(LD8(object + oBattleObject_Alliance));
+    u32 count = LD8(hand.r0);
+
+    res.r3 = hand.r0;
+    res.r2_value = BATTLE_HAND_EMPTY;
+    res.r2_mask = 0;
+
+    /* Full hand: r1 keeps the callee's value, and the flags come from cmp count, 5. */
+    if (count >= BATTLE_HAND_CAPACITY) {
+        res.r1 = hand.r1;
+        res.flag_a = count;
+        res.flag_b = BATTLE_HAND_CAPACITY;
+        return res;
     }
 
-    u32 card = LD16(hand + count * 2 + 2);
-    R1 = card;
-    R2 = 0xFFFF;
-    if (card == 0xFFFF) {
-        /* Deck is empty: report the comparison against the end marker. */
-        SET_FLAGS_CMP(card, 0xFFFF);
-        RETURN_TO_CALLER();
+    /* Slot n sits at hand + 2 + 2*n. */
+    u32 slot = LD16(hand.r0 + count * 2 + 2);
+    res.r2_mask = 0xFFFFFFFFu;
+    res.r1 = slot;
+
+    /* Slot already empty: nothing to draw. Flags come from cmp 0xFFFF, 0xFFFF. */
+    if (slot == BATTLE_HAND_EMPTY) {
+        res.flag_a = BATTLE_HAND_EMPTY;
+        res.flag_b = BATTLE_HAND_EMPTY;
+        return res;
     }
 
-    /* Take the card: bump the hand count. */
-    ST8(hand, count + 1);
-    R0 = count + 1;
-    SET_FLAGS_ADD(count, 1);
+    /* Draw: increment the count. Flags come from cmp count, 5 (C clear, V clear). */
+    ST8(hand.r0, count + 1);
+    res.flag_a = count;
+    res.flag_b = BATTLE_HAND_CAPACITY;
+    return res;
+}
+
+/* Thin adapter. r2 is written only on the paths where the original sets it;
+ * otherwise it keeps the value the callee left in it. */
+Next battle_drawCardToHand_800FC7C(void) {
+    DrawCardResult res = draw_card_to_hand(R5);
+    R1 = res.r1;
+    R2 = (R2 & ~res.r2_mask) | (res.r2_value & res.r2_mask);
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 

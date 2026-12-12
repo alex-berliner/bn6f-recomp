@@ -12276,31 +12276,51 @@ Next object_applyTintIfFlag16_80168F0(void) {
 }
 
 /* ── battle_applyStateSpriteColorShader_801690A ── */
-/* battle_applyStateSpriteColorShader_801690A: recolor a battle object's sprite to match the battle state.
- *
- * If the object's flags (object_getFlag) have bit 0x4000 set, read the current
- * battle phase (battle_getStateUnk40_800A704) and use bit 1 of it to pick one
- * of the two halfword entries in the table word_8016930 ({ 0x0000, 0xFFFF }),
- * then hand the selected color to sprite_setColorShader. Otherwise the sprite
- * is left untouched.
- *
- * Reads the current object via r5/r10 (passed through to object_getFlag).
- * The original never writes r3 itself; it ends up holding whatever
- * sprite_setColorShader leaves behind, which GUEST_CALL reproduces. */
-Next battle_applyStateSpriteColorShader_801690A(void) {
-    /* R0 = flags of the current battle object */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_battle_applyStateSpriteColorShader_801690A(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFlag);
+    return R0;
+}
 
-    if ((R0 & 0x4000) != 0) {
-        /* R0 = current battle state; keep only its low bit pair */
-        GUEST_CALL(battle_getStateUnk40_800A704);
-        R0 &= 2;
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704_battle_applyStateSpriteColorShader_801690A(void) {
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
+}
 
-        /* Look up the color for this state (0 or 2 bytes into the table)
-         * and apply it to the object's sprite. */
-        R0 = LD16(A_word_8016930 + R0);
-        GUEST_CALL(sprite_setColorShader);
-    }
+typedef struct { u32 r3; } call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A call_sprite_setColorShader_battle_applyStateSpriteColorShader_801690A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result_battle_applyStateSpriteColorShader_801690A){ R3 };
+}
+
+/* battle_applyStateSpriteColorShader_801690A: 0801690A-08016934 THUMB, bn6f asm00_2.s:18287
+ *
+ * If the object's shader flag (bit 0x4000) is set, pick a color-shader value from a
+ * two-entry table using the low bits of the battle state, then apply it to the sprite.
+ */
+#define OBJECT_SHADER_FLAG 0x4000u
+
+static void apply_state_sprite_color_shader(u32 battle_object) {
+    /* Nothing to do unless the object's shader flag is set. */
+    if ((call_object_getFlag_battle_applyStateSpriteColorShader_801690A(battle_object) & OBJECT_SHADER_FLAG) == 0)
+        return;
+
+    /* Table index is 0 or 2 (a byte offset into a table of halfwords). */
+    u32 table_index = call_battle_getStateUnk40_800A704_battle_applyStateSpriteColorShader_801690A() & 2u;
+    u32 shader_value = LD16(A_word_8016930 + table_index);
+
+    call_sprite_setColorShader_battle_applyStateSpriteColorShader_801690A(shader_value, battle_object);
+}
+
+/* battle_applyStateSpriteColorShader_801690A(r5 = object, r10 = battle state) */
+Next battle_applyStateSpriteColorShader_801690A(void) {
+    apply_state_sprite_color_shader(R5);
     RETURN_TO_CALLER();
 }
 

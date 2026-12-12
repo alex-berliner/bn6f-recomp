@@ -13967,30 +13967,40 @@ Next owMapObject_weatherOrb_recordPlace_80A97F4(void) {
 }
 
 /* ── battle_dispatchObjectBehaviorStep_80A9B70 ── */
-/* battle_dispatchObjectBehaviorStep_80A9B70: dispatch one battle-object behaviour step.
- *
- * r5 points to the object: r5+4 is a character id selecting a 0x10-byte
- * entry in byte_80A9AA0 (left in r7 for the handler), r5+8 is a byte
- * offset (0, 4 or 8) into the handler table at off_80A9B8C. The selected
- * handler pointer is loaded into r0 (the original does ldr r0,[r0,r1] /
- * mov lr,pc / bx r0, so the callee starts with r0 = its own entry point)
- * and invoked; all other registers pass through unchanged. Control
- * returns straight to this function's caller when the handler finishes,
- * with r0..r7 and the flags as the handler left them. */
+/* Per-object behavior dispatch. Object+4 selects a 0x10-byte record in
+ * byte_80A9AA0. Object+8 is a byte offset into the handler table at
+ * off_80A9B8C. The handler gets its code address in r0, the offset in r1,
+ * the record pointer in r7, and the object in r5 (left as the caller set it).
+ */
+
+#define OBJECT_RECORD_INDEX    4
+#define OBJECT_HANDLER_OFFSET  8
+#define BEHAVIOR_RECORD_SIZE   0x10
+
+/* Calls one behavior handler through its code address.
+ * register form: the handler reads r0, r1 and r7 directly, so they are set
+ * from the parameters right before the call.
+ */
+static void call_object_handler(u32 handler, u32 offset, u32 record) {
+    R0 = handler;
+    R1 = offset;
+    R7 = record;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void dispatch_object_behavior_step(u32 object) {
+    u32 record_index = LD8(object + OBJECT_RECORD_INDEX);
+    u32 record = A_byte_80A9AA0 + BEHAVIOR_RECORD_SIZE * record_index;
+
+    u32 handler_offset = LD8(object + OBJECT_HANDLER_OFFSET);
+    u32 handler = LD32(A_off_80A9B8C + handler_offset);
+
+    call_object_handler(handler, handler_offset, record);
+}
+
+/* battle_dispatchObjectBehaviorStep_80A9B70 (r5 = object) */
 Next battle_dispatchObjectBehaviorStep_80A9B70(void) {
-    u32 handlerOffset = LD8(R5 + 8);
-
-    R7 = A_byte_80A9AA0 + 0x10 * LD8(R5 + 4);
-    SET_FLAGS_ADD(A_byte_80A9AA0, 0x10 * LD8(R5 + 4));
-
-    R0 = LD32(A_off_80A9B8C + handlerOffset);
-
-    switch (handlerOffset) {
-    case 0: GUEST_CALL(ow_spawnObjectFromConfig_80A9B9C); break;
-    case 4: GUEST_CALL(eventFlagNpcUpdate_80A9C26); break;
-    case 8: GUEST_CALL(sub_80A9CA6); break;
-    }
-
+    dispatch_object_behavior_step(R5);
     RETURN_TO_CALLER();
 }
 

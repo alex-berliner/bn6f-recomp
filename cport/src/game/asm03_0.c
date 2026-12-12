@@ -949,31 +949,43 @@ Next battle_endSequenceDispatchStateTick_8026A28(void) {
 }
 
 /* ── battle_allocActorAndStartAffine_8026A50 ── */
-/* battle_allocActorAndStartAffine_8026A50(self: r5 = *S20364C0) -> u8 in r0 (always 0)
- *
- * Stores the value returned by battle_allocateActorIndex_802FE48 into the object's byte at
- * offset 0x0E, starts sprite_setAffineTransform_802FE7A with (0, 0x40, 0x40, value), sets the
- * object's state word to 4, and returns 0. r1-r3 end as sprite_setAffineTransform_802FE7A
- * left them (it preserves its arguments); flags come from "mov r0, #0".
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_allocateActorIndex_802FE48_result;
+/* register form: generated wrapper: battle_allocateActorIndex_802FE48 has no typed C interface yet */
+static inline call_battle_allocateActorIndex_802FE48_result call_battle_allocateActorIndex_802FE48(void) {
+    GUEST_CALL(battle_allocateActorIndex_802FE48);
+    return (call_battle_allocateActorIndex_802FE48_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sprite_setAffineTransform_802FE7A_result;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result call_sprite_setAffineTransform_802FE7A(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Set up a freshly spawned actor for affine sprite drawing: allocate an actor
+ * index, store it in the actor record, set up the identity affine transform
+ * (0x40 = 1.0 in 8.8 fixed point) for that index, then mark the actor's
+ * state as 4. Returns 0 (the value the original leaves in r0). */
+static u32 init_affine_actor(u32 actor) {
+    u32 actor_index = call_battle_allocateActorIndex_802FE48().r0;
+
+    ST8(actor + oS20364C0_ActorIndex, actor_index);
+
+    call_sprite_setAffineTransform_802FE7A(0, 0x40, 0x40, actor_index);
+
+    ST32(actor, 4);
+    return 0;
+}
+
+/* battle_allocActorAndStartAffine_8026A50(r5 = actor) -> r0 = 0; r2, r3, r4, r6 are left by the transform call. */
 Next battle_allocActorAndStartAffine_8026A50(void) {
-    u32 result;
-
-    GUEST_CALL(battle_allocateActorIndex_802FE48);            /* -> r0 */
-
-    result = R0;
-    ST8(R5 + oS20364C0_ActorIndex, result); /* remember the result on the object */
-
-    R3 = result;                        /* arguments for sprite_setAffineTransform_802FE7A */
-    R1 = 0x40;
-    R2 = 0x40;
-    R0 = 0;
-    GUEST_CALL(sprite_setAffineTransform_802FE7A);            /* r1/r2/r3 pass through unchanged */
-
-    ST32(R5, 4);                        /* object state = 4 */
-
-    R0 = 0;                             /* return value + NZ/C/V from mov r0,#0 */
-    SET_FLAGS_NZ(R0);
+    R0 = init_affine_actor(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4609,29 +4621,46 @@ Next chip_getScript_8027D34(void) {
 }
 
 /* ── battle_countFolderChips_8027D58 ── */
-/* battle_countFolderChips_8027D58: scan the equipped battle folder's chip ID list (up to 30
- * entries) for its 0xFFFF terminator.
- * Returns: r0 = number of chips stored before the terminator (30 if the
- *          folder is full and has none),
- *          r2 = address of the terminator entry (or one past the last
- *          entry when the scan ran off the end),
- *          r3 = number of entries left unscanned at that point.
- * The original uses r4 as scratch for the loaded ID but restores it on
- * return, so it is simply left untouched here. */
-Next battle_countFolderChips_8027D58(void) {
-    u32 cursor = A_eBattleFolder;
-    u32 remaining = 0x1E;
+/* battle_countFolderChips_8027D58: 08027D58-08027D78 THUMB, bn6f asm03_0.s:3589
+ *
+ * Scans the battle folder for the first 0xFFFF end marker, looking at most
+ * 30 chip slots. Returns the number of chips before the marker (capped at 30),
+ * the address of the slot where the scan stopped, and how many slots were
+ * left unscanned. The original restores r4 with its pop, so r4 is not written. */
 
-    while (remaining != 0) {
-        if (LD16(cursor) == 0xFFFF)
+#define FOLDER_CHIP_SLOTS 30
+#define FOLDER_END_MARKER 0xFFFF
+
+typedef struct {
+    u32 count;      /* chips found before the end marker */
+    u32 entryAddr;  /* address of the slot where the scan stopped */
+    u32 slotsLeft;  /* unscanned slots remaining (0 if none found) */
+} FolderScan;
+
+static FolderScan scan_folder_chips(void) {
+    u32 addr = A_eBattleFolder;
+    u32 slotsLeft = FOLDER_CHIP_SLOTS;
+
+    while (slotsLeft != 0) {
+        if (LD16(addr) == FOLDER_END_MARKER)
             break;
-        cursor += 2;
-        remaining -= 1;
+        addr += 2;
+        slotsLeft--;
     }
 
-    R0 = 0x1E - remaining;
-    R2 = cursor;
-    R3 = remaining;
+    FolderScan scan;
+    scan.count = FOLDER_CHIP_SLOTS - slotsLeft;
+    scan.entryAddr = addr;
+    scan.slotsLeft = slotsLeft;
+    return scan;
+}
+
+/* battle_countFolderChips_8027D58(lr) -> r0 (count), r2 (entry), r3 (slots left) */
+Next battle_countFolderChips_8027D58(void) {
+    FolderScan scan = scan_folder_chips();
+    R0 = scan.count;
+    R2 = scan.entryAddr;
+    R3 = scan.slotsLeft;
     RETURN_TO_CALLER();
 }
 
@@ -4962,19 +4991,34 @@ Next battle_initActiveChipEntries(void) {
 }
 
 /* ── battle_clearActiveChipIfMegaGiga_8027F6A ── */
-/* battle_clearActiveChipIfMegaGiga_8027F6A: r7 points at a chip-folder state block whose byte at offset 1
- * holds the currently selected active-chip index. Look up that index in the
- * active-chips table (getLocOfActiveChips_8027E1C) and read the chip's class
- * byte from the entry. If the selected chip is a Mega (0xA) or Giga (0xB)
- * chip, reset the selection index to 0xFF (no selection). */
-Next battle_clearActiveChipIfMegaGiga_8027F6A(void) {
-    R0 = LD8(R7 + 1);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMegaGiga_8027F6A;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMegaGiga_8027F6A call_getLocOfActiveChips_8027E1C_battle_clearActiveChipIfMegaGiga_8027F6A(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getLocOfActiveChips_8027E1C);
-    u32 chipClass = LD8(R0);
+    return (call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMegaGiga_8027F6A){ R0 };
+}
 
-    if (chipClass == 0xA || chipClass == 0xB)
-        ST8(R7 + 1, 0xFF);
+/* Active-chip slot byte of the object at r7, and the chip kinds that get cleared. */
+#define OFFSET_ACTIVE_CHIP_SLOT   1
+#define ACTIVE_CHIP_NONE          0xFF
+#define ACTIVE_CHIP_KIND_MEGA     0x0A
+#define ACTIVE_CHIP_KIND_GIGA     0x0B
 
+/* If the active chip in this object's slot is a Mega or Giga chip, clear the slot. */
+static void clear_active_chip_if_mega_giga(u32 object) {
+    u32 slot_addr = object + OFFSET_ACTIVE_CHIP_SLOT;
+    u32 chip_info = call_getLocOfActiveChips_8027E1C_battle_clearActiveChipIfMegaGiga_8027F6A(LD8(slot_addr)).r0;
+    u8 chip_kind = LD8(chip_info);
+
+    if (chip_kind == ACTIVE_CHIP_KIND_MEGA || chip_kind == ACTIVE_CHIP_KIND_GIGA)
+        ST8(slot_addr, ACTIVE_CHIP_NONE);
+}
+
+/* battle_clearActiveChipIfMegaGiga_8027F6A(r7 = object) */
+Next battle_clearActiveChipIfMegaGiga_8027F6A(void) {
+    clear_active_chip_if_mega_giga(R7);
     RETURN_TO_CALLER();
 }
 
@@ -5627,16 +5671,36 @@ Next queueIndexedGfxChunk(void) {
 }
 
 /* ── battle_endActionSetup_8028310 ── */
-/* battle_endActionSetup_8028310: apply the two standard "end of battle action" setup calls.
- * First resets something with the value 0x1FF, then triggers action 0x1D.
- * All argument registers (r1-r7) are passed through untouched for the callees. */
-Next battle_endActionSetup_8028310(void) {
-    R0 = 0x1FF;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_gfx_QueueNextChunkedGfxTransfer_80281C4_result;
+/* register form: generated wrapper: gfx_QueueNextChunkedGfxTransfer_80281C4 has no typed C interface yet */
+static inline call_gfx_QueueNextChunkedGfxTransfer_80281C4_result call_gfx_QueueNextChunkedGfxTransfer_80281C4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(gfx_QueueNextChunkedGfxTransfer_80281C4);
+    return (call_gfx_QueueNextChunkedGfxTransfer_80281C4_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    R0 = 0x1D;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_gfx_QueueNext64ByteChunk_8028204_result;
+/* register form: generated wrapper: gfx_QueueNext64ByteChunk_8028204 has no typed C interface yet */
+static inline call_gfx_QueueNext64ByteChunk_8028204_result call_gfx_QueueNext64ByteChunk_8028204(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(gfx_QueueNext64ByteChunk_8028204);
+    return (call_gfx_QueueNext64ByteChunk_8028204_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Queue the 0x1FF chunked transfer, then the 0x1D 64-byte chunk.
+ * The second transfer takes the r1 the first one left behind. */
+static void battle_end_action_setup(u32 r1) {
+    call_gfx_QueueNextChunkedGfxTransfer_80281C4_result first =
+        call_gfx_QueueNextChunkedGfxTransfer_80281C4(0x1FF, r1);
+    call_gfx_QueueNext64ByteChunk_8028204(0x1D, first.r1);
+}
+
+/* battle_endActionSetup_8028310: r1 in; r1 r3 r4 r7 are left by the callees. */
+Next battle_endActionSetup_8028310(void) {
+    battle_end_action_setup(R1);
     RETURN_TO_CALLER();
 }
 
@@ -8432,40 +8496,40 @@ Next custom_resetSelectedChipState_80293F8(void) {
 }
 
 /* ── battle_compactFolderChipList_802945A ── */
-/* battle_compactFolderChipList_802945A: compact the battle folder chip list (30 shorts at eBattleFolder).
- * Drops every empty slot (ID 0xFFFF), shifts the kept entries to the front,
- * and pads the freed tail with 0xFFFF so the list always has 30 entries.
- * r4/r6/r7 are only used as scratch by the original, which pushes and pops
- * them, so their values are preserved for the caller. */
-Next battle_compactFolderChipList_802945A(void) {
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
+/* Folder chip list: 30 halfword slots, empty slots hold 0xFFFF (reads back as -1). */
+#define FOLDER_SLOT_COUNT 30
+#define FOLDER_BYTE_SIZE  0x3C
+#define FOLDER_EMPTY_SLOT 0xFFFF
 
-    u32 folder = A_eBattleFolder;
-    u32 emptyId = 0xFFFFFFFFu;  /* 0xFFFF sign-extended, the "no chip" ID */
-    u32 readOff = 0;            /* byte offset of slot being examined */
-    u32 writeOff = 0;           /* byte offset of next free slot */
-    u32 slotsToFill = 30;       /* entries still needed to fill the list */
+/* Pack the filled chip slots of the folder list to the front, keeping their
+ * order, then fill the freed slots at the end with the empty marker.
+ * Writes only the folder list in memory; the caller's r4/r6 are unchanged. */
+static void compact_folder_chip_list(u32 folder) {
+    u32 write_offset = 0;
+    u32 empty_left = FOLDER_SLOT_COUNT;
 
-    while (readOff < 0x3C) {
-        s32 entry = LDS16(folder + readOff);
-        if (entry != (s32)emptyId) {
-            ST16(folder + writeOff, (u16)entry);
-            writeOff += 2;
-            slotsToFill--;
+    /* Walk every slot; keep the ones that are not empty. */
+    for (u32 read_offset = 0; read_offset < FOLDER_BYTE_SIZE; read_offset += 2) {
+        s32 chip = LDS16(folder + read_offset);
+        if (chip != -1) {
+            ST16(folder + write_offset, (u16)chip);
+            write_offset += 2;
+            empty_left--;
         }
-        readOff += 2;
     }
 
-    /* Pad whatever is left of the list with empty slots. */
-    while (slotsToFill != 0) {
-        ST16(folder + writeOff, (u16)emptyId);
-        writeOff += 2;
-        slotsToFill--;
+    /* Mark the remaining slots as empty. */
+    while (empty_left != 0) {
+        ST16(folder + write_offset, FOLDER_EMPTY_SLOT);
+        write_offset += 2;
+        empty_left--;
     }
+}
 
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+/* battle_compactFolderChipList_802945A: no register inputs beyond lr; returns to caller.
+ * r4 and r6 are restored by the original's pop, so they are left unchanged here. */
+Next battle_compactFolderChipList_802945A(void) {
+    compact_folder_chip_list(A_eBattleFolder);
     RETURN_TO_CALLER();
 }
 

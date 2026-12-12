@@ -350,39 +350,46 @@ Next battle_object_postAction4CheckClearFlags_801BA92(void) {
 }
 
 /* ── battle_checkObjectAction6Flag_801BABE ── */
-/* battle_checkObjectAction6Flag_801BABE(r4 = ? passed through to callees, r5 = battle object):
- * Inspects the object's current action and reports what to do about it:
- *   0 - the object is not in action 6,
- *   1 - action 6, but its "flag 2" (bit 1) is clear,
- *   2 - action 6 with flag 2 set; battleObject_clearHitFlags_801A29A is run as a side effect.
- * Result in r0. r4 is restored (the original only pushes/pops it), r5 is
- * preserved, and r1/r2 are scratch. Flags come from the final "mov r0, r4"
- * (an adds r0, r4, #0), so they reflect the result value. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag2 has no typed C interface yet */
+static inline u32 call_object_getFlag2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag2);
+    return R0;
+}
+
+typedef struct { u32 r3; } call_battleObject_clearHitFlags_801A29A_result;
+/* register form: generated wrapper: battleObject_clearHitFlags_801A29A has no typed C interface yet */
+static inline call_battleObject_clearHitFlags_801A29A_result call_battleObject_clearHitFlags_801A29A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_clearHitFlags_801A29A);
+    return (call_battleObject_clearHitFlags_801A29A_result){ R3 };
+}
+
+/* Check whether the object's current action is action 6 and, if so, whether its
+ * flag 2 is set. Action 6 with flag 2 set clears the object's hit flags.
+ * Returns 0 if the action is not 6, 1 if it is 6 but flag 2 is clear,
+ * and 2 if it is 6, flag 2 was set, and the hit flags were cleared. */
+static u32 check_object_action6_flag(u32 object) {
+    u32 current_action;
+    u32 flags;
+
+    current_action = LD8(object + oBattleObject_CurAction);
+    if (current_action != 6)
+        return 0;
+
+    flags = call_object_getFlag2(object);
+    if ((flags & 2) == 0)
+        return 1;
+
+    call_battleObject_clearHitFlags_801A29A(object);
+    return 2;
+}
+
+/* battle_checkObjectAction6Flag_801BABE(r5 = object) -> r0 = result.
+ * r4 is restored by the original's pop, so it is left untouched here. */
 Next battle_checkObjectAction6Flag_801BABE(void) {
-    u32 savedR4 = R4;
-    u32 result = 0;
-
-    /* Offset 9 in the battle object struct: current action id. */
-    u32 action = LD8(R5 + 9);
-    R0 = action; /* r0 still holds the action byte when object_getFlag2 is entered */
-
-    if (action == 6) {
-        R4 = 1; /* callees observe r4 = 1 (set before both calls in the original) */
-
-        GUEST_CALL(object_getFlag2); /* r0 = flag2 bits of the object */
-
-        R1 = 2; /* mov r1, #2 before tst — also visible to battleObject_clearHitFlags_801A29A */
-        if (R0 & R1) {
-            GUEST_CALL(battleObject_clearHitFlags_801A29A); /* r0 = flag2 return value is still in r0 */
-            result = 2;
-        } else {
-            result = 1;
-        }
-    }
-
-    R4 = savedR4; /* pop {r4} in the original restores the caller's value */
-    R0 = result;  /* mov r0, r4 */
-    SET_FLAGS_ADD(result, 0);
+    R0 = check_object_action6_flag(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1625,11 +1632,28 @@ Next battle_RequestEndBattle_801C06E(void) {
 }
 
 /* ── battle_drawChipCountsOAMWithRetvalZero_801C078 ── */
-/* battle_drawChipCountsOAMWithRetvalZero_801C078: entry point that invokes the main routine with r0 = 0
- * (no arguments); all results come straight from battle_drawChipCountsOAM_801C082. */
-Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078;
+/* register form: generated wrapper: battle_drawChipCountsOAM_801C082 has no typed C interface yet */
+static inline call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078 call_battle_drawChipCountsOAM_801C082_battle_drawChipCountsOAMWithRetvalZero_801C078(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_drawChipCountsOAM_801C082);
+    return (call_battle_drawChipCountsOAM_801C082_result_battle_drawChipCountsOAMWithRetvalZero_801C078){ R3, R4, R5, R6, R7 };
+}
+
+/* battle_drawChipCountsOAMWithRetvalZero_801C078: pass r0 = 0 to the chip-count
+ * OAM drawer and tail into its results. The callee's r3..r7 stay as it left them. */
+static void battle_drawChipCountsOAMWithZeroArg(u32 r4, u32 r5, u32 r6, u32 r7) {
+    call_battle_drawChipCountsOAM_801C082_battle_drawChipCountsOAMWithRetvalZero_801C078(0, r4, r5, r6, r7);
+}
+
+/* 0801C078: push {lr} ... bl battle_drawChipCountsOAM_801C082 ... pop {pc} */
+Next battle_drawChipCountsOAMWithRetvalZero_801C078(void) {
+    battle_drawChipCountsOAMWithZeroArg(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

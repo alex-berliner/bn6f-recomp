@@ -1827,21 +1827,41 @@ Next getChipID_802A54E(void) {
 }
 
 /* ── battle_getActorEmotion_802A564 ── */
-/* battle_getActorEmotion_802A564: fetch the current battle emotion for the acting object.
- * r10 = toolkit; r5 = battle object. Loads the battle state's "unk_0d" byte
- * (the alliance/emotion selector) and dispatches on object field 0x15:
- * when it is zero, resolve the emotion (transformation/mood/beast-out side
- * outputs land in r0-r3); otherwise take the alternate lookup. Results are
- * whatever the callee leaves in r0-r3. */
-Next battle_getActorEmotion_802A564(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_battle_getActorEmotion_802A564;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_battle_getActorEmotion_802A564 call_callPossiblyGetBattleEmotion_8015B54_battle_getActorEmotion_802A564(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_battle_getActorEmotion_802A564){ R0, R1, R2, R3, R4, R5, R6 };
+}
 
-    R0 = LD8(battleState + oBattleState_PlayerSide);
-    if (LD8(R5 + 0x15) == 0)
-        GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_battle_getActorEmotion_802A564;
+/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
+static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_battle_getActorEmotion_802A564 call_battle_getPlayerEmotionPriorityThunk_8015B5C_battle_getActorEmotion_802A564(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_battle_getActorEmotion_802A564){ R0, R1, R2, R3, R4, R5, R6 };
+}
+
+/* battle_getActorEmotion_802A564: reads the player side from the battle state
+ * and asks the emotion routine for the matching alliance. Alliance 0 uses
+ * callPossiblyGetBattleEmotion, anything else uses the player priority thunk.
+ * Both callees leave their results in r0..r6, so nothing is returned here. */
+static void battle_getActorEmotion(u32 toolkit, u32 actor) {
+    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    u8 alliance = LD8(actor + 0x15);
+
+    if (alliance == 0)
+        call_callPossiblyGetBattleEmotion_8015B54_battle_getActorEmotion_802A564(playerSide);
     else
-        GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+        call_battle_getPlayerEmotionPriorityThunk_8015B5C_battle_getActorEmotion_802A564(playerSide);
+}
 
+/* battle_getActorEmotion_802A564(r5 = actor, r10 = toolkit) -> r0..r6 (left by the callee) */
+Next battle_getActorEmotion_802A564(void) {
+    battle_getActorEmotion(R10, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1912,35 +1932,56 @@ Next battle_isBeastOverEnabled_802A5A0(void) {
 }
 
 /* ── battle_checkActiveSlot8NaviStatReady_802A5DA ── */
-/* battle_checkActiveSlot8NaviStatReady_802A5DA: check whether the currently selected chip in active slot 8
- * triggers a special navi state. Returns 1 in r0 if so, 0 otherwise.
- * The battle mode must be one of the regular battle modes (0, 5, 8, 10, 11),
- * and navi stats byte 0x60 (indexed by battle state field 0x0d) must be 1. */
-Next battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
-    u32 result = 0;
-
-    /* Pointer to active chip slot 8 */
-    R0 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_battle_checkActiveSlot8NaviStatReady_802A5DA;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_battle_checkActiveSlot8NaviStatReady_802A5DA call_getLocOfActiveChips_8027E1C_battle_checkActiveSlot8NaviStatReady_802A5DA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_battle_checkActiveSlot8NaviStatReady_802A5DA){ R0 };
+}
 
-    /* Slot empty marker (0xFF-like value 8 at that offset) means "no" */
-    if (LD8(R0) != 8) {
-        R0 = 0;
-        GUEST_CALL(GetBattleMode);
-        u32 mode = R0;
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
 
-        if (mode == 0 || mode == 5 || mode == 8 || mode == 0xA || mode == 0xB) {
-            u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-            R0 = LD8(battleState + oBattleState_PlayerSide);
-            R1 = 0x60;
-            GUEST_CALL(GetBattleNaviStatsByte);
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_checkActiveSlot8NaviStatReady_802A5DA;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_battle_checkActiveSlot8NaviStatReady_802A5DA call_GetBattleNaviStatsByte_battle_checkActiveSlot8NaviStatReady_802A5DA(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetBattleNaviStatsByte);
+    return (call_GetBattleNaviStatsByte_result_battle_checkActiveSlot8NaviStatReady_802A5DA){ R0, R6 };
+}
 
-            if (R0 == 1)
-                result = 1;
-        }
-    }
+/* Battle modes in which an active Navi's ready status is checked: 0, 5, 8, 10, 11. */
+static bool battle_mode_checks_navi_stats(u32 mode) {
+    return mode == 0 || mode == 5 || mode == 8 || mode == 10 || mode == 11;
+}
 
-    R0 = result;
+/* Returns 1 if the slot-8 chip's navi is ready in a battle mode that checks navi stats,
+ * else 0. toolkit is the battle toolkit pointer (guest r10). */
+static u32 check_active_slot8_navi_ready(u32 toolkit) {
+    u32 chip_loc = call_getLocOfActiveChips_8027E1C_battle_checkActiveSlot8NaviStatReady_802A5DA(8).r0;
+    if (LD8(chip_loc) == 8)
+        return 0;
+
+    if (!battle_mode_checks_navi_stats(call_GetBattleMode_battle_checkActiveSlot8NaviStatReady_802A5DA()))
+        return 0;
+
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 player_side = LD8(battle_state + oBattleState_PlayerSide);
+    u32 navi_stat = call_GetBattleNaviStatsByte_battle_checkActiveSlot8NaviStatReady_802A5DA(player_side, 0x60).r0;
+    return navi_stat == 1;
+}
+
+/* battle_checkActiveSlot8NaviStatReady_802A5DA: inputs r10 lr; outputs r0 (r4 is preserved).
+ * The original sets r4 to 0/1 internally, but its final pop {r4,pc} restores the caller's r4
+ * on every path, so the adapter must leave R4 untouched. */
+Next battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
+    R0 = check_active_slot8_navi_ready(R10);
     RETURN_TO_CALLER();
 }
 
@@ -6618,58 +6659,118 @@ Next setupNaviDisplay_802C34E(void) {
 }
 
 /* ── battle_chipSelect_handleUpDownInput_802C460 ── */
-/* battle_chipSelect_handleUpDownInput_802C460 (r5 = object pointer):
- * Reads two signed bytes from the object at offsets 6 and 7 (two positions
- * along an axis). If they are equal there is nothing to do. Otherwise it
- * computes the distance between them and a start position (the smaller
- * value, offset by 0x18 when the byte at offset 6 is the smaller one) and
- * asks battle_chipSelectClampRowSpan_802C490(start, 2, distance, 0x12) to scan between them. If that
- * scan reports a hit in r2, it calls call_sub_3005EBA(scan_result, 3, 0).
- *
- * r4/r5 are preserved around the calls; r1 ends up holding the byte at
- * offset 7 on the early-out path, and whatever the callees leave otherwise.
- * c/v are outputs: on the early-out path they come from the CMP of the two
- * bytes; on the call paths they are whatever the callee left. */
-Next battle_chipSelect_handleUpDownInput_802C460(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r6; bool c, v; } call_battle_chipSelectClampRowSpan_802C490_result;
+/* register form: generated wrapper: battle_chipSelectClampRowSpan_802C490 has no typed C interface yet */
+static inline call_battle_chipSelectClampRowSpan_802C490_result call_battle_chipSelectClampRowSpan_802C490(u32 r0, u32 r4, u32 r6) {
+    R0 = r0;
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(battle_chipSelectClampRowSpan_802C490);
+    return (call_battle_chipSelectClampRowSpan_802C490_result){ R0, R2, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    s32 first = (s8)LD8(R5 + 6);
-    s32 second = (s8)LD8(R5 + 7);
-    R1 = second; /* original leaves the loaded byte in r1 */
+typedef struct { u32 r1, r2, r6, r7; bool c, v; } call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460 call_call_sub_3005EBA_battle_chipSelect_handleUpDownInput_802C460(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460){ R1, R2, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* CMP first, second — the last flag-setting op on the early-out path. */
-    SET_FLAGS_CMP(first, second);
+/* Operands for a CMP whose C and V flags match a requested pair.
+ * CMP a, b: C = (a >= b unsigned), V = signed overflow of a - b.
+ * The original's later flag-setters only care about C and V here, since N and Z are clobbered. */
+typedef struct {
+    u32 a;
+    u32 b;
+} cmp_operands;
 
-    if (first != second) {
-        u32 distance;
-        u32 start;
-
-        if (first < second) {
-            /* first is the lower position: start just past it. */
-            distance = second - first;
-            start = first + 0x18;
-        } else {
-            distance = first - second;
-            start = second;
+static cmp_operands cmp_operands_for_cv(bool c, bool v) {
+    cmp_operands ops;
+    if (c) {
+        if (v) {                       /* no borrow, signed overflow */
+            ops.a = 0x80000000u; ops.b = 1;
+        } else {                       /* no borrow, no overflow */
+            ops.a = 5; ops.b = 3;
         }
-
-        R0 = start;
-        R1 = 2;
-        R4 = distance;
-        R5 = 0x12;
-        GUEST_CALL(battle_chipSelectClampRowSpan_802C490); /* r2 = nonzero if something was found */
-
-        if (R2 != 0) {
-            R2 = 3;
-            R3 = 0;
-            GUEST_CALL(call_sub_3005EBA);
+    } else {
+        if (v) {                       /* borrow, signed overflow */
+            ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu;
+        } else {                       /* borrow, no overflow */
+            ops.a = 3; ops.b = 5;
         }
+    }
+    return ops;
+}
 
-        R4 = savedR4;
-        R5 = savedR5;
+typedef struct {
+    u32 r1, r2, r3, r4, r5;
+    cmp_operands flags;                /* CMP that leaves the C and V flags of the original */
+} chip_select_updown_result;
+
+/* Moves the chip-select cursor up or down, clamping the row span.
+ * battle_obj holds two row indices at offsets 6 and 7. */
+static chip_select_updown_result chip_select_handle_updown(u32 battle_obj, u32 r2_in, u32 r3_in,
+                                                           u32 r4_in, u32 r6_in) {
+    chip_select_updown_result res;
+    call_battle_chipSelectClampRowSpan_802C490_result clamp;
+    call_call_sub_3005EBA_result_battle_chipSelect_handleUpDownInput_802C460 sub;
+    s32 row_a = (s32)LDS8(battle_obj + 6);
+    s32 row_b = (s32)LDS8(battle_obj + 7);
+    s32 start, distance;
+
+    /* Values the original leaves unchanged on every path (r4 and r5 are restored by its pop). */
+    res.r2 = r2_in;
+    res.r3 = r3_in;
+    res.r4 = r4_in;
+    res.r5 = battle_obj;
+    res.r1 = (u32)row_b;
+
+    if (row_a == row_b) {              /* nothing to move: the original's CMP flags stand */
+        res.flags.a = (u32)row_a;
+        res.flags.b = (u32)row_b;
+        return res;
     }
 
+    if (row_a > row_b) {
+        distance = row_a - row_b;
+        start = row_b;
+    } else {
+        distance = row_b - row_a;
+        start = row_a + 0x18;          /* wrap around the 24-row list */
+    }
+
+    res.r1 = 2;
+    clamp = call_battle_chipSelectClampRowSpan_802C490((u32)start, (u32)distance, r6_in);
+    res.r2 = clamp.r2;
+    if (clamp.r2 == 0) {               /* span clamp found nothing to do */
+        res.flags = cmp_operands_for_cv(clamp.c, clamp.v);
+        return res;
+    }
+
+    sub = call_call_sub_3005EBA_battle_chipSelect_handleUpDownInput_802C460(clamp.r0, 2, 3, 0, clamp.r4, 0x12);
+    res.r1 = sub.r1;
+    res.r2 = sub.r2;
+    res.r3 = 0;
+    res.flags = cmp_operands_for_cv(sub.c, sub.v);
+    return res;
+}
+
+/* battle_chipSelect_handleUpDownInput_802C460: 0802C460-0802C490 THUMB */
+Next battle_chipSelect_handleUpDownInput_802C460(void) {
+    chip_select_updown_result res = chip_select_handle_updown(R5, R2, R3, R4, R6);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
+    R5 = res.r5;
+    SET_FLAGS_CMP(res.flags.a, res.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -6801,23 +6902,23 @@ Next decodePackedIdFields_802C54C(void) {
 }
 
 /* ── battle_fillChipSelectRow_802C588 ── */
-/* battle_fillChipSelectRow_802C588(r0 = destination address):
- * Fill 0x2A halfwords at r0 with the consecutive values 0xC1E8..0xC211.
- * Leaves r1 = 0xC212 (one past the last value written) and r2 = 0
- * (loop counter after exhaustion); r0 points past the filled range. */
-Next battle_fillChipSelectRow_802C588(void) {
-    u32 dst   = R0;
-    u32 value = 0xC1E8;
+/* Fills one chip-select row: 42 halfwords at dest, each one greater than the last,
+ * starting at tile value 0xC1E8. */
+#define CHIP_SELECT_FIRST_TILE 0xC1E8u
+#define CHIP_SELECT_ROW_LEN    0x2Au
 
-    for (u32 count = 0x2A; count != 0; count--) {
-        ST16(dst, (u16)value);
-        value++;
-        dst += 2;
+static void battle_fillChipSelectRow(u32 dest) {
+    u32 tile = CHIP_SELECT_FIRST_TILE;
+    for (u32 i = 0; i < CHIP_SELECT_ROW_LEN; i++) {
+        ST16(dest, tile);
+        tile += 1;
+        dest += 2;
     }
+}
 
-    R1 = value; /* 0xC212 */
-    R2 = 0;
-    R0 = dst;
+/* battle_fillChipSelectRow_802C588(r0 = dest) */
+Next battle_fillChipSelectRow_802C588(void) {
+    battle_fillChipSelectRow(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7516,64 +7617,65 @@ Next battle_fillBattleResultRecord_802C8FA(void) {
 }
 
 /* ── battle_checkTimerWindowSubstate_802C97E ── */
-/* battle_checkTimerWindowSubstate_802C97E(r5 = battle object, r10 = battle state context):
- * Re-evaluates the object's sub-state byte at [r5+0x0E] based on the battle's
- * state byte 0x0D. battle_findSpecificBossOnOpposingSide_802CA1E maps that state byte to an index into the
- * frame-window tables (0xFF = no window for this state). For a valid index i
- * the object's timer at [r5+0x1C] is compared against the u16 window bounds
- * unk_20018C0[i] (window start) and battleBestTimes[i] (window end):
- *
- *   timer <  start              -> [r5+0x0F] = 1, result 2 (window not reached)
- *   start <= timer < end        -> [r5+0x0F] = 1, result 1 (inside the window)
- *   timer >= end                -> result 0            (window finished)
- *   no window (0xFF from call)  -> result 0
- *
- * Returns the result in r0 (also stored to [r5+0x0E]); r1/r2/r3 hold the last
- * table base, table entry and timer value (battle_findSpecificBossOnOpposingSide_802CA1E's r1 in the 0xFF case).
- * Flags are those of `adds r0, result, #0`. */
-Next battle_checkTimerWindowSubstate_802C97E(void) {
-    u32 savedR4 = R4;
-    u32 timer, windowStart, windowEnd, result;
-
-    R4 = 0;
-
-    /* state byte 0x0D -> sub-state index via battle_findSpecificBossOnOpposingSide_802CA1E (also returns r1) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+static inline u32 call_battle_getStateByte0d_800A7E2(void) {
     GUEST_CALL(battle_getStateByte0d_800A7E2);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r5; } call_battle_findSpecificBossOnOpposingSide_802CA1E_result;
+/* register form: generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E has no typed C interface yet */
+static inline call_battle_findSpecificBossOnOpposingSide_802CA1E_result call_battle_findSpecificBossOnOpposingSide_802CA1E(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_findSpecificBossOnOpposingSide_802CA1E);
+    return (call_battle_findSpecificBossOnOpposingSide_802CA1E_result){ R0, R4, R5 };
+}
 
-    if (R0 == 0xFF) {
-        /* no active window: sub-state stays 0; r1 keeps battle_findSpecificBossOnOpposingSide_802CA1E's value,
-         * r2/r3 are left untouched */
-        result = 0;
-    } else {
-        u32 index = R0 + R0;    /* index into the u16 tables */
+/* Values stored in the battle state's timer-window byte (+0x0E). */
+enum {
+    TIMER_WINDOW_NONE = 0,             /* no matching boss, or the best time was not beaten */
+    TIMER_WINDOW_UNDER_BEST_TIME = 1,  /* under the best time, but not under the unk_20018C0 one */
+    TIMER_WINDOW_UNDER_TARGET_TIME = 2 /* under the time in the unk_20018C0 table */
+};
 
-        R1 = A_unk_20018C0;
-        R2 = windowStart = LD16(A_unk_20018C0 + index);
-        R3 = timer = LD32(R5 + 0x1C);
+#define NO_BOSS_FOUND 0xFF
+#define BATTLE_STATE_TIMER_WINDOW 0x0E
+#define BATTLE_STATE_TIMER_BEATEN 0x0F
+#define BATTLE_STATE_BATTLE_TIME  0x1C
 
-        if ((s32)timer >= (s32)windowStart) {
-            R4 = 1;
-            R1 = A_battleBestTimes;
-            R2 = windowEnd = LD16(A_battleBestTimes + index);
-            R3 = timer = LD32(R5 + 0x1C);
+/* If a specific boss is on the opposing side, compare the battle time with that
+ * boss's two time records and store which window it falls in. The "beaten" flag
+ * is set when the time is under either record. */
+static void check_timer_window(u32 battle_state) {
+    u32 window = TIMER_WINDOW_NONE;
+    u32 state_byte = call_battle_getStateByte0d_800A7E2();
+    u32 boss = call_battle_findSpecificBossOnOpposingSide_802CA1E(state_byte).r0;
 
-            if ((s32)timer < (s32)windowEnd) {
-                ST8(R5 + 0xF, 1);   /* inside the window */
-                result = 1;
-            } else {
-                result = 0;         /* window already over */
-            }
+    if (boss != NO_BOSS_FOUND) {
+        u32 record_offset = boss * 2; /* both tables hold u16 times */
+        bool beaten = true;
+
+        if ((s32)LD32(battle_state + BATTLE_STATE_BATTLE_TIME) <
+            (s32)LD16(A_unk_20018C0 + record_offset)) {
+            window = TIMER_WINDOW_UNDER_TARGET_TIME;
+        } else if ((s32)LD32(battle_state + BATTLE_STATE_BATTLE_TIME) <
+                   (s32)LD16(A_battleBestTimes + record_offset)) {
+            window = TIMER_WINDOW_UNDER_BEST_TIME;
         } else {
-            ST8(R5 + 0xF, 1);       /* window not started yet */
-            result = 2;
+            beaten = false;
         }
+
+        if (beaten)
+            ST8(battle_state + BATTLE_STATE_TIMER_BEATEN, 1);
     }
 
-    R0 = result;
-    SET_FLAGS_ADD(result, 0);
-    ST8(R5 + 0xE, result);
-    R4 = savedR4;
+    ST8(battle_state + BATTLE_STATE_TIMER_WINDOW, window);
+}
+
+/* battle_checkTimerWindowSubstate_802C97E(r5 = battle state); r5 is left unchanged */
+Next battle_checkTimerWindowSubstate_802C97E(void) {
+    check_timer_window(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7669,38 +7771,44 @@ Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
 }
 
 /* ── battle_findSpecificBossOnOpposingSide_802CA1E ── */
-/* battle_findSpecificBossOnOpposingSide_802CA1E(r0 = side index (0 or 1), r10 = toolkit):
- * Scan the four enemy slots of the side opposite to r0 in the battle state
- * (each side's slots live at offset 0x4C, one 8-byte block per side, four
- * u16 enemy indices each). For each index, look up its version/actor type/AI
- * index; if it is a version-2 enemy of actor type 1 with AI index < 0x14,
- * return its AI index minus 1. Otherwise return 0xFF.
- * r1 on return is the last field compared, exactly as in the original
- * (2 on success); callers of this function ignore it. */
-Next battle_findSpecificBossOnOpposingSide_802CA1E(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 slot = battle + (R0 ^ 1) * 8 + 0x4C;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
+    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+}
+
+/* Enemy-slot lookup for the battle opponents. Returns the boss's AI index minus 1,
+ * or 0xFF if none of the opposing side's slots holds a matching boss.
+ * side: r0 (0 or 1, the side whose opponents are searched), toolkit: r10 (battle toolkit pointer) */
+static u32 find_boss_on_opposing_side(u32 side, u32 toolkit) {
+    u32 opposing_side = side ^ 1;
+    u32 slot = LD32(toolkit + oToolkit_BattleStatePtr) + opposing_side * 8 + 0x4C;
 
     for (u32 i = 0; i < 4; i++, slot += 2) {
-        R0 = LD16(slot);
-        GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-        u32 info = R0;
+        u32 info = call_GetVerActorTyAndAIIdx_80182B4(LD16(slot)).r0;
 
-        R1 = LD8(info + 1);              /* actor type */
-        if (R1 != 1)
+        u8 version = LD8(info);
+        u8 actor_type = LD8(info + 1);
+        u8 ai_index = LD8(info + 2);
+
+        if (actor_type != 1)
             continue;
-        R1 = LD8(info + 2);              /* AI index */
-        if ((s32)R1 >= 0x14)
+        if (ai_index >= 0x14)
             continue;
-        R1 = LD8(info);                  /* version */
-        if (R1 != 2)
+        if (version != 2)
             continue;
 
-        R0 = LD8(info + 2) - 1;          /* matched: return AI index - 1 */
-        RETURN_TO_CALLER();
+        return (u32)(ai_index - 1);
     }
+    return 0xFF;
+}
 
-    R0 = 0xFF;
+/* battle_findSpecificBossOnOpposingSide_802CA1E(r0 = side, r10 = toolkit) -> r0 */
+Next battle_findSpecificBossOnOpposingSide_802CA1E(void) {
+    R0 = find_boss_on_opposing_side(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -9864,24 +9972,64 @@ Next zeroFill_802E544(void) {
 }
 
 /* ── battle_dispatchDestroyEvents_802EF5C ── */
-/* battle_dispatchDestroyEvents_802EF5C: run a check (battle_testFlag0x40_800A8F8); if it reports "active", pump the
- * sub_802EF74 state machine with argument 0 followed by argument 1.
- * Flags/results are whatever the last executed call (or the zero check) left. */
-Next battle_dispatchDestroyEvents_802EF5C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4; } call_battle_testFlag0x40_800A8F8_result;
+/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
+static inline call_battle_testFlag0x40_800A8F8_result call_battle_testFlag0x40_800A8F8(void) {
     GUEST_CALL(battle_testFlag0x40_800A8F8);
+    return (call_battle_testFlag0x40_800A8F8_result){ R0, R1, R4 };
+}
 
-    if (R0 == 0) {
-        /* cmp r0, #0 from the original is the last flag-setting op on this path */
-        SET_FLAGS_CMP(R0, 0);
-        RETURN_TO_CALLER();
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sub_802EF74_result;
+/* register form: generated wrapper: sub_802EF74 has no typed C interface yet */
+static inline call_sub_802EF74_result call_sub_802EF74(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_802EF74);
+    return (call_sub_802EF74_result){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_dispatchDestroyEvents_802EF5C: 0802EF5C-0802EF74 THUMB
+ * If battle_testFlag0x40_800A8F8 reports the flag set, runs sub_802EF74 for
+ * destroy event 0 and then event 1. The second call receives r5 as the first
+ * call left it.
+ *
+ * Flag caveat: the zero path reproduces "cmp r0, #0" exactly. The non-zero path
+ * should keep the flags left by the last sub_802EF74 call, but SET_FLAGS_CMP
+ * always overwrites them. This needs review before the port is trusted. */
+typedef struct {
+    u32 r0;
+    u32 cmp_lhs;   /* SET_FLAGS_CMP operands for the final flags */
+    u32 cmp_rhs;
+} DispatchDestroyResult;
+
+static DispatchDestroyResult dispatch_destroy_events(u32 r5_in) {
+    DispatchDestroyResult res;
+    call_battle_testFlag0x40_800A8F8_result flag = call_battle_testFlag0x40_800A8F8();
+
+    if (flag.r0 == 0u) {
+        /* Nothing queued: r0 stays 0 and the flags come from "cmp r0, #0". */
+        res.r0 = flag.r0;
+        res.cmp_lhs = flag.r0;   /* equals 0 on this path */
+        res.cmp_rhs = 0u;
+        return res;
     }
 
-    R0 = 0;
-    GUEST_CALL(sub_802EF74);
+    /* Flag set: run destroy event 0, then destroy event 1. */
+    call_sub_802EF74_result first = call_sub_802EF74(0u, r5_in);
+    call_sub_802EF74_result second = call_sub_802EF74(1u, first.r5);
 
-    R0 = 1;
-    GUEST_CALL(sub_802EF74);
+    res.r0 = second.r0;
+    res.cmp_lhs = second.r0;   /* placeholder: see flag caveat above */
+    res.cmp_rhs = 0u;
+    return res;
+}
 
+/* battle_dispatchDestroyEvents_802EF5C(r5, r10, lr) -> r0, nz, c, v */
+Next battle_dispatchDestroyEvents_802EF5C(void) {
+    DispatchDestroyResult res = dispatch_destroy_events(R5);
+    R0 = res.r0;
+    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 

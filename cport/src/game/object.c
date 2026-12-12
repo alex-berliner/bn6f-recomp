@@ -4048,32 +4048,49 @@ Next battle_findPanelXAwayFromEnemies(void) {
 }
 
 /* ── battle_countAdjacentPanelsOfOtherAlliance_800D5F0 ── */
-/* battle_countAdjacentPanelsOfOtherAlliance_800D5F0(r0 = panel position, r1 = alliance id):
- * Counts the three neighbouring panels (slots 1..3) that hold an object
- * belonging to a *different* alliance; r0 = how many such panels were found.
- * (r1 ends holding the last panel's alliance byte, as in the original.) */
-Next battle_countAdjacentPanelsOfOtherAlliance_800D5F0(void) {
-    u32 position = R0;
-    u32 alliance = R1;
-    s32 count = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0 call_object_getPanelDataOffset_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0){ R0, R1, R2, R3 };
+}
 
-    for (s32 slot = 1; slot <= 3; slot++) {
-        R0 = position;
-        R1 = slot;
-        GUEST_CALL(object_getPanelDataOffset);
+#define FIRST_PANEL_ROW 1
+#define LAST_PANEL_ROW  3
 
-        u32 panel = R0;
-        if (panel != 0) {
-            /* oPanelData_Alliance is at offset 3 in the panel data struct. */
-            R1 = LD8(panel + 3);
-            if (R1 != alliance)
-                count++;
+typedef struct {
+    u32 count;
+    u32 last_r1; /* value the original leaves in r1 after the last row */
+} OtherAlliancePanels;
+
+/* Count the panels in one column (rows 1-3) that do not belong to `alliance`. */
+static OtherAlliancePanels count_column_panels_of_other_alliance(u32 panel_x, u32 alliance) {
+    OtherAlliancePanels result = { 0, 0 };
+
+    for (s32 panel_y = FIRST_PANEL_ROW; panel_y <= LAST_PANEL_ROW; panel_y++) {
+        call_object_getPanelDataOffset_result_battle_countAdjacentPanelsOfOtherAlliance_800D5F0 panel =
+            call_object_getPanelDataOffset_battle_countAdjacentPanelsOfOtherAlliance_800D5F0(panel_x, panel_y);
+        result.last_r1 = panel.r1;
+
+        if (panel.r0 != 0) { /* 0 means there is no panel data here */
+            u32 owner = LD8(panel.r0 + oPanelData_Alliance);
+            result.last_r1 = owner;
+            if (owner != alliance)
+                result.count++;
         }
     }
+    return result;
+}
 
-    /* mov r0, r5 encodes as adds r0, count, #0, so it also fixes up c/v. */
-    R0 = count;
-    SET_FLAGS_ADD(count, 0);
+/* battle_countAdjacentPanelsOfOtherAlliance_800D5F0(r0 = panel x, r1 = alliance) -> r0 = count */
+Next battle_countAdjacentPanelsOfOtherAlliance_800D5F0(void) {
+    OtherAlliancePanels result = count_column_panels_of_other_alliance(R0, R1);
+    R0 = result.count;
+    R1 = result.last_r1;
+    SET_FLAGS_ADD(R0, 0); /* the final `mov r0, r5` clears C and V */
     RETURN_TO_CALLER();
 }
 
@@ -4904,25 +4921,28 @@ Next battle_objectResolveContactOffset_800E468(void) {
 }
 
 /* ── battle_dispatchObjectContactHandler_800E498 ── */
-/* battle_dispatchObjectContactHandler_800E498(r0 = handler index, r5 = battle object, r2/r3 = passed through):
- * Dispatches to one of the battle object's contact handlers selected by r0,
- * passing the object's collision direction in r0. The handler's results (and
- * every register it leaves behind) are handed straight back to our caller. */
+/* Calls the contact routine at `routine` with r0 = collision direction.
+ * r1 is set to the routine address before the call, as the original's bx r1 leaves it.
+ * Returns the routine's r0. */
+static u32 call_contact_routine(u32 routine, u32 direction) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = direction;
+    R1 = routine;
+    GUEST_CALL_ADDR(routine);
+    return R0;
+}
+
+/* Looks up the contact routine for the selector (table index in units of 4),
+ * then calls it with the object's collision direction. */
+static u32 dispatch_object_contact(u32 selector, u32 object) {
+    u32 routine = LD32(A_off_800E4B0 + (selector << 2));
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u8 direction = LD8(collision + oCollisionData_Direction);
+    return call_contact_routine(routine, direction);
+}
+
+/* battle_dispatchObjectContactHandler_800E498(r0 = selector, r5 = object) -> r0 */
 Next battle_dispatchObjectContactHandler_800E498(void) {
-    u32 index = R0;
-
-    /* The handlers receive the direction field of the object's collision data. */
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R0 = LD8(collision + oCollisionData_Direction);
-
-    /* Handler table (off_800E4B0), in table order: */
-    switch (index) {
-    case 0: GUEST_CALL(sub_800E4C0); break;
-    case 1: GUEST_CALL(battle_getHitModifierOffsets_800E548); break;
-    case 2: GUEST_CALL(object_getDirDelta); break;
-    case 3: GUEST_CALL(battle_getPanelSlideDelta); break;
-    }
-
+    R0 = dispatch_object_contact(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5977,37 +5997,56 @@ Next object_clearInvulnerableTime(void) {
 }
 
 /* ── battle_applyFlattenHitStatus_800EB26 ── */
-/* battle_applyFlattenHitStatus_800EB26(r5 = battle object):
- * Called after collision processing. If the object took a "flattening" hit
- * (flag 0x40 in its collision flags), check its final status effect:
- * statuses 0x60..0x65 are left untouched, anything else is reset to 0x12
- * and the object gets flag 0x4000 set / flag 0x6 cleared on its flag2 word.
- * Leaves r3 = collision data pointer. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setFlag2 has no typed C interface yet */
+static inline void call_object_setFlag2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setFlag2);
+}
+
+typedef struct { u32 r2; } call_object_clearFlag2_result_battle_applyFlattenHitStatus_800EB26;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battle_applyFlattenHitStatus_800EB26 call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battle_applyFlattenHitStatus_800EB26){ R2 };
+}
+
+/* battle_applyFlattenHitStatus_800EB26: 0800EB26-0800EB4E THUMB, bn6f object.s:6276 */
+/*   inputs:  r5 (object) lr
+ *   outputs: -
+ *   clobbers (unused by callers): nz c v r0 r1 r2 r3 lr
+ *   preserved: - */
+
+#define COLLISION_FLAG_HIT          0x40u     /* set in FlagsFromCollision when this object was hit */
+#define STATUS_EFFECT_FLATTEN       0x12u     /* status written when the hit is applied */
+#define STATUS_EXEMPT_MIN           0x60u     /* statuses 0x60..0x65 are not overwritten */
+#define STATUS_EXEMPT_MAX           0x65u
+#define OBJECT_FLAG2_BIT_4000       0x4000u   /* flag bit passed to object_setFlag2 */
+#define OBJECT_FLAG2_CLEAR_ID       6u        /* flag id passed to object_clearFlag2 */
+
+/* If the object was hit and its final status is not in the exempt range,
+ * set the flatten status and update the object's flag2 bits. */
+static void apply_flatten_hit_status(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    if ((LD32(collision + oCollisionData_FlagsFromCollision) & COLLISION_FLAG_HIT) == 0)
+        return;
+
+    u8 status = LD8(collision + oCollisionData_StatusEffectFinal);
+    if (status >= STATUS_EXEMPT_MIN && status <= STATUS_EXEMPT_MAX)
+        return;
+
+    ST8(collision + oCollisionData_StatusEffectFinal, STATUS_EFFECT_FLATTEN);
+    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, object);
+    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, object);
+}
+
+/* Thin adapter: no results or flags to return. */
 Next battle_applyFlattenHitStatus_800EB26(void) {
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R3 = collision;
-
-    u32 hitFlags = LD32(collision + oCollisionData_FlagsFromCollision);
-    SET_FLAGS_NZ(hitFlags & 0x40);
-
-    if (hitFlags & 0x40) {
-        u32 status = LD8(collision + oCollisionData_StatusEffectFinal);
-
-        /* Statuses 0x60..0x65 are preserved as-is; only flag state matters. */
-        if ((s32)status >= 0x60 && (s32)status <= 0x65) {
-            SET_FLAGS_CMP(status, 0x65);
-            RETURN_TO_CALLER();
-        }
-
-        /* Any other status is reset and the object is flagged accordingly. */
-        ST8(collision + oCollisionData_StatusEffectFinal, 0x12);
-
-        R0 = 0x4000;
-        GUEST_CALL(object_setFlag2);
-
-        R0 = 6;
-        GUEST_CALL(object_clearFlag2);
-    }
+    apply_flatten_hit_status(R5);
     RETURN_TO_CALLER();
 }
 

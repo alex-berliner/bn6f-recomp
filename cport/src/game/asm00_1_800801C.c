@@ -4436,31 +4436,60 @@ Next battle_isPaused(void) {
 }
 
 /* ── battle_checkFlowAdvanceFlags_800A046 ── */
-/* battle_checkFlowAdvanceFlags_800A046: decide whether the battle flow may advance this frame.
- * Returns 0xFF while the battle is over or time is stopped, otherwise
- * reports the state of the two flag halfwords at dword_2036820
- * (bit 3 of +4 wins over bit 3 of +0xC). Also leaves the symbol address
- * in R3 and the test mask (8) in R2 for its callers. */
-Next battle_checkFlowAdvanceFlags_800A046(void) {
-    u32 result = 0xFF; /* default: caller must wait */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046 call_battle_isBattleOver_battle_checkFlowAdvanceFlags_800A046(void) {
     GUEST_CALL(battle_isBattleOver);
-    if (R0 == 0) {
-        GUEST_CALL(battle_isTimeStop);
-        if (R0 == 0) {
-            u32 flags = A_dword_2036820;
+    return (call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046){ R0, R3 };
+}
 
-            R3 = flags;
-            R2 = 8;
+typedef struct { u32 r0; } call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046 call_battle_isTimeStop_battle_checkFlowAdvanceFlags_800A046(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_checkFlowAdvanceFlags_800A046){ R0 };
+}
 
-            if ((LD16(flags + 4) & 8) != 0)          /* dword_2036824 bit 3 */
-                result = 0;
-            else if ((LD16(flags + 0xC) & 8) != 0)   /* dword_203682C bit 3 */
-                result = 1;
-        }
+/* battle_checkFlowAdvanceFlags_800A046: returns 0xFF if the battle is over or time is stopped.
+ * Otherwise returns 0 if flag 0x8 is set in the halfword at 0x2036824, 1 if it is set in
+ * the halfword at 0x203682C, and 0xFF if neither is set.
+ * The original leaves r2 unchanged on the early-exit paths, so the caller's r2 is passed in. */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 r3;
+} FlowAdvanceResult;
+
+static FlowAdvanceResult check_flow_advance_flags(u32 r2_entry) {
+    u32 flag_mask = 8;
+    call_battle_isBattleOver_result_battle_checkFlowAdvanceFlags_800A046 over = call_battle_isBattleOver_battle_checkFlowAdvanceFlags_800A046();
+    /* Early exits keep the r2 and r3 values the callees left behind. */
+    FlowAdvanceResult res = { 0xFF, r2_entry, over.r3 };
+
+    if (over.r0 != 0)            /* battle is over */
+        return res;
+    if (call_battle_isTimeStop_battle_checkFlowAdvanceFlags_800A046().r0 != 0)   /* time is stopped */
+        return res;
+
+    res.r3 = A_dword_2036820;
+    res.r2 = flag_mask;
+
+    if (LD16(A_dword_2036824) & flag_mask) {
+        res.r0 = 0;
+        return res;
     }
+    if (LD16(A_dword_203682C) & flag_mask)
+        res.r0 = 1;
+    return res;
+}
 
-    R0 = result;
+/* battle_checkFlowAdvanceFlags_800A046: thin adapter over check_flow_advance_flags. */
+Next battle_checkFlowAdvanceFlags_800A046(void) {
+    FlowAdvanceResult res = check_flow_advance_flags(R2);
+    R0 = res.r0;
+    R2 = res.r2;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 
@@ -4866,16 +4895,20 @@ Next battle_setFlags(void) {
 }
 
 /* ── battle_clearFlags ── */
-/* battle_clearFlags(r0 = flag bits to clear):
- * Clears the given bits of the battle state's halfword flag field.
- * r10 = toolkit pointer; r1 = battle state pointer, r2 = new flags. */
-Next battle_clearFlags(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 flags = LD16(battleState + oBattleState_BattleStateFlags) & ~R0;
+/* Clear the given bits in the battle state's flag halfword.
+ * toolkit: the toolkit pointer (r10); its BattleStatePtr field points to the battle state.
+ * Returns the new flag value, which the original leaves in r2. */
+static u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 flags = LD16(battle_state + oBattleState_BattleStateFlags);
+    flags &= ~flags_to_clear;
+    ST16(battle_state + oBattleState_BattleStateFlags, flags);
+    return flags;
+}
 
-    ST16(battleState + oBattleState_BattleStateFlags, flags);
-    R1 = battleState;
-    R2 = flags;
+/* battle_clearFlags(r0 = bits to clear, r10 = toolkit) -> r2 */
+Next battle_clearFlags(void) {
+    R2 = battle_clear_flags(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -5528,35 +5561,59 @@ Next isSameSubsystem_800A732(void) {
 }
 
 /* ── battle_canAllianceAct_800A772 ── */
-/* battle_canAllianceAct_800A772(r0 = alliance selector (0 = player, else opponent), r5 = battle object):
- * Decide whether this object is allowed to act.
- * Loads the object's AI data and returns 0 immediately if its chip lockout
- * timer is still running. Otherwise checks the battle state's Unk_5c flags
- * (via battle_getStateUnk5c_800139A) for the calling side's bit:
- * bit 2 (0x04) for the player alliance, bit 3 (0x08) for the opponent
- * alliance. Returns r0 = 1 if the bit is set, 0 if not.
- * Side effects matching the original: r1 ends as the tested bit (or the
- * lockout timer in the early-out path) and r2 ends as the caller's r0. */
-Next battle_canAllianceAct_800A772(void) {
-    u32 callerR0 = R0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+static inline u32 call_battle_getStateUnk5c_800139A_battle_canAllianceAct_800A772(void) {
+    GUEST_CALL(battle_getStateUnk5c_800139A);
+    return R0;
+}
 
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 lockoutTimer = LD8(aiData + oAIData_ChipLockoutTimer);
-    if (lockoutTimer != 0) {
-        R0 = 0;
-        R1 = lockoutTimer;
-        RETURN_TO_CALLER();
+/* battle_canAllianceAct_800A772: can the battle object's alliance act right now?
+ *   - Returns 0 while the AI's chip lockout timer is running.
+ *   - Otherwise checks the alliance permission flags: bit 4 for the player
+ *     alliance (alliance == 0), bit 8 for the opponent alliance.
+ *   r0 = 1 if the alliance may act, else 0.
+ *   r2 = the alliance argument on the path that queries the flags, else r2 is
+ *        left as it was on entry (the lockout path).
+ */
+
+enum {
+    PERMIT_PLAYER_ALLIANCE   = 4,
+    PERMIT_OPPONENT_ALLIANCE = 8,
+};
+
+typedef struct {
+    u32 r0;
+    u32 r2;
+} CanActResult;
+
+static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, u32 battle_obj) {
+    CanActResult out;
+    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
+    u8 lockout_timer = LD8(ai_data + oAIData_ChipLockoutTimer);
+
+    /* Chip lockout active: the alliance cannot act, and r2 is untouched. */
+    if (lockout_timer != 0) {
+        out.r0 = 0;
+        out.r2 = r2_on_entry;
+        return out;
     }
 
-    GUEST_CALL(battle_getStateUnk5c_800139A);
-    u32 stateUnk5c = R0;
+    /* The original keeps the alliance argument in r2 across the call. */
+    u32 permission_flags = call_battle_getStateUnk5c_800139A_battle_canAllianceAct_800A772();
+    u32 permission_bit = (alliance == 0) ? PERMIT_PLAYER_ALLIANCE
+                                         : PERMIT_OPPONENT_ALLIANCE;
 
-    /* Which alliance's flag to test is picked by the caller's r0. */
-    u32 allianceFlag = (callerR0 == 0) ? 4 : 8;
+    out.r0 = (permission_flags & permission_bit) != 0 ? 1 : 0;
+    out.r2 = alliance;
+    return out;
+}
 
-    R1 = allianceFlag;
-    R2 = callerR0;
-    R0 = (stateUnk5c & allianceFlag) ? 1 : 0;
+/* battle_canAllianceAct_800A772(r0 = alliance, r2 = pass-through, r5 = battle object) -> r0, r2 */
+Next battle_canAllianceAct_800A772(void) {
+    CanActResult res = battle_canAllianceAct(R0, R2, R5);
+    R0 = res.r0;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
@@ -5569,30 +5626,30 @@ Next sfx_playSfx0C_800A79C(void) {
 }
 
 /* ── battle_countOpponentActorsWithNameIdInRange_800A7A6 ── */
-/* battle_countOpponentActorsWithNameIdInRange_800A7A6(r1 = lowest name ID, r2 = highest name ID):
- * Count the opponent-side battle actors whose name ID falls within
- * [r1, r2] (inclusive). The opponent actor list holds four slots
- * (0x10 bytes), each a pointer that may be NULL.
- * Returns r0 = number of matching actors, r3 = 0x10 (loop end value),
- * with the flags left by the final MOV r0, r4 (ADDS r0, r4, #0). */
-Next battle_countOpponentActorsWithNameIdInRange_800A7A6(void) {
-    u32 minNameID = R1;
-    u32 maxNameID = R2;
-    u32 actorList = LD32(R10 + oToolkit_BattleStatePtr) + oBattleState_OpponentActors;
+/* Count opponent actors whose NameID lies in [min_id, max_id] (inclusive, signed compare).
+ * Scans the four OpponentActors slots; empty (zero) slots are skipped. */
+static u32 count_opponent_actors_in_range(u32 toolkit, s32 min_id, s32 max_id) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 actors = battle_state + oBattleState_OpponentActors;
     u32 count = 0;
 
     for (u32 slot = 0; slot < 0x10; slot += 4) {
-        u32 actor = LD32(actorList + slot);
+        u32 actor = LD32(actors + slot);
         if (actor != 0) {
-            u32 nameID = LD16(actor + oBattleObject_NameID);
-            if ((s32)nameID >= (s32)minNameID && (s32)nameID <= (s32)maxNameID)
+            s32 name_id = (s32)LD16(actor + oBattleObject_NameID);
+            if (name_id >= min_id && name_id <= max_id)
                 count++;
         }
     }
+    return count;
+}
 
-    R0 = count;
+/* battle_countOpponentActorsWithNameIdInRange_800A7A6(r1 = min NameID, r2 = max NameID, r10 = toolkit) -> r0 = count
+ * The original restores r4-r7 from the stack, so they are left untouched here.
+ * The loop ends with r3 = 0x10. */
+Next battle_countOpponentActorsWithNameIdInRange_800A7A6(void) {
+    R0 = count_opponent_actors_in_range(R10, (s32)R1, (s32)R2);
     R3 = 0x10;
-    SET_FLAGS_ADD(R0, 0); /* MOV r0, r4 == ADDS r0, r4, #0 */
     RETURN_TO_CALLER();
 }
 
@@ -6044,17 +6101,36 @@ Next battle_networkInvert(void) {
 }
 
 /* ── battle_clearEnemyFadeinList ── */
-/* battle_clearEnemyFadeinList:
- * Reset the enemy fade-in list used during battle setup. Asks getNextEntryAddress_800AAAE
- * (called with r0 = 0) for the list's base address, then clears the first
- * 0x80 bytes of it. Returns with r1 = 0x80 (the size that was cleared). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList;
+/* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
+static inline call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList call_getNextEntryAddress_800AAAE_battle_clearEnemyFadeinList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getNextEntryAddress_800AAAE);
+    return (call_getNextEntryAddress_800AAAE_result_battle_clearEnemyFadeinList){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_battle_clearEnemyFadeinList;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_clearEnemyFadeinList call_ZeroFillByWord_battle_clearEnemyFadeinList(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_clearEnemyFadeinList){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Zero the enemy fade-in list's 0x80-byte block. The block's address comes from
+ * getNextEntryAddress_800AAAE(0), which returns it in r0. */
+#define ENEMY_FADEIN_LIST_BYTES 0x80
+
+static void clear_enemy_fadein_list(void) {
+    u32 list_address = call_getNextEntryAddress_800AAAE_battle_clearEnemyFadeinList(0).r0;
+    call_ZeroFillByWord_battle_clearEnemyFadeinList(list_address, ENEMY_FADEIN_LIST_BYTES);
+}
+
+/* battle_clearEnemyFadeinList: no inputs or outputs */
 Next battle_clearEnemyFadeinList(void) {
-    R0 = 0;
-    GUEST_CALL(getNextEntryAddress_800AAAE);   /* r0 = base address of the fade-in list */
-
-    R1 = 0x80;                 /* size in bytes */
-    GUEST_CALL(ZeroFillByWord); /* zero-fill r1 bytes starting at r0 */
-
+    clear_enemy_fadein_list();
     RETURN_TO_CALLER();
 }
 
@@ -6173,25 +6249,32 @@ Next compactEntryWords_800AA64(void) {
 }
 
 /* ── battle_countAliveNextEntries_800AA92 ── */
-/* battle_countAliveNextEntries_800AA92: fetch a table pointer from getNextEntryAddress_800AAAE, then count how many
- * of its eight u32 entries are nonzero.
- * outputs: r0 = nonzero count, r1 = last word read, r2 = 0x20 (loop end),
- *          r3 = table pointer; c/v left as the final `cmp r2, #0x20` leaves
- *          them (c set, v clear). */
-Next battle_countAliveNextEntries_800AA92(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getNextEntryAddress_800AAAE_result_battle_countAliveNextEntries_800AA92;
+/* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
+static inline call_getNextEntryAddress_800AAAE_result_battle_countAliveNextEntries_800AA92 call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getNextEntryAddress_800AAAE);
-    R3 = R0;
+    return (call_getNextEntryAddress_800AAAE_result_battle_countAliveNextEntries_800AA92){ R0 };
+}
 
-    u32 count = 0;
+/* battle_countAliveNextEntries_800AA92 helper: counts the non-zero words in the
+ * 8-word (0x20-byte) entry block that getNextEntryAddress_800AAAE returns.
+ * The original passes its r0 straight through to getNextEntryAddress. */
+static u32 count_alive_next_entries(u32 arg) {
+    u32 entry_block = call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(arg).r0;
+    u32 alive_count = 0;
+
     for (u32 offset = 0; offset < 0x20; offset += 4) {
-        R1 = LD32(R3 + offset);
-        if (R1 != 0)
-            count++;
+        if (LD32(entry_block + offset) != 0)
+            alive_count++;
     }
+    return alive_count;
+}
 
-    R0 = count;
-    R2 = 0x20;
-    SET_FLAGS_CMP(R2, 0x20);
+/* battle_countAliveNextEntries_800AA92(r0 = arg) -> r0 = alive count */
+Next battle_countAliveNextEntries_800AA92(void) {
+    R0 = count_alive_next_entries(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6658,16 +6741,21 @@ Next battle_updatePhaseState_800AE0C(void) {
 }
 
 /* ── battle_bumpTimerAndReloadSubcount_800AE44 ── */
-/* battle_bumpTimerAndReloadSubcount_800AE44: advance the battle timer — bump the byte at Unk_1c and
- * reload the timeout counter at Unk_1d with 10. r10 = toolkit pointer. */
+/* Advance the phase message delay counter (wrapping at 8 bits) and reload the
+ * message timer to 10. Returns the battle state pointer. */
+static u32 bump_message_delay_and_reload_timer(u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 delay_counter = LD8(battle_state + oBattleState_PhaseMessageDelayCounter);
+
+    ST8(battle_state + oBattleState_PhaseMessageDelayCounter, (u8)(delay_counter + 1));
+    ST8(battle_state + oBattleState_MessageTimer, 10);
+
+    return battle_state;
+}
+
+/* battle_bumpTimerAndReloadSubcount_800AE44: r10 = toolkit -> r1 = battle state */
 Next battle_bumpTimerAndReloadSubcount_800AE44(void) {
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-
-    ST8(battleState + oBattleState_PhaseMessageDelayCounter, LD8(battleState + oBattleState_PhaseMessageDelayCounter) + 1);
-    ST8(battleState + oBattleState_MessageTimer, 10);
-
-    /* output: r1 = battle state pointer (the original keeps r1 live) */
-    R1 = battleState;
+    R1 = bump_message_delay_and_reload_timer(R10);
     RETURN_TO_CALLER();
 }
 
@@ -6916,41 +7004,61 @@ Next battle_fillCustGauge(void) {
 }
 
 /* ── battle_bustingLevelCategoryForEffect_800AF84 ── */
-/* battle_bustingLevelCategoryForEffect_800AF84: choose a battle-mode pair and hand it to battle_computeBustingLevelScore_800AC20.
- *
- *   If battle effect bit 3 (0x8) is clear:
- *     mode = effect bit 0 (0 or 1), arg1 = 0, r3 = 1, r2 = raw effects value.
- *   If bit 3 is set:
- *     mode = 2, arg1 = battleState->oBattleState_PlayerSide with its low bit
- *     flipped, unless battle_getStateByteNibbles_800A832 returned 1.
- *
- * r4-r7 and r10 pass through untouched; everything else is whatever
- * battle_computeBustingLevelScore_800AC20 leaves behind. */
-Next battle_bustingLevelCategoryForEffect_800AF84(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_bustingLevelCategoryForEffect_800AF84(void) {
     GUEST_CALL(GetBattleEffects);
-    u32 effects = R0;
+    return R0;
+}
 
-    if (effects & 8) {
-        GUEST_CALL(battle_getStateByteNibbles_800A832);
-        u32 nibble = R0;
+typedef struct { u32 r0; } call_battle_getStateByteNibbles_800A832_result_battle_bustingLevelCategoryForEffect_800AF84;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result_battle_bustingLevelCategoryForEffect_800AF84 call_battle_getStateByteNibbles_800A832_battle_bustingLevelCategoryForEffect_800AF84(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result_battle_bustingLevelCategoryForEffect_800AF84){ R0 };
+}
 
-        u32 statePtr = LD32(R10 + oToolkit_BattleStatePtr);
-        u32 stateByte = LD8(statePtr + oBattleState_PlayerSide);
-
-        if (nibble != 1) {
-            R2 = 1;
-            stateByte ^= R2;
-        }
-        R1 = stateByte;
-        R0 = 2;
-    } else {
-        R0 = (effects & 1) != 0;
-        R1 = 0;
-        R2 = effects;
-        R3 = 1;
-    }
-
+typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_computeBustingLevelScore_800AC20_result;
+/* register form: generated wrapper: battle_computeBustingLevelScore_800AC20 has no typed C interface yet */
+static inline call_battle_computeBustingLevelScore_800AC20_result call_battle_computeBustingLevelScore_800AC20(u32 r0, u32 r1, u32 r4, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_computeBustingLevelScore_800AC20);
+    return (call_battle_computeBustingLevelScore_800AC20_result){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Effects bit 3 selects the battle-state path; otherwise bit 0 picks the category.
+ * The final battle_computeBustingLevelScore_800AC20 call leaves its results (r0, r2, r3, r5-r7, c, v) in place. */
+#define EFFECTS_BIT_SIDE_PATH   0x8u
+#define EFFECTS_BIT_CATEGORY    0x1u
+#define NIBBLE_PLAYER_SIDE_OK   1u   /* nibble value that keeps the player side as-is */
+#define CATEGORY_SIDE_PATH      2u
+
+static void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7, u32 toolkit) {
+    u32 effects = call_GetBattleEffects_battle_bustingLevelCategoryForEffect_800AF84();
+    u32 arg0;
+    u32 arg1;
+
+    if (effects & EFFECTS_BIT_SIDE_PATH) {
+        u32 nibble = call_battle_getStateByteNibbles_800A832_battle_bustingLevelCategoryForEffect_800AF84().r0;
+        u32 side = LD8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_PlayerSide);
+        if (nibble != NIBBLE_PLAYER_SIDE_OK)
+            side ^= 1;
+        arg0 = CATEGORY_SIDE_PATH;
+        arg1 = side;
+    } else {
+        arg0 = (effects & EFFECTS_BIT_CATEGORY) ? 1 : 0;
+        arg1 = 0;
+    }
+    call_battle_computeBustingLevelScore_800AC20(arg0, arg1, r4, r6, r7);
+}
+
+/* battle_bustingLevelCategoryForEffect_800AF84: r4 r6 r7 r10 in; results left by battle_computeBustingLevelScore_800AC20 */
+Next battle_bustingLevelCategoryForEffect_800AF84(void) {
+    battle_bustingLevelCategoryForEffect(R4, R6, R7, R10);
     RETURN_TO_CALLER();
 }
 
@@ -7504,44 +7612,60 @@ Next battle_copyStructsIncludingBattleStats_800b2d8(void) {
 }
 
 /* ── battle_backupStateForRestart_800B3A2 ── */
-/* battle_backupStateForRestart_800B3A2: back up the battle state before a restart/continue.
- *
- * Copies the 0x50-word battle work buffer and the current Navi's stats
- * block (0x64 words) into their backup buffers, writes a "data valid"
- * marker word, snapshots a small 0x10-word block, and finally invokes
- * battle_requestSetBattleMode_80200A4(0x32) to finish the snapshot.
- *
- * Inputs:  r3 (unused), r10 = toolkit pointer, lr = return address.
- * Outputs: r2/r3 and the c/v flags as left by the final battle_requestSetBattleMode_80200A4 call. */
-Next battle_backupStateForRestart_800B3A2(void) {
-    /* Back up the 0x50-word battle work area. */
-    R0 = A_byte_20366C0;
-    R1 = A_dword_203CBE4;
-    R2 = 0x50;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c; } call_CopyWords_result_battle_backupStateForRestart_800B3A2;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_battle_backupStateForRestart_800B3A2 call_CopyWords_battle_backupStateForRestart_800B3A2(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_battle_backupStateForRestart_800B3A2){ R2, R3, CARRY_FLAG() };
+}
 
-    /* Mark the backup as valid. */
+typedef struct { u32 r0; bool v; } call_GetBattleNaviStatsAddr_result;
+/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
+static inline call_GetBattleNaviStatsAddr_result call_GetBattleNaviStatsAddr(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetBattleNaviStatsAddr);
+    return (call_GetBattleNaviStatsAddr_result){ R0, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_battle_requestSetBattleMode_80200A4_result;
+/* register form: generated wrapper: battle_requestSetBattleMode_80200A4 has no typed C interface yet */
+static inline call_battle_requestSetBattleMode_80200A4_result call_battle_requestSetBattleMode_80200A4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_requestSetBattleMode_80200A4);
+    return (call_battle_requestSetBattleMode_80200A4_result){ R3 };
+}
+
+/* Backs up the battle state so it can be restored on restart, then requests battle mode 0x32.
+ * Entry: r10 = toolkit pointer. Clobbers r0-r3, flags, lr. */
+static void backup_battle_state_for_restart(u32 toolkit) {
+    /* Copy the 0x50-byte snapshot of the first working area. */
+    call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_20366C0, A_dword_203CBE4, 0x50);
+
+    /* Write the restart marker word. */
     ST32(A_dword_203CBE0, 0x56789123);
 
-    /* Copy the current battle Navi's stats block (0x64 words) to its backup. */
-    u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-    R0 = LD8(battleState + 0xD);
-    GUEST_CALL(GetBattleNaviStatsAddr); /* R0 = NaviStats of the active Navi */
+    /* Look up the NaVi stats block for this battle state's alliance. */
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 alliance = LD8(battle_state + 0xD);
+    u32 navi_stats = call_GetBattleNaviStatsAddr(alliance).r0;
 
-    R1 = A_byte_203CC34;
-    R2 = 0x64;
-    GUEST_CALL(CopyWords);
+    /* Copy the 0x64-byte NaVi stats block into the backup area. */
+    call_CopyWords_battle_backupStateForRestart_800B3A2(navi_stats, A_byte_203CC34, 0x64);
 
-    /* Back up the 0x10-word block (bag/inventory snapshot). */
-    R0 = A_byte_203CED0;
-    R1 = A_byte_203CC98;
-    R2 = 0x10;
-    GUEST_CALL(CopyWords);
+    /* Copy the 0x10-byte trailer block. */
+    call_CopyWords_battle_backupStateForRestart_800B3A2(A_byte_203CED0, A_byte_203CC98, 0x10);
 
-    /* Run the snapshot post-processing step. */
-    R0 = 0x32;
-    GUEST_CALL(battle_requestSetBattleMode_80200A4);
+    /* Ask the battle system to switch to mode 0x32. */
+    call_battle_requestSetBattleMode_80200A4(0x32);
+}
 
+/* battle_backupStateForRestart_800B3A2 (r10 = toolkit) -> no results */
+Next battle_backupStateForRestart_800B3A2(void) {
+    backup_battle_state_for_restart(R10);
     RETURN_TO_CALLER();
 }
 
@@ -7654,29 +7778,43 @@ Next battle_resetLinkSyncFlags_800B460(void) {
 }
 
 /* ── battle_doBothTrackedIdsMatch_800B46C ── */
-/* battle_doBothTrackedIdsMatch_800B46C(r0 = id): r0 = 1 if both tracked ids (battleLinkTransferBuffer and
- * dword_203F5A0) equal the given id, 0 otherwise.
- * Also hands the loaded values back in r1/r2 and the id in r3; flags are
- * left from the last comparison performed, so callers may branch on them. */
+/* Tracked-ID check: the link transfer buffer and dword_203F5A0 both hold `id`.
+ * The original leaves the flags of its last compare behind (V is an output),
+ * so the caller-visible compare is recorded as `cmp_lhs` vs `id`. */
+typedef struct {
+    u32 matched;    /* TRUE if both tracked IDs equal the argument */
+    u32 link_id;    /* value of battleLinkTransferBuffer (r1) */
+    u32 tracked_id; /* value of dword_203F5A0 (r2) */
+    u32 cmp_lhs;    /* left operand of the last compare: link_id if it differed, else tracked_id */
+} TrackedIdMatch;
+
+static TrackedIdMatch match_tracked_ids(u32 id) {
+    TrackedIdMatch m;
+    m.link_id = LD32(A_battleLinkTransferBuffer);
+    m.tracked_id = LD32(A_dword_203F5A0);
+    m.matched = FALSE;
+
+    if (m.link_id != id) {
+        m.cmp_lhs = m.link_id;
+        return m;
+    }
+    m.cmp_lhs = m.tracked_id;
+    if (m.tracked_id != id)
+        return m;
+
+    m.matched = TRUE;
+    return m;
+}
+
+/* battle_doBothTrackedIdsMatch_800B46C(r0 = id) -> r0 = TRUE/FALSE, r1, r2, r3 = id, V from the last compare */
 Next battle_doBothTrackedIdsMatch_800B46C(void) {
     u32 id = R0;
-    u32 idA = LD32(A_battleLinkTransferBuffer);
-    u32 idB = LD32(A_dword_203F5A0);
-
+    TrackedIdMatch m = match_tracked_ids(id);
+    R0 = m.matched;
+    R1 = m.link_id;
+    R2 = m.tracked_id;
     R3 = id;
-    R1 = idA;
-    R2 = idB;
-
-    if (idA != id) {
-        R0 = 0;
-        SET_FLAGS_CMP(idA, id);
-    } else if (idB != id) {
-        R0 = 0;
-        SET_FLAGS_CMP(idB, id);
-    } else {
-        R0 = 1;
-        SET_FLAGS_CMP(idB, id);
-    }
+    SET_FLAGS_CMP(m.cmp_lhs, id);
     RETURN_TO_CALLER();
 }
 

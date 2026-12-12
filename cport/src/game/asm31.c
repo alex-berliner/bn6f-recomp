@@ -59458,24 +59458,26 @@ Next battleObject_PlayHurtAnimAndSetAction8_80C6524(void) {
 }
 
 /* ── battle_destroyObjectOnFrameFlag_80C6536 ── */
-/* battle_destroyObjectOnFrameFlag_80C6536(r5 = battle object):
- * Query the object's sprite for its current frame parameters; if the frame
- * carries the 0x80 "self-destruct" flag, move the object into the destroyed
- * state. Flag outputs come from the AND (or the MOV on the destroy path),
- * with c/v left as sprite_getFrameParameters left them. */
-Next battle_destroyObjectOnFrameFlag_80C6536(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameFlag_80C6536;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameFlag_80C6536 call_sprite_getFrameParameters_battle_destroyObjectOnFrameFlag_80C6536(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battle_destroyObjectOnFrameFlag_80C6536){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R1 = 0x80;
-    R0 &= R1;
-    SET_FLAGS_NZ(R0);
+/* Destroy the object when bit 7 of its current frame parameters is set. */
+static void destroy_object_if_frame_flag(u32 object) {
+    u32 frame_params = call_sprite_getFrameParameters_battle_destroyObjectOnFrameFlag_80C6536(object).r0;
 
-    if (R0 != 0) {
-        R0 = 8; /* CUR_STATE_DESTROY */
-        SET_FLAGS_NZ(R0);
-        ST8(R5 + 8 /* oBattleObject_CurState */, R0);
-    }
+    if (frame_params & 0x80)
+        ST8(object + oBattleObject_CurState, CUR_STATE_DESTROY);
+}
 
+/* battle_destroyObjectOnFrameFlag_80C6536(r5 = battle object) */
+Next battle_destroyObjectOnFrameFlag_80C6536(void) {
+    destroy_object_if_frame_flag(R5);
     RETURN_TO_CALLER();
 }
 

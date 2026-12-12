@@ -16578,37 +16578,44 @@ Next battle_aiPickMovePanels_80CAC82(void) {
 }
 
 /* ── battle_applyElementAttackModIfEnabled_80CAD14 ── */
-/* battle_applyElementAttackModIfEnabled_80CAD14(r0 = flag, r5 = battle object):
- * If r0 is nonzero, load the object's element (r2), attack parameter (r4)
- * and damage-counter disable word (r6), then hand off to battle_spawnDamageObjectOnPanel_80CAEC8 to
- * apply the elemental attack modifier. r4/r6 are callee-saved: the original
- * pushes them (with lr) and pops them after the call, so both branches leave
- * them exactly as the caller had them. Either way the Z flag from testing r0
- * is left for the caller. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battle_spawnDamageObjectOnPanel_80CAEC8_result;
+/* register form: generated wrapper: battle_spawnDamageObjectOnPanel_80CAEC8 has no typed C interface yet */
+static inline call_battle_spawnDamageObjectOnPanel_80CAEC8_result call_battle_spawnDamageObjectOnPanel_80CAEC8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_spawnDamageObjectOnPanel_80CAEC8);
+    return (call_battle_spawnDamageObjectOnPanel_80CAEC8_result){ R5 };
+}
+
+/* battle_applyElementAttackModIfEnabled_80CAD14 (0x080CAD14):
+ * If mod_enabled is zero, return the object pointer unchanged. Otherwise pass the
+ * attacker's element, Param1 and damage-counter disabler to battle_spawnDamageObjectOnPanel_80CAEC8 and return its r5. */
+static u32 apply_element_attack_mod_if_enabled(u32 mod_enabled, u32 arg_r1, u32 arg_r3, u32 object) {
+    if (mod_enabled == 0)
+        return object;
+
+    u32 element = LD8(object + oBattleObject_Element);
+    u32 param1 = LD8(object + oBattleObject_Param1);
+    u32 damage_counter_disabler = LD32(object + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+
+    return call_battle_spawnDamageObjectOnPanel_80CAEC8(mod_enabled, arg_r1, element, arg_r3, param1, object, damage_counter_disabler).r5;
+}
+
+/* battle_applyElementAttackModIfEnabled_80CAD14(r0, r1, r3, r5) -> r5 */
 Next battle_applyElementAttackModIfEnabled_80CAD14(void) {
-    if (R0 != 0) {
-        /* push {r4,r6,lr}: reserve the frame so the callee sees the same
-         * stack, keeping r4/r6 intact across the call. */
-        u32 frame = SP - 12;
-        SP = frame;
-        ST32(frame, R4);
-        ST32(frame + 4, R6);
-        ST32(frame + 8, LR);
-
-        R2 = LD8(R5 + oBattleObject_Element);
-        R4 = LD8(R5 + 4);
-        R6 = LD32(R5 + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-        GUEST_CALL(battle_spawnDamageObjectOnPanel_80CAEC8);
-
-        /* pop {r4,r6,pc}: restore the caller's r4/r6 (lr is handled by
-         * RETURN_TO_CALLER). Flags are whatever the callee left. */
-        R4 = LD32(frame);
-        R6 = LD32(frame + 4);
-        SP = frame + 12;
-    } else {
-        /* tst r0, r0: only nz is affected, c/v stay as the caller set them */
-        SET_FLAGS_NZ(R0);
-    }
+    /* register form: the original pushes r4/r6 on entry and pops them on return,
+     * but the callee wrapper leaves them changed, so save them here and restore them after */
+    u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    R5 = apply_element_attack_mod_if_enabled(R0, R1, R3, R5);
+    R4 = saved_r4;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 

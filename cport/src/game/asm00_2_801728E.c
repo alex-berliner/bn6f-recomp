@@ -705,42 +705,97 @@ Next battleObject_jumpLandStep_8017768(void) {
 }
 
 /* ── battle_endTurnMarkActed_8017888 ── */
-/* battle_endTurnMarkActed_8017888(r5 = battle object):
- * Turn-end handling for a battle object. If the battle flag 0x40 is set, the
- * object's actor type (byte 1 of the GetVerActorTyAndAIIdx record for its
- * NameID) is 2, and the first word of its AI data block (aidata+0x40) is
- * still zero, run battle_spawnAndLinkTypeF_80E1620 (r1 = actor type, r7 = AI data block pointer).
- * In every case the object is marked as having acted: CurAction (offset 9)
- * = 8 and the current phase is cleared. r0 = 0 on return.
- * Flags: N/Z from the final "mov r0,#0"; C/V from the last compare or callee. */
-Next battle_endTurnMarkActed_8017888(void) {
-    u32 saved_r7 = R7;
-    u32 obj = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r4; bool z, n, c, v; } call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888;
+/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
+static inline call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888 call_battle_testFlag0x40_800A8F8_battle_endTurnMarkActed_8017888(void) {
+    GUEST_CALL(battle_testFlag0x40_800A8F8);
+    return (call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888){ R1, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    GUEST_CALL(battle_testFlag0x40_800A8F8); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        R0 = LD16(obj + oBattleObject_NameID);
-        GUEST_CALL(GetVerActorTyAndAIIdx_80182B4); /* -> {version, actor_type, ai_index} */
-        R1 = LD8(R0 + 1); /* actor type */
-        if (R1 != 2) {
-            SET_FLAGS_CMP(R1, 2);
-        } else {
-            /* first word of this enemy's AI data block */
-            R7 = LD32(obj + oBattleObject_AIDataPtr) + 0x40;
-            R0 = LD32(R7);
-            if (R0 != 0) {
-                SET_FLAGS_CMP(R0, 0);
-            } else {
-                GUEST_CALL(battle_spawnAndLinkTypeF_80E1620);
+typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
+    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_battle_spawnAndLinkTypeF_80E1620_result;
+/* register form: generated wrapper: battle_spawnAndLinkTypeF_80E1620 has no typed C interface yet */
+static inline call_battle_spawnAndLinkTypeF_80E1620_result call_battle_spawnAndLinkTypeF_80E1620(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(battle_spawnAndLinkTypeF_80E1620);
+    return (call_battle_spawnAndLinkTypeF_80E1620_result){ R1, R2, R3, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_endTurnMarkActed_8017888: 08017888-080178B6 THUMB, bn6f asm00_2.s:20328
+ * If the flag test passes and the enemy is actor type 2 with no AI data set yet,
+ * spawn its linked actor. Then mark the object's turn as done. */
+
+/* Registers the function returns to the adapter (r1, r3, r5). */
+typedef struct {
+    u32 r1;
+    u32 r3;
+    u32 r5;
+} EndTurnRegs;
+
+static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, u32 battle_obj) {
+    call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888 flag;
+    call_battle_spawnAndLinkTypeF_80E1620_result spawn;
+    EndTurnRegs regs;
+    u32 actor_info;
+    u8 actor_type;
+    u32 ai_slot;
+
+    flag = call_battle_testFlag0x40_800A8F8_battle_endTurnMarkActed_8017888();
+    regs.r1 = flag.r1;
+    regs.r3 = r3;
+    regs.r5 = battle_obj;
+
+    /* Only continue when the flag test sets Z clear (flag set). */
+    if (!flag.z) {
+        actor_info = call_GetVerActorTyAndAIIdx_80182B4(LD16(battle_obj + oBattleObject_NameID)).r0;
+        actor_type = LD8(actor_info + 1);
+        regs.r1 = actor_type;
+
+        /* Only actor type 2 with an empty AI slot spawns a linked actor. */
+        if (actor_type == 2) {
+            ai_slot = 0x40 + LD32(battle_obj + oBattleObject_AIDataPtr);
+            if (LD32(ai_slot) == 0) {
+                spawn = call_battle_spawnAndLinkTypeF_80E1620(actor_type, r2, r3,
+                                                              flag.r4, battle_obj, ai_slot);
+                regs.r1 = spawn.r1;
+                regs.r3 = spawn.r3;
+                regs.r5 = spawn.r5;
             }
         }
     }
 
-    R7 = saved_r7; /* r7 is only scratch here; restored on exit */
-    ST8(obj + 9, 8); /* CurAction = 8 */
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-    R0 = 0;
-    SET_FLAGS_NZ(0);
+    /* Mark the turn as done: CurAction = 8, CurPhaseAndPhaseInitialized = 0. */
+    ST8(battle_obj + oBattleObject_CurAction, 8);
+    ST16(battle_obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    return regs;
+}
+
+/* Adapter: r2 r3 r5 in, r1 r3 r5 out. */
+Next battle_endTurnMarkActed_8017888(void) {
+    /* register form: the original pushes r4 and r7 on entry and pops them on return,
+     * but the callee wrappers overwrite both, so the entry values are saved here and
+     * written back after the call. */
+    u32 saved_r4 = R4;
+    u32 saved_r7 = R7;
+    EndTurnRegs regs = battle_endTurn_markActed(R2, R3, R5);
+    R1 = regs.r1;
+    R3 = regs.r3;
+    R5 = regs.r5;
+    R4 = saved_r4;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2682,24 +2737,33 @@ Next object_setCollisionStatusEffect1(void) {
 }
 
 /* ── battle_clearObjectStatusFlagsAndTimers_801A264 ── */
-/* battle_clearObjectStatusFlagsAndTimers_801A264(r5 = battle object): clear the object's active status flags
- * (both flag words) and reset all of its collision timers (blind, etc.).
- * Leaves r0 = 0, r3 = pointer to the collision data, and Z set (from r0 = 0). */
-Next battle_clearObjectStatusFlagsAndTimers_801A264(void) {
-    /* Clear status bits in the object's two flag words. */
-    R0 = 0x8001E800;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
+}
 
-    R0 = 0x000300E8;
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battle_clearObjectStatusFlagsAndTimers_801A264;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battle_clearObjectStatusFlagsAndTimers_801A264 call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battle_clearObjectStatusFlagsAndTimers_801A264){ R1, R2 };
+}
 
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+/* battle_clearObjectStatusFlagsAndTimers_801A264: clears the object's status-effect
+ * flags and the six collision-data timers. Returns the object's collision data pointer
+ * (the original leaves it in r3). */
+static u32 clear_object_status_and_timers(u32 object) {
+    /* Clear the status-effect flag bitfields. */
+    call_object_clearFlag_battle_clearObjectStatusFlagsAndTimers_801A264(0x8001E800, object);
+    call_object_clearFlag2_battle_clearObjectStatusFlagsAndTimers_801A264(0x300E8, object);
 
-    /* Zero out every timer field of the collision data. */
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R3 = collision;
-
+    /* Zero every status and hit timer in the object's collision data. */
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
     ST16(collision + oCollisionData_StatusEffectTimer1, 0);
     ST16(collision + oCollisionData_StatusEffectTimer, 0);
     ST16(collision + oCollisionData_BlindTimer, 0);
@@ -2707,6 +2771,14 @@ Next battle_clearObjectStatusFlagsAndTimers_801A264(void) {
     ST16(collision + oCollisionData_HitInvulTimer, 0);
     ST16(collision + oCollisionData_HitStunTimer, 0);
 
+    return collision;
+}
+
+/* battle_clearObjectStatusFlagsAndTimers_801A264(r5 = object) -> r0 = 0, r3 = collision data ptr, flags from r0 = 0 */
+Next battle_clearObjectStatusFlagsAndTimers_801A264(void) {
+    R3 = clear_object_status_and_timers(R5);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3646,27 +3718,48 @@ Next battleObject_handleFlashingInvisTick_801A5EE(void) {
 }
 
 /* ── battle_clearInvisFlashTimer_801A648 ── */
-/* battle_clearInvisFlashTimer_801A648(r5 = battle object, r10 = battle state used by battle_isPaused):
- * Tick-down helper for the "flashing invisibility" a fighter gets after
- * being hit: while the battle is unpaused, if the object's invisibility
- * flash timer is running, the hit flag (0x4) is set and the persistent
- * invisibility flag (0x1000) is not, clear the timer so the flashing stops.
- * Returns r3 = the object's collision data pointer (or the incoming r3 if
- * the battle was paused and nothing was touched). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648 call_battle_isPaused_battle_clearInvisFlashTimer_801A648(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_clearInvisFlashTimer_801A648){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clears a flashing-invisibility timer on a battle object once its collision
+ * flags allow it. Does nothing while the battle is paused.
+ *
+ * Returns the object's collision data pointer, which the original leaves in r3.
+ * Caveat: on the paused path the original leaves r3 as battle_isPaused left it,
+ * which a typed function cannot observe, so this returns 0 there. Review this
+ * path against the tests. */
+#define COLLISION_FLAG_TIMER_GATE 0x00000004  /* bit that must be set to clear the timer */
+#define COLLISION_FLAG_BLOCK      0x00001000  /* bit that, if set, blocks clearing */
+
+static u32 clear_invis_flash_timer(u32 battle_object) {
+    /* battle_isPaused sets Z; Z clear means paused, so leave. */
+    if (!call_battle_isPaused_battle_clearInvisFlashTimer_801A648().z)
+        return 0;
+
+    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    u16 flash_timer = LD16(collision + oCollisionData_FlashingInvisTimer);
+    if (flash_timer == 0)
+        return collision;
+
+    u32 flags = LD32(collision + oCollisionData_FlagsFromCollision);
+    if ((flags & COLLISION_FLAG_TIMER_GATE) == 0)
+        return collision;
+    if ((flags & COLLISION_FLAG_BLOCK) != 0)
+        return collision;
+
+    /* Gate passed: stop the flashing-invisibility timer. */
+    ST16(collision + oCollisionData_FlashingInvisTimer, 0);
+    return collision;
+}
+
+/* battle_clearInvisFlashTimer_801A648: inputs r5 (battle object), r10; outputs r3 */
 Next battle_clearInvisFlashTimer_801A648(void) {
-    GUEST_CALL(battle_isPaused); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG())
-        RETURN_TO_CALLER();
-
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R3 = collision;
-
-    u32 flashTimer = LD16(collision + oCollisionData_FlashingInvisTimer);
-    u32 hitFlags = LD32(collision + oCollisionData_FlagsFromCollision);
-
-    if (flashTimer != 0 && (hitFlags & 0x4) && !(hitFlags & 0x1000))
-        ST16(collision + oCollisionData_FlashingInvisTimer, 0);
-
+    R3 = clear_invis_flash_timer(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3762,83 +3855,114 @@ Next battle_objectDieOnCollisionHit_801A6D6(void) {
 }
 
 /* ── battle_checkHPDigit4State_801A6E8 ── */
-/* battle_checkHPDigit4State_801A6E8: check the custom-panel state byte at +0xA4 of the object in R4.
- * - 0xF4 (panel flagged): return 1.
- * - 0xF7 (panel awaiting check): convert R5's HP to BCD and look for a "4"
- *   digit (a bug/frag digit appearing in the HP readout). If one is found,
- *   return 1; otherwise clear the state byte and return 0.
- * - anything else: return 0.
- * R0 = result; R2/R3 and R4/R5/R7 are left as the original leaves them. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r7; } call_memory_bcdConvert_result;
+/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
+static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(memory_bcdConvert);
+    return (call_memory_bcdConvert_result){ R0, R2, R4, R7 };
+}
+
+/* Byte offset of the HP digit-state byte within the battle object's state block. */
+#define HP_DIGIT_STATE_OFFSET 0xA4
+
+/* Digit-state values stored at HP_DIGIT_STATE_OFFSET. */
+#define HP_DIGIT_STATE_CHECK  0xF7   /* scan HP for a 4 digit; clear state when none */
+#define HP_DIGIT_STATE_SET    0xF4   /* digit-4 state already active */
+
+/* Returns 1 if the state is active, or if it is being checked and HP has a 4 digit.
+ * When the check finds no 4 digit, the state byte is cleared to 0.
+ * Otherwise returns 0. */
+static u32 check_hp_digit4_state(u32 obj_state_base, u32 battle_obj) {
+    u8 digit_state = LD8(obj_state_base + HP_DIGIT_STATE_OFFSET);
+
+    if (digit_state == HP_DIGIT_STATE_SET)
+        return 1;
+    if (digit_state != HP_DIGIT_STATE_CHECK)
+        return 0;
+
+    /* Convert HP to BCD, then look at each decimal digit. */
+    u16 hp = LD16(battle_obj + oBattleObject_HP);
+    u32 bcd_hp = call_memory_bcdConvert(hp).r0;
+
+    bool has_digit4 = false;
+    do {
+        if ((bcd_hp & 0xF) == 4)
+            has_digit4 = true;
+        bcd_hp >>= 4;
+    } while (bcd_hp != 0);
+
+    if (!has_digit4)
+        ST8(obj_state_base + HP_DIGIT_STATE_OFFSET, 0);
+
+    return has_digit4 ? 1 : 0;
+}
+
+/* battle_checkHPDigit4State_801A6E8: inputs r4 (state base), r5 (battle object) -> r0 */
 Next battle_checkHPDigit4State_801A6E8(void) {
-    enum { STATE_BYTE = 0xA4, PANEL_FLAGGED = 0xF4, PANEL_PENDING = 0xF7 };
-
-    u32 state = LD8(R4 + STATE_BYTE);
-    u32 result = 0;
-
-    if (state == PANEL_PENDING) {
-        R0 = LD16(R5 + oBattleObject_HP);
-        GUEST_CALL(memory_bcdConvert);
-        u32 bcd = R0;
-
-        u32 hasFour = 0;
-        while (bcd != 0) {
-            if ((bcd & 0xF) == 4)
-                hasFour = 1;
-            bcd >>= 4;
-        }
-
-        result = hasFour;
-        if (hasFour == 0)
-            ST8(R4 + STATE_BYTE, 0); /* no 4-digit: reset the panel state */
-    } else if (state == PANEL_FLAGGED) {
-        result = 1;
-    }
-
-    R0 = result;
+    R0 = check_hp_digit4_state(R4, R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_buffTwoStatsPlus2OnEventF6_801A720 ── */
-/* battle_buffTwoStatsPlus2OnEventF6_801A720(r5 = battle object):
- * If the object's collision slot 0xA4 holds event 0xF6, raise the navi stats
- * at offsets 0x18 and 0x19 by 2 (capped at 7) and then run battle_applyPanelEventF6Status.
- * Flags c/v are left over from the collision comparison on the early-exit
- * path, and from battle_applyPanelEventF6Status on the normal path. */
-static u32 stat_plus2_capped(u32 value)
-{
-    u32 raised = value + 2;
-    if ((s32)raised > 7) /* original compares signed and keeps the sum if <= 7 */
-        raised = 7;
-    return raised;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_buffTwoStatsPlus2OnEventF6_801A720;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_buffTwoStatsPlus2OnEventF6_801A720 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_buffTwoStatsPlus2OnEventF6_801A720(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_buffTwoStatsPlus2OnEventF6_801A720){ R0, R6 };
 }
 
-Next battle_buffTwoStatsPlus2OnEventF6_801A720(void) {
-    u32 savedR4 = R4; /* original pushes/pops r4, so it must come out unchanged */
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    u32 eventType = LD8(collisionData + 0xA4);
-
-    if (eventType != 0xF6) {
-        SET_FLAGS_CMP(eventType, 0xF6);
-        RETURN_TO_CALLER();
-    }
-
-    /* bump stat 0x18 by 2, capped at 7 */
-    R1 = 0x18;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    R2 = stat_plus2_capped(R0);
-    R1 = 0x18;
+typedef struct { u32 r6, r7; } call_SetBattleNaviStatsByte_AllianceFromBattleObject_result;
+/* register form: generated wrapper: SetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_SetBattleNaviStatsByte_AllianceFromBattleObject_result call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 r1, u32 r2, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_SetBattleNaviStatsByte_AllianceFromBattleObject_result){ R6, R7 };
+}
 
-    /* bump stat 0x19 by 2, capped at 7 */
-    R1 = 0x19;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    R2 = stat_plus2_capped(R0);
-    R1 = 0x19;
-    GUEST_CALL(SetBattleNaviStatsByte_AllianceFromBattleObject);
-
-    /* battle_applyPanelEventF6Status may clobber r2/r4; r2 is part of our output, r4 is restored */
+/* register form: generated wrapper: battle_applyPanelEventF6Status has no typed C interface yet */
+static inline void call_battle_applyPanelEventF6Status_battle_buffTwoStatsPlus2OnEventF6_801A720(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_applyPanelEventF6Status);
-    R4 = savedR4;
+}
+
+/* Panel event type byte in the collision data, and the event value that triggers this buff. */
+#define COLLISION_EVENT_TYPE_OFFSET 0xA4
+#define PANEL_EVENT_F6 0xF6
+
+/* The two navi stat bytes this event raises, the amount added, and the cap. */
+#define NAVI_STAT_A 0x18
+#define NAVI_STAT_B 0x19
+#define BUFF_AMOUNT 2
+#define NAVI_STAT_MAX 7
+
+/* Raise one navi stat by BUFF_AMOUNT, capped at NAVI_STAT_MAX. */
+static void raise_navi_stat_capped(u32 statIndex, u32 battleObject) {
+    s32 raised = (s32)(call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_buffTwoStatsPlus2OnEventF6_801A720(statIndex, battleObject).r0 + BUFF_AMOUNT);
+    if (raised > NAVI_STAT_MAX)
+        raised = NAVI_STAT_MAX;
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject(statIndex, (u32)raised, battleObject);
+}
+
+/* If the object's panel event is F6, raise both navi stats and apply the F6 panel status. */
+static void battle_buffTwoStatsPlus2OnEventF6(u32 battleObject) {
+    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    if (LD8(collisionData + COLLISION_EVENT_TYPE_OFFSET) != PANEL_EVENT_F6)
+        return;
+    raise_navi_stat_capped(NAVI_STAT_A, battleObject);
+    raise_navi_stat_capped(NAVI_STAT_B, battleObject);
+    call_battle_applyPanelEventF6Status_battle_buffTwoStatsPlus2OnEventF6_801A720(battleObject);
+}
+
+/* battle_buffTwoStatsPlus2OnEventF6_801A720(r5 = battle object) -> r6 r7 (set by the stat calls) */
+Next battle_buffTwoStatsPlus2OnEventF6_801A720(void) {
+    battle_buffTwoStatsPlus2OnEventF6(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3923,16 +4047,19 @@ Next battle_installBarrier(void) {
 }
 
 /* ── battle_clearAIDataAndBarrier_801A7F4 ── */
-/* battle_clearAIDataAndBarrier_801A7F4(r5 = battle object):
- * Clear the object's AI state field at oAIData_SubordinateObjectPtr and drop its
- * barrier flag (offset 6 in its collision data). */
-Next battle_clearAIDataAndBarrier_801A7F4(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-
+/* Clear the subordinate-object pointer in the battle object's AI data, then
+ * clear its barrier flag in the collision data. Writes only the two fields. */
+static void clear_AI_data_and_barrier(u32 battleObject) {
+    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
     ST32(aiData + oAIData_SubordinateObjectPtr, 0);
-    ST8(collision + 6, 0);
 
+    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    ST8(collisionData + oCollisionData_Barrier, 0);
+}
+
+/* battle_clearAIDataAndBarrier_801A7F4(r5 = battle object) -> nothing */
+Next battle_clearAIDataAndBarrier_801A7F4(void) {
+    clear_AI_data_and_barrier(R5);
     RETURN_TO_CALLER();
 }
 

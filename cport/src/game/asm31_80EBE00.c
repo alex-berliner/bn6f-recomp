@@ -629,52 +629,77 @@ Next ai_attackChargedRepeatSpawner(void) {
 }
 
 /* ── battle_aiWindRackAttackStep_80EBFF4 ── */
-/* battle_aiWindRackAttackStep_80EBFF4(r5 = battle object, r7 = AI attack vars):
- * Wind-rack attack AI step. On the first run (attack state byte at r7+1 == 0)
- * it starts the attack animation (10), bumps the counter at
- * oAIData_TempAttackObjectPtr->0x10, sets the timer oAIAttackVars_StepTimer to 10 and marks
- * the attack as started (state byte = 4). Every run then counts Unk_10 down;
- * while it is still >= 0 the attack continues. When it expires, the related
- * object reference is cleared, the pointer at oAIData_TempAttackObjectPtr is reset to NULL
- * and the object leaves its attack state.
- * Flags/r0 on return: those of the timer decrement (SUBS) if the attack is
- * still running; otherwise whatever object_exitAttackState leaves. */
-Next battle_aiWindRackAttackStep_80EBFF4(void) {
-    if (LD8(R7 + 1 /* oAIAttackVars_AttackElement */) == 0) {
-        /* First tick of the attack: play animation 10 and init state. */
-        u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-        u32 counterBlock = LD32(aiData + oAIData_TempAttackObjectPtr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_object_setAnimation_result_battle_aiWindRackAttackStep_80EBFF4;
+/* register form: generated wrapper: object_setAnimation has no typed C interface yet */
+static inline call_object_setAnimation_result_battle_aiWindRackAttackStep_80EBFF4 call_object_setAnimation_battle_aiWindRackAttackStep_80EBFF4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAnimation);
+    return (call_object_setAnimation_result_battle_aiWindRackAttackStep_80EBFF4){ R1 };
+}
 
-        R1 = LD8(counterBlock + 0x10) + 1;
-        ST8(counterBlock + 0x10, R1);
-
-        R0 = 10;
-        GUEST_CALL(object_setAnimation);
-
-        ST16(R7 + oAIAttackVars_StepTimer, 10);
-        ST8(R7 + 1 /* oAIAttackVars_AttackElement */, 4);
-    }
-
-    /* Count the attack timer down. */
-    u32 timer = LD16(R7 + oAIAttackVars_StepTimer);
-    u32 remaining = timer - 1;
-    ST16(R7 + oAIAttackVars_StepTimer, remaining);
-    SET_FLAGS_CMP(timer, 1);
-
-    if ((s32)remaining >= 0) {
-        /* Still active: keep going next frame. */
-        R0 = remaining;
-        RETURN_TO_CALLER();
-    }
-
-    /* Timer expired: detach and exit the attack state. */
-    ST32(R5 + oBattleObject_RelatedObject1Ptr, 0);
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    ST32(aiData + oAIData_TempAttackObjectPtr, 0);
-
-    R0 = 0;
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_aiWindRackAttackStep_80EBFF4;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_battle_aiWindRackAttackStep_80EBFF4 call_object_exitAttackState_battle_aiWindRackAttackStep_80EBFF4(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_battle_aiWindRackAttackStep_80EBFF4){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Wind Rack attack step (bn6f 080EBFF4).
+ * The typed function returns r1, r3, r6 and r7. Any of them the original leaves unchanged
+ * on a path is passed in and returned as is. */
+typedef struct {
+    u32 r1, r3, r6, r7;
+} WindRackStepRegs;
+
+static WindRackStepRegs ai_wind_rack_attack_step(u32 battleObject, u32 r1, u32 r3, u32 r6, u32 attackVars) {
+    WindRackStepRegs out = { r1, r3, r6, attackVars };
+
+    /* First step of the attack: play the wind animation and arm the step timer. */
+    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
+        u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+        u32 tempAttackObject = LD32(aiData + oAIData_TempAttackObjectPtr);
+        u8 counter = LD8(tempAttackObject + 0x10);
+        ST8(tempAttackObject + 0x10, (u8)(counter + 1));
+
+        out.r1 = call_object_setAnimation_battle_aiWindRackAttackStep_80EBFF4(0xA, battleObject).r1;
+        ST16(attackVars + oAIAttackVars_StepTimer, 0xA);
+        ST8(attackVars + oAIAttackVars_AttackElement, 4);
+    }
+
+    /* Count the step timer down. When it goes below zero, end the attack state. */
+    s32 stepTimer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+    ST16(attackVars + oAIAttackVars_StepTimer, (u16)stepTimer);
+    if (stepTimer >= 0)
+        return out;
+
+    /* Clear the links to the attack objects before leaving the state. */
+    ST32(battleObject + oBattleObject_RelatedObject1Ptr, 0);
+    {
+        u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
+        ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+    }
+
+    call_object_exitAttackState_result_battle_aiWindRackAttackStep_80EBFF4 exitResult =
+        call_object_exitAttackState_battle_aiWindRackAttackStep_80EBFF4(battleObject, r6, attackVars);
+    out.r1 = exitResult.r1;
+    out.r3 = exitResult.r3;
+    out.r6 = exitResult.r6;
+    out.r7 = exitResult.r7;
+    return out;
+}
+
+/* battle_aiWindRackAttackStep_80EBFF4: r5 = battle object, r7 = attack vars -> r1 r3 r6 r7 */
+Next battle_aiWindRackAttackStep_80EBFF4(void) {
+    WindRackStepRegs out = ai_wind_rack_attack_step(R5, R1, R3, R6, R7);
+    R1 = out.r1;
+    R3 = out.r3;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 
@@ -27952,40 +27977,79 @@ Next ai_sweepAttackRunStep(void) {
 }
 
 /* ── battle_attackTimerTick_8109CBC ── */
-/* battle_attackTimerTick_8109CBC (r5 = battle object, r7 = this attack's variable block):
- * Per-frame tick for an AI attack. Counts the attack's remaining-frames
- * counter (oAIAttackVars_StepTimer) down by one; while it is still non-negative
- * the attack simply stays active for another frame. Once the counter runs out,
- * the attack's teardown helpers are run on the object's extra var, its state
- * word (pointed to by oAIAttackVars_ScratchVar) is cleared, and the object leaves
- * the attack state. */
-Next battle_attackTimerTick_8109CBC(void) {
-    /* Decrement the attack countdown (halfword), keeping the SUBS flags for
-     * the early-out path. */
-    u32 timer = LD16(R7 + oAIAttackVars_StepTimer);
-    SET_FLAGS_CMP(timer, 1);            /* sub r0, #1 */
-    timer -= 1;
-    R0 = timer;
-    ST16(R7 + oAIAttackVars_StepTimer, timer);
-    if ((s32)timer >= 0)                /* bge: attack still has frames left */
-        RETURN_TO_CALLER();
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4; } call_battleObject_removeFromNextList_800AA40_result;
+/* register form: generated wrapper: battleObject_removeFromNextList_800AA40 has no typed C interface yet */
+static inline call_battleObject_removeFromNextList_800AA40_result call_battleObject_removeFromNextList_800AA40(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_removeFromNextList_800AA40);
+    return (call_battleObject_removeFromNextList_800AA40_result){ R3, R4 };
+}
 
-    /* Timer expired. If the attack still owns a state word, run its two
-     * cleanup helpers on the object's extra var, then zero the word. */
-    u32 statePtr = LD32(R7 + oAIAttackVars_ScratchVar);
-    R0 = LD32(statePtr);
-    if (R0 != 0) {
-        R0 = LD32(R5 + oBattleObject_ExtraVars + 4);
-        GUEST_CALL(battleObject_removeFromNextList_800AA40);
-        R0 = LD32(R5 + oBattleObject_ExtraVars + 4);
-        GUEST_CALL(list_tryAddUniqueEntry_800AA1A);
-        R0 = 0;
-        R1 = statePtr;
-        ST32(R1, 0);
+typedef struct { u32 r7; } call_list_tryAddUniqueEntry_800AA1A_result;
+/* register form: generated wrapper: list_tryAddUniqueEntry_800AA1A has no typed C interface yet */
+static inline call_list_tryAddUniqueEntry_800AA1A_result call_list_tryAddUniqueEntry_800AA1A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(list_tryAddUniqueEntry_800AA1A);
+    return (call_list_tryAddUniqueEntry_800AA1A_result){ R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_attackTimerTick_8109CBC;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_battle_attackTimerTick_8109CBC call_object_exitAttackState_battle_attackTimerTick_8109CBC(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_battle_attackTimerTick_8109CBC){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_attackTimerTick_8109CBC: count down the attack step timer. While it is still
+ * running, return. When it runs out: if the scratch flag is set, move the object's
+ * list entry (remove, then re-add), clear the scratch flag, then exit the attack state.
+ * r1 and r3 pass through unchanged while the timer runs; after the exit call they hold
+ * the values that call leaves behind. */
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+} AttackTimerResult_battle_attackTimerTick_8109CBC;
+
+static AttackTimerResult_battle_attackTimerTick_8109CBC attack_timer_tick_battle_attackTimerTick_8109CBC(u32 object, u32 r6, u32 ai, u32 r1_in, u32 r3_in) {
+    AttackTimerResult_battle_attackTimerTick_8109CBC out = { r1_in, r3_in };
+    u16 timer = LD16(ai + oAIAttackVars_StepTimer);
+
+    /* Store the decremented timer (wraps to 0xFFFF when it was already 0). */
+    ST16(ai + oAIAttackVars_StepTimer, (u16)(timer - 1));
+    if (timer > 0)
+        return out;
+
+    /* Timer expired. */
+    u32 scratch = LD32(ai + oAIAttackVars_ScratchVar);
+    if (LD32(scratch) != 0) {
+        u32 list_entry = LD32(object + oBattleObject_ExtraVars + 4);
+        call_battleObject_removeFromNextList_800AA40(list_entry, object);
+
+        list_entry = LD32(object + oBattleObject_ExtraVars + 4);
+        ai = call_list_tryAddUniqueEntry_800AA1A(list_entry, object).r7;  /* callee's r7 is used from here on */
+
+        ST32(LD32(ai + oAIAttackVars_ScratchVar), 0);
     }
 
-    /* Leave the attack state either way. */
-    GUEST_CALL(object_exitAttackState);
+    /* Exit the attack state. Its r1/r3 are the final values for this path. */
+    __auto_type exit_regs = call_object_exitAttackState_battle_attackTimerTick_8109CBC(object, r6, ai);
+    out.r1 = exit_regs.r1;
+    out.r3 = exit_regs.r3;
+    return out;
+}
+
+/* battle_attackTimerTick_8109CBC(r5 = object, r6, r7 = AI vars, r1, r3 pass-through) -> r1, r3 */
+Next battle_attackTimerTick_8109CBC(void) {
+    AttackTimerResult_battle_attackTimerTick_8109CBC out = attack_timer_tick_battle_attackTimerTick_8109CBC(R5, R6, R7, R1, R3);
+    R1 = out.r1;
+    R3 = out.r3;
     RETURN_TO_CALLER();
 }
 

@@ -78,37 +78,50 @@ Next sprite_queueOamEntryThunk_802FE28(void) {
 }
 
 /* ── battle_allocateActorIndex_802FE48 ── */
-/* battle_allocateActorIndex_802FE48: allocate one slot in the allocation bitmap at dword_2009A2C.
- * Scans bits 31..16 from the top down, sets the first clear bit and returns
- * its index in r0. Returns 0xFF if all 16 slots are already taken.
- * (r1 = bitmap word, r2 = mask of the claimed/failed bit, r3 = bitmap address,
- * as the original leaves them.) */
-Next battle_allocateActorIndex_802FE48(void) {
-    u32 addr = A_dword_2009A2C;
-    u32 bits = LD32(addr);
-    u32 mask = 0x80000000u;
+/* Actor-slot bitmap at a fixed address: bit 31 is slot 0, bit 16 is slot 15.
+ * A slot is free when its bit is clear. Claim the first free slot, set its bit,
+ * and store the bitmap back. If all 16 slots are taken, nothing is written. */
+typedef struct {
+    u32 slot;     /* r0: claimed slot index, or 0xFF if none was free */
+    u32 bitmap;   /* r1: bitmap after the claim (unchanged if none was free) */
+    u32 bit;      /* r2: bit mask of the last slot tested */
+    u32 addr;     /* r3: address of the bitmap */
+} ActorIndexResult;
+
+static ActorIndexResult allocate_actor_index(u32 bitmap_addr) {
+    ActorIndexResult out;
+    u32 bitmap = LD32(bitmap_addr);
+    u32 bit = 0x80000000u;
     u32 slot = 0;
 
-    while (bits & mask) {
-        mask >>= 1;
-        slot++;
-        if (slot >= 0x10) {
-            /* all 16 slots in use */
-            R0 = 0xFF;
-            R1 = bits;
-            R2 = mask;
-            R3 = addr;
-            RETURN_TO_CALLER();
+    out.addr = bitmap_addr;
+    while (slot < 16) {
+        if ((bitmap & bit) == 0) {
+            bitmap |= bit;
+            ST32(bitmap_addr, bitmap);
+            out.slot = slot;
+            out.bitmap = bitmap;
+            out.bit = bit;
+            return out;
         }
+        bit >>= 1;
+        slot++;
     }
 
-    /* claim the first free slot */
-    bits |= mask;
-    ST32(addr, bits);
-    R0 = slot;
-    R1 = bits;
-    R2 = mask;
-    R3 = addr;
+    /* All 16 slots are in use. */
+    out.slot = 0xFF;
+    out.bitmap = bitmap;
+    out.bit = bit;
+    return out;
+}
+
+/* battle_allocateActorIndex_802FE48(lr) -> r0 = slot, r1 = bitmap, r2 = bit, r3 = addr */
+Next battle_allocateActorIndex_802FE48(void) {
+    ActorIndexResult res = allocate_actor_index(A_dword_2009A2C);
+    R0 = res.slot;
+    R1 = res.bitmap;
+    R2 = res.bit;
+    R3 = res.addr;
     RETURN_TO_CALLER();
 }
 
@@ -3526,39 +3539,55 @@ Next sub_8031600(void) {
 }
 
 /* ── battle_calcRelPosToTarget_803172E ── */
-/* battle_calcRelPosToTarget_803172E(r0 = entity position block, r5 = target block):
- * Writes four values into the dword_200F3E0 scratch array, each being one of
- * the entity's position fields converted from fixed-point (>> 15) minus twice
- * the matching field of the target:
- *   [+0x00] = (x     >> 15) - 2 * target[+0x0C]
- *   [+0x04] = (y     >> 15) - 2 * target[+0x10]
- *   [+0x0C] = (nextX >> 15) - 2 * target[+0x0C]
- *   [+0x10] = (nextY >> 15) - 2 * target[+0x10]
- * Returns r0 = &dword_200F3E0, r6 = the position block pointer, and r7 =
- * the last value stored. */
+/* battle_calcRelPosToTarget_803172E: 0803172E-08031760 THUMB, bn6f asm03_0.s:25764
+ * Writes the source object's position relative to the target, doubled, into the
+ * block at A_dword_200F3E0: x, y, then the next x and next y (16 bytes apart at
+ * offsets 0x0, 0x4, 0xC, 0x10). Each coordinate is the 16.16 fixed-point position
+ * shifted down by 15 bits, minus the target's tile coordinate times 2.
+ * Returns the block address, the source pointer, and the last value written. */
+typedef struct {
+    u32 r0;   /* block address (A_dword_200F3E0) */
+    u32 r6;   /* source object pointer, passed through unchanged */
+    u32 r7;   /* last value written (next y relative to target) */
+} RelPosResult;
+
+/* Fixed-point coordinate at addr, converted to whole units. */
+static u32 read_coord_units(u32 addr) {
+    return (u32)((s32)LD32(addr) >> 15);
+}
+
+static RelPosResult calc_rel_pos_to_target(u32 source, u32 target) {
+    RelPosResult res;
+    u32 block = A_dword_200F3E0;
+    /* Target tile coordinates, doubled. */
+    u32 target_x2 = LD32(target + 0xC) << 1;
+    u32 target_y2 = LD32(target + 0x10) << 1;
+    u32 value;
+
+    /* Position x and y (offsets 0x0 and 0x4 of the source). */
+    value = read_coord_units(source + 0x0) - target_x2;
+    ST32(block + 0x0, value);
+    value = read_coord_units(source + 0x4) - target_y2;
+    ST32(block + 0x4, value);
+
+    /* Next position x and y (offsets 0xC and 0x10 of the source). */
+    value = read_coord_units(source + 0xC) - target_x2;
+    ST32(block + 0xC, value);
+    value = read_coord_units(source + 0x10) - target_y2;
+    ST32(block + 0x10, value);
+
+    res.r0 = block;
+    res.r6 = source;
+    res.r7 = value;
+    return res;
+}
+
+/* battle_calcRelPosToTarget_803172E(r0 = source object, r5 = target object) -> r0, r6, r7 */
 Next battle_calcRelPosToTarget_803172E(void) {
-    u32 pos = R0;
-
-    /* Target reference coordinates, scaled by two. */
-    u32 targetX = LD32(R5 + 0xC) << 1;
-    u32 targetY = LD32(R5 + 0x10) << 1;
-
-    R6 = pos;
-    R0 = A_dword_200F3E0;
-
-    /* each word is read just before its store, as the original: pos may point into dword_200F3E0 */
-    R7 = ((s32)LD32(pos) >> 15) - targetX;
-    ST32(A_dword_200F3E0, R7);
-
-    R7 = ((s32)LD32(pos + 4) >> 15) - targetY;
-    ST32(A_dword_200F3E0 + 4, R7);
-
-    R7 = ((s32)LD32(pos + 0xC) >> 15) - targetX;
-    ST32(A_dword_200F3E0 + 0xC, R7);
-
-    R7 = ((s32)LD32(pos + 0x10) >> 15) - targetY;
-    ST32(A_dword_200F3E0 + 0x10, R7);
-
+    RelPosResult res = calc_rel_pos_to_target(R0, R5);
+    R0 = res.r0;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -4467,23 +4496,61 @@ Next battleObject_checkInAttackRange_08031BE2(void) {
 }
 
 /* ── battle_aiUpdate_8031BFA ── */
-/* battle_aiUpdate_8031BFA:
- * Runs battle_calcRelPosToTarget_803172E on the values the caller left in r0/r5, then invokes
- * battleObject_isHitByPanelRectangle_8031570 with a fixed argument set (r2 = 0, r3 = r4 = 0x10, r5 = 0)
- * and finally chatbox_getCursorBlinkState_8031B7C. Register results and flags are whatever the
- * last callee leaves behind; lr is untouched (the original just pushes
- * lr and pops it back into pc). */
-Next battle_aiUpdate_8031BFA(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiUpdate_8031BFA;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiUpdate_8031BFA call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_aiUpdate_8031BFA){ R0 };
+}
 
-    R2 = 0;
-    R4 = 0x10;
-    R3 = 0x10;
-    R5 = 0;
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_battleObject_isHitByPanelRectangle_8031570_result_battle_aiUpdate_8031BFA;
+/* register form: generated wrapper: battleObject_isHitByPanelRectangle_8031570 has no typed C interface yet */
+static inline call_battleObject_isHitByPanelRectangle_8031570_result_battle_aiUpdate_8031BFA call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(battleObject_isHitByPanelRectangle_8031570);
+    return (call_battleObject_isHitByPanelRectangle_8031570_result_battle_aiUpdate_8031BFA){ R0, R2, R3, R4, R6, R7 };
+}
 
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA call_chatbox_getCursorBlinkState_8031B7C_battle_aiUpdate_8031BFA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA){ R0, R5 };
+}
 
+/* Result of battle_aiUpdate_8031BFA: the values left in r0 and r5. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} AiUpdateResult;
+
+/* Find the target-relative position, test whether that position hits the
+ * panel rectangle (x = 0, y = 0x10, size 0x10), then read the chatbox cursor
+ * blink state using the hit result. The rectangle test's other outputs are
+ * clobbered, so only its r0 is kept. */
+static AiUpdateResult battle_aiUpdate(u32 targetArg, u32 entryR5) {
+    AiUpdateResult res;
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(targetArg, entryR5).r0;
+    u32 hit = call_battleObject_isHitByPanelRectangle_8031570_battle_aiUpdate_8031BFA(relPos, 0, 0x10, 0x10, 0).r0;
+    call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiUpdate_8031BFA blink = call_chatbox_getCursorBlinkState_8031B7C_battle_aiUpdate_8031BFA(hit);
+    res.r0 = blink.r0;
+    res.r5 = blink.r5;
+    return res;
+}
+
+/* battle_aiUpdate_8031BFA(r0, r5) -> r0, r5 */
+Next battle_aiUpdate_8031BFA(void) {
+    AiUpdateResult res = battle_aiUpdate(R0, R5);
+    R0 = res.r0;
+    R5 = res.r5;
     RETURN_TO_CALLER();
 }
 
@@ -4534,21 +4601,50 @@ Next sub_8031C12(void) {
 }
 
 /* ── battle_calcRelPosAndAdvanceTextboxBlink_8031C2A ── */
-/* battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(r0, r5 = context):
- * Runs a short helper sequence: first battle_calcRelPosToTarget_803172E on the incoming context,
- * then textbox_computeCursorBlinkAdvance_80315B8 with the fixed arguments (r2 = 1, r3 = 0x10, r4 = 1,
- * r5 = 0x10), and finally chatbox_getCursorBlinkState_8031B7C. The caller sees whatever registers
- * and flags chatbox_getCursorBlinkState_8031B7C leaves behind. */
-Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A call_battle_calcRelPosToTarget_803172E_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A){ R0 };
+}
 
-    R2 = 1;
-    R4 = 1;
-    R3 = 0x10;
-    R5 = 0x10;
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A;
+/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
+static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A call_textbox_computeCursorBlinkAdvance_80315B8_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
+    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A){ R0, R2, R3, R4, R6, R7 };
+}
 
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A call_chatbox_getCursorBlinkState_8031B7C_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A){ R0, R5 };
+}
+
+/* Relative position of `target` from `entity`, then advance the textbox cursor blink
+ * with fixed parameters (advance step 1, period 0x10). The blink state from the final
+ * call is left in r0 and r5, as the original leaves them. */
+static void calc_rel_pos_and_advance_textbox_blink(u32 entity, u32 target) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(entity, target).r0;
+    u32 blinkAdvance = call_textbox_computeCursorBlinkAdvance_80315B8_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(relPos, 1, 0x10, 1, 0x10).r0;
+    /* Its r0 and r5 results are already in the guest registers, so they are not read here. */
+    call_chatbox_getCursorBlinkState_8031B7C_battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(blinkAdvance);
+}
+
+/* battle_calcRelPosAndAdvanceTextboxBlink_8031C2A: 08031C2A-08031C42 THUMB
+ * r0 = entity, r5 = target -> r0, r5 (from the blink state call) */
+Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
+    calc_rel_pos_and_advance_textbox_blink(R0, R5);
     RETURN_TO_CALLER();
 }
 
