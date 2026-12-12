@@ -292,8 +292,8 @@ static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
         return;
 
     /* Gate: game subsystem index must be 4 (pet subsystem). */
-    u32 gameStatePtr = LD32(toolkitPtr + oToolkit_GameStatePtr);
-    if (LD8(gameStatePtr + oGameState_SubsystemIndex) != 4)
+    GameState *gameStatePtr = G(GameState, (u32)(uintptr_t)G(Toolkit, toolkitPtr)->GameStatePtr);
+    if (gameStatePtr->SubsystemIndex != 4)
         return;
 
     /* Decide: beast-out or tick the action cooldown.

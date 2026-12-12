@@ -296,25 +296,25 @@ static void run_internet_handler(u32 slot, u32 self) {
 /* Advance the PET menu scene by one tick. The handler callees leave their
  * results in the guest registers (r2, r3, r8-r12 pass through untouched);
  * r4-r7 are restored by the adapter, matching the original's pop. */
-static void dispatch_pet_menu_scene(u32 toolkit) {
+static void dispatch_pet_menu_scene(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (pet_menu_data_flag_set(1))
         return;
 
-    u32 self = A_eS2011E30;
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    GameState *gameState = toolkit->GameStatePtr;
+    u32 mapGroup = gameState->MapGroup;
 
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* Internet: the state byte indexes the internet table directly. */
-        u32 slot = LD8(self + oS2011E30_Idx_04) * 8;
-        run_internet_handler(slot, self);
+        u32 slot = (u32)eS2011E30.Idx_04 * 8;
+        run_internet_handler(slot, A_eS2011E30);
         return;
     }
 
     /* Real world: each state owns two table entries; the CopyBot/PetNavi
      * event flags pick between them. State 0 always lands on entry 0 and
      * never consults the flags. */
-    u32 state = LD8(self + oS2011E30_Idx_04);
+    u32 state = eS2011E30.Idx_04;
     u32 slot;
     if (state == 0)
         slot = 0;
@@ -325,7 +325,7 @@ static void dispatch_pet_menu_scene(u32 toolkit) {
     else
         slot = state * 8 - 4;                 /* neither flag: odd entry */
 
-    run_real_world_handler(slot, self);
+    run_real_world_handler(slot, A_eS2011E30);
 }
 
 /* dispatch_80339CC(r10 = toolkit) -> c, v from the last callee; r2, r3,
@@ -1149,7 +1149,8 @@ static void call_sub_8001172(u32 arg0) {
 /* Fully reset the PET Nav state: heal, reload boosts, clear all "active" flags,
  * reset stats/mood/Beast counter, zero toolkit S2001c04 sub-fields,
  * and adjust story flags depending on EVENT_224 and EVENT_1008. */
-static void reset_pet_navi_setup(u32 toolkit) {
+static void reset_pet_navi_setup(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Reload stat boosts, then mark PET Nav as no longer active */
     reload_navi_stat_boosts();
     clear_event_flag_sub_8033FDC(0x17, 0x1D); /* EVENT_PET_NAVI_ACTIVE */
@@ -1184,9 +1185,9 @@ static void reset_pet_navi_setup(u32 toolkit) {
     clear_event_flag_sub_8033FDC(0x17, 0x00); /* EVENT_1700 */
 
     /* Zero two halfword fields in the S2001c04 sub-structure */
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST16(s2001c04 + 0x12, 0);
-    ST16(s2001c04 + 0x14, 0);
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    s2001c04->EncounterStepAccumulator = 0;
+    s2001c04->EncounterRollValue = 0;
 
     /* Reset navi data via gameState_setUnk09_8001172 */
     call_sub_8001172(0);
@@ -1307,9 +1308,10 @@ static void navi_tail(void) {
  * HP, clears a batch of transient event flags, enables the ghost Navi, and
  * zeroes a few scratch fields in the S2001c04 Navi struct. The mood-zero
  * and the post-setup routine follow in navi_tail from the adapter. */
-static void navi_80340F6_impl(u32 toolkit_ptr) {
-    u32 gs_ptr = LD32(toolkit_ptr + oToolkit_GameStatePtr);
-    if (LD8(gs_ptr + oGameState_GameProgress) == 0x80)
+static void navi_80340F6_impl(u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+    GameState *gs_ptr = toolkit_ptr->GameStatePtr;
+    if (gs_ptr->GameProgress == 0x80)
         load_game_progress_from_buffer(0);
 
     if (!test_event_flag_navi_80340F6(0x01, 0x63)) {         /* EVENT 0x01.0x63 (EVENT_163) */
@@ -1327,9 +1329,9 @@ static void navi_80340F6_impl(u32 toolkit_ptr) {
 
     set_cur_navi_hp_to_full();
 
-    u32 navi = LD32(toolkit_ptr + oToolkit_S2001c04_Ptr);
-    ST32(navi + 0x24, 0);
-    ST32(navi + 0x28, 0);
+    S2001c04 *navi = toolkit_ptr->S2001c04_Ptr;
+    navi->EncounterGate = 0;
+    navi->EncounterGateFlag = 0;
 
     clear_event_flag_navi_80340F6(0x17, 0x0A);               /* EVENT_170A */
     clear_event_flag_navi_80340F6(0x17, 0x0B);               /* EVENT_170B */
@@ -1343,9 +1345,9 @@ static void navi_80340F6_impl(u32 toolkit_ptr) {
     clear_event_flag_navi_80340F6(0x17, 0x21);               /* EVENT_1721 */
     clear_event_flag_navi_80340F6(0x17, 0x00);               /* EVENT_1700 */
 
-    u32 navi2 = LD32(toolkit_ptr + oToolkit_S2001c04_Ptr);
-    ST16(navi2 + 0x12, 0);
-    ST16(navi2 + 0x14, 0);
+    S2001c04 *navi2 = toolkit_ptr->S2001c04_Ptr;
+    navi2->EncounterStepAccumulator = 0;
+    navi2->EncounterRollValue = 0;
 
     set_beast_out_counter_to_3();
 }

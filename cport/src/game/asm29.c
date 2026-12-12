@@ -1970,36 +1970,42 @@ Next owMap_getHotspotBoundaryForMapGroup_80A5724(void) {
 }
 
 /* ── checkBbsReqFlag_80A5744 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reqBBS_81409E4_result;
-/* register form: generated wrapper: reqBBS_81409E4 has no typed C interface yet */
-static inline call_reqBBS_81409E4_result call_reqBBS_81409E4(void) {
+/* register form: typed entry of reqBBS_81409E4 (polls the player's script array for a touch trigger);
+ * the callee takes the toolkit in the toolkit register and leaves its other results in registers. */
+u32 check_player_script_trigger(u32 toolkit_addr) {
+    R10 = toolkit_addr;
     GUEST_CALL(reqBBS_81409E4);
-    return (call_reqBBS_81409E4_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return R0;
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_checkBbsReqFlag_80A5744(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline void call_SetEventFlagFromImmediate_checkBbsReqFlag_80A5744(u32 flag_group, u32 flag_index) {
+    R0 = flag_group;
+    R1 = flag_index;
     GUEST_CALL(SetEventFlagFromImmediate);
 }
 
-/* checkBbsReqFlag_80A5744: if the byte at +5 of obj_a is nonzero, take the BBS request
- * value (minus 0xC0) and compare it with the byte at +5 of obj_b. If they differ,
- * set event flag EVENT_4EA (group 4, index 0xEA). Registers are unchanged on return. */
-static void check_bbs_req_flag(u32 obj_a, u32 obj_b) {
-    if (LD8(obj_a + 5) == 0)
+enum {
+    BBS_REQUEST_VALUE_BASE = 0xC0,  /* BBS request values are offset by this amount */
+    BBS_REQ_FLAG_GROUP = 4,         /* event flag EVENT_4EA: group */
+    BBS_REQ_FLAG_INDEX = 0xEA       /* event flag EVENT_4EA: index */
+};
+
+/* checkBbsReqFlag_80A5744: if the saved BBS request byte is nonzero, take the live BBS request
+ * value (minus the base) and compare it with the saved byte of the other object. If they differ,
+ * set event flag EVENT_4EA. Registers are unchanged on return. */
+static void check_bbs_req_flag(OverworldNPCObject *saved_obj, OverworldNPCObject *compare_obj) {
+    if (saved_obj->MovementDistance == 0)
         return;
-    u32 request = call_reqBBS_81409E4().r0;
-    if (request - 0xC0 == LD8(obj_b + 5))
+    u32 request_value = check_player_script_trigger(A_eToolkit);
+    if (request_value - BBS_REQUEST_VALUE_BASE == compare_obj->MovementDistance)
         return;
-    call_SetEventFlagFromImmediate_checkBbsReqFlag_80A5744(4, 0xEA);   /* movflag EVENT_4EA */
+    call_SetEventFlagFromImmediate_checkBbsReqFlag_80A5744(BBS_REQ_FLAG_GROUP, BBS_REQ_FLAG_INDEX);
 }
 
-/* Thin adapter: r5 = obj_a, r6 = obj_b. No outputs or flags are set. */
+/* Thin adapter: the first object in R5, the second in R6. No outputs or flags are set. */
 Next checkBbsReqFlag_80A5744(void) {
-    check_bbs_req_flag(R5, R6);
+    check_bbs_req_flag(G(OverworldNPCObject, R5), G(OverworldNPCObject, R6));
     RETURN_TO_CALLER();
 }
 

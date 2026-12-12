@@ -2748,7 +2748,8 @@ static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow)
 
 /* One frame of the shop's buy menu: update the scene, refresh the item list if
  * needed, then draw the cursor and the scroll arrows. */
-static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, u32 toolkit) {
+static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_call_sub_3005EBA(0, 0, 2, 0, 0x20, 0x14);
     call_entity_runAllUpdateHandlers_80465BC();
     call_battle_updateEStructSprites_80465F8();
@@ -2777,9 +2778,9 @@ static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, u32 toolkit) {
     u32 r1 = call_background_LoadAreaTiles_8047800(menu).r1;
 
     /* Move the background one step on both axes */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 0x10, LD16(render_info + 0x10) - 1);
-    ST16(render_info + 0x12, LD16(render_info + 0x12) - 1);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    render_info->BGScrollXOffset = (u32)render_info->BGScrollXOffset - 1;
+    render_info->BGScrollY = (u32)render_info->BGScrollY - 1;
 
     /* No cursor or arrows in these menu states */
     u32 state = LD8(menu + SHOPMENU_STATE);
@@ -5434,45 +5435,60 @@ Next battle_fadeOutThenInitModule_80497D0(void) {
 }
 
 /* ── chatbox_gatedSubstateStep_80497EE ── */
+/* Chatbox bit of the event flag word (eFlags2009F38) that gates the object step. */
+#define CHATBOX_EVENT_MASK 0x80
+
+/* Index the object takes when the chatbox gate fires. The state ID has no name yet. */
+#define CHATBOX_GATED_OBJECT_INDEX 0x0C
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_80497EE;
+typedef struct { u32 Flags; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_80497EE;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_sub_80497EE call_chatbox_mask_eFlags2009F38_sub_80497EE(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_mask_eFlags2009F38_result_sub_80497EE call_chatbox_mask_eFlags2009F38_sub_80497EE(u32 mask) {
+    R0 = mask;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     return (call_chatbox_mask_eFlags2009F38_result_sub_80497EE){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { bool z, n; } call_sub_803BB80_result;
 /* register form: generated wrapper: object_consumeUseCounter_803BB80 has no typed C interface yet */
-static inline call_sub_803BB80_result call_sub_803BB80(u32 r5) {
-    R5 = r5;
+static inline call_sub_803BB80_result call_sub_803BB80(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(object_consumeUseCounter_803BB80);
     return (call_sub_803BB80_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_sub_80497EE;
+/* ModuleState is the object pointer the module init leaves in its object register. */
+typedef struct {
+    u32 ModuleState;
+    u32 Result0, Result1, Result2, Result3, Result8, Result9, Result10, Result11, Result12;
+    bool z, n, c, v;
+} call_battle_moduleInit_803A820_result_sub_80497EE;
 /* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
-static inline call_battle_moduleInit_803A820_result_sub_80497EE call_battle_moduleInit_803A820_sub_80497EE(u32 r5) {
-    R5 = r5;
+static inline call_battle_moduleInit_803A820_result_sub_80497EE call_battle_moduleInit_803A820_sub_80497EE(u32 object_addr) {
+    R5 = object_addr;
     GUEST_CALL(battle_moduleInit_803A820);
-    return (call_battle_moduleInit_803A820_result_sub_80497EE){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battle_moduleInit_803A820_result_sub_80497EE){
+        R5, R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG()
+    };
 }
 
 /* Runs the chatbox-gated step, then the battle module init.
- * If the 0x80 chatbox mask reads zero and object_consumeUseCounter_803BB80 reports nonzero,
- * the byte at object + 1 is set to 0x0C. battle_moduleInit always runs. */
-static void chatbox_gated_init(u32 object_ptr) {
-    if (call_chatbox_mask_eFlags2009F38_sub_80497EE(0x80).z) {
-        if (!call_sub_803BB80(object_ptr).z)
-            ST8(object_ptr + 1, 0x0C);
+ * If the chatbox bit reads zero and object_consumeUseCounter_803BB80 reports nonzero,
+ * the object's Index byte is set to CHATBOX_GATED_OBJECT_INDEX. battle_moduleInit always runs.
+ * Returns the object pointer left by battle_moduleInit. */
+static u32 chatbox_gated_init(u32 object_addr, BattleObject *obj) {
+    if (call_chatbox_mask_eFlags2009F38_sub_80497EE(CHATBOX_EVENT_MASK).z) {
+        if (!call_sub_803BB80(object_addr).z)
+            obj->Index = CHATBOX_GATED_OBJECT_INDEX;
     }
-    call_battle_moduleInit_803A820_sub_80497EE(object_ptr);
+    return call_battle_moduleInit_803A820_sub_80497EE(object_addr).ModuleState;
 }
 
-/* chatbox_gatedSubstateStep_80497EE(r5 = object pointer, r10 = battle context) -> c, v, r3, r8-r12 left by battle_moduleInit */
+/* chatbox_gatedSubstateStep_80497EE(r5 = object pointer) -> R5 as left by battle_moduleInit;
+ * c, v, r3, r8-r12 are left by battle_moduleInit. */
 Next chatbox_gatedSubstateStep_80497EE(void) {
-    chatbox_gated_init(R5);
+    R5 = chatbox_gated_init(R5, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5745,65 +5761,70 @@ Next chipSelect_runStateStepOnce_80498F8(void) {
 }
 
 /* ── chatbox_stepState_8049984 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * They stay for now: these callees have no typed C interface yet, and the flags
+ * and results of the battle init call reach the caller through its wrapper. */
+
+typedef struct { u32 masked_flags; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984 call_chatbox_mask_eFlags2009F38_chatbox_stepState_8049984(u32 r0) {
-    R0 = r0;
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984 call_chatbox_mask_eFlags2009F38_chatbox_stepState_8049984(u32 flag_mask) {
+    R0 = flag_mask;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
     return (call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984;
+typedef struct { u32 text_state; } call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984;
 /* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
 static inline call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984 call_chatbox_GetState_8045F4C_chatbox_stepState_8049984(void) {
     GUEST_CALL(chatbox_GetState_8045F4C);
     return (call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984){ R0 };
 }
 
-typedef struct { u32 r5; } call_SetScreenFade_result;
+typedef struct { u32 fade_state; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_SetScreenFade_result call_SetScreenFade(u32 fade_id, u32 fade_params) {
+    R0 = fade_id;
+    R1 = fade_params;
     GUEST_CALL(SetScreenFade);
     return (call_SetScreenFade_result){ R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_moduleInit_803A820_result_chatbox_stepState_8049984;
+typedef struct { u32 init_word0, init_word1, init_word2, init_word3, init_word4, init_word5, init_word6, init_word7, init_word8; bool z, n, c, v; } call_battle_moduleInit_803A820_result_chatbox_stepState_8049984;
 /* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
-static inline call_battle_moduleInit_803A820_result_chatbox_stepState_8049984 call_battle_moduleInit_803A820_chatbox_stepState_8049984(u32 r5) {
-    R5 = r5;
+static inline call_battle_moduleInit_803A820_result_chatbox_stepState_8049984 call_battle_moduleInit_803A820_chatbox_stepState_8049984(u32 module_state) {
+    R5 = module_state;
     GUEST_CALL(battle_moduleInit_803A820);
     return (call_battle_moduleInit_803A820_result_chatbox_stepState_8049984){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Chatbox state step (bn6f 08049984). `chatbox` is the chatbox state pointer, passed in r5.
+/* Chatbox state step (bn6f 08049984). `chatbox` is the chatbox state object and
+ * `chatbox_addr` its address as the battle init call expects it.
  * While the chatbox's wait flag is set, nothing happens. Once it clears, the chatbox
  * moves to its next state: a fade-out if the state query returns 0, otherwise a
- * direct transition. The module update always runs last. */
+ * direct transition. The module update always runs last. Returns the chatbox
+ * address unchanged. */
 #define CHATBOX_WAIT_FLAG         0x80
 #define CHATBOX_FADE_MODE         0x0C
 #define CHATBOX_FADE_PARAM        0x10
 #define CHATBOX_STATE_READY       0x28
 #define CHATBOX_STATE_FADED       0x3C
-#define CHATBOX_STATE_OFFSET      1
 
-static void chatbox_step_state(u32 chatbox) {
+static u32 chatbox_step_state(Chatbox *chatbox, u32 chatbox_addr) {
     /* Z set means the wait flag is clear, so the chatbox may advance. */
     if (call_chatbox_mask_eFlags2009F38_chatbox_stepState_8049984(CHATBOX_WAIT_FLAG).z) {
-        if (call_chatbox_GetState_8045F4C_chatbox_stepState_8049984().r0 != 0) {
-            ST8(chatbox + CHATBOX_STATE_OFFSET, CHATBOX_STATE_READY);
+        if (call_chatbox_GetState_8045F4C_chatbox_stepState_8049984().text_state != 0) {
+            chatbox->TextScriptIdx = CHATBOX_STATE_READY;
         } else {
             call_SetScreenFade(CHATBOX_FADE_MODE, CHATBOX_FADE_PARAM);
-            ST8(chatbox + CHATBOX_STATE_OFFSET, CHATBOX_STATE_FADED);
+            chatbox->TextScriptIdx = CHATBOX_STATE_FADED;
         }
     }
-    call_battle_moduleInit_803A820_chatbox_stepState_8049984(chatbox);
+    call_battle_moduleInit_803A820_chatbox_stepState_8049984(chatbox_addr);
+    return chatbox_addr;
 }
 
 Next chatbox_stepState_8049984(void) {
-    chatbox_step_state(R5);
+    R5 = chatbox_step_state(G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -7054,9 +7075,9 @@ static void init_chip_select_screen(u32 state, u32 r8) {
     u32 screen_state = dispatch.r5;
     u32 toolkit = dispatch.r10;
 
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST8(s2001c04 + 2, 5);
-    ST8(s2001c04 + 3, 4);
+    S2001c04 *s2001c04 = G(S2001c04, (u32)(uintptr_t)G(Toolkit, toolkit)->S2001c04_Ptr);
+    ST8((u32)(uintptr_t)s2001c04 + 2, 5);
+    ST8((u32)(uintptr_t)s2001c04 + 3, 4);
     call_sub_804A61C(screen_state);
 
     /* Pack the two returned values into one byte, one per nibble. */
@@ -7068,14 +7089,14 @@ static void init_chip_select_screen(u32 state, u32 r8) {
     ST8(screen_state + 0x15, packed);
 
     /* Set the display control and zero the background scroll values. */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info, SCREEN_DISPLAY_CONTROL);
-    ST16(render_info + 0x10, 0);
-    ST16(render_info + 0x12, 0);
-    ST16(render_info + 0x14, 0);
-    ST16(render_info + 0x16, 0);
-    ST16(render_info + 0x18, 0);
-    ST16(render_info + 0x1A, 0);
+    RenderInfo *render_info = G(RenderInfo, (u32)(uintptr_t)G(Toolkit, toolkit)->RenderInfoPtr);
+    render_info->LCDControl = SCREEN_DISPLAY_CONTROL;
+    render_info->BGScrollXOffset = 0;
+    render_info->BGScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
     call_sub_804AF84(toolkit);
     call_SetScreenFade_sub_804A360(8, 0x10);
@@ -7226,15 +7247,16 @@ static bool menu_handleButtons(u32 *menu, u32 r2) {
 
 /* Per-frame input handling and redraw of the menu. Input is ignored while a
  * screen fade is running, but the cursor and the graphics are still updated. */
-static void menu_updateInputAndDraw(u32 r2, u32 menu, u32 toolkit) {
+static void menu_updateInputAndDraw(u32 r2, u32 menu, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     bool moveCursor = true;
 
     if (!call_IsScreenFadeActive_menu_processFrameInput().z)
         moveCursor = menu_handleButtons(&menu, r2);
 
     if (moveCursor && LD16(menu + MENU_CURSOR_FLAG) != 0) {
-        u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-        u32 heldKeys = LD16(joypad + oJoypad_LowSensitivityHeld);
+        Joypad *joypad = toolkit->JoypadPtr;
+        u32 heldKeys = joypad->LowSensitivityHeld;
         call_menu_adjustCursorOrValue_811F7F8(heldKeys, 7, 0, 0xA, menu);
     }
 
@@ -7431,7 +7453,7 @@ static void give_chip_step(u32 r4, u32 menu, u32 r6, u32 r11, u32 r12) {
                                                      A_eS200AC80, reward.r8, reward.r9, r11, r12);
 
     u32 game_state = LD32(after.r10 + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_EnterMapFadeParam1, 0xC);
+    G(GameState, game_state)->EnterMapFadeParam1 = 0xC;
 }
 
 /* e_giveChipStep(r5 = menu state); r4-r7 are preserved, r10 and r11 are left as the callees leave them */

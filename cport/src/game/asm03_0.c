@@ -1071,11 +1071,11 @@ typedef struct CustMenuStepResult {
  * current state, then the shared per-frame update. r0 comes back 0 (the
  * original's `movs r0,#0`, which sets Z set / N clear and leaves C/V alone). */
 static CustMenuStepResult cust_menu_main_step(u32 caller_r5) {
-    u32 self = A_eS20364C0;                /* fixed work area 0x020364C0 */
-    u32 state_offset = LD8(self + oS20364C0_JumpOffset01);
+                    /* fixed work area 0x020364C0 */
+    u32 state_offset = eS20364C0.JumpOffset01;
 
-    run_state_handler(state_offset, self);
-    run_menu_update(self);
+    run_state_handler(state_offset, A_eS20364C0);
+    run_menu_update(A_eS20364C0);
 
     {
         CustMenuStepResult out;

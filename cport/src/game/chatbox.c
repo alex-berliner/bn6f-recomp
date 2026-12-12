@@ -316,10 +316,10 @@ static void leave_countdown_in_r2(u32 frames_left) {
 static void interpret_and_draw_dialog(u32 chatbox) {
     u32 keep_going;
 
-    ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
+    G(Chatbox, chatbox)->JumpTableOffset_11 = 1;
 
     do {
-        u32 cursor = LD32(chatbox + oChatbox_TextScriptCursorPtr);
+        u32 cursor = G(Chatbox, chatbox)->TextScriptCursorPtr;
         u32 byte = LD8(cursor);
         bool is_command = byte >= TS_COMMANDS_START;
         u32 frames_left;
@@ -327,11 +327,11 @@ static void interpret_and_draw_dialog(u32 chatbox) {
         if (!is_command)
             call_chatbox_clearFlags_3e_chatbox_interpreteAndDrawDialogChar(FLAGS_3E_UNK_0001, chatbox);
 
-        frames_left = LD8(chatbox + oChatbox_CharInPrint);
+        frames_left = G(Chatbox, chatbox)->CharInPrint;
         if (frames_left != 0) {
             /* still waiting before the next character or command */
             frames_left--;
-            ST8(chatbox + oChatbox_CharInPrint, frames_left);
+            G(Chatbox, chatbox)->CharInPrint = frames_left;
             leave_countdown_in_r2(frames_left);
             keep_going = 0;
         } else if (is_command) {
@@ -349,8 +349,7 @@ static void interpret_and_draw_dialog(u32 chatbox) {
             u32 glyph = byte;
             u32 length = 1;
 
-            ST8(chatbox + oChatbox_CharInPrint,
-                LD8(chatbox + oChatbox_TextScriptPrintSpeed));
+            G(Chatbox, chatbox)->CharInPrint = G(Chatbox, chatbox)->TextScriptPrintSpeed;
             if (call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar(FLAGS_3E_UNK_0040, chatbox).z)
                 call_PlaySoundEffect_chatbox_interpreteAndDrawDialogChar(LD16(chatbox + CHATBOX_TEXT_SOUND),
                                      CHATBOX_TEXT_SOUND);
@@ -359,13 +358,13 @@ static void interpret_and_draw_dialog(u32 chatbox) {
                 glyph = LD8(cursor + 1) + GLYPH_TWO_BYTE_PREFIX;
                 length = 2;
             }
-            blit_glyph(glyph, cursor, chatbox, LD32(chatbox + oChatbox_Unk_7C));
+            blit_glyph(glyph, cursor, chatbox, G(Chatbox, chatbox)->Unk_7C);
             cursor += length;
             chatbox = call_chatbox_8040C44(glyph, chatbox).r5;
             keep_going = 1;
         }
 
-        ST32(chatbox + oChatbox_TextScriptCursorPtr, cursor);
+        G(Chatbox, chatbox)->TextScriptCursorPtr = cursor;
     } while (keep_going != 0);
 
     if (call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar(FLAGS_3E_HIDE_CHATBOX, chatbox).z)
@@ -373,15 +372,14 @@ static void interpret_and_draw_dialog(u32 chatbox) {
 
     if (!call_chatbox_mask_eFlags2009F38(0x80).z
         && (!call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar(FLAGS_3E_HIDE_CHATBOX, chatbox).z
-            || LD8(chatbox + oChatbox_OpenState_10) == 3)) {
-        u32 line = LD8(chatbox + oChatbox_BoxGfxLoadState_0F);
+            || G(Chatbox, chatbox)->OpenState_10 == 3)) {
+        u32 line = G(Chatbox, chatbox)->BoxGfxLoadState_0F;
 
         if (LD8(chatbox + CHATBOX_BOX_DRAW_MODE) != 2) {
             if (line != 0)
-                line = LD8(chatbox + oChatbox_CurrLine);
+                line = G(Chatbox, chatbox)->CurrLine;
             draw_custom_box_tiles(line);
-            ST8(chatbox + oChatbox_CurrLine,
-                LD8(chatbox + oChatbox_BoxGfxLoadState_0F));
+            G(Chatbox, chatbox)->CurrLine = G(Chatbox, chatbox)->BoxGfxLoadState_0F;
         }
         chatbox = call_chatbox_emitTextGridOAM_804021C(chatbox).r5;
     }
@@ -2122,9 +2120,9 @@ static inline call_chatbox_clearFlags_3e_result call_chatbox_clearFlags_3e(u32 r
 }
 
 /* chatbox_8041090: per-frame step that hides the chatbox.
- * Returns 1 once the box is fully hidden, else 0. */
-static u32 chatbox_hide_step(u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+ * Returns 1 once the box is fully hidden, else 0.
+ * chatbox is the box at chatbox_addr; the address is still needed for the flag helpers. */
+static u32 chatbox_hide_step(Chatbox *chatbox, u32 chatbox_addr) {
     u8 boxY;
     u8 openState;
 
@@ -2164,7 +2162,7 @@ static u32 chatbox_hide_step(u32 chatbox_addr) {
 }
 
 Next chatbox_8041090(void) {
-    R0 = chatbox_hide_step(R5);
+    R0 = chatbox_hide_step(G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -2183,36 +2181,39 @@ Next chatbox_closeAndReset_80410F8(void) {
 
 /* ── chatbox_804110C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_804110C;
+/* chatbox_setflags_3e returns its new flag word in R1. Nothing reads it here and the
+ * contract clobbers R1, so the typed caller does not return it. */
+typedef struct { u32 flag_word; } call_chatbox_setflags_3e_result_chatbox_804110C;
 /* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
-static inline call_chatbox_setflags_3e_result_chatbox_804110C call_chatbox_setflags_3e_chatbox_804110C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline call_chatbox_setflags_3e_result_chatbox_804110C call_chatbox_setflags_3e_chatbox_804110C(u32 flag_bits, u32 chatbox_addr) {
+    R0 = flag_bits;
+    R5 = chatbox_addr;
     GUEST_CALL(chatbox_setflags_3e);
     return (call_chatbox_setflags_3e_result_chatbox_804110C){ R1 };
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C;
+typedef struct { u32 buffer_status_a, buffer_status_b; bool carry, overflow; } call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C;
 /* register form: generated wrapper: chatbox_resetAndClearBuffers_8045F60 has no typed C interface yet */
-static inline call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(u32 r5) {
-    R5 = r5;
+static inline call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(u32 chatbox_addr) {
+    R5 = chatbox_addr;
     GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
     return (call_chatbox_resetAndClearBuffers_8045F60_result_chatbox_804110C){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result_chatbox_804110C;
+typedef struct { u32 flag_word; } call_chatbox_clearFlags_3e_result_chatbox_804110C;
 /* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
-static inline call_chatbox_clearFlags_3e_result_chatbox_804110C call_chatbox_clearFlags_3e_chatbox_804110C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline call_chatbox_clearFlags_3e_result_chatbox_804110C call_chatbox_clearFlags_3e_chatbox_804110C(u32 flag_bits, u32 chatbox_addr) {
+    R0 = flag_bits;
+    R5 = chatbox_addr;
     GUEST_CALL(chatbox_clearFlags_3e);
     return (call_chatbox_clearFlags_3e_result_chatbox_804110C){ R1 };
 }
 
 /* Reset the chatbox: clear its buffers, zero its Y position and open state,
- * and leave it flagged as hidden. Always returns 1. */
-static u32 reset_and_hide_chatbox(u32 chatbox_addr) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+ * and leave it flagged as hidden. Always returns 1.
+ * The chatbox is passed both as a typed pointer and as the guest address the
+ * generated wrappers need. */
+static u32 reset_and_hide_chatbox(Chatbox *chatbox, u32 chatbox_addr) {
     call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_UNK_0001, chatbox_addr);
     call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(chatbox_addr);
 
@@ -2224,9 +2225,10 @@ static u32 reset_and_hide_chatbox(u32 chatbox_addr) {
     return 1;
 }
 
-/* chatbox_804110C(r5 = chatbox) -> r0 (r2, r3 are left as the buffer reset leaves them) */
+/* chatbox_804110C(chatbox address in R5) -> result in R0.
+ * R2 and R3 are left as the buffer reset leaves them. */
 Next chatbox_804110C(void) {
-    R0 = reset_and_hide_chatbox(R5);
+    R0 = reset_and_hide_chatbox(G(Chatbox, R5), R5);
     RETURN_TO_CALLER();
 }
 

@@ -2347,13 +2347,12 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundma
 
 /* Remove a minigame prog that should not appear: set up a placeholder sprite,
  * then free the NPC object and disable its script. */
-static void remove_groundman_prog(u32 npc_addr) {
-    ObjectHeader *npc = G(ObjectHeader, npc_addr);
+static void remove_groundman_prog(ObjectHeader *npc) {
     npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, npc_addr);
-    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog(npc_addr);
-    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(npc_addr);
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(npc_addr);
+    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, (u32)(uintptr_t)npc);
+    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog((u32)(uintptr_t)npc);
+    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog((u32)(uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog((u32)(uintptr_t)npc);
 }
 
 /* NPC script command: spawn one prog of the GroundMan minigame.
@@ -2365,7 +2364,7 @@ static u32 init_groundman_minigame_prog(u32 npc_addr, u32 script) {
 
     /* flag set: this prog was already picked up */
     if (!call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(progFlag).z) {
-        remove_groundman_prog(npc_addr);
+        remove_groundman_prog(G(ObjectHeader, npc_addr));
         return script;
     }
 
@@ -2377,7 +2376,7 @@ static u32 init_groundman_minigame_prog(u32 npc_addr, u32 script) {
 
     /* no grid coordinates: this prog entry does not exist */
     if (gridCoords == 0) {
-        remove_groundman_prog(npc_addr);
+        remove_groundman_prog(G(ObjectHeader, npc_addr));
         return script;
     }
 

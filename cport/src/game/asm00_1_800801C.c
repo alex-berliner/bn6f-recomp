@@ -1409,30 +1409,31 @@ static u32 battle_state_in_r5(void)
     return R5;
 }
 
-static void battle_state_update(u32 battle_state)
+static void battle_state_update(u32 battle_state_addr)
 {
-    run_state_phase_handler(LD8(battle_state + oBattleState_Index_01));
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    run_state_phase_handler(battle_state->Index_01);
 
     if ((get_battle_effects() & BATTLE_EFFECTS_LOW_HP_WARNING) == 0)
         return;
 
-    u32 player = preupdate_and_get_player_object();
-    u16 hp = LD16(player + oBattleObject_HP);
-    u16 quarter_max = LD16(player + oBattleObject_MaxHP) / 4;
+    BattleObject *player = G(BattleObject, preupdate_and_get_player_object());
+    u16 hp = player->HP;
+    u16 quarter_max = player->MaxHP / 4;
 
-    battle_state = battle_state_in_r5();
-    u16 warning_active = LD16(battle_state + oBattleState_LowHPAlertTimers); /* 1 while the siren plays */
+    battle_state = G(BattleState, battle_state_in_r5());
+    u16 warning_active = battle_state->LowHPAlertTimers; /* 1 while the siren plays */
 
     if (hp > quarter_max) {
         if (warning_active == 0)
             return; /* warning not playing, nothing to stop */
-        ST16(battle_state + oBattleState_LowHPAlertTimers, 0);
+        battle_state->LowHPAlertTimers = 0;
         sound_setup_800065A(0x1F, 0xFFFF, 0);            /* release the warning tone */
         sound_play_8000672(0x1F, SOUND_LOW_HP_OFF);
     } else {
         if (warning_active != 0)
             return; /* warning already playing */
-        ST16(battle_state + oBattleState_LowHPAlertTimers, 1);
+        battle_state->LowHPAlertTimers = 1;
         sound_setup_800065A(0x1F, 0xFFFF, 0x100);         /* arm the warning tone */
         sound_play_8000672(0x1F, SOUND_LOW_HP_WARNING);
     }
@@ -2032,9 +2033,10 @@ static inline call_battle_comparePhaseToCustCharge_result_battle_stepRunAndDecid
 #define BATTLE_INDEX_MODE_8_RESULT      0x20
 
 /* Leave the battle step: set the next state index and reset phase + init flag. */
-static void leave_battle_step(u32 state, u32 next_index) {
-    ST8(state + oBattleState_Index_01, next_index);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+static void leave_battle_step(u32 state_addr, u32 next_index) {
+    BattleState *state = G(BattleState, state_addr);
+    state->Index_01 = next_index;
+    state->StatePhaseAndInitFlag = 0;
 }
 
 /* With battle effect 0x400 set, the result depends on the custom gauge:
@@ -2049,10 +2051,11 @@ static u32 index_after_cust_charge_check(u32 effects) {
 }
 
 /* Record the busting level category for this outcome (1 or 2). */
-static void record_busting_level(u32 state, u32 outcome, u32 r4, u32 r6, u32 r7) {
+static void record_busting_level(u32 state_addr, u32 outcome, u32 r4, u32 r6, u32 r7) {
+    BattleState *state = G(BattleState, state_addr);
     call_setTwoStructs_800A840(outcome);
     u32 category = call_battle_bustingLevelCategoryForEffect_800AF84(r4, r6, r7).r0;
-    ST8(state + oBattleState_BustingLevelCategory, category);
+    state->BustingLevelCategory = category;
     call_eStruct200A008_setUnk00(category);
 }
 
@@ -2083,14 +2086,15 @@ static u32 next_index_outcome2(void) {
  * outcome, decide the next battle state. Returns the final r2: the chosen
  * state index, or what the validation left in r2 when nothing was decided
  * here (outcome 0 or 6). */
-static u32 step_run_and_decide_result(u32 state, u32 r2, u32 r3, u32 r4,
+static u32 step_run_and_decide_result(u32 state_addr, u32 r2, u32 r3, u32 r4,
                                       u32 r6, u32 r7) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0) {
         call_clearDword_203CA70Record_80084C0_result cleared =
             call_clearDword_203CA70Record_80084C0();
         r2 = cleared.r2;
         r3 = cleared.r3;
-        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     }
 
     call_battle_runMainStep_800801C(r2, r3, r4, r6, r7);
@@ -2100,26 +2104,26 @@ static u32 step_run_and_decide_result(u32 state, u32 r2, u32 r3, u32 r4,
     u32 outcome = chip.r0;
 
     if (outcome == 6) {
-        leave_battle_step(state, BATTLE_INDEX_CHIP_HAND_RESULT);
+        leave_battle_step(state_addr, BATTLE_INDEX_CHIP_HAND_RESULT);
         return chip.r2;
     }
     if (outcome == 0)
         return chip.r2;   /* battle still running */
 
-    call_eStruct200A008_setUnk03(LD8(state + oBattleState_BattlePhase));
+    call_eStruct200A008_setUnk03(state->BattlePhase);
 
     u32 next_index;
     if (outcome == 1) {
-        record_busting_level(state, 1, chip.r4, chip.r6, chip.r7);
+        record_busting_level(state_addr, 1, chip.r4, chip.r6, chip.r7);
         next_index = next_index_outcome1();
     } else if (outcome == 2) {
-        record_busting_level(state, 2, chip.r4, chip.r6, chip.r7);
+        record_busting_level(state_addr, 2, chip.r4, chip.r6, chip.r7);
         next_index = next_index_outcome2();
     } else {
         next_index = BATTLE_INDEX_DEFAULT_RESULT;
     }
 
-    leave_battle_step(state, next_index);
+    leave_battle_step(state_addr, next_index);
     return next_index;
 }
 
@@ -7253,12 +7257,13 @@ static void fill_halfwords(u32 addr, u32 value, u32 count) {
 
 /* Initialize the battle state buffer for the upcoming battle.
  * r6_input: caller's R6 at entry, used for battle_pickElementAndBias_81209DC calls on non-default paths. */
-static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
-    u32 buf = A_dword_203CBE0;
-    u32 navi_stats = buf + NAVA_STATS_OFF;
+static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+    S203CBE0 *buf = G(S203CBE0, A_dword_203CBE0);
+    u32 navi_stats = (u32)(uintptr_t)buf + NAVA_STATS_OFF;
 
-    ST32(buf + 4, LD32(A_ePrimaryRngSeed));
-    ST32(buf + 8, LD32(LD32(toolkit_ptr + oToolkit_BattleStatePtr) + oBattleState_BattleSettings));
+    buf->Unk_04 = LD32(A_ePrimaryRngSeed);
+    buf->Unk_08 = G(BattleState, toolkit_ptr->BattleStatePtr)->BattleSettings;
 
     bool use_backup = (get_battle_effects_sub_800B144() & 0x200000) != 0;
     bool skip_aux_copies = false;
@@ -7268,26 +7273,26 @@ static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
         /* Copy backup Navi stats and fill weapon arrays with 0x474 */
         u32 src = get_navi_stats_backup_addr(0);
         copy_words_sub_800B144(src, navi_stats, NAVA_STATS_WORDS);
-        fill_halfwords(buf + 0x70, 0x474, 0x14);
-        fill_halfwords(buf + 0x98, 0x474, 0x14);
+        fill_halfwords((u32)(uintptr_t)buf + 0x70, 0x474, 0x14);
+        fill_halfwords((u32)(uintptr_t)buf + 0x98, 0x474, 0x14);
         skip_aux_copies = true;
     } else {
         u32 mode = get_battle_mode_sub_800B144();
         if (mode == 1) {
-            init_navi_stats_battle1(navi_stats, buf);
+            init_navi_stats_battle1(navi_stats, (u32)(uintptr_t)buf);
         } else if (mode == 2 || mode == 3 || mode == 4) {
-            init_navi_stats_default(navi_stats, buf);
+            init_navi_stats_default(navi_stats, (u32)(uintptr_t)buf);
         } else if (mode == 5 || mode == 8) {
-            init_navi_stats_default(navi_stats, buf);
+            init_navi_stats_default(navi_stats, (u32)(uintptr_t)buf);
             u32 src = get_navi_stats_addr(0);
             ST16(navi_stats + 0x3E, LD16(src + 0x3E));
             u32 word = LD32(src + 0x40);
             u32 hi = word >> 16;
             ST32(navi_stats + 0x40, (hi << 16) | hi);
         } else if (mode == 7) {
-            init_navi_stats_battle7(navi_stats, buf);
+            init_navi_stats_battle7(navi_stats, (u32)(uintptr_t)buf);
         } else if (mode == 9) {
-            init_navi_stats_battle9(navi_stats, buf);
+            init_navi_stats_battle9(navi_stats, (u32)(uintptr_t)buf);
         } else {
             /* Default: copy current PET-Navi stats */
             u32 pet = get_cur_pet_navi_sub_800B144();
@@ -7298,7 +7303,7 @@ static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
                 ST8(navi_stats + 0x21, 3);
 
             /* Special handling when battle flag 0x40 set, EVENT_163 clear, no PET */
-            if (battle_flag_0x40_test(buf) && !event_flag_163_set()) {
+            if (battle_flag_0x40_test((u32)(uintptr_t)buf) && !event_flag_163_set()) {
                 if (get_cur_pet_navi_sub_800B144() == 0)
                     ST8(navi_stats + 0x17, 0xC);
             }
@@ -7307,25 +7312,25 @@ static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
     }
 
     if (!skip_aux_copies) {
-        copy_words_sub_800B144(A_unk_20018C0, buf + 0x70, 0x28);
-        copy_words_sub_800B144(A_battleBestTimes, buf + 0x98, 0x28);
+        copy_words_sub_800B144(A_unk_20018C0, (u32)(uintptr_t)buf + 0x70, 0x28);
+        copy_words_sub_800B144(A_battleBestTimes, (u32)(uintptr_t)buf + 0x98, 0x28);
     }
 
     /* Query byte pairs (battle_pickElementAndBias_81209DC reads R6) */
     u32 lo, hi;
     get_byte_pair(1, r6_for_pairs, &lo, &hi);
-    ST8(buf + 0xC8, lo);
-    ST8(buf + 0xC9, hi);
+    buf->Unk_c8 = lo;
+    buf->Unk_c9 = hi;
 
     get_byte_pair(1, r6_for_pairs, &lo, &hi);
-    ST8(buf + 0xCA, lo);
-    ST8(buf + 0xCB, hi);
+    buf->Unk_ca = lo;
+    buf->Unk_cb = hi;
 
     /* Snapshot event flags into buffer */
-    copy_bytes(LD32(toolkit_ptr + oToolkit_EventFlagsPtr) + EVENT_FLAGS_OFF,
-               buf + 0xCC, 0x28);
+    copy_bytes(toolkit_ptr->EventFlagsPtr + EVENT_FLAGS_OFF,
+               (u32)(uintptr_t)buf + 0xCC, 0x28);
 
-    ST32(buf + 0xF4, stub_false(buf));
+    buf->Unk_f4 = stub_false((u32)(uintptr_t)buf);
 
     /* EVENT_163 determines navi ID query result */
     u32 flag_result;
@@ -7333,11 +7338,11 @@ static void init_battle_state(u32 toolkit_ptr, u32 r6_input) {
         flag_result = get_flag_163_result();
     else
         flag_result = 0xFF;
-    ST32(buf + 0xC0, flag_result);
+    buf->Unk_c0 = flag_result;
 
-    ST32(buf + 0xC4, battle_state_query(flag_result, 0xC0));
+    buf->Unk_c4 = battle_state_query(flag_result, 0xC0);
 
-    ST32(buf, SENTINEL);
+    buf->Unk_00 = SENTINEL;
     battle_sfx_call(0x3E);
 }
 

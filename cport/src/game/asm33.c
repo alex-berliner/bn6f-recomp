@@ -1025,14 +1025,15 @@ static u16 move_menu_cursor(u32 held, u32 step, u32 wrap, u16 cursor, u32 r4_val
  * menu_ptr (r5) -> sub-menu state; toolkit_ptr (r10) -> toolkit;
  * r3-r7 carried through to callees as preserved arguments. */
 static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
-                                u32 r6, u32 r7, u32 toolkit_ptr) {
+                                u32 r6, u32 r7, u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
 
     /* --- B pressed: go back --- */
     if (is_button_pressed(JOYPAD_B)) {
         ST8(menu_ptr + oMenu_State, MSTATE_BACK);
-        call_811B314(1, 0, r4, menu_ptr, r6, r7, toolkit_ptr);
+        call_811B314(1, 0, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
         play_sound_sub_812368C(SOUND_EXIT_SUBMENU);
-        call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr);
+        call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
         return;
     }
 
@@ -1040,15 +1041,15 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
     if (is_button_pressed(JOYPAD_A)) {
         play_sound_sub_812368C(SOUND_MENU_SELECT);
 
-        u32 mode = get_navi_mode(r3, r4, menu_ptr, r6, r7, toolkit_ptr, NULL);
+        u32 mode = get_navi_mode(r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr, NULL);
         u32 table_addr = LD32(A_navi_state_tables + mode * 4);
         u16 cursor = LD16(menu_ptr + oMenu_Cursor);
         u8 state = LD8(table_addr + cursor);
         ST8(menu_ptr + oMenu_State, state);
 
         if (state != MSTATE_TRANSITION) {
-            set_screen_fade(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, toolkit_ptr);
-            call_8123D70(r4, menu_ptr, r6, r7, toolkit_ptr);
+            set_screen_fade(FADE_TYPE, FADE_AMOUNT, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
+            call_8123D70(r4, menu_ptr, r6, r7, toolkit_ptr_addr);
             return;
         }
 
@@ -1057,46 +1058,46 @@ static void pet_navi_menu_frame(u32 r2, u32 r3, u32 r4, u32 menu_ptr,
         u32 navi_idx = LD8(menu_ptr + oMenu_NaviIndex);
 
         u8 saved_stat = get_pet_stat(pet_slot, STAT_IDX_TRANSITION,
-                                     r2, r4, menu_ptr, r6, r7, toolkit_ptr);
+                                     r2, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
         set_pet_stat(pet_slot, STAT_IDX_TRANSITION, navi_idx,
-                     r4, menu_ptr, r6, r7, toolkit_ptr);
+                     r4, menu_ptr, r6, r7, toolkit_ptr_addr);
 
-        if (call_8120D10_is_zero(1, saved_stat, menu_ptr, r6, r7, toolkit_ptr)) {
+        if (call_8120D10_is_zero(1, saved_stat, menu_ptr, r6, r7, toolkit_ptr_addr)) {
             /* Rejected: back to previous menu */
             ST8(menu_ptr + oMenu_State, MSTATE_BACK);
-            call_811B314(1, 0, r4, menu_ptr, r6, r7, toolkit_ptr);
+            call_811B314(1, 0, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
             play_sound_sub_812368C(SOUND_NAVI_REJECT);
-            call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr);
+            call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
             return;
         }
 
         /* Accepted: restore original stat, show status dialog */
         set_pet_stat(pet_slot, STAT_IDX_TRANSITION, saved_stat,
-                     r4, menu_ptr, r6, r7, toolkit_ptr);
+                     r4, menu_ptr, r6, r7, toolkit_ptr_addr);
 
         u32 status = get_navi_status(navi_idx, r2, r3, r4, menu_ptr, r6, r7) >> 4;
         u32 dialog = (status >= 2) ? DIALOG_READY : DIALOG_NOT_READY;
 
         u32 updated_r5;
-        call_8123A40(dialog, STAT_IDX_TRANSITION, dialog, r7, toolkit_ptr, &updated_r5);
+        call_8123A40(dialog, STAT_IDX_TRANSITION, dialog, r7, toolkit_ptr_addr, &updated_r5);
         ST8(updated_r5 + oMenu_State, MSTATE_CONFIRMED);
-        call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr);
+        call_8119118(0, r3, r4, menu_ptr, r6, r7, toolkit_ptr_addr);
         return;
     }
 
     /* --- Neither A nor B: move cursor --- */
-    u32 cursor_mode = get_navi_mode(r3, 3, menu_ptr, r6, r7, toolkit_ptr, NULL);
+    u32 cursor_mode = get_navi_mode(r3, 3, menu_ptr, r6, r7, toolkit_ptr_addr, NULL);
     u32 step = (cursor_mode != 0) ? 1u : 3u;
 
-    u32 joypad_ptr = LD32(toolkit_ptr + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad_ptr + oJoypad_LowSensitivityHeld);
+    Joypad *joypad_ptr = toolkit_ptr->JoypadPtr;
+    u32 held = joypad_ptr->LowSensitivityHeld;
     u16 cur = LD16(menu_ptr + oMenu_Cursor);
 
     u16 new_cursor = move_menu_cursor(held, step, 1, cur, step,
-                                      menu_ptr, r6, r7, toolkit_ptr);
+                                      menu_ptr, r6, r7, toolkit_ptr_addr);
     ST16(menu_ptr + oMenu_Cursor, new_cursor);
 
-    call_8123D70(r4, menu_ptr, r6, r7, toolkit_ptr);
+    call_8123D70(r4, menu_ptr, r6, r7, toolkit_ptr_addr);
 }
 
 /* petNaviMenuFrame_812368C: PET navi sub-menu frame handler
@@ -3365,7 +3366,8 @@ static void call_SetScreenFade(int level, int speed) {
 
 /* Initialize VRAM, GFX, render-info header, battle-state table, and trigger a screen fade.
  * battle_data (r5) is the main battle-state struct; toolkit (r10) provides RenderInfoPtr. */
-static u32 init_battle_data(u32 battle_data, u32 toolkit) {
+static u32 init_battle_data(u32 battle_data, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Clear VRAM, byte table at 0x3001960, and GFX data at 0x30025C0 */
     call_zeroFillVRAM();
     call_zeroFillByteTable();
@@ -3374,14 +3376,14 @@ static u32 init_battle_data(u32 battle_data, u32 toolkit) {
     call_sub_80015FC(0x10);
 
     /* Reset render-info header: first u16 to 0x7F40, six following u16s to 0 */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info, 0x7F40);
-    ST16(render_info + 0x10, 0);
-    ST16(render_info + 0x12, 0);
-    ST16(render_info + 0x14, 0);
-    ST16(render_info + 0x16, 0);
-    ST16(render_info + 0x18, 0);
-    ST16(render_info + 0x1A, 0);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    render_info->LCDControl = 0x7F40;
+    render_info->BGScrollXOffset = 0;
+    render_info->BGScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
     call_sub_8126818(0);
 
@@ -4345,7 +4347,7 @@ Next battle_runUpdatesAndCheckFade_81250E0(void) {
 
 /* ── battle_transitionStepWaitForFade ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionStepWaitForFade;
+typedef struct { u32 scratch3, scratch4, transition, scratch6, scratch7; } call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionStepWaitForFade;
 /* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
 static inline call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionStepWaitForFade call_battle_queueIntroRevealOamEntries_812674C_battle_transitionStepWaitForFade(u32 r5) {
     R5 = r5;
@@ -4353,7 +4355,7 @@ static inline call_battle_queueIntroRevealOamEntries_812674C_result_battle_trans
     return (call_battle_queueIntroRevealOamEntries_812674C_result_battle_transitionStepWaitForFade){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sprite_queueBattleOamEntry_result_battle_transitionStepWaitForFade;
+typedef struct { u32 scratch3, scratch4, transition, scratch6, scratch7; } call_sprite_queueBattleOamEntry_result_battle_transitionStepWaitForFade;
 /* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
 static inline call_sprite_queueBattleOamEntry_result_battle_transitionStepWaitForFade call_sprite_queueBattleOamEntry_battle_transitionStepWaitForFade(u32 r5) {
     R5 = r5;
@@ -4361,7 +4363,7 @@ static inline call_sprite_queueBattleOamEntry_result_battle_transitionStepWaitFo
     return (call_sprite_queueBattleOamEntry_result_battle_transitionStepWaitForFade){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_transitionStepWaitForFade;
+typedef struct { u32 scratch3, scratch4, transition, scratch6, scratch7, scratch8, scratch9, scratch10, scratch11, scratch12; } call_battle_runTransition_8125444_result_battle_transitionStepWaitForFade;
 /* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
 static inline call_battle_runTransition_8125444_result_battle_transitionStepWaitForFade call_battle_runTransition_8125444_battle_transitionStepWaitForFade(u32 r5) {
     R5 = r5;
@@ -4369,7 +4371,7 @@ static inline call_battle_runTransition_8125444_result_battle_transitionStepWait
     return (call_battle_runTransition_8125444_result_battle_transitionStepWaitForFade){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_submenu_redrawFolderScreen_result_battle_transitionStepWaitForFade;
+typedef struct { u32 scratch4, transition, scratch6, scratch7, scratch8, scratch9; } call_submenu_redrawFolderScreen_result_battle_transitionStepWaitForFade;
 /* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
 static inline call_submenu_redrawFolderScreen_result_battle_transitionStepWaitForFade call_submenu_redrawFolderScreen_battle_transitionStepWaitForFade(u32 r5) {
     R5 = r5;
@@ -4377,7 +4379,7 @@ static inline call_submenu_redrawFolderScreen_result_battle_transitionStepWaitFo
     return (call_submenu_redrawFolderScreen_result_battle_transitionStepWaitForFade){ R4, R5, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transitionStepWaitForFade;
+typedef struct { u32 scratch2, scratch4, transition, scratch6, scratch7; } call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transitionStepWaitForFade;
 /* register form: generated wrapper: wrapper_sub8126570_fixedArgs_812650C has no typed C interface yet */
 static inline call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transitionStepWaitForFade call_wrapper_sub8126570_fixedArgs_812650C_battle_transitionStepWaitForFade(u32 r5) {
     R5 = r5;
@@ -4385,45 +4387,48 @@ static inline call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transition
     return (call_wrapper_sub8126570_fixedArgs_812650C_result_battle_transitionStepWaitForFade){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_transitionStepWaitForFade;
+typedef struct { u32 fadeActive, scratch1, scratch3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_transitionStepWaitForFade;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_battle_transitionStepWaitForFade call_IsScreenFadeActive_battle_transitionStepWaitForFade(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_battle_transitionStepWaitForFade){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* r5 points to the battle transition's state block; byte 1 selects the current step. */
-#define TRANSITION_STEP_OFFSET 1
-#define TRANSITION_STEP_AFTER_FADE 8
+/* Battle state step reached once the intro fade has finished. */
+enum { TRANSITION_STEP_AFTER_FADE = 8 };
 
 typedef struct {
-    u32 r0;       /* value left in r0 */
-    u32 nzValue;  /* value the final N/Z flags reflect */
+    u32 fadeResult;         /* value left in the first result register */
+    u32 nzValue;            /* value the final N/Z flags reflect */
+    u32 transitionAfterRun; /* transition address as returned by battle_runTransition */
 } TransitionFadeWait;
 
 /* Keep drawing the battle intro while the screen fades, then move to the next
  * transition step once IsScreenFadeActive returns with Z clear.
- * C and V are left as IsScreenFadeActive set them. */
-static TransitionFadeWait transition_wait_for_fade(u32 transition) {
-    u32 state = transition;
-
-    /* Per-frame intro drawing; each routine hands r5 on to the next. */
-    state = call_battle_queueIntroRevealOamEntries_812674C_battle_transitionStepWaitForFade(state).r5;
-    state = call_sprite_queueBattleOamEntry_battle_transitionStepWaitForFade(state).r5;
-    state = call_battle_runTransition_8125444_battle_transitionStepWaitForFade(state).r5;
-    state = call_submenu_redrawFolderScreen_battle_transitionStepWaitForFade(state).r5;
-    state = call_wrapper_sub8126570_fixedArgs_812650C_battle_transitionStepWaitForFade(state).r5;
-
-    call_IsScreenFadeActive_result_battle_transitionStepWaitForFade fade = call_IsScreenFadeActive_battle_transitionStepWaitForFade();
+ * C and V are left as IsScreenFadeActive set them.
+ * The state is passed both as a typed pointer and as the guest address the
+ * drawing routines expect (the same object, which they leave unchanged). */
+static TransitionFadeWait transition_wait_for_fade(BattleState *battleState, u32 battleStateAddr) {
+    u32 transition = battleStateAddr;
     TransitionFadeWait result;
 
+    /* Per-frame intro drawing; each routine hands the transition on to the next. */
+    transition = call_battle_queueIntroRevealOamEntries_812674C_battle_transitionStepWaitForFade(transition).transition;
+    transition = call_sprite_queueBattleOamEntry_battle_transitionStepWaitForFade(transition).transition;
+    transition = call_battle_runTransition_8125444_battle_transitionStepWaitForFade(transition).transition;
+    result.transitionAfterRun = transition;
+    transition = call_submenu_redrawFolderScreen_battle_transitionStepWaitForFade(transition).transition;
+    transition = call_wrapper_sub8126570_fixedArgs_812650C_battle_transitionStepWaitForFade(transition).transition;
+
+    call_IsScreenFadeActive_result_battle_transitionStepWaitForFade fade = call_IsScreenFadeActive_battle_transitionStepWaitForFade();
+
     if (fade.z) {
-        /* Stay on this step. */
-        result.r0 = fade.r0;
+        /* Fade still running: stay on this step. */
+        result.fadeResult = fade.fadeActive;
         result.nzValue = 0;
     } else {
-        ST8(state + TRANSITION_STEP_OFFSET, TRANSITION_STEP_AFTER_FADE);
-        result.r0 = TRANSITION_STEP_AFTER_FADE;
+        battleState->Index_01 = TRANSITION_STEP_AFTER_FADE;
+        result.fadeResult = TRANSITION_STEP_AFTER_FADE;
         result.nzValue = TRANSITION_STEP_AFTER_FADE;
     }
     return result;
@@ -4431,8 +4436,9 @@ static TransitionFadeWait transition_wait_for_fade(u32 transition) {
 
 /* battle_transitionStepWaitForFade(r5 = transition state) */
 Next battle_transitionStepWaitForFade(void) {
-    TransitionFadeWait result = transition_wait_for_fade(R5);
-    R0 = result.r0;
+    TransitionFadeWait result = transition_wait_for_fade(G(BattleState, R5), R5);
+    R0 = result.fadeResult;
+    R5 = result.transitionAfterRun;
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }

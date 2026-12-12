@@ -3880,18 +3880,20 @@ static void call_phase_handler_battle_finishBattle_8007850(u32 handler, u32 inde
 }
 
 /* Runs the handler selected by BattleState.Index_01. */
-static void run_selected_phase(u32 battle_state) {
-    u32 index = LD8(battle_state + oBattleState_Index_01);
+static void run_selected_phase(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 index = battle_state->Index_01;
     u32 handler = LD32(A_off_8007940 + index);
     call_phase_handler_battle_finishBattle_8007850(handler, index);
 }
 
 /* Sets the next battle state and clears the phase/init flag. */
-static void begin_finish_transition(u32 battle_state, u32 set_two_structs_arg) {
+static void begin_finish_transition(u32 battle_state_addr, u32 set_two_structs_arg) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     call_setTwoStructs_800A840(set_two_structs_arg);
-    ST8(battle_state + oBattleState_Index_00, 8);
-    ST8(battle_state + oBattleState_Index_01, 4);
-    ST16(battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+    battle_state->Index_00 = 8;
+    battle_state->Index_01 = 4;
+    battle_state->StatePhaseAndInitFlag = 0;
 }
 
 /* Original loc_8007862: reset the link if needed, pick the transition target,
@@ -3924,18 +3926,19 @@ static void finish_battle_sequence(u32 battle_state) {
 }
 
 /* Original loc_8007918: count the low-HP alert timer; after 0xB4 ticks, end the battle with result 0xEE. */
-static void low_hp_alert_tick(u32 battle_state) {
+static void low_hp_alert_tick(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
     if (jump_offset == 4 || jump_offset == 8)
         return;
 
-    u32 timer = LD16(battle_state + oBattleState_LowHPAlertTimers) + 1;
-    ST16(battle_state + oBattleState_LowHPAlertTimers, timer);
+    u32 timer = (u32)battle_state->LowHPAlertTimers + 1;
+    battle_state->LowHPAlertTimers = timer;
     if (timer < 0xB4)
         return;
 
     ST32(A_eBattleResult, 0xEE);
-    finish_battle_sequence(battle_state);
+    finish_battle_sequence(battle_state_addr);
 }
 
 /* Original loc_80078D6: check the terminate status. If the battle is not terminating,
@@ -4631,14 +4634,13 @@ static void load_r7_for_callees(u32 game_state) {
 }
 
 /* Paused-free frames: advance the panel turn and step counters, wrapping at their limits. */
-static void advance_panel_counters(u32 battle_state) {
-    u32 turn = LD8(battle_state + oBattleState_PanelTurnCount) + 1;
-    ST8(battle_state + oBattleState_PanelTurnCount,
-        turn < PANEL_TURN_COUNT_LIMIT ? turn : 0);
+static void advance_panel_counters(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    u32 turn = (u32)battle_state->PanelTurnCount + 1;
+    battle_state->PanelTurnCount = turn < PANEL_TURN_COUNT_LIMIT ? turn : 0;
 
-    u32 step = LD8(battle_state + oBattleState_PanelTurnStepCounter) + 1;
-    ST8(battle_state + oBattleState_PanelTurnStepCounter,
-        step < PANEL_TURN_STEP_LIMIT ? step : 0);
+    u32 step = (u32)battle_state->PanelTurnStepCounter + 1;
+    battle_state->PanelTurnStepCounter = step < PANEL_TURN_STEP_LIMIT ? step : 0;
 }
 
 /* Hand the mode to setTwoStructs, then arm the sub_8007F4E index. */
@@ -4743,7 +4745,7 @@ static BattleRegs battle_run_frame_battle_update_8007A44(BattleRegs regs) {
     load_r7_for_callees(game_state);
 
     /* A paused game skips the panel counters and the wrap. */
-    if (LD8(game_state + oGameState_BattlePaused) == 0) {
+    if (G(GameState, game_state)->BattlePaused == 0) {
         call_battle_isTimeStop_result time_stop = call_battle_isTimeStop();
         if (time_stop.z)
             advance_panel_counters(regs.r5);
@@ -5322,13 +5324,14 @@ static void clear_battle_screen(void) {
 
 /* Per-frame end-of-battle tick: handles custom-screen restarts, escape, and
  * writes the battle results (HP, emotion, form level) back to the PET navi. */
-static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
+static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state_addr,
                               u32 r9, u32 r11, u32 r12) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     u32 toolkit = call_musicGameState_8000784(music_r0, music_r2).r10;
 
-    u32 s2001c04       = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 main_jumptable = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
-    u32 game_state     = LD32(toolkit + oToolkit_GameStatePtr);
+    S2001c04 *s2001c04 = G(S2001c04, (u32)(uintptr_t)G(Toolkit, toolkit)->S2001c04_Ptr);
+    u32 main_jumptable = G(Toolkit, toolkit)->MainJumptableIndexPtr;
+    GameState *game_state = G(GameState, (u32)(uintptr_t)G(Toolkit, toolkit)->GameStatePtr);
 
     /* Custom-screen restart handling */
     if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_CUSTOM_RESTART) {
@@ -5339,10 +5342,10 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
             if (phase == 0) {
                 /* Restart the battle, keeping the current phase step */
                 clear_battle_screen();
-                u32 step = LD32(battle_state + oBattleState_PhaseStepIndex);
+                u32 step = LD32(battle_state_addr + oBattleState_PhaseStepIndex);
                 u32 settings = call_battleSettings_802D2B2();
-                restart_battle_8007204(settings, main_jumptable, game_state);
-                ST32(battle_state + oBattleState_PhaseStepIndex, step);
+                restart_battle_8007204(settings, main_jumptable, (u32)(uintptr_t)game_state);
+                ST32(battle_state_addr + oBattleState_PhaseStepIndex, step);
                 return;
             }
             u32 mode;
@@ -5368,8 +5371,8 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
             call_setByte_200AD04_803F4EC(0);
             if (!call_TestEventFlagFromImmediate(0x17, 0x33).z) {   /* EVENT_1733 set */
                 clear_battle_screen();
-                restart_battle_80071FE(LD32(battle_state + oBattleState_BattleSettings),
-                                       main_jumptable, game_state);
+                restart_battle_80071FE(battle_state->BattleSettings,
+                                       main_jumptable, (u32)(uintptr_t)game_state);
                 return;
             }
         }
@@ -5381,7 +5384,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
 
         if (call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_PLAYER_HP_SNAPSHOT) {
             u32 navi = call_GetCurPETNavi().r0;
-            u32 hp = LD16(battle_state + oBattleState_PlayerHPSnapshot);
+            u32 hp = battle_state->PlayerHPSnapshot;
             if (hp == 0)
                 hp = 1;
             call_SetCurPETNaviStatsHword(navi, NAVI_STAT_HP_HWORD, hp);
@@ -5393,16 +5396,16 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
             u32 emotion = EMOTION_DEFAULT;
             if (!(effects & BATTLE_EFFECT_KEEP_EMOTION))
                 emotion = call_callPossiblyGetBattleEmotion_8015B54(
-                              LD8(battle_state + oBattleState_PlayerSide)).r2;
+                              battle_state->PlayerSide).r2;
             call_SetCurPETNaviStatsByte(call_GetCurPETNavi().r0, NAVI_STAT_EMOTION, emotion);
 
             /* Form level: fixed at max, or raised by one if the table allows it */
             u32 level = MAX_FORM_LEVEL;
             if (!(call_GetBattleEffects_battle_state_tick_8007CA0() & BATTLE_EFFECT_FIXED_FORM_LEVEL)) {
-                u32 side = LD8(battle_state + oBattleState_PlayerSide);
+                u32 side = battle_state->PlayerSide;
                 level = call_GetBattleNaviStatsByte(side, NAVI_STAT_FORM_LEVEL).r0;
                 u32 row = call_table_GetByte16Row_203EAE0_800AB3A(
-                              LD8(battle_state + oBattleState_PlayerSide), 2).r0;
+                              battle_state->PlayerSide, 2).r0;
                 if (row == 0 && (s32)level < MAX_FORM_LEVEL)
                     level += 1;
             }
@@ -5411,8 +5414,8 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
             if (call_battle_getStateByteNibbles_800A832().r0 == BATTLE_RESULT_WIN)
                 call_battle_updateSlotBestRecords_802C9B8();
 
-            ST16(s2001c04 + 0x12, 0);
-            ST16(s2001c04 + 0x14, 0);
+            s2001c04->EncounterStepAccumulator = 0;
+            s2001c04->EncounterRollValue = 0;
         }
 
         call_battle_getStateByteNibbles_800A832_result nibbles = call_battle_getStateByteNibbles_800A832();
@@ -5436,13 +5439,13 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state,
     }
 
     /* Common end of tick: unpause and refresh the screen */
-    ST8(game_state + oGameState_BattlePaused, 0);
+    game_state->BattlePaused = 0;
     call_zeroFill_e20097A0();
     call_SetRenderInfoLCDControl(0x40);
-    call_battle_tickCustomScreenEffect_800A892(s2001c04, main_jumptable, game_state, r9, r11, r12);
+    call_battle_tickCustomScreenEffect_800A892((u32)(uintptr_t)s2001c04, main_jumptable, (u32)(uintptr_t)game_state, r9, r11, r12);
     call_clear_flags32_20093A4(1);
     call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x22);   /* EVENT_1722_BEAST_LINK_GATE_RELATED */
-    ST8(battle_state + oBattleState_PauseFlag, 0);
+    battle_state->PauseFlag = 0;
     call_SetPrimaryToolkitPointers_battle_state_tick_8007CA0();
 }
 

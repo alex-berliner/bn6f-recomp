@@ -142,7 +142,8 @@ static void run_player_state_handler(u32 handler, u32 stateOffset) { /* register
 
 /* Flag a Slip Run: set when the current PET navi has the Slip Run stat and is on an internet map.
  * Skipped entirely while EVENT_BE4 is set. */
-static void update_slip_run_flag(u32 toolkit) {
+static void update_slip_run_flag(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 navi, gameState;
 
     call_ClearEventFlagFromImmediate_owPlayer_main(0x17, 0x16);      /* EVENT_1716 */
@@ -154,8 +155,8 @@ static void update_slip_run_flag(u32 toolkit) {
     if (call_GetCurPETNaviStatsByte(navi, oNaviStats_SlipRun).r0 == 0)
         return;
 
-    gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) < INTERNET_MAP_GROUP_START)
+    gameState = (u32)(uintptr_t)toolkit->GameStatePtr;
+    if ((u32)G(GameState, gameState)->MapGroup < INTERNET_MAP_GROUP_START)
         return;
 
     call_SetEventFlagFromImmediate_owPlayer_main(0x17, 0x16);        /* EVENT_1716 */
@@ -167,9 +168,9 @@ static void apply_navi_scaling(u32 player) {
 
     call_sprite_makeScalable(player);
 
-    rotation = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviRotation);
-    horizontal = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviHorizontalCompress);
-    vertical = LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviVerticalCompress);
+    rotation = eStruct2000aa0.OWPlayerNaviRotation;
+    horizontal = eStruct2000aa0.OWPlayerNaviHorizontalCompress;
+    vertical = eStruct2000aa0.OWPlayerNaviVerticalCompress;
 
     if (rotation != DEFAULT_OW_PLAYER_NAVI_ROTATION
             || horizontal != DEFAULT_OW_PLAYER_NAVI_HORIZONTAL_COMPRESS
@@ -184,7 +185,7 @@ static void apply_player_color_shader(u32 player, bool onInternet) {
     u32 shader = 0;
 
     if (onInternet)
-        shader = LD16(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviColorShader);
+        shader = eStruct2000aa0.OWPlayerNaviColorShader;
 
     if (shader != 0) {
         call_sprite_setColorShader(shader, player);
@@ -198,35 +199,37 @@ static void apply_player_color_shader(u32 player, bool onInternet) {
 
 /* Per-frame update of the overworld player object.
  * Returns the game state pointer, which the original leaves in r6. */
-static u32 update_ow_player(u32 player, u32 toolkit) {
+static u32 update_ow_player(u32 player_addr, u32 toolkit_addr) {
+    OWPlayerObject *player = G(OWPlayerObject, player_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 stateOffset, animation, gameState;
     bool onInternet;
 
-    update_slip_run_flag(toolkit);
+    update_slip_run_flag(toolkit_addr);
 
-    stateOffset = LD8(player + oOWPlayerObject_Unk_08);
+    stateOffset = player->Unk_08;
     run_player_state_handler(LD32(A_off_809D25C + stateOffset), stateOffset);
 
     /* restart the sprite animation only when the selection changes */
-    animation = LD8(player + oOWPlayerObject_AnimationSelect);
-    if (animation != LD8(player + oOWPlayerObject_AnimationSelectUpdate)) {
-        ST8(player + oOWPlayerObject_AnimationSelectUpdate, animation);
-        call_sprite_setAnimation_owPlayer_main(animation, player);
-        call_sprite_loadAnimationData_owPlayer_main(player);
+    animation = player->AnimationSelect;
+    if (animation != player->AnimationSelectUpdate) {
+        player->AnimationSelectUpdate = animation;
+        call_sprite_setAnimation_owPlayer_main(animation, player_addr);
+        call_sprite_loadAnimationData_owPlayer_main(player_addr);
     }
 
-    gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    onInternet = LD8(gameState + oGameState_MapGroup) >= INTERNET_MAP_GROUP_START;
+    gameState = (u32)(uintptr_t)toolkit->GameStatePtr;
+    onInternet = (u32)G(GameState, gameState)->MapGroup >= INTERNET_MAP_GROUP_START;
     if (onInternet)
-        apply_navi_scaling(player);
-    apply_player_color_shader(player, onInternet);
+        apply_navi_scaling(player_addr);
+    apply_player_color_shader(player_addr, onInternet);
 
-    call_sprite_setPalette(LD8(A_eStruct2000aa0 + oS2000aa0_OWPlayerNaviPaletteIndex), player);
+    call_sprite_setPalette(eStruct2000aa0.OWPlayerNaviPaletteIndex, player_addr);
 
     /* during a Slip Run the sprite only animates while the player is busy or in a cutscene */
     if (call_TestEventFlagFromImmediate_owPlayer_main(0x17, 0x3D).z   /* EVENT_IN_SLIPRUN_STATE clear */
-            || LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_OWPlayerBusyOrCutscene) != 0)
-        call_sprite_update_owPlayer_main(player);
+            || toolkit->GameStatePtr->OWPlayerBusyOrCutscene != 0)
+        call_sprite_update_owPlayer_main(player_addr);
 
     return gameState;
 }

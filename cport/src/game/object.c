@@ -336,69 +336,72 @@ static u32 alliance_entry_ptr(u32 alliance) {
 /* First visit: set alliance to state 2, then if the opposing alliance is in state 0 or 3,
  * clear the chip-display flag, dispatch the event, look up chip damage, and write the
  * chip-name banner. Finally mark PhaseInitialized so this runs only once per battle object. */
-static void draw_chip_name(u32 obj) {
-    alliance_set_state(LD8(obj + oBattleObject_Alliance), 2);
+static void draw_chip_name(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    alliance_set_state(obj->Alliance, 2);
 
-    u32 opp_state = alliance_phase_query(LD8(obj + oBattleObject_Alliance) ^ 1);
+    u32 opp_state = alliance_phase_query(obj->Alliance ^ 1);
     if (opp_state != 3 && opp_state != 0)
         return;
 
     chip_flags_clear(CHIP_FLAG_MASK);
     event_dispatch(CHIP_FLAG_MASK);
 
-    u32 chip_idx = LD16(obj + oBattleObject_ChipID);
+    u32 chip_idx = obj->ChipID;
     u32 data = chip_data_ptr(chip_idx);
 
     u32 damage = 0;
     u32 extra = 0;
     /* ChipData+9 bit 1 set means this chip has damage to display */
     if ((LD8(data + 9) >> 1) & 1) {
-        damage = LD16(obj + oBattleObject_Damage);
-        extra  = LD16(obj + oBattleObject_Z16Save);
+        damage = obj->Damage;
+        extra  = obj->Z16Save;
     }
 
     /* Network battle uses a different banner ID than normal */
-    u32 is_network = network_invert(LD8(obj + oBattleObject_Alliance));
+    u32 is_network = network_invert(obj->Alliance);
     chip_display_write(is_network ? 0x50 : 0x4C, damage, extra, chip_idx);
 
     play_chip_sound(CHIP_SOUND_EFFECT);
-    ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 }
 
 /* Already initialized: if cross-net not ready, check alliance readiness and
  * advance CurAction by 4 or 8 depending on whether the opposing slot is idle. */
-static void advance_chip_name_phase(u32 obj) {
+static void advance_chip_name_phase(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (cross_net_ready() != 0)
         return;
 
     /* If the alliance itself is not ready (entryTable_isSlotIdMatch_800B8C2 == 0), peek at the opposing
      * alliance's phase: only when it is 0 or 5 do we fall through to the BA56 path;
      * otherwise set our own state to 3 and return without touching CurAction. */
-    if (alliance_ready_check(LD8(obj + oBattleObject_Alliance)) == 0) {
-        u32 opp = alliance_phase_query(LD8(obj + oBattleObject_Alliance) ^ 1);
+    if (alliance_ready_check(obj->Alliance) == 0) {
+        u32 opp = alliance_phase_query(obj->Alliance ^ 1);
         if (opp != 0 && opp != 5) {
-            alliance_set_state(LD8(obj + oBattleObject_Alliance), 3);
+            alliance_set_state(obj->Alliance, 3);
             return;
         }
     }
 
     /* BA56: set alliance to state 4 and advance CurAction */
-    alliance_set_state(LD8(obj + oBattleObject_Alliance), 4);
+    alliance_set_state(obj->Alliance, 4);
 
-    u32 entry = alliance_entry_ptr(LD8(obj + oBattleObject_Alliance));
+    u32 entry = alliance_entry_ptr(obj->Alliance);
     u32 step = 4;
     if (LD8(entry + 2) == 0 && LD16(LD32(entry + 0xC) + 0x24) == 0)
         step = 8;
 
-    ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + step);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    obj->CurAction = (u32)obj->CurAction + step;
+    obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void chip_name_dispatch(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
-        draw_chip_name(obj);
+static void chip_name_dispatch(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized == 0)
+        draw_chip_name(obj_addr);
     else
-        advance_chip_name_phase(obj);
+        advance_chip_name_phase(obj_addr);
 }
 
 /* register form: the function has no meaningful return value; all register outputs
@@ -521,18 +524,20 @@ static u32 get_table_entry_first_field(u32 alliance) { /* register form: calls g
 }
 
 /* Move the object to another action (relative to the current one) and restart its phases. */
-static void snake_arm_change_action(u32 obj, s32 delta) {
-    ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + delta);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+static void snake_arm_change_action(u32 obj_addr, s32 delta) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    obj->CurAction = (u32)obj->CurAction + delta;
+    obj->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* First phase: wait until both sides allow it, then show the chip's effect and play its sound. */
-static void snake_arm_start(u32 obj) {
-    if (call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance)) != 4) {
-        call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance), 2);
+static void snake_arm_start(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance) != 4) {
+        call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 2);
 
         u32 opponentIndex =
-            call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance) ^ 1);
+            call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance ^ 1);
         if (opponentIndex != 3 && opponentIndex != 0)
             return;
     }
@@ -541,66 +546,68 @@ static void snake_arm_start(u32 obj) {
     call_dispatch_801DACC_result ui = call_dispatch_801DACC(SNAKE_ARM_START_FLAGS);
 
     /* Damage and its saved extra value are only shown for chips with this flag bit. */
-    u32 chip = call_getChip8021DA8(LD16(obj + oBattleObject_ChipID)).r0;
+    u32 chip = call_getChip8021DA8(obj->ChipID).r0;
     u32 damage = 0;
     u32 extra = 0;
     if (LD8(chip + 9) & 2) {
-        damage = LD16(obj + oBattleObject_Damage);
-        extra = LD16(obj + oBattleObject_Z16Save);
+        damage = obj->Damage;
+        extra = obj->Z16Save;
     }
 
-    u32 chipId = LD16(obj + oBattleObject_ChipID);
-    u32 inverted = call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance)).r0;
+    u32 chipId = obj->ChipID;
+    u32 inverted = call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(obj->Alliance).r0;
     u32 kind = inverted ? SNAKE_ARM_KIND_INVERTED : SNAKE_ARM_KIND_LOCAL;
     call_battle_dispatchKindEffect_801E792_result effect =
         call_battle_dispatchKindEffect_801E792(kind, damage, extra, chipId,
                                                ui.r4, ui.r5, ui.r6, ui.r7);
 
     call_PlaySoundEffect_battleObject_stepSnakeArm_800BA8A(SNAKE_ARM_SOUND, effect.r2);
-    ST8(obj + oBattleObject_PhaseInitialized, SNAKE_ARM_PHASE_WAITING);
+    obj->PhaseInitialized = SNAKE_ARM_PHASE_WAITING;
 }
 
 /* Later phase: once the link is ready and the opponent is in a suitable state,
  * choose which action the snake arm continues with. */
-static void snake_arm_resolve(u32 obj) {
+static void snake_arm_resolve(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* The original calls the same readiness check on both sides of this inversion test. */
-    call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance));
+    call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(obj->Alliance);
     if (call_comm_checkCrossNetBattleReady_801E754().r0 != 0)
         return;
 
-    if (call_sub_800B8C2(LD8(obj + oBattleObject_Alliance)) == 0) {
+    if (call_sub_800B8C2(obj->Alliance) == 0) {
         u32 opponentIndex =
-            call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance) ^ 1);
+            call_battleObject_getIndex_800B892_battleObject_stepSnakeArm_800BA8A(obj->Alliance ^ 1);
         if (opponentIndex != 0 && opponentIndex != 5) {
-            call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance), 3);
+            call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 3);
             return;
         }
     }
 
-    call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance), 4);
+    call_object_setBattleEffectParam2_800B884_battleObject_stepSnakeArm_800BA8A(obj->Alliance, 4);
 
-    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(LD8(obj + oBattleObject_Alliance)).r0;
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(obj->Alliance).r0;
     if (LD16(LD32(entry + 0xC) + 0x24) == 0) {
-        ST32(A_eFreezeCounterByAlliance + (LD8(obj + oBattleObject_Alliance) << 2), 1);
-        snake_arm_change_action(obj, 8);
+        ST32(A_eFreezeCounterByAlliance + ((u32)obj->Alliance << 2), 1);
+        snake_arm_change_action(obj_addr, 8);
         return;
     }
 
-    u32 chipOffset = LD16(obj + oBattleObject_ChipID) - SNAKE_ARM_CHIP_RANGE_FIRST;
+    u32 chipOffset = (u32)obj->ChipID - SNAKE_ARM_CHIP_RANGE_FIRST;
     if (chipOffset <= SNAKE_ARM_CHIP_RANGE_LAST_OFFSET &&
-        get_table_entry_first_field(LD8(obj + oBattleObject_Alliance) ^ 1) ==
+        get_table_entry_first_field(obj->Alliance ^ 1) ==
             SNAKE_ARM_COUNTER_ENTRY_VALUE) {
-        snake_arm_change_action(obj, -4);
+        snake_arm_change_action(obj_addr, -4);
     } else {
-        snake_arm_change_action(obj, 4);
+        snake_arm_change_action(obj_addr, 4);
     }
 }
 
-static void snake_arm_step(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
-        snake_arm_start(obj);
+static void snake_arm_step(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized == 0)
+        snake_arm_start(obj_addr);
     else
-        snake_arm_resolve(obj);
+        snake_arm_resolve(obj_addr);
 }
 
 /* battleObject_stepSnakeArm_800BA8A(r5 = battle object) */
@@ -715,10 +722,11 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battle_chipUseStep ca
 
 /* First phase: once the opposing side is in state 0 or 3, show the chip being used
  * (effect and sound) and move on to the waiting phase. */
-static void chip_use_start(u32 obj) {
-    call_object_setBattleEffectParam2_800B884_battle_chipUseStep(LD8(obj + oBattleObject_Alliance), 2);
+static void chip_use_start(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    call_object_setBattleEffectParam2_800B884_battle_chipUseStep(obj->Alliance, 2);
 
-    u32 opponentState = call_battleObject_getIndex_800B892_battle_chipUseStep(LD8(obj + oBattleObject_Alliance) ^ 1);
+    u32 opponentState = call_battleObject_getIndex_800B892_battle_chipUseStep(obj->Alliance ^ 1);
     if (opponentState != 3 && opponentState != 0)
         return;
 
@@ -726,21 +734,21 @@ static void chip_use_start(u32 obj) {
     /* r4, r6 and r7 as this call leaves them are handed on to the effect below */
     call_dispatch_801DACC_result_battle_chipUseStep regs = call_dispatch_801DACC_battle_chipUseStep(CHIP_USE_EFFECT_FLAGS);
 
-    u32 chipData = call_getChip8021DA8_battle_chipUseStep(LD16(obj + oBattleObject_ChipID)).r0;
+    u32 chipData = call_getChip8021DA8_battle_chipUseStep(obj->ChipID).r0;
     u32 damage = 0;
     u32 savedZ = 0;
     if (LD8(chipData + CHIP_DATA_FLAGS) & CHIP_DATA_FLAG_HAS_DAMAGE) {
-        damage = LD16(obj + oBattleObject_Damage);
-        savedZ = LD16(obj + oBattleObject_Z16Save);
+        damage = obj->Damage;
+        savedZ = obj->Z16Save;
     }
-    u32 chipId = LD16(obj + oBattleObject_ChipID);
+    u32 chipId = obj->ChipID;
 
     u32 effectKind;
     u32 shownChipId;
-    if (call_battle_networkInvert_battle_chipUseStep(LD8(obj + oBattleObject_Alliance)).r0 == 0) {
+    if (call_battle_networkInvert_battle_chipUseStep(obj->Alliance).r0 == 0) {
         effectKind = CHIP_USE_EFFECT_KIND;
         shownChipId = chipId;
-        if (LD8(obj + oBattleObject_Param4) == 1) {
+        if (obj->Param4 == 1) {
             shownChipId = CHIP_USE_PLACEHOLDER_ID;
             damage = 0;
             savedZ = 0;
@@ -753,41 +761,43 @@ static void chip_use_start(u32 obj) {
     }
 
     call_battle_dispatchKindEffect_801E792_result_battle_chipUseStep effect = call_battle_dispatchKindEffect_801E792_battle_chipUseStep(
-        effectKind, damage, savedZ, shownChipId, regs.r4, obj, regs.r6, regs.r7);
+        effectKind, damage, savedZ, shownChipId, regs.r4, obj_addr, regs.r6, regs.r7);
     call_PlaySoundEffect_battle_chipUseStep(CHIP_USE_SOUND, effect.r2);
 
-    ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
 }
 
 /* Later phase: wait until the battle and the opposing side are ready, then advance the action.
  * The action moves on by 4 or 8 depending on a halfword in this side's entry. */
-static void chip_use_finish(u32 obj) {
+static void chip_use_finish(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (call_comm_checkCrossNetBattleReady_801E754_battle_chipUseStep().r0 != 0)
         return;
 
-    if (call_sub_800B8C2_battle_chipUseStep(LD8(obj + oBattleObject_Alliance)) == 0) {
-        u32 opponentState = call_battleObject_getIndex_800B892_battle_chipUseStep(LD8(obj + oBattleObject_Alliance) ^ 1);
+    if (call_sub_800B8C2_battle_chipUseStep(obj->Alliance) == 0) {
+        u32 opponentState = call_battleObject_getIndex_800B892_battle_chipUseStep(obj->Alliance ^ 1);
         if (opponentState != 0 && opponentState != 5) {
-            call_object_setBattleEffectParam2_800B884_battle_chipUseStep(LD8(obj + oBattleObject_Alliance), 3);
+            call_object_setBattleEffectParam2_800B884_battle_chipUseStep(obj->Alliance, 3);
             return;
         }
     }
 
-    call_object_setBattleEffectParam2_800B884_battle_chipUseStep(LD8(obj + oBattleObject_Alliance), 4);
+    call_object_setBattleEffectParam2_800B884_battle_chipUseStep(obj->Alliance, 4);
 
-    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_chipUseStep(LD8(obj + oBattleObject_Alliance)).r0;
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_chipUseStep(obj->Alliance).r0;
     u32 entryData = LD32(entry + 0xC);
     u32 actionStep = (LD16(entryData + 0x24) != 0) ? 4 : 8;
 
-    ST8(obj + oBattleObject_CurAction, LD8(obj + oBattleObject_CurAction) + actionStep);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    obj->CurAction = (u32)obj->CurAction + actionStep;
+    obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-static void battle_chip_use_step(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
-        chip_use_start(obj);
+static void battle_chip_use_step(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized == 0)
+        chip_use_start(obj_addr);
     else
-        chip_use_finish(obj);
+        chip_use_finish(obj_addr);
 }
 
 /* battle_chipUseStep(r5 = battle object) */

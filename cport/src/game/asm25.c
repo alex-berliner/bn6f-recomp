@@ -1631,7 +1631,7 @@ Next weatherComp_checkTrigger60_8090020(void) {
 
 /* ── bbs_requestOnEventBE4_809003C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809003C;
+typedef struct { u32 flag_bit_mask, flag_byte_address; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_809003C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_sub_809003C call_TestEventFlagFromImmediate_sub_809003C(u32 r0, u32 r1) {
     R0 = r0;
@@ -1646,42 +1646,45 @@ static inline void call_gameState_setUnk09_8001172(u32 r0) {
     GUEST_CALL(gameState_setUnk09_8001172);
 }
 
-typedef struct { u32 r3; } call_reqBBS_setFlag_e17b0f7_8140A00_result;
-/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
-static inline call_reqBBS_setFlag_e17b0f7_8140A00_result call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
-    return (call_reqBBS_setFlag_e17b0f7_8140A00_result){ R3 };
-}
+/* Typed function for the BBS request flag (event byte 0x17, flag 0x7). */
+void set_event_flag_e17_b0_f7(void);
 
 /* The "play sound effect" helper at loc_809E306 lives inside another function,
  * so the tool provides neither a typed wrapper nor an A_ label macro for it.
  * Call it through its code address instead (THUMB destination, bit 0 set). */
 #define LOC_809E306_ADDR 0x0809E307u
 
-/* bl loc_809E306 with the sound id in r0. */
+/* bl loc_809E306 with the sound id as its argument. */
 static void play_sound_loc_809E306(u32 sound_id) {
     R0 = sound_id;
     /* register form: bl through a code address (local label, no wrapper) */
     GUEST_CALL_ADDR(LOC_809E306_ADDR);
 }
 
+/* Story event BE4: bank 0x0B, flag 0xE4. */
+#define EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C 0x0B
+#define EVENT_BE4_FLAG 0xE4
+
+/* Sound effect played when the BBS mailbox request is raised. */
+#define SOUND_MAILBOX 4
+/* Game state substate entered when the BBS request is raised. */
+#define GAME_STATE_SUBSTATE_BBS 3
+
 /* BBS request hook: once the BE4 story event flag is set, play the mailbox
- * sound, put the game state into substate 3 and raise the BBS request flag.
- * r3 ends up holding reqBBS_setFlag's result via its wrapper (or stays as on
- * entry when the event flag is still clear); r4 is never touched. */
+ * sound, put the game state into the BBS substate and raise the BBS request flag.
+ * Nothing happens while the event flag is still clear. */
 static void bbs_request_scene(void) {
-    /* EVENT_BE4 = 0xBE4: bank 0x0B, flag 0xE4. TestEventFlagFromImmediate
-     * leaves Z set when the flag is clear. */
-    if (call_TestEventFlagFromImmediate_sub_809003C(0xB, 0xE4).z)
+    /* TestEventFlagFromImmediate leaves Z set when the flag is clear. */
+    if (call_TestEventFlagFromImmediate_sub_809003C(EVENT_BE4_BANK_bbs_requestOnEventBE4_809003C, EVENT_BE4_FLAG).z)
         return;
 
-    play_sound_loc_809E306(4);                 /* play sound effect 4 */
-    call_gameState_setUnk09_8001172(3);        /* game state substate = 3 */
-    call_reqBBS_setFlag_e17b0f7_8140A00();     /* mark BBS request e17b0f7 */
+    play_sound_loc_809E306(SOUND_MAILBOX);
+    call_gameState_setUnk09_8001172(GAME_STATE_SUBSTATE_BBS);
+    set_event_flag_e17_b0_f7();         /* raise BBS request e17b0f7 */
 }
 
-/* bbs_requestOnEventBE4_809003C: inputs r10 lr; outputs r3 (from the callee) and r4 (unchanged).
- * Flags are clobbered only, so nothing has to be set explicitly here. */
+/* bbs_requestOnEventBE4_809003C: sets no registers itself; the callees leave
+ * their own results and flags are clobbered only. */
 Next bbs_requestOnEventBE4_809003C(void) {
     bbs_request_scene();
     RETURN_TO_CALLER();

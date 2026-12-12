@@ -5023,50 +5023,56 @@ Next GetCustGauge(void) {
 }
 
 /* ── chatbox_openMessageWindow_801DFEA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_chatbox_openMessageWindow_801DFEA;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_chatbox_openMessageWindow_801DFEA call_call_sub_3005EBA_chatbox_openMessageWindow_801DFEA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
+/* Window layout: 18 x 3 cells at the screen origin, box style 0x11 on layer 2. */
+enum {
+    MESSAGE_WINDOW_WIDTH_CELLS = 18,
+    MESSAGE_WINDOW_HEIGHT_CELLS = 3,
+    /* Box style of the standard dialogue window. */
+    MESSAGE_WINDOW_BOX_STYLE = 0x11,
+    /* Layer the dialogue window is drawn on. */
+    MESSAGE_WINDOW_LAYER = 2,
+    /* Bit 6 of the flag word, the window-active mode bit. */
+    MESSAGE_WINDOW_ACTIVE_FLAG = 1u << 6,
+};
+
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet.
+ * Draws a box at the given origin with the given size, style and layer.
+ * The callee's results are left in the guest registers. */
+static inline void call_sub_3005EBA_draw_box(u32 origin_x, u32 width_cells, u32 height_cells,
+                                             u32 origin_y, u32 box_style, u32 layer) {
+    R0 = origin_x;
+    R1 = width_cells;
+    R2 = height_cells;
+    R3 = origin_y;
+    R4 = box_style;
+    R5 = layer;
     GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_chatbox_openMessageWindow_801DFEA){ R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_chatbox_openMessageWindow_801DFEA;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_chatbox_openMessageWindow_801DFEA call_flags_clearBits_20352C4_801BEC2_chatbox_openMessageWindow_801DFEA(u32 r0) {
-    R0 = r0;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet.
+ * Clears the flag bits given in mask. The callee's results are left in the guest registers. */
+static inline void flags_clearBits_mask(u32 mask) {
+    R0 = mask;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_chatbox_openMessageWindow_801DFEA){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Values the adapter must restore: the original pushes r4/r5 and pops them back. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-} ChatboxSavedRegs;
-
-/* Open the message window (layout 0x12 x 0x11 region, mode 2/3 as given to
- * call_sub_3005EBA), then clear bit 6 (0x40) in the flags word.
- * Callee results are left in the guest registers by the wrappers; the caller's
- * r4/r5 are handed back unchanged, as the original's pop restores them. */
-static ChatboxSavedRegs chatbox_openMessageWindow(u32 saved_r4, u32 saved_r5) {
-    call_call_sub_3005EBA_chatbox_openMessageWindow_801DFEA(0, 0x12, 3, 0, 0x11, 2);
-    call_flags_clearBits_20352C4_801BEC2_chatbox_openMessageWindow_801DFEA(1u << 6);
-    return (ChatboxSavedRegs){ saved_r4, saved_r5 };
+/* Open the standard dialogue window: draw the box, then clear the window-active bit
+ * in the flag word, in the original's call order. */
+static void open_message_window(void) {
+    call_sub_3005EBA_draw_box(0, MESSAGE_WINDOW_WIDTH_CELLS, MESSAGE_WINDOW_HEIGHT_CELLS,
+                              0, MESSAGE_WINDOW_BOX_STYLE, MESSAGE_WINDOW_LAYER);
+    flags_clearBits_mask(MESSAGE_WINDOW_ACTIVE_FLAG);
 }
 
-/* 0801DFEA: push {r4,r5,lr} ... pop {r4,r5,pc} */
+/* 0801DFEA: push {r4,r5,lr} ... pop {r4,r5,pc}.
+ * The adapter restores r4/r5 and the return address, as the original's pop does. */
 Next chatbox_openMessageWindow_801DFEA(void) {
     u32 return_lr = LR;
-    ChatboxSavedRegs saved = chatbox_openMessageWindow(R4, R5);
-    R4 = saved.r4;
-    R5 = saved.r5;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    open_message_window();
+    R4 = saved_r4;
+    R5 = saved_r5;
     LR = return_lr;
     RETURN_TO_CALLER();
 }

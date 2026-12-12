@@ -2498,8 +2498,9 @@ enum {
     PAD_L               = 0x200
 };
 
-static u32 held_keys(u32 toolkit) {
-    return LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+static u32 held_keys(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    return toolkit->JoypadPtr->LowSensitivityHeld;
 }
 
 /* List index under the cursor. */

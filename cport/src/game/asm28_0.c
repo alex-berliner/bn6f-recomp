@@ -2183,8 +2183,9 @@ static LotteryResult finish_with_script(u32 archive, u32 script) {
 }
 
 /* One frame of the lottery number entry. */
-static LotteryResult lottery_step(u32 lottery, u32 toolkit, u32 sound_r2,
+static LotteryResult lottery_step(u32 lottery, u32 toolkit_addr, u32 sound_r2,
                                   u32 r9, u32 r11, u32 r12) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* With event flag 1725 set, B cancels the entry. */
     call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag = call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
     u32 leftover_r1 = cancel_flag.r1;
@@ -2194,8 +2195,8 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit, u32 sound_r2,
         if (countdown != 0)
             ST32(lottery + LOTTERY_COUNTDOWN, countdown - 1);
 
-        u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-        leftover_r1 = LD8(joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
+        Joypad *joypad = toolkit->JoypadPtr;
+        leftover_r1 = LD8((u32)(uintptr_t)joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
         if (leftover_r1 != 0) {
             ST8(lottery + LOTTERY_STATE, 4);
             call_PlaySoundEffect(SOUND_UNSELECT_68, sound_r2);
@@ -2210,7 +2211,7 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit, u32 sound_r2,
     }
 
     call_ow_checkSecretCode_result code =
-        check_entered_code(LD32(toolkit + oToolkit_ChatboxPtr) + CHATBOX_ENTERED_CODE);
+        check_entered_code((u32)(uintptr_t)toolkit->ChatboxPtr + CHATBOX_ENTERED_CODE);
     ST32(lottery + LOTTERY_CODE_INFO, code.r4);
 
     if (code.r0 == CODE_ALTERNATE_REPLY) {
@@ -2228,9 +2229,9 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit, u32 sound_r2,
     u32 prize_type = code.r1;
     u32 prize_id = code.r2;
     u32 prize_variant = code.r3;
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-    ST32(chatbox + CHATBOX_ENTERED_CODE, prize_id);
-    ST32(chatbox + CHATBOX_ENTERED_CODE + 4, prize_variant);
+    Chatbox *chatbox = toolkit->ChatboxPtr;
+    chatbox->TextParam1 = prize_id;
+    chatbox->TextParam2 = prize_variant;
 
     u32 message;
     u32 next_state = 3;
@@ -2246,7 +2247,7 @@ static LotteryResult lottery_step(u32 lottery, u32 toolkit, u32 sound_r2,
             next_state = 0;
         }
     } else if (prize_type == PRIZE_NAVICUST_PROGRAM) {
-        ST32(chatbox + CHATBOX_ENTERED_CODE, prize_id);
+        chatbox->TextParam1 = prize_id;
         call_GiveNaviCustPrograms(prize_id, prize_variant, 1, code.r5, code.r7, r9, r11, r12);
         message = 0x13;
     } else {

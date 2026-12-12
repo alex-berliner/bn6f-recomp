@@ -3305,47 +3305,48 @@ static void call_load_indexed_palette(u32 idx) {
 
 /* ---------- main typed function ---------- */
 
-static void init_new_game_data(u32 toolkit) {
-    u32 gs = LD32(toolkit + oToolkit_GameStatePtr);
+static void init_new_game_data(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gs = toolkit->GameStatePtr;
 
     /* Zero out / set initial GameState fields */
-    ST32(gs + oGameState_Ptr_20, 0);
-    ST16(gs + oGameState_LastMapGroup, 0xFFFF);
-    ST32(gs + oGameState_ProtectedZenny, 0);
-    ST32(gs + oGameState_ProtectedBugfrags, 0);
-    ST32(gs + oGameState_AntiTamperFlags, 0);
-    ST32(gs + oGameState_ZennyChecksumMirror, 0xFFFFFFFF);
-    ST32(gs + oGameState_ProtectedBugfragsObfuscated, 0xFFFFFFFF);
-    ST32(gs + oGameState_CurBattleDataPtr, 0);
-    ST8(gs + oGameState_SavedChipDescByte, 0);
-    ST8(gs + oGameState_CurPETNavi, 0);
-    ST8(gs + oGameState_LastMapChangeCounter, 0xFF);
+    gs->Ptr_20 = 0;
+    ST16((u32)(uintptr_t)gs + oGameState_LastMapGroup, 0xFFFF);
+    gs->ProtectedZenny = 0;
+    gs->ProtectedBugfrags = 0;
+    gs->AntiTamperFlags = 0;
+    gs->ZennyChecksumMirror = 0xFFFFFFFF;
+    gs->ProtectedBugfragsObfuscated = 0xFFFFFFFF;
+    ST32((u32)(uintptr_t)gs + oGameState_CurBattleDataPtr, 0);
+    gs->SavedChipDescByte = 0;
+    gs->CurPETNavi = 0;
+    gs->LastMapChangeCounter = 0xFF;
 
     /* Zero out / set initial S2001c04 (scenario-state) fields */
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST32(s2001c04 + 0x18, 0);
-    ST8(s2001c04 + 5, 1);
-    ST16(s2001c04 + 0x12, 0);
-    ST16(s2001c04 + 0x14, 0);
-    ST32(s2001c04 + 0x1C, 0);
-    ST16(s2001c04 + 0x8, 0);
-    ST16(s2001c04 + 0xA, 0);
-    ST16(s2001c04 + 0xC, 0);
-    ST16(s2001c04 + 0x10, 0);
-    ST32(s2001c04 + 0x0, 0);
-    ST32(s2001c04 + 0x30, 0);
-    ST32(s2001c04 + 0x24, 0);
-    ST32(s2001c04 + 0x28, 0);
-    ST8(s2001c04 + 4, 0x63);
-    ST16(s2001c04 + 0x16, 0);
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    s2001c04->GameTimeFrames = 0;
+    ST8((u32)(uintptr_t)s2001c04 + 5, 1);
+    s2001c04->EncounterStepAccumulator = 0;
+    s2001c04->EncounterRollValue = 0;
+    s2001c04->Unk_1c = 0;
+    ST16((u32)(uintptr_t)s2001c04 + 0x8, 0);
+    ST16((u32)(uintptr_t)s2001c04 + 0xA, 0);
+    ST16((u32)(uintptr_t)s2001c04 + 0xC, 0);
+    ST16((u32)(uintptr_t)s2001c04 + 0x10, 0);
+    ST32((u32)(uintptr_t)s2001c04 + 0x0, 0);
+    ST32((u32)(uintptr_t)s2001c04 + 0x30, 0);
+    s2001c04->EncounterGate = 0;
+    s2001c04->EncounterGateFlag = 0;
+    s2001c04->MapMusic = 0x63;
+    ST16((u32)(uintptr_t)s2001c04 + 0x16, 0);
 
     /* Clear event flags, init encryption, reset key items */
     call_clear_all_event_flags();
     call_encryption_init();
     call_reset_key_items();
 
-    ST8(gs + oGameState_PendingByte, 0);
-    ST32(gs + 0x78, 0);
+    gs->PendingByte = 0;
+    gs->Unk_78 = 0;
 
     /* Overworld player / struct reset */
     call_sub_802F2C8();
@@ -3425,31 +3426,31 @@ static void init_new_game_data(u32 toolkit) {
     call_clear_work_2000dc0();
 
     /* Set initial map / location / facing */
-    ST16(gs + oGameState_MapGroup, INITIAL_MAP_GROUP);
-    ST32(gs + oGameState_SavedRealWorldMapId, INITIAL_MAP_GROUP);
-    ST32(gs + 0x58, INITIAL_MAP_GROUP);
-    ST8(gs + oGameState_GameProgress, 0);
-    ST8(gs + oGameState_MapSubArea, 0);
-    ST8(gs + oGameState_ChatboxMessageSlot, 0);
-    ST32(gs + oGameState_PlayerX, 0);
-    ST32(gs + oGameState_SavedRealWorldX, 0);
-    ST32(gs + oGameState_SavedInternetX, 0);
-    ST32(gs + oGameState_PlayerY, 0);
-    ST32(gs + oGameState_SavedRealWorldY, 0);
-    ST32(gs + 0x4C, 0);
-    ST32(gs + oGameState_PlayerZ, 0);
-    ST32(gs + oGameState_SavedRealWorldZ, 0);
-    ST32(gs + 0x50, 0);
-    ST32(gs + oGameState_FacingDirectionAfterWarp, DEFAULT_FACING);
-    ST32(gs + oGameState_SavedRealWorldFacingDirection, DEFAULT_FACING);
-    ST32(gs + 0x54, DEFAULT_FACING);
+    ST16((u32)(uintptr_t)gs + oGameState_MapGroup, INITIAL_MAP_GROUP);
+    gs->SavedRealWorldMapId = INITIAL_MAP_GROUP;
+    gs->SavedInternetMapId = INITIAL_MAP_GROUP;
+    gs->GameProgress = 0;
+    gs->MapSubArea = 0;
+    gs->ChatboxMessageSlot = 0;
+    gs->PlayerX = 0;
+    gs->SavedRealWorldX = 0;
+    gs->SavedInternetX = 0;
+    gs->PlayerY = 0;
+    gs->SavedRealWorldY = 0;
+    gs->SavedInternetY = 0;
+    gs->PlayerZ = 0;
+    gs->SavedRealWorldZ = 0;
+    gs->SavedInternetZ = 0;
+    gs->FacingDirectionAfterWarp = DEFAULT_FACING;
+    gs->SavedRealWorldFacingDirection = DEFAULT_FACING;
+    gs->SavedInternetFacingDirection = DEFAULT_FACING;
 
     /* Game progress buffer + chip/battle/tool init */
     call_init_progress_buf();
     call_sub_8021D36();
 
     /* Zero chip record table */
-    u32 chip_mem = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+    u32 chip_mem = toolkit->S_Chip_2002178_Ptr;
     call_zero_fill_word(chip_mem, CHIP_RECORD_BYTES);
 
     call_zero_fill_e2002230();
@@ -3538,11 +3539,12 @@ static void call_subsystem_handler(u32 index, u32 game_state) {
 }
 
 /* Run the active game state subsystem, then advance both RNG counters. */
-static void game_state_update(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 subsystem  = LD8(game_state + oGameState_SubsystemIndex);
+static void game_state_update(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 subsystem  = game_state->SubsystemIndex;
 
-    call_subsystem_handler(subsystem, game_state);
+    call_subsystem_handler(subsystem, (u32)(uintptr_t)game_state);
     call_GetRNG();
     call_GetRNGSecondary();
 }
@@ -3763,7 +3765,8 @@ static void set_screen_fade_EnterMap(u32 param1, u32 param2) {
 
 /* Body of EnterMap. `toolkit` is the r10 toolkit base the caller provides;
  * the game state pointer is read from it. */
-static struct EnterMapExit enter_map(u32 toolkit) {
+static struct EnterMapExit enter_map(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct EnterMapExit out;
 
     /* While a screen fade is running, leave everything alone: the caller sees
@@ -3800,17 +3803,17 @@ static struct EnterMapExit enter_map(u32 toolkit) {
     if (!event_flag_test(0x1741))
         reload_cur_navi_stat_boosts_EnterMap();
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
 
-    init_map_state_8000FAC(game_state);
+    init_map_state_8000FAC((u32)(uintptr_t)game_state);
     call_sub_80355EC();
     call_sub_8001172(0);
 
     /* Clear leftover interaction/coordination state from the previous map. */
-    ST8(game_state + oGameState_SavedByte, 0);
-    ST8(game_state + oGameState_CoordInteractionValue, 0);
-    ST8(game_state + 3 /* oGameState_ChipDescDirtyFlag */, 0);
-    ST32(game_state + oGameState_FrameCountdown, 0);
+    game_state->SavedByte = 0;
+    game_state->CoordInteractionValue = 0;
+    game_state->ChipDescDirtyFlag = 0;
+    game_state->FrameCountdown = 0;
 
     /* Drop all the temporary mode flags a cutscene/battle may have left set. */
     clear_event_flag_EnterMap(0x1719);     /* EVENT_1719 */
@@ -3827,19 +3830,19 @@ static struct EnterMapExit enter_map(u32 toolkit) {
 
     /* Load the destination map's graphics and per-map tables. The group/number
      * bytes are re-read before each call, as the original does. */
-    u8 map_group  = LD8(game_state + 4 /* oGameState_MapGroup */);
-    u8 map_number = LD8(game_state + 5 /* oGameState_MapNumber */);
+    u8 map_group  = game_state->MapGroup;
+    u8 map_number = game_state->MapNumber;
     load_gfx_anims_for_map_group(map_group, map_number);
 
-    map_group  = LD8(game_state + 4 /* oGameState_MapGroup */);
-    map_number = LD8(game_state + 5 /* oGameState_MapNumber */);
+    map_group  = game_state->MapGroup;
+    map_number = game_state->MapNumber;
     map_lookup_map_id_by_group_and_number(map_group, map_number);
 
-    map_group  = LD8(game_state + 4 /* oGameState_MapGroup */);
-    map_number = LD8(game_state + 5 /* oGameState_MapNumber */);
+    map_group  = game_state->MapGroup;
+    map_number = game_state->MapNumber;
     call_map_8034B4C(map_group, map_number);
 
-    map_group = LD8(game_state + 4 /* oGameState_MapGroup */);
+    map_group = game_state->MapGroup;
     enter_map_run_map_group(map_group);
 
     /* Leaving a map ends SlipRun mode and its follow-up flags. */
@@ -3849,18 +3852,18 @@ static struct EnterMapExit enter_map(u32 toolkit) {
 
     /* Start the fade-in from the parameters the caller stored, then reset them
      * for the next transition. */
-    set_screen_fade_EnterMap(LD8(game_state + oGameState_EnterMapFadeParam1),
-                    LD8(game_state + oGameState_EnterMapFadeParam2));
+    set_screen_fade_EnterMap(game_state->EnterMapFadeParam1,
+                    game_state->EnterMapFadeParam2);
 
-    ST8(game_state + oGameState_EnterMapFadeParam1, 8);
-    ST8(game_state + oGameState_EnterMapFadeParam2, 0x10);
+    game_state->EnterMapFadeParam1 = 8;
+    game_state->EnterMapFadeParam2 = 0x10;
 
     /* Clear the warp-state byte. */
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
-    ST8(warp + oWarp2011bb0_WarpState, 0);
+    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
+    warp->WarpState = 0;
 
     /* Hand control to the on-map update subsystem (gamestate_OnMapUpdate). */
-    ST8(game_state + 0 /* oGameState_SubsystemIndex */, 4);
+    game_state->SubsystemIndex = 4;
 
     out.r0 = 4;
     out.r1 = 0;
@@ -4012,7 +4015,8 @@ static void call_sub_8005AF4(void) {
 
 /* Per-frame overworld map update: cutscene, object movement, interactions,
  * camera, tile scroll, sprite drawing, events, and battle check. */
-static void map_update_body(u32 game_state) {
+static void map_update_body(u32 game_state_addr) {
+    GameState *game_state = G(GameState, game_state_addr);
     /* Clear any pending cutscene scripting position marker */
     call_clearCutsceneScriptPos();
 
@@ -4020,7 +4024,7 @@ static void map_update_body(u32 game_state) {
     call_cutsceneUpdate();
 
     /* Reset coordinate-interaction flag for this frame */
-    ST8(game_state + oGameState_CoordInteractionValue, 0);
+    game_state->CoordInteractionValue = 0;
 
     /* Wipe interaction areas (collision zones around objects) */
     call_zeroFillInteractionAreas();
@@ -4370,25 +4374,26 @@ static void map_trigger_enter_on_warp(void) {
  * then, while a screen fade is running, step the warp countdown in
  * oGameState_FrameCountdown — play cue sounds at fixed steps and, once it expires,
  * finish the warp via the chatbox and the map's on-warp-enter event. */
-static void game_state_tick(u32 self) {
+static void game_state_tick(u32 self_addr) {
+    GameState *self = G(GameState, self_addr);
     run_overworld_updates();
 
     if (!screen_fade_active())
         return;
 
-    s32 countdown = LD32(self + oGameState_FrameCountdown) - 1;
+    s32 countdown = self->FrameCountdown - 1;
     if (countdown < 0) {
         /* Timer ran out (field is still 0 on disk): complete the map warp. */
         run_chatbox_8040818();
         map_trigger_enter_on_warp();
         return;
     }
-    ST32(self + oGameState_FrameCountdown, countdown);
+    self->FrameCountdown = countdown;
 
     if (countdown == 0x29) {
         play_sound_effect_sub_800536E(0x171); /* late warp cue */
     } else if (countdown == 0x9E) {
-        u32 variant = LD8(self + 5); /* GameState byte at +5 picks the cue */
+        u32 variant = self->MapNumber; /* GameState byte at +5 picks the cue */
         if (variant <= 1)
             play_sound_effect_sub_800536E(warp_entry_cues[variant]);
     }
@@ -4503,7 +4508,8 @@ static void call_set_render_info(u32 value) {
  *
  * Returns the final r5 value: the original gamestate pointer on the
  * fade-active path, or toolkit->gameStatePtr on the reset path. */
-static u32 scene_update(u32 gamestate, u32 toolkit) {
+static u32 scene_update(u32 gamestate, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
     call_dispatch();
     call_sub_80039AA_sub_80053E4();
@@ -4527,9 +4533,9 @@ static u32 scene_update(u32 gamestate, u32 toolkit) {
     call_clear_work_buffer();
 
     /* Set main jump table index to 8 (next scene) */
-    ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), 8);
+    ST8(toolkit->MainJumptableIndexPtr, 8);
 
-    call_reset_all_graphics(toolkit);
+    call_reset_all_graphics(toolkit_addr);
     call_run_setup_step();
     call_sub_80027C4_sub_80053E4();
     call_zero_fill_80024A2();
@@ -4542,7 +4548,7 @@ static u32 scene_update(u32 gamestate, u32 toolkit) {
     call_set_render_info(LCD_CTRL_32BIT);
 
     /* r5 ends as the game state pointer from the toolkit */
-    return LD32(toolkit + oToolkit_GameStatePtr);
+    return (u32)(uintptr_t)toolkit->GameStatePtr;
 }
 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */
@@ -5131,7 +5137,8 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloa
 /* One frame of this game state: run the scenario, objects and sprite drawing.
  * While IsScreenFadeActive leaves Z clear, also free the scene and switch the
  * main jumptable to its next state. r8-r12 are left as the callees leave them. */
-static void update_frame_and_teardown(u32 toolkit) {
+static void update_frame_and_teardown(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_dispatch_80339CC_sub_800555A();
     call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A scenario =
         call_scenario_runEffectStateJumptable_80039AA_sub_800555A();
@@ -5172,7 +5179,7 @@ static void update_frame_and_teardown(u32 toolkit) {
                                          randomized.r6, randomized.r7,
                                          freed.r9, freed.r11, freed.r12);
 
-    ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), MAIN_STATE_AFTER_TEARDOWN);
+    ST8(toolkit->MainJumptableIndexPtr, MAIN_STATE_AFTER_TEARDOWN);
 }
 
 Next gameState_runFrameAndTeardownOnFadeEnd_800555A(void) {
@@ -5417,7 +5424,7 @@ static OverworldStepRegs overworld_scene_step(void) {
     /* Set the main jumptable state to 0x44 through the toolkit's pointer.
      * (The original's load of the game-state pointer into r5 is dead and omitted.) */
     toolkit = reloaded.r10;
-    ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), 0x44);
+    ST8(G(Toolkit, toolkit)->MainJumptableIndexPtr, 0x44);
 
     out.r8 = reloaded.r8;
     out.r9 = reloaded.r9;
@@ -5599,7 +5606,8 @@ static void reload_cur_navi_stat_boosts_sub_8005642(u32 arg) {
  * check says to hold off, tear the scenario down and step the main jumptable to
  * state 0x2C. r5_in/r7_in are returned unchanged on the early-exit path, where
  * the original never writes them. */
-static struct ScenarioRestartResult restart_scenario(u32 toolkit, u32 r5_in, u32 r7_in) {
+static struct ScenarioRestartResult restart_scenario(u32 toolkit_addr, u32 r5_in, u32 r7_in) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct ScenarioRestartResult res;
 
     /* end pending effects and draw the scene one final time */
@@ -5642,14 +5650,14 @@ static struct ScenarioRestartResult restart_scenario(u32 toolkit, u32 r5_in, u32
     reload_cur_navi_stat_boosts_sub_8005642(RESET_OBJECT_TYPES);
 
     /* park the game state pointer and step the main jumptable */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 main_jumptable_index = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 main_jumptable_index = toolkit->MainJumptableIndexPtr;
     ST8(main_jumptable_index, MAIN_STATE_SCENARIO_RESTART);
 
     res.r0 = main_jumptable_index;
     res.r1 = MAIN_STATE_SCENARIO_RESTART;
-    res.r5 = game_state;
-    res.r7 = toolkit;
+    res.r5 = (u32)(uintptr_t)game_state;
+    res.r7 = toolkit_addr;
     res.nz_operand = MAIN_STATE_SCENARIO_RESTART; /* mov r1,#0x2C leaves N clear, Z clear */
     return res;
 }
@@ -6711,8 +6719,9 @@ static void set_screen_fade(u32 kind, u32 param) {
 /* Every guard for an automatic battle start must pass; the first failing one
  * sends the original straight to its epilogue (the bne/beq to locret_8005AF2),
  * which here is a plain early return. */
-static void check_then_start_battle_body(u32 gameState) {
-    if (LD8(gameState) != 4)     /* oGameState_SubsystemIndex is at offset 0 */
+static void check_then_start_battle_body(u32 gameState_addr) {
+    GameState *gameState = G(GameState, gameState_addr);
+    if (gameState->SubsystemIndex != 4)     /* oGameState_SubsystemIndex is at offset 0 */
         return;                  /* only while in the field subsystem */
 
     if (event_flag_set_checkThenStartBattle_8005A8C(EVENT_FLAG_PLAYER_ADVANCE_FORWARD))

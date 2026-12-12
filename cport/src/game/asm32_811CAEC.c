@@ -2858,7 +2858,7 @@ static void navi_select_update(u32 menu, u32 toolkit) {
                             ST8(menu + 7, 0);
                         } else {
                             /* Otherwise let the menu move the cursor up or down. */
-                            u32 joypad_held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+                            u32 joypad_held = G(Joypad, G(Toolkit, toolkit)->JoypadPtr)->LowSensitivityHeld;
                             call_menu_moveCursorUpDown_811FA22_result moved =
                                 call_menu_moveCursorUpDown_811FA22(joypad_held, 8, 1, LD8(menu + 4), r4, menu, r6, r7);
                             menu = moved.r5;
@@ -4262,14 +4262,15 @@ static void run_screen_handler(u8 screen, u32 submenu, u32 handler_arg2, u32 han
  * stream alone. handler_arg2/3 are the words the screen handlers read from
  * r2/r3; they come straight from SubMenuControl's caller and are handed
  * through untouched. */
-static void update_submenu(u32 toolkit, u32 handler_arg2, u32 handler_arg3) {
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr); /* submenu state */
+static void update_submenu(u32 toolkit_addr, u32 handler_arg2, u32 handler_arg3) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    SubMenu *submenu = toolkit->SubmenuPtr; /* submenu state */
 
-    run_screen_handler(LD8(submenu), submenu, handler_arg2, handler_arg3);
+    run_screen_handler(submenu->idx_00, (u32)(uintptr_t)submenu, handler_arg2, handler_arg3);
 
     /* The handler may have switched screens mid-frame, so look again. */
-    if (LD8(submenu) == SUBMENU_COMM) {
-        u8 second = LD8(submenu + 1); /* second screen id, same encoding */
+    if (submenu->idx_00 == SUBMENU_COMM) {
+        u8 second = LD8((u32)(uintptr_t)submenu + 1); /* second screen id, same encoding */
         if (second == SUBMENU_COMM || second == SUBMENU_SAVE)
             return;
     }

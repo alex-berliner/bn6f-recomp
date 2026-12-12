@@ -863,7 +863,7 @@ Next battle_getObjectAllianceTeam_800F49E(void) {
 
 /* ── battle_getAllianceList ── */
 /* Look up the battle object list pointer for the object's alliance (side). */
-static u32 get_alliance_list(u32 obj_addr) {
+u32 get_alliance_list(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     u8 alliance = obj->Alliance;
 
@@ -7030,7 +7030,7 @@ Next megamanChargeShotBPwrAtk_init_8011A26(void) {
 
 /* ── busterBugChargeShotDamageCalcHappensHere_8011A7E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
+typedef struct { u32 value; u32 aux1; u32 aux2; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r1, u32 r5) {
     R1 = r1;
@@ -7039,15 +7039,11 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_buster
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R1, R6 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E;
-/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
-static inline call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
-    return (call_callPossiblyGetBattleEmotion_8015B54_result_busterBugChargeShotDamageCalcHappensHere_8011A7E){ R0, R2, R3, R4, R5, R6 };
-}
+/* Returns the emotion the caller compares against. The spec gave this as void, but the
+ * emotion has to be read here, so it returns u32. */
+u32 forward_battle_emotion(u32 alliance);
 
-typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+typedef struct { u32 value; u32 aux1; u32 aux2; u32 aux3; } call_GetPositiveSignedRNG_result;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
 static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
     GUEST_CALL(GetPositiveSignedRNG);
@@ -7055,8 +7051,14 @@ static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG(void) {
 }
 
 #define EMOTION_FORCES_BASE_DAMAGE 5    /* with this emotion, Attack is ignored */
-#define CHARGE_SHOT_RESULT         0x16 /* value returned in r0 */
+#define CHARGE_SHOT_RESULT         0x16 /* value returned to the caller */
 #define DEFAULT_BOOST              6
+#define DAMAGE_PER_ATTACK_LEVEL    10   /* damage per point of attack level */
+#define BOOST_STAT_KEPT            6    /* a bonus-turns stat of 6 is kept as it is */
+#define RARE_BOOST_STAT_A          9    /* these stats keep their value with 1/8 odds */
+#define RARE_BOOST_STAT_B          0x23
+#define RARE_ROLL_MASK             7    /* low 3 bits all zero: 1 in 8 */
+#define COMMON_ROLL_MASK           1    /* low bit zero: 1 in 2 */
 
 typedef struct {
     u32 result;
@@ -7066,38 +7068,42 @@ typedef struct {
 } ChargeShotSetup;
 
 /* Set up the AI attack variables for a charge shot: its damage and the
- * second attack boost, which may be randomly replaced by the default. */
-static ChargeShotSetup setup_charge_shot(u32 navi_addr, u32 attack_vars_addr) {
-    BattleObject *navi = G(BattleObject, navi_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+ * second attack boost, which may be randomly replaced by the default.
+ * The stat field offsets come from the NaviStats struct (offsetof needs stddef.h). */
+static ChargeShotSetup setup_charge_shot(u32 navi_addr, BattleObject *navi, AIAttackVars *attack_vars) {
+    /* the stats wrapper takes the stat's field offset and the object's address */
     u32 attack_level =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(oNaviStats_Attack, navi_addr).r0 + 1;
-    u32 emotion =
-        call_callPossiblyGetBattleEmotion_8015B54_busterBugChargeShotDamageCalcHappensHere_8011A7E(navi->Alliance).r0;
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E((u32)offsetof(NaviStats, Attack), navi_addr).value + 1;
+    u32 emotion = forward_battle_emotion(navi->Alliance);
     if (emotion == EMOTION_FORCES_BASE_DAMAGE)
         attack_level = 1;
-    attack_vars->Damage = attack_level * 10;
+    attack_vars->Damage = attack_level * DAMAGE_PER_ATTACK_LEVEL;
 
-    u32 stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
-        oNaviStats_EmotionWindowBonusTurns, navi_addr).r0;
+    u32 bonus_turns =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_busterBugChargeShotDamageCalcHappensHere_8011A7E(
+            (u32)offsetof(NaviStats, EmotionWindowBonusTurns), navi_addr).value;
 
-    u32 boost = stat;
-    u32 last_compared = 6;  /* a stat of 0 leaves the same C and V as comparing it with 6 */
-    if (stat == 0) {
+    u32 boost = bonus_turns;
+    u32 last_compared = BOOST_STAT_KEPT;  /* a stat of 0 leaves the same C and V as comparing it with 6 */
+    if (bonus_turns == 0) {
         boost = DEFAULT_BOOST;
-    } else if (stat != 6) {
-        /* keep the stat's value with 1/2 odds (1/8 for 9 and 0x23) */
-        u32 roll = call_GetPositiveSignedRNG().r0;
-        u32 mask = 1;
-        last_compared = 9;
-        if (stat != 9)
-            last_compared = 0x23;
-        if (stat == 9 || stat == 0x23)
-            mask = 7;
-        if (roll & mask)
+    } else if (bonus_turns != BOOST_STAT_KEPT) {
+        /* keep the stat's value with 1/2 odds (1/8 for the rare stats) */
+        u32 roll = call_GetPositiveSignedRNG().value;
+        u32 roll_mask = COMMON_ROLL_MASK;
+        last_compared = RARE_BOOST_STAT_A;
+        if (bonus_turns != RARE_BOOST_STAT_A)
+            last_compared = RARE_BOOST_STAT_B;
+        if (bonus_turns == RARE_BOOST_STAT_A || bonus_turns == RARE_BOOST_STAT_B)
+            roll_mask = RARE_ROLL_MASK;
+        if (roll & roll_mask)
             boost = DEFAULT_BOOST;
     }
-    ST32(attack_vars_addr + oAIAttackVars_AttackBoost2, boost);
+    attack_vars->AttackBoost2 = boost;
+    /* the boost is stored as a whole word, so the three fields after it are cleared too */
+    attack_vars->TimerOrCycles = 0;
+    attack_vars->SubStepIndex = 0;
+    attack_vars->AttackStepIndex = 0;
 
     attack_vars->InitFlag = 0;
     attack_vars->AiDifficultyTier = 0;
@@ -7106,13 +7112,13 @@ static ChargeShotSetup setup_charge_shot(u32 navi_addr, u32 attack_vars_addr) {
     attack_vars->ExtraDamage = 0;
     attack_vars->ChipUseDelay = 0;
 
-    ChargeShotSetup setup = { CHARGE_SHOT_RESULT, stat, last_compared };
+    ChargeShotSetup setup = { CHARGE_SHOT_RESULT, bonus_turns, last_compared };
     return setup;
 }
 
 /* busterBugChargeShotDamageCalcHappensHere_8011A7E(r5 = battle object, r7 = AI attack vars) -> r0, C, V */
 Next busterBugChargeShotDamageCalcHappensHere_8011A7E(void) {
-    ChargeShotSetup setup = setup_charge_shot(R5, R7);
+    ChargeShotSetup setup = setup_charge_shot(R5, G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = setup.result;
     SET_FLAGS_CMP(setup.cmp_lhs, setup.cmp_rhs);
     RETURN_TO_CALLER();
@@ -7647,11 +7653,10 @@ Next ai_beastSpAtkInit(void) {
 
 /* ── battle_beastPwrAtk_initAllianceAttackVars_8011E40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getAllianceList has no typed C interface yet */
-static inline u32 call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAllianceList);
-    return R0;
+u32 get_alliance_list(u32 obj_addr);
+/* generated wrapper: battle_getAllianceList calls its typed function get_alliance_list directly (C values, no guest registers) */
+static inline u32 call_battle_getAllianceList_battle_beastPwrAtk_initAllianceAttackVars_8011E40(u32 obj_addr) {
+    return get_alliance_list(obj_addr);
 }
 
 /* Operands of a CMP that leaves a given carry and overflow pair. */
@@ -7764,11 +7769,10 @@ Next battle_beastPwrAtk_initAllianceAttackVars_8011E40(void) {
 
 /* ── battle_beastPwrAtk_initAllianceBoostVars_8011E78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getAllianceList has no typed C interface yet */
-static inline u32 call_battle_getAllianceList_sub_8011E78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAllianceList);
-    return R0;
+u32 get_alliance_list(u32 obj_addr);
+/* generated wrapper: battle_getAllianceList calls its typed function get_alliance_list directly (C values, no guest registers) */
+static inline u32 call_battle_getAllianceList_sub_8011E78(u32 obj_addr) {
+    return get_alliance_list(obj_addr);
 }
 
 typedef struct { u32 scratchA, scratchB, scratchC, battleObject, scratchD, attackVarsAddr; bool c, v; } call_sub_800F4B2_result_sub_8011E78;

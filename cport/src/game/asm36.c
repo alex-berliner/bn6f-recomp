@@ -589,8 +589,9 @@ static inline call_chatbox_set_eFlags2009F38_result call_chatbox_set_eFlags2009F
  * builds the menu tiles and opens the save dialog.
  * Callees return r4/r5 as scratch values, so the menu pointer is threaded through
  * each call's returned r5. Returns the final r5. */
-static u32 open_save_menu(u32 toolkit, u32 menuState) {
-    u32 renderInfo;
+static u32 open_save_menu(u32 toolkit_addr, u32 menuState) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *renderInfo;
     call_countEventFlagChips_81207F8_result chips;
     call_battle_countValidChipSlots_8021CA8_result validSlots;
     call_decomposeTileBlock_8132FD0_result tiles;
@@ -602,14 +603,14 @@ static u32 open_save_menu(u32 toolkit, u32 menuState) {
     call_toolkit_applyOverlayPalette_80015FC_OpenSaveMenu8132BA8(0x10);
 
     /* Render setup: write 0x1F40, then clear six halfwords. */
-    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo, 0x1F40);
-    ST16(renderInfo + 0x10, 0);
-    ST16(renderInfo + 0x12, 0);
-    ST16(renderInfo + 0x14, 0);
-    ST16(renderInfo + 0x16, 0);
-    ST16(renderInfo + 0x18, 0);
-    ST16(renderInfo + 0x1A, 0);
+    renderInfo = toolkit->RenderInfoPtr;
+    renderInfo->LCDControl = 0x1F40;
+    renderInfo->BGScrollXOffset = 0;
+    renderInfo->BGScrollY = 0;
+    renderInfo->BG1ScrollXAlt = 0;
+    renderInfo->BGScrollY2 = 0;
+    renderInfo->BG2ScrollX = 0;
+    renderInfo->BG3ScrollY = 0;
 
     /* Menu state header. */
     ST8(menuState + 1, 4);
@@ -1651,7 +1652,7 @@ static inline u32 call_submenu_getUnk02(void) {
     return R0;
 }
 
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts;
+typedef struct { u32 flag_bits; bool z, n; } call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts call_chatbox_mask_eFlags2009F38_beastsp_handleInputAndScripts(u32 r0) {
     R0 = r0;
@@ -1659,7 +1660,7 @@ static inline call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScrip
     return (call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_beastsp_handleInputAndScripts;
+typedef struct { u32 pressed_mask; bool z, n; } call_IsButtonPressed_result_beastsp_handleInputAndScripts;
 /* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
 static inline call_IsButtonPressed_result_beastsp_handleInputAndScripts call_IsButtonPressed_beastsp_handleInputAndScripts(u32 r0) {
     R0 = r0;
@@ -1667,7 +1668,7 @@ static inline call_IsButtonPressed_result_beastsp_handleInputAndScripts call_IsB
     return (call_IsButtonPressed_result_beastsp_handleInputAndScripts){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_beastsp_handleInputAndScripts;
+typedef struct { u32 scratch1, scratch2, scratch3, saved4, saved5, saved6, saved7, saved10; bool c, v; } call_PlaySoundEffect_result_beastsp_handleInputAndScripts;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_beastsp_handleInputAndScripts call_PlaySoundEffect_beastsp_handleInputAndScripts(u32 r0, u32 r2) {
     R0 = r0;
@@ -1676,7 +1677,7 @@ static inline call_PlaySoundEffect_result_beastsp_handleInputAndScripts call_Pla
     return (call_PlaySoundEffect_result_beastsp_handleInputAndScripts){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result;
+typedef struct { u32 scratch0, scratch1, scratch2, scratch3, saved5, saved6, saved7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript2028A20 has no typed C interface yet */
 static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result call_chatbox_runScript_803FD9C_on_eTextScript2028A20(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
@@ -1686,20 +1687,49 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result call_c
     return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
+typedef struct { u32 state; } call_chatbox_GetState_8045F4C_result;
 /* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
 static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
     GUEST_CALL(chatbox_GetState_8045F4C);
     return (call_chatbox_GetState_8045F4C_result){ R0 };
 }
 
-typedef struct { u32 r4; } call_sub_8134FE0_result;
+typedef struct { u32 battle_state; } call_sub_8134FE0_result;
 /* register form: generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 has no typed C interface yet */
 static inline call_sub_8134FE0_result call_sub_8134FE0(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_resetSlotFieldsAndFlags_8134FE0);
     return (call_sub_8134FE0_result){ R4 };
 }
+
+/* Highlighted submenu entries */
+enum {
+    SUBMENU_SELECTION_OK = 0x24,
+    SUBMENU_SELECTION_CANCEL = 0x30,
+};
+
+/* Chatbox event flag bit: a selection prompt is showing */
+#define CHATBOX_FLAG_PROMPT_SHOWING 0x20
+
+/* Chatbox sub-states written by this handler */
+enum {
+    CHATBOX_SUBSTATE_DONE = 4,
+    CHATBOX_SUBSTATE_NEXT_PAGE = 8,
+    CHATBOX_SUBSTATE_CANCEL = 0xC,
+};
+
+/* Value stored in the next-script descriptor when another page follows */
+#define CHATBOX_NEXT_SCRIPT_PAGE_PENDING 0xC
+
+/* Value stored in the current-line byte when the player exits */
+#define CHATBOX_LINE_EXIT 0x10
+
+/* Text scripts run by this handler */
+enum {
+    BEASTSP_SCRIPT_EXIT = 0xB,
+    BEASTSP_SCRIPT_NEXT_PAGE = 0x10,
+    BEASTSP_SCRIPT_DONE = 0x11,
+};
 
 /*
  * Beast SP sub-menu tick handler.
@@ -1709,77 +1739,69 @@ static inline call_sub_8134FE0_result call_sub_8134FE0(u32 r5) {
  *  - If closed: either exit on SELECT+B, or advance the chatbox script
  *    when the chatbox is displaying a selection prompt.
  *
- * r5 points to the sub-menu state struct (bytes at +2, +3, and word at +0x68
- * are written here).  r4 is the battle state, r2 is passed through to
- * PlaySoundEffect, r10 is consumed implicitly by IsButtonPressed.
+ * Returns the chatbox address, which the caller keeps unchanged.
  */
-static void beastsp_handleInputAndScripts_impl(u32 r2, u32 r4, u32 r5) {
+static u32 beastsp_handleInputAndScripts_impl(u32 sound_arg, u32 battle_state, Chatbox *chatbox) {
+    u32 chatbox_addr = (u32)(uintptr_t)chatbox;
+
     /* --- Sub-menu open case: decide via the current highlight value --- */
     call_submenu_isOpen_81355D8_result_beastsp_handleInputAndScripts is_open = call_submenu_isOpen_81355D8_beastsp_handleInputAndScripts();
 
     if (!is_open.z) {
-        /* Z clear → submenu is open; check what item is highlighted. */
-        u32 sel = call_submenu_getUnk02();
+        u32 selection = call_submenu_getUnk02();
 
-        if (sel == 0x24) {
+        if (selection == SUBMENU_SELECTION_OK) {
             /* "OK" highlighted: consume the input, do nothing else. */
-            return;
+            return chatbox_addr;
         }
-        if (sel == 0x30) {
-            /* "Cancel" highlighted: mark the state byte and close. */
-            ST8(r5 + 3, 0xC);
-            return;
+        if (selection == SUBMENU_SELECTION_CANCEL) {
+            /* "Cancel" highlighted: mark the state and close. */
+            chatbox->SubState = CHATBOX_SUBSTATE_CANCEL;
+            return chatbox_addr;
         }
         /* Other value: fall through to the closed-submenu path below. */
     }
 
-    /* --- Submenu not open (or fell through): handle exit / chatbox --- */
     call_chatbox_mask_eFlags2009F38_result_beastsp_handleInputAndScripts flag_check =
-        call_chatbox_mask_eFlags2009F38_beastsp_handleInputAndScripts(0x20);
+        call_chatbox_mask_eFlags2009F38_beastsp_handleInputAndScripts(CHATBOX_FLAG_PROMPT_SHOWING);
 
     if (!flag_check.z) {
-        /*
-         * Flag 0x20 is set → a chatbox prompt is showing.
-         * Play select sound, then advance or finish the script.
-         */
-        (void)call_PlaySoundEffect_beastsp_handleInputAndScripts(SOUND_MENU_SELECT, r2);
+        /* A chatbox prompt is showing: play select sound, then advance or finish the script. */
+        (void)call_PlaySoundEffect_beastsp_handleInputAndScripts(SOUND_MENU_SELECT, sound_arg);
 
-        call_chatbox_GetState_8045F4C_result state =
+        call_chatbox_GetState_8045F4C_result chatbox_state =
             call_chatbox_GetState_8045F4C();
 
-        if (state.r0 != 0) {
-            /* Chatbox still has content: push next page, set running flag. */
-            (void)call_sub_8134FE0(r5);
-            ST32(r5 + 0x68, 0xC);
-            (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(0x10, r4, r5);
-            ST8(r5 + 3, 8);
+        if (chatbox_state.state != 0) {
+            /* Chatbox still has content: push next page. */
+            (void)call_sub_8134FE0(chatbox_addr);
+            chatbox->NextScriptDesc = CHATBOX_NEXT_SCRIPT_PAGE_PENDING;
+            (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(BEASTSP_SCRIPT_NEXT_PAGE, battle_state, chatbox_addr);
+            chatbox->SubState = CHATBOX_SUBSTATE_NEXT_PAGE;
         } else {
             /* Chatbox exhausted: run the "done" script, reset state. */
-            (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(0x11, r4, r5);
-            ST8(r5 + 3, 4);
-            ST32(r5 + 0x68, 0);
+            (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(BEASTSP_SCRIPT_DONE, battle_state, chatbox_addr);
+            chatbox->SubState = CHATBOX_SUBSTATE_DONE;
+            chatbox->NextScriptDesc = 0;
         }
     } else {
-        /*
-         * Flag 0x20 is NOT set → check for exit on SELECT or B.
-         */
-        call_IsButtonPressed_result_beastsp_handleInputAndScripts btn =
+        /* No prompt showing: check for exit on SELECT or B. */
+        call_IsButtonPressed_result_beastsp_handleInputAndScripts button =
             call_IsButtonPressed_beastsp_handleInputAndScripts(JOYPAD_SELECT | JOYPAD_B);
 
-        if (!btn.z) {
-            /* Button pressed: mark exit flag, play sound, run exit script. */
-            ST8(r5 + 2, 0x10);
-            (void)call_PlaySoundEffect_beastsp_handleInputAndScripts(SOUND_EXIT_SUBMENU, r2);
-            (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(0xB, r4, r5);
+        if (!button.z) {
+            /* Button pressed: mark exit, play sound, run exit script. */
+            chatbox->CurrLine = CHATBOX_LINE_EXIT;
+            (void)call_PlaySoundEffect_beastsp_handleInputAndScripts(SOUND_EXIT_SUBMENU, sound_arg);
+            (void)call_chatbox_runScript_803FD9C_on_eTextScript2028A20(BEASTSP_SCRIPT_EXIT, battle_state, chatbox_addr);
         }
-        /* Otherwise (button not pressed): nothing to do this frame. */
     }
+    return chatbox_addr;
 }
 
-/* beastsp_handleInputAndScripts(r2, r4, r5, r10) → r5, r10 */
+/* beastsp_handleInputAndScripts(r2, r4, r5) -> r5 */
 Next beastsp_handleInputAndScripts(void) {
-    beastsp_handleInputAndScripts_impl(R2, R4, R5);
-    /* r5 and r10 are unchanged (r5 is a pointer used for stores only). */
+    R5 = beastsp_handleInputAndScripts_impl(R2, R4, G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2284,8 +2306,9 @@ static u32 submenu_refresh_tail(u32 r5) {
 
 /* Select-button handling: confirm the current entry, then probe the folder-edit
  * arrows and, if accepted, persist the object state and update the target entity. */
-static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, u32 toolkit,
+static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, u32 toolkit_addr,
                                                u32 r8, u32 r9, u32 r12) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     submenu_tick_result res = { r5, r8, r9, r12 };
 
     call_chatbox_selectPress_8133C58_result s = call_chatbox_selectPress_8133C58(r2, r5);
@@ -2297,8 +2320,8 @@ static submenu_tick_result submenu_select_flow(u32 r2, u32 r5, u32 toolkit,
     }
 
     /* Ask the generic button-handler whether a Start/A/B button is held. */
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 held = joypad->LowSensitivityHeld;
     call_sub_811F7F8_result f = call_sub_811F7F8(held, 7, 0, 0, r5);
     r5 = f.r5;
     res.r8 = f.r8;
@@ -2732,9 +2755,10 @@ static inline call_battle_aiRunTurnHandler_81353F0_result_battleObject_submenuLo
 
 /* Moves the submenu cursor from the held direction keys. The cursor row lives at +0x34.
  * Returns the object pointer as the menu call left it. */
-static u32 submenu_stepCursorFromJoypad(u32 obj, u32 toolkit, u32 extra4, u32 extra6, u32 extra7) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 heldKeys = LD16(joypad + oJoypad_LowSensitivityHeld);
+static u32 submenu_stepCursorFromJoypad(u32 obj, u32 toolkit_addr, u32 extra4, u32 extra6, u32 extra7) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 heldKeys = joypad->LowSensitivityHeld;
     u32 cursorRow = LD16(obj + 0x34);
 
     call_menu_moveCursorUpDown_811FA22_result moved =
@@ -7135,7 +7159,8 @@ static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
 /* Initialize the Navi Customizer screen: clear VRAM/GFX, set up render info,
  * configure fade, populate the screen state struct, draw the board, and play
  * the customizer BGM. */
-static void init_navi_customizer(u32 r5, u32 r9, u32 r10, u32 r11, u32 r12) {
+static void init_navi_customizer(u32 r5, u32 r9, u32 r10_addr, u32 r11, u32 r12) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
     /* Clear VRAM and tile/palette buffers. */
     call_zeroFillVRAM();
     call_ZeroFill_byte_3001960();
@@ -7145,27 +7170,27 @@ static void init_navi_customizer(u32 r5, u32 r9, u32 r10, u32 r11, u32 r12) {
     call_toolkit_applyOverlayPalette_80015FC(0x10);
 
     /* Set up render info: assign BG0 and clear scrolling registers. */
-    u32 render_info = LD32(r10 + oToolkit_RenderInfoPtr);
-    ST16(render_info, 0xDF40);
-    ST16(render_info + 0x10, 0);
-    ST16(render_info + 0x12, 0);
-    ST16(render_info + 0x14, 0);
-    ST16(render_info + 0x16, 0);
-    ST16(render_info + 0x18, 0);
-    ST16(render_info + 0x1A, 0);
+    RenderInfo *render_info = r10->RenderInfoPtr;
+    render_info->LCDControl = 0xDF40;
+    render_info->BGScrollXOffset = 0;
+    render_info->BGScrollY = 0;
+    render_info->BG1ScrollXAlt = 0;
+    render_info->BGScrollY2 = 0;
+    render_info->BG2ScrollX = 0;
+    render_info->BG3ScrollY = 0;
 
     /* Clear the screen buffer region. */
     call_zeroFill_e2009740();
 
     /* Configure display/palette settings block. */
-    u32 unk = LD32(r10 + oToolkit_Unk200f3a0_Ptr);
-    ST8(unk + 9, 0x2F);
-    ST8(unk + 0xA, 0x3F);
-    ST8(unk + 0xB, 0x3F);
-    ST8(unk + 3, 6);
-    ST8(unk + 7, 0);
-    ST8(unk + 2, 0xF0);
-    ST8(unk + 6, 0xE);
+    S200F3A0 *unk = G(S200F3A0, r10->Unk200f3a0_Ptr);
+    unk->Unk_09 = 0x2F;
+    unk->Unk_0a = 0x3F;
+    unk->Unk_0b = 0x3F;
+    unk->Unk_03 = 6;
+    unk->Unk_07 = 0;
+    unk->Unk_02 = 0xF0;
+    unk->Unk_06 = 0xE;
 
     /* Set screen mode fields. */
     ST8(r5 + 1, 4);

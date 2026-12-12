@@ -1257,7 +1257,8 @@ static void call_set_screen_fade_sub_8126B6C(u32 mode, u32 level) {
 /* Initialise the PET-Navi visual scene: clear VRAM/GFX, configure render-info,
  * fill the scene-control struct at `scene`, run the intro chat script,
  * draw background layers, and fade the screen in. */
-static void pet_navi_scene_init(u32 scene, u32 toolkit) {
+static void pet_navi_scene_init(u32 scene, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Clear video and scratch buffers */
     call_zero_fill_vram();
     call_zero_fill_3001960();
@@ -1265,21 +1266,21 @@ static void pet_navi_scene_init(u32 scene, u32 toolkit) {
     call_sub_80015FC(0x1A);
 
     /* Render-info header: tile ID 0x1F40, then zero remaining half-words */
-    u32 rinfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(rinfo, 0x1F40);
-    ST16(rinfo + 0x10, 0);
-    ST16(rinfo + 0x12, 0);
-    ST16(rinfo + 0x14, 0);
-    ST16(rinfo + 0x16, 0);
-    ST16(rinfo + 0x18, 0);
-    ST16(rinfo + 0x1A, 0);
+    RenderInfo *rinfo = toolkit->RenderInfoPtr;
+    rinfo->LCDControl = 0x1F40;
+    rinfo->BGScrollXOffset = 0;
+    rinfo->BGScrollY = 0;
+    rinfo->BG1ScrollXAlt = 0;
+    rinfo->BGScrollY2 = 0;
+    rinfo->BG2ScrollX = 0;
+    rinfo->BG3ScrollY = 0;
 
     /* Scene display mode = 4, sub-state = 0 */
     ST8(scene + 1, 4);
     ST8(scene + 2, 0);
 
     /* Setup callbacks (battle_resetEStructRecords_8046664 reads toolkit via R7) */
-    call_sub_8046664(toolkit);
+    call_sub_8046664(toolkit_addr);
     call_sub_81270D0();
     call_sub_8127800();
 
@@ -1979,7 +1980,8 @@ static void pet_exit_to_map(void) {
  *   +0x0C (u32) : bit flags – bit 0 = "first choice", bit 1 = "second choice",
  *                 neither = user exited
  * toolkit:       pointer to the global Toolkit (used for SubmenuPtr) */
-static void pet_menu_screen_tick(u32 battle_state, u32 toolkit) {
+static void pet_menu_screen_tick(u32 battle_state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     run_all_entity_updates();
 
     /* Start a fade transition if one hasn't been initiated yet */
@@ -2019,8 +2021,8 @@ static void pet_menu_screen_tick(u32 battle_state, u32 toolkit) {
     clear_chatbox_eflags(0x40);
 
     /* Clear the submenu buffer (128 bytes) */
-    u32 submenu = LD32(toolkit + oToolkit_SubmenuPtr);
-    zero_fill_bytes(submenu, 0x80);
+    SubMenu *submenu = toolkit->SubmenuPtr;
+    zero_fill_bytes((u32)(uintptr_t)submenu, 0x80);
 
     /* Record the dialogue/choice result */
     ST8(battle_state, result);
@@ -3316,7 +3318,8 @@ static void call_sub_8128280(void) {
  * sets the transition/fade state struct at r5, loads a fade palette entry,
  * writes the screen-fade mode byte, and rebuilds backgrounds & palettes.
  */
-static void init_battle_scene(u32 state, u32 toolkit) {
+static void init_battle_scene(u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* 1. Clear display memory */
     call_zero_fill_vram_sub_8127A1C();
     call_zero_fill_byte_3001960();
@@ -3326,14 +3329,14 @@ static void init_battle_scene(u32 state, u32 toolkit) {
     call_init_something(0x10);
 
     /* 3. Initialise render-info struct: set fade timer, clear per-plane flags */
-    u32 render = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render, RENDER_FADE_TIMER);
-    ST16(render + 0x10, 0);
-    ST16(render + 0x12, 0);
-    ST16(render + 0x14, 0);
-    ST16(render + 0x16, 0);
-    ST16(render + 0x18, 0);
-    ST16(render + 0x1A, 0);
+    RenderInfo *render = toolkit->RenderInfoPtr;
+    render->LCDControl = RENDER_FADE_TIMER;
+    render->BGScrollXOffset = 0;
+    render->BGScrollY = 0;
+    render->BG1ScrollXAlt = 0;
+    render->BGScrollY2 = 0;
+    render->BG2ScrollX = 0;
+    render->BG3ScrollY = 0;
 
     /* 4. Transition state: mode byte and sub-state byte */
     ST8(state + 1, 4);   /* transition mode = active */
@@ -3714,7 +3717,8 @@ static void pet_menu_exit_to_map(u32 r0v, u32 r1v, u32 r2v, u32 r3v) {
  * work: scene object whose +0xD bit 0 selects where the exit value is stored
  *       and which exit routine to use.
  * toolkit: toolkit pointer (oToolkit_GameStatePtr -> game state). */
-static void run_closing_scene(u32 work, u32 toolkit) {
+static void run_closing_scene(u32 work, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     scene_step_81281E0();
     scene_step_8127F54();
     scene_step_8127FE4();
@@ -3728,15 +3732,15 @@ static void run_closing_scene(u32 work, u32 toolkit) {
     scene_step_8046664();
     u32 exit_value = get_exit_value_8127EF4();
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u8 mode = LD8(work + 0xD);
 
     /* bit 0 of the mode byte picks a word store into the game state (+0x78)
      * or a byte store into oGameState_PendingByte */
     if (mode & 1)
-        ST32(game_state + 0x78, exit_value);
+        game_state->Unk_78 = exit_value;
     else
-        ST8(game_state + oGameState_PendingByte, exit_value);
+        game_state->PendingByte = exit_value;
 
     /* the original re-reads the mode byte here rather than reusing the value */
     u8 mode_reread = LD8(work + 0xD);
@@ -6136,9 +6140,10 @@ static void set_menu_tick(u32 ticks) {
  * (A = confirm current option, B = exit submenu).  state_ptr is the menu
  * state block; toolkit_ptr gives access to the joypad.
  */
-static void menu_input_update(u32 state_ptr, u32 toolkit_ptr) {
+static void menu_input_update(u32 state_ptr, u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     if (!screen_fade_active_sub_812933C()) {
-        u32 pressed = LD16(LD32(toolkit_ptr + oToolkit_JoypadPtr) + oJoypad_Pressed);
+        u32 pressed = toolkit_ptr->JoypadPtr->Pressed;
         u32 cursor  = LD8(state_ptr + 0xD);
         u32 new_cur = move_cursor(pressed, cursor);
 
@@ -6450,8 +6455,9 @@ static inline call_submenu_positionOptionSpriteByIndex_result call_submenu_posit
 #define YESNO_CURSOR_COPY  0x21  /* copy of the selected option, restored when the index wraps to 0 */
 
 /* Current joypad state: buttons pressed this frame. */
-static u32 yesNo_pressedButtons(u32 toolkit) {
-    return LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Pressed);
+static u32 yesNo_pressedButtons(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    return toolkit->JoypadPtr->Pressed;
 }
 
 /* A confirms the selection, B cancels. Either one closes the prompt with a fade. */
@@ -9572,8 +9578,14 @@ Next battle_runFrameUpdate(void) {
 }
 
 /* ── battle_stepWaitForStateRunUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_menu_dispatchStateHandler_result;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py)
+ * These stay for now: menu_dispatchStateHandler and battle_runFrameUpdate
+ * have no typed C interface yet, so the calls cannot be made without them.
+ * Once the tool provides typed callees, the wrappers can go. */
+typedef struct {
+    u32 dispatchResult, scratch2, scratch3, scratch4, menuContext, menuArg,
+        scratch7, scratch8, scratch9, toolkit, scratch11, scratch12;
+} call_menu_dispatchStateHandler_result;
 /* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
 static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandler(u32 r5) {
     R5 = r5;
@@ -9581,7 +9593,11 @@ static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandl
     return (call_menu_dispatchStateHandler_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate;
+typedef struct {
+    u32 frameResult, scratch1, scratch2, scratch3, frameContext, frameArg,
+        scratch7, scratch8, scratch9, toolkit, scratch11, scratch12;
+    bool z, n, c, v;
+} call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate;
 /* register form: generated wrapper: battle_runFrameUpdate has no typed C interface yet */
 static inline call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(u32 r0, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
@@ -9603,23 +9619,36 @@ static inline call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate
 #define DISPATCH_RESULT_A     0x18
 #define DISPATCH_RESULT_B     0x1C
 
-static void step_waitForStateRunUpdate(u32 dispatchR5, u32 dispatchR6) {
+/* What the step leaves for the caller: the frame update's result, and the
+ * context value the frame update leaves last (it runs after the dispatch). */
+typedef struct {
+    u32 frameResult;
+    u32 frameContext;
+} WaitStepResult;
+
+static WaitStepResult step_waitForStateRunUpdate(u32 menuRecord) {
     u32 stepState = WAIT_STATE_MAIN;
 
-    call_menu_dispatchStateHandler_result dispatch = call_menu_dispatchStateHandler(dispatchR5);
-    if (dispatch.r0 != DISPATCH_RESULT_A && dispatch.r0 != DISPATCH_RESULT_B)
+    call_menu_dispatchStateHandler_result dispatch = call_menu_dispatchStateHandler(menuRecord);
+    if (dispatch.dispatchResult != DISPATCH_RESULT_A && dispatch.dispatchResult != DISPATCH_RESULT_B)
         stepState = WAIT_STATE_ALT;
 
-    /* The frame update takes the state as both r0 and r4, and r5/r6 as the
-     * dispatch left them. Its flags and result registers are left by the call. */
-    call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(stepState, stepState, dispatch.r5, dispatch.r6);
+    /* The frame update takes the state as its first and second argument, and
+     * the menu context and menu argument as the dispatch left them. */
+    call_battle_runFrameUpdate_result_battle_stepWaitForStateRunUpdate frame =
+        call_battle_runFrameUpdate_battle_stepWaitForStateRunUpdate(stepState, stepState,
+                                                                    dispatch.menuContext,
+                                                                    dispatch.menuArg);
+    return (WaitStepResult){ frame.frameResult, frame.frameContext };
 }
 
-/* Entry point: r5, r6 in; r4 is preserved (restored here, since the
- * frame-update wrapper overwrites it with the state value). */
+/* Entry point: the menu record comes in as the context value; the step's
+ * other registers are left by the calls, and the saved value is restored. */
 Next battle_stepWaitForStateRunUpdate(void) {
     u32 savedR4 = R4;
-    step_waitForStateRunUpdate(R5, R6);
+    WaitStepResult result = step_waitForStateRunUpdate(R5);
+    R0 = result.frameResult;
+    R5 = result.frameContext;
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
