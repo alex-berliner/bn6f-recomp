@@ -7217,7 +7217,7 @@
 0x080D655C	thumb	t3_0x89_80D655C
 0x080D6580	thumb	battle_initObjectDrift
 0x080D65E0	thumb	object_runCurActionUpdate
-0x080D65FC	thumb	sub_80D65FC
+0x080D65FC	thumb	battleObject_circGunAimAndStep_80D65FC
 0x080D6694	thumb	battle_hopToNextPanelBouncing
 0x080D66E2	thumb	sub_80D66E2
 0x080D677C	thumb	battle_objectWaitClearRelatedAndDestroy
