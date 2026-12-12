@@ -12233,6 +12233,41 @@ Next battle_claimTypedPanelForAlliance(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t1_0x10_80BAA8C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t1_0x10_80BAA8C;
+/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
+static inline call_object_updateSpriteTimestop_result_t1_0x10_80BAA8C call_object_updateSpriteTimestop_t1_0x10_80BAA8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSpriteTimestop);
+    return (call_object_updateSpriteTimestop_result_t1_0x10_80BAA8C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: calls a state handler through its code address, with the state offset in r0
+ * and the handler address in r1, as the original leaves them */
+static void call_state_handler_t1_0x10_80BAA8C(u32 state, u32 handler) {
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a battle object: run the handler for its current state
+ * (set up sprite, update, or free), then advance its sprite, respecting timestop. */
+static void update_object_t1_0x10_80BAA8C(u32 object) {
+    /* CurState is a byte offset into the handler table (0, 4 or 8) */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80BAAA4 + state);
+
+    call_state_handler_t1_0x10_80BAA8C(state, handler);
+    call_object_updateSpriteTimestop_t1_0x10_80BAA8C(object);
+}
+
+/* t1_0x10_80BAA8C(r5 = battle object) */
+Next t1_0x10_80BAA8C(void) {
+    update_object_t1_0x10_80BAA8C(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_setupSpriteAndEnterUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
@@ -13744,6 +13779,41 @@ Next battle_changeAllSolidPanelsEffect_80BAF06(void) {
     u32 saved_r4 = R4;   /* the effect spawn takes its parameters in r4 */
     R1 = change_all_solid_panels(R7);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── t1_0x13_80BAF50 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t1_0x13_80BAF50;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_t1_0x13_80BAF50 call_object_updateSprite_t1_0x13_80BAF50(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_t1_0x13_80BAF50){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call one of the object's state handlers through its code address.
+ * The handler works on the object already in r5; r0 holds the state it was picked by. */
+static void call_state_handler_t1_0x13_80BAF50(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a battle object: run the handler for its current state
+ * (init, update or destroy), then advance its sprite. */
+static void update_object_by_state(u32 object) {
+    /* CurState is already a byte offset into the handler table (0, 4, 8). */
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80BAF68 + state);
+
+    call_state_handler_t1_0x13_80BAF50(state, handler);
+    call_object_updateSprite_t1_0x13_80BAF50(object);
+}
+
+/* t1_0x13_80BAF50(r5 = battle object) */
+Next t1_0x13_80BAF50(void) {
+    update_object_by_state(R5);
     RETURN_TO_CALLER();
 }
 

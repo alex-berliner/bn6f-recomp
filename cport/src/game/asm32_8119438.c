@@ -351,6 +351,45 @@ Next clearObjectTileBlocks_81195E4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_dispatchByCurAction_81196C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setUnk0x2cFromLoader_81198E8 has no typed C interface yet */
+static inline void call_sprite_setUnk0x2cFromLoader_81198E8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_setUnk0x2cFromLoader_81198E8);
+}
+
+/* Calls the handler selected by the byte at r5+9 (table at off_81196DC), then
+ * runs sprite_setUnk0x2cFromLoader. The handler may change r5, so its result is
+ * carried back. */
+
+/* register form: the handler is reached through a code address (mov lr, pc; bx rN),
+ * and it takes r1 (action index) and r5 as inputs and leaves r5 as an output. */
+static u32 call_action_handler(u32 handler, u32 action, u32 r5_in) {
+    R1 = action;
+    R5 = r5_in;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+static void submenu_dispatchByCurAction(u32 r5) {
+    /* Byte at r5+9 is the current submenu action; it indexes the handler table. */
+    u8 action = LD8(r5 + 9);
+    u32 handler = LD32(A_off_81196DC + action);
+
+    r5 = call_action_handler(handler, action, r5);
+    call_sprite_setUnk0x2cFromLoader_81198E8(r5);
+}
+
+/* submenu_dispatchByCurAction_81196C4: inputs nz r5 r10 lr; outputs r5 r10 r11 */
+Next submenu_dispatchByCurAction_81196C4(void) {
+    /* The handler clobbers lr, so save the return address before the calls. */
+    u32 return_addr = LR;
+    submenu_dispatchByCurAction(R5);
+    LR = return_addr;
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_updatePanelChipInfoIfDirty_81196F0 ── */
 /* register form: path-dependent condition flag propagation — gate-pass inherits flags
  * from chipPanel_renderChipGfxAndText_8119438 (opaque callee result) while gate-fail sets them from local CMP;
@@ -780,6 +819,34 @@ static void set_sprite_unk0x2c_from_loader(u32 sprite_ptr) {
 
 Next sprite_setUnk0x2cFromLoader_81198E8(void) {
     set_sprite_unk0x2c_from_loader(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_dispatchState ── */
+/* submenu_dispatchState: calls the handler for the current submenu state.
+ * The state byte at object+8 indexes a table of handler addresses. The handler
+ * runs with r0 = handler, r1 = state, r6 = sSubmenu (the original sets these before the call).
+ * Register form: the target is a code address read from a table, so no wrapper covers it. */
+static void call_submenu_state_handler(u32 handler, u32 state) {
+    R0 = handler;
+    R1 = state;
+    R6 = A_sSubmenu;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Reads the state byte from the submenu object and dispatches to the matching handler. */
+static void submenu_dispatch_state(u32 object) {
+    u32 state = LD8(object + 8);
+    u32 handler = LD32(A_off_8119990 + state);
+    call_submenu_state_handler(handler, state);
+}
+
+/* submenu_dispatchState: 0811997C-081199A0 THUMB
+ *   inputs:  r5 r10 lr
+ *   outputs: r2 r3 r5 r10 r11 (written by the handler, not here)
+ *   clobbers: nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr */
+Next submenu_dispatchState(void) {
+    submenu_dispatch_state(R5);
     RETURN_TO_CALLER();
 }
 

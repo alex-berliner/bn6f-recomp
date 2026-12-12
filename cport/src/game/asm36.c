@@ -347,7 +347,21 @@ static inline void call_sub_803EBB8(void) {
     clear_eStruct200BC30_block();
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_menu_dispatchStateHandler_result;
+typedef struct {
+    u32 state;          /* the menu state the dispatch handled */
+    u32 scratch1;
+    u32 scratch2;
+    u32 scratch3;
+    u32 scratch4;
+    u32 object;         /* the object address the dispatch leaves behind */
+    u32 scratch6;
+    u32 scratch7;
+    u32 scratch8;
+    u32 scratch9;
+    u32 toolkit;        /* the toolkit pointer, unchanged */
+    u32 scratch11;
+    u32 scratch12;
+} call_menu_dispatchStateHandler_result;
 /* register form: generated wrapper: menu_dispatchStateHandler has no typed C interface yet */
 static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandler(u32 r5) {
     R5 = r5;
@@ -355,7 +369,10 @@ static inline call_menu_dispatchStateHandler_result call_menu_dispatchStateHandl
     return (call_menu_dispatchStateHandler_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1; } call_sub_81325F4_result;
+typedef struct {
+    u32 code;           /* the sub-state code looked up from the table */
+    u32 scratch;
+} call_sub_81325F4_result;
 /* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
 static inline call_sub_81325F4_result call_sub_81325F4(u32 r0) {
     R0 = r0;
@@ -363,66 +380,87 @@ static inline call_sub_81325F4_result call_sub_81325F4(u32 r0) {
     return (call_sub_81325F4_result){ R0, R1 };
 }
 
-/* Result of update_menu_sub_state. r0 is the value left in R0. cmpLhs and cmpRhs are the
- * operands of the last CMP the original runs, so the adapter can reproduce its C and V flags. */
+/* Named values of the menu sub-state logic. */
+enum {
+    MENU_OBJECT_INDEX_SET = 8,          /* Index written before the dispatch */
+    MENU_OBJECT_LIST_INDEX_SET = 4,     /* ListIndex written last */
+    MENU_RESULT_VALUE = 4,              /* return value of the sub-state update */
+    MENU_STATE_LOOKUP_FIRST = 0x18,     /* states that use the table lookup */
+    MENU_STATE_LOOKUP_SECOND = 0x1C,
+    MENU_STATE_ALT_CODE_A = 0x20,       /* state that gets the alternate code */
+    MENU_STATE_ALT_CODE_B = 0x24,       /* state that gets the alternate code */
+    SUB_STATE_CODE_ALT = 0x0C,          /* Type written for the alternate states */
+    SUB_STATE_CODE_DEFAULT = 0x10       /* Type written for all other states */
+};
+
+/* Result of update_menu_sub_state. value is the function's return value. objectAddr is
+ * the object address the dispatch leaves behind, written back for the caller. cmpLhs and
+ * cmpRhs are the operands of the last compare the original runs, so the adapter can
+ * reproduce its C and V flags. */
 typedef struct {
-    u32 r0;
+    u32 value;
+    u32 objectAddr;
     u32 cmpLhs;
     u32 cmpRhs;
 } SubStateResult;
 
 /* Sets the menu object's sub-state codes and returns the flag operands.
- * Byte +1 is set to 8 before the dispatch. After it, byte +2 gets a code chosen by the
- * dispatch result: 0x0C for states 0x20 and 0x24, the value returned by sub_81325F4 for
- * states 0x18 and 0x1C, and 0x10 otherwise. Byte +3 is set to 4 last. */
-static SubStateResult update_menu_sub_state(u32 obj) {
+ * Index is set to 8 before the dispatch. After it, Type gets a code chosen by the dispatch
+ * state: 0x0C for states 0x20 and 0x24, the table lookup for states 0x18 and 0x1C, and 0x10
+ * otherwise. ListIndex is set to 4 last. The adapter passes the same object twice: as the
+ * address for the dispatch call, and as the typed pointer for the stores. */
+static SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object) {
     call_menu_dispatchStateHandler_result dispatch;
     u32 state;
     u32 subCode;
     SubStateResult result;
 
     call_sub_803EBB8();
-    ST8(obj + 1, 8);
+    object->Index = MENU_OBJECT_INDEX_SET;
 
-    /* The dispatch returns the object pointer in r5, which the later stores use. */
-    dispatch = call_menu_dispatchStateHandler(obj);
-    state = dispatch.r0;
+    /* The dispatch hands back the object address. The stores below go through the typed
+     * pointer, which assumes the dispatch leaves the same object address behind. */
+    dispatch = call_menu_dispatchStateHandler(objectAddr);
+    state = dispatch.state;
 
-    if (state == 0x18 || state == 0x1C) {
+    if (state == MENU_STATE_LOOKUP_FIRST || state == MENU_STATE_LOOKUP_SECOND) {
         /* KNOWN GAP: on this path the original's C and V come from the last flag-setting
          * instruction inside sub_81325F4, and its wrapper does not return flags. The
          * operands below are a placeholder, so C and V will differ here until that
          * wrapper exposes .c and .v. */
-        subCode = call_sub_81325F4(LD8(dispatch.r5 + 0x12)).r0;
+        subCode = call_sub_81325F4(object->PanelX).code;
         result.cmpLhs = state;
-        result.cmpRhs = 0x18;
-    } else if (state == 0x20) {
-        subCode = 0x0C;
-        result.cmpLhs = state;   /* the last CMP is against 0x20 */
-        result.cmpRhs = 0x20;
+        result.cmpRhs = MENU_STATE_LOOKUP_FIRST;
+    } else if (state == MENU_STATE_ALT_CODE_A) {
+        subCode = SUB_STATE_CODE_ALT;
+        result.cmpLhs = state;
+        result.cmpRhs = MENU_STATE_ALT_CODE_A;
     } else {
-        /* Both the 0x24 case and the default case end on CMP r0, #0x24. */
-        if (state == 0x24) {
-            subCode = 0x0C;
+        /* Both the 0x24 case and the default case end on the same compare. */
+        if (state == MENU_STATE_ALT_CODE_B) {
+            subCode = SUB_STATE_CODE_ALT;
         } else {
-            subCode = 0x10;
+            subCode = SUB_STATE_CODE_DEFAULT;
         }
         result.cmpLhs = state;
-        result.cmpRhs = 0x24;
+        result.cmpRhs = MENU_STATE_ALT_CODE_B;
     }
 
-    ST8(dispatch.r5 + 2, subCode);
-    ST8(dispatch.r5 + 3, 4);
+    object->Type = subCode;
+    object->ListIndex = MENU_OBJECT_LIST_INDEX_SET;
 
-    result.r0 = 4;
+    result.value = MENU_RESULT_VALUE;
+    result.objectAddr = dispatch.object;
     return result;
 }
 
-/* sub_8132614(r5 = menu object) -> r0 = 4. The original's final MOV r0, #4 sets N and Z,
- * while its last CMP sets C and V, so the flags are set in that order. */
+/* sub_8132614: input is the menu object address; output is the value 4 and the object
+ * address written back. The original's final MOV sets N and Z, while its last CMP sets C
+ * and V, so the flags are set in that order. */
 Next sub_8132614(void) {
-    SubStateResult result = update_menu_sub_state(R5);
-    R0 = result.r0;
+    SubStateResult result = update_menu_sub_state(R5, G(BattleObject, R5));
+    R0 = result.value;
+    R5 = result.objectAddr;
     SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1552,6 +1590,118 @@ static void battle_object_update(u32 object_ptr) {
 Next battle_objectUpdate_8133400(void) {
     battle_object_update(R5);
     /* r0-r3, nz, c, v were set by the last GUEST_CALL in call_set_substate; nothing to write */
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_handleSelectAFromList_8133434 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: submenu_clearBgIfClosed_8134594 has no typed C interface yet */
+static inline call_submenu_clearBgIfClosed_8134594_result_submenu_handleSelectAFromList_8133434 call_submenu_clearBgIfClosed_8134594_submenu_handleSelectAFromList_8133434(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_clearBgIfClosed_8134594);
+    return (call_submenu_clearBgIfClosed_8134594_result_submenu_handleSelectAFromList_8133434){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: object_resolveTableEntryByIndex_8134538 has no typed C interface yet */
+static inline call_object_resolveTableEntryByIndex_8134538_result_submenu_handleSelectAFromList_8133434 call_object_resolveTableEntryByIndex_8134538_submenu_handleSelectAFromList_8133434(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryByIndex_8134538);
+    return (call_object_resolveTableEntryByIndex_8134538_result_submenu_handleSelectAFromList_8133434){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battleObject_runBeastStatusEffect_81345B0_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: battleObject_runBeastStatusEffect_81345B0 has no typed C interface yet */
+static inline call_battleObject_runBeastStatusEffect_81345B0_result_submenu_handleSelectAFromList_8133434 call_battleObject_runBeastStatusEffect_81345B0_submenu_handleSelectAFromList_8133434(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_runBeastStatusEffect_81345B0);
+    return (call_battleObject_runBeastStatusEffect_81345B0_result_submenu_handleSelectAFromList_8133434){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_object_resolveTableEntryWrapper_8134548_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: object_resolveTableEntryWrapper_8134548 has no typed C interface yet */
+static inline call_object_resolveTableEntryWrapper_8134548_result_submenu_handleSelectAFromList_8133434 call_object_resolveTableEntryWrapper_8134548_submenu_handleSelectAFromList_8133434(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_resolveTableEntryWrapper_8134548);
+    return (call_object_resolveTableEntryWrapper_8134548_result_submenu_handleSelectAFromList_8133434){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_submenu_handleSelectAFromList_8133434 call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_submenu_handleSelectAFromList_8133434){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result_submenu_handleSelectAFromList_8133434 call_chatbox_GetState_8045F4C_submenu_handleSelectAFromList_8133434(void) {
+    GUEST_CALL(chatbox_GetState_8045F4C);
+    return (call_chatbox_GetState_8045F4C_result_submenu_handleSelectAFromList_8133434){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_submenu_handleSelectAFromList_8133434;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_handleSelectAFromList_8133434 call_PlaySoundEffect_submenu_handleSelectAFromList_8133434(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_handleSelectAFromList_8133434){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_submenu_ConfirmExitAndFade_811FB64_result;
+/* register form: generated wrapper: submenu_ConfirmExitAndFade_811FB64 has no typed C interface yet */
+static inline call_submenu_ConfirmExitAndFade_811FB64_result call_submenu_ConfirmExitAndFade_811FB64(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_ConfirmExitAndFade_811FB64);
+    return (call_submenu_ConfirmExitAndFade_811FB64_result){ R2, R4, R5, R6, R7, R10 };
+}
+
+/* Handles A on a select-from-list submenu. The list is closed unless chatbox flag 0x80
+ * is set. Flag 0x20 gates the confirm path, and the sound/confirm choice depends on
+ * chatbox state. Returns the menu pointer as the resolve calls leave it (r5). */
+static u32 submenu_handleSelectAFromList(u32 menu) {
+    call_object_resolveTableEntryWrapper_8134548_result_submenu_handleSelectAFromList_8133434 resolved;
+
+    menu = call_submenu_clearBgIfClosed_8134594_submenu_handleSelectAFromList_8133434(menu).r5;
+    menu = call_object_resolveTableEntryByIndex_8134538_submenu_handleSelectAFromList_8133434(menu).r5;
+    menu = call_battleObject_runBeastStatusEffect_81345B0_submenu_handleSelectAFromList_8133434(menu).r5;
+    resolved = call_object_resolveTableEntryWrapper_8134548_submenu_handleSelectAFromList_8133434(menu);
+    menu = resolved.r5;
+
+    /* Flag 0x80 clear: just close the list. */
+    if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x80).z) {
+        ST8(menu + 2, 4);
+        ST8(menu + 3, LD8(menu + 0xD));
+        return menu;
+    }
+
+    /* Flag 0x20 clear: nothing to do. */
+    if (call_chatbox_mask_eFlags2009F38_submenu_handleSelectAFromList_8133434(0x20).z)
+        return menu;
+
+    /* Chatbox has a state: play the select sound and close the list. r2 is the value
+     * left by the resolve wrapper, which the sound and confirm calls read. */
+    if (call_chatbox_GetState_8045F4C_submenu_handleSelectAFromList_8133434().r0 != 0) {
+        call_PlaySoundEffect_submenu_handleSelectAFromList_8133434(SOUND_MENU_SELECT, resolved.r2);
+        ST8(menu + 2, 4);
+        ST8(menu + 3, LD8(menu + 0xD));
+        return menu;
+    }
+
+    /* Otherwise confirm the exit and fade out. */
+    menu = call_submenu_ConfirmExitAndFade_811FB64(8, resolved.r2, menu).r5;
+    ST8(menu + 2, 4);
+    return menu;
+}
+
+/* submenu_handleSelectAFromList_8133434: r5 = menu -> r5 */
+Next submenu_handleSelectAFromList_8133434(void) {
+    R5 = submenu_handleSelectAFromList(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7082,9 +7232,10 @@ static inline call_battle_loadNaviCustomizerGfx_result call_battle_loadNaviCusto
     return (call_battle_loadNaviCustomizerGfx_result){ R5, R7 };
 }
 
-/* register form: generated wrapper: sub_813BAA8 has no typed C interface yet */
+void copy_toolkit_buffers(u32 toolkit);
+/* generated wrapper: sub_813BAA8 calls its typed function copy_toolkit_buffers directly (C values, no guest registers) */
 static inline void call_sub_813BAA8(void) {
-    GUEST_CALL(sub_813BAA8);
+    copy_toolkit_buffers(A_eToolkit);
 }
 
 void copy_work_block(void);
@@ -7797,16 +7948,16 @@ static inline call_sub_81366F4_result call_sub_81366F4(u32 r0, u32 r1, u32 r4, u
     return (call_sub_81366F4_result){ R4, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_813B9C4 has no typed C interface yet */
-static inline void call_sub_813B9C4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_813B9C4);
+void release_matching_slots(u32 id, u32 toolkit);
+/* generated wrapper: sub_813B9C4 calls its typed function release_matching_slots directly (C values, no guest registers) */
+static inline void call_sub_813B9C4(u32 id) {
+    release_matching_slots(id, A_eToolkit);
 }
 
-/* register form: generated wrapper: sub_813BA48 has no typed C interface yet */
-static inline void call_sub_813BA48(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_813BA48);
+void clear_toolkit_slot(u32 toolkit, u32 slot_index);
+/* generated wrapper: sub_813BA48 calls its typed function clear_toolkit_slot directly (C values, no guest registers) */
+static inline void call_sub_813BA48(u32 slot_index) {
+    clear_toolkit_slot(A_eToolkit, slot_index);
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_submenu_rebuildKeyItemList_result_submenu_updateScroll;
@@ -8200,6 +8351,115 @@ Next navicust_giveKeyItem14C(void) {
     R10 = res.r10;
     R11 = res.r11;
     R12 = res.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_rebuildKeyItemList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_ZeroFillByWord_result_submenu_rebuildKeyItemList;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_submenu_rebuildKeyItemList call_ZeroFillByWord_submenu_rebuildKeyItemList(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_submenu_rebuildKeyItemList){ R1, R2, R3 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_battle_collectKeyItemSurplus_result;
+/* register form: generated wrapper: battle_collectKeyItemSurplus has no typed C interface yet */
+static inline call_battle_collectKeyItemSurplus_result call_battle_collectKeyItemSurplus(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(battle_collectKeyItemSurplus);
+    return (call_battle_collectKeyItemSurplus_result){ R2, R5, R6 };
+}
+
+typedef struct { u32 r2, r5, r6; } call_battle_collectKeyItemCounts_result;
+/* register form: generated wrapper: battle_collectKeyItemCounts has no typed C interface yet */
+static inline call_battle_collectKeyItemCounts_result call_battle_collectKeyItemCounts(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(battle_collectKeyItemCounts);
+    return (call_battle_collectKeyItemCounts_result){ R2, R5, R6 };
+}
+
+/* submenu_rebuildKeyItemList: 08135D9C-08135DF8 */
+/*   inputs:  r5 r10 lr
+ *   outputs: r2 r5 r6
+ *   preserved: r3 r4 r5 r6 r7 */
+
+#define KEY_ITEM_BUF        A_word_201DA80
+#define KEY_ITEM_BUF_BYTES  (0xBC << 2)
+
+/* Offsets in the list record. The scroll and row values are each mirrored at a second offset. */
+#define LIST_COUNT_OFF      0x1E   /* u16: number of key items collected */
+#define LIST_ROW_OFF        0x20   /* u16: cursor row */
+#define LIST_ROW_MIRROR     0x38
+#define LIST_SCROLL_OFF     0x24   /* u16: scroll offset */
+#define LIST_SCROLL_MIRROR  0x3A
+
+/* Keep the cursor and scroll values consistent with the entry count. */
+static void update_list_scroll(u32 record, u32 count) {
+    if ((s32)count < 4) {
+        /* Short list: no scrolling. Clamp the cursor to the count and reset the scroll. */
+        u32 row = LD16(record + LIST_ROW_OFF);
+        if ((s32)row >= (s32)count)
+            row = count;
+        ST16(record + LIST_ROW_OFF, row);
+        ST16(record + LIST_ROW_MIRROR, row);
+        ST16(record + LIST_SCROLL_OFF, 0);
+        ST16(record + LIST_SCROLL_MIRROR, 0);
+        return;
+    }
+
+    /* Long list: keep at most 4 rows visible by scrolling. */
+    u32 scroll = count - 4;
+    if ((s32)LD16(record + LIST_SCROLL_OFF) <= (s32)scroll)
+        return;
+    ST16(record + LIST_SCROLL_OFF, scroll);
+    ST16(record + LIST_SCROLL_MIRROR, scroll);
+
+    u32 row = LD16(record + LIST_ROW_OFF) - scroll;
+    if ((s32)row <= 4)
+        return;
+    ST16(record + LIST_ROW_OFF, row);
+    ST16(record + LIST_ROW_MIRROR, row);
+}
+
+/* Fill the key item buffer, collect the entries, and update the list record.
+ * The collector returns the record pointer (r5) and the buffer end pointer (r6);
+ * the record used for the writes is the one the collector returned. */
+static void rebuild_key_item_list(u32 record) {
+    u32 list_rec;   /* record pointer as returned by the collector */
+    u32 end_ptr;    /* buffer write cursor after the collector */
+    u32 count;
+
+    call_ZeroFillByWord_submenu_rebuildKeyItemList(KEY_ITEM_BUF, KEY_ITEM_BUF_BYTES);
+
+    /* Collect key items: surplus listing for type 0x28, otherwise counts. */
+    if (LD8(record) == 0x28) {
+        call_battle_collectKeyItemSurplus_result res = call_battle_collectKeyItemSurplus(KEY_ITEM_BUF);
+        list_rec = res.r5;
+        end_ptr = res.r6;
+    } else {
+        call_battle_collectKeyItemCounts_result res = call_battle_collectKeyItemCounts(KEY_ITEM_BUF);
+        list_rec = res.r5;
+        end_ptr = res.r6;
+    }
+
+    /* Entry count = bytes written / 4. */
+    count = (end_ptr - KEY_ITEM_BUF) >> 2;
+    ST16(list_rec + LIST_COUNT_OFF, count);
+
+    update_list_scroll(list_rec, count);
+}
+
+/* Thin adapter: r5 = list record. The original's pop {r4-r7,pc} restores r5 and r6
+ * to their entry values, so they are written back here. r2 is left by the last callee. */
+Next submenu_rebuildKeyItemList(void) {
+    u32 entry_r5 = R5;
+    u32 entry_r6 = R6;
+    rebuild_key_item_list(R5);
+    R5 = entry_r5;
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -10310,9 +10570,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut ca
     return (call_chatbox_mask_eFlags2009F38_result_e_waitChatboxThenFadeOut){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: sub_813BAA8 has no typed C interface yet */
+void copy_toolkit_buffers(u32 toolkit);
+/* generated wrapper: sub_813BAA8 calls its typed function copy_toolkit_buffers directly (C values, no guest registers) */
 static inline void call_sub_813BAA8_e_waitChatboxThenFadeOut(void) {
-    GUEST_CALL(sub_813BAA8);
+    copy_toolkit_buffers(A_eToolkit);
 }
 
 typedef struct { u32 r1; bool z, n; } call_chatbox_GetState_8045F4C_result_e_waitChatboxThenFadeOut;
@@ -13452,10 +13713,10 @@ Next battle_getPlayerCurState_8137884(void) {
 
 /* ── sub_8138294 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8138750 has no typed C interface yet */
+u32 get_unk_2011CE0(void);
+/* generated wrapper: sub_8138750 calls its typed function get_unk_2011CE0 directly (C values, no guest registers) */
 static inline u32 call_sub_8138750_sub_8138294(void) {
-    GUEST_CALL(sub_8138750);
-    return R0;
+    return get_unk_2011CE0();
 }
 
 typedef struct { u32 r2; bool c, v; } call_ZeroFillByWord_result_sub_8138294;
@@ -13490,10 +13751,10 @@ Next sub_8138294(void) {
 
 /* ── cb_81382AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8138750 has no typed C interface yet */
+u32 get_unk_2011CE0(void);
+/* generated wrapper: sub_8138750 calls its typed function get_unk_2011CE0 directly (C values, no guest registers) */
 static inline u32 call_sub_8138750(void) {
-    GUEST_CALL(sub_8138750);
-    return R0;
+    return get_unk_2011CE0();
 }
 
 /* register form: the mode handlers are reached through a jump table and take the
@@ -14005,16 +14266,16 @@ static inline call_init_saveFresh_result call_init_saveFresh(u32 r0, u32 r2, u32
     return (call_init_saveFresh_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: sub_8138758 has no typed C interface yet */
+u32 reset_render_info_control(u32 toolkit);
+/* generated wrapper: sub_8138758 calls its typed function reset_render_info_control directly (C values, no guest registers) */
 static inline void call_sub_8138758(void) {
-    GUEST_CALL(sub_8138758);
+    reset_render_info_control(A_eToolkit);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_start_postFadeSceneJump_result;
-/* register form: generated wrapper: start_postFadeSceneJump has no typed C interface yet */
-static inline call_start_postFadeSceneJump_result call_start_postFadeSceneJump(void) {
-    GUEST_CALL(start_postFadeSceneJump);
-    return (call_start_postFadeSceneJump_result){ R4, R5, R6, R7 };
+void jump_to_post_fade_scene(void);
+/* generated wrapper: start_postFadeSceneJump calls its typed function jump_to_post_fade_scene directly (C values, no guest registers) */
+static inline void call_start_postFadeSceneJump(void) {
+    jump_to_post_fade_scene();
 }
 
 /* Fields of the object in r5 used by this step */
@@ -14047,7 +14308,7 @@ Next sub_8138730(void) {
 
 /* ── sub_8138750 ── */
 /* Return the guest address of the work-RAM block at unk_2011CE0. */
-static u32 get_unk_2011CE0(void) {
+u32 get_unk_2011CE0(void) {
     return A_unk_2011CE0;
 }
 
@@ -14064,7 +14325,7 @@ Next sub_8138750(void) {
 
 /* Reset the first halfword of the toolkit's render info to 0x40.
  * Returns the render info address. */
-static u32 reset_render_info_control(u32 toolkit) {
+u32 reset_render_info_control(u32 toolkit) {
     u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
 
     ST16(render_info, RENDER_INFO_INIT_VALUE);

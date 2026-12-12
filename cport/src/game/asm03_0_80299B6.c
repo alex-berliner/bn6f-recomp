@@ -5958,6 +5958,125 @@ Next battle_chipSelectAnimTileStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_dispatchPendingSelection ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection;
+/* register form: generated wrapper: decodePackedIdFields_802C54C has no typed C interface yet */
+static inline call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection call_decodePackedIdFields_802C54C_submenu_dispatchPendingSelection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decodePackedIdFields_802C54C);
+    return (call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection){ R0, R1, R2 };
+}
+
+typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_drawChipNameTileRow_result;
+/* register form: generated wrapper: drawChipNameTileRow has no typed C interface yet */
+static inline call_drawChipNameTileRow_result call_drawChipNameTileRow(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(drawChipNameTileRow);
+    return (call_drawChipNameTileRow_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_submenu_dispatchPendingSelection;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_dispatchPendingSelection call_PlaySoundEffect_submenu_dispatchPendingSelection(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_dispatchPendingSelection){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_textWindow_openDialog_802C5B0_result;
+/* register form: generated wrapper: textWindow_openDialog_802C5B0 has no typed C interface yet */
+static inline call_textWindow_openDialog_802C5B0_result call_textWindow_openDialog_802C5B0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(textWindow_openDialog_802C5B0);
+    return (call_textWindow_openDialog_802C5B0_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_drawNumberPanel_802C646_result;
+/* register form: generated wrapper: submenu_drawNumberPanel_802C646 has no typed C interface yet */
+static inline call_submenu_drawNumberPanel_802C646_result call_submenu_drawNumberPanel_802C646(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(submenu_drawNumberPanel_802C646);
+    return (call_submenu_drawNumberPanel_802C646_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_drawCounterPanel_802C5E6_result;
+/* register form: generated wrapper: submenu_drawCounterPanel_802C5E6 has no typed C interface yet */
+static inline call_submenu_drawCounterPanel_802C5E6_result call_submenu_drawCounterPanel_802C5E6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(submenu_drawCounterPanel_802C5E6);
+    return (call_submenu_drawCounterPanel_802C5E6_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Offsets into the submenu object (base pointer in r5). */
+#define OFS_SUBMENU_TIMER         0x0B  /* u8 countdown; the pending selection is handled at 0 */
+#define OFS_SUBMENU_STATE         0x02  /* u16 menu state; cleared when a selection finishes */
+#define OFS_SUBMENU_PHASE         0x03  /* u8 sub-phase, cleared when a dialog selection is shown */
+#define OFS_SUBMENU_PENDING_ID    0x10  /* u16 picked id; 0xFFFF when nothing is pending */
+
+#define PENDING_ID_NONE           0xFFFF
+#define SUBMENU_TIMER_AFTER_PICK  0x1E  /* frames before the menu accepts input again */
+#define SUBMENU_STATE_AFTER_PICK  0x08
+#define SFX_CHIP_NAME_SHOWN       0x96
+#define SFX_SELECTION_CONFIRM     0x95
+
+/* Finishes a pending menu selection once its countdown runs out.
+ * Takes the submenu object pointer and returns it (the original leaves r5 as the callees left it). */
+static u32 dispatch_pending_selection(u32 obj) {
+    /* Count down; nothing else happens until the timer reaches zero. */
+    u8 timer = (u8)(LD8(obj + OFS_SUBMENU_TIMER) - 1);
+    ST8(obj + OFS_SUBMENU_TIMER, timer);
+    if (timer != 0)
+        return obj;
+
+    u16 pending = LD16(obj + OFS_SUBMENU_PENDING_ID);
+    if (pending == PENDING_ID_NONE) {
+        ST16(obj + OFS_SUBMENU_STATE, 0);
+        return obj;
+    }
+
+    call_decodePackedIdFields_802C54C_result_submenu_dispatchPendingSelection sel = call_decodePackedIdFields_802C54C_submenu_dispatchPendingSelection(pending);
+
+    if (sel.r0 == 0) {
+        /* Chip name row: draw it, then play the chip-name sound.
+         * The original also looks up the chip's code table here, but every outcome of that
+         * lookup reaches this same draw call, so the lookup does not change the result. */
+        call_drawChipNameTileRow_result row = call_drawChipNameTileRow(sel.r1, sel.r2);
+        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd = call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_CHIP_NAME_SHOWN, row.r2);
+        obj = snd.r5;
+    } else if (sel.r0 == 1) {
+        /* Open a text dialog for the selection. */
+        call_textWindow_openDialog_802C5B0_result dialog = call_textWindow_openDialog_802C5B0(sel.r1);
+        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd = call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_SELECTION_CONFIRM, dialog.r2);
+        obj = snd.r5;
+    } else if (sel.r0 == 2) {
+        /* Run the menu action, then reset the menu and return early (no state clear below). */
+        call_submenu_drawNumberPanel_802C646_result action = call_submenu_drawNumberPanel_802C646(sel.r1);
+        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd = call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_SELECTION_CONFIRM, action.r2);
+        obj = snd.r5;
+        ST8(obj + OFS_SUBMENU_TIMER, SUBMENU_TIMER_AFTER_PICK);
+        ST8(obj + OFS_SUBMENU_STATE, SUBMENU_STATE_AFTER_PICK);
+        ST8(obj + OFS_SUBMENU_PHASE, 0);
+        return obj;
+    } else if (sel.r0 == 3) {
+        /* Run the second menu action. */
+        call_submenu_drawCounterPanel_802C5E6_result panel = call_submenu_drawCounterPanel_802C5E6(sel.r1);
+        call_PlaySoundEffect_result_submenu_dispatchPendingSelection snd = call_PlaySoundEffect_submenu_dispatchPendingSelection(SFX_SELECTION_CONFIRM, panel.r2);
+        obj = snd.r5;
+    }
+    /* Every other kind just clears the menu state. */
+    ST16(obj + OFS_SUBMENU_STATE, 0);
+    return obj;
+}
+
+/* submenu_dispatchPendingSelection: r5 -> r5 (thin adapter; other outputs come from the callees). */
+Next submenu_dispatchPendingSelection(void) {
+    R5 = dispatch_pending_selection(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_updateHealEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_decodePackedIdFields_802C54C_result;

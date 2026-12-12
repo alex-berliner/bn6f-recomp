@@ -14687,6 +14687,75 @@ Next sprite_runSubStateHandlerAndUpdate_8117C4C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_updateCursorSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_submenu_updateCursorSprite(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_submenu_updateCursorSprite;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_submenu_updateCursorSprite call_sprite_loadAnimationData_submenu_updateCursorSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_submenu_updateCursorSprite){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_submenu_updateCursorSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_submenu_updateCursorSprite;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_submenu_updateCursorSprite call_sprite_getFrameParameters_submenu_updateCursorSprite(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_submenu_updateCursorSprite){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_submenu_drawCursorHighlight_8117CD4_result;
+/* register form: generated wrapper: submenu_drawCursorHighlight_8117CD4 has no typed C interface yet */
+static inline call_submenu_drawCursorHighlight_8117CD4_result call_submenu_drawCursorHighlight_8117CD4(void) {
+    GUEST_CALL(submenu_drawCursorHighlight_8117CD4);
+    return (call_submenu_drawCursorHighlight_8117CD4_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Cursor sprite constants. 0x0C is the animation-reset byte in the cursor object. */
+#define CURSOR_SPRITE_MARK      0x23
+#define CURSOR_ANIM_RESET_OFF   0x0C
+#define CURSOR_FRAME_FLAG_MASK  0xC0
+
+/* Marks the cursor sprite. If its animation-reset byte is set, clears it and
+ * reloads the animation. Then runs the extra update when the current frame's
+ * flag bits are set. Returns the cursor pointer (r5) as the original leaves it. */
+static u32 update_cursor_sprite(u32 cursor) {
+    ST8(cursor, CURSOR_SPRITE_MARK);
+
+    if (LD8(cursor + CURSOR_ANIM_RESET_OFF) != 0) {
+        ST8(cursor + CURSOR_ANIM_RESET_OFF, 0);
+        call_sprite_setAnimation_submenu_updateCursorSprite(0, cursor);
+        cursor = call_sprite_loadAnimationData_submenu_updateCursorSprite(cursor).r5;
+        call_sprite_noShadow_submenu_updateCursorSprite(cursor);
+    }
+
+    u32 frame_flags = call_sprite_getFrameParameters_submenu_updateCursorSprite(cursor).r0;
+    if (frame_flags & CURSOR_FRAME_FLAG_MASK)
+        cursor = call_submenu_drawCursorHighlight_8117CD4().r5;
+
+    return cursor;
+}
+
+/* submenu_updateCursorSprite (08117C70): r5 in, r5 out. */
+Next submenu_updateCursorSprite(void) {
+    R5 = update_cursor_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_playAnim1Once ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -15024,6 +15093,68 @@ static void call_mode_handler(u32 object_ptr)
 
 Next battleObject_dispatchModeHandler_8117DC8(void) {
     call_mode_handler(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_updateSprites ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_submenu_updateSprites;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_submenu_updateSprites call_sprite_update_submenu_updateSprites(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_submenu_updateSprites){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* submenu_updateSprites: 08117DE0-08117E20 THUMB, bn6f asm32.s:20879
+ *   inputs:  r5 lr
+ *   outputs: r2 r3 r5 r10 r11
+ *   clobbers (unused by callers): nz c v r0 r1 r4 r6 r8 r9 r12 lr
+ *   preserved: r7
+ *
+ * Refreshes the sprites of the current submenu. sSubmenu selects the mode:
+ * mode 8 runs the generic sprite update; any other mode calls the handler
+ * stored in off_8117E00 at the byte offset held in sSubmenu. */
+
+#define SUBMENU_MODE_SPRITE_UPDATE  8
+#define SUBMENU_MODE_OFFSET         1   /* sSubmenu.jo_01 */
+#define SUBMENU_HANDLER_OFFSET      2   /* sSubmenu.unk_02: byte offset into the handler table */
+
+/* register form: sprite_update expects r7 = &sSubmenu; r7 is restored afterwards. */
+static void call_sprite_update_for_submenu(u32 r5) {
+    u32 saved_r7 = R7;
+    R7 = A_sSubmenu;
+    call_sprite_update_submenu_updateSprites(r5);
+    R7 = saved_r7;
+}
+
+/* register form: the handler is reached through a code address (mov lr, pc; bx r0),
+ * with r0 = its address, r1 = the table offset and r7 = &sSubmenu; r7 is restored afterwards. */
+static void call_submenu_handler_submenu_updateSprites(u32 handler_addr, u32 table_offset) {
+    u32 saved_r7 = R7;
+    R0 = handler_addr;
+    R1 = table_offset;
+    R7 = A_sSubmenu;
+    GUEST_CALL_ADDR(handler_addr);
+    R7 = saved_r7;
+}
+
+static void update_submenu_sprites(u32 r5) {
+    u32 mode = LD8(A_sSubmenu + SUBMENU_MODE_OFFSET);
+    if (mode == SUBMENU_MODE_SPRITE_UPDATE) {
+        call_sprite_update_for_submenu(r5);
+        return;
+    }
+
+    /* Otherwise fetch the per-state handler from the table and call it. */
+    u32 table_offset = LD8(A_sSubmenu + SUBMENU_HANDLER_OFFSET);
+    u32 handler_addr = LD32(A_off_8117E00 + table_offset);
+    call_submenu_handler_submenu_updateSprites(handler_addr, table_offset);
+}
+
+/* submenu_updateSprites: no results are computed here; the callee leaves r2 r3 r5 in place. */
+Next submenu_updateSprites(void) {
+    update_submenu_sprites(R5);
     RETURN_TO_CALLER();
 }
 
@@ -15433,6 +15564,66 @@ Next sub_811800C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_reset ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_8118104 has no typed C interface yet */
+static inline void call_sub_8118104_submenu_reset(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_8118104);
+}
+
+typedef struct { u32 r5, r10, r11; } call_submenu_renderEntryText_result_submenu_reset;
+/* register form: generated wrapper: submenu_renderEntryText has no typed C interface yet */
+static inline call_submenu_renderEntryText_result_submenu_reset call_submenu_renderEntryText_submenu_reset(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_renderEntryText);
+    return (call_submenu_renderEntryText_result_submenu_reset){ R5, R10, R11 };
+}
+
+typedef struct { u32 r5; } call_submenu_applySpriteParamForRow_result_submenu_reset;
+/* register form: generated wrapper: submenu_applySpriteParamForRow has no typed C interface yet */
+static inline call_submenu_applySpriteParamForRow_result_submenu_reset call_submenu_applySpriteParamForRow_submenu_reset(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_applySpriteParamForRow);
+    return (call_submenu_applySpriteParamForRow_result_submenu_reset){ R5 };
+}
+
+/* Clears the submenu's byte at +0x0A and the global sSubmenu byte at +0x0C,
+ * and runs the three submenu setup steps in between.
+ * Returns r5, r10 and r11 as the original leaves them. */
+typedef struct {
+    u32 r5;
+    u32 r10;
+    u32 r11;
+} SubmenuResetResult;
+
+static SubmenuResetResult reset_submenu(u32 submenu) {
+    SubmenuResetResult out;
+
+    ST8(submenu + 0xA, 0);
+    call_sub_8118104_submenu_reset(submenu);
+
+    /* renderEntryText also yields r10 and r11 for the caller */
+    call_submenu_renderEntryText_result_submenu_reset render = call_submenu_renderEntryText_submenu_reset(submenu);
+    call_submenu_applySpriteParamForRow_result_submenu_reset sprite = call_submenu_applySpriteParamForRow_submenu_reset(render.r5);
+
+    ST8(A_sSubmenu + 0xC, 0);
+
+    out.r5 = sprite.r5;
+    out.r10 = render.r10;
+    out.r11 = render.r11;
+    return out;
+}
+
+/* submenu_reset: r5 r10 lr -> r5 r10 r11 */
+Next submenu_reset(void) {
+    SubmenuResetResult res = reset_submenu(R5);
+    R5 = res.r5;
+    R10 = res.r10;
+    R11 = res.r11;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8118104 ── */
 /* Sets the state byte of one submenu entry at `entry` (the original's r5).
  * Uses sSubmenu.unk_24 (0x24), sSubmenu.unk_1E (0x1E) and the entry's byte at +4.
@@ -15460,6 +15651,85 @@ void update_submenu_entry_state(u32 entry) {
 /* sub_8118104(r5 = entry) -> no results; writes the entry's state byte. */
 Next sub_8118104(void) {
     update_submenu_entry_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_renderEntryText ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result){ R2, R3, R8, R9, R10, R11, R12 };
+}
+
+/* Guest registers submenu_renderEntryText hands back. The original pops r4-r7
+ * from the stack, so the entry values are returned on every path. r10 and r11
+ * are returned as computed (entry values on the early-out paths). */
+typedef struct {
+    u32 r4, r5, r6, r7, r10, r11;
+} SubmenuEntryTextRegs;
+
+/* Draws the text of one submenu entry.
+ * entry   = r5, the submenu entry pointer
+ * toolkit = r10, the toolkit pointer
+ * r4_in, r6_in, r7_in, r11_in = values on entry, returned unchanged
+ * unless the text renderer runs and sets r10/r11. Does nothing if the entry index is out of range. */
+static SubmenuEntryTextRegs submenu_render_entry_text(u32 r4_in, u32 entry, u32 r6_in,
+                                                      u32 r7_in, u32 toolkit, u32 r11_in) {
+    SubmenuEntryTextRegs out = { r4_in, entry, r6_in, r7_in, toolkit, r11_in };
+
+    /* index = sSubmenu.unk_24 + entry->byte_4 - 2; skip if negative or past unk_1E */
+    s32 index = (s32)LD16(A_sSubmenu + 0x24) + (s32)LD8(entry + 4) - 2;
+    if (index < 0 || index >= (s32)LD16(A_sSubmenu + 0x1E))
+        return out;
+
+    /* Each slot is two halfwords: an id and a second value. */
+    u32 slot_addr = A_word_201DA80 + ((u32)index << 2);
+    u32 id = LD16(slot_addr);
+
+    u32 second_half;   /* stored into the toolkit's buffer */
+    u32 kind;          /* stored into entry+0xE */
+    if (id == 0x14C) {
+        kind = 4;
+        second_half = id;
+    } else {
+        second_half = LD16(slot_addr + 2);
+        kind = (second_half != 0) ? 0 : 2;
+    }
+    ST8(entry + 0xE, kind);
+    ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, second_half);
+
+    /* Text index: (id - 0x90) / 4, logical shift as in the original */
+    u32 text_index = ((u32)LD16(slot_addr) - 0x90) >> 2;
+
+    /* Per-entry buffer and layout config, indexed by entry->byte_4 * 4 */
+    u32 table_off = (u32)LD8(entry + 4) << 2;
+    u32 buffer_addr = LD32(A_off_811819C + table_off);
+    u32 layout_cfg = LD32(A_byte_81181C0 + table_off);
+
+    call_renderTextGfx_8045F8C_result gfx = call_renderTextGfx_8045F8C(
+        A_TextScript873EA50, text_index, buffer_addr, layout_cfg,
+        8, 1, A_dword_86B7AE0, 0);
+    out.r10 = gfx.r10;
+    out.r11 = gfx.r11;
+    return out;
+}
+
+/* The renderer call clobbers r4-r7 with its own arguments, so the adapter
+ * writes back the values the original restores from its stack frame. */
+Next submenu_renderEntryText(void) {
+    SubmenuEntryTextRegs regs = submenu_render_entry_text(R4, R5, R6, R7, R10, R11);
+    R4 = regs.r4; R5 = regs.r5; R6 = regs.r6; R7 = regs.r7;
+    R10 = regs.r10; R11 = regs.r11;
     RETURN_TO_CALLER();
 }
 
@@ -15497,6 +15767,84 @@ static u32 submenu_applyRowSpriteParam(u32 object) {
 /* submenu_applySpriteParamForRow(r5 = object) -> r5 (unchanged) */
 Next submenu_applySpriteParamForRow(void) {
     R5 = submenu_applyRowSpriteParam(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_updateChipPalette_8118234 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_submenu_updateChipPalette_8118234;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_submenu_updateChipPalette_8118234 call_sprite_setSubEntryPaletteBank_800304A_submenu_updateChipPalette_8118234(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_submenu_updateChipPalette_8118234){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_submenu_updateChipPalette_8118234(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* submenu_updateChipPalette_8118234: 08118234-081182A4 THUMB, bn6f asm32.s:21479
+ *
+ * Refreshes the palette of one chip entry in the chip-select submenu. While the
+ * cursor sits on this chip, the chip's palette animates through the frame table
+ * at byte_811829C. Each 4-byte row holds: [0] palette bank, [1] palette index,
+ * [2] next row index, [3] next row frame count.
+ */
+
+#define SUBMENU_PHASE          0x02  /* sSubmenu byte: menu phase */
+#define SUBMENU_PHASE_CHIP_PAL 4     /* phase in which chip palettes animate */
+#define SUBMENU_CURSOR_ID      0x20  /* sSubmenu halfword: cursor item id */
+
+#define CHIP_FLAGS             0x00  /* byte: bit 6 is cleared on every update */
+#define CHIP_FLAG_BIT6         0x40
+#define CHIP_ITEM_ID           0x04  /* byte: compared with cursor id + 2 */
+#define CHIP_ANIM_INDEX        0x0C  /* byte: current row of the frame table */
+#define CHIP_ANIM_COUNTER      0x0D  /* byte: frames left on the current row */
+#define CHIP_PALETTE_BASE      0x0E  /* byte: first palette slot of the chip */
+
+#define FRAME_ROW_BYTES        4     /* bytes per row of the frame table */
+
+static void submenu_updateChipPalette(u32 chip) {
+    /* Highlighted: the cursor is on this chip and the menu is in chip-palette phase. */
+    bool highlighted =
+        LD8(A_sSubmenu + SUBMENU_PHASE) == SUBMENU_PHASE_CHIP_PAL &&
+        (u32)LD16(A_sSubmenu + SUBMENU_CURSOR_ID) + 2 == LD8(chip + CHIP_ITEM_ID);
+
+    u32 palBank = 10;   /* default palette bank */
+    u32 palIndex = 1;   /* default palette index */
+
+    /* Clear the hold bit on every update. */
+    ST8(chip + CHIP_FLAGS, (u8)(LD8(chip + CHIP_FLAGS) & ~CHIP_FLAG_BIT6));
+
+    if (highlighted) {
+        /* Step the palette animation. */
+        u32 row = A_byte_811829C + LD8(chip + CHIP_ANIM_INDEX) * FRAME_ROW_BYTES;
+        palBank = LD8(row);
+        palIndex = LD8(row + 1);
+
+        u8 counter = LD8(chip + CHIP_ANIM_COUNTER);
+        ST8(chip + CHIP_ANIM_COUNTER, (u8)(counter - 1));
+
+        /* Counter ran out: advance to the next row of the frame table. */
+        if (counter == 0) {
+            ST8(chip + CHIP_ANIM_INDEX, LD8(row + 2));
+            ST8(chip + CHIP_ANIM_COUNTER, LD8(row + 3));
+        }
+    }
+
+    /* Apply the bank and palette, offset by the chip's base palette slot. */
+    call_sprite_setSubEntryPaletteBank_800304A_submenu_updateChipPalette_8118234(
+        palBank + (LD8(chip + CHIP_PALETTE_BASE) >> 1), chip);
+    call_sprite_setPalette_submenu_updateChipPalette_8118234(palIndex + LD8(chip + CHIP_PALETTE_BASE), chip);
+}
+
+Next submenu_updateChipPalette_8118234(void) {
+    submenu_updateChipPalette(R5);
     RETURN_TO_CALLER();
 }
 
@@ -15618,6 +15966,42 @@ u32 step_halfway_to_target(u32 current, u32 target) {
 /* calc_stepHalfwayToTarget_8118320(r0 = current, r1 = target) -> r0 */
 Next calc_stepHalfwayToTarget_8118320(void) {
     R0 = step_halfway_to_target(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_dispatchByIndex_8118344 ── */
+/* Rotate-right used to reproduce ARM7TDMI LDR behaviour on unaligned addresses. */
+static u32 rotate_right_32(u32 value, u32 bits) {
+    if (bits == 0)
+        return value;
+    return (value >> bits) | (value << (32 - bits));
+}
+
+/* Call a code address (Thumb, bit 0 set) with the usual return-to-caller link.
+ * The address is passed in r0, as the original's bx r0 expects. */
+static void call_through_address(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(target);
+}
+
+/* Look up the handler in the submenu table by the actor's state byte (actor+8)
+ * and run it. The table index is a raw byte offset, not scaled, and the word
+ * read is done the same way the ARM LDR instruction does it. */
+static void submenu_dispatch_by_index(u32 actor) {
+    u32 index = LD8(actor + 8);
+
+    u32 entry_addr = A_off_8118358 + index;
+    u32 aligned_word = LD32(entry_addr & ~3u);
+    u32 shift = (entry_addr & 3u) * 8;
+    u32 handler = rotate_right_32(aligned_word, shift);
+
+    call_through_address(handler);
+}
+
+/* sSubmenu base goes into r6 before the handler runs; r6 is a clobber register,
+ * so the adapter sets it here. */
+Next submenu_dispatchByIndex_8118344(void) {
+    R6 = A_sSubmenu;
+    submenu_dispatch_by_index(R5);
     RETURN_TO_CALLER();
 }
 
@@ -16473,6 +16857,37 @@ Next battle_getSubRecordByNibbleSelector_81187DC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_dispatchByIndex_81187E8 ── */
+/* submenu_dispatchByIndex_81187E8: calls the handler selected by the byte at object+8.
+ * Table entries are code addresses with the Thumb bit set. The index is a byte offset,
+ * not a scaled word index (the original uses ldr with a register offset).
+ * Outputs r2 r3 r5 r10 r11 are whatever the handler leaves behind. */
+
+/* register form: the handler address comes from a run-time table lookup, so it can only be
+ * reached through a code address (mov lr, pc; bx rN). The original sets r0 = handler and r1 = index. */
+static void call_submenu_handler(u32 handler, u32 index) {
+    R0 = handler;
+    R1 = index;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Reads the dispatch index from the object and calls the matching handler. */
+static void dispatch_by_object_index(u32 object) {
+    u8 index = LD8(object + 8);
+    u32 handler = LD32(A_off_81187FC + index);
+    call_submenu_handler(handler, index);
+}
+
+/* Thin adapter. The call clobbers LR, so the caller's return address is saved and restored
+ * before returning. */
+Next submenu_dispatchByIndex_81187E8(void) {
+    u32 return_address = LR;
+    R6 = A_sSubmenu;
+    dispatch_by_object_index(R5);
+    LR = return_address;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_initBeastSP_811880C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battleObject_initBeastSP_811880C;
@@ -16703,6 +17118,75 @@ Next object_forceAnimIndex2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_placeRowSpriteState23Anim3_81188EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_submenu_placeRowSpriteState23Anim3_81188EC;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_submenu_placeRowSpriteState23Anim3_81188EC call_sprite_setCoordinates_submenu_placeRowSpriteState23Anim3_81188EC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_submenu_placeRowSpriteState23Anim3_81188EC){ R3 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_submenu_placeRowSpriteState23Anim3_81188EC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_submenu_placeRowSpriteState23Anim3_81188EC;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_submenu_placeRowSpriteState23Anim3_81188EC call_sprite_loadAnimationData_submenu_placeRowSpriteState23Anim3_81188EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_submenu_placeRowSpriteState23Anim3_81188EC){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sprite object offsets (byte fields of the sprite object) */
+#define SPRITE_OFS_STATE        0x00  /* state byte, set to 0x23 */
+#define SPRITE_OFS_ANIM_REQ     0x0C  /* requested animation index */
+#define SPRITE_OFS_ANIM_CUR     0x0D  /* currently loaded animation index */
+
+#define ROW_OFS_INDEX           0x20  /* halfword row index in the row data */
+#define ROW_SPRITE_X_submenu_placeRowSpriteState23Anim3_81188EC            0x88  /* fixed X position of the row sprite */
+#define ROW_SPRITE_Y_BASE_submenu_placeRowSpriteState23Anim3_81188EC       0x1B  /* Y position of row 0 */
+#define ROW_SPRITE_Y_STRIDE     0x12  /* Y distance between rows */
+#define ROW_SPRITE_ANIM         3     /* animation used by this state */
+#define ROW_SPRITE_STATE        0x23  /* state value written to the sprite */
+#define ROW_SPRITE_ANIM_SETUP   4     /* animation request written before placing */
+
+/* Place a row sprite in state 0x23 at its row position, then switch it to
+ * animation 3, reloading animation data only if that animation is not already
+ * the current one. */
+static void place_row_sprite_state23_anim3(u32 sprite, u32 row) {
+    ST8(sprite + SPRITE_OFS_STATE, ROW_SPRITE_STATE);
+    ST8(sprite + SPRITE_OFS_ANIM_REQ, ROW_SPRITE_ANIM_SETUP);
+
+    u32 row_index = (u32)LD16(row + ROW_OFS_INDEX);
+    u32 y = ROW_SPRITE_Y_BASE_submenu_placeRowSpriteState23Anim3_81188EC + row_index * ROW_SPRITE_Y_STRIDE;
+    call_sprite_setCoordinates_submenu_placeRowSpriteState23Anim3_81188EC(ROW_SPRITE_X_submenu_placeRowSpriteState23Anim3_81188EC, y, sprite);
+
+    ST8(sprite + SPRITE_OFS_ANIM_REQ, ROW_SPRITE_ANIM);
+    u32 current_anim = (u32)LD8(sprite + SPRITE_OFS_ANIM_CUR);
+    if (current_anim != ROW_SPRITE_ANIM) {
+        call_sprite_setAnimation_submenu_placeRowSpriteState23Anim3_81188EC(ROW_SPRITE_ANIM, sprite);
+        call_sprite_loadAnimationData_submenu_placeRowSpriteState23Anim3_81188EC(sprite);
+    }
+}
+
+/* submenu_placeRowSpriteState23Anim3_81188EC: 081188EC-0811891C THUMB
+ *   inputs:  r5 (sprite), r6 (row data), lr
+ *   outputs: r5 (unchanged)
+ *   clobbers: nz c v r0 r1 r2 r3 lr
+ *   preserved: r4 r5 r6 r7 */
+Next submenu_placeRowSpriteState23Anim3_81188EC(void) {
+    place_row_sprite_state23_anim3(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_updateState23 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6; bool z, n; } call_submenu_easeLinkedRecordToSlot_8118AB0_result;
@@ -16868,6 +17352,72 @@ Next sub_81189E0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_placeRowSpriteState1Anim3_8118A58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_submenu_placeRowSpriteState1Anim3_8118A58;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_submenu_placeRowSpriteState1Anim3_8118A58 call_sprite_setCoordinates_submenu_placeRowSpriteState1Anim3_8118A58(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_submenu_placeRowSpriteState1Anim3_8118A58){ R3 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_submenu_placeRowSpriteState1Anim3_8118A58(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1Anim3_8118A58;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1Anim3_8118A58 call_sprite_loadAnimationData_submenu_placeRowSpriteState1Anim3_8118A58(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1Anim3_8118A58){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets within the row sprite state (sprite) and the row record (row). */
+#define ROW_SPRITE_ACTIVE_OFS    0x00  /* set to 1 once the row sprite is placed */
+#define ROW_SPRITE_STATE_OFS     0x0C  /* sprite state counter, set to 4 then 3 */
+#define ROW_SPRITE_ANIM_OFS      0x0D  /* animation currently loaded */
+#define ROW_RECORD_INDEX_OFS     0x20  /* u16 row index within the list */
+
+#define ROW_SPRITE_X             0x88
+#define ROW_SPRITE_Y_BASE        0x1B
+#define ROW_SPRITE_Y_STEP        0x12  /* pixels between list rows */
+#define ROW_STATE_PLACED         4
+#define ROW_STATE_ANIM3          3
+#define ROW_ANIM_STATE1_ANIM3    3
+
+/* Place a row sprite at its list position and start its animation,
+ * reloading the animation only when it is not already the one wanted. */
+static void place_row_sprite_state1_anim3(u32 sprite, u32 row) {
+    u16 rowIndex = LD16(row + ROW_RECORD_INDEX_OFS);
+    u32 y = ROW_SPRITE_Y_BASE + (u32)rowIndex * ROW_SPRITE_Y_STEP;
+
+    ST8(sprite + ROW_SPRITE_ACTIVE_OFS, 1);
+    ST8(sprite + ROW_SPRITE_STATE_OFS, ROW_STATE_PLACED);
+
+    call_sprite_setCoordinates_submenu_placeRowSpriteState1Anim3_8118A58(ROW_SPRITE_X, y, sprite);
+
+    ST8(sprite + ROW_SPRITE_STATE_OFS, ROW_STATE_ANIM3);
+
+    u8 currentAnim = LD8(sprite + ROW_SPRITE_ANIM_OFS);
+    if (currentAnim != ROW_ANIM_STATE1_ANIM3) {
+        call_sprite_setAnimation_submenu_placeRowSpriteState1Anim3_8118A58(ROW_ANIM_STATE1_ANIM3, sprite);
+        call_sprite_loadAnimationData_submenu_placeRowSpriteState1Anim3_8118A58(sprite);
+    }
+}
+
+/* submenu_placeRowSpriteState1Anim3_8118A58 (r5 = sprite, r6 = row record) */
+Next submenu_placeRowSpriteState1Anim3_8118A58(void) {
+    place_row_sprite_state1_anim3(R5, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_applyAnimRequest ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
@@ -16918,6 +17468,64 @@ static u32 sprite_apply_anim_request(u32 sprite) {
 /* Thin adapter: r5 = sprite pointer, in and out. */
 Next sprite_applyAnimRequest(void) {
     R5 = sprite_apply_anim_request(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_easeLinkedRecordToSlot_8118AB0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: table_getNextLinkedRecord_8118B98 has no typed C interface yet */
+static inline u32 call_table_getNextLinkedRecord_8118B98(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(table_getNextLinkedRecord_8118B98);
+    return R0;
+}
+
+/* register form: generated wrapper: calc_stepHalfwayToTarget_8118320 has no typed C interface yet */
+static inline u32 call_calc_stepHalfwayToTarget_8118320_submenu_easeLinkedRecordToSlot_8118AB0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calc_stepHalfwayToTarget_8118320);
+    return R0;
+}
+
+/* One axis of the record's position: step halfway from the current coordinate
+ * toward the target, store the new 16-bit value, and return the full result
+ * (the original compares the unnarrowed result against the target). */
+static u32 ease_coordinate_toward(u32 target, u32 coord_addr) {
+    u32 current = LD16(coord_addr);
+    u32 stepped = call_calc_stepHalfwayToTarget_8118320_submenu_easeLinkedRecordToSlot_8118AB0(target, current);
+    ST16(coord_addr, stepped);
+    return stepped;
+}
+
+/* Ease a linked record's x and y toward the slot position given by obj's
+ * fields. Returns how many of the two axes reached their target this frame. */
+static u32 ease_linked_record_to_slot(u32 cursor, u32 obj) {
+    u32 arrived_count = 0;
+    u32 linked = call_table_getNextLinkedRecord_8118B98(cursor);
+
+    /* Per-slot offset table: two bytes (x, y) for each value of obj+0xF */
+    u32 offset_entry = A_byte_8118B40 + 2 * LD8(obj + 0xF);
+
+    /* X axis: slot column in 20-unit cells plus the table offset */
+    u32 target_x = LD16(obj + 0x28) * 20 + LD8(offset_entry);
+    if (ease_coordinate_toward(target_x, linked + 0xC) == target_x)
+        arrived_count++;
+
+    /* Y axis: slot row in 20-unit cells plus the table offset */
+    u32 target_y = LD16(obj + 0x2C) * 20 + LD8(offset_entry + 1);
+    if (ease_coordinate_toward(target_y, linked + 0xE) == target_y)
+        arrived_count++;
+
+    return arrived_count;
+}
+
+/* submenu_easeLinkedRecordToSlot_8118AB0: r5 = cursor, r6 = object.
+ * Returns the arrival count in r0; flags are set as cmp r0, #2 (Z set when both arrived). */
+Next submenu_easeLinkedRecordToSlot_8118AB0(void) {
+    u32 arrived_count = ease_linked_record_to_slot(R5, R6);
+    R0 = arrived_count;
+    SET_FLAGS_CMP(arrived_count, 2);
     RETURN_TO_CALLER();
 }
 

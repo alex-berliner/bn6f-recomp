@@ -366,17 +366,24 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 r0, u32 
     add_to_counter_at_0C(R0, R5);
 }
 
-/* Sets bit 1 of the byte at r5, then calls the counter helper with r0 = 2 and r5 unchanged.
- * Returns nothing; the caller's flags come from the adapter. */
-static void set_bit1_and_add_counter(u32 record) {
-    u8 flags = LD8(record);
-    ST8(record, flags | 2u);
-    call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(2, record);
+enum {
+    STATUS_FLAG_BIT1 = 2,   /* bit 1 of the object's status byte */
+    COUNTER_INCREMENT = 2   /* amount added to the object's counter */
+};
+
+/* Sets bit 1 of the object's status byte, then adds to the object's counter.
+ * Returns the object address unchanged, so the adapter can leave it in the
+ * register the caller expects. The address is passed along with the typed
+ * pointer because the counter helper takes the object as an address. */
+static u32 set_status_bit1_and_add_counter(BattleObject *object, u32 objectAddr) {
+    object->Flags |= STATUS_FLAG_BIT1;
+    call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(COUNTER_INCREMENT, objectAddr);
+    return objectAddr;
 }
 
-/* sub_811CC26(r5 = record) -> r0 = 1, flags from that result */
+/* sub_811CC26(r5 = object) -> r5 = object, r0 = 1, flags from that result */
 Next sub_811CC26(void) {
-    set_bit1_and_add_counter(R5);
+    R5 = set_status_bit1_and_add_counter(G(BattleObject, R5), R5);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -391,18 +398,25 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(u32 r0, u32 
     add_to_counter_at_0C(R0, R5);
 }
 
-/* sub_811CC3A: clears bit 1 of the byte at addr, then calls the counter routine
- * with r0 = 2 and r5 = addr. Always returns 1 (the original's final mov r0, #1). */
-static u32 clear_bit1_and_count(u32 addr) {
-    u8 value = LD8(addr);
-    ST8(addr, value & ~2u);
-    call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(2, addr);
+enum {
+    OBJECT_STATUS_COUNTED_FLAG = 2,  /* status bit cleared before the counter is bumped */
+    COUNTER_INCREMENT_sub_811CC3A = 2            /* amount added to the object's counter */
+};
+
+/* Clear the counted bit in the object's status byte, then add to its counter.
+ * Always returns 1 (success). The object's address is passed through
+ * object_addr, which is left unchanged for the caller. */
+static u32 clear_status_bit_and_count(ObjectHeader *header, u32 *object_addr) {
+    header->Flags &= ~OBJECT_STATUS_COUNTED_FLAG;
+    call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(COUNTER_INCREMENT_sub_811CC3A, *object_addr);
     return 1;
 }
 
-/* sub_811CC3A(r5 = addr) -> r0 = 1, flags set from r0 */
+/* sub_811CC3A(r5 = object) -> r0 = 1, r5 = object, flags set from r0 */
 Next sub_811CC3A(void) {
-    R0 = clear_bit1_and_count(R5);
+    u32 object = R5;
+    R0 = clear_status_bit_and_count(G(ObjectHeader, object), &object);
+    R5 = object;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4508,6 +4522,128 @@ Next menu_adjustCursorOrValue_811F7F8(void) {
     R2 = result.cursor, R3 = result.scroll;
     R9 = result.lastRow, R12 = result.wrap;
     SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_moveGridCursor ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r10; } call_PlaySoundEffect_result_submenu_moveGridCursor;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_moveGridCursor call_PlaySoundEffect_submenu_moveGridCursor(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_moveGridCursor){ R1, R2, R3, R5, R10 };
+}
+
+#define MENU_KEY_R_submenu_moveGridCursor     0x100u
+#define MENU_KEY_L_submenu_moveGridCursor     0x200u
+#define MENU_KEY_UP_submenu_moveGridCursor    0x040u
+#define MENU_KEY_DOWN_submenu_moveGridCursor  0x080u
+#define MENU_PAGE_STEP 5u
+
+typedef struct {
+    u32 result;        /* r0: 0xFF if the cursor or scroll moved, else 0 */
+    u32 visible_last;  /* r9: (arg1 & ~0x80) - 1 */
+    u32 wrap_flag;     /* r12: the entry r2, unchanged */
+    u32 base;          /* r5: the entry r5 (the original's pop restores it) */
+} GridCursorMove;
+
+/* Scroll back by step, stopping at the top (signed compare, as the original's bgt). */
+static u32 scroll_back(u32 scroll, u32 step) {
+    if ((s32)scroll > (s32)step)
+        return scroll - step;
+    return 0;
+}
+
+static GridCursorMove move_grid_cursor(u32 keys, u32 arg1, u32 wrap_enabled,
+                                       u32 base, u32 offset) {
+    GridCursorMove out;
+    u32 visible_last = (arg1 & ~0x80u) - 1;
+    u32 item_last = (u32)LD16(base + 0x1E + offset) - 1;
+    u32 cursor = (u32)LD16(base + 0x20 + offset);
+    u32 scroll = (u32)LD16(base + 0x24 + offset);
+    u32 old_cursor = cursor;
+    u32 old_scroll = scroll;
+    u32 store_base = base;
+    bool paging = (arg1 >> 7) == 0;   /* bit 7 of arg1 disables the L/R page keys */
+    bool page_wanted = false;
+    u32 page_step = 0;
+    u32 page_last = item_last;
+    bool moved;
+
+    if (paging && (keys & MENU_KEY_L_submenu_moveGridCursor)) {
+        /* L: page up */
+        scroll = scroll_back(scroll, MENU_PAGE_STEP);
+    } else if ((keys & MENU_KEY_UP_submenu_moveGridCursor) && (s32)cursor < 1) {
+        /* Up at the top of the window: scroll up by 1, or wrap to the bottom */
+        cursor = 0;
+        if (wrap_enabled != 0 && scroll == 0) {
+            cursor = visible_last;
+            scroll = item_last - visible_last + 1;
+        }
+        scroll = scroll_back(scroll, 1);
+    } else {
+        if (keys & MENU_KEY_UP_submenu_moveGridCursor)
+            cursor -= 1;
+
+        if (paging && (keys & MENU_KEY_R_submenu_moveGridCursor)) {
+            /* R: page down */
+            page_wanted = true;
+            page_step = MENU_PAGE_STEP;
+        } else if (keys & MENU_KEY_DOWN_submenu_moveGridCursor) {
+            page_last = ((s32)item_last < (s32)visible_last) ? item_last : visible_last;
+            cursor += 1;
+            if ((s32)cursor > (s32)page_last) {
+                /* Past the last visible row: clamp and scroll down by 1 */
+                cursor = page_last;
+                page_wanted = true;
+                page_step = 1;
+            }
+        }
+    }
+
+    if (page_wanted && (s32)page_last >= (s32)visible_last) {
+        /* Only scroll when the list is longer than the window */
+        u32 max_scroll = item_last - visible_last;
+        u32 next_scroll = scroll + page_step;
+        if ((s32)next_scroll <= (s32)max_scroll) {
+            scroll = next_scroll;
+        } else {
+            scroll = max_scroll;
+            if (wrap_enabled != 0) {
+                cursor = 0;
+                scroll = 0;
+            }
+        }
+    }
+
+    moved = (cursor != old_cursor) || (scroll != old_scroll);
+    out.result = 0;
+    if (moved) {
+        call_PlaySoundEffect_result_submenu_moveGridCursor snd = call_PlaySoundEffect_submenu_moveGridCursor(SOUND_MENU_CUR_MOVE, cursor);
+        /* The sound routine returns r2 and r5 for the stores; r3 comes back as the
+         * scroll value the original passed in, so scroll is kept as it is. */
+        cursor = snd.r2;
+        store_base = snd.r5;
+        out.result = 0xFF;
+    }
+
+    ST16(store_base + 0x20 + offset, cursor);
+    ST16(store_base + 0x24 + offset, scroll);
+
+    out.visible_last = visible_last;
+    out.wrap_flag = wrap_enabled;
+    out.base = base;
+    return out;
+}
+
+Next submenu_moveGridCursor(void) {
+    GridCursorMove out = move_grid_cursor(R0, R1, R2, R5, R3);
+    R0 = out.result;
+    R5 = out.base;
+    R9 = out.visible_last;
+    R12 = out.wrap_flag;
     RETURN_TO_CALLER();
 }
 

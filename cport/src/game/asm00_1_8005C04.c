@@ -192,6 +192,104 @@ Next map_triggerEnterMapOnWarp_8005C04(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── subsystem_launchBBS ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_reqBBS_813E07C_result;
+/* register form: generated wrapper: reqBBS_813E07C has no typed C interface yet */
+static inline call_reqBBS_813E07C_result call_reqBBS_813E07C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_813E07C);
+    return (call_reqBBS_813E07C_result){ R2 };
+}
+
+/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+static inline void call_updatePlayerGameState_800107A_subsystem_launchBBS(void) {
+    GUEST_CALL(updatePlayerGameState_800107A);
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchBBS;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_subsystem_launchBBS call_SetScreenFade_subsystem_launchBBS(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_subsystem_launchBBS){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Subsystem index that cbGameState_80050EC dispatches to gameState_runFrameAndTeardownOnFadeEnd_800555A. */
+#define SUBSYSTEM_BBS 0x1C
+
+/* Open a bulletin board: request the BBS, remember the current map group,
+ * start the screen fade and switch the game state to the BBS subsystem. */
+static void launch_bbs(u32 bbs, u32 toolkit) {
+    call_reqBBS_813E07C(bbs);
+
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    ST16(gameState + oGameState_LastMapGroup, LD16(gameState + oGameState_MapGroup));
+
+    call_updatePlayerGameState_800107A_subsystem_launchBBS();
+    call_SetScreenFade_subsystem_launchBBS(0xC, 0x10);
+
+    ST8(gameState + oGameState_SubsystemIndex, SUBSYSTEM_BBS);
+}
+
+/* subsystem_launchBBS(r0 = BBS request argument, r10 = toolkit) */
+Next subsystem_launchBBS(void) {
+    launch_bbs(R0, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── subsystem_launchReqBBS ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_reqBBS_init_s_2005780_result;
+/* register form: generated wrapper: reqBBS_init_s_2005780 has no typed C interface yet */
+static inline call_reqBBS_init_s_2005780_result call_reqBBS_init_s_2005780(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_init_s_2005780);
+    return (call_reqBBS_init_s_2005780_result){ R2 };
+}
+
+/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+static inline void call_updatePlayerGameState_800107A_subsystem_launchReqBBS(void) {
+    GUEST_CALL(updatePlayerGameState_800107A);
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchReqBBS;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_subsystem_launchReqBBS call_SetScreenFade_subsystem_launchReqBBS(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_subsystem_launchReqBBS){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* subsystem_launchReqBBS: switch to the BBS subsystem.
+ * Calls reqBBS_init with the incoming r0, saves the current map group as the
+ * last one, updates the player's game state, and starts a screen fade. Then
+ * sets the subsystem index to 0x30 in the game state loaded from the toolkit.
+ * The saved registers are restored on return, so only the callees' results remain. */
+static void launch_req_bbs(u32 initArg, u32 toolkit) {
+    call_reqBBS_init_s_2005780(initArg);
+
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 mapGroup = LD16(gameState + oGameState_MapGroup);
+    ST16(gameState + oGameState_LastMapGroup, mapGroup);
+
+    call_updatePlayerGameState_800107A_subsystem_launchReqBBS();
+
+    call_SetScreenFade_subsystem_launchReqBBS(0xC, 0x10);
+
+    /* Trigger gamestate_runOverworldSceneStep_80055CE via cbGameState_80050EC. */
+    ST8(gameState + oGameState_SubsystemIndex, 0x30);
+}
+
+/* subsystem_launchReqBBS(r0, r10) -> nothing; r2/r3 come from the callees,
+ * r4-r7 are restored from the stack by the original's pop. */
+Next subsystem_launchReqBBS(void) {
+    launch_req_bbs(R0, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── subsystem_launchShop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_reqBBS_initRequestWorkArea_8046CC8_result;
@@ -237,6 +335,87 @@ static void launch_shop(u32 request_arg, u32 toolkit_addr) {
 /* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer. No results. */
 Next subsystem_launchShop(void) {
     launch_shop(R0, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── subsystem_launchChipTrader ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_sub_8120A38_result;
+/* register form: generated wrapper: sub_8120A38 has no typed C interface yet */
+static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_8120A38);
+    return (call_sub_8120A38_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r6, r7; } call_submenu_initSceneChipTrader_result;
+/* register form: generated wrapper: submenu_initSceneChipTrader has no typed C interface yet */
+static inline call_submenu_initSceneChipTrader_result call_submenu_initSceneChipTrader(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(submenu_initSceneChipTrader);
+    return (call_submenu_initSceneChipTrader_result){ R2, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result_subsystem_launchChipTrader;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_subsystem_launchChipTrader call_SetScreenFade_subsystem_launchChipTrader(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_subsystem_launchChipTrader){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the overworld player object that are carried over the warp. */
+#define PLAYER_OBJECT_FACING 0x10
+#define PLAYER_OBJECT_X      0x1C
+#define PLAYER_OBJECT_Y      0x20
+#define PLAYER_OBJECT_Z      0x24
+
+enum {
+    CHIP_TRADER_LAUNCHED = 0,
+    CHIP_TRADER_TOO_FEW_CHIPS = 1,
+    /* GameState subsystem that ticks the frame until the fade finishes */
+    SUBSYSTEM_FADE_TRANSITION = 0x24
+};
+
+/* Open the chip trader if the player has at least `requiredChips` chips to offer.
+ * Returns CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
+static u32 launch_chip_trader(u32 requiredChips, u32 r5, u32 r6, u32 r7, u32 toolkit) {
+    /* sub_8120A38 counts the chips in three parts (r0, r1, r3). */
+    call_sub_8120A38_result count = call_sub_8120A38(requiredChips, r5, r6, r7);
+    s32 availableChips = (s32)(count.r0 + count.r1 + count.r3);
+
+    if (availableChips < (s32)count.r4)
+        return CHIP_TRADER_TOO_FEW_CHIPS;
+
+    call_submenu_initSceneChipTrader(count.r4);
+
+    /* Remember where the player stands and faces, to restore it afterwards. */
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    ST32(gameState + oGameState_PlayerX, LD32(player + PLAYER_OBJECT_X));
+    ST32(gameState + oGameState_PlayerY, LD32(player + PLAYER_OBJECT_Y));
+    ST32(gameState + oGameState_PlayerZ, LD32(player + PLAYER_OBJECT_Z));
+    ST32(gameState + oGameState_FacingDirectionAfterWarp, LD8(player + PLAYER_OBJECT_FACING));
+
+    /* Fade out, then switch to the trader scene. */
+    ST8(gameState + oGameState_SubsystemIndex, SUBSYSTEM_FADE_TRANSITION);
+    call_SetScreenFade_subsystem_launchChipTrader(0xC, 0x10);
+    return CHIP_TRADER_LAUNCHED;
+}
+
+/* subsystem_launchChipTrader(r0 = required chip count) -> flags NZ (Z set if launched) */
+Next subsystem_launchChipTrader(void) {
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
+    u32 status = launch_chip_trader(R0, R5, R6, R7, R10);
+    R4 = savedR4;
+    R5 = savedR5;
+    R0 = status;
+    SET_FLAGS_NZ(status);
     RETURN_TO_CALLER();
 }
 
@@ -623,65 +802,75 @@ static inline void call_warp_ArmPendingTransition_8005EEC(u32 r0, u32 r1, u32 r2
     GUEST_CALL(warp_ArmPendingTransition_8005EEC);
 }
 
-typedef struct { u32 r3; } call_timer_tickCountdownTable_8035738_result;
+typedef struct { u32 countdown_value; } call_timer_tickCountdownTable_8035738_result;
 /* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
 static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountdownTable_8035738(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
     return (call_timer_tickCountdownTable_8035738_result){ R3 };
 }
 
+enum {
+    SUBSYSTEM_INDEX_WARP = 0x10
+};
+
 /* warp_setSubsystemIndexTo0x10AndOthers_8005f00
- * Arms the pending warp transition, sets the game state's subsystem index to 0x10
- * (the overworld map loop), then ticks the countdown table. r10 holds the toolkit pointer.
- * The callee's r3 is left in place by its wrapper, so it is not returned here. */
-static void arm_pending_warp_and_enter_overworld(u32 arg0, u32 arg1, u32 arg2, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    call_warp_ArmPendingTransition_8005EEC(arg0, arg1, arg2);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    game_state->SubsystemIndex = 0x10;
+ * Arms the pending warp transition, switches the game state to the warp subsystem,
+ * then ticks the countdown table.
+ * Returns the map index the arming call leaves behind (it is passed through unchanged). */
+static u32 arm_pending_warp_and_enter_warp_subsystem(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+    call_warp_ArmPendingTransition_8005EEC(warp_data_ptr, map_index, transition_type);
+    eToolkit.GameStatePtr->SubsystemIndex = SUBSYSTEM_INDEX_WARP;
     call_timer_tickCountdownTable_8035738();
+    return map_index;
 }
 
-/* warp_setSubsystemIndexTo0x10AndOthers_8005f00: r0 r1 r2 r10 -> (r3 from callee) */
+/* warp_setSubsystemIndexTo0x10AndOthers_8005f00: r0 r1 r2 -> r1 (r3 from callee) */
 Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
-    arm_pending_warp_and_enter_overworld(R0, R1, R2, R10);
+    R1 = arm_pending_warp_and_enter_warp_subsystem(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_setSubsystemIndexTo0x14AndOthers_8005f14 ── */
+/* Subsystem index the main loop switches to for the warp (summary: subsystem 0x14). */
+enum { SUBSYSTEM_INDEX_WARP_warp_setSubsystemIndexTo0x14AndOthers_8005f14 = 0x14 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 map_index; } call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
 /* register form: generated wrapper: warp_ArmPendingTransition_8005EEC has no typed C interface yet */
-static inline void call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
+static inline call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+    R0 = warp_data_ptr;
+    R1 = map_index;
+    R2 = transition_type;
     GUEST_CALL(warp_ArmPendingTransition_8005EEC);
+    return (call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14){ R1 };
 }
 
-typedef struct { u32 r3; } call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
+typedef struct { u32 tick_result; } call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
 /* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
 static inline call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
     GUEST_CALL(timer_tickCountdownTable_8035738);
     return (call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14){ R3 };
 }
 
-/* Arm the pending warp transition, then set the game state's subsystem index to 0x14
- * and tick the countdown table. `toolkit` is the toolkit pointer the original keeps in r10. */
-static void arm_warp_and_set_subsystem_0x14(u32 arg0, u32 arg1, u32 arg2, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(arg0, arg1, arg2);
+/* Arm the pending warp transition, then set the game's subsystem index to the warp
+ * subsystem and tick the countdown table. Returns the map index the arm call left
+ * behind (the original leaves r1 as the callee sets it). */
+static u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+    call_warp_ArmPendingTransition_8005EEC_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 armed =
+        call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(warp_data_ptr, map_index, transition_type);
 
     /* Read the game state after arming, as the original does. */
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    game_state->SubsystemIndex = 0x14;
+    eToolkit.GameStatePtr->SubsystemIndex = SUBSYSTEM_INDEX_WARP_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
 
-    /* Its result stays in r3 for the caller, so nothing is returned here. */
+    /* The tick's r3 result stays in r3 for the caller, so it is not returned here. */
     call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14();
+
+    return armed.map_index;
 }
 
-/* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 r10 -> r3 */
+/* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 -> r1 r3 */
 Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
-    arm_warp_and_set_subsystem_0x14(R0, R1, R2, R10);
+    R1 = arm_warp_and_set_subsystem_0x14(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 

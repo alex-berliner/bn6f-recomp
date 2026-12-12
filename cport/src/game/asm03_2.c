@@ -6855,6 +6855,71 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_initSceneChipTrader ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: submenu_clearTraderState has no typed C interface yet */
+static inline void call_submenu_clearTraderState(void) {
+    GUEST_CALL(submenu_clearTraderState);
+}
+
+typedef struct { u32 r2, r4, r6, r7; } call_battle_resetEStructRecords_8046664_result_submenu_initSceneChipTrader;
+/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
+static inline call_battle_resetEStructRecords_8046664_result_submenu_initSceneChipTrader call_battle_resetEStructRecords_8046664_submenu_initSceneChipTrader(void) {
+    GUEST_CALL(battle_resetEStructRecords_8046664);
+    return (call_battle_resetEStructRecords_8046664_result_submenu_initSceneChipTrader){ R2, R4, R6, R7 };
+}
+
+/* Set up the chip trader scene: clear the trader's state, keep the scene argument,
+ * remember the current map as the last one and reset the battle EStruct records. */
+static void init_scene_chip_trader(u32 trader_arg, u32 toolkit) {
+    call_submenu_clearTraderState();
+
+    /* eS200AC80 + 0x30; written after the clear so that it survives it */
+    ST32(A_dword_200ACB0, trader_arg);
+
+    /* the halfword covers both the map group and the map number that follows it */
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u16 current_map = LD16(game_state + oGameState_MapGroup);
+    ST16(game_state + oGameState_LastMapGroup, current_map);
+
+    /* leaves r2, r6 and r7 as this function's outputs */
+    call_battle_resetEStructRecords_8046664_submenu_initSceneChipTrader();
+}
+
+/* submenu_initSceneChipTrader(r0 = trader argument, r10 = toolkit) */
+Next submenu_initSceneChipTrader(void) {
+    init_scene_chip_trader(R0, R10);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_clearTraderState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_submenu_clearTraderState;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_submenu_clearTraderState call_ZeroFillByWord_submenu_clearTraderState(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_submenu_clearTraderState){ R2, R3 };
+}
+
+/* Size in bytes of the trader state block and of the submenu work area. */
+#define TRADER_STATE_SIZE 0x58
+#define SUBMENU_WORK_SIZE 0x80
+
+/* Reset the trader's state before use: zero its own state block and the
+ * submenu work area that the toolkit points to. */
+static void clear_trader_state(u32 toolkit) {
+    call_ZeroFillByWord_submenu_clearTraderState(A_eS200AC80, TRADER_STATE_SIZE);
+    call_ZeroFillByWord_submenu_clearTraderState(LD32(toolkit + oToolkit_SubmenuPtr), SUBMENU_WORK_SIZE);
+}
+
+/* submenu_clearTraderState(r10 = toolkit); r5 is left unchanged. */
+Next submenu_clearTraderState(void) {
+    clear_trader_state(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── ChipTraderControl ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_ChipTraderControl;
@@ -8215,6 +8280,142 @@ Next pet_menuCancel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_toggleStateStartOrB ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_submenu_toggleStateStartOrB;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_submenu_toggleStateStartOrB call_IsButtonPressed_submenu_toggleStateStartOrB(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_submenu_toggleStateStartOrB){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_submenu_toggleStateStartOrB;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_toggleStateStartOrB call_PlaySoundEffect_submenu_toggleStateStartOrB(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_toggleStateStartOrB){ R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    MENU_STATE_RETURN  = 4,     /* state entered when the submenu is closed */
+    MENU_STATE_SUBMENU = 0x14,  /* state while the submenu is open */
+};
+
+#define MENU_STATE_OFFSET          0x00
+#define MENU_SUBMENU_FIELD_OFFSET  0x34  /* halfword reset when the submenu opens */
+
+/* A value whose N and Z flags match the given pair (Z and N are never both set). */
+static u32 value_with_nz(bool z, bool n) {
+    if (z)
+        return 0;
+    if (n)
+        return 0x80000000u;
+    return 1;
+}
+
+/* Start opens the submenu; Start or B closes it again.
+ * Returns a value carrying the N/Z flags the caller branches on:
+ * those of the sound call if the state changed, zero otherwise.
+ * r2 is only passed through to PlaySoundEffect. */
+static u32 toggle_submenu_state(u32 menu, u32 r2) {
+    if (call_IsButtonPressed_submenu_toggleStateStartOrB(JOYPAD_START).z) {
+        /* Without Start, only B on an open submenu does anything */
+        if (LD8(menu + MENU_STATE_OFFSET) != MENU_STATE_SUBMENU)
+            return 0;
+        if (call_IsButtonPressed_submenu_toggleStateStartOrB(JOYPAD_B).z)
+            return 0;
+    }
+
+    if (LD8(menu + MENU_STATE_OFFSET) == MENU_STATE_SUBMENU) {
+        ST8(menu + MENU_STATE_OFFSET, MENU_STATE_RETURN);
+        call_PlaySoundEffect_result_submenu_toggleStateStartOrB sound = call_PlaySoundEffect_submenu_toggleStateStartOrB(SOUND_EXIT_SUBMENU, r2);
+        return value_with_nz(sound.z, sound.n);
+    }
+
+    ST8(menu + MENU_STATE_OFFSET, MENU_STATE_SUBMENU);
+    ST16(menu + MENU_SUBMENU_FIELD_OFFSET, 0);
+    call_PlaySoundEffect_result_submenu_toggleStateStartOrB sound = call_PlaySoundEffect_submenu_toggleStateStartOrB(SOUND_MENU_SELECT, r2);
+    return value_with_nz(sound.z, sound.n);
+}
+
+/* submenu_toggleStateStartOrB(r5 = menu state struct, r2 = sound argument) -> nz */
+Next submenu_toggleStateStartOrB(void) {
+    u32 flags = toggle_submenu_state(R5, R2);
+    SET_FLAGS_NZ(flags);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_confirmSelection ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_IsButtonPressed_result_submenu_confirmSelection;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_submenu_confirmSelection call_IsButtonPressed_submenu_confirmSelection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_submenu_confirmSelection){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: sub_804AB4C has no typed C interface yet */
+static inline void call_sub_804AB4C_submenu_confirmSelection(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(sub_804AB4C);
+}
+
+typedef struct { u32 r2, r5, r6, r7, r10; } call_submenu_stageEntry_result_submenu_confirmSelection;
+/* register form: generated wrapper: submenu_stageEntry has no typed C interface yet */
+static inline call_submenu_stageEntry_result_submenu_confirmSelection call_submenu_stageEntry_submenu_confirmSelection(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_stageEntry);
+    return (call_submenu_stageEntry_result_submenu_confirmSelection){ R2, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r6, r10; } call_PlaySoundEffect_result_submenu_confirmSelection;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_confirmSelection call_PlaySoundEffect_submenu_confirmSelection(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_confirmSelection){ R6, R10 };
+}
+
+enum {
+    SUBMENU_CURSOR_BYTE    = 0x03, /* upper six bits hold the highlighted choice */
+    SUBMENU_SELECTION      = 0x44, /* chosen entry, counted from 1 */
+    SUBMENU_SELECTION_COPY = 0x45
+};
+
+/* When A is pressed, record the highlighted submenu entry, stage it and play
+ * the confirm sound. Returns 1 if a selection was confirmed, 0 otherwise. */
+static u32 confirm_submenu_selection(u32 menu) {
+    if (call_IsButtonPressed_submenu_confirmSelection(JOYPAD_A).z)
+        return 0;
+
+    u32 selection = (LD8(menu + SUBMENU_CURSOR_BYTE) >> 2) + 1;
+    ST8(menu + SUBMENU_SELECTION, selection);
+    call_sub_804AB4C_submenu_confirmSelection(selection, SUBMENU_SELECTION, menu);
+
+    /* re-read: the call above may have changed the stored selection */
+    ST8(menu + SUBMENU_SELECTION_COPY, LD8(menu + SUBMENU_SELECTION));
+
+    call_submenu_stageEntry_result_submenu_confirmSelection staged = call_submenu_stageEntry_submenu_confirmSelection(menu);
+    call_PlaySoundEffect_submenu_confirmSelection(SOUND_MENU_SELECT, staged.r2);
+    return 1;
+}
+
+/* submenu_confirmSelection(r5 = submenu state) -> Z clear if confirmed */
+Next submenu_confirmSelection(void) {
+    u32 saved_r4 = R4; /* sub_804AB4C takes an argument in r4; the caller's value is kept */
+    u32 confirmed = confirm_submenu_selection(R5);
+    R4 = saved_r4;
+    SET_FLAGS_NZ(confirmed);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_804AB4C ── */
 /* Offsets in the object at r5. */
 #define OBJ_ALT_PAIR_FIRST      0x20  /* coordinate pair used when the selector is 1 */
@@ -8247,6 +8448,221 @@ void latch_coordinate_pair(u32 selector, u32 object, u32 dest_offset) {
 /* sub_804AB4C(r0 = selector, r4 = destination offset, r5 = object) */
 Next sub_804AB4C(void) {
     latch_coordinate_pair(R0, R5, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_stageEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r5, r10; } call_PlaySoundEffect_result_submenu_stageEntry;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_stageEntry call_PlaySoundEffect_submenu_stageEntry(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_stageEntry){ R1, R2, R3, R5, R10 };
+}
+
+typedef struct { u32 r0, r5, r7; } call_submenu_incrementMatchingEntryHits_804AD60_result;
+/* register form: generated wrapper: submenu_incrementMatchingEntryHits_804AD60 has no typed C interface yet */
+static inline call_submenu_incrementMatchingEntryHits_804AD60_result call_submenu_incrementMatchingEntryHits_804AD60(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(submenu_incrementMatchingEntryHits_804AD60);
+    return (call_submenu_incrementMatchingEntryHits_804AD60_result){ R0, R5, R7 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyByEightWords_result_submenu_stageEntry;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_submenu_stageEntry call_CopyByEightWords_submenu_stageEntry(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_submenu_stageEntry){ R2, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_ZeroFillByEightWords_result_submenu_stageEntry;
+/* register form: generated wrapper: ZeroFillByEightWords has no typed C interface yet */
+static inline call_ZeroFillByEightWords_result_submenu_stageEntry call_ZeroFillByEightWords_submenu_stageEntry(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByEightWords);
+    return (call_ZeroFillByEightWords_result_submenu_stageEntry){ R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r5, r7; } call_stampRecordCounts_result;
+/* register form: generated wrapper: stampRecordCounts has no typed C interface yet */
+static inline call_stampRecordCounts_result call_stampRecordCounts(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(stampRecordCounts);
+    return (call_stampRecordCounts_result){ R0, R2, R5, R7 };
+}
+
+/* register form: generated wrapper: sub_804ADD0 has no typed C interface yet */
+static inline void call_sub_804ADD0(void) {
+    GUEST_CALL(sub_804ADD0);
+}
+
+typedef struct { u32 r0, r1, r2; } call_stepTwoPhaseCountdown_result;
+/* register form: generated wrapper: stepTwoPhaseCountdown has no typed C interface yet */
+static inline call_stepTwoPhaseCountdown_result call_stepTwoPhaseCountdown(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(stepTwoPhaseCountdown);
+    return (call_stepTwoPhaseCountdown_result){ R0, R1, R2 };
+}
+
+typedef struct { u32 r2, r5; } call_submenu_copyListWithTerminator_804ADE0_result;
+/* register form: generated wrapper: submenu_copyListWithTerminator_804ADE0 has no typed C interface yet */
+static inline call_submenu_copyListWithTerminator_804ADE0_result call_submenu_copyListWithTerminator_804ADE0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(submenu_copyListWithTerminator_804ADE0);
+    return (call_submenu_copyListWithTerminator_804ADE0_result){ R2, R5 };
+}
+
+/* register form: generated wrapper: submenu_clampListScrollWindow_804ADB0 has no typed C interface yet */
+static inline void call_submenu_clampListScrollWindow_804ADB0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_clampListScrollWindow_804ADB0);
+}
+
+typedef struct { u32 r2, r5; } call_chipTrader_runTextScript_804AF10_result;
+/* register form: generated wrapper: chipTrader_runTextScript_804AF10 has no typed C interface yet */
+static inline call_chipTrader_runTextScript_804AF10_result call_chipTrader_runTextScript_804AF10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chipTrader_runTextScript_804AF10);
+    return (call_chipTrader_runTextScript_804AF10_result){ R2, R5 };
+}
+
+enum {
+    ENTRY_SIZE_submenu_stageEntry = 0x20,        /* bytes per list record */
+
+    /* fields of a list record */
+    ENTRY_ID_submenu_stageEntry = 0x14,          /* u16: 0 means the slot is empty */
+    ENTRY_ID_AND_COUNT = 0x14,/* u32: id in the low half, quantity in the high half */
+    ENTRY_COUNT = 0x16,       /* u16: quantity */
+    ENTRY_CHECK_ID = 0x1C,    /* u16: passed to submenu_incrementMatchingEntryHits_804AD60 when staging */
+
+    /* fields of the submenu state (r5) */
+    MENU_STATE_submenu_stageEntry = 0x00,
+    MENU_RECORD_STAMP = 0x17,
+    MENU_STAGED_TOTAL = 0x1E,
+    MENU_STAGED_OVERFLOW = 0x24, /* staged entries beyond the 7 visible rows */
+    MENU_LIST_COUNT = 0x28,
+    MENU_LIST_SCROLL = 0x2A,
+    MENU_LIST_CURSOR_ROW = 0x2E,
+    MENU_REPEAT_TIMER = 0x3C,
+    MENU_CURSOR_LIST = 0x44,     /* u8: which list the cursor is in */
+    MENU_CURSOR_INDEX = 0x46,    /* u16: entry index in that list */
+    MENU_CURSOR_WORD2 = 0x48,
+
+    VISIBLE_ROWS = 7
+};
+
+/* Move the whole record under the cursor out of the staging list (word_202A020)
+ * and append it to the list at unk_202A3E0. */
+static void return_staged_entry(u32 menu, u32 entry, u32 index) {
+    if (LD16(entry + ENTRY_ID_submenu_stageEntry) == 0) {
+        call_PlaySoundEffect_submenu_stageEntry(SOUND_CANT_JACK_IN, index);
+        return;
+    }
+
+    if (call_submenu_incrementMatchingEntryHits_804AD60(LD16(entry + ENTRY_CHECK_ID), menu).r0 == 0) {
+        u32 count = LD16(menu + MENU_LIST_COUNT);
+        u32 dest = A_unk_202A3E0 + ENTRY_SIZE_submenu_stageEntry * count;
+
+        ST16(entry + ENTRY_COUNT, 1);
+        call_CopyByEightWords_submenu_stageEntry(entry, dest, ENTRY_SIZE_submenu_stageEntry);
+        ST16(menu + MENU_LIST_COUNT, LD16(menu + MENU_LIST_COUNT) + 1);
+    }
+
+    call_ZeroFillByEightWords_submenu_stageEntry(entry, ENTRY_SIZE_submenu_stageEntry);
+    ST8(menu + MENU_RECORD_STAMP, call_stampRecordCounts(LD16(menu + MENU_STAGED_TOTAL)).r0);
+    call_sub_804ADD0();
+}
+
+/* Take one copy of the record under the cursor and put it in a free slot of the
+ * staging list. */
+static void stage_one_copy(u32 menu, u32 entry) {
+    u32 id_and_count = LD32(entry + ENTRY_ID_AND_COUNT);
+    u32 count = id_and_count >> 16;
+
+    if (count == 0) {
+        call_PlaySoundEffect_submenu_stageEntry(SOUND_CANT_JACK_IN, id_and_count);
+        return;
+    }
+
+    /* find the first empty staging slot */
+    u32 capacity = LD32(A_eS200AC80 + (A_dword_200ACB0 - 0x200AC80));
+    u32 end = ENTRY_SIZE_submenu_stageEntry * capacity;
+    u32 slot = 0;
+    while (LD16(A_word_202A020 + slot) != 0) {
+        slot += ENTRY_SIZE_submenu_stageEntry;
+        if ((s32)slot >= (s32)end) {
+            call_PlaySoundEffect_submenu_stageEntry(SOUND_CANT_JACK_IN, end); /* staging list is full */
+            return;
+        }
+    }
+
+    u32 total = LD16(menu + MENU_STAGED_TOTAL) + 1;
+    ST16(menu + MENU_STAGED_TOTAL, total);
+    if ((s32)total > VISIBLE_ROWS)
+        ST16(menu + MENU_STAGED_OVERFLOW, total - VISIBLE_ROWS);
+
+    count--;
+    if (count == 0) {
+        /* last copy: move the record and close the gap it leaves in its list */
+        call_CopyByEightWords_submenu_stageEntry(entry, A_word_202A020 + slot, ENTRY_SIZE_submenu_stageEntry);
+        ST8(menu + MENU_RECORD_STAMP, call_stampRecordCounts(LD16(menu + MENU_STAGED_TOTAL)).r0);
+
+        u32 cursor = LD16(menu + MENU_LIST_SCROLL) + LD16(menu + MENU_LIST_CURSOR_ROW);
+        u32 list_count = LD16(menu + MENU_LIST_COUNT) - 1;
+        ST16(menu + MENU_LIST_COUNT, list_count);
+
+        u32 entries_after = list_count - cursor;
+        if (entries_after == 0)
+            call_stepTwoPhaseCountdown(menu); /* removed the bottom entry */
+
+        call_submenu_copyListWithTerminator_804ADE0(entry + ENTRY_SIZE_submenu_stageEntry, entry, entries_after);
+        call_submenu_clampListScrollWindow_804ADB0(menu);
+        call_sub_804ADD0();
+    } else {
+        /* copies remain: lower the count, then copy the record to the staging slot */
+        u32 id = LD32(entry + ENTRY_ID_AND_COUNT) & 0xFFFF;
+        ST32(entry + ENTRY_ID_AND_COUNT, (count << 16) | id);
+        call_CopyByEightWords_submenu_stageEntry(entry, A_word_202A020 + slot, ENTRY_SIZE_submenu_stageEntry);
+        ST8(menu + MENU_RECORD_STAMP, call_stampRecordCounts(LD16(menu + MENU_STAGED_TOTAL)).r0);
+        call_sub_804ADD0();
+    }
+
+    /* staging list reached capacity: advance the submenu */
+    s32 limit = (s32)LD32(A_eS200AC80 + (A_dword_200ACB0 - 0x200AC80));
+    if (limit <= (s32)LD16(menu + MENU_STAGED_TOTAL)) {
+        call_chipTrader_runTextScript_804AF10(limit == 3 ? 2 : 8);
+        ST8(menu + MENU_STATE_submenu_stageEntry, 0xC);
+    }
+}
+
+/* Handle selecting the entry under the cursor, then reset the cursor-move state. */
+static void stage_entry(u32 menu) {
+    u32 list_base = LD32(A_dword_804ACB0 + LD8(menu + MENU_CURSOR_LIST) * 4);
+    u32 index = LD16(menu + MENU_CURSOR_INDEX);
+    u32 entry = list_base + ENTRY_SIZE_submenu_stageEntry * index;
+
+    if (list_base == A_word_202A020)
+        return_staged_entry(menu, entry, index);
+    else
+        stage_one_copy(menu, entry);
+
+    ST32(menu + MENU_REPEAT_TIMER, 0x7FFF);
+    ST32(menu + MENU_CURSOR_LIST, 0);
+    ST32(menu + MENU_CURSOR_WORD2, 0);
+}
+
+/* submenu_stageEntry(r5 = submenu state) */
+Next submenu_stageEntry(void) {
+    stage_entry(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8639,6 +9055,62 @@ static void spawn_and_link_sprites(void) {
 Next sub_804AF84(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
     spawn_and_link_sprites();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_initChipTraderFolderNameBackground ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_chatbox_initFolderNameDisplayBuffer_81202FC_result;
+/* register form: generated wrapper: chatbox_initFolderNameDisplayBuffer_81202FC has no typed C interface yet */
+static inline call_chatbox_initFolderNameDisplayBuffer_81202FC_result call_chatbox_initFolderNameDisplayBuffer_81202FC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(chatbox_initFolderNameDisplayBuffer_81202FC);
+    return (call_chatbox_initFolderNameDisplayBuffer_81202FC_result){ R7 };
+}
+
+typedef struct { u32 r3; } call_CopyBackgroundTiles_result_submenu_initChipTraderFolderNameBackground;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_submenu_initChipTraderFolderNameBackground call_CopyBackgroundTiles_submenu_initChipTraderFolderNameBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_submenu_initChipTraderFolderNameBackground){ R3 };
+}
+
+#define FOLDER_NAME_PALETTE_ARG0 10
+#define FOLDER_NAME_ARG2         11
+#define FOLDER_NAME_ARG3         12
+#define NAME_WIDTH_TILES         20
+#define NAME_HEIGHT_TILES        2
+#define NAME_TILE_X              1
+#define NAME_TILE_Y              2
+#define NAME_TILE_BLOCK          2
+
+/* Chip Trader screen: render the folder name into its tile buffer and place it on the background. */
+static void init_chip_trader_folder_name_background(void) {
+    call_chatbox_initFolderNameDisplayBuffer_81202FC(FOLDER_NAME_PALETTE_ARG0, A_unk_2034814,
+                                                     FOLDER_NAME_ARG2, FOLDER_NAME_ARG3,
+                                                     NAME_WIDTH_TILES);
+
+    call_CopyBackgroundTiles_submenu_initChipTraderFolderNameBackground(NAME_TILE_X, NAME_TILE_Y, NAME_TILE_BLOCK, A_unk_2034814,
+                             NAME_WIDTH_TILES, NAME_HEIGHT_TILES);
+}
+
+/* submenu_initChipTraderFolderNameBackground(): r4, r5 and r7 come back as the caller had them */
+Next submenu_initChipTraderFolderNameBackground(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    init_chip_trader_folder_name_background();
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;

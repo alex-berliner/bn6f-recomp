@@ -1890,6 +1890,132 @@ Next battle_markSuspendDuringFade(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_stepSlideToSelection ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result_submenu_stepSlideToSelection;
+/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_clear_eFlags2009F38_result_submenu_stepSlideToSelection call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clear_eFlags2009F38);
+    return (call_chatbox_clear_eFlags2009F38_result_submenu_stepSlideToSelection){ R1, R2 };
+}
+
+typedef struct { u32 r5; } call_chatbox_8040818_result_submenu_stepSlideToSelection;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result_submenu_stepSlideToSelection call_chatbox_8040818_submenu_stepSlideToSelection(void) {
+    GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result_submenu_stepSlideToSelection){ R5 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_submenu_stepSlideToSelection;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_submenu_stepSlideToSelection call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_submenu_stepSlideToSelection){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r4, r5, r6, r7; bool z, n; } call_petNaviTryGiveElementFolder_8120D10_result;
+/* register form: generated wrapper: petNaviTryGiveElementFolder_8120D10 has no typed C interface yet */
+static inline call_petNaviTryGiveElementFolder_8120D10_result call_petNaviTryGiveElementFolder_8120D10(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(petNaviTryGiveElementFolder_8120D10);
+    return (call_petNaviTryGiveElementFolder_8120D10_result){ R1, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r6, r7; } call_submenu_runTextScript_result;
+/* register form: generated wrapper: submenu_runTextScript has no typed C interface yet */
+static inline call_submenu_runTextScript_result call_submenu_runTextScript(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(submenu_runTextScript);
+    return (call_submenu_runTextScript_result){ R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r6, r7; bool z, n, c, v; } call_call_sub_3005EBA_result_submenu_stepSlideToSelection;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_submenu_stepSlideToSelection call_call_sub_3005EBA_submenu_stepSlideToSelection(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_submenu_stepSlideToSelection){ R0, R1, R2, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Submenu slide: field offsets and the slide stop for each selection. */
+#define SUBMENU_STATE            0x02   /* u8: set to 4 once a slide finishes */
+#define SUBMENU_SLIDE_X          0x0D   /* s8: current slide position, moves 2 units per frame */
+#define SUBMENU_SELECTION_submenu_stepSlideToSelection        0x10   /* u8: selection currently shown */
+#define SUBMENU_SELECTION_TARGET 0x11   /* u8: selection the cursor is moving to */
+
+/* Runs the action for the selection the slide has just reached. Returns the
+ * menu pointer that receives the state update: an action may return a
+ * different one (the original reuses whatever r5 the callee hands back). */
+static u32 runArrivedSelection(u32 menu) {
+    call_chatbox_clear_eFlags2009F38_submenu_stepSlideToSelection(0x40);
+
+    /* Selection 2 opens its own screen. */
+    if (LD8(menu + SUBMENU_SELECTION_submenu_stepSlideToSelection) == 2) {
+        return call_chatbox_8040818_submenu_stepSlideToSelection().r5;
+    }
+
+    /* Only proceed when the mask check reports the item is not masked. */
+    if (!call_chatbox_mask_eFlags2009F38_submenu_stepSlideToSelection(0x80).z) {
+        return menu;
+    }
+
+    /* Try to hand out the element folder; fall back to choice 0 if it was not given. */
+    call_petNaviTryGiveElementFolder_8120D10_result navi =
+        call_petNaviTryGiveElementFolder_8120D10(0);
+    u32 chosen = navi.z ? 0 : navi.r1;
+    return call_submenu_runTextScript(chosen, navi.r4, navi.r5).r5;
+}
+
+/* Moves the selection cursor one step toward its target. When the slide reaches
+ * the stop for the current selection, runs that selection's action and marks the
+ * menu as finished. Always redraws the two cursor sprites. Returns the menu
+ * pointer unchanged. */
+static u32 slideStepToSelection(u32 menu) {
+    s32 slide = LDS8(menu + SUBMENU_SLIDE_X);
+    u32 selection = LD8(menu + SUBMENU_SELECTION_submenu_stepSlideToSelection);
+    u32 target = LD8(menu + SUBMENU_SELECTION_TARGET);
+
+    /* Step toward the target. */
+    if (target < selection)
+        slide -= 2;
+    else
+        slide += 2;
+    ST8(menu + SUBMENU_SLIDE_X, slide);
+
+    /* Stop offsets per selection: 0 -> 0, 1 -> -32, 2 -> -64. */
+    if (LD32(A_byte_8126F34 + selection * 4) == (u32)slide) {
+        u32 owner = runArrivedSelection(menu);
+        ST8(owner + SUBMENU_STATE, 4);
+    }
+
+    /* Redraw the cursor sprites. */
+    call_call_sub_3005EBA_submenu_stepSlideToSelection(0, 2, 2, 0, 0x20, 0xD);
+    call_call_sub_3005EBA_submenu_stepSlideToSelection(0, 2, 3, 0, 0x20, 0xA);
+    return menu;
+}
+
+Next submenu_stepSlideToSelection(void) {
+    /* The original pops r4, r6 and r7 back to their entry values, and the
+     * helper calls above overwrite them, so restore them after the call. */
+    u32 entryR4 = R4;
+    u32 entryR6 = R6;
+    u32 entryR7 = R7;
+    R5 = slideStepToSelection(R5);
+    R4 = entryR4;
+    R6 = entryR6;
+    R7 = entryR7;
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_menuScreenTick_8126FF0 ── */
 /* register form: calls entity_runAllUpdateHandlers_80465BC outside this file, which has no typed C interface yet */
 static void run_all_entity_updates(void) {
@@ -7042,8 +7168,10 @@ Next chatbox_waitFadeThenAdvance_812968C(void) {
 }
 
 /* ── sub_81296A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * chatbox_mask_eFlags2009F38 and SetScreenFade have no typed C interface yet,
+ * so their register-form wrappers stay. */
+typedef struct { u32 flagBits, flagAux; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
     R0 = r0;
@@ -7051,7 +7179,7 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
     return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_812B3FC_result_sub_81296A0;
+typedef struct { u32 scriptResult, scriptAux, context, object, auxA, auxB; bool carry, overflow; } call_sub_812B3FC_result_sub_81296A0;
 /* register form: generated wrapper: chatbox_runTableScriptFromObj_812B3FC has no typed C interface yet */
 static inline call_sub_812B3FC_result_sub_81296A0 call_sub_812B3FC_sub_81296A0(u32 r4, u32 r5) {
     R4 = r4;
@@ -7060,7 +7188,7 @@ static inline call_sub_812B3FC_result_sub_81296A0 call_sub_812B3FC_sub_81296A0(u
     return (call_sub_812B3FC_result_sub_81296A0){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_sub_81296A0;
+typedef struct { u32 fadeSlot, fadeParam, tableValue, scratch, lastValue; bool z, n, c, v; } call_SetScreenFade_result_sub_81296A0;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result_sub_81296A0 call_SetScreenFade_sub_81296A0(u32 r0, u32 r1) {
     R0 = r0;
@@ -7079,27 +7207,28 @@ static inline call_SetScreenFade_result_sub_81296A0 call_SetScreenFade_sub_81296
 #define SCREEN_FADE_ARG_B     0x10
 
 /* Pick a chatbox mode from the flag checks. The first set flag decides the
- * path: MODE_A is written to state+3 and the sub-update runs; otherwise,
- * if MODE_B and EXTRA are both set, MODE_B is written to state+2 and the
- * screen fades. r4_context and state are the original r4 and r5 inputs.
- * Callers ignore any value left in r4/r5/r6 beyond what the wrappers set. */
-static void update_chatbox_mode(u32 r4_context, u32 state) {
+ * path: MODE_A is written to SubState and the sub-update runs; otherwise,
+ * if MODE_B and EXTRA are both set, MODE_B is written to CurrLine and the
+ * screen fades. Returns the context value, which the sub-update may hand
+ * back as its own result. chatbox_addr is the guest address of the chatbox,
+ * passed on to the sub-update; chatbox is the same object for field access. */
+static u32 update_chatbox_mode(u32 context, u32 chatbox_addr, Chatbox *chatbox) {
     if (!call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_A).z) {
-        ST8(state + 3, CHATBOX_FLAG_MODE_A);
-        call_sub_812B3FC_sub_81296A0(r4_context, state);
-        return;
+        chatbox->SubState = CHATBOX_FLAG_MODE_A;
+        return call_sub_812B3FC_sub_81296A0(context, chatbox_addr).context;
     }
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_MODE_B).z)
-        return;
+        return context;
     if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_EXTRA).z)
-        return;
-    ST8(state + 2, CHATBOX_FLAG_MODE_B);
+        return context;
+    chatbox->CurrLine = CHATBOX_FLAG_MODE_B;
     call_SetScreenFade_sub_81296A0(SCREEN_FADE_ARG_A, SCREEN_FADE_ARG_B);
+    return context;
 }
 
-/* sub_81296A0: r4 = context, r5 = state pointer. Thin adapter. */
+/* sub_81296A0: chatbox phase-4 tick. Thin adapter. */
 Next sub_81296A0(void) {
-    update_chatbox_mode(R4, R5);
+    R4 = update_chatbox_mode(R4, R5, G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8119,26 +8248,20 @@ Next battleObject_handleSubMenuInput_81299B0(void) {
 }
 
 /* ── sub_8129A20 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_sub_81298F8_result;
+/* Typed function for sub_81298F8 (battleObject_resetPoseAfterChipAnim_81298F8). */
 void finish_chip_anim_and_reset_state(u32 battleObject);
-/* register form: generated wrapper: sub_81298F8 runs its typed function finish_chip_anim_and_reset_state directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sub_81298F8_result call_sub_81298F8(u32 r5) {
-    R5 = r5;
-    finish_chip_anim_and_reset_state(R5);
-    return (call_sub_81298F8_result){ R4, R5, R6 };
+
+/* Forwards the battle object to the pose reset after its chip animation.
+ * The reset leaves the object unchanged, so the same object is returned. */
+static u32 forward_reset_pose_after_chip_anim(u32 battleObject) {
+    finish_chip_anim_and_reset_state(battleObject);
+    return battleObject;
 }
 
-/* Tail-forwarder: the original pushes LR, calls sub_81298F8 and pops PC, so the
- * callee's outputs (r4, r5, r6) reach our caller unchanged. The wrapper already
- * leaves them in the guest registers, so nothing is returned here. */
-static void forward_to_sub_81298F8(u32 r5_in) {
-    (void)call_sub_81298F8(r5_in);
-}
-
-/* sub_8129A20(r5 = arg, lr = return) -> r4 r5 r6 (set by sub_81298F8) */
+/* battleObject_forwardSetAttackPose_8129A20: takes the battle object, returns it
+ * in the same register. The callee's other outputs are left as they were on entry. */
 Next sub_8129A20(void) {
-    forward_to_sub_81298F8(R5);
+    R5 = forward_reset_pose_after_chip_anim(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9204,6 +9327,108 @@ Next eLink_initSessionForNewUse_8129F48(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_waitCancelButton ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result;
+/* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
+static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchModeHandler_803EAE4(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(link_dispatchModeHandler_803EAE4);
+    return (call_link_dispatchModeHandler_803EAE4_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_submenu_waitCancelButton;
+/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
+static inline call_IsButtonPressed_result_submenu_waitCancelButton call_IsButtonPressed_submenu_waitCancelButton(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(IsButtonPressed);
+    return (call_IsButtonPressed_result_submenu_waitCancelButton){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_submenu_waitCancelButton;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_waitCancelButton call_PlaySoundEffect_submenu_waitCancelButton(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_waitCancelButton){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_sub_81325F4_result_submenu_waitCancelButton;
+/* register form: generated wrapper: sub_81325F4 has no typed C interface yet */
+static inline call_sub_81325F4_result_submenu_waitCancelButton call_sub_81325F4_submenu_waitCancelButton(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81325F4);
+    return (call_sub_81325F4_result_submenu_waitCancelButton){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1; } call_sub_81325E4_result_submenu_waitCancelButton;
+/* register form: generated wrapper: sub_81325E4 has no typed C interface yet */
+static inline call_sub_81325E4_result_submenu_waitCancelButton call_sub_81325E4_submenu_waitCancelButton(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81325E4);
+    return (call_sub_81325E4_result_submenu_waitCancelButton){ R0, R1 };
+}
+
+typedef struct { u32 r1, r2, r3; bool z, n, c, v; } call_submenu_resetState_result;
+/* register form: generated wrapper: submenu_resetState has no typed C interface yet */
+static inline call_submenu_resetState_result call_submenu_resetState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(submenu_resetState);
+    return (call_submenu_resetState_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Body of submenu_waitCancelButton. `submenu` is r5, the submenu state struct.
+ * The in_r* parameters are the registers the original passes through to
+ * link_dispatchModeHandler_803EAE4. Offsets are into the submenu struct. */
+static void submenu_waitCancelButton_body(u32 submenu,
+                                          u32 in_r3, u32 in_r4, u32 in_r6,
+                                          u32 in_r8, u32 in_r9, u32 in_r11,
+                                          u32 in_r12) {
+    call_link_dispatchModeHandler_803EAE4_result poll =
+        call_link_dispatchModeHandler_803EAE4(in_r3, in_r4, in_r6, in_r8, in_r9, in_r11, in_r12);
+
+    if (poll.r0 == 2) {
+        /* Reset path: clear the menu state and return to the submenu root. */
+        ST8(submenu + 1, 0x10);
+        ST8(submenu + 2, 0);
+        ST16(submenu + 0x28, 0);
+        call_submenu_resetState(submenu);
+        return;
+    }
+    if (poll.r0 == 4)
+        ST8(submenu + 2, 0);
+
+    /* Only a B press leaves the submenu; otherwise keep waiting. */
+    if (call_IsButtonPressed_submenu_waitCancelButton(JOYPAD_B).z)
+        return;
+
+    call_PlaySoundEffect_submenu_waitCancelButton(SOUND_EXIT_SUBMENU, poll.r2);
+    ST8(submenu + 1, 8);
+
+    /* The flag byte at +0xE chooses which helper computes the next value. */
+    u32 flag = LD8(submenu + 0xE);
+    if (flag != 0) {
+        u32 next = call_sub_81325E4_submenu_waitCancelButton(flag).r0;
+        ST8(submenu + 2, next);
+    } else {
+        u32 next = call_sub_81325F4_submenu_waitCancelButton(LD8(submenu + 0x12)).r0;
+        ST8(submenu + 2, next);
+    }
+    ST8(submenu + 3, 4);
+}
+
+Next submenu_waitCancelButton(void) {
+    submenu_waitCancelButton_body(R5, R3, R4, R6, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8129FE0 ── */
 /* Calls the handler at (handler table + byte index), passing the index in r1.
  * Register form: the handler is reached through a code address. */
@@ -9866,6 +10091,46 @@ Next battle_stepWaitForStateRunUpdate(void) {
     R0 = result.frameResult;
     R5 = result.frameContext;
     R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_positionOptionSpriteByIndex ── */
+/* Bit 0 of this submenu state byte suppresses positioning the option sprite. */
+#define SUBMENU_FLAGS_OFFSET     0x1B
+#define SUBMENU_SKIP_SPRITE_FLAG 1
+
+/* r0 value handed to the shared positioning code (likely a screen coordinate). */
+#define OPTION_SPRITE_BASE_POS   0x78
+
+/* register form: loc_812B2AC is a shared tail inside another routine, not an
+ * ordinary callee. It expects the {r4, r6, lr} frame on the guest stack and pops
+ * it itself, with the option index in r6.
+ * Unverified assumption: GUEST_CALL can run this tail and come back here after
+ * its pop. The tail's code was not available when this was written. */
+static void run_option_position_tail(u32 index, u32 base_pos, u32 half_value) {
+    SP -= 12;
+    ST32(SP, R4);
+    ST32(SP + 4, R6);
+    ST32(SP + 8, LR);
+    R6 = index;
+    R0 = base_pos;
+    R1 = half_value;
+    GUEST_CALL(loc_812B2AC);
+}
+
+/* Position the sprite for submenu option `index`, unless the submenu has it disabled. */
+static void position_option_sprite(u32 submenu, u32 index) {
+    if (LD8(submenu + SUBMENU_FLAGS_OFFSET) & SUBMENU_SKIP_SPRITE_FLAG)
+        return;
+
+    /* The option's byte in the submenu state, halved. */
+    u32 half_value = LD8(submenu + index) >> 1;
+    run_option_position_tail(index, OPTION_SPRITE_BASE_POS, half_value);
+}
+
+/* submenu_positionOptionSpriteByIndex(r0 = option index, r5 = submenu state) */
+Next submenu_positionOptionSpriteByIndex(void) {
+    position_option_sprite(R5, R0);
     RETURN_TO_CALLER();
 }
 

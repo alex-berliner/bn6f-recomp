@@ -67,7 +67,7 @@ static inline call_sub_81418F0_result call_sub_81418F0(void) {
  * sub_814187C only reads r10. r0 is a clobber, so the original's mov r0, #0 is
  * not needed. r1-r3 and c/v are left by the sub_81418F0 call and are not
  * re-set here. */
-static void run_both_steps(void) {
+void run_both_steps(void) {
     call_sub_814187C();
     call_sub_81418F0();
 }
@@ -637,11 +637,10 @@ static inline call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C call
     return (call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C){ R2, R3 };
 }
 
-typedef struct { bool c, v; } call_sub_814189A_result;
-/* register form: generated wrapper: sub_814189A has no typed C interface yet */
-static inline call_sub_814189A_result call_sub_814189A(void) {
-    GUEST_CALL(sub_814189A);
-    return (call_sub_814189A_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void run_both_steps(void);
+/* generated wrapper: sub_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
+static inline void call_sub_814189A(void) {
+    run_both_steps();
 }
 
 typedef struct { u32 r0, r4, r5; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_spawnObjectsAndSetup_8141F7C;
@@ -1327,7 +1326,7 @@ static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(voi
 
 /* Look up this map's soul-weapon effect value and store it at 0x2000790
  * (scenario effect state + 0x10). Returns 0, as the original does in r0. */
-static u32 store_soul_weapon_effect(void) {
+u32 store_soul_weapon_effect(void) {
     call_GetSoulWeaponsMapIndex_result map = call_GetSoulWeaponsMapIndex();
 
     /* Table of u32 entries indexed by the soul-weapon map index. */
@@ -1866,9 +1865,10 @@ static inline call_TestEventFlag_result_clearSoulWeaponsMapState call_TestEventF
     return (call_TestEventFlag_result_clearSoulWeaponsMapState){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_814227A has no typed C interface yet */
+u32 store_soul_weapon_effect(void);
+/* generated wrapper: sub_814227A calls its typed function store_soul_weapon_effect directly (C values, no guest registers) */
 static inline void call_sub_814227A(void) {
-    GUEST_CALL(sub_814227A);
+    store_soul_weapon_effect();
 }
 
 /* Clears the event flags of the current soul weapon's map entries (one per

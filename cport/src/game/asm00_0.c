@@ -4677,7 +4677,7 @@ static void run_guest_callback(u32 target) { /* register form: calls through a g
 }
 
 /* Callback first (only if the slot is active and has one), then clear the block. */
-static void run_eStruct_callback_and_clear(void) {
+void run_eStruct_callback_and_clear(void) {
     u32 estruct = A_eStruct200a6a0;
 
     bool slot_active = LD8(estruct) != 0;

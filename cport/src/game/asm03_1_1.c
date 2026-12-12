@@ -1209,6 +1209,126 @@ Next playCurMoveSfxAndMarkObject_803AED8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_chipSelectCursorMove ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r10; } call_PlaySoundEffect_result_submenu_chipSelectCursorMove;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_chipSelectCursorMove call_PlaySoundEffect_submenu_chipSelectCursorMove(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_chipSelectCursorMove){ R2, R3, R4, R10 };
+}
+
+/* GBA key bits as they appear in the joypad words */
+#define KEY_A       0x001
+#define KEY_B       0x002
+#define KEY_START   0x008
+#define KEY_RIGHT   0x010
+#define KEY_LEFT    0x020
+#define KEY_UP      0x040
+#define KEY_DOWN    0x080
+#define KEY_R       0x100
+#define KEY_L       0x200
+#define KEY_DPAD    (KEY_RIGHT | KEY_LEFT | KEY_UP | KEY_DOWN)
+
+/* Joypad struct words read here (offsets as in the original) */
+#define JOYPAD_WORD_START_CHECK 2   /* word tested for START */
+#define JOYPAD_WORD_PRESSED     4   /* word tested for every other key */
+
+/* Chip select submenu cursor fields */
+#define CHIPSEL_CURSOR      8
+#define CHIPSEL_PREV_CURSOR 9
+
+/* Action reported to the caller */
+enum {
+    CHIPSEL_ACTION_NONE  = 0,
+    CHIPSEL_ACTION_B     = 1,
+    CHIPSEL_ACTION_A     = 2,
+    CHIPSEL_ACTION_START = 3,
+    CHIPSEL_ACTION_R     = 4,
+    CHIPSEL_ACTION_L     = 5,
+};
+
+/* Navigation table column per direction: up, down, left, right */
+enum { DIR_UP = 0, DIR_DOWN = 1, DIR_LEFT = 2, DIR_RIGHT = 3 };
+
+typedef struct {
+    u32 action;  /* r0 / r4 on return */
+    u32 r3;      /* r3 on return */
+} ChipSelectCursorResult;
+
+/* Play the cursor-move sound; returns r3 as the sound routine leaves it. */
+static u32 play_cursor_move_sound(u32 r2, u32 r3) {
+    /* register form: PlaySoundEffect leaves r3 as it found it when it returns
+     * early, and callers of this function read r3, so r3 must hold the same
+     * value at the call as in the original */
+    R3 = r3;
+    return call_PlaySoundEffect_submenu_chipSelectCursorMove(SOUND_MENU_CUR_MOVE, r2).r3;
+}
+
+/* Process one frame of chip select input.
+ * Remembers the current cursor, then checks B, A, START, R, L in that order
+ * and reports the first one found. With none of those, a d-pad press moves the
+ * cursor through the navigation table chosen by layout. A move plays the
+ * cursor sound. */
+static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, u32 menu,
+                                                      u32 toolkit) {
+    ChipSelectCursorResult res;
+    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
+    u32 startWord = LD16(joypad + JOYPAD_WORD_START_CHECK);
+    u32 pressed = LD16(joypad + JOYPAD_WORD_PRESSED);
+    u32 action = CHIPSEL_ACTION_NONE;
+    u32 r3 = startWord;
+
+    ST8(menu + CHIPSEL_PREV_CURSOR, LD8(menu + CHIPSEL_CURSOR));
+
+    if (pressed & KEY_B) {
+        action = CHIPSEL_ACTION_B;
+    } else if (pressed & KEY_A) {
+        action = CHIPSEL_ACTION_A;
+    } else if (startWord & KEY_START) {
+        action = CHIPSEL_ACTION_START;
+    } else if (pressed & KEY_R) {
+        action = CHIPSEL_ACTION_R;
+    } else if (pressed & KEY_L) {
+        action = CHIPSEL_ACTION_L;
+    } else if (pressed & KEY_DPAD) {
+        u32 dir;
+        if (pressed & KEY_UP)
+            dir = DIR_UP;
+        else if (pressed & KEY_DOWN)
+            dir = DIR_DOWN;
+        else if (pressed & KEY_LEFT)
+            dir = DIR_LEFT;
+        else
+            dir = DIR_RIGHT;
+
+        /* each cursor slot has 4 neighbours: up, down, left, right */
+        u32 table = LD32(A_off_803B054 + layout * 4);
+        u32 cursor = LD8(menu + CHIPSEL_CURSOR);
+        ST8(menu + CHIPSEL_CURSOR, LD8(table + cursor * 4 + dir));
+        r3 = dir;
+    }
+
+    if (LD8(menu + CHIPSEL_CURSOR) != LD8(menu + CHIPSEL_PREV_CURSOR))
+        r3 = play_cursor_move_sound(r2, r3);
+
+    res.action = action;
+    res.r3 = r3;
+    return res;
+}
+
+/* submenu_chipSelectCursorMove(r0 = layout, r2, r5 = menu, r10 = toolkit)
+ *   -> r0 = action, r3, flags from "adds r0, r4, #0; tst r0, r0" */
+Next submenu_chipSelectCursorMove(void) {
+    ChipSelectCursorResult res = chip_select_cursor_move(R0, R2, R5, R10);
+    R0 = res.action;
+    R3 = res.r3;
+    SET_FLAGS_ADD(R0, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803B522 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r9, r10, r11, r12; } call_sub_8045FC6_result;

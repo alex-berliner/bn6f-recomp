@@ -868,6 +868,50 @@ Next sub_809A03C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_chipTraderRunResultScript ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_submenu_chipTraderRunResultScript;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_submenu_chipTraderRunResultScript call_chatbox_runScript_submenu_chipTraderRunResultScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_submenu_chipTraderRunResultScript){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; } call_ow_bugfragTraderDrawScreen_result_submenu_chipTraderRunResultScript;
+/* register form: generated wrapper: ow_bugfragTraderDrawScreen has no typed C interface yet */
+static inline call_ow_bugfragTraderDrawScreen_result_submenu_chipTraderRunResultScript call_ow_bugfragTraderDrawScreen_submenu_chipTraderRunResultScript(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(ow_bugfragTraderDrawScreen);
+    return (call_ow_bugfragTraderDrawScreen_result_submenu_chipTraderRunResultScript){ R1, R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+/* Fields of the submenu state (r5) used here */
+enum {
+    CHIP_TRADER_SCRIPT_INDEX = 0x08,  /* which message of the trader's script to run */
+    CHIP_TRADER_PHASE_STEP   = 0x09,  /* reset once the result has been shown */
+    CHIP_TRADER_SCREEN_ARG   = 0x74   /* passed to the trader screen drawing routine */
+};
+
+/* Show the chip trader's result message, redraw the trader screen and reset
+ * the step counter. Returns 0, the value the original ends on. */
+static u32 run_chip_trader_result_script(u32 menu) {
+    call_chatbox_runScript_submenu_chipTraderRunResultScript(A_TextScriptChipTrader86C580C,
+                           LD32(menu + CHIP_TRADER_SCRIPT_INDEX));
+    call_ow_bugfragTraderDrawScreen_submenu_chipTraderRunResultScript(LD32(menu + CHIP_TRADER_SCREEN_ARG), menu);
+    ST8(menu + CHIP_TRADER_PHASE_STEP, 0);
+    return 0;
+}
+
+/* submenu_chipTraderRunResultScript(r5 = submenu state) */
+Next submenu_chipTraderRunResultScript(void) {
+    u32 result = run_chip_trader_result_script(R5);
+    SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_bugfragTraderExchange ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_ow_bugfragTraderExchange;

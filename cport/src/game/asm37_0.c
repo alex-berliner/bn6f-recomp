@@ -205,7 +205,7 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 /* ── sub_813B9C4 ── */
 /* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
  * Matching entries become 0 (free). */
-static void release_matching_slots(u32 id, u32 toolkit) {
+void release_matching_slots(u32 id, u32 toolkit) {
     u32 table = LD32(toolkit + oToolkit_Unk200414c_Ptr);
     u32 wanted = id + 1;
     u32 i;
@@ -299,7 +299,7 @@ Next req_queueAddEntry(void) {
  *   preserved: - */
 #define TOOLKIT_SLOT_SIZE 8
 
-static void clear_toolkit_slot(u32 toolkit, u32 slot_index) {
+void clear_toolkit_slot(u32 toolkit, u32 slot_index) {
     u32 table = LD32(toolkit + oToolkit_Unk2004190_Ptr);
     u32 slot = table + slot_index * TOOLKIT_SLOT_SIZE;
 
@@ -328,7 +328,7 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
 }
 
 /* Copy the two toolkit staging buffers into their fixed work RAM areas. */
-static void copy_toolkit_buffers(u32 toolkit) {
+void copy_toolkit_buffers(u32 toolkit) {
     u32 first_src = LD32(toolkit + oToolkit_Unk200414c_Ptr);
     call_CopyWords(first_src, A_byte_201BC40, 0x40);
 
@@ -1672,6 +1672,32 @@ static u32 beast_out_ap_power_table_entry(void) {
 /* battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 (r10, lr) -> r1 */
 Next battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
     R1 = beast_out_ap_power_table_entry();
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; } call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8;
+/* register form: generated wrapper: CheckKeyItem has no typed C interface yet */
+static inline call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(CheckKeyItem);
+    return (call_CheckKeyItem_result_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8){ R0, R4, R5, R6, R7 };
+}
+
+/* Key item 0x71 (the beast-out gate key) selects one of three animation script tables.
+ * Returns the pointer to the selected table. */
+#define KEY_ITEM_BEAST_OUT_GATE 0x71
+
+static u32 beast_out_gate_anim_script_table(void) {
+    u32 variant = call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(KEY_ITEM_BEAST_OUT_GATE).r0;
+    return LD32(A_off_813C4DC + (variant << 2));
+}
+
+/* submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(lr) -> r1
+ * r4-r7 are left by the CheckKeyItem call and are not written here. */
+Next submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
+    R1 = beast_out_gate_anim_script_table();
     RETURN_TO_CALLER();
 }
 
@@ -3389,9 +3415,10 @@ Next pet_resetCurNaviStatsByte19(void) {
 
 /* ── sub_813CD22 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: pet_initCurNaviStatsRoundControl has no typed C interface yet */
+void init_navi_stats_for_round(void);
+/* generated wrapper: pet_initCurNaviStatsRoundControl calls its typed function init_navi_stats_for_round directly (C values, no guest registers) */
 static inline void call_pet_initCurNaviStatsRoundControl_sub_813CD22(void) {
-    GUEST_CALL(pet_initCurNaviStatsRoundControl);
+    init_navi_stats_for_round();
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result_sub_813CD22;
@@ -3644,13 +3671,10 @@ Next sub_813CDC0(void) {
 
 /* ── sub_813CDCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_813CDD8_result_sub_813CDCC;
-/* register form: generated wrapper: sub_813CDD8 has no typed C interface yet */
-static inline call_sub_813CDD8_result_sub_813CDCC call_sub_813CDD8_sub_813CDCC(u32 r4, u32 r6) {
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(sub_813CDD8);
-    return (call_sub_813CDD8_result_sub_813CDCC){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b);
+/* generated wrapper: sub_813CDD8 calls its typed function set_pet_navi_stat_pair directly (C values, no guest registers) */
+static inline void call_sub_813CDD8_sub_813CDCC(u32 stat_a, u32 stat_b) {
+    set_pet_navi_stat_pair(stat_a, stat_b);
 }
 
 enum {
@@ -3692,7 +3716,7 @@ static inline call_SetCurPETNaviStatsByte_result_sub_813CDD8 call_SetCurPETNaviS
 #define PET_NAVI_STAT_SLOT_A 0x14
 #define PET_NAVI_STAT_SLOT_B 0x15
 
-static void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b) {
+void set_pet_navi_stat_pair(u32 stat_a, u32 stat_b) {
     call_SetCurPETNaviStatsByte_sub_813CDD8(0, PET_NAVI_STAT_SLOT_A, stat_a);
     call_SetCurPETNaviStatsByte_sub_813CDD8(0, PET_NAVI_STAT_SLOT_B, stat_b);
 }
@@ -3783,12 +3807,10 @@ Next pet_incrementNaviStatsByte18By2(void) {
 
 /* ── sub_813CE1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_addNaviStatsByte18AndMarkField16_result;
-/* register form: generated wrapper: pet_addNaviStatsByte18AndMarkField16 has no typed C interface yet */
-static inline call_pet_addNaviStatsByte18AndMarkField16_result call_pet_addNaviStatsByte18AndMarkField16_sub_813CE1C(u32 r4) {
-    R4 = r4;
-    GUEST_CALL(pet_addNaviStatsByte18AndMarkField16);
-    return (call_pet_addNaviStatsByte18AndMarkField16_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void add_to_navi_stats_byte18_and_mark_field16(u32 amount);
+/* generated wrapper: pet_addNaviStatsByte18AndMarkField16 calls its typed function add_to_navi_stats_byte18_and_mark_field16 directly (C values, no guest registers) */
+static inline void call_pet_addNaviStatsByte18AndMarkField16_sub_813CE1C(u32 amount) {
+    add_to_navi_stats_byte18_and_mark_field16(amount);
 }
 
 /* Value handed to pet_addNaviStatsByte18AndMarkField16 (in r4). */

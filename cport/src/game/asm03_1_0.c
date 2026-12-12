@@ -4204,7 +4204,7 @@ Next claimNextPendingRequest_8035756(void) {
 /* ── start_postFadeSceneJump ── */
 /* After the screen fade: switch the main loop to the start-screen render path and point
  * the game state at map group 0, map 0, so that EnterMap runs from a fresh subsystem. */
-static void jump_to_post_fade_scene(void) {
+void jump_to_post_fade_scene(void) {
     ST8(eToolkit.MainJumptableIndexPtr, 4);
 
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
