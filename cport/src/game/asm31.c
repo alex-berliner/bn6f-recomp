@@ -57075,6 +57075,40 @@ Next battleObject_spawnType6Copy_80C59F6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t3_0x7_80C5A34 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSprite_result_t3_0x7_80C5A34;
+/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
+static inline call_object_updateSprite_result_t3_0x7_80C5A34 call_object_updateSprite_t3_0x7_80C5A34(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateSprite);
+    return (call_object_updateSprite_result_t3_0x7_80C5A34){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Call the current state's handler through its code address. The handler works on
+ * the object already in r5; r0 and r1 hold what the original leaves there. */
+static void call_panel_effect_state(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame update of a panel effect object: run the handler for its current state
+ * (init, active or destroy), then update its sprite. */
+static void update_panel_effect(u32 object) {
+    /* CurState is already a byte offset into the table of handler pointers */
+    u32 state = LD8(object + oBattleObject_CurState);
+
+    call_panel_effect_state(state, LD32(A_off_80C5A4C + state));
+    call_object_updateSprite_t3_0x7_80C5A34(object);
+}
+
+/* t3_0x7_80C5A34(r5 = battle object) */
+Next t3_0x7_80C5A34(void) {
+    update_panel_effect(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_spawnPanelEffectInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_object_isCurrentPanelValid_result_object_spawnPanelEffectInit;
