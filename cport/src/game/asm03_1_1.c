@@ -773,64 +773,72 @@ Next jackInPetMenuSelectState_803AAA0(void) {
 }
 
 /* ── shopBuyMenu_confirm_803ABB4 ── */
+/* Shop buy menu: the entry script lookup row and column (sub_803BF70). */
+enum {
+    SHOP_CONFIRM_SCRIPT_ROW = 0x10,
+    SHOP_CONFIRM_SCRIPT_COL = 0x30,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4;
+typedef struct { u32 spare_a, spare_b, spare_c, battle_object, spare_d, spare_e, spare_f; } call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4 call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
+static inline call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4 call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(u32 sound_id, u32 menu_arg) {
+    R0 = sound_id;
+    R2 = menu_arg;
     GUEST_CALL(PlaySoundEffect);
     return (call_PlaySoundEffect_result_shopBuyMenu_confirm_803ABB4){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r5; } call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4;
+typedef struct { u32 battle_object; } call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4;
 /* register form: generated wrapper: sub_803BF70 has no typed C interface yet */
-static inline call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4 call_sub_803BF70_shopBuyMenu_confirm_803ABB4(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
+static inline call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4 call_sub_803BF70_shopBuyMenu_confirm_803ABB4(u32 row, u32 col, u32 battle_object_addr) {
+    R0 = row;
+    R1 = col;
+    R5 = battle_object_addr;
     GUEST_CALL(sub_803BF70);
     return (call_sub_803BF70_result_shopBuyMenu_confirm_803ABB4){ R5 };
 }
 
-typedef struct { u32 r0; bool z, n; } call_sub_803A85C_result;
+typedef struct { u32 reset_result; bool z, n; } call_sub_803A85C_result;
 /* register form: generated wrapper: sub_803A85C has no typed C interface yet */
-static inline call_sub_803A85C_result call_sub_803A85C(u32 r5) {
-    R5 = r5;
+static inline call_sub_803A85C_result call_sub_803A85C(u32 battle_object_addr) {
+    R5 = battle_object_addr;
     GUEST_CALL(sub_803A85C);
     return (call_sub_803A85C_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r10; bool z, n, c, v; } call_markBattleObjCurDone_803ABDC_result;
+typedef struct { u32 result, scratch_a, scratch_b, scratch_c, toolkit_unused; bool z, n, c, v; } call_markBattleObjCurDone_803ABDC_result;
 /* register form: generated wrapper: markBattleObjCurDone_803ABDC has no typed C interface yet */
-static inline call_markBattleObjCurDone_803ABDC_result call_markBattleObjCurDone_803ABDC(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
+static inline call_markBattleObjCurDone_803ABDC_result call_markBattleObjCurDone_803ABDC(u32 menu_arg, u32 battle_object_addr) {
+    R2 = menu_arg;
+    R5 = battle_object_addr;
     GUEST_CALL(markBattleObjCurDone_803ABDC);
     return (call_markBattleObjCurDone_803ABDC_result){ R0, R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Shop buy menu confirm: if the buy count (byte at +0x10) is below the limit
- * (halfword at +0x24), play the select sound, clear the flag at +0x13, run the
- * menu-close helper, and restart the UI state. Otherwise mark the current
- * battle object done. */
-static void shop_buy_menu_confirm(u32 r2, u32 r5) {
-    u32 count = LD8(r5 + 0x10);
-    u32 limit = LD16(r5 + 0x24);
+/* Shop buy menu confirm on a battle object. If the buy count (the CurAnim byte
+ * in this object's data) is below the limit (the HP halfword), play the menu
+ * select sound, clear the panel flag, append the shop script entry and reset
+ * the object's pose. Otherwise mark the object's current action done.
+ * Returns the object, which is left as it was on entry. */
+static BattleObject *shop_buy_menu_confirm(u32 menu_arg, BattleObject *obj) {
+    u8 count = obj->CurAnim;
+    u16 limit = obj->HP;
 
-    if ((s32)count < (s32)limit) {
-        r5 = call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(SOUND_MENU_SELECT, r2).r5;
-        ST8(r5 + 0x13, 0);
-        r5 = call_sub_803BF70_shopBuyMenu_confirm_803ABB4(0x10, 0x30, r5).r5;
-        call_sub_803A85C(r5);
+    if (count < limit) {
+        call_PlaySoundEffect_shopBuyMenu_confirm_803ABB4(SOUND_MENU_SELECT, menu_arg);
+        obj->PanelY = 0;
+        u32 obj_addr = call_sub_803BF70_shopBuyMenu_confirm_803ABB4(SHOP_CONFIRM_SCRIPT_ROW, SHOP_CONFIRM_SCRIPT_COL, (u32)(uintptr_t)obj).battle_object;
+        call_sub_803A85C(obj_addr);
     } else {
-        call_markBattleObjCurDone_803ABDC(r2, r5);
+        call_markBattleObjCurDone_803ABDC(menu_arg, (u32)(uintptr_t)obj);
     }
+    return obj;
 }
 
-/* shopBuyMenu_confirm_803ABB4(r2, r5) -> r10 (r10 is left by the callees) */
+/* shopBuyMenu_confirm_803ABB4(r2, r5) -> r5 (r10 is left by the callees) */
 Next shopBuyMenu_confirm_803ABB4(void) {
-    shop_buy_menu_confirm(R2, R5);
+    R5 = (u32)(uintptr_t)shop_buy_menu_confirm(R2, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

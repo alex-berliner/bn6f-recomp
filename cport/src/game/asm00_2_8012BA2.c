@@ -308,7 +308,7 @@ Next battle_sortPanelCoords(void) {
 
 /* ── sortThreeEntries ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r7; } call_object_transferPanelReserve_result;
+typedef struct { u32 reservedPanel, record; } call_object_transferPanelReserve_result;
 /* register form: generated wrapper: object_transferPanelReserve has no typed C interface yet */
 static inline call_object_transferPanelReserve_result call_object_transferPanelReserve(u32 r0, u32 r1, u32 r5, u32 r7) {
     R0 = r0;
@@ -319,18 +319,26 @@ static inline call_object_transferPanelReserve_result call_object_transferPanelR
     return (call_object_transferPanelReserve_result){ R3, R7 };
 }
 
-/* Reserve three panels for a transfer: (0,1), (0,2) and (1,2).
- * r5 is the acting object; r7 is carried from each reservation into the next.
- * r3 is left as the last reservation set it. */
-static void reserve_three_panels(u32 object, u32 r7) {
-    r7 = call_object_transferPanelReserve(0, 1, object, r7).r7;
-    r7 = call_object_transferPanelReserve(0, 2, object, r7).r7;
-    call_object_transferPanelReserve(1, 2, object, r7);
+/* Entries of the three-entry list being sorted. */
+enum {
+    ENTRY_FIRST = 0,
+    ENTRY_SECOND = 1,
+    ENTRY_THIRD = 2
+};
+
+/* Reserve three panels for a transfer: (first, second), (first, third) and (second, third).
+ * The record is carried from each reservation into the next.
+ * Returns the acting object, which the reservations leave unchanged. */
+static u32 reserve_three_panels(u32 object, u32 record) {
+    record = call_object_transferPanelReserve(ENTRY_FIRST, ENTRY_SECOND, object, record).record;
+    record = call_object_transferPanelReserve(ENTRY_FIRST, ENTRY_THIRD, object, record).record;
+    call_object_transferPanelReserve(ENTRY_SECOND, ENTRY_THIRD, object, record);
+    return object;
 }
 
-/* sortThreeEntries(r5 = object, r7) -> r3 (from the last callee) */
+/* sortThreeEntries(r5 = object, r7 = record) -> r5 (object, unchanged), r3 (from the last callee) */
 Next sortThreeEntries(void) {
-    reserve_three_panels(R5, R7);
+    R5 = reserve_three_panels(R5, R7);
     RETURN_TO_CALLER();
 }
 

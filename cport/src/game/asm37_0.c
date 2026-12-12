@@ -3250,30 +3250,29 @@ Next pet_processPETNaviStatSlots_813CBCC(void) {
 }
 
 /* ── pet_resetCurNaviStatsByte19 ── */
+/* Passed to pet_clearCurNaviStatsByte19, which hands it back unchanged. */
+enum { CLEAR_BYTE19_PASSTHROUGH_VALUE = 2 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_navi_stats_for_round(void);
-/* generated wrapper: pet_initCurNaviStatsRoundControl calls its typed function init_navi_stats_for_round directly (C values, no guest registers) */
-static inline void call_pet_initCurNaviStatsRoundControl_pet_resetCurNaviStatsByte19(void) {
-    init_navi_stats_for_round();
-}
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result_pet_resetCurNaviStatsByte19;
-/* register form: generated wrapper: pet_clearCurNaviStatsByte19 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte19_result_pet_resetCurNaviStatsByte19 call_pet_clearCurNaviStatsByte19_pet_resetCurNaviStatsByte19(u32 r2) {
-    R2 = r2;
+/* register form: pet_clearCurNaviStatsByte19 has no typed C interface yet.
+ * It takes the passthrough value and returns it unchanged, with the flags it leaves. */
+static u32 clear_cur_navi_stats_byte19_pet_resetCurNaviStatsByte19(u32 passthrough_value) {
+    R2 = passthrough_value;
     GUEST_CALL(pet_clearCurNaviStatsByte19);
-    return (call_pet_clearCurNaviStatsByte19_result_pet_resetCurNaviStatsByte19){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return R2;
 }
 
 /* Re-initialize the current navi's per-round stats, then clear stats byte 19.
- * The registers and flags left behind are those of the final clear call. */
-static void reset_cur_navi_stats_byte19(void) {
-    call_pet_initCurNaviStatsRoundControl_pet_resetCurNaviStatsByte19();
-    call_pet_clearCurNaviStatsByte19_pet_resetCurNaviStatsByte19(2);
+ * Returns the passthrough value; the flags are those left by the final clear call. */
+static u32 reset_cur_navi_stats_byte19(void) {
+    init_navi_stats_for_round();
+    return clear_cur_navi_stats_byte19_pet_resetCurNaviStatsByte19(CLEAR_BYTE19_PASSTHROUGH_VALUE);
 }
 
 Next pet_resetCurNaviStatsByte19(void) {
-    reset_cur_navi_stats_byte19();
+    R2 = reset_cur_navi_stats_byte19();
     RETURN_TO_CALLER();
 }
 
@@ -3285,24 +3284,31 @@ static inline void call_pet_initCurNaviStatsRoundControl(void) {
     init_navi_stats_for_round();
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_pet_clearCurNaviStatsByte19_result;
+typedef struct { u32 result, aux1, passthrough, aux3; bool zero, negative, carry, overflow; } call_pet_clearCurNaviStatsByte19_result;
 /* register form: generated wrapper: pet_clearCurNaviStatsByte19 has no typed C interface yet */
-static inline call_pet_clearCurNaviStatsByte19_result call_pet_clearCurNaviStatsByte19(u32 r2) {
-    R2 = r2;
+static inline call_pet_clearCurNaviStatsByte19_result call_pet_clearCurNaviStatsByte19(u32 passthrough) {
+    R2 = passthrough;
     GUEST_CALL(pet_clearCurNaviStatsByte19);
     return (call_pet_clearCurNaviStatsByte19_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Value passed to the byte-19 clear. The callee leaves it unchanged, so it comes back as the result. */
+enum { NAVI_STATS_BYTE19_CLEAR_ARG = 4 };
+
 /* Reset the current navi's per-round control stats and its battle flags
- * (byte 0x19 of the navi stats) for a new round. */
-static void clear_cur_navi_round_and_battle_flags(void) {
+ * (byte 0x19 of the navi stats) for a new round. Returns the value the
+ * byte-19 clear passed back. The r0, r1, r3 values and the flags are left
+ * by the byte-19 callee through the wrapper and are not touched here. */
+static u32 clear_cur_navi_round_and_battle_flags(void) {
     call_pet_initCurNaviStatsRoundControl();
-    call_pet_clearCurNaviStatsByte19(4);
+    call_pet_clearCurNaviStatsByte19_result cleared = call_pet_clearCurNaviStatsByte19(NAVI_STATS_BYTE19_CLEAR_ARG);
+    return cleared.passthrough;
 }
 
-/* pet_clearCurNaviRoundAndBattleFlags() -> r0-r3 and flags as left by the last callee */
+/* pet_clearCurNaviRoundAndBattleFlags() -> r2 is the passthrough value;
+ * r0, r1, r3 and the flags are those left by the byte-19 callee. */
 Next pet_clearCurNaviRoundAndBattleFlags(void) {
-    clear_cur_navi_round_and_battle_flags();
+    R2 = clear_cur_navi_round_and_battle_flags();
     RETURN_TO_CALLER();
 }
 

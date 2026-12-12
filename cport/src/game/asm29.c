@@ -11305,10 +11305,10 @@ static inline void call_sprite_setPriority_8002E14_owMapObject_weatherTornado_in
     GUEST_CALL(sprite_setPriority_8002E14);
 }
 
-/* register form: generated wrapper: owMapObject_weatherTornado_loadHome_80A90B0 has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_loadHome_80A90B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_loadHome_80A90B0);
+void load_tornado_home(u32 obj);
+/* generated wrapper: owMapObject_weatherTornado_loadHome_80A90B0 calls its typed function load_tornado_home directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_loadHome_80A90B0(u32 obj) {
+    load_tornado_home(obj);
 }
 
 typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_owMapObject_weatherTornado_init_80A8E9C;
@@ -11343,10 +11343,10 @@ static inline void call_owMapObject_weatherTornado_restoreState_80A9268(u32 r5, 
     GUEST_CALL(owMapObject_weatherTornado_restoreState_80A9268);
 }
 
-/* register form: generated wrapper: owMapObject_weatherTornado_loadParams_80A908C has no typed C interface yet */
-static inline void call_owMapObject_weatherTornado_loadParams_80A908C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_weatherTornado_loadParams_80A908C);
+void load_tornado_params(u32 obj);
+/* generated wrapper: owMapObject_weatherTornado_loadParams_80A908C calls its typed function load_tornado_params directly (C values, no guest registers) */
+static inline void call_owMapObject_weatherTornado_loadParams_80A908C(u32 obj) {
+    load_tornado_params(obj);
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_owMapObject_weatherTornado_active_80A8F08_result;
@@ -11976,7 +11976,7 @@ static inline u32 call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_
  *   +0x27: param byte 6
  *   +0x07: param byte 0xC
  */
-static void load_tornado_params(u32 obj) {
+void load_tornado_params(u32 obj) {
     u32 params = call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_weatherTornado_loadParams_80A908C(obj);
 
     u32 timer = LD32(params);
@@ -12006,7 +12006,7 @@ static inline u32 call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_
  * object, copy its home X/Y coordinates into the object as 16.16 fixed point,
  * and start its timer/counter at 0x40 (also 16.16).
  *   r5 = map object, r10 = context (passed through to getParams) */
-static void load_tornado_home(u32 obj) {
+void load_tornado_home(u32 obj) {
     u32 params = call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_weatherTornado_loadHome_80A90B0(obj);
 
     ST32(obj + 0xC,  LD16(params + 0x8) << 16);   /* home X */
@@ -12927,13 +12927,10 @@ static inline call_owMapObject_freeThunk_result_owMapObject_mrWeatherInit_80A945
     return (call_owMapObject_freeThunk_result_owMapObject_mrWeatherInit_80A9458){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r10, r11; } call_object_mrWeatherStep_80A94DC_result;
-/* register form: generated wrapper: object_mrWeatherStep_80A94DC has no typed C interface yet */
-static inline call_object_mrWeatherStep_80A94DC_result call_object_mrWeatherStep_80A94DC(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(object_mrWeatherStep_80A94DC);
-    return (call_object_mrWeatherStep_80A94DC_result){ R2, R10, R11 };
+u32 weather_step(u32 map_object, u32 object_index);
+/* generated wrapper: object_mrWeatherStep_80A94DC calls its typed function weather_step directly (C values, no guest registers) */
+static inline void call_object_mrWeatherStep_80A94DC(u32 map_object, u32 object_index) {
+    weather_step(map_object, object_index);
 }
 
 /* Sets up a Mr. Weather map object: loads its sprite, copies its per-map
@@ -13047,7 +13044,7 @@ static inline call_sprite_update_result_object_mrWeatherStep_80A94DC call_sprite
  * – recompute draw-layer priority from the player's world-Z;
  * – update the object's sprite frame.
  * Returns the map object, which the proximity trigger may have changed. */
-static u32 weather_step(u32 map_object, u32 object_index) {
+u32 weather_step(u32 map_object, u32 object_index) {
     /* Z set => event flag is active => run proximity trigger */
     call_TestEventFlagFromImmediate_result_object_mrWeatherStep_80A94DC event_flag =
         call_TestEventFlagFromImmediate_object_mrWeatherStep_80A94DC(WEATHER_EVENT_PAGE, WEATHER_EVENT_OFFSET);

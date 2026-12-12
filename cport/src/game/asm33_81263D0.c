@@ -4677,6 +4677,42 @@ Next battle_buildArenaObjectList_81283A0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_812848C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_sub_812848C;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_sub_812848C call_CopyBackgroundTiles_sub_812848C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_sub_812848C){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Copy the 8x11-tile block at unk_2028590 to column 9, row 1 of BG tile block 0. */
+static void draw_tile_block_2028590(void) {
+    call_CopyBackgroundTiles_sub_812848C(9,                /* j */
+                             1,                /* i */
+                             0,                /* 32x32 tile block */
+                             A_unk_2028590,    /* tile ids */
+                             8,                /* j size */
+                             0xB);             /* i size */
+}
+
+Next sub_812848C(void) {
+    /* r4 and r5 carry the block size into the copy; the caller's values are kept.
+     * The other outputs and the flags are left as CopyBackgroundTiles set them. */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    draw_tile_block_2028590();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_81284A4 ── */
 /* sub_81284A4: store the mode/state pair (7, 4) at byte_2000FE0,
  * exactly as the original does via the byte_2000FE0 base pointer. */
@@ -5767,6 +5803,33 @@ Next battle_queueHpUpdate_8128C20(void) {
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8128CBC ── */
+/* Byte at +1 of the object in r5: current state, stored as a byte offset into the handler table. */
+#define SCENE_STATE_OFFSET 0x01
+
+/* Call a state handler. As in the original, it receives its own address in r0
+ * and its table offset in r1; whatever it leaves in registers and flags is the result. */
+static void call_scene_state_handler(u32 handler, u32 state_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state_offset;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run one step of the event scene: either set up the scene (offset 0) or
+ * tick the battle state and its entities (offset 4). */
+static void run_event_scene_state(u32 scene) {
+    u32 state_offset = LD8(scene + SCENE_STATE_OFFSET);
+    u32 handler = LD32(A_off_8128CD0 + state_offset);
+
+    call_scene_state_handler(handler, state_offset);
+}
+
+/* sub_8128CBC(r5 = event scene object) */
+Next sub_8128CBC(void) {
+    run_event_scene_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8778,6 +8841,69 @@ static u32 advance_chip_anim_and_reset_when_done(u32 battleObject) {
 /* battleObject_stepChipAnimAndReset_8129D58(r5 = battle object) -> r0 (r4-r6 are left as the callee leaves them) */
 Next battleObject_stepChipAnimAndReset_8129D58(void) {
     R0 = advance_chip_anim_and_reset_when_done(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8129EE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_drawIfFlagSet_812B504_result_sub_8129EE4;
+/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
+static inline call_sprite_drawIfFlagSet_812B504_result_sub_8129EE4 call_sprite_drawIfFlagSet_812B504_sub_8129EE4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_drawIfFlagSet_812B504);
+    return (call_sprite_drawIfFlagSet_812B504_result_sub_8129EE4){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_sub_8129EE4;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_sub_8129EE4 call_entity_runAllUpdateHandlers_80465BC_sub_8129EE4(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_sub_8129EE4){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_sub_8129EE4;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_sub_8129EE4 call_battle_updateEStructSprites_80465F8_sub_8129EE4(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_sub_8129EE4){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8129EE4;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_sub_8129EE4 call_IsScreenFadeActive_sub_8129EE4(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_sub_8129EE4){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets into the state object passed in r5 */
+enum {
+    STATE_INDEX    = 1,
+    STATE_SUBINDEX = 2,
+};
+
+/* Draw and update the scene for one frame; once the screen fade check clears Z,
+ * advance to state 4. Returns r0: 0 when the state advanced, else whatever
+ * IsScreenFadeActive left there. */
+static u32 update_scene_until_fade_done(u32 state) {
+    call_IsScreenFadeActive_result_sub_8129EE4 fade;
+
+    call_sprite_drawIfFlagSet_812B504_sub_8129EE4(state);
+    call_entity_runAllUpdateHandlers_80465BC_sub_8129EE4();
+    call_battle_updateEStructSprites_80465F8_sub_8129EE4();
+
+    fade = call_IsScreenFadeActive_sub_8129EE4();
+    if (fade.z)
+        return fade.r0;
+
+    ST8(state + STATE_INDEX, 4);
+    ST8(state + STATE_SUBINDEX, 0);
+    return 0;
+}
+
+/* sub_8129EE4(r5 = state object) */
+Next sub_8129EE4(void) {
+    R0 = update_scene_until_fade_done(R5);
+    SET_FLAGS_NZ(0);    /* Z is set on both paths; C and V stay from the fade check */
     RETURN_TO_CALLER();
 }
 

@@ -734,7 +734,7 @@ Next warp_getCurrentWarpEntry_8005f32(void) {
 
 /* ── resetAllGraphicsState_8005F40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_zeroFillVRAM_result;
+typedef struct { u32 leftover_word_a, leftover_word_b; } call_zeroFillVRAM_result;
 /* register form: generated wrapper: zeroFillVRAM has no typed C interface yet */
 static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     GUEST_CALL(zeroFillVRAM);
@@ -765,12 +765,10 @@ static inline void call_palette_clearEPalette20097a0_80023A8(void) {
     clear_ePalette20097a0();
 }
 
-typedef struct { u32 r3; } call_zeroFill_e2009740_result;
 u32 zero_fill_toolkit_buffer(u32 toolkit);
-/* register form: generated wrapper: zeroFill_e2009740 runs its typed function zero_fill_toolkit_buffer directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_e2009740_result call_zeroFill_e2009740(void) {
-    R2 = zero_fill_toolkit_buffer(R10);
-    return (call_zeroFill_e2009740_result){ R3 };
+/* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly and returns its value (C values, no guest registers) */
+static inline u32 call_zeroFill_e2009740(void) {
+    return zero_fill_toolkit_buffer(A_eToolkit);
 }
 
 void zero_fill_unk200f3a0_block(u32 toolkit);
@@ -797,38 +795,26 @@ static inline void call_renderInfo_80017A0(void) {
     clear_render_mosaic_size(A_eToolkit);
 }
 
-/* Registers r4-r7 are saved on entry and restored on return, so the
- * caller sees the values it passed in, whatever the callees left behind. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} SavedRegs;
-
 /* Reset every graphics subsystem in the order the original does.
- * Returns the caller's r4-r7 unchanged. r2 is left as the last callee set it. */
-static SavedRegs reset_all_graphics_state_resetAllGraphicsState_8005F40(u32 entry_r4, u32 entry_r5,
-                                          u32 entry_r6, u32 entry_r7) {
+ * Returns the value the toolkit buffer reset produced; the callers
+ * registers r4-r7 are left alone by every step. */
+static u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void) {
     call_zeroFillVRAM();
     call_ZeroFill_byte_3001960();
     call_SetDummyBGScrollCallbacks();
     call_zeroFill_e20094C0();
     call_palette_clearEPalette20097a0_80023A8();
-    call_zeroFill_e2009740();
+    u32 toolkit_buffer_result = call_zeroFill_e2009740();
     call_zeroFill_e200F3A0();
     call_zeroFill_80024A2();
     call_renderInfo_8001788();
     call_renderInfo_80017A0();
-
-    SavedRegs saved = { entry_r4, entry_r5, entry_r6, entry_r7 };
-    return saved;
+    return toolkit_buffer_result;
 }
 
 /* resetAllGraphicsState_8005F40: 08005F40-08005F6C THUMB */
 Next resetAllGraphicsState_8005F40(void) {
-    SavedRegs saved = reset_all_graphics_state_resetAllGraphicsState_8005F40(R4, R5, R6, R7);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
+    R2 = reset_all_graphics_state_resetAllGraphicsState_8005F40();
     RETURN_TO_CALLER();
 }
 

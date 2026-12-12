@@ -47944,7 +47944,7 @@ Next spawnRiskyHoneyObject_80D32FE(void) {
 
 /* ── riskyHoneyObject_update_0x0_sub_80D3326 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_riskyHoneyObject_update_0x0_sub_80D3342_result;
+typedef struct { u32 column, row, extra_a, object, extra_b, extra_c; } call_riskyHoneyObject_update_0x0_sub_80D3342_result;
 /* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D3342 has no typed C interface yet */
 static inline call_riskyHoneyObject_update_0x0_sub_80D3342_result call_riskyHoneyObject_update_0x0_sub_80D3342(u32 r5) {
     R5 = r5;
@@ -47968,7 +47968,7 @@ static inline void call_riskyHoneyObject_update_0x0_sub_80D343C(u32 r0, u32 r1, 
     GUEST_CALL(riskyHoneyObject_update_0x0_sub_80D343C);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_riskyHoneyObject_update_0x0_sub_80D3474_result;
+typedef struct { u32 extra_a, object, extra_b, extra_c; } call_riskyHoneyObject_update_0x0_sub_80D3474_result;
 /* register form: generated wrapper: riskyHoneyObject_update_0x0_sub_80D3474 has no typed C interface yet */
 static inline call_riskyHoneyObject_update_0x0_sub_80D3474_result call_riskyHoneyObject_update_0x0_sub_80D3474(u32 r5) {
     R5 = r5;
@@ -47977,23 +47977,25 @@ static inline call_riskyHoneyObject_update_0x0_sub_80D3474_result call_riskyHone
 }
 
 /* One frame of the Risky Honey object's first update state: run the shared setup, then
- * pick the step for a hive that is standing still or one that has horizontal speed. */
-static void risky_honey_update_state0(u32 obj) {
+ * pick the step for a hive that is standing still or one that has horizontal speed.
+ * Returns the object's address as left by the final facing update. */
+static u32 risky_honey_update_state0(BattleObject *obj, u32 object_addr) {
     call_riskyHoneyObject_update_0x0_sub_80D3342_result setup =
-        call_riskyHoneyObject_update_0x0_sub_80D3342(obj);
-    u32 self = setup.r5;
+        call_riskyHoneyObject_update_0x0_sub_80D3342(object_addr);
 
-    if (G(BattleObject, self)->XVelocity == 0)
-        call_riskyHoneyObject_update_0x0_sub_80D3404(setup.r0, setup.r1, self);
+    if (obj->XVelocity == 0)
+        call_riskyHoneyObject_update_0x0_sub_80D3404(setup.column, setup.row, setup.object);
     else
-        call_riskyHoneyObject_update_0x0_sub_80D343C(setup.r0, setup.r1, self);
+        call_riskyHoneyObject_update_0x0_sub_80D343C(setup.column, setup.row, setup.object);
 
-    call_riskyHoneyObject_update_0x0_sub_80D3474(self);
+    call_riskyHoneyObject_update_0x0_sub_80D3474_result facing =
+        call_riskyHoneyObject_update_0x0_sub_80D3474(setup.object);
+    return facing.object;
 }
 
-/* riskyHoneyObject_update_0x0_sub_80D3326(r5 = battle object); r4-r7 are left as the callees set them */
+/* Battle object in, battle object out: the adapter passes the object's pointer and address. */
 Next riskyHoneyObject_update_0x0_sub_80D3326(void) {
-    risky_honey_update_state0(R5);
+    R5 = risky_honey_update_state0(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -48268,7 +48270,7 @@ Next riskyHoneyObject_update_0x0_sub_80D343C(void) {
 
 /* ── riskyHoneyObject_update_0x0_sub_80D3474 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474;
+typedef struct { u32 facing_step; } call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474;
 /* register form: generated wrapper: object_getEnemyDirection has no typed C interface yet */
 static inline call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474 call_object_getEnemyDirection_riskyHoneyObject_update_0x0_sub_80D3474(u32 r5) {
     R5 = r5;
@@ -48276,7 +48278,7 @@ static inline call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_s
     return (call_object_getEnemyDirection_result_riskyHoneyObject_update_0x0_sub_80D3474){ R0 };
 }
 
-typedef struct { u32 r3, r5, r6, r7; } call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObject_update_0x0_sub_80D3474;
+typedef struct { u32 scratch_a, object_addr, scratch_b, scratch_c; } call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObject_update_0x0_sub_80D3474;
 /* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
 static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObject_update_0x0_sub_80D3474 call_battleObject_refreshSpriteAndArm_800F2C6_riskyHoneyObject_update_0x0_sub_80D3474(u32 r5) {
     R5 = r5;
@@ -48286,23 +48288,22 @@ static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_riskyHoneyObj
 
 /* While the honey object is moving horizontally, flip it when its X velocity
  * points the opposite way to its enemy direction, then refresh its sprite.
- * A stationary object is left untouched. */
-static void update_risky_honey_facing(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    s32 enemy_direction = call_object_getEnemyDirection_riskyHoneyObject_update_0x0_sub_80D3474(object_addr).r0;
+ * A stationary object is left untouched. Returns the object's address, unchanged. */
+static u32 update_risky_honey_facing(BattleObject *object, u32 object_addr) {
+    s32 enemy_direction = call_object_getEnemyDirection_riskyHoneyObject_update_0x0_sub_80D3474(object_addr).facing_step;
     s32 x_velocity = object->XVelocity;
 
     if (x_velocity == 0)
-        return;
+        return object_addr;
 
     bool flipped = (enemy_direction < 0) != (x_velocity < 0);
     object->DirectionFlip = flipped;
-    call_battleObject_refreshSpriteAndArm_800F2C6_riskyHoneyObject_update_0x0_sub_80D3474(object_addr);
+    return call_battleObject_refreshSpriteAndArm_800F2C6_riskyHoneyObject_update_0x0_sub_80D3474(object_addr).object_addr;
 }
 
-/* riskyHoneyObject_update_0x0_sub_80D3474(r5 = battle object) */
+/* riskyHoneyObject_update_0x0_sub_80D3474(battle object in R5) */
 Next riskyHoneyObject_update_0x0_sub_80D3474(void) {
-    update_risky_honey_facing(R5);
+    R5 = update_risky_honey_facing(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -52375,17 +52376,16 @@ static inline call_battle_isBattleOver_result_object_updateProjectileFrame call_
     return (call_battle_isBattleOver_result_object_updateProjectileFrame){ R0, R3 };
 }
 
-/* register form: generated wrapper: object_testFlagMask has no typed C interface yet */
-static inline u32 call_object_testFlagMask(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_testFlagMask);
-    return R0;
+u32 test_flag_mask(u32 object);
+/* generated wrapper: object_testFlagMask calls its typed function test_flag_mask directly (C values, no guest registers) */
+static inline u32 call_object_testFlagMask(u32 object) {
+    return test_flag_mask(object);
 }
 
-/* register form: generated wrapper: sub_80D4C3A has no typed C interface yet */
-static inline void call_sub_80D4C3A_object_updateProjectileFrame(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80D4C3A);
+void set_panel_ahead_of_related_object(u32 obj_addr);
+/* generated wrapper: sub_80D4C3A calls its typed function set_panel_ahead_of_related_object directly (C values, no guest registers) */
+static inline void call_sub_80D4C3A_object_updateProjectileFrame(u32 obj_addr) {
+    set_panel_ahead_of_related_object(obj_addr);
 }
 
 /* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
@@ -52613,7 +52613,7 @@ static s32 velocity_direction(s32 velocity) {
 
 /* Place this object on the panel next to its related object, one panel ahead
  * along each axis the related object is moving on (same panel on a still axis). */
-static void set_panel_ahead_of_related_object(u32 obj_addr) {
+void set_panel_ahead_of_related_object(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     BattleObject *related = G(BattleObject, obj->RelatedObject1Ptr);
     s32 step;
@@ -52637,7 +52637,7 @@ Next sub_80D4C3A(void) {
  *   ExtraVars+4: mask of the bits to check
  *   ExtraVars+8: value those bits are compared against
  * Returns 0 if the masked flags equal that value, 1 if they differ. */
-static u32 test_flag_mask(u32 object) {
+u32 test_flag_mask(u32 object) {
     u32 extra_vars = object + oBattleObject_ExtraVars;
     u32 flags_addr = LD32(extra_vars);
     u32 flags = LD32(flags_addr);
@@ -57886,10 +57886,10 @@ static inline void call_object_setCoordinatesFromPanels_object_initSpawnState(u3
     GUEST_CALL(object_setCoordinatesFromPanels);
 }
 
-/* register form: generated wrapper: object_riseStep has no typed C interface yet */
-static inline void call_object_riseStep_object_initSpawnState(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_riseStep);
+void rise_object(u32 object_addr);
+/* generated wrapper: object_riseStep calls its typed function rise_object directly (C values, no guest registers) */
+static inline void call_object_riseStep_object_initSpawnState(u32 object_addr) {
+    rise_object(object_addr);
 }
 
 typedef struct { u32 scratch_4, scratch_5; } call_sprite_load_result_object_initSpawnState;
@@ -58709,7 +58709,7 @@ Next object_getPanelXStepDirAndQuot(void) {
 /* ── object_riseStep ── */
 /* Move a battle object's Y and Z coordinates down by the same step (Param2 + 1).
  * Both are lowered together, which in game terms is the object rising. */
-static void rise_object(u32 object_addr) {
+void rise_object(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 step = object->Param2 + 1;
 
@@ -82399,10 +82399,10 @@ static inline call_object_stepSpawnAfterimage_result call_object_stepSpawnAfteri
     return (call_object_stepSpawnAfterimage_result){ R5, R7 };
 }
 
-/* register form: generated wrapper: object_stepAccelXWhileTimer has no typed C interface yet */
-static inline void call_object_stepAccelXWhileTimer(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_stepAccelXWhileTimer);
+void step_accel_x_while_timer(u32 obj_addr);
+/* generated wrapper: object_stepAccelXWhileTimer calls its typed function step_accel_x_while_timer directly (C values, no guest registers) */
+static inline void call_object_stepAccelXWhileTimer(u32 obj_addr) {
+    step_accel_x_while_timer(obj_addr);
 }
 
 typedef struct { u32 objectAddr, panelState; } call_object_setPanelsFromCoordinates_result_object_stepMoveX;
@@ -83086,7 +83086,7 @@ static inline call_object_getFrontDirection_result_object_stepAccelXWhileTimer c
 
 /* Each frame while Timer2 is running, count it down and add one step of
  * forward acceleration to the object's X velocity. */
-static void step_accel_x_while_timer(u32 obj_addr) {
+void step_accel_x_while_timer(u32 obj_addr) {
     BattleObject *obj = G(BattleObject, obj_addr);
     u32 timer = obj->Timer2;
     if (timer == 0)

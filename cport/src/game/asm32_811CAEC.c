@@ -456,6 +456,79 @@ Next battleObject_getUnk_0cPtr_811CC68(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811DC34 ── */
+/* Byte offset of the object's state. It is already scaled by 4 (0, 4 or 8),
+ * so it indexes the handler table directly. */
+#define OBJECT_STATE_OFFSET 8
+
+/* Call a state handler through its code address. As in the original, the
+ * handler also sees its own address in r0 and the state value in r1. */
+static void call_state_handler_sub_811DC34(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the object's current state:
+ *   0: sub_811DC54
+ *   4: sprite_updateIfFlagSet
+ *   8: sub_811DC80
+ * Whatever the handler leaves in the registers and flags is the result. */
+static void run_object_state(u32 object) {
+    u32 state = LD8(object + OBJECT_STATE_OFFSET);
+    u32 handler = LD32(A_off_811DC48 + state);
+
+    call_state_handler_sub_811DC34(handler, state);
+}
+
+/* sub_811DC34(r5 = object) */
+Next sub_811DC34(void) {
+    run_object_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811DC54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_sub_811DC54;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sub_811DC54 call_sprite_setCoordinates_sub_811DC54(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sub_811DC54){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_updateIfFlagSet_result;
+/* register form: generated wrapper: sprite_updateIfFlagSet has no typed C interface yet */
+static inline call_sprite_updateIfFlagSet_result call_sprite_updateIfFlagSet(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_updateIfFlagSet);
+    return (call_sprite_updateIfFlagSet_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the object in r5 that this function sets up. */
+#define SPAWNED_SPRITE_FLAGS 0x00
+#define SPAWNED_SPRITE_STATE 0x08
+
+/* Activate the object, put its sprite at (0xB0, 0x40) and update the sprite.
+ * The object is left in state 4. */
+static void init_sprite_object_at_b0_40(u32 object) {
+    ST8(object + SPAWNED_SPRITE_FLAGS, 1);
+    ST8(object + SPAWNED_SPRITE_STATE, 4);
+    call_sprite_setCoordinates_sub_811DC54(0xB0, 0x40, object);
+
+    /* The original stores the state again after positioning the sprite. */
+    ST8(object + SPAWNED_SPRITE_STATE, 4);
+    call_sprite_updateIfFlagSet(object);
+}
+
+/* sub_811DC54(r5 = object); remaining registers and flags are as the sprite calls leave them */
+Next sub_811DC54(void) {
+    init_sprite_object_at_b0_40(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_updateIfFlagSet ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_updateIfFlagSet;

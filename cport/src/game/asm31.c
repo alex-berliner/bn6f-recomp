@@ -20811,7 +20811,7 @@ Next snakearmRelatedObject_update_80BC8EC(void) {
 
 /* ── snakearmRelatedObject_action0x0_80BC920 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_GetRelatedObject1HP_result;
+typedef struct { u32 hp, object_addr; } call_GetRelatedObject1HP_result;
 /* register form: generated wrapper: GetRelatedObject1HP has no typed C interface yet */
 static inline call_GetRelatedObject1HP_result call_GetRelatedObject1HP(u32 r5) {
     R5 = r5;
@@ -20819,15 +20819,9 @@ static inline call_GetRelatedObject1HP_result call_GetRelatedObject1HP(u32 r5) {
     return (call_GetRelatedObject1HP_result){ R0, R5 };
 }
 
-typedef struct { u32 r0, r5; } call_UpdateBattleObjectSpriteIfStatusPermits_result;
-/* register form: generated wrapper: UpdateBattleObjectSpriteIfStatusPermits has no typed C interface yet */
-static inline call_UpdateBattleObjectSpriteIfStatusPermits_result call_UpdateBattleObjectSpriteIfStatusPermits(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(UpdateBattleObjectSpriteIfStatusPermits);
-    return (call_UpdateBattleObjectSpriteIfStatusPermits_result){ R0, R5 };
-}
+u32 update_sprite_if_status_permits(u32 object_addr);
 
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920;
+typedef struct { u32 frame_flags, extra_param_a, extra_param_b; bool c, v; } call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920;
 /* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
 static inline call_sprite_getFrameParameters_result_snakearmRelatedObject_action0x0_80BC920 call_sprite_getFrameParameters_snakearmRelatedObject_action0x0_80BC920(u32 r5) {
     R5 = r5;
@@ -20838,9 +20832,16 @@ static inline call_sprite_getFrameParameters_result_snakearmRelatedObject_action
 /* Bit of the sprite's frame parameters that marks the last frame of the animation. */
 #define SNAKEARM_FRAME_ANIM_END 0x80
 
+/* Animation and action the snake arm part switches to. */
+enum {
+    SNAKEARM_ANIM_DESTROY_snakearmRelatedObject_action0x0_80BC920 = 2,
+    SNAKEARM_ACTION_DESTROY_snakearmRelatedObject_action0x0_80BC920 = 8,
+    SNAKEARM_ANIM_NEXT = 1,
+    SNAKEARM_ACTION_NEXT = 4
+};
+
 /* Switch the object to a new animation and action, restarting the action's phase. */
-static void set_snakearm_state(u32 obj_addr, u8 anim, u8 action) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void set_snakearm_state(BattleObject *obj, u8 anim, u8 action) {
     obj->CurAnim = anim;
     obj->CurAction = action;
     obj->CurPhase = 0;
@@ -20848,30 +20849,27 @@ static void set_snakearm_state(u32 obj_addr, u8 anim, u8 action) {
 
 /* First action of the snake arm's related object: destroy it once its related
  * object has no HP left; otherwise animate it and move on to the next action
- * when the animation ends. Returns the object pointer, which is left unchanged. */
-static u32 snakearm_related_object_action0(u32 obj) {
-    call_GetRelatedObject1HP_result related = call_GetRelatedObject1HP(obj);
-    u32 self = related.r5;
+ * when the animation ends. Returns the object address, which is left unchanged. */
+static u32 snakearm_related_object_action0(BattleObject *obj, u32 object_addr) {
+    call_GetRelatedObject1HP_result related = call_GetRelatedObject1HP(object_addr);
 
-    if (related.r0 == 0) {
-        set_snakearm_state(self, 2, 8);     /* destroy */
-        return obj;
+    if (related.hp == 0) {
+        set_snakearm_state(obj, SNAKEARM_ANIM_DESTROY_snakearmRelatedObject_action0x0_80BC920, SNAKEARM_ACTION_DESTROY_snakearmRelatedObject_action0x0_80BC920);
+        return object_addr;
     }
 
-    call_UpdateBattleObjectSpriteIfStatusPermits_result update =
-        call_UpdateBattleObjectSpriteIfStatusPermits(self);
-    self = update.r5;
-    if (update.r0 == 0)
-        return obj;                         /* sprite was not updated */
+    u32 sprite_updated = update_sprite_if_status_permits(object_addr);
+    if (sprite_updated == 0)
+        return object_addr;                 /* sprite was not updated */
 
-    if (call_sprite_getFrameParameters_snakearmRelatedObject_action0x0_80BC920(self).r0 & SNAKEARM_FRAME_ANIM_END)
-        set_snakearm_state(self, 1, 4);
+    if (call_sprite_getFrameParameters_snakearmRelatedObject_action0x0_80BC920(object_addr).frame_flags & SNAKEARM_FRAME_ANIM_END)
+        set_snakearm_state(obj, SNAKEARM_ANIM_NEXT, SNAKEARM_ACTION_NEXT);
 
-    return obj;
+    return object_addr;
 }
 
 Next snakearmRelatedObject_action0x0_80BC920(void) {
-    R5 = snakearm_related_object_action0(R5);
+    R5 = snakearm_related_object_action0(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 

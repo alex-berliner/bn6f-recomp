@@ -400,15 +400,19 @@ Next timer_IsEnabled_8144CE0(void) {
 }
 
 /* ── rfu_handleVBlank_81453D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r12; } call_rfu_syncVBlank_result;
-/* register form: generated wrapper: rfu_syncVBlank has no typed C interface yet */
-static inline call_rfu_syncVBlank_result call_rfu_syncVBlank(void) {
+/* Callback code for the connection callback when the sync timer ran out.
+ * The game sends it as RFU command 0xF1. */
+enum { RFU_CALLBACK_CODE_SYNC_TIMEOUT = 0xF1 };
+
+/* register form: rfu_syncVBlank has no typed C interface yet; the call leaves its status in R0 */
+static u32 rfu_sync_vblank_body_rfu_handleVBlank_81453D4(void) {
     GUEST_CALL(rfu_syncVBlank);
-    return (call_rfu_syncVBlank_result){ R0, R4, R5, R6, R7, R8, R12 };
+    return R0;
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_fireConnCallbackAndClearState_result;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+
+typedef struct { u32 leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; } call_rfu_fireConnCallbackAndClearState_result;
 /* register form: generated wrapper: rfu_fireConnCallbackAndClearState has no typed C interface yet */
 static inline call_rfu_fireConnCallbackAndClearState_result call_rfu_fireConnCallbackAndClearState(u32 r0, u32 r1) {
     R0 = r0;
@@ -417,7 +421,7 @@ static inline call_rfu_fireConnCallbackAndClearState_result call_rfu_fireConnCal
     return (call_rfu_fireConnCallbackAndClearState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_reqEndConnection_result;
+typedef struct { u32 leftover_1, leftover_2, leftover_3, leftover_4, leftover_5, leftover_6, leftover_7, leftover_8, leftover_9, leftover_10, leftover_11, leftover_12; bool zero, negative, carry, overflow; } call_rfu_reqEndConnection_result;
 /* register form: generated wrapper: rfu_reqEndConnection has no typed C interface yet */
 static inline call_rfu_reqEndConnection_result call_rfu_reqEndConnection(void) {
     GUEST_CALL(rfu_reqEndConnection);
@@ -430,10 +434,10 @@ static inline call_rfu_reqEndConnection_result call_rfu_reqEndConnection(void) {
  * the end of the connection. The registers the callees leave behind are
  * the function's outputs. */
 static void handle_rfu_vblank_connection(void) {
-    u16 sync_status = call_rfu_syncVBlank().r0;
+    u16 sync_status = rfu_sync_vblank_body_rfu_handleVBlank_81453D4();
 
     if (sync_status != 0) {
-        call_rfu_fireConnCallbackAndClearState(0xF1, 0);
+        call_rfu_fireConnCallbackAndClearState(RFU_CALLBACK_CODE_SYNC_TIMEOUT, 0);
         call_rfu_reqEndConnection();
     }
 }

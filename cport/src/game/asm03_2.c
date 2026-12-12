@@ -10550,11 +10550,14 @@ static inline void call_zeroFill_e2009740_ow_loadCurrentMap(void) {
     GUEST_CALL(zeroFill_e2009740);
 }
 
-typedef struct { u32 r3; bool c, v; } call_map_lookupMapIdByGroupAndNumber_8001708_result;
+typedef struct {
+    u32 map_entry;  /* the byte entry fetched for the map */
+    bool c, v;
+} call_map_lookupMapIdByGroupAndNumber_8001708_result;
 /* register form: generated wrapper: map_lookupMapIdByGroupAndNumber_8001708 has no typed C interface yet */
-static inline call_map_lookupMapIdByGroupAndNumber_8001708_result call_map_lookupMapIdByGroupAndNumber_8001708(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_map_lookupMapIdByGroupAndNumber_8001708_result call_map_lookupMapIdByGroupAndNumber_8001708(u32 map_group, u32 map_number) {
+    R0 = map_group;
+    R1 = map_number;
     GUEST_CALL(map_lookupMapIdByGroupAndNumber_8001708);
     return (call_map_lookupMapIdByGroupAndNumber_8001708_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -10562,8 +10565,8 @@ static inline call_map_lookupMapIdByGroupAndNumber_8001708_result call_map_looku
 /* Bits of the DISPCNT shadow (first halfword of RenderInfo) turned off for a map load. */
 #define MAP_LOAD_DISPCNT_OFF 0x2800 /* BG3 and window 0 */
 
-/* Run sub_8006A5C through its code address. The original leaves the address in r0,
- * the RenderInfo pointer in r1 and the cleared-bits mask in r2 at the call. */
+/* Run the map setup routine (sub_8006A5C) through its code address, with the render info
+ * and the cleared-bits mask as its arguments. Returns the routine's result. */
 static u32 call_map_load_routine(u32 target, u32 render_info, u32 mask) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = target;
     R1 = render_info;
@@ -10572,27 +10575,28 @@ static u32 call_map_load_routine(u32 target, u32 render_info, u32 mask) { /* reg
     return R0;
 }
 
-/* Load the overworld map named by the game state's map group and number. */
-static void load_current_map(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+/* Load the overworld map named by the game state's map group and number.
+ * Returns the value the map setup routine leaves as its result. The mask stays
+ * as the routine call left it, so the adapter does not write the second output. */
+static u32 load_current_map(void) {
     call_zeroFill_e2009740_ow_loadCurrentMap();
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u8 map_group = game_state->MapGroup;
     u8 map_number = game_state->MapNumber;
     call_map_lookupMapIdByGroupAndNumber_8001708(map_group, map_number);
 
     /* Hide BG3 and window 0 before running the load routine */
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u16 dispcnt = render_info->LCDControl;
     render_info->LCDControl = dispcnt & ~MAP_LOAD_DISPCNT_OFF;
 
-    call_map_load_routine(A_sub_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
+    return call_map_load_routine(A_sub_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
 }
 
-/* ow_loadCurrentMap(r10 = toolkit) */
+/* ow_loadCurrentMap: load the overworld map of the current game state */
 Next ow_loadCurrentMap(void) {
-    load_current_map(R10);
+    R0 = load_current_map();
     RETURN_TO_CALLER();
 }
 

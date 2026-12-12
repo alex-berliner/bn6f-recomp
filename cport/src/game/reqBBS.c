@@ -3304,25 +3304,29 @@ Next reqBBS_81408C8(void) {
 }
 
 /* ── reqBBS_81408DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_reqBBS_81408C8_result;
+/* generated wrapper of the game function it calls (tools/abi/gen.py).
+ * Still register form: reqBBS_81408C8 has no typed C interface yet, so this is the only way to call it.
+ * Once it has one, this wrapper and the R5 handling in the adapter can go. */
+typedef struct { u32 entry_id; } call_reqBBS_81408C8_result;
 /* register form: generated wrapper: reqBBS_81408C8 has no typed C interface yet */
-static inline call_reqBBS_81408C8_result call_reqBBS_81408C8(u32 r5) {
-    R5 = r5;
+static inline call_reqBBS_81408C8_result call_reqBBS_81408C8(u32 board_state) {
+    R5 = board_state;
     GUEST_CALL(reqBBS_81408C8);
     return (call_reqBBS_81408C8_result){ R0 };
 }
 
-/* Update the byte at eReqBBSGui+0xF with the value reqBBS_81408C8 computes from r5. */
-static void store_req_bbs_gui_byte(u32 arg_r5) {
-    u32 value = call_reqBBS_81408C8(arg_r5).r0;
+/* Store the e-Request ID of the selected BBS entry at eReqBBSGui+0xF.
+ * Returns board_state unchanged, since the original leaves the input argument in place. */
+static u32 store_req_bbs_gui_byte(u32 board_state) {
+    u32 entry_id = call_reqBBS_81408C8(board_state).entry_id;
 
-    eReqBBSGui.Unk_0F = value;
+    eReqBBSGui.Unk_0F = entry_id;
+    return board_state;
 }
 
-/* reqBBS_81408DC(r5 = argument for reqBBS_81408C8) */
+/* reqBBS_81408DC(r5 = board state for reqBBS_81408C8) -> r5 unchanged */
 Next reqBBS_81408DC(void) {
-    store_req_bbs_gui_byte(R5);
+    R5 = store_req_bbs_gui_byte(R5);
     RETURN_TO_CALLER();
 }
 

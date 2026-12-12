@@ -4520,6 +4520,35 @@ Next object_updateSpriteTimerState8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811C10E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_811C10E;
+/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
+static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_811C10E call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C10E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
+    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result_sub_811C10E){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: call_8002676 has no generated wrapper. It works on the object
+ * already in r5, so there are no arguments to set up. */
+static void run_call_8002676(void) {
+    GUEST_CALL(call_8002676);
+}
+
+/* Run call_8002676 on the object's sprite, then clear the sprite's scale counter
+ * and make it unscalable. */
+static void refresh_sprite_and_disable_scaling(u32 object) {
+    run_call_8002676();
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811C10E(object);
+}
+
+/* sub_811C10E(r5 = object); r2, r3 and r5 are left as the callees set them */
+Next sub_811C10E(void) {
+    refresh_sprite_and_disable_scaling(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_dispatchBeastOutGuiState_811C11C ── */
 /* Battle-state dispatcher: the byte at object+8 selects one of three handlers
  * (battleObject_initBeastOutOverworldGui_811C13C / reqBBS_updateFrame_811C18C / sub_811C1A4) from the table at off_811C130,
@@ -4934,6 +4963,57 @@ static u32 set_sprite_position_by_id(u32 x, u32 y, u32 id, u32 callerSprite) {
 /* sprite_setPositionById_811C23C(r0 = x, r1 = y, r2 = id); r5 is preserved */
 Next sprite_setPositionById_811C23C(void) {
     R5 = set_sprite_position_by_id(R0, R1, R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811C25C ── */
+/* Offset of the current state in the object at r5. The state is stored
+ * pre-scaled (0, 4, 8), so it indexes the handler table directly in bytes. */
+#define STATE_OFFSET 8
+
+/* Call a state handler through its code address. The handler address and the
+ * state index are left in r0/r1, as the original does at the call. */
+static void call_state_handler_sub_811C25C(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the handler for the object's current state:
+ * sub_811C27C, sub_811C298 or sub_811C2A0. */
+static void run_state_handler_sub_811C25C(u32 object) {
+    u32 state = LD8(object + STATE_OFFSET);
+    u32 handler = LD32(A_off_811C270 + state);
+
+    call_state_handler_sub_811C25C(handler, state);
+}
+
+/* sub_811C25C(r5 = object); registers and flags are whatever the handler leaves */
+Next sub_811C25C(void) {
+    run_state_handler_sub_811C25C(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811C298 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811C298;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_811C298 call_sprite_update_sub_811C298(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_811C298){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Advance the sprite of the current object by one step.
+ * Everything the callers read afterwards (r0-r5 and the flags) is what
+ * sprite_update leaves behind. */
+static void update_object_sprite(u32 object) {
+    call_sprite_update_sub_811C298(object);
+}
+
+/* sub_811C298(r5 = object) */
+Next sub_811C298(void) {
+    update_object_sprite(R5);
     RETURN_TO_CALLER();
 }
 
