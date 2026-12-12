@@ -301,9 +301,40 @@ class Plan:
         return not self.files and not self.problems
 
 
+@functools.lru_cache(maxsize=4096)
+def exported_names(text: str) -> frozenset[str]:
+    """The external (non-static) functions and objects a C file defines. A prototype, an `extern`
+    declaration, a macro, a type and anything in a comment or string is not a definition."""
+    return frozenset(n for it in stamps.parse_c(text) if it.kind in ("function", "data") and not it.static
+                     and not (it.kind == "data" and re.match(r"\s*extern\b", it.text)) for n in it.names)
+
+
+def export_conflicts(base: Mapping[str, str], after: Mapping[str, str | None]) -> list[Conflict]:
+    """The parts of AFTER (name -> text, None: deleted) that newly export a C name which another file exports
+    too (the link fails: `multiple definition of`). A name BASE already exported twice stays quiet, so a
+    duplicate of the committed tree blocks no unrelated part."""
+    out: dict[str, set[str]] = {}
+    for n, text in after.items():
+        for c in (exported_names(text) if text else ()):
+            out.setdefault(c, set()).add(n)
+    conflicts: list[Conflict] = []
+    for c, where_ in sorted(out.items()):
+        if len(where_) < 2:
+            continue
+        for n in sorted(where_):
+            if c in exported_names(base.get(n, "")):
+                continue
+            others = sorted(where_ - {n})
+            owner = next((p.owner for p in parts_of(n, after[n] or "")[1] if c in exported_names(p.text)), n)
+            conflicts.append(Conflict(f"{GAME}/{n}: {owner} exports {c}, defined in {others[0]} too "
+                                      "(a global C name defined in two files)", (owner,), c, (owner,)))
+    return conflicts
+
+
 def plan(files: Mapping[str, str], inbox: Iterable[str] = (), b: Bn6f | None = None,
-         table: Mapping[str, tuple[int, ...]] | None = None) -> Plan:
-    """What laying out FILES (name -> text, every .c file of cport/src/game) changes."""
+         table: Mapping[str, tuple[int, ...]] | None = None, base: Mapping[str, str] | None = None) -> Plan:
+    """What laying out FILES (name -> text, every .c file of cport/src/game) changes. BASE (default: FILES
+    without the inbox) is the tree to compare the exported names with."""
     b = b or bn6f()
     table = read_table() if table is None else table
     owned = owned_names(b, table)
@@ -341,6 +372,9 @@ def plan(files: Mapping[str, str], inbox: Iterable[str] = (), b: Bn6f | None = N
             out.files[name] = None              # every part moved out
         elif is_inbox(name, inbox):
             out.files[name] = None
+    after = {**files, **out.files}
+    out.conflicts += export_conflicts({n: t for n, t in (base if base is not None else files).items()
+                                       if not is_inbox(n, inbox)}, after)
     out.problems += [c.text for c in out.conflicts]
     return out
 

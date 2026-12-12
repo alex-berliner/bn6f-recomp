@@ -403,6 +403,8 @@ Rules:
 7. Where a typed function has a `/* register form: why */` note, leave that function as it is.
 8. r10 is the toolkit and is always the global `eToolkit`. A typed function takes no toolkit or r10 parameter: it reads
    `eToolkit.Field`, and the adapter stops passing R10 on.
+9. A helper the part defines stays `static` (as it is now) unless the current part already exports it: a global name
+   that another file defines too (`call_state_handler` is one) fails the link. Never drop `static` from a helper.
 {offsets}
 Reply with one ```c code block holding the complete rewritten part: every wrapper, helper, typed function and the
 adapter, in the order of the current part. No #include lines, nothing outside the block.
@@ -831,7 +833,7 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
         new_text = f"/* ── {name} ── */\n{body}"
         trial = dict(files)
         trial[file] = head + "\n\n".join(new_text if p.owner == name else p.text for p in parts) + "\n"
-        plan = layout.plan(trial)
+        plan = layout.plan(trial, base=files)
         if plan.problems or plan.files:
             print(f"not installed {name}: {'; '.join(plan.problems)[:300] or 'the layout would move parts'}")
             continue
