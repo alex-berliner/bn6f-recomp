@@ -36129,7 +36129,7 @@ Next battleObject_mirrorRelatedSpriteState_80C01D8(void) {
 
 /* ── object_clearDisplayAndAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim;
+typedef struct { u32 alive, object_addr; } call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim;
 /* register form: generated wrapper: battle_checkRelatedObjectAlive has no typed C interface yet */
 static inline call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim call_battle_checkRelatedObjectAlive_object_clearDisplayAndAnim(u32 r5) {
     R5 = r5;
@@ -36137,7 +36137,7 @@ static inline call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndA
     return (call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim){ R0, R5 };
 }
 
-typedef struct { u32 r5; } call_object_syncRelatedFieldsAndRise_result;
+typedef struct { u32 object_addr; } call_object_syncRelatedFieldsAndRise_result;
 /* register form: generated wrapper: object_syncRelatedFieldsAndRise has no typed C interface yet */
 static inline call_object_syncRelatedFieldsAndRise_result call_object_syncRelatedFieldsAndRise(u32 r5) {
     R5 = r5;
@@ -36145,7 +36145,7 @@ static inline call_object_syncRelatedFieldsAndRise_result call_object_syncRelate
     return (call_object_syncRelatedFieldsAndRise_result){ R5 };
 }
 
-typedef struct { u32 r5; } call_battleObject_updateSpriteIfRelatedActive_80C02F8_result_object_clearDisplayAndAnim;
+typedef struct { u32 object_addr; } call_battleObject_updateSpriteIfRelatedActive_80C02F8_result_object_clearDisplayAndAnim;
 /* register form: generated wrapper: battleObject_updateSpriteIfRelatedActive_80C02F8 has no typed C interface yet */
 static inline call_battleObject_updateSpriteIfRelatedActive_80C02F8_result_object_clearDisplayAndAnim call_battleObject_updateSpriteIfRelatedActive_80C02F8_object_clearDisplayAndAnim(u32 r5) {
     R5 = r5;
@@ -36157,25 +36157,25 @@ static inline call_battleObject_updateSpriteIfRelatedActive_80C02F8_result_objec
 #define CLEAR_DISPLAY_VISIBLE_BIT 0x02
 
 /* Hide a battle object and reset its animation. If its related object is still
- * alive, also re-sync to it and refresh the sprite. */
-static void clear_display_and_anim(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    u8 flags = object->Flags;
-    object->Flags = flags & ~CLEAR_DISPLAY_VISIBLE_BIT;
+ * alive, also re-sync to it and refresh the sprite.
+ * object_addr is the guest address of the same object, needed by the callees.
+ * Returns the object address as the last callee leaves it. */
+static u32 clear_display_and_anim(BattleObject *object, u32 object_addr) {
+    object->Flags &= ~CLEAR_DISPLAY_VISIBLE_BIT;
     object->CurAnim = 0;
 
     call_battle_checkRelatedObjectAlive_result_object_clearDisplayAndAnim related =
         call_battle_checkRelatedObjectAlive_object_clearDisplayAndAnim(object_addr);
-    if (related.r0 == 0)
-        return;
+    if (related.alive == 0)
+        return related.object_addr;
 
-    u32 synced = call_object_syncRelatedFieldsAndRise(related.r5).r5;
-    call_battleObject_updateSpriteIfRelatedActive_80C02F8_object_clearDisplayAndAnim(synced);
+    u32 synced = call_object_syncRelatedFieldsAndRise(related.object_addr).object_addr;
+    return call_battleObject_updateSpriteIfRelatedActive_80C02F8_object_clearDisplayAndAnim(synced).object_addr;
 }
 
-/* object_clearDisplayAndAnim(r5 = battle object); r5 is left as the callees leave it */
+/* object_clearDisplayAndAnim(r5 = battle object) -> r5 */
 Next object_clearDisplayAndAnim(void) {
-    clear_display_and_anim(R5);
+    R5 = clear_display_and_anim(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -45056,7 +45056,7 @@ Next sub_80C2710(void) {
 
 /* ── object_updateByAction ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5; } call_object_updateSpriteTimestop_result_object_updateByAction;
+typedef struct { u32 timestop_state, sprite_data, object_addr; } call_object_updateSpriteTimestop_result_object_updateByAction;
 /* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
 static inline call_object_updateSpriteTimestop_result_object_updateByAction call_object_updateSpriteTimestop_object_updateByAction(u32 r5) {
     R5 = r5;
@@ -45064,7 +45064,7 @@ static inline call_object_updateSpriteTimestop_result_object_updateByAction call
     return (call_object_updateSpriteTimestop_result_object_updateByAction){ R2, R4, R5 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_battle_applyObjectColorShader_result;
+typedef struct { u32 shader_param, shader_data, shader_aux; bool z, n, c, v; } call_battle_applyObjectColorShader_result;
 /* register form: generated wrapper: battle_applyObjectColorShader has no typed C interface yet */
 static inline call_battle_applyObjectColorShader_result call_battle_applyObjectColorShader(u32 r5) {
     R5 = r5;
@@ -45073,30 +45073,34 @@ static inline call_battle_applyObjectColorShader_result call_battle_applyObjectC
 }
 
 /* Run the handler for the object's current action. The handlers take the object in r5;
- * r0 and r1 hold the action and handler address, as at the original's `bx r1`. */
-static void call_action_handler_object_updateByAction(u32 action, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+ * r0 and r1 hold the action and handler address, as at the original's `bx r1`.
+ * The handler address is read from the action handler table (indexed by the action offset). */
+static void call_action_handler_object_updateByAction(u32 action) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 handler = LD32(A_off_80C2788 + action); /* no struct: action handler table */
     R0 = action;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
 /* Per-frame update of a battle object: act according to CurAction, then refresh
- * its sprite (respecting timestop) and apply its color shader. */
-static void update_object_by_action_object_updateByAction(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
+ * its sprite (respecting timestop) and apply its color shader.
+ * The data word the color shader call leaves behind is returned through shader_data_out. */
+static void update_object_by_action_object_updateByAction(BattleObject *object, u32 object_addr, u32 *shader_data_out) {
     /* CurAction is a byte offset into the handler table (0, 4 or 8). */
     u32 action = object->CurAction;
-    u32 handler = LD32(A_off_80C2788 + action);
 
-    call_action_handler_object_updateByAction(action, handler);
+    call_action_handler_object_updateByAction(action);
 
     call_object_updateSpriteTimestop_result_object_updateByAction sprite = call_object_updateSpriteTimestop_object_updateByAction(object_addr);
-    call_battle_applyObjectColorShader(sprite.r5);
+    call_battle_applyObjectColorShader_result shader = call_battle_applyObjectColorShader(sprite.object_addr);
+    *shader_data_out = shader.shader_data;
 }
 
 /* object_updateByAction(r5 = battle object); registers and flags are left as the callees set them */
 Next object_updateByAction(void) {
-    update_object_by_action_object_updateByAction(R5);
+    u32 shader_data;
+    update_object_by_action_object_updateByAction(G(BattleObject, R5), R5, &shader_data);
+    R1 = shader_data;
     RETURN_TO_CALLER();
 }
 

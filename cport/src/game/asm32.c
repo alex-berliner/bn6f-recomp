@@ -748,6 +748,34 @@ Next battle_cleanupAndUpdateObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_810E386 ── */
+/* Object field that receives the per-version value. */
+#define OBJECT_VERSION_VALUE_OFFSET 0x7C
+
+/* Reset the object's extra variables 0x08..0x17, then set its field at 0x7C
+ * from a table indexed by the AI's version. Returns the value stored. */
+static u32 init_version_value(u32 object) {
+    ST32(object + (oBattleObject_ExtraVars + 0x8), 0);
+    ST32(object + (oBattleObject_ExtraVars + 0xC), 0);
+    ST32(object + (oBattleObject_ExtraVars + 0x10), 0);
+    ST32(object + (oBattleObject_ExtraVars + 0x14), 0);
+
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    u8 version = LD8(ai_data + oAIData_Version_16);
+    u8 value = LD8(A_byte_810E174 + version);
+
+    ST16(object + OBJECT_VERSION_VALUE_OFFSET, value);
+    return value;
+}
+
+/* sub_810E386(r5 = battle object) -> r0 = stored value, r1 = field offset */
+Next sub_810E386(void) {
+    R0 = init_version_value(R5);
+    R1 = OBJECT_VERSION_VALUE_OFFSET;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_resetAttackElementAndTimer ── */
 /* Value written to the hit element when an attack's element is reset. */
 #define RESET_HIT_ELEMENT 0x14
@@ -766,6 +794,26 @@ static void reset_attack_element_and_timer(u32 attack_vars_addr) {
 /* ai_resetAttackElementAndTimer(r7 = AI attack vars) */
 Next ai_resetAttackElementAndTimer(void) {
     reset_attack_element_and_timer(R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810E6E2 ── */
+/* Count down the attack's step timer; on the frame it reaches zero,
+ * set the hit element to 0x18 and clear the attack element. */
+static void tick_step_timer_then_set_elements(u32 attackVars) {
+    u16 timer = LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+
+    ST16(attackVars + oAIAttackVars_StepTimer, timer);
+    if (timer != 0)
+        return;
+
+    ST8(attackVars + oAIAttackVars_HitElement, 0x18);
+    ST8(attackVars + oAIAttackVars_AttackElement, 0);
+}
+
+/* sub_810E6E2(r7 = AI attack vars) */
+Next sub_810E6E2(void) {
+    tick_step_timer_then_set_elements(R7);
     RETURN_TO_CALLER();
 }
 
@@ -890,6 +938,40 @@ Next battle_regenSpawnEffectObject(void) {
     spawn_regen_effect(object);
     R4 = saved_r4;      /* the original's pop restores r4 and r5 */
     R5 = object;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810EB5C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C;
+/* register form: generated wrapper: highlightPanelIfSomeCondition_8109660 has no typed C interface yet */
+static inline call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(highlightPanelIfSomeCondition_8109660);
+    return (call_highlightPanelIfSomeCondition_8109660_result_sub_810EB5C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit 2 of the timer selects the blink phase: 4 frames highlighted, 4 frames not. */
+#define BLINK_OFF_BIT 4
+
+/* Tick the object's Timer2 and blink a highlight on the panel it occupies. */
+static void blink_object_panel(u32 object) {
+    u32 timer = LD16(object + oBattleObject_Timer2) + 1;
+    ST16(object + oBattleObject_Timer2, timer);
+
+    if (!(timer & BLINK_OFF_BIT)) {
+        u32 panel_x = LD8(object + oBattleObject_PanelX);
+        u32 panel_y = LD8(object + oBattleObject_PanelY);
+        call_highlightPanelIfSomeCondition_8109660_sub_810EB5C(panel_x, panel_y, 0x10, 0);
+    }
+}
+
+/* sub_810EB5C(r5 = battle object) */
+Next sub_810EB5C(void) {
+    blink_object_panel(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1978,6 +2060,34 @@ Next battle_setupAIAttack0_810F44C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_810FA4C ── */
+enum { SWI_DIV = 6, GAUGE_STEPS = 5 };
+
+/* BIOS Div: signed num / den, returning the quotient. */
+static s32 bios_div_sub_810FA4C(s32 num, s32 den) { /* register form: a BIOS call (svc SWI_DIV) (noted by the tool) */
+    R0 = (u32)num;
+    R1 = (u32)den;
+    swi_call(SWI_DIV);
+    return (s32)R0;
+}
+
+/* Which fifth (0-4) of `max` the `value` falls in. A quotient of exactly 5
+ * (e.g. value == max) counts as the top fifth. */
+static u32 get_fifth_of_max(s32 value, s32 max) {
+    s32 step_size = bios_div_sub_810FA4C(max, GAUGE_STEPS);
+    s32 step = bios_div_sub_810FA4C(value, step_size);
+
+    if (step == GAUGE_STEPS)
+        step = GAUGE_STEPS - 1;
+    return (u32)step;
+}
+
+/* sub_810FA4C(r0 = value, r1 = max) -> r0 = fifth index */
+Next sub_810FA4C(void) {
+    R0 = get_fifth_of_max((s32)R0, (s32)R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_rushInitCollisionData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 collision_value, kept_word, extra_word, scratch_word; bool overflow; } call_object_updateCollisionData_result;
@@ -2061,6 +2171,47 @@ Next ai_spawnAttackEffect(void) {
     u32 saved_r4 = R4;   /* the spawn call takes an argument in r4; callers expect it kept */
     spawn_attack_effect(R0, R5);
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_810FD70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline void call_object_clearCollisionRegion_sub_810FD70(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battleObject_initAndRunAI_8016B02_result_sub_810FD70;
+/* register form: generated wrapper: battleObject_initAndRunAI_8016B02 has no typed C interface yet */
+static inline call_battleObject_initAndRunAI_8016B02_result_sub_810FD70 call_battleObject_initAndRunAI_8016B02_sub_810FD70(u32 r4, u32 r5, u32 r7, u32 r8) {
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    GUEST_CALL(battleObject_initAndRunAI_8016B02);
+    return (call_battleObject_initAndRunAI_8016B02_result_sub_810FD70){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Collision flags that make the object drop its collision region. */
+#define COLLISION_FLAGS_CLEAR_REGION 0xC000000
+
+/* Per-frame update of a battle object: if it was hit by something carrying one of
+ * the flags above, remove its collision region, then run its AI as usual.
+ * All output registers and flags are those left by the AI call. */
+static void clear_region_on_hit_and_run_ai(u32 r4, u32 object, u32 r7, u32 r8) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 hitFlags = LD32(collision + oCollisionData_FlagsFromCollision);
+
+    if (hitFlags & COLLISION_FLAGS_CLEAR_REGION)
+        call_object_clearCollisionRegion_sub_810FD70(object);
+
+    call_battleObject_initAndRunAI_8016B02_sub_810FD70(r4, object, r7, r8);
+}
+
+/* sub_810FD70(r5 = battle object; r4, r7, r8 passed on to the AI runner) */
+Next sub_810FD70(void) {
+    clear_region_on_hit_and_run_ai(R4, R5, R7, R8);
     RETURN_TO_CALLER();
 }
 

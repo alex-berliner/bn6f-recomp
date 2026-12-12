@@ -11290,7 +11290,7 @@ static inline void call_sprite_noShadow_owMapObject_weatherTornado_init_80A8E9C(
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_init_80A8E9C;
+typedef struct { u32 layer_priority, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_init_80A8E9C;
 /* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
 static inline call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_init_80A8E9C call_applyLayerEffectToOWObject_8035694_owMapObject_weatherTornado_init_80A8E9C(u32 r0) {
     R0 = r0;
@@ -11361,68 +11361,79 @@ static inline call_owMapObject_weatherTornado_active_80A8F08_result call_owMapOb
 /* Initialize the weather-tornado overworld map object: load its sprite and
  * animation data, apply the map-layer palette tint, set its home position,
  * then configure its wandering state based on event-flag BFB and whether
- * the player already caught it. */
+ * the player already caught it. Returns the object address (the entry
+ * leaves it in the object register). */
+
+enum {
+    OBJECT_FLAGS_INITIALIZING = 3,   /* object header flags while initializing */
+    TORNADO_STATE_ACTIVE_owMapObject_weatherTornado_init_80A8E9C = 4,
+    TORNADO_STATE_CAUGHT = 0xC,
+    TORNADO_LAYER_EFFECT_OFFSET = 0xC,  /* no struct: sub-object passed to the layer effect */
+    TORNADO_SPRITE_ARG0 = 0x80,         /* sprite_load arguments for the tornado sprite */
+    TORNADO_SPRITE_ARG1 = 0x1C,
+    TORNADO_SPRITE_ARG2 = 0x6C,
+    TORNADO_ANIMATION_IDLE = 0x18
+};
 
 #define EVENT_BFB_PAGE   0xB
-#define EVENT_BFB_OFFSET 0xFB
+#define EVENT_BFB_OFFSET 0xFB   /* no named field: low byte of flag 0xBFB */
 
-static void owMapObject_weatherTornado_init_impl(u32 obj, u32 sibling) {
-    /* State 3 = initializing */
-    ST8(obj, 3);
+static u32 owMapObject_weatherTornado_init_impl(u32 obj_addr, u32 sibling, ObjectHeader *header, OverworldNPCObject *obj) {
+    header->Flags = OBJECT_FLAGS_INITIALIZING;
 
-    /* Load tornado sprite: sheet 0x80, frame 0x1C, cell 0x6C */
-    call_sprite_load_owMapObject_weatherTornado_init_80A8E9C(0x80, 0x1C, 0x6C, obj);
+    /* Load tornado sprite */
+    call_sprite_load_owMapObject_weatherTornado_init_80A8E9C(TORNADO_SPRITE_ARG0, TORNADO_SPRITE_ARG1, TORNADO_SPRITE_ARG2, obj_addr);
 
-    /* Set animation index 0x18 (r0 = animation id, r5 = sprite) */
-    call_sprite_setAnimation_owMapObject_weatherTornado_init_80A8E9C(0x18, obj);
+    /* Set animation */
+    call_sprite_setAnimation_owMapObject_weatherTornado_init_80A8E9C(TORNADO_ANIMATION_IDLE, obj_addr);
 
     /* Load the animation sequence data and clear the shadow flag */
-    call_sprite_loadAnimationData_owMapObject_weatherTornado_init_80A8E9C(obj);
-    call_sprite_noShadow_owMapObject_weatherTornado_init_80A8E9C(obj);
+    call_sprite_loadAnimationData_owMapObject_weatherTornado_init_80A8E9C(obj_addr);
+    call_sprite_noShadow_owMapObject_weatherTornado_init_80A8E9C(obj_addr);
 
     /* Tint the sprite palette for the current overworld map layer */
-    call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_init_80A8E9C eff =
-        call_applyLayerEffectToOWObject_8035694_owMapObject_weatherTornado_init_80A8E9C(obj + 0xC);
+    call_applyLayerEffectToOWObject_8035694_result_owMapObject_weatherTornado_init_80A8E9C layer_effect =
+        call_applyLayerEffectToOWObject_8035694_owMapObject_weatherTornado_init_80A8E9C(obj_addr + TORNADO_LAYER_EFFECT_OFFSET);
     /* Apply the priority the layer-effect routine selected */
-    call_sprite_setPriority_8002E14_owMapObject_weatherTornado_init_80A8E9C(eff.r0, obj);
+    call_sprite_setPriority_8002E14_owMapObject_weatherTornado_init_80A8E9C(layer_effect.layer_priority, obj_addr);
 
     /* Place the tornado at its saved home map coordinates */
-    call_owMapObject_weatherTornado_loadHome_80A90B0(obj);
+    call_owMapObject_weatherTornado_loadHome_80A90B0(obj_addr);
 
-    /* Test event flag BFB – Z set means the flag has NOT been set yet */
-    call_TestEventFlagFromImmediate_result_owMapObject_weatherTornado_init_80A8E9C flagRes =
+    /* Test event flag BFB - Z set means the flag has NOT been set yet */
+    call_TestEventFlagFromImmediate_result_owMapObject_weatherTornado_init_80A8E9C flag_result =
         call_TestEventFlagFromImmediate_owMapObject_weatherTornado_init_80A8E9C(EVENT_BFB_PAGE, EVENT_BFB_OFFSET);
 
-    if (flagRes.z) {
+    if (flag_result.z) {
         /* Flag not set: tornado starts dormant */
-        ST8(obj + 0x28, 0);   /* timer reset */
-        ST8(obj + 9, 0);      /* sub-state = none */
-        ST8(obj + 0x24, 1);   /* dormant flag */
+        obj->Y = 0;
+        obj->CurAction = 0;
+        obj->X = 1;
     } else {
-        /* Flag was set: has the player already captured this tornado? */
-        call_owMapObject_weatherTornado_isCaught_80A91D4_result caughtRes =
-            call_owMapObject_weatherTornado_isCaught_80A91D4(obj);
-        if (caughtRes.z) {
+        /* Flag was set: has the player already caught this tornado? */
+        call_owMapObject_weatherTornado_isCaught_80A91D4_result caught_result =
+            call_owMapObject_weatherTornado_isCaught_80A91D4(obj_addr);
+        if (caught_result.z) {
             /* Not caught: restore its previously saved wandering state */
-            call_owMapObject_weatherTornado_restoreState_80A9268(obj, sibling);
+            call_owMapObject_weatherTornado_restoreState_80A9268(obj_addr, sibling);
         } else {
-            /* Already caught: enter the caught sub-state (0xC) and finish */
-            ST8(obj + 8, 0xC);
-            call_sub_80A8FFC(obj);
-            return;
+            /* Already caught: enter the caught state and finish */
+            obj->CurState = TORNADO_STATE_CAUGHT;
+            call_sub_80A8FFC(obj_addr);
+            return obj_addr;
         }
     }
 
-    /* Common tail for dormant / not-caught paths:
-     * load wandering parameters, mark active (state 4), begin movement */
-    call_owMapObject_weatherTornado_loadParams_80A908C(obj);
-    ST8(obj + 8, 4);
-    call_owMapObject_weatherTornado_active_80A8F08(obj, sibling);
+    /* Dormant / not-caught paths: load parameters, mark active, begin movement */
+    call_owMapObject_weatherTornado_loadParams_80A908C(obj_addr);
+    obj->CurState = TORNADO_STATE_ACTIVE_owMapObject_weatherTornado_init_80A8E9C;
+    call_owMapObject_weatherTornado_active_80A8F08(obj_addr, sibling);
+    return obj_addr;
 }
 
-/* owMapObject_weatherTornado_init_80A8E9C(r5 = obj, r6 = sibling) */
+/* owMapObject_weatherTornado_init_80A8E9C(r5 = obj, r6 = sibling) -> r5 */
 Next owMapObject_weatherTornado_init_80A8E9C(void) {
-    owMapObject_weatherTornado_init_impl(R5, R6);
+    R5 = owMapObject_weatherTornado_init_impl(R5, R6, G(ObjectHeader, R5), G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13002,7 +13013,7 @@ static inline call_TestEventFlagFromImmediate_result_object_mrWeatherStep_80A94D
     return (call_TestEventFlagFromImmediate_result_object_mrWeatherStep_80A94DC){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r10; } call_object_mrWeatherProximityTrigger_80A95A8_result;
+typedef struct { u32 map_object; u32 toolkit; } call_object_mrWeatherProximityTrigger_80A95A8_result;
 /* register form: generated wrapper: object_mrWeatherProximityTrigger_80A95A8 has no typed C interface yet */
 static inline call_object_mrWeatherProximityTrigger_80A95A8_result call_object_mrWeatherProximityTrigger_80A95A8(u32 r5, u32 r6) {
     R5 = r5;
@@ -13011,7 +13022,7 @@ static inline call_object_mrWeatherProximityTrigger_80A95A8_result call_object_m
     return (call_object_mrWeatherProximityTrigger_80A95A8_result){ R5, R10 };
 }
 
-typedef struct { u32 r5, r6, r8, r9, r10, r11, r12; } call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result;
+typedef struct { u32 map_object, aux_1, aux_2, aux_3, toolkit, layer_priority, aux_4; } call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result;
 /* register form: generated wrapper: owMapObject_updateLayerPriorityForPlayerZ_80A95EC has no typed C interface yet */
 static inline call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC(u32 r5) {
     R5 = r5;
@@ -13019,7 +13030,7 @@ static inline call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result call
     return (call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result){ R5, R6, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_object_mrWeatherStep_80A94DC;
+typedef struct { u32 sprite_out0, sprite_out1, sprite_out2, sprite_out3; bool z, n, c, v; } call_sprite_update_result_object_mrWeatherStep_80A94DC;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_object_mrWeatherStep_80A94DC call_sprite_update_object_mrWeatherStep_80A94DC(u32 r5) {
     R5 = r5;
@@ -13031,53 +13042,37 @@ static inline call_sprite_update_result_object_mrWeatherStep_80A94DC call_sprite
 #define WEATHER_EVENT_PAGE   0xB
 #define WEATHER_EVENT_OFFSET 0xFC
 
-struct weather_step_result {
-    u32 r2;
-    u32 r3;
-    u32 r10;
-    u32 r11;
-};
-
 /* Advance the weather proximity object:
  * – if the event gate flag is active, test the player's proximity zone;
  * – recompute draw-layer priority from the player's world-Z;
  * – update the object's sprite frame.
- * Returns the registers the caller observes as changed (r2, r3, r10, r11);
- * r4–r9 and r12 are preserved by the caller-saved push/pop in the original. */
-static struct weather_step_result weather_step(u32 r5, u32 r6, u32 r10) {
-    struct weather_step_result result = {0};
-
-    /* Z set ⇒ event flag is active ⇒ run proximity trigger */
-    call_TestEventFlagFromImmediate_result_object_mrWeatherStep_80A94DC test =
+ * Returns the map object, which the proximity trigger may have changed. */
+static u32 weather_step(u32 map_object, u32 object_index) {
+    /* Z set => event flag is active => run proximity trigger */
+    call_TestEventFlagFromImmediate_result_object_mrWeatherStep_80A94DC event_flag =
         call_TestEventFlagFromImmediate_object_mrWeatherStep_80A94DC(WEATHER_EVENT_PAGE, WEATHER_EVENT_OFFSET);
 
-    if (test.z) {
-        call_object_mrWeatherProximityTrigger_80A95A8_result prox =
-            call_object_mrWeatherProximityTrigger_80A95A8(r5, r6);
-        r5  = prox.r5;
-        r10 = prox.r10;
+    if (event_flag.z) {
+        call_object_mrWeatherProximityTrigger_80A95A8_result trigger =
+            call_object_mrWeatherProximityTrigger_80A95A8(map_object, object_index);
+        map_object = trigger.map_object;
     }
 
+    /* Refresh the draw priority from the layer the player stands on */
     call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC_result layer =
-        call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC(r5);
-    r10 = layer.r10;
+        call_owMapObject_updateLayerPriorityForPlayerZ_80A95EC(map_object);
+    map_object = layer.map_object;
 
-    call_sprite_update_result_object_mrWeatherStep_80A94DC spr = call_sprite_update_object_mrWeatherStep_80A94DC(layer.r5);
+    /* Advance the object's sprite frame */
+    call_sprite_update_object_mrWeatherStep_80A94DC(map_object);
 
-    result.r2  = spr.r2;
-    result.r3  = spr.r3;
-    result.r10 = r10;
-    result.r11 = layer.r11;
-    return result;
+    return map_object;
 }
 
-/* object_mrWeatherStep_80A94DC(r5, r6, r10) -> r2, r3, r10, r11 */
+/* object_mrWeatherStep_80A94DC(map object, object index) -> map object */
 Next object_mrWeatherStep_80A94DC(void) {
-    struct weather_step_result res = weather_step(R5, R6, R10);
-    R2  = res.r2;
-    R3  = res.r3;
-    R10 = res.r10;
-    R11 = res.r11;
+    /* The other output registers are left as the callees set them. */
+    R5 = weather_step(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -13668,7 +13663,7 @@ Next owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(void) {
 
 /* ── object_updateFadeWhite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_object_fadeWhiteUpdate_result;
+typedef struct { u32 colorRamp, object; } call_object_fadeWhiteUpdate_result;
 /* register form: generated wrapper: object_fadeWhiteUpdate has no typed C interface yet */
 static inline call_object_fadeWhiteUpdate_result call_object_fadeWhiteUpdate(u32 r5) {
     R5 = r5;
@@ -13676,7 +13671,7 @@ static inline call_object_fadeWhiteUpdate_result call_object_fadeWhiteUpdate(u32
     return (call_object_fadeWhiteUpdate_result){ R4, R5 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_updateFadeWhite;
+typedef struct { u32 out0, out1, out2, out3, out4, object; bool zero, negative, carry, overflow; } call_sprite_update_result_object_updateFadeWhite;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_object_updateFadeWhite call_sprite_update_object_updateFadeWhite(u32 r5) {
     R5 = r5;
@@ -13685,16 +13680,16 @@ static inline call_sprite_update_result_object_updateFadeWhite call_sprite_updat
 }
 
 /* Advance a battle object's white fade, then its sprite animation.
- * r5 is the object; r2, r4 and r5 are left as the two callees set them. */
-static void update_fade_white(u32 obj) {
-    call_object_fadeWhiteUpdate_result fade = call_object_fadeWhiteUpdate(obj);
-
-    call_sprite_update_object_updateFadeWhite(fade.r5);
+ * Returns the object as the sprite update left it; the callees' other outputs are left as they are. */
+static u32 update_fade_white(u32 object) {
+    call_object_fadeWhiteUpdate_result fade = call_object_fadeWhiteUpdate(object);
+    call_sprite_update_result_object_updateFadeWhite sprite = call_sprite_update_object_updateFadeWhite(fade.object);
+    return sprite.object;
 }
 
-/* object_updateFadeWhite(r5 = battle object) */
+/* object_updateFadeWhite(battle object in R5) -> R5 */
 Next object_updateFadeWhite(void) {
-    update_fade_white(R5);
+    R5 = update_fade_white(R5);
     RETURN_TO_CALLER();
 }
 

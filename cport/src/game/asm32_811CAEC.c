@@ -285,22 +285,19 @@ Next battle_matchTrackedSpriteAndShrink_811CBD0(void) {
 }
 
 /* ── object_setStateHandlerAndReturnOne_811CC02 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* Typed function the game's state-handler installer is built on. The callee is
+ * the typed object_set_state_handler, called directly (no register wrapper). */
 u32 object_set_state_handler(u32 object);
-/* register form: generated wrapper: object_SetStateHandler_811CC4E runs its typed function object_set_state_handler directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_object_SetStateHandler_811CC4E(u32 r5) {
-    R5 = r5;
-    R0 = object_set_state_handler(R5);
-}
 
-/* Installs the object's state handler (via object_SetStateHandler_811CC4E), then
- * returns 1. The original sets the flags from that constant 1 (N and Z clear). */
+/* Installs the object's state handler (object_SetStateHandler_811CC4E), then
+ * returns 1. The object is passed in and not modified by this path. */
 static u32 set_state_handler_and_return_one(u32 object) {
-    call_object_SetStateHandler_811CC4E(object);
+    object_set_state_handler(object);
     return 1;
 }
 
-/* object_setStateHandlerAndReturnOne_811CC02(r5 = object) -> r0 = 1, flags from r0 */
+/* object_setStateHandlerAndReturnOne_811CC02(object) -> 1, flags from that result.
+ * The object value is left as it was on entry, so the adapter writes no R5. */
 Next object_setStateHandlerAndReturnOne_811CC02(void) {
     R0 = set_state_handler_and_return_one(R5);
     SET_FLAGS_NZ(R0);

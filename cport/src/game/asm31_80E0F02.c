@@ -185,7 +185,7 @@ Next battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(void)
 
 /* ── object_spawnInitSpriteState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_object_spawnInitSpriteState;
+typedef struct { u32 unused_0, object; } call_sprite_load_result_object_spawnInitSpriteState;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline call_sprite_load_result_object_spawnInitSpriteState call_sprite_load_object_spawnInitSpriteState(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -209,7 +209,7 @@ static inline void call_sprite_setAnimation_object_spawnInitSpriteState(u32 r0, 
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_object_spawnInitSpriteState;
+typedef struct { u32 unused_0, object; } call_sprite_loadAnimationData_result_object_spawnInitSpriteState;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_object_spawnInitSpriteState call_sprite_loadAnimationData_object_spawnInitSpriteState(u32 r5) {
     R5 = r5;
@@ -217,7 +217,7 @@ static inline call_sprite_loadAnimationData_result_object_spawnInitSpriteState c
     return (call_sprite_loadAnimationData_result_object_spawnInitSpriteState){ R4, R5 };
 }
 
-typedef struct { u32 r4, r5; } call_sprite_update_result_object_spawnInitSpriteState;
+typedef struct { u32 unused_0, object; } call_sprite_update_result_object_spawnInitSpriteState;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_object_spawnInitSpriteState call_sprite_update_object_spawnInitSpriteState(u32 r5) {
     R5 = r5;
@@ -225,7 +225,7 @@ static inline call_sprite_update_result_object_spawnInitSpriteState call_sprite_
     return (call_sprite_update_result_object_spawnInitSpriteState){ R4, R5 };
 }
 
-typedef struct { u32 r2, r3; } call_sprite_setPriority_8002E14_result;
+typedef struct { u32 unused_0, unused_1; } call_sprite_setPriority_8002E14_result;
 /* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
 static inline call_sprite_setPriority_8002E14_result call_sprite_setPriority_8002E14(u32 r0, u32 r5) {
     R0 = r0;
@@ -234,7 +234,7 @@ static inline call_sprite_setPriority_8002E14_result call_sprite_setPriority_800
     return (call_sprite_setPriority_8002E14_result){ R2, R3 };
 }
 
-typedef struct { u32 r0; } call_object_getFlip_result_object_spawnInitSpriteState;
+typedef struct { u32 flip; } call_object_getFlip_result_object_spawnInitSpriteState;
 /* register form: generated wrapper: object_getFlip has no typed C interface yet */
 static inline call_object_getFlip_result_object_spawnInitSpriteState call_object_getFlip_object_spawnInitSpriteState(u32 r5) {
     R5 = r5;
@@ -242,7 +242,7 @@ static inline call_object_getFlip_result_object_spawnInitSpriteState call_object
     return (call_object_getFlip_result_object_spawnInitSpriteState){ R0 };
 }
 
-typedef struct { u32 r2, r3; bool c, v; } call_sprite_setFlip_result_object_spawnInitSpriteState;
+typedef struct { u32 unused_0, unused_1; bool carry, overflow; } call_sprite_setFlip_result_object_spawnInitSpriteState;
 /* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
 static inline call_sprite_setFlip_result_object_spawnInitSpriteState call_sprite_setFlip_object_spawnInitSpriteState(u32 r0, u32 r5) {
     R0 = r0;
@@ -251,7 +251,7 @@ static inline call_sprite_setFlip_result_object_spawnInitSpriteState call_sprite
     return (call_sprite_setFlip_result_object_spawnInitSpriteState){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_object_actionStateUpdate_result;
+typedef struct { u32 object, unused_1, unused_2, unused_3, unused_4, unused_5; } call_object_actionStateUpdate_result;
 /* register form: generated wrapper: object_actionStateUpdate has no typed C interface yet */
 static inline call_object_actionStateUpdate_result call_object_actionStateUpdate(u32 r5) {
     R5 = r5;
@@ -259,36 +259,47 @@ static inline call_object_actionStateUpdate_result call_object_actionStateUpdate
     return (call_object_actionStateUpdate_result){ R5, R8, R9, R10, R11, R12 };
 }
 
+/* Bits 0 and 1 of a battle object's Flags, set on spawn. */
+enum { SPAWN_INIT_FLAG_BITS = (1 << 0) | (1 << 1) };
+
+/* sprite_load arguments: spawn position X, spawn position Y, and sprite ID for the object's sprite. */
+enum { SPAWN_SPRITE_X = 0x80, SPAWN_SPRITE_Y = 0x10, SPAWN_SPRITE_ID = 5 };
+
 /* First-frame setup of a spawned battle object: load its sprite, start animation 1,
- * set priority and facing, then switch the object to its update state and run it once. */
-static void spawn_init_sprite_state(u32 object) {
-    u32 flags = G(ObjectHeader, object)->Flags;
-    G(ObjectHeader, object)->Flags = flags | 3;
+ * set priority and facing, then switch the object to its update state and run it once.
+ * Returns the object address to use afterwards (the update state's result).
+ * The sprite and action routines take guest addresses, so the address is kept in
+ * object_address and converted to a struct pointer for each field access. */
+static u32 spawn_init_sprite_state(u32 object_address) {
+    ObjectHeader *header = (ObjectHeader *)(uintptr_t)object_address;
+    header->Flags |= SPAWN_INIT_FLAG_BITS;
 
-    /* Each sprite routine hands back the object pointer to use from then on. */
-    object = call_sprite_load_object_spawnInitSpriteState(0x80, 0x10, 5, object).r5;
-    call_sprite_hasShadow(object);
+    /* Each sprite routine hands back the object address to use from then on. */
+    object_address = call_sprite_load_object_spawnInitSpriteState(SPAWN_SPRITE_X, SPAWN_SPRITE_Y, SPAWN_SPRITE_ID, object_address).object;
+    call_sprite_hasShadow(object_address);
 
-    G(BattleObject, object)->CurAnim = 1;
-    call_sprite_setAnimation_object_spawnInitSpriteState(1, object);
-    object = call_sprite_loadAnimationData_object_spawnInitSpriteState(object).r5;
-    object = call_sprite_update_object_spawnInitSpriteState(object).r5;
+    BattleObject *object = (BattleObject *)(uintptr_t)object_address;
+    object->CurAnim = 1;
+    call_sprite_setAnimation_object_spawnInitSpriteState(1, object_address);
+    object_address = call_sprite_loadAnimationData_object_spawnInitSpriteState(object_address).object;
+    object_address = call_sprite_update_object_spawnInitSpriteState(object_address).object;
 
-    call_sprite_setPriority_8002E14(G(BattleObject, object)->DirectionAngle, object);
-    G(BattleObject, object)->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
+    object = (BattleObject *)(uintptr_t)object_address;
+    call_sprite_setPriority_8002E14(object->DirectionAngle, object_address);
+    object->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
 
     /* Mirror the sprite to match the object's facing. */
-    u32 flip = call_object_getFlip_object_spawnInitSpriteState(object).r0;
-    call_sprite_setFlip_object_spawnInitSpriteState(flip, object);
+    u32 facing_flip = call_object_getFlip_object_spawnInitSpriteState(object_address).flip;
+    call_sprite_setFlip_object_spawnInitSpriteState(facing_flip, object_address);
 
     /* Writes the state, action, phase and phase-initialized bytes together. */
-    G(BattleObject, object)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    call_object_actionStateUpdate(object);
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    return call_object_actionStateUpdate(object_address).object;
 }
 
-/* object_spawnInitSpriteState(r5 = battle object) */
+/* object_spawnInitSpriteState(r5 = battle object) -> r5 */
 Next object_spawnInitSpriteState(void) {
-    spawn_init_sprite_state(R5);
+    R5 = spawn_init_sprite_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -368,10 +379,14 @@ Next battle_objectApplyThrowPhysics(void) {
 
 /* ── object_blinkTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sub_80E107C_result;
+typedef struct {
+    u32 result, arg1, arg2, arg3, object_address;
+    bool zero, negative, carry, overflow;
+} call_sub_80E107C_result;
+
 /* register form: generated wrapper: sub_80E107C has no typed C interface yet */
-static inline call_sub_80E107C_result call_sub_80E107C(u32 r5) {
-    R5 = r5;
+static inline call_sub_80E107C_result call_sub_80E107C(u32 object_address) {
+    R5 = object_address;
     GUEST_CALL(sub_80E107C);
     return (call_sub_80E107C_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -382,26 +397,28 @@ enum {
 };
 
 /* One frame of a blinking object: show or hide it according to the timer,
- * then count the timer down and run sub_80E107C when it reaches zero. */
-static void tick_blink(u32 object) {
-    u32 flags_addr = object + oObjectHeader_Flags;
-    u32 timer_addr = object + oBattleObject_Timer;
+ * then count the timer down and free the object when it reaches zero.
+ * Returns the object's address, which the caller keeps in the object register.
+ * The header (flags) sits at the start of the battle object. */
+static u32 tick_blink(BattleObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
 
     /* hidden by default, visible during every other 2-frame phase */
-    ST8(flags_addr, LD8(flags_addr) & ~BLINK_FLAG_VISIBLE);
-    if (LD16(timer_addr) & BLINK_PHASE_BIT)
-        ST8(flags_addr, LD8(flags_addr) | BLINK_FLAG_VISIBLE);
+    header->Flags &= ~BLINK_FLAG_VISIBLE;
+    if (object->Timer & BLINK_PHASE_BIT)
+        header->Flags |= BLINK_FLAG_VISIBLE;
 
     /* a timer already at 0 wraps around and does not count as expired */
-    u32 time_left = LD16(timer_addr) - 1;
-    ST16(timer_addr, time_left);
-    if (time_left == 0)
-        call_sub_80E107C(object);
+    if (--object->Timer != 0)
+        return (u32)(uintptr_t)object;
+
+    /* the free routine leaves the object address in the object register */
+    return call_sub_80E107C((u32)(uintptr_t)object).object_address;
 }
 
-/* object_blinkTick(r5 = object) */
+/* object_blinkTick(object = BattleObject) -> object */
 Next object_blinkTick(void) {
-    tick_blink(R5);
+    R5 = tick_blink(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 

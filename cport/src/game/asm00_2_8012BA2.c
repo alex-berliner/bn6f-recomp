@@ -336,7 +336,7 @@ Next sortThreeEntries(void) {
 
 /* ── object_transferPanelReserve ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_reservePanel_result_object_transferPanelReserve;
+typedef struct { u32 reserved, flagged; } call_object_reservePanel_result_object_transferPanelReserve;
 /* register form: generated wrapper: object_reservePanel has no typed C interface yet */
 static inline call_object_reservePanel_result_object_transferPanelReserve call_object_reservePanel_object_transferPanelReserve(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -346,15 +346,15 @@ static inline call_object_reservePanel_result_object_transferPanelReserve call_o
     return (call_object_reservePanel_result_object_transferPanelReserve){ R0, R1 };
 }
 
-typedef struct { u32 r0, r4, r6, r7; } call_sub_8012DB8_result;
+typedef struct { u32 packed_panel, out_a, out_b, out_c, object; } call_sub_8012DB8_result;
 /* register form: generated wrapper: battle_pickRandomAlliancePanel_8012DB8 has no typed C interface yet */
 static inline call_sub_8012DB8_result call_sub_8012DB8(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_pickRandomAlliancePanel_8012DB8);
-    return (call_sub_8012DB8_result){ R0, R4, R6, R7 };
+    return (call_sub_8012DB8_result){ R0, R4, R6, R7, R5 };
 }
 
-typedef struct { u32 r3; } call_object_removePanelReserve_result_object_transferPanelReserve;
+typedef struct { u32 result; } call_object_removePanelReserve_result_object_transferPanelReserve;
 /* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
 static inline call_object_removePanelReserve_result_object_transferPanelReserve call_object_removePanelReserve_object_transferPanelReserve(u32 r0, u32 r1, u32 r5) {
     R0 = r0;
@@ -369,27 +369,30 @@ static inline call_object_removePanelReserve_result_object_transferPanelReserve 
 #define PANEL_Y(packed) ((packed) >> 4)
 
 /* If the two panel slots of the record hold the same position, reserve that
- * panel, put the position given by battle_pickRandomAlliancePanel_8012DB8 into the second slot, then
+ * panel, put the position picked for the object's alliance into the second slot, then
  * remove the reservation for the position in the first slot.
- * Does nothing if the two slots differ. */
-static void transfer_panel_reserve(u32 record, u32 first_slot, u32 second_slot, u32 object) {
-    u32 panel = LD8(record + first_slot);
-    if (panel != LD8(record + second_slot))
-        return;
+ * Does nothing if the two slots differ.
+ * Returns the object as the panel picker leaves it (unchanged if nothing was done). */
+static u32 transfer_panel_reserve(u8 *record, u32 first_slot, u32 second_slot, u32 object) {
+    u32 panel = record[first_slot];
+    if (panel != record[second_slot])
+        return object;
 
     call_object_reservePanel_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), object);
-    ST8(record + second_slot, call_sub_8012DB8(object).r0);
+    call_sub_8012DB8_result picked = call_sub_8012DB8(object);
+    record[second_slot] = picked.packed_panel;
 
     /* read again: the slot is reloaded after the store above */
-    panel = LD8(record + first_slot);
+    panel = record[first_slot];
     call_object_removePanelReserve_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), object);
+    return picked.object;
 }
 
 /* object_transferPanelReserve(r0 = first slot offset, r1 = second slot offset,
  *                             r5 = battle object, r7 = record)
  * r3 is left as object_removePanelReserve leaves it; r7 is unchanged. */
 Next object_transferPanelReserve(void) {
-    transfer_panel_reserve(R7, R0, R1, R5);
+    R5 = transfer_panel_reserve(G(u8, R7), R0, R1, R5);
     RETURN_TO_CALLER();
 }
 

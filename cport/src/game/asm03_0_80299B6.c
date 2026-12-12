@@ -3169,7 +3169,7 @@ Next ow_chatboxWaitStep(void) {
 
 /* ── object_drawNextArrowOam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+typedef struct { u32 flagBits; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
 static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
     R0 = r0;
@@ -3177,14 +3177,14 @@ static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags200
     return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result;
+typedef struct { u32 state; } call_chatbox_GetState_8045F4C_result;
 /* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
 static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
     GUEST_CALL(chatbox_GetState_8045F4C);
     return (call_chatbox_GetState_8045F4C_result){ R0 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam;
+typedef struct { u32 saved4, object, saved6, saved7; } call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam;
 /* register form: generated wrapper: RunTextScriptBattleRunDialog has no typed C interface yet */
 static inline call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(u32 r0) {
     R0 = r0;
@@ -3192,7 +3192,7 @@ static inline call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam c
     return (call_RunTextScriptBattleRunDialog_result_object_drawNextArrowOam){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_802B15C_result_object_drawNextArrowOam;
+typedef struct { u32 saved4, object, saved6, saved7; } call_sub_802B15C_result_object_drawNextArrowOam;
 /* register form: generated wrapper: battle_drawListRowMarker_802B15C has no typed C interface yet */
 static inline call_sub_802B15C_result_object_drawNextArrowOam call_sub_802B15C_object_drawNextArrowOam(u32 r0, u32 r5) {
     R0 = r0;
@@ -3201,7 +3201,7 @@ static inline call_sub_802B15C_result_object_drawNextArrowOam call_sub_802B15C_o
     return (call_sub_802B15C_result_object_drawNextArrowOam){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_drawNextArrowOam;
+typedef struct { u32 result, second, third, fourth, saved4, object, saved6, saved7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_drawNextArrowOam;
 /* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
 static inline call_object_queueOamEntryFromBase_result_object_drawNextArrowOam call_object_queueOamEntryFromBase_object_drawNextArrowOam(u32 r5) {
     R5 = r5;
@@ -3209,31 +3209,56 @@ static inline call_object_queueOamEntryFromBase_result_object_drawNextArrowOam c
     return (call_object_queueOamEntryFromBase_result_object_drawNextArrowOam){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Byte at +1 of the object in r5, rewritten while the chatbox flag 0x80 is clear */
-#define ARROW_OBJ_BYTE1 1
+/* Chatbox event flag tested before the arrow updates its state */
+enum {
+    CHATBOX_FLAG_BUSY = 0x80,
+};
 
-/* Update the object's state byte according to the chatbox, then queue the
- * arrow's OAM entries. */
-static void draw_next_arrow_oam(u32 obj) {
-    if (call_chatbox_mask_eFlags2009F38(0x80).z) {
-        if (call_chatbox_GetState_8045F4C().r0 != 0) {
-            ST8(obj + ARROW_OBJ_BYTE1, 4);
+/* Arrow object state indices */
+enum {
+    ARROW_STATE_CHATBOX_ACTIVE = 4,    /* chatbox is showing text: keep waiting */
+    ARROW_STATE_DIALOG_STARTED = 0x20, /* chatbox idle: dialog script was started */
+};
+
+/* Text script index of the battle run dialog played when the chatbox is idle */
+enum {
+    BATTLE_RUN_DIALOG_SCRIPT = 1,
+};
+
+/* Pieces of the list row marker drawn for the arrow */
+enum {
+    LIST_ROW_MARKER_FIRST_PIECE = 0x10,
+    LIST_ROW_MARKER_SECOND_PIECE = 0x11,
+};
+
+/* Update the arrow object's state according to the chatbox, then draw the
+ * two list row markers and queue the arrow's OAM entry.
+ * The object is given both as a pointer (for field access) and as its
+ * address (for the game calls that pass it along).
+ * Returns the value the final OAM queue call leaves for the caller. */
+static u32 draw_next_arrow_oam(ObjectHeader *object, u32 objectAddr) {
+    u32 oamResult;
+
+    if (call_chatbox_mask_eFlags2009F38(CHATBOX_FLAG_BUSY).z) {
+        if (call_chatbox_GetState_8045F4C().state != 0) {
+            object->Index = ARROW_STATE_CHATBOX_ACTIVE;
         } else {
-            /* chatbox idle: run battle dialog script 1 */
-            obj = call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(1).r5;
-            ST8(obj + ARROW_OBJ_BYTE1, 0x20);
+            /* chatbox idle: run battle dialog script */
+            objectAddr = call_RunTextScriptBattleRunDialog_object_drawNextArrowOam(BATTLE_RUN_DIALOG_SCRIPT).object;
+            object->Index = ARROW_STATE_DIALOG_STARTED;
         }
     }
 
-    obj = call_sub_802B15C_object_drawNextArrowOam(0x10, obj).r5;
-    obj = call_sub_802B15C_object_drawNextArrowOam(0x11, obj).r5;
-    call_object_queueOamEntryFromBase_object_drawNextArrowOam(obj);
+    objectAddr = call_sub_802B15C_object_drawNextArrowOam(LIST_ROW_MARKER_FIRST_PIECE, objectAddr).object;
+    objectAddr = call_sub_802B15C_object_drawNextArrowOam(LIST_ROW_MARKER_SECOND_PIECE, objectAddr).object;
+    oamResult = call_object_queueOamEntryFromBase_object_drawNextArrowOam(objectAddr).result;
+    return oamResult;
 }
 
-/* object_drawNextArrowOam(r5 = object); registers and flags are left as the
- * final OAM queue call sets them. */
+/* object_drawNextArrowOam(r5 = object) -> r0; other registers and flags are
+ * left as the final OAM queue call sets them. */
 Next object_drawNextArrowOam(void) {
-    draw_next_arrow_oam(R5);
+    R0 = draw_next_arrow_oam(G(ObjectHeader, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -3247,7 +3272,7 @@ static inline call_chatbox_mask_eFlags2009F38_result_object_renderSpritePair cal
     return (call_chatbox_mask_eFlags2009F38_result_object_renderSpritePair){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_802B15C_result_object_renderSpritePair;
+typedef struct { u32 scratchA, object, scratchB, scratchC; } call_sub_802B15C_result_object_renderSpritePair;
 /* register form: generated wrapper: battle_drawListRowMarker_802B15C has no typed C interface yet */
 static inline call_sub_802B15C_result_object_renderSpritePair call_sub_802B15C_object_renderSpritePair(u32 r0, u32 r5) {
     R0 = r0;
@@ -3256,7 +3281,7 @@ static inline call_sub_802B15C_result_object_renderSpritePair call_sub_802B15C_o
     return (call_sub_802B15C_result_object_renderSpritePair){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_renderSpritePair;
+typedef struct { u32 oamResult, outB, outC, outD, outE, outObject, outF, outG; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_object_renderSpritePair;
 /* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
 static inline call_object_queueOamEntryFromBase_result_object_renderSpritePair call_object_queueOamEntryFromBase_object_renderSpritePair(u32 r5) {
     R5 = r5;
@@ -3267,23 +3292,33 @@ static inline call_object_queueOamEntryFromBase_result_object_renderSpritePair c
 /* Chatbox flag tested before drawing. */
 #define CHATBOX_RENDER_FLAG 0x80
 
+/* Object index used while the chatbox flag is clear. */
+#define OBJECT_INDEX_NO_CHATBOX 0x24
+
+/* The two sprite parts drawn for the pair. */
+enum {
+    SPRITE_PART_FIRST = 0x10,
+    SPRITE_PART_SECOND = 0x11
+};
+
 /* Run sprite parts 0x10 and 0x11 of the object through battle_drawListRowMarker_802B15C, then queue its OAM entry.
- * While the chatbox flag is clear, byte 1 of the object is first set to 0x24.
- * The registers and flags the callers see are the ones the last callees leave behind. */
-static void render_sprite_pair(u32 object) {
+ * While the chatbox flag is clear, the object's index is first set to 0x24.
+ * objectAddress is the guest address of the object (handed to the callees), header is the same object.
+ * Returns the value the OAM queueing call leaves for the caller. */
+static u32 render_sprite_pair(u32 objectAddress, ObjectHeader *header) {
     if (call_chatbox_mask_eFlags2009F38_object_renderSpritePair(CHATBOX_RENDER_FLAG).z)
-        ST8(object + 1, 0x24);
+        header->Index = OBJECT_INDEX_NO_CHATBOX;
 
-    /* each call hands back the object pointer (r5) for the next one */
-    object = call_sub_802B15C_object_renderSpritePair(0x10, object).r5;
-    object = call_sub_802B15C_object_renderSpritePair(0x11, object).r5;
+    /* each call hands the object back for the next one */
+    objectAddress = call_sub_802B15C_object_renderSpritePair(SPRITE_PART_FIRST, objectAddress).object;
+    objectAddress = call_sub_802B15C_object_renderSpritePair(SPRITE_PART_SECOND, objectAddress).object;
 
-    call_object_queueOamEntryFromBase_object_renderSpritePair(object);
+    return call_object_queueOamEntryFromBase_object_renderSpritePair(objectAddress).oamResult;
 }
 
-/* object_renderSpritePair(r5 = object) */
+/* object_renderSpritePair(r5 = object) -> r0 */
 Next object_renderSpritePair(void) {
-    render_sprite_pair(R5);
+    R0 = render_sprite_pair(R5, G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

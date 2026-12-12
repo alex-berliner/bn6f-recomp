@@ -8,6 +8,36 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_810C720 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool z, n; } call_battle_ResetObjectActionState_80165B8_result;
+/* register form: generated wrapper: battle_ResetObjectActionState_80165B8 has no typed C interface yet */
+static inline call_battle_ResetObjectActionState_80165B8_result call_battle_ResetObjectActionState_80165B8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_ResetObjectActionState_80165B8);
+    return (call_battle_ResetObjectActionState_80165B8_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Value written to the collision data's stamina damage counter disabler. */
+#define STAMINA_COUNTER_DISABLE_VALUE 0xA
+
+/* Disable the object's stamina damage counter, then reset its action state.
+ * Returns the value written, which the original leaves in r1 for its caller. */
+static u32 disable_stamina_counter_and_reset_action(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 value = STAMINA_COUNTER_DISABLE_VALUE;
+
+    ST8(collision + oCollisionData_StaminaDamageCounterDisabler, value);
+    call_battle_ResetObjectActionState_80165B8(object);
+    return value;
+}
+
+/* sub_810C720(r5 = battle object) -> r1 */
+Next sub_810C720(void) {
+    R1 = disable_stamina_counter_and_reset_action(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── aiAttack_runCurrentStepHandler_810C9B8 ── */
 /* Step handlers of this AI attack, indexed by the byte offset stored in
  * the attack vars (sub_810C9F4, ai_stepTargetPanelChoose, ..., object_releasePanelAndEffect,

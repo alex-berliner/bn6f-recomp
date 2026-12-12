@@ -726,60 +726,60 @@ Next battle_forEachAliveActor(void) {
 }
 
 /* ── object_syncField24ToMinOrReset ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_object_syncField24ToMinOrReset;
-/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
-static inline call_dispatch_801DACC_result_object_syncField24ToMinOrReset call_dispatch_801DACC_object_syncField24ToMinOrReset(u32 r0) {
-    R0 = r0;
+/* Runs the battle HUD update handlers for the bits in handler_bits.
+ * register form: dispatch_801DACC has no typed interface yet; its results are not used here. */
+static void run_update_handlers(u32 handler_bits) {
+    R0 = handler_bits;
     GUEST_CALL(dispatch_801DACC);
-    return (call_dispatch_801DACC_result_object_syncField24ToMinOrReset){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline void call_flags_clearBits_eStruct2035280_801BED6_object_syncField24ToMinOrReset(u32 r0) {
-    R0 = r0;
+/* Clears the given bits in the flags word.
+ * register form: flags_clearBits_eStruct2035280_801BED6 takes the mask in its first argument register and has no typed interface yet. */
+static void clear_flag_bits_object_syncField24ToMinOrReset(u32 mask) {
+    R0 = mask;
     GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
 }
 
-#define SYNC_FIELD_OFFSET   0x24      /* halfword shared between the two objects */
 #define SYNC_RESET_FLAGS    0x820080  /* flags handled when the shared value resets */
 #define SYNC_PAIRED_MODE    2         /* modes from here on keep a pair in step */
 
-/* Write the shared halfword to whichever of the two objects exist. */
-static void store_synced_field(u32 first, u32 second, u32 value) {
-    if (first != 0)
-        ST16(first + SYNC_FIELD_OFFSET, value);
-    if (second != 0)
-        ST16(second + SYNC_FIELD_OFFSET, value);
+/* Write the shared HP value to whichever of the two objects exist. */
+static void store_synced_field(BattleObject *first_object, BattleObject *second_object, u16 value) {
+    if (first_object != NULL)
+        first_object->HP = value;
+    if (second_object != NULL)
+        second_object->HP = value;
 }
 
-/* Bring field 0x24 of two linked objects to the lower of the two values.
+/* Bring the shared HP of two linked objects to the lower of the two values.
  * If the pair is incomplete, reset it to 0 instead.
  * Below the paired mode, nothing happens while the first object exists. */
-static void sync_field24_to_min_or_reset(u32 first, u32 second, s32 mode) {
+static void sync_field24_to_min_or_reset(BattleObject *first_object, BattleObject *second_object, s32 mode) {
     if (mode < SYNC_PAIRED_MODE) {
-        if (first != 0)
+        if (first_object != NULL)
             return;
-    } else if (first != 0 && second != 0) {
-        u32 first_value = LD16(first + SYNC_FIELD_OFFSET);
-        u32 second_value = LD16(second + SYNC_FIELD_OFFSET);
-        u32 lowest = first_value < second_value ? first_value : second_value;
+    } else if (first_object != NULL && second_object != NULL) {
+        u16 first_hp = first_object->HP;
+        u16 second_hp = second_object->HP;
+        u16 lowest_hp = first_hp < second_hp ? first_hp : second_hp;
 
-        store_synced_field(first, second, lowest);
+        store_synced_field(first_object, second_object, lowest_hp);
         return;
     }
 
-    call_dispatch_801DACC_object_syncField24ToMinOrReset(SYNC_RESET_FLAGS);
-    call_flags_clearBits_eStruct2035280_801BED6_object_syncField24ToMinOrReset(SYNC_RESET_FLAGS);
-    store_synced_field(first, second, 0);
+    run_update_handlers(SYNC_RESET_FLAGS);
+    clear_flag_bits_object_syncField24ToMinOrReset(SYNC_RESET_FLAGS);
+    store_synced_field(first_object, second_object, 0);
 }
 
 /* object_syncField24ToMinOrReset(r0 = first object, r1 = second object, r2 = mode) */
 Next object_syncField24ToMinOrReset(void) {
     u32 first = R0;
     u32 second = R1;
-    sync_field24_to_min_or_reset(first, second, (s32)R2);
-    R0 = first;     /* the callees' arguments overwrite these; callers expect them kept */
+    sync_field24_to_min_or_reset(G(BattleObject, first), G(BattleObject, second), (s32)R2);
+    /* The helpers' calls overwrite R0 and R1, and R0 and R1 are preserved.
+     * The flags word left by the clear call is not an output of this part, so R0 is not set to it. */
+    R0 = first;
     R1 = second;
     RETURN_TO_CALLER();
 }
