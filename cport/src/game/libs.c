@@ -2687,11 +2687,10 @@ static inline call_m4a_plyNote_applyPitchAndVolume_814F2F0_result call_m4a_plyNo
     return (call_m4a_plyNote_applyPitchAndVolume_814F2F0_result){ R4 };
 }
 
-/* register form: generated wrapper: sprite_crossfadeColorChannels_814E528 has no typed C interface yet */
-static inline void call_sprite_crossfadeColorChannels_814E528(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(sprite_crossfadeColorChannels_814E528);
+void crossfade_color_channels(u32 sprite, u32 palette);
+/* generated wrapper: sprite_crossfadeColorChannels_814E528 calls its typed function crossfade_color_channels directly (C values, no guest registers) */
+static inline void call_sprite_crossfadeColorChannels_814E528(u32 sprite, u32 palette) {
+    crossfade_color_channels(sprite, palette);
 }
 
 typedef struct { u32 r0, r4, r5, r12; } call_m4a_mplay_trackEndJumpStub_814E4CC_result_ply_note;
@@ -2935,9 +2934,7 @@ static void play_note(u32 clockIndex, u32 mplay, u32 track, u32 r8) {
         call_sub_814E7F4_result result =
             call_sub_814E7F4(wave, midiKey, LD8(track + 9)); /* sample pitch */
 
-        frequency = result.r0;
-        channel = result.r4;
-        track = result.r5;
+        frequency = result.r0;  /* r4 and r5 (channel, track) come back unchanged: the routine preserves them */
     }
 
     ST32(channel + 0x20, frequency);
