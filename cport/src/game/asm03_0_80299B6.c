@@ -1444,33 +1444,50 @@ Next custMenu_dispatchState_802A2B0(void) {
 }
 
 /* ── fadeScreenAndAdvanceState_802A2E8 ── */
-/* fadeScreenAndAdvanceState_802A2E8: (self: *S20364C0 in r5) -> ()
- * Check some condition (chipSelect_selectedSlotChipHasAttr20_802A394); when it holds, start the 0x54/0x5C
- * screen fade, clear the state byte at +13 and set the jump offset at +12
- * to 4. Leaves N/Z from the final MOV (or from the initial comparison when
- * nothing happened); C/V come from the last callee on the active path. */
-Next fadeScreenAndAdvanceState_802A2E8(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_chipSelect_selectedSlotChipHasAttr20_802A394_result;
+/* register form: generated wrapper: chipSelect_selectedSlotChipHasAttr20_802A394 has no typed C interface yet */
+static inline call_chipSelect_selectedSlotChipHasAttr20_802A394_result call_chipSelect_selectedSlotChipHasAttr20_802A394(u32 r5) {
+    R5 = r5;
     GUEST_CALL(chipSelect_selectedSlotChipHasAttr20_802A394);
+    return (call_chipSelect_selectedSlotChipHasAttr20_802A394_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    if (R0 != 0) {
-        R0 = 0x54;
-        R1 = 0xA;
-        GUEST_CALL(SetScreenFade);
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_fadeScreenAndAdvanceState_802A2E8;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_fadeScreenAndAdvanceState_802A2E8 call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_fadeScreenAndAdvanceState_802A2E8){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        R0 = 0x5C;
-        R1 = 0xA;
-        GUEST_CALL(loc_8006274);
+/* Calls the routine at 0x08006274 (loc_8006274), which has no generated wrapper.
+ * Passes a1 in r0 and a2 in r1. It returns nothing. */
+static void call_loc_8006274(u32 a1, u32 a2) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = a1;
+    R1 = a2;
+    GUEST_CALL_ADDR(0x08006274);
+}
 
-        ST8(R5 + oS20364C0_FadeSeqIndex, 0);
+/* If the selected slot's chip has attribute 20, start the screen fade and
+ * advance the state machine: reset the fade sequence index and set the
+ * jump offset to 4. Does nothing if the check fails.
+ * The callees preserve r5, so `state` is still the state pointer afterwards. */
+static void fade_and_advance_state(u32 state) {
+    if (call_chipSelect_selectedSlotChipHasAttr20_802A394(state).r0 == 0)
+        return;
 
-        R0 = 4;
-        SET_FLAGS_NZ(R0);
-        ST8(R5 + oS20364C0_JumpOffset12, 4);
-    } else {
-        /* flags as left by the CMP r0, #0 before the branch */
-        SET_FLAGS_CMP(R0, 0);
-    }
+    call_SetScreenFade_fadeScreenAndAdvanceState_802A2E8(0x54, 0xA);
+    call_loc_8006274(0x5C, 0xA);
 
+    ST8(state + oS20364C0_FadeSeqIndex, 0);
+    ST8(state + oS20364C0_JumpOffset12, 4);
+}
+
+/* Entry point. Outputs and flags are not in the contract, so this only returns. */
+Next fadeScreenAndAdvanceState_802A2E8(void) {
+    fade_and_advance_state(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1749,52 +1766,46 @@ Next tickBeastOutCounter_802A49C(void) {
 }
 
 /* ── folder_tallyChipsByClass_802A4FC ── */
-/* folder_tallyChipsByClass_802A4FC: tally the chips listed in the current folder by class.
- *
- * The folder is stored as a 0xFFFF-terminated list of chip IDs starting
- * 0x32 bytes into the record at byte_20366C0. For each entry, the chip's
- * class (ChipData+7; 0 = standard, 1 = mega, 2 = giga) is looked up via
- * getChip8021DA8 and the matching counter in dword_20367E0 is incremented.
- * If byte_20366C0 is 0xFF (no folder loaded) the routine does nothing.
- *
- * On return the V flag (and N/Z) reflects the terminating CMP, matching
- * the original's last flag-setting instruction on each exit path. */
-Next folder_tallyChipsByClass_802A4FC(void) {
-    /* The original pushes r4, r6 and r7 and pops them on the way out, so
-     * these registers must be unchanged afterwards no matter how we exit
-     * (the chip-data lookup may clobber them). */
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result_folder_tallyChipsByClass_802A4FC;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_folder_tallyChipsByClass_802A4FC call_getChip8021DA8_folder_tallyChipsByClass_802A4FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_folder_tallyChipsByClass_802A4FC){ R0 };
+}
 
-    u32 folderLoaded = LD8(A_byte_20366C0);
-    SET_FLAGS_CMP(folderLoaded, 0xFF);
-    if (folderLoaded != 0xFF) {
-        u32 entry = A_byte_20366C0 + 0x32;   /* first folder slot (halfword) */
-        u32 counters = A_dword_20367E0;      /* per-class tally bytes */
+/* Counts the chips in the folder's slot list by class (ChipData byte +7).
+ * Classes 0..2 are tallied into dword_20367E0[class]; other classes are skipped.
+ * The slot list starts at byte_20366C0+0x32 and ends at the 0xFFFF terminator.
+ * Does nothing if byte_20366C0[0] is 0xFF. The original restores r4/r6 from the
+ * stack on every path, so the adapter leaves them as the caller set them. */
+static void tally_chips_by_class(void) {
+    if (LD8(A_byte_20366C0) == 0xFF)
+        return;
 
-        for (;;) {
-            u32 entryValue = LD16(entry);
-            SET_FLAGS_CMP(entryValue, 0xFFFF);
-            if (entryValue == 0xFFFF)        /* end-of-folder sentinel */
-                break;
+    u32 slotCursor = A_byte_20366C0 + 0x32;
+    u32 classTallies = A_dword_20367E0;
 
-            u32 chipIndex = entryValue & 0x1FF;   /* low 9 bits = chip ID */
-            R0 = chipIndex;
-            GUEST_CALL(getChip8021DA8);
+    while (LD16(slotCursor) != 0xFFFF) {
+        /* Low 9 bits of the slot entry are the chip id. */
+        u32 chipId = (u32)LD16(slotCursor) & 0x1FF;
+        u32 chipData = call_getChip8021DA8_folder_tallyChipsByClass_802A4FC(chipId).r0;
 
-            u32 chipClass = LD8(R0 + 7);
-            SET_FLAGS_CMP(chipClass, 2);
-            if ((s32)chipClass <= 2)
-                ST8(counters + chipClass, LD8(counters + chipClass) + 1);
-
-            entry += 2;
+        /* ChipData +7 holds the chip's class. */
+        u32 chipClass = LD8(chipData + 7);
+        if (chipClass <= 2) {
+            u32 tallyAddr = classTallies + chipClass;
+            ST8(tallyAddr, (u8)(LD8(tallyAddr) + 1));
         }
-    }
 
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+        slotCursor += 2;
+    }
+}
+
+/* folder_tallyChipsByClass_802A4FC: 0802A4FC-0802A53C THUMB */
+Next folder_tallyChipsByClass_802A4FC(void) {
+    tally_chips_by_class();
     RETURN_TO_CALLER();
 }
 
@@ -3554,11 +3565,10 @@ Next battle_advancePhase14Wipe(void) {
 
 /* ── battle_spawnEnemyDecompressSprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
-static inline u32 call_enemy_getStruct1(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(enemy_getStruct1);
-    return R0;
+u32 lookup_enemy_struct1(u32 enemy_index);
+/* generated wrapper: enemy_getStruct1 calls its typed function lookup_enemy_struct1 directly (C values, no guest registers) */
+static inline u32 call_enemy_getStruct1(u32 enemy_index) {
+    return lookup_enemy_struct1(enemy_index);
 }
 
 typedef struct { u32 r0, r4, r6, r8, r9, r12; } call_sprite_decompress_result;
@@ -8007,10 +8017,10 @@ Next sound_pushRequest_802CA5C(void) {
 
 /* ── eStruct200A008_redrawOnDirtyFlags_802CA82 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: eStruct200A008_getUnk04 has no typed C interface yet */
+u32 read_player_object_end_unk04(void);
+/* generated wrapper: eStruct200A008_getUnk04 calls its typed function read_player_object_end_unk04 directly (C values, no guest registers) */
 static inline u32 call_eStruct200A008_getUnk04(void) {
-    GUEST_CALL(eStruct200A008_getUnk04);
-    return R0;
+    return read_player_object_end_unk04();
 }
 
 typedef struct { u32 r0, r1, r2; } call_decodePackedIdFields_802C54C_result_eStruct200A008_redrawOnDirtyFlags_802CA82;
@@ -8031,10 +8041,10 @@ static inline call_battle_applyRewardByType_802CAA6_result call_battle_applyRewa
     return (call_battle_applyRewardByType_802CAA6_result){ R2, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: eStruct200A008_getUnk06 has no typed C interface yet */
+u32 read_ow_player_unk06(void);
+/* generated wrapper: eStruct200A008_getUnk06 calls its typed function read_ow_player_unk06 directly (C values, no guest registers) */
 static inline u32 call_eStruct200A008_getUnk06(void) {
-    GUEST_CALL(eStruct200A008_getUnk06);
-    return R0;
+    return read_ow_player_unk06();
 }
 
 /* Registers the redraw code carries through: r5-r7 are the outputs.
@@ -8329,22 +8339,33 @@ Next battle_getStoryFlagFromBattleState_802CE60(void) {
 }
 
 /* ── getTable2036720EntryFields_802CE78 ── */
-/* getTable2036720EntryFields_802CE78(r0 = entry index):
- * Fetch a 16-byte record from the table at unk_2036720 and spread its fields
- * across registers: r0 = halfword at +0, r1 = word at +4, r2 = halfword at +2,
- * r3 = word at +8. The address computation sets c/v as the original ADDS does. */
+/* Table at unk_2036720 holds 16-byte rows. Fields of one row, by offset. */
+typedef struct {
+    u32 hw_00;    /* halfword at +0x00 */
+    u32 word_04;  /* word at +0x04 */
+    u32 hw_02;    /* halfword at +0x02 */
+    u32 word_08;  /* word at +0x08 */
+} TableEntryFields;
+
+/* Read the fields of row `index` in the table at unk_2036720. */
+static TableEntryFields read_table_entry(u32 index) {
+    u32 entry = A_unk_2036720 + index * 0x10;
+    TableEntryFields fields;
+    fields.hw_00 = LD16(entry + 0x00);
+    fields.hw_02 = LD16(entry + 0x02);
+    fields.word_04 = LD32(entry + 0x04);
+    fields.word_08 = LD32(entry + 0x08);
+    return fields;
+}
+
+/* getTable2036720EntryFields_802CE78(r0 = row index) -> r0 r1 r2 r3
+ * r0 = hw_00, r1 = word_04, r2 = hw_02, r3 = word_08. No flags are set. */
 Next getTable2036720EntryFields_802CE78(void) {
-    u32 table = A_unk_2036720;
-    u32 offset = R0 * 0x10;             /* each record is 16 bytes */
-
-    SET_FLAGS_ADD(offset, table);       /* add r0, r0, r1 (sets c/v) */
-    u32 entry = offset + table;
-
-    R3 = LD32(entry + 8);
-    R1 = LD32(entry + 4);
-    R2 = LD16(entry + 2);
-    R0 = LD16(entry);
-
+    TableEntryFields fields = read_table_entry(R0);
+    R0 = fields.hw_00;
+    R1 = fields.word_04;
+    R2 = fields.hw_02;
+    R3 = fields.word_08;
     RETURN_TO_CALLER();
 }
 
@@ -8654,19 +8675,30 @@ Next battleObject_handleImpact_802CFF8(void) {
 }
 
 /* ── getTableEntryPtr32_802D064 ── */
-/* getTableEntryPtr32_802D064(r0 = entry index) -> r0 = &byte_203C4A0[entry * 0x20]
- *
- * Address-of helper: computes the address of one 0x20-byte entry in the
- * array at byte_203C4A0. In Thumb, the low-register "add r0, r0, r1" is
- * always ADDS, so this last instruction (not the MUL) is what determines
- * the flags returned to callers: N/Z from the sum, C from the carry out
- * of the addition, V from the signed overflow. */
-Next getTableEntryPtr32_802D064(void) {
-    u32 product = R0 * 0x20;
-    u32 base = A_byte_203C4A0;
+/* Entry stride of the table at byte_203C4A0 (0x20 bytes per entry). */
+#define TABLE32_ENTRY_SIZE 0x20
 
-    SET_FLAGS_ADD(product, base);  /* Thumb ADD r0, r0, r1 == ADDS */
-    R0 = product + base;
+/* Operands of the final add, so the adapter can set C and V from it. */
+typedef struct {
+    u32 entry;  /* base + index * stride */
+    u32 lhs;    /* index * stride */
+    u32 rhs;    /* table base address */
+} Table32Entry;
+
+/* Address of entry 'index' in the 32-byte-entry table at byte_203C4A0. */
+static Table32Entry table32_entry_address(u32 index) {
+    Table32Entry e;
+    e.lhs = index * TABLE32_ENTRY_SIZE;
+    e.rhs = A_byte_203C4A0;
+    e.entry = e.lhs + e.rhs;
+    return e;
+}
+
+/* getTableEntryPtr32_802D064(r0 = index) -> r0 = entry address; C and V from the add */
+Next getTableEntryPtr32_802D064(void) {
+    Table32Entry e = table32_entry_address(R0);
+    R0 = e.entry;
+    SET_FLAGS_ADD(e.lhs, e.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -9868,16 +9900,29 @@ Next battle_initWorkArea_802DFFC(void) {
 }
 
 /* ── getEntryPtr_2036120_1D0_802E070 ── */
-/* getEntryPtr_2036120_1D0_802E070(r0 = entry index): return the address of entry `r0` in the
- * array at unk_2036120, whose elements are 0x1D0 bytes each
- * (0xE8 * 2). Leaves r0 = base + index*0x1D0 and r1 = base; flags are
- * those of the final address addition. */
-Next getEntryPtr_2036120_1D0_802E070(void) {
-    u32 offset = R0 * (0xE8 + 0xE8);
+/* Bytes per entry: 0xE8 * 2 = 0x1D0. */
+#define ENTRY_STRIDE 0x1D0
 
+/* Both values of the final ADD are kept so the adapter can set C and V from it. */
+typedef struct {
+    u32 product;  /* index * ENTRY_STRIDE, the first ADD operand */
+    u32 sum;      /* product + table base: the entry address */
+} EntrySlotAddr;
+
+static EntrySlotAddr entry_slot_address(u32 index, u32 table_base) {
+    EntrySlotAddr result;
+    result.product = index * ENTRY_STRIDE;
+    result.sum = result.product + table_base;
+    return result;
+}
+
+/* getEntryPtr_2036120_1D0_802E070(r0 = index) -> r0 = &unk_2036120[index],
+ * r1 = table base. The final add is ADDS, so N/Z/C/V come from product + base. */
+Next getEntryPtr_2036120_1D0_802E070(void) {
+    EntrySlotAddr slot = entry_slot_address(R0, A_unk_2036120);
+    R0 = slot.sum;
     R1 = A_unk_2036120;
-    R0 = offset + A_unk_2036120;
-    SET_FLAGS_ADD(offset, A_unk_2036120);
+    SET_FLAGS_ADD(slot.product, A_unk_2036120);
     RETURN_TO_CALLER();
 }
 
@@ -10339,30 +10384,54 @@ Next toolkit_ClearAllEventFlags_802F0C4(void) {
 }
 
 /* ── eventflags_ClearTwoHalfwordsAt2DE_802F0D8 ── */
-/* eventflags_ClearTwoHalfwordsAt2DE_802F0D8:
- * Clears two halfwords of the event flags area (offset 0x2DE in the
- * toolkit's event flags buffer). Common "reset a group of event bits"
- * routine. r2/r3 are preserved; nothing meaningful is returned. */
-Next eventflags_ClearTwoHalfwordsAt2DE_802F0D8(void) {
-    u32 eventFlags = LD32(R10 + oToolkit_EventFlagsPtr);
-
-    R0 = eventFlags + 0x2DE;
-    R1 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8 call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result_eventflags_ClearTwoHalfwordsAt2DE_802F0D8){ R2, R3 };
+}
 
+/* Zero-fill two halfwords of the event-flag block, at offset 0x2DE from its start.
+ * The block pointer is stored in the toolkit struct. */
+static void clear_two_halfwords_at_2de(u32 toolkit) {
+    u32 event_flags = LD32(toolkit + oToolkit_EventFlagsPtr);
+    call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(event_flags + 0x2DE, 2);
+}
+
+/* eventflags_ClearTwoHalfwordsAt2DE_802F0D8(r10 = toolkit) -> nothing */
+Next eventflags_ClearTwoHalfwordsAt2DE_802F0D8(void) {
+    clear_two_halfwords_at_2de(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── eventFlags_ClearRangeAt2C8_802F0F4 ── */
-/* eventFlags_ClearRangeAt2C8_802F0F4: clear a stretch of event flags.
- * Zeroes 0x16 halfwords starting at toolkit->eventFlags + 0x2C8. */
-Next eventFlags_ClearRangeAt2C8_802F0F4(void) {
-    u32 flags = LD32(R10 + oToolkit_EventFlagsPtr);
-
-    R0 = flags + 0x2C8;
-    R1 = 0x16;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ R2 };
+}
 
+/* Clear the event-flag block at toolkit->EventFlagsPtr + 0x2C8:
+ * 0x16 halfwords are zero-filled. */
+#define EVENT_FLAGS_CLEAR_OFFSET 0x2C8
+#define EVENT_FLAGS_CLEAR_HALFWORDS 0x16
+
+static void clear_event_flag_range(u32 toolkit) {
+    u32 event_flags = LD32(toolkit + oToolkit_EventFlagsPtr);
+    call_ZeroFillByHalfword(event_flags + EVENT_FLAGS_CLEAR_OFFSET,
+                            EVENT_FLAGS_CLEAR_HALFWORDS);
+}
+
+/* eventFlags_ClearRangeAt2C8_802F0F4 (r10 = toolkit); no outputs */
+Next eventFlags_ClearRangeAt2C8_802F0F4(void) {
+    clear_event_flag_range(R10);
     RETURN_TO_CALLER();
 }
 

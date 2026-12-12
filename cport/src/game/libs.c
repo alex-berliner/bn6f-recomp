@@ -170,19 +170,21 @@ Next link_initAndReset_8144240(void) {
 }
 
 /* ── ereader_updateTimerEnable_8144380 ── */
-/* ereader_updateTimerEnable_8144380: update the e-Reader timer-enable flag (eTimerEnable200F460)
- * based on the current SIO mode. When the link port is in the 0x8 mode
- * and the secondary byte_200F462 flag is clear, the flag byte is set to
- * that mode value (0x8); in every other case it is cleared to 0. */
-Next ereader_updateTimerEnable_8144380(void) {
-    u32 sioMode = LD32(A_SIOControlRegister) & 0xC;
-    u32 flagBase = A_eTimerEnable200F460;
+/* eTimerEnable200F460 is set to 8 when the SIO control mode bits (mask 0xC)
+ * read 8 and the byte at +2 is zero. Otherwise it is cleared. */
+static void update_timer_enable(void) {
+    u32 sio_mode = LD32(A_SIOControlRegister) & 0xC;
+    u32 timer_enable = A_eTimerEnable200F460;
 
-    if (sioMode == 0x8 && LD8(flagBase + 2) == 0)
-        ST8(flagBase, sioMode);
+    if (sio_mode == 8 && LD8(timer_enable + 0x2) == 0)
+        ST8(timer_enable, 8);
     else
-        ST8(flagBase, 0);
+        ST8(timer_enable, 0);
+}
 
+/* ereader_updateTimerEnable_8144380(lr) -> none (returns via lr) */
+Next ereader_updateTimerEnable_8144380(void) {
+    update_timer_enable();
     RETURN_TO_CALLER();
 }
 

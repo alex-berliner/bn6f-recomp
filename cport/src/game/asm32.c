@@ -14554,21 +14554,66 @@ Next sub_8117A84(void) {
 }
 
 /* ── folder_CountChipsOfCodeOrSkipEntry_8117AA0 ── */
-/* folder_CountChipsOfCodeOrSkipEntry_8117AA0(r0 = chip id, r1 = letter code index, r6 = folder entry pointer):
- * If r1 is a regular letter code (0..0x1A), count how many chips in the folder
- * match that id and code (GetChipCountOfCode) and hand the result to
- * copyTwoDigitNumberTiles_8117B94. Otherwise the entry has no letter code to match: skip past it
- * by advancing the folder pointer one entry (0x40 bytes).
- * Results are left in r2..r7 by the callee chain / the pointer bump. */
-Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
-    if ((s32)R1 <= 0x1A) {
-        /* r0/r1 already hold the chip id and code for GetChipCountOfCode. */
-        GUEST_CALL(GetChipCountOfCode);
-        /* copyTwoDigitNumberTiles_8117B94 picks up the count (and any other live registers). */
-        GUEST_CALL(copyTwoDigitNumberTiles_8117B94);
-    } else {
-        R6 += 0x40;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r4, r5, r6, r7; } call_GetChipCountOfCode_result;
+/* register form: generated wrapper: GetChipCountOfCode has no typed C interface yet */
+static inline call_GetChipCountOfCode_result call_GetChipCountOfCode(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetChipCountOfCode);
+    return (call_GetChipCountOfCode_result){ R0, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r6, r7; } call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0;
+/* register form: generated wrapper: copyTwoDigitNumberTiles_8117B94 has no typed C interface yet */
+static inline call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0 call_copyTwoDigitNumberTiles_8117B94_folder_CountChipsOfCodeOrSkipEntry_8117AA0(u32 r0, u32 r6) {
+    R0 = r0;
+    R6 = r6;
+    GUEST_CALL(copyTwoDigitNumberTiles_8117B94);
+    return (call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0){ R2, R6, R7 };
+}
+
+/* folder_CountChipsOfCodeOrSkipEntry_8117AA0 (08117AA0, THUMB, bn6f asm32.s:20397)
+ *
+ * If the chip code (r1) is 0x1A or below, count the chips of that code and
+ * draw the two-digit count. Otherwise skip the entry by advancing r6 by 0x40.
+ * r4 and r5 are returned unchanged on the skip path. */
+
+typedef struct {
+    u32 r4;
+    u32 r5;
+    u32 r6;
+} ChipCountResult;
+
+static ChipCountResult count_chips_or_skip_entry(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6) {
+    ChipCountResult res;
+
+    /* Codes above 0x1A are not counted: just move on to the next folder row. */
+    if ((s32)r1 > (s32)0x1A) {
+        res.r4 = r4;
+        res.r5 = r5;
+        res.r6 = r6 + 0x40;
+        return res;
     }
+
+    /* GetChipCountOfCode returns the count in r0 and the row position in r6. */
+    call_GetChipCountOfCode_result count = call_GetChipCountOfCode(r0, r1);
+
+    /* Draw the count at the row position. */
+    call_copyTwoDigitNumberTiles_8117B94_result_folder_CountChipsOfCodeOrSkipEntry_8117AA0 drawn =
+        call_copyTwoDigitNumberTiles_8117B94_folder_CountChipsOfCodeOrSkipEntry_8117AA0(count.r0, count.r6);
+
+    res.r4 = count.r4;
+    res.r5 = count.r5;
+    res.r6 = drawn.r6;
+    return res;
+}
+
+Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
+    ChipCountResult res = count_chips_or_skip_entry(R0, R1, R4, R5, R6);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
     RETURN_TO_CALLER();
 }
 

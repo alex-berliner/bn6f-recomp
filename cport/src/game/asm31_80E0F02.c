@@ -15876,11 +15876,10 @@ static inline call_object_setAttack0_result call_object_setAttack0(u32 r0, u32 r
     return (call_object_setAttack0_result){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
-static inline u32 call_enemy_getStruct1(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(enemy_getStruct1);
-    return R0;
+u32 lookup_enemy_struct1(u32 enemy_index);
+/* generated wrapper: enemy_getStruct1 calls its typed function lookup_enemy_struct1 directly (C values, no guest registers) */
+static inline u32 call_enemy_getStruct1(u32 enemy_index) {
+    return lookup_enemy_struct1(enemy_index);
 }
 
 typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result;

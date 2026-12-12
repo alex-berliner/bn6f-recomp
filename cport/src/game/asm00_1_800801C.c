@@ -4366,12 +4366,17 @@ Next fifo_pushRecord16_8009FF8(void) {
 }
 
 /* ── fifo_resetWriteCounter_800A01C ── */
-/* fifo_resetWriteCounter_800A01C: clear the flag/state word at byte_3000EA8.
- * Returns r0 = 0, r1 = &byte_3000EA8, with Z set (result of "mov r0, #0"). */
+/* Clear the FIFO write counter at byte_3000EA8. Returns 0, the value the
+ * original leaves in r0 (its mov r0, #0). */
+static u32 fifo_clearWriteCounter(void) {
+    ST32(A_byte_3000EA8, 0);
+    return 0;
+}
+
+/* fifo_resetWriteCounter_800A01C(lr) -> nz
+ * Sets the flags from the returned 0 (Z set, N clear), as the original's mov r0, #0 does. */
 Next fifo_resetWriteCounter_800A01C(void) {
-    R0 = 0;
-    R1 = A_byte_3000EA8;
-    ST32(R1, R0);
+    R0 = fifo_clearWriteCounter();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5088,12 +5093,10 @@ static inline call_pet_getCurNaviStatusPair_800A506_result call_pet_getCurNaviSt
     return (call_pet_getCurNaviStatusPair_800A506_result){ R0, R1, R4, R6 };
 }
 
-typedef struct { u32 r4; } call_encryption_decryptPackTable30_800a7ea_result;
-/* register form: generated wrapper: encryption_decryptPackTable30_800a7ea has no typed C interface yet */
-static inline call_encryption_decryptPackTable30_800a7ea_result call_encryption_decryptPackTable30_800a7ea(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_decryptPackTable30_800a7ea);
-    return (call_encryption_decryptPackTable30_800a7ea_result){ R4 };
+void decrypt_pack_table30(u32 table);
+/* generated wrapper: encryption_decryptPackTable30_800a7ea calls its typed function decrypt_pack_table30 directly (C values, no guest registers) */
+static inline void call_encryption_decryptPackTable30_800a7ea(u32 table) {
+    decrypt_pack_table30(table);
 }
 
 void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit);
@@ -5651,11 +5654,15 @@ Next battle_getStateUnk40_800A704(void) {
 }
 
 /* ── getBattleSettingsFromList0 ── */
-/* getBattleSettingsFromList0(r0 = index): return a pointer to entry `index`
- * (16 bytes each) of battleSettingsList0. Clobbers r1 like the original. */
+/* getBattleSettingsFromList0: returns the address of entry `index` in battleSettingsList0.
+ * Each entry is 0x10 bytes. Index arithmetic wraps at 32 bits, as the original mul does. */
+static u32 battle_settings_list0_entry(u32 index) {
+    return A_battleSettingsList0 + index * 0x10;
+}
+
+/* getBattleSettingsFromList0(r0 = index) -> r0 = entry address */
 Next getBattleSettingsFromList0(void) {
-    R1 = (u32)R0 * 0x10;
-    R0 = A_battleSettingsList0 + R1;
+    R0 = battle_settings_list0_entry(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5833,19 +5840,17 @@ Next battle_getStateByte0d_800A7E2(void) {
 
 /* ── encryption_decryptPackTable30_800a7ea ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_encryption_applyPack_8006e70_result_encryption_decryptPackTable30_800a7ea;
-/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
-static inline call_encryption_applyPack_8006e70_result_encryption_decryptPackTable30_800a7ea call_encryption_applyPack_8006e70_encryption_decryptPackTable30_800a7ea(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_applyPack_8006e70);
-    return (call_encryption_applyPack_8006e70_result_encryption_decryptPackTable30_800a7ea){ R1, R2, R3, R4, R5, R6, R7 };
+void encryption_apply_pack_byte(u32 index);
+/* generated wrapper: encryption_applyPack_8006e70 calls its typed function encryption_apply_pack_byte directly (C values, no guest registers) */
+static inline void call_encryption_applyPack_8006e70_encryption_decryptPackTable30_800a7ea(u32 index) {
+    encryption_apply_pack_byte(index);
 }
 
 /* Walks a table of 30 packed 16-bit entries. The low 9 bits of each entry
  * are an index passed to encryption_applyPack_8006e70. The original also
  * loads the upper bits (>> 9) into r1, but that callee does not read r1,
  * so they are not passed. */
-static void decrypt_pack_table30(u32 table) {
+void decrypt_pack_table30(u32 table) {
     for (u32 entry_no = 0; entry_no < 30; entry_no++) {
         u32 packed = LD16(table);
         u32 pack_index = packed & 0x1FF;
@@ -6466,15 +6471,27 @@ Next battle_countAliveNextEntries_800AA92(void) {
 }
 
 /* ── getNextEntryAddress_800AAAE ── */
-/* getNextEntryAddress_800AAAE(r0 = element index):
- * Computes the address of entry `r0` in the array at eNextTable, whose
- * elements are 0x20 bytes each. Returns the address in r0 and the array
- * base in r1 (callers use r1 as the read/write base register). */
-Next getNextEntryAddress_800AAAE(void) {
-    u32 base = A_eNextTable;
+/* Each eNextTable entry is 0x20 bytes. Returns the entry's address in r0, and
+ * leaves eNextTable's base address in r1 (the original loads it there). */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} NextEntryAddress;
 
-    R0 = base + R0 * 0x20;
-    R1 = base;
+#define NEXT_ENTRY_SIZE 0x20
+
+static NextEntryAddress next_entry_address(u32 entry_index) {
+    NextEntryAddress result;
+    result.r0 = entry_index * NEXT_ENTRY_SIZE + A_eNextTable;
+    result.r1 = A_eNextTable;
+    return result;
+}
+
+/* getNextEntryAddress_800AAAE(r0 = entry index) -> r0 = entry address, r1 = eNextTable */
+Next getNextEntryAddress_800AAAE(void) {
+    NextEntryAddress entry = next_entry_address(R0);
+    R0 = entry.r0;
+    R1 = entry.r1;
     RETURN_TO_CALLER();
 }
 
@@ -7503,12 +7520,10 @@ Next someChipHandValidationHappensHere_800B090(void) {
 
 /* ── encryption_applyPackList_800B110 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_encryption_applyPack_8006e70_result;
-/* register form: generated wrapper: encryption_applyPack_8006e70 has no typed C interface yet */
-static inline call_encryption_applyPack_8006e70_result call_encryption_applyPack_8006e70(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(encryption_applyPack_8006e70);
-    return (call_encryption_applyPack_8006e70_result){ R1, R2, R3, R4, R5, R6, R7 };
+void encryption_apply_pack_byte(u32 index);
+/* generated wrapper: encryption_applyPack_8006e70 calls its typed function encryption_apply_pack_byte directly (C values, no guest registers) */
+static inline void call_encryption_applyPack_8006e70(u32 index) {
+    encryption_apply_pack_byte(index);
 }
 
 /* Apply each encryption pack in the zero-terminated halfword list at word_800B128.
@@ -8150,7 +8165,7 @@ Next eStruct200A008_setUnk04(void) {
  * from it, so r1 is clobbered and no flags are set. */
 #define OW_PLAYER_OBJECT_END_UNK04_OFFSET 0x4
 
-static u32 read_player_object_end_unk04(void) {
+u32 read_player_object_end_unk04(void) {
     u32 object_end = A_eOWPlayerObjectEnd;
     return (u32)LD16(object_end + OW_PLAYER_OBJECT_END_UNK04_OFFSET);
 }
@@ -8177,7 +8192,7 @@ Next eStruct200A008_setUnk06(void) {
 /* ── eStruct200A008_getUnk06 ── */
 /* Reads the halfword at the unk06 field of the OW player object-end block.
  * The field address is A_word_200A00E, which sits 6 bytes past 200A008. */
-static u32 read_ow_player_unk06(void) {
+u32 read_ow_player_unk06(void) {
     return LD16(A_eOWPlayerObjectEnd + (A_word_200A00E - 0x200A008));
 }
 

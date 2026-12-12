@@ -1572,66 +1572,131 @@ Next GetVerActorTyAndAIIdx_80182B4(void) {
 }
 
 /* ── getBattleArmPositionMaybe_8018810 ── */
-/* getBattleArmPositionMaybe_8018810(r0 = arm id, r1 = arm index, r2/r3 = battle object):
- * Computes one coordinate pair of an arm/part attachment point on a battle
- * object, mirrored to match the object's facing direction.
- *   - Ids 0xCD..0xFF are not a real arm slot: returns the fixed pair (0, 7).
- *   - Otherwise: enemy_getArmPosition_800F26C fetches the lookup base for the object pair,
- *     getIndexedSignedBytePair_8018842 reads the signed (x, y) byte offsets
- *     for the given index, and object_getFlipDirection gives the mirror factor.
- * Returns r0 = x * flip, r1 = y, r2 = flip direction. r4-r6 preserved. */
-Next getBattleArmPositionMaybe_8018810(void) {
-    u32 id = R0, index = R1, objA = R2, objB = R3;
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r4; } call_enemy_getArmPosition_800F26C_result;
+/* register form: generated wrapper: enemy_getArmPosition_800F26C has no typed C interface yet */
+static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(enemy_getArmPosition_800F26C);
+    return (call_enemy_getArmPosition_800F26C_result){ R0, R1, R4 };
+}
 
-    if ((s32)id >= (s32)0xCD && (s32)id <= (s32)0xFF) {
-        /* Invalid slot id: fixed default position */
-        R0 = 0;
-        R1 = 7;
-    } else {
-        /* Callees receive the object args again in r4-r6 */
-        R4 = index;
-        R5 = objA;
-        R6 = objB;
+typedef struct { u32 r0, r1, r3, r4; } call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810;
+/* register form: generated wrapper: getIndexedSignedBytePair_8018842 has no typed C interface yet */
+static inline call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 call_getIndexedSignedBytePair_8018842_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(getIndexedSignedBytePair_8018842);
+    return (call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810){ R0, R1, R3, R4 };
+}
 
-        GUEST_CALL(enemy_getArmPosition_800F26C);
-        u32 base0 = R0, base1 = R1;
+typedef struct { u32 r0; } call_object_getFlipDirection_result;
+/* register form: generated wrapper: object_getFlipDirection has no typed C interface yet */
+static inline call_object_getFlipDirection_result call_object_getFlipDirection(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getFlipDirection);
+    return (call_object_getFlipDirection_result){ R0 };
+}
 
-        /* r2 = index (r4 still holds it; enemy_getArmPosition_800F26C preserves r4) */
-        R2 = R4;
-        GUEST_CALL(getIndexedSignedBytePair_8018842);
-        u32 offsetX = R0, offsetY = R1;
+/* IDs in this range skip the lookup and get a fixed arm offset. */
+#define FIXED_ARM_ID_FIRST 0xCD
+#define FIXED_ARM_ID_LAST  0xFF
+#define FIXED_ARM_X 0
+#define FIXED_ARM_Y 7
 
-        R0 = objA;
-        R1 = objB;
-        GUEST_CALL(object_getFlipDirection);
-        u32 flip = R0;
+typedef struct {
+    u32 x;         /* horizontal offset, mirrored to match the facing direction */
+    u32 y;         /* vertical offset */
+    u32 direction; /* flip direction applied to x */
+} ArmPosition;
 
-        R0 = offsetX * flip;
-        R1 = offsetY;
-        R2 = flip;
+/* register form: enemy_getArmPosition_800F26C takes the pose through in r4 (its wrapper
+ * has no parameter for it) and hands r4 on as the index of the offset lookup.
+ * r4 is restored afterwards. */
+static call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 look_up_arm_offset(u32 id, u32 pose) {
+    u32 saved_r4 = R4;
+    R4 = pose;
+    call_enemy_getArmPosition_800F26C_result table = call_enemy_getArmPosition_800F26C(id);
+    call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 offset =
+        call_getIndexedSignedBytePair_8018842_getBattleArmPositionMaybe_8018810(table.r0, table.r1, table.r4);
+    R4 = saved_r4;
+    return offset;
+}
 
-        R4 = savedR4;
-        R5 = savedR5;
-        R6 = savedR6;
+/* Find where a battle character's arm is for the given pose.
+ * flip_arg0 and flip_arg1 are passed to object_getFlipDirection.
+ * For the fixed-offset IDs, direction is flip_arg0 unchanged (the original leaves r2 alone). */
+static ArmPosition get_battle_arm_position(s32 id, u32 pose, u32 flip_arg0, u32 flip_arg1) {
+    ArmPosition position;
+
+    if (id >= FIXED_ARM_ID_FIRST && id <= FIXED_ARM_ID_LAST) {
+        position.x = FIXED_ARM_X;
+        position.y = FIXED_ARM_Y;
+        position.direction = flip_arg0;
+        return position;
     }
+
+    call_getIndexedSignedBytePair_8018842_result_getBattleArmPositionMaybe_8018810 offset = look_up_arm_offset((u32)id, pose);
+
+    position.direction = call_object_getFlipDirection(flip_arg0, flip_arg1).r0;
+    position.x = offset.r0 * position.direction;
+    position.y = offset.r1;
+    return position;
+}
+
+/* getBattleArmPositionMaybe_8018810(r0 = id, r1 = pose, r2, r3 = flip arguments)
+ * -> r0 = x, r1 = y, r2 = flip direction */
+Next getBattleArmPositionMaybe_8018810(void) {
+    ArmPosition position = get_battle_arm_position((s32)R0, R1, R2, R3);
+    R0 = position.x;
+    R1 = position.y;
+    R2 = position.direction;
     RETURN_TO_CALLER();
 }
 
 /* ── getIndexedSignedBytePair_8018842 ── */
-/* getIndexedSignedBytePair_8018842(r0, r1 = arguments for the lookup, r2 = entry index, r4 = unused):
- * Looks up a two-byte table entry: the entry base comes from getAnmSeqRowIndexTableEntry_8018886
- * (called with r0/r1 as passed in), offset by twice the index in r2.
- * Outputs: r0 = first byte (signed), r1 = second byte (signed) of the entry.
- * r2/r3/r4 are left untouched. */
-Next getIndexedSignedBytePair_8018842(void) {
-    u32 addr = R2 + R2;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_getAnmSeqRowIndexTableEntry_8018886_result;
+/* register form: generated wrapper: getAnmSeqRowIndexTableEntry_8018886 has no typed C interface yet */
+static inline call_getAnmSeqRowIndexTableEntry_8018886_result call_getAnmSeqRowIndexTableEntry_8018886(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(getAnmSeqRowIndexTableEntry_8018886);
-    addr += R0;
+    return (call_getAnmSeqRowIndexTableEntry_8018886_result){ R0, R3 };
+}
 
-    R0 = (s8)LD8(addr);
-    R1 = (s8)LD8(addr + 1);
+/* getIndexedSignedBytePair_8018842(r0, r1, r2 = index, r4 preserved) -> r0, r1, r3, r4
+ * Looks up a row offset with getAnmSeqRowIndexTableEntry, then reads two signed bytes
+ * at (index * 2 + row offset). r3 is whatever the lookup left behind; r4 is restored. */
+typedef struct {
+    u32 r0;   /* first signed byte, sign-extended */
+    u32 r1;   /* second signed byte, sign-extended */
+    u32 r3;   /* r3 as left by getAnmSeqRowIndexTableEntry */
+    u32 r4;   /* unchanged: the original pops the saved r4 */
+} IndexedBytePair;
+
+static IndexedBytePair get_indexed_signed_byte_pair(u32 r0, u32 r1, u32 index, u32 saved_r4) {
+    call_getAnmSeqRowIndexTableEntry_8018886_result lookup =
+        call_getAnmSeqRowIndexTableEntry_8018886(r0, r1);
+
+    u32 addr = index + index + lookup.r0;
+
+    IndexedBytePair out;
+    out.r0 = (u32)(s32)LDS8(addr);
+    out.r1 = (u32)(s32)LDS8(addr + 1);
+    out.r3 = lookup.r3;
+    out.r4 = saved_r4;
+    return out;
+}
+
+Next getIndexedSignedBytePair_8018842(void) {
+    IndexedBytePair result = get_indexed_signed_byte_pair(R0, R1, R2, R4);
+    R0 = result.r0;
+    R1 = result.r1;
+    R3 = result.r3;
+    R4 = result.r4;
     RETURN_TO_CALLER();
 }
 

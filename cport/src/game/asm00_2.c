@@ -417,7 +417,7 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct1 call_Ge
  * returns the entry from a two-level table: the first level is indexed by
  * actor type, the second by AI index. Both tables hold 32-bit pointers.
  */
-static u32 lookup_enemy_struct1(u32 enemy_index) {
+u32 lookup_enemy_struct1(u32 enemy_index) {
     u32 info = call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct1(enemy_index).r0;
 
     u8 actor_type = LD8(info + 1);
@@ -484,11 +484,10 @@ Next enemy_getStruct2(void) {
 
 /* ── enemy_getArmPosition_800F26C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: enemy_getStruct1 has no typed C interface yet */
-static inline u32 call_enemy_getStruct1(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(enemy_getStruct1);
-    return R0;
+u32 lookup_enemy_struct1(u32 enemy_index);
+/* generated wrapper: enemy_getStruct1 calls its typed function lookup_enemy_struct1 directly (C values, no guest registers) */
+static inline u32 call_enemy_getStruct1(u32 enemy_index) {
+    return lookup_enemy_struct1(enemy_index);
 }
 
 /* Arm position record returned by get_arm_position: five byte-sized values
@@ -774,41 +773,26 @@ Next battleObject_decrementChipHeldAndClearChip_800F322(void) {
 }
 
 /* ── getBattleObjectPalette_800F334 ── */
-/* getBattleObjectPalette_800F334(r5 = battle object) -> r0 = palette index.
- *
- * Returns the palette to use for a battle object, based on its AI data:
- * viruses index directly by version * unk03, while every other actor looks
- * its palette base up in a small per-version table (byte_800F354) and then
- * scales it by unk03 the same way.
- *
- * Also leaves r1 = actor type and r2 = version (version * unk03 for viruses)
- * in the registers, matching the original.
- */
-#define ACTOR_TYPE_VIRUS 0
+/* Palette index for a battle object. Viruses multiply the version by the
+ * version variant. Other actors look up a per-version byte in the table and
+ * scale it by the variant. */
+static u32 get_battle_object_palette(u32 obj) {
+    u32 ai_data = LD32(obj + oBattleObject_AIDataPtr);
+    u32 actor_type = LD8(ai_data + oAIData_ActorType);
+    u32 version = LD8(ai_data + oAIData_Version_16);
+    u32 variant = LD8(ai_data + oAIData_VersionVariant);
 
-Next getBattleObjectPalette_800F334(void) {
-    u32 aiData    = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 actorType = LD8(aiData);                    /* oAIData_ActorType is at offset 0 */
-    u32 version   = LD8(aiData + oAIData_Version_16);
-    u32 unk03     = LD8(aiData + 3);                /* oAIData_VersionVariant */
-    u32 palette;
+    if (actor_type == ACTOR_TYPE_VIRUS)
+        return version * variant;
 
-    if (actorType == ACTOR_TYPE_VIRUS) {
-        /* Viruses: the palette comes straight from version * unk03. */
-        palette = version * unk03;
-        version = palette;  /* the original's mul writes back into r2 */
-    } else {
-        /* Others: byte_800F354 maps the version to a palette base. */
-        palette = LD8(A_byte_800F354 + version) * unk03;
-    }
-
-    R0 = palette;
-    R1 = actorType;
-    R2 = version;
-    RETURN_TO_CALLER();
+    return LD8(A_byte_800F354 + version) * variant;
 }
 
-#undef ACTOR_TYPE_VIRUS
+/* getBattleObjectPalette_800F334(r5 = obj) -> r0 */
+Next getBattleObjectPalette_800F334(void) {
+    R0 = get_battle_object_palette(R5);
+    RETURN_TO_CALLER();
+}
 
 /* ── battle_dispatchActorHandlerByType_800F35C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */

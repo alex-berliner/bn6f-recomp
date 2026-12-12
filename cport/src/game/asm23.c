@@ -1411,11 +1411,10 @@ static inline call_battle_tickChipLockout_8089CB4_result_sub_8089C78 call_battle
     return (call_battle_tickChipLockout_8089CB4_result_sub_8089C78){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result_sub_8089C78;
-/* register form: generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa has no typed C interface yet */
-static inline call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result_sub_8089C78 call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78(void) {
-    GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
-    return (call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result_sub_8089C78){ R1, R2 };
+u32 focus_camera_on_player_coords(u32 toolkit);
+/* generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa calls its typed function focus_camera_on_player_coords directly (C values, no guest registers) */
+static inline void call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78(void) {
+    focus_camera_on_player_coords(A_eToolkit);
 }
 
 typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;

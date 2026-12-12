@@ -744,22 +744,45 @@ Next battle_ClearWorkBuffer_8021D08(void) {
 }
 
 /* ── incrementRecordCounterByte_8021D14 ── */
-/* incrementRecordCounterByte_8021D14(r0 = record index, r1 = field offset):
- * Increment the byte at unk_203A0A0 + 0x170*r0 + r1 (a per-entry counter),
- * saturating at 0xFF. Returns the (possibly updated) counter value in r2.
- * Flags: on the saturate path they come from CMP count,0xFF; on the
- * increment path they come from the ADDS. */
-Next incrementRecordCounterByte_8021D14(void) {
-    u32 entry = A_unk_203A0A0 + 0x170 * R0;
+/* Counter bytes are 0x170 apart per record. A counter saturates at 0xFF.
+ * The original sets its flags from CMP count, #0xFF (saturated) or
+ * ADDS count, #1 (bumped). ADDS(flag_lhs, flag_rhs) reproduces both,
+ * since CMP a, b has the same N/Z/C/V as ADDS a, -b. */
+#define RECORD_TABLE_STRIDE 0x170
+#define RECORD_COUNTER_MAX  0xFF
 
-    u32 count = LD8(entry + R1);
-    SET_FLAGS_CMP(count, 0xFF);
-    if ((s32)count < 0xFF) {
-        count = count + 1;
-        SET_FLAGS_ADD(count, 1);
-        ST8(entry + R1, count);
+typedef struct {
+    u32 new_count;  /* counter value after the call (r2) */
+    u32 flag_lhs;   /* counter value before the call */
+    u32 flag_rhs;   /* second ADDS operand for the N/Z/C/V flags */
+} CounterBumpResult;
+
+/* Increment the byte counter at table + record_index * 0x170 + counter_offset,
+ * unless it is already saturated at 0xFF. */
+static CounterBumpResult bump_record_counter(u32 record_index, u32 counter_offset) {
+    u32 counter_addr = A_unk_203A0A0 + record_index * RECORD_TABLE_STRIDE + counter_offset;
+    u32 count = LD8(counter_addr);
+    CounterBumpResult res;
+
+    res.flag_lhs = count;
+    if (count == RECORD_COUNTER_MAX) {
+        /* Saturated: the original's CMP count, #0xFF gives the flags of ADDS count, -255 */
+        res.new_count = count;
+        res.flag_rhs = 0u - RECORD_COUNTER_MAX;
+    } else {
+        /* Bump: the original's ADDS count, #1 */
+        res.new_count = count + 1;
+        ST8(counter_addr, res.new_count);
+        res.flag_rhs = 1;
     }
-    R2 = count;
+    return res;
+}
+
+/* incrementRecordCounterByte_8021D14(r0 = record index, r1 = counter offset) -> r2 */
+Next incrementRecordCounterByte_8021D14(void) {
+    CounterBumpResult res = bump_record_counter(R0, R1);
+    R2 = res.new_count;
+    SET_FLAGS_ADD(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
 

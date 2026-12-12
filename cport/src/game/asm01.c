@@ -50,12 +50,10 @@ static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
     return (call_notZero_eByte200AD04_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_eLinkState_ResetForNewUse_803DE88_result;
-/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
-static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_ResetForNewUse_803DE88(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
-    return (call_eLinkState_ResetForNewUse_803DE88_result){ R4, R5, R6, R7 };
+void reset_link_state_for_new_use(u32 value);
+/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
+static inline void call_eLinkState_ResetForNewUse_803DE88(u32 value) {
+    reset_link_state_for_new_use(value);
 }
 
 typedef struct { u32 r5, r6, r7; } call_sub_803DCE8_result;

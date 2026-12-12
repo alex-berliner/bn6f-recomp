@@ -3842,7 +3842,7 @@ static inline call_ZeroFillByHalfword_result_eLinkState_ResetForNewUse_803DE88 c
 
 /* Clears three work buffers for a fresh link session, then stores the caller's
  * value at eLinkState+0x58. The fills run first, in the original order. */
-static void reset_link_state_for_new_use(u32 value) {
+void reset_link_state_for_new_use(u32 value) {
     call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_eLinkState, 0x58);
     call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_byte_200DD10, 0x10);
     call_ZeroFillByHalfword_eLinkState_ResetForNewUse_803DE88(A_unk_2009480, 0x40);
@@ -5176,15 +5176,30 @@ Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
 }
 
 /* ── info_copyTimestampToWorkArea_803F8B2 ── */
-/* info_copyTimestampToWorkArea_803F8B2:
- * Copy the 20-byte InfoText timestamp into the work area at
- * [toolkit->S2001c04] + 0x6C. R1/R2/R3 are left as CopyBytes leaves them
- * (callers read their post-call values). */
-Next info_copyTimestampToWorkArea_803F8B2(void) {
-    R0 = A_EXE6_InfoText_timestamp;              /* src: timestamp buffer */
-    R1 = LD32(R10 + oToolkit_S2001c04_Ptr) + 0x6C; /* dest: work area + 0x6C */
-    R2 = 0x14;                                   /* 20 bytes */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2 call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result_info_copyTimestampToWorkArea_803F8B2){ R2, R3 };
+}
+
+/* Copy the 20-byte timestamp text into the toolkit's work area.
+ * The destination is the toolkit's S2001c04 buffer plus 0x6C. */
+#define TIMESTAMP_WORK_OFFSET 0x6C
+#define TIMESTAMP_BYTES       0x14
+
+static void copy_timestamp_to_work_area(u32 toolkit) {
+    u32 work_area = LD32(toolkit + oToolkit_S2001c04_Ptr) + TIMESTAMP_WORK_OFFSET;
+    call_CopyBytes_info_copyTimestampToWorkArea_803F8B2(A_EXE6_InfoText_timestamp, work_area, TIMESTAMP_BYTES);
+}
+
+/* info_copyTimestampToWorkArea_803F8B2(r10 = toolkit) -> nothing */
+Next info_copyTimestampToWorkArea_803F8B2(void) {
+    copy_timestamp_to_work_area(R10);
     RETURN_TO_CALLER();
 }
 
@@ -5210,28 +5225,27 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 }
 
 /* ── infoText_IsTimestampUnchanged_803F8F4 ── */
-/* infoText_IsTimestampUnchanged_803F8F4: check whether the info-text timestamp is unchanged.
- *
- * Compares the 20-byte timestamp stored in the save buffer
- * (toolkit->S2001c04 + 0x6C) against the master copy at
- * EXE6_InfoText_timestamp. Returns r0 = 0 if all 20 bytes match
- * (the on-screen text is still current), r0 = 1 if any byte differs
- * (the text must be refreshed).
- * Flags: nz reflects the returned value. */
-Next infoText_IsTimestampUnchanged_803F8F4(void) {
-    u32 master = A_EXE6_InfoText_timestamp;                  /* reference timestamp */
-    u32 saved  = LD32(R10 + oToolkit_S2001c04_Ptr) + 0x6C;   /* copy in the save buffer */
+/* Timestamp block: 20 bytes at toolkit->S2001c04 + 0x6C, compared against
+ * EXE6_InfoText_timestamp from the last byte (index 0x13) down to index 0. */
+#define INFO_TEXT_TIMESTAMP_LAST_INDEX 0x13
+#define INFO_TEXT_TIMESTAMP_OFFSET     0x6C
 
-    s32 i;
-    for (i = 0x13; i >= 0; i--) {
-        if (LD8(saved + i) != LD8(master + i)) {
-            R0 = 1;
-            SET_FLAGS_NZ(R0);
-            RETURN_TO_CALLER();
-        }
+/* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
+static u32 info_text_timestamp_mismatch(u32 toolkit) {
+    u32 block = LD32(toolkit + oToolkit_S2001c04_Ptr) + INFO_TEXT_TIMESTAMP_OFFSET;
+    u32 expected = A_EXE6_InfoText_timestamp;
+
+    for (s32 i = INFO_TEXT_TIMESTAMP_LAST_INDEX; i >= 0; i--) {
+        if (LD8(block + (u32)i) != LD8(expected + (u32)i))
+            return 1;
     }
+    return 0;
+}
 
-    R0 = 0;
+/* infoText_IsTimestampUnchanged_803F8F4(r10 = toolkit) -> r0; sets N/Z from r0.
+ * Z is set when the timestamp is unchanged (result 0). */
+Next infoText_IsTimestampUnchanged_803F8F4(void) {
+    R0 = info_text_timestamp_mismatch(R10);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

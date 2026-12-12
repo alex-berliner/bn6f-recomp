@@ -1040,25 +1040,33 @@ Next e_clearAllEntitySpriteScales(void) {
 }
 
 /* ── getStructFrom2008450 ── */
-/* getStructFrom2008450(r0 = struct index): address one of the fixed 0x58-byte
- * entries of eStructArr2008450 and load the byte at its start (its "in use"
- * flag). Returns that byte in r0 with NZ flags set from it; r1 ends holding
- * the entry's address and r2 the byte offset 0x58*index, as callers expect.
- *
- * Note: the original's ADDS (base + 0x58*index) is the last instruction that
- * sets C and V — the trailing TST only updates NZ — so the add's carry and
- * overflow must be reproduced for callers that branch on them. */
+/* Result of looking up one 0x58-byte entry in eStructArr2008450. */
+typedef struct {
+    u32 flagByte;   /* first byte of the entry */
+    u32 address;    /* address of the entry */
+    u32 offset;     /* byte offset of the entry from the array base */
+} StructEntryLookup;
+
+/* Entries are 0x58 bytes each; return the entry's address, offset and first byte. */
+static StructEntryLookup lookup_struct_entry(u32 index) {
+    StructEntryLookup entry;
+    entry.offset = index * 0x58;
+    entry.address = (u32)A_eStructArr2008450 + entry.offset;
+    entry.flagByte = LD8(entry.address);
+    return entry;
+}
+
+/* getStructFrom2008450(r0 = index) -> r0 = first byte, r1 = entry address, r2 = offset.
+ * The original's ADD r1, r1, r2 is a flag-setting Thumb ADD, so C and V come from
+ * base + offset (unsigned carry and signed overflow). The TST afterwards sets N and Z
+ * from the loaded byte, which overrides the N and Z from the ADD. */
 Next getStructFrom2008450(void) {
-    u32 entryOffset = 0x58 * R0;
-    u32 entryAddr = A_eStructArr2008450 + entryOffset;
-
-    SET_FLAGS_ADD(A_eStructArr2008450, entryOffset); /* C/V from the ADDS */
-
-    R1 = entryAddr;
-    R2 = entryOffset;
-    R0 = LD8(entryAddr);
-
-    SET_FLAGS_NZ(R0); /* TST r0, r0: NZ from the loaded byte */
+    StructEntryLookup entry = lookup_struct_entry(R0);
+    R0 = entry.flagByte;
+    R1 = entry.address;
+    R2 = entry.offset;
+    SET_FLAGS_ADD((u32)A_eStructArr2008450, entry.offset);
+    SET_FLAGS_NZ(entry.flagByte);
     RETURN_TO_CALLER();
 }
 
@@ -1758,9 +1766,10 @@ static inline call_chatbox_uploadWindowTileGfx_804754C_result call_chatbox_uploa
     return (call_chatbox_uploadWindowTileGfx_804754C_result){ R5, R10, R11 };
 }
 
-/* register form: generated wrapper: copy_table_80469F0_to_202F800_8047CEC has no typed C interface yet */
+void copy_table_to_work_buffer(void);
+/* generated wrapper: copy_table_80469F0_to_202F800_8047CEC calls its typed function copy_table_to_work_buffer directly (C values, no guest registers) */
 static inline void call_copy_table_80469F0_to_202F800_8047CEC_shop_initScreen_8046D4C(void) {
-    GUEST_CALL(copy_table_80469F0_to_202F800_8047CEC);
+    copy_table_to_work_buffer();
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_drawChipListFiveRows_8047594_result_shop_initScreen_8046D4C;
@@ -2751,9 +2760,10 @@ static inline void call_menu_clampListScrollAfterCountChange_8047CB6(u32 r5) {
     GUEST_CALL(menu_clampListScrollAfterCountChange_8047CB6);
 }
 
-/* register form: generated wrapper: copy_table_80469F0_to_202F800_8047CEC has no typed C interface yet */
+void copy_table_to_work_buffer(void);
+/* generated wrapper: copy_table_80469F0_to_202F800_8047CEC calls its typed function copy_table_to_work_buffer directly (C values, no guest registers) */
 static inline void call_copy_table_80469F0_to_202F800_8047CEC(void) {
-    GUEST_CALL(copy_table_80469F0_to_202F800_8047CEC);
+    copy_table_to_work_buffer();
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_drawChipListFiveRows_8047594_result;
@@ -4470,7 +4480,7 @@ static inline void call_CopyWords_copy_table_80469F0_to_202F800_8047CEC(u32 r0, 
 #define COPY_TABLE_SIZE 0x168
 
 /* Copy the 0x168-sized table at 0x080469F0 into the work buffer at 0x0202F800. */
-static void copy_table_to_work_buffer(void) {
+void copy_table_to_work_buffer(void) {
     call_CopyWords_copy_table_80469F0_to_202F800_8047CEC(A_byte_80469F0, A_byte_202F800, COPY_TABLE_SIZE);
 }
 

@@ -102,7 +102,7 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_entryTable_isSlotIdMa
 /* Returns 1 if the byte at the entry pointed to by getEntryPtr(value) equals value, else 0.
  * The comparison is on the full 32-bit value, matching the original cmp of a zero-extended
  * byte against the saved argument. */
-static u32 entry_byte_matches(u32 value) {
+u32 entry_byte_matches(u32 value) {
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_entryTable_isSlotIdMatch_800B8C2(value).r0;
     if ((u32)LD8(entry) == value)
         return 1;
@@ -514,11 +514,10 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result call_comm_checkC
     return (call_comm_checkCrossNetBattleReady_801E754_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: entryTable_isSlotIdMatch_800B8C2 has no typed C interface yet */
-static inline u32 call_sub_800B8C2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(entryTable_isSlotIdMatch_800B8C2);
-    return R0;
+u32 entry_byte_matches(u32 value);
+/* generated wrapper: entryTable_isSlotIdMatch_800B8C2 calls its typed function entry_byte_matches directly (C values, no guest registers) */
+static inline u32 call_sub_800B8C2(u32 value) {
+    return entry_byte_matches(value);
 }
 
 typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_stepSnakeArm_800BA8A;
@@ -718,11 +717,10 @@ static inline call_comm_checkCrossNetBattleReady_801E754_result_battle_chipUseSt
     return (call_comm_checkCrossNetBattleReady_801E754_result_battle_chipUseStep){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: entryTable_isSlotIdMatch_800B8C2 has no typed C interface yet */
-static inline u32 call_sub_800B8C2_battle_chipUseStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(entryTable_isSlotIdMatch_800B8C2);
-    return R0;
+u32 entry_byte_matches(u32 value);
+/* generated wrapper: entryTable_isSlotIdMatch_800B8C2 calls its typed function entry_byte_matches directly (C values, no guest registers) */
+static inline u32 call_sub_800B8C2_battle_chipUseStep(u32 value) {
+    return entry_byte_matches(value);
 }
 
 typedef struct { u32 r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_battle_chipUseStep;
@@ -1713,11 +1711,18 @@ Next battle_encodePanelRuns(void) {
 }
 
 /* ── getTable12Record_800D730_800C6D6 ── */
-/* getTable12Record_800D730_800C6D6(r0 = table index):
- * Returns the address of entry r0 in a table of 12-byte records at byte_800D730.
- * Output: r0 = byte_800D730 + r0 * 12. */
+/* Table 12 record size in bytes. */
+#define TABLE12_RECORD_SIZE 0xC
+
+/* Returns the address of record `index` in the table at byte_800D730. */
+static u32 table12_record_address(u32 index) {
+    return A_byte_800D730 + index * TABLE12_RECORD_SIZE;
+}
+
+/* getTable12Record_800D730_800C6D6(r0 = index) -> r0 = record address.
+ * Clobbers r1 only. Flags are not part of the contract, so none are set. */
 Next getTable12Record_800D730_800C6D6(void) {
-    R0 = R0 * 12 + A_byte_800D730;
+    R0 = table12_record_address(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2006,11 +2011,10 @@ Next battle_setPanelState(void) {
 
 /* ── countMatchingRun_800C84A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getPanelEntry_800C8C2 has no typed C interface yet */
-static inline u32 call_battle_getPanelEntry_800C8C2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getPanelEntry_800C8C2);
-    return R0;
+u32 battle_panel_entry_address(u32 panel_index);
+/* generated wrapper: battle_getPanelEntry_800C8C2 calls its typed function battle_panel_entry_address directly (C values, no guest registers) */
+static inline u32 call_battle_getPanelEntry_800C8C2(u32 panel_index) {
+    return battle_panel_entry_address(panel_index);
 }
 
 /* Result of countMatchingRun: r0 = run length, r1 = byte shared by the run. */
@@ -2056,7 +2060,7 @@ Next countMatchingRun_800C84A(void) {
 #define BATTLE_PANEL_ENTRY_SIZE 8
 
 /* Address of the battle panel entry at panel_index. */
-static u32 battle_panel_entry_address(u32 panel_index) {
+u32 battle_panel_entry_address(u32 panel_index) {
     return A_unk_2034010 + panel_index * BATTLE_PANEL_ENTRY_SIZE;
 }
 

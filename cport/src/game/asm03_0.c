@@ -5307,52 +5307,62 @@ Next table_findFirstOccupiedEntry_8028050(void) {
 }
 
 /* ── folder_findFirstChipWithFlag_802806C ── */
-/* Folder-slot scan helpers used by folder_findFirstChipWithFlag_802806C. */
-#define SLOT_COUNT   10   /* number of chip slots walked */
-#define SLOT_STRIDE  0xC  /* bytes per slot entry */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6; } call_battle_getChipWordIfUsable_result;
+/* register form: generated wrapper: battle_getChipWordIfUsable has no typed C interface yet */
+static inline call_battle_getChipWordIfUsable_result call_battle_getChipWordIfUsable(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getChipWordIfUsable);
+    return (call_battle_getChipWordIfUsable_result){ R0, R4, R5, R6 };
+}
 
-/* Slot entry layout:
- *   +0: u8  slot state flag (0 = examine this slot)
- *   +8: u32 pointer to a halfword identifying the slot's chip */
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result_folder_findFirstChipWithFlag_802806C;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_folder_findFirstChipWithFlag_802806C call_getChip8021DA8_folder_findFirstChipWithFlag_802806C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_folder_findFirstChipWithFlag_802806C){ R0, R2 };
+}
 
-/* folder_findFirstChipWithFlag_802806C(r4 = chip slot list, r5 = owner struct):
- * Walk the ten slots in order.  For each slot flagged 0 at +0, map the
- * halfword at [slot+8] to a chip id (battle_getChipWordIfUsable, masked to 9 bits),
- * fetch that chip's data, and test the 0x20 flag in its status byte
- * (+9).  The first matching slot's index is stored at [r5+7] and the
- * scan stops.  [r5+7] is left alone when it is already non-zero or no
- * slot matches.
- * r2/r3/r5 pass through unchanged, and the caller expects its r4/r6
- * back intact. */
-Next folder_findFirstChipWithFlag_802806C(void) {
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
+/* Folder search layout (bn6f). */
+#define FOLDER_SLOT_COUNT_folder_findFirstChipWithFlag_802806C        10
+#define FOLDER_SLOT_SIZE         12
+#define FOLDER_SLOT_SKIP_BYTE    0    /* non-zero: slot is not a candidate */
+#define FOLDER_SLOT_CHIP_PTR     8    /* pointer to the slot's chip word */
+#define SEARCH_RESULT_BYTE       7    /* non-zero: result already chosen, skip search */
+#define CHIP_DATA_FLAGS          9    /* flags byte in chip data */
+#define CHIP_FLAG_MASK           0x20
+#define CHIP_ID_MASK_folder_findFirstChipWithFlag_802806C             0x1FF
 
-    if (LD8(R5 + 7) != 0) /* slot choice already recorded */
-        RETURN_TO_CALLER();
+/* Finds the first folder slot whose chip has the flag bit set and stores its
+ * index in the result byte. Skipped if a result is already set. A stored index
+ * of 0 looks the same as "no result", as in the original. Returns status
+ * unchanged, since the original never modifies r5. */
+static u32 find_first_chip_with_flag(u32 folder_slots, u32 status) {
+    if (LD8(status + SEARCH_RESULT_BYTE) != 0)
+        return status;
 
-    u32 slot = R4;
-    for (u32 i = 0; i < SLOT_COUNT; i++) {
-        R0 = LD8(slot);
-        if (R0 == 0) {
-            R0 = LD16(LD32(slot + 8));
-            R4 = slot; /* keep the guest view of the loop state in sync */
-            R6 = i;
-            GUEST_CALL(battle_getChipWordIfUsable); /* chip word -> chip id */
-            R0 &= 0x1FF;             /* keep the 9-bit chip id */
-            GUEST_CALL(getChip8021DA8);
-            R0 = LD8(R0 + 9); /* chip status byte */
-            R1 = 0x20;
-            if (R0 & 0x20) {
-                ST8(R5 + 7, i);
-                break;
-            }
+    for (u32 index = 0; index < FOLDER_SLOT_COUNT_folder_findFirstChipWithFlag_802806C; index++) {
+        u32 slot = folder_slots + index * FOLDER_SLOT_SIZE;
+        if (LD8(slot + FOLDER_SLOT_SKIP_BYTE) != 0)
+            continue;
+
+        u32 chip_word = call_battle_getChipWordIfUsable(
+            LD16(LD32(slot + FOLDER_SLOT_CHIP_PTR))).r0;
+        u32 chip_id = chip_word & CHIP_ID_MASK_folder_findFirstChipWithFlag_802806C;
+        u32 chip_data = call_getChip8021DA8_folder_findFirstChipWithFlag_802806C(chip_id).r0;
+
+        if ((LD8(chip_data + CHIP_DATA_FLAGS) & CHIP_FLAG_MASK) != 0) {
+            ST8(status + SEARCH_RESULT_BYTE, index);
+            break;
         }
-        slot += SLOT_STRIDE;
     }
+    return status;
+}
 
-    R4 = savedR4;
-    R6 = savedR6;
+/* folder_findFirstChipWithFlag_802806C(r4 = folder slots, r5 = status) -> r5 */
+Next folder_findFirstChipWithFlag_802806C(void) {
+    R5 = find_first_chip_with_flag(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5446,81 +5456,135 @@ Next battle_spawnMirrorFacingHelper_80280E0(void) {
 }
 
 /* ── gfx_flushDataListAndContinue_802811C ── */
-/* gfx_flushDataListAndContinue_802811C: flush the dataList's pending GFX transfers, then continue with
- * gfx_queueIndexedRecordTiles_802812C seeded by the byte at [R5+0x10]. R4-R7 are passed through. */
-Next gfx_flushDataListAndContinue_802811C(void) {
-    /* dataList (table of GFX data references) */
-    R0 = A_off_802A744;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueGFXTransfersInList_result;
+/* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
+static inline call_QueueGFXTransfersInList_result call_QueueGFXTransfersInList(u32 r0) {
+    R0 = r0;
     GUEST_CALL(QueueGFXTransfersInList);
+    return (call_QueueGFXTransfersInList_result){ R4, R5, R6, R7 };
+}
 
-    R0 = LD8(R5 + 0x10);
+typedef struct { u32 r4, r5, r6; } call_gfx_queueIndexedRecordTiles_802812C_result;
+/* register form: generated wrapper: gfx_queueIndexedRecordTiles_802812C has no typed C interface yet */
+static inline call_gfx_queueIndexedRecordTiles_802812C_result call_gfx_queueIndexedRecordTiles_802812C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(gfx_queueIndexedRecordTiles_802812C);
+    return (call_gfx_queueIndexedRecordTiles_802812C_result){ R4, R5, R6 };
+}
 
+/* gfx_flushDataListAndContinue_802811C: 0802811C-0802812C THUMB, bn6f asm03_0.s:4201
+ *
+ * Queues the GFX data list, then queues the indexed tiles for the record
+ * whose pointer is left in r5 by the first call (byte at offset 0x10).
+ * Returns the registers left by the second queue call. */
+typedef struct {
+    u32 r4, r5, r6;
+} gfx_flush_outputs;
+
+static gfx_flush_outputs gfx_flushDataListAndContinue(void) {
+    /* QueueGFXTransfersInList also leaves the record pointer in r5. */
+    call_QueueGFXTransfersInList_result first =
+        call_QueueGFXTransfersInList(A_off_802A744);
+
+    /* Tile index for the record, read from the pointer the first call left in r5. */
+    u8 tileIndex = LD8(first.r5 + 0x10);
+
+    call_gfx_queueIndexedRecordTiles_802812C_result second =
+        call_gfx_queueIndexedRecordTiles_802812C(tileIndex);
+
+    gfx_flush_outputs out;
+    out.r4 = second.r4;
+    out.r5 = second.r5;
+    out.r6 = second.r6;
+    return out;
+}
+
+/* Thin adapter: outputs r4 r5 r6 only, no flags. */
+Next gfx_flushDataListAndContinue_802811C(void) {
+    gfx_flush_outputs out = gfx_flushDataListAndContinue();
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
     RETURN_TO_CALLER();
 }
 
 /* ── gfx_queueIndexedRecordTiles_802812C ── */
-/* gfx_queueIndexedRecordTiles_802812C(r0 = record index):
- * Queue a record's graphics for transfer: the two 0x40-byte halves of its
- * 0x80-byte block go to VRAM 0x060170E0 and 0x06017160, and a 0x20-byte
- * chunk reached through the record goes to gfxIWRAMTransferBuffer. */
-Next gfx_queueIndexedRecordTiles_802812C(void) {
-    u32 savedR4 = R4;
-    u32 record = R0;
-
-    /* The record handle stays in r4 across all the calls below. */
-    R4 = record;
-
-    /* Pointer to the record's 0x80-byte graphics block. */
-    R0 = record;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: getIndexed80hRecordPtr_8028164 has no typed C interface yet */
+static inline u32 call_getIndexed80hRecordPtr_8028164(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getIndexed80hRecordPtr_8028164);
+    return R0;
+}
 
-    /* First half to 0x060170E0, then the second half (which directly
-     * follows the first in the block) to 0x06017160. */
-    R1 = 0x60170E0;
-    R2 = 0x40;
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_gfx_queueIndexedRecordTiles_802812C;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_queueIndexedRecordTiles_802812C call_QueueEightWordAlignedGFXTransfer_gfx_queueIndexedRecordTiles_802812C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    R0 += R2;                       /* r2 still holds the 0x40 chunk size */
+    return (call_QueueEightWordAlignedGFXTransfer_result_gfx_queueIndexedRecordTiles_802812C){ R3, R4, R5, R6, R7 };
+}
 
-    R1 = 0x6017160;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-
-    /* Fetch the extra chunk associated with the record... */
-    R0 = record;
+/* register form: generated wrapper: getPermutedRecord32_8028172 has no typed C interface yet */
+static inline u32 call_getPermutedRecord32_8028172(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getPermutedRecord32_8028172);
+    return R0;
+}
 
-    /* ...and queue it (0x20 bytes) to gfxIWRAMTransferBuffer. */
-    R1 = A_gfxIWRAMTransferBuffer;
-    R2 = 0x20;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+/* VRAM destinations and sizes for gfx_queueIndexedRecordTiles_802812C */
+#define VRAM_INDEXED_TILES_LO   0x60170E0
+#define VRAM_INDEXED_TILES_HI   0x6017160
+#define INDEXED_TILE_HALF_SIZE  0x40
+#define PERMUTED_RECORD_SIZE    0x20
 
-    R4 = savedR4;
+/* Queue the indexed record's two tile halves, then the permuted record's
+ * 32 bytes into the IWRAM transfer buffer, for VRAM transfer. */
+static void queue_indexed_record_tiles(u32 record_index) {
+    u32 indexed_record = call_getIndexed80hRecordPtr_8028164(record_index);
+    call_QueueEightWordAlignedGFXTransfer_gfx_queueIndexedRecordTiles_802812C(indexed_record, VRAM_INDEXED_TILES_LO, INDEXED_TILE_HALF_SIZE);
+    call_QueueEightWordAlignedGFXTransfer_gfx_queueIndexedRecordTiles_802812C(indexed_record + INDEXED_TILE_HALF_SIZE,
+                                          VRAM_INDEXED_TILES_HI, INDEXED_TILE_HALF_SIZE);
+
+    u32 permuted_record = call_getPermutedRecord32_8028172(record_index);
+    call_QueueEightWordAlignedGFXTransfer_gfx_queueIndexedRecordTiles_802812C(permuted_record, A_gfxIWRAMTransferBuffer, PERMUTED_RECORD_SIZE);
+}
+
+Next gfx_queueIndexedRecordTiles_802812C(void) {
+    queue_indexed_record_tiles(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── getIndexed80hRecordPtr_8028164 ── */
-/* getIndexed80hRecordPtr_8028164(r0 = index):
- * Look up index in byte_802819C, then compute the address of that entry's
- * 0x80-byte record in the dat38_86 table (table base + entry * 0x80).
- * Returns the address in r0. */
+/* getIndexed80hRecordPtr_8028164: return the address of 80h-byte record number `index`.
+ * The index is a byte from the table at byte_802819C; records start at battleTileRecordTable_86F5834. */
+static u32 indexed_80h_record_ptr(u32 index) {
+    u32 record_index = LD8(A_byte_802819C + index);
+    return A_battleTileRecordTable_86F5834 + record_index * 0x80;
+}
+
+/* getIndexed80hRecordPtr_8028164(r0 = index) -> r0 = record pointer */
 Next getIndexed80hRecordPtr_8028164(void) {
-    u8 entry = LD8(A_byte_802819C + R0);
-    R0 = A_battleTileRecordTable_86F5834 + entry * 0x80;
+    R0 = indexed_80h_record_ptr(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── getPermutedRecord32_8028172 ── */
-/* getPermutedRecord32_8028172(r0 = index):
- * Selects one of the 32-byte records laid out at battlePaletteRecordTable_86E56FC. The index is
- * run through the permutation table at off_802818C (entries {3,0,4,1,5,2,6,0},
- * which remaps slot order), then scaled by the 0x20-byte record size and added
- * to the record base. Returns the record address in r0. */
+/* Table of 8-bit slot numbers starting at off_802818C (bn6f asm03_0.s). */
+
+/* Returns the address of the 0x20-byte record for table index `index`.
+ * Each table byte selects a slot, and slots are laid out from battlePaletteRecordTable_86E56FC. */
+static u32 permuted_record_address(u32 index) {
+    u32 slot = LD8(A_off_802818C + index);
+    return A_battlePaletteRecordTable_86E56FC + slot * 0x20;
+}
+
+/* getPermutedRecord32_8028172(r0 = index) -> r0 = record address */
 Next getPermutedRecord32_8028172(void) {
-    u32 index = R0;
-
-    u32 entry = LD8(A_off_802818C + index);
-    R0 = A_battlePaletteRecordTable_86E56FC + entry * 0x20;
-
+    R0 = permuted_record_address(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5562,29 +5626,55 @@ Next battle_getChipElementData_80281A8(void) {
 }
 
 /* ── gfx_QueueNextChunkedGfxTransfer_80281C4 ── */
-/* gfx_QueueNextChunkedGfxTransfer_80281C4(r0 = source, r1 = destination, r3 = context for battle_getChipElementData_80281A8):
- * Let battle_getChipElementData_80281A8 set up the next graphics chunk (it adjusts r0 = source and
- * r1 = destination), queue it as an 0x80-sized eight-word-aligned GFX
- * transfer, then advance the destination pointer past the chunk just queued.
- * Returns r1 = destination + 0x80; r2 and r3 are preserved (the original
- * saves them around the calls and restores them on the way out). */
-Next gfx_QueueNextChunkedGfxTransfer_80281C4(void) {
-    u32 saved_r2 = R2;
-    u32 saved_r3 = R3;
-
-    /* Set up source/destination for this chunk. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_battle_getChipElementData_80281A8_result;
+/* register form: generated wrapper: battle_getChipElementData_80281A8 has no typed C interface yet */
+static inline call_battle_getChipElementData_80281A8_result call_battle_getChipElementData_80281A8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_getChipElementData_80281A8);
+    return (call_battle_getChipElementData_80281A8_result){ R0, R1 };
+}
 
-    /* Queue the chunk transfer: QueueEightWordAlignedGFXTransfer(src, dest, 0x80). */
-    R2 = 0x80;
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4 call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNextChunkedGfxTransfer_80281C4){ R4, R5, R6, R7 };
+}
 
-    /* Destination pointer moves past the chunk we just queued. */
-    R1 += 0x80;
+/* Result of queue_next_chunked_gfx_transfer: the advanced destination, plus the
+ * r2/r3 values the original restores from its stack before returning. */
+typedef struct {
+    u32 dest;
+    u32 r2;
+    u32 r3;
+} chunked_gfx_result;
 
-    /* Restore the registers the original pops back before returning. */
-    R2 = saved_r2;
-    R3 = saved_r3;
+/* Queue the next 0x80-byte chunk of a chip element's graphics. The chunk source
+ * and destination come from battle_getChipElementData; the destination advances
+ * by one chunk. The original restores r2 and r3 from its stack, so they are
+ * passed in and returned unchanged. */
+static chunked_gfx_result queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 saved_r2, u32 saved_r3) {
+    call_battle_getChipElementData_80281A8_result chip = call_battle_getChipElementData_80281A8(chip_element_id);
+    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(chip.r0, chip.r1, 0x80);
+
+    chunked_gfx_result result;
+    result.dest = chip.r1 + 0x80;
+    result.r2 = saved_r2;
+    result.r3 = saved_r3;
+    return result;
+}
+
+/* gfx_QueueNextChunkedGfxTransfer_80281C4: r0 = chip element id -> r1 = advanced dest;
+ * r2 and r3 are restored to their values on entry. */
+Next gfx_QueueNextChunkedGfxTransfer_80281C4(void) {
+    chunked_gfx_result result = queue_next_chunked_gfx_transfer(R0, R2, R3);
+    R1 = result.dest;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5610,31 +5700,46 @@ Next sprite_CopyObjTilesToVramSlot_80281D4(void) {
 }
 
 /* ── gfx_QueueNext64ByteChunk_8028204 ── */
-/* gfx_QueueNext64ByteChunk_8028204: queue one 0x40-byte graphics DMA chunk.
- *
- * Entry: r1 = destination address for this chunk.  The helper data_getRecordPtrById_8028214
- * fills in r0 with the matching source address, the transfer is queued with
- * size 0x40, and r1 is advanced past the chunk so the caller can immediately
- * queue the next one.  r2/r3 are scratch for the queue call and are restored
- * before returning.  Flags come from the `adds r1, #0x40` pointer bump. */
-Next gfx_QueueNext64ByteChunk_8028204(void) {
-    u32 saved_r2 = R2;
-    u32 saved_r3 = R3;
-
-    /* Resolve the source address (leaves r1-r3 untouched). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: data_getRecordPtrById_8028214 has no typed C interface yet */
+static inline u32 call_data_getRecordPtrById_8028214(u32 r0) {
+    R0 = r0;
     GUEST_CALL(data_getRecordPtrById_8028214);
+    return R0;
+}
 
-    /* QueueEightWordAlignedGFXTransfer(src = r0, dest = r1, size = 0x40). */
-    R2 = 0x40;
+typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteChunk_8028204;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteChunk_8028204 call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChunk_8028204(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_gfx_QueueNext64ByteChunk_8028204){ R4, R5, R6, R7 };
+}
 
-    /* Restore the caller's r2/r3 and advance the destination pointer. */
+/* gfx_QueueNext64ByteChunk_8028204: 08028204-08028214 THUMB, bn6f asm03_0.s:4363.
+ *
+ * Queues a 64-byte graphics transfer for a record, then returns the advanced
+ * destination address (dest + 0x40) in r1. The original adds 0x40 to whatever r1
+ * the transfer call leaves behind, so the adapter reads that leftover R1.
+ * r2/r3 are restored to their entry values, matching the original's pop. */
+
+/* Queue one 64-byte chunk of a record's graphics data. */
+static void queue_next_64_byte_chunk(u32 record_id, u32 dest) {
+    u32 record = call_data_getRecordPtrById_8028214(record_id);
+    call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChunk_8028204(record, dest, 0x40);
+}
+
+/* r0 = record id, r1 = transfer destination -> r1 = destination + 0x40 (flags as ADDS) */
+Next gfx_QueueNext64ByteChunk_8028204(void) {
+    u32 saved_r2 = R2, saved_r3 = R3;
+    queue_next_64_byte_chunk(R0, R1);
+    u32 dest = R1;                  /* leftover r1 from the transfer call */
+    SET_FLAGS_ADD(dest, 0x40);
+    R1 = dest + 0x40;
     R2 = saved_r2;
     R3 = saved_r3;
-    u32 prev_r1 = R1;
-    R1 = prev_r1 + 0x40;
-    SET_FLAGS_ADD(prev_r1, 0x40);
-
     RETURN_TO_CALLER();
 }
 

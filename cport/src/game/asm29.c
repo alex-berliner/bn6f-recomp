@@ -9,39 +9,35 @@
 #include "runtime.h"
 
 /* ── ho_80A4984 ── */
-/* ho_80A4984: overworld map object dispatcher.
- *
- * R5 points to an OverworldMapObject (struct layout: +4 = ObjectID,
- * +8 = handler selector byte). This routine resolves the object's data
- * block inside OverworldMapObjects (base + ObjectID * entry size), leaves
- * it in R7 for the handler, and calls the handler selected by the
- * selector byte. Because the original returns straight through to our
- * caller (mov lr,pc / bx r0 followed only by pop {pc}), this is effectively
- * a tail call: the handler's registers and flags are handed directly to
- * whoever called us.
- */
+/* Call the handler for a map object's current state through the jump table.
+ * The handler is entered as the original does: r0 = its address, r1 = the
+ * table offset, r2 = the map object data size, r7 = this object's data.
+ * Its effects on r2 r4 r5 r6 r10 r11 are left in place, and LR is restored
+ * afterwards so the adapter can return to the original caller. */
+/* register form: the call goes through a code address read from a jump table,
+ * and LR must be restored after the callee returns. */
+static void call_object_handler_ho_80A4984(u32 handler, u32 ptr_offset, u32 data_size, u32 object_data) {
+    u32 caller_lr = LR;
+    R0 = handler;
+    R1 = ptr_offset;
+    R2 = data_size;
+    R7 = object_data;
+    GUEST_CALL_ADDR(handler);
+    LR = caller_lr;
+}
+
+/* Look up the object's handler from its state byte and run it on the object. */
+static void dispatch_map_object(u32 map_object) {
+    u32 object_id = LD8(map_object + oOverworldMapObject_ObjectID);
+    u32 object_data = A_OverworldMapObjects + object_id * oMapObjectData_Size;
+    u32 ptr_offset = LD8(map_object + oOverworldMapObject_ObjectPtr);
+    u32 handler = LD32(A_jt_80A49A0 + ptr_offset);
+    call_object_handler_ho_80A4984(handler, ptr_offset, oMapObjectData_Size, object_data);
+}
+
+/* ho_80A4984(r5 = map object) -> returns to the caller */
 Next ho_80A4984(void) {
-    u32 entrySize = oMapObjectData_Size;
-
-    /* R7 <- &OverworldMapObjects[ObjectID]; the original's ADDS also sets
-     * flags, but the handler overwrites them, so nothing to preserve here. */
-    u32 objectId = LD8(R5 + 4);           /* oOverworldMapObject.ObjectID */
-    R2 = entrySize;
-    R7 = A_OverworldMapObjects + objectId * entrySize;
-
-    /* Pick the handler. The table is indexed with the raw selector byte
-     * (valid values 0/4/8, i.e. already scaled to .word strides); the
-     * loaded entry (Thumb address | 1) is what the handler sees in R0. */
-    u32 selector = LD8(R5 + 8);           /* oOverworldMapObject.Unk_08 */
-    R1 = selector;
-    R0 = LD32(A_jt_80A49A0 + selector);
-
-    switch (selector) {
-    case 0x0: GUEST_CALL(battleObject_initFromParams_80A49B0);   break;
-    case 0x4: GUEST_CALL(event_80A4A08); break;
-    case 0x8: GUEST_CALL(ow_freeMapObjectTailcall);   break;
-    }
-
+    dispatch_map_object(R5);
     RETURN_TO_CALLER();
 }
 

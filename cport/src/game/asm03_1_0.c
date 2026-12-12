@@ -3834,28 +3834,27 @@ Next ghostNaviCheck_8035274(void) {
 }
 
 /* ── initGameProgressBuffer_803532c ── */
-/* initGameProgressBuffer_803532c:
- * Reset the player's game-progress flags. Copies the default values from the
- * progress-flag table at byte_8037694 (two-byte entries; only the low byte of
- * each entry is copied) into the working buffer at gameProgressBuffer_20010f0,
- * then clears the current game-progress state in the game state struct.
- * Returns r3 = 0x19 (number of entries copied); r4-r7 are preserved. */
-Next initGameProgressBuffer_803532c(void) {
+/* Copy the 25-entry default game-progress table into gameProgressBuffer,
+ * then reset the current game's progress byte to 0.
+ * The table is read at 2-byte stride: only the first byte of each pair is used. */
+static void init_game_progress_buffer(u32 toolkit) {
     u32 src = A_byte_8037694;
     u32 dst = A_gameProgressBuffer_20010f0;
-    u32 i;
 
-    for (i = 0; i < 0x19; i++) {
+    for (s32 i = 0; i < 0x19; i++) {
         ST8(dst, LD8(src));
-        src += 2; /* skip the unused second byte of each table entry */
+        src += 2;
         dst += 1;
     }
 
-    /* Mark that no game progress has been made yet */
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    ST8(gameState + 6 /* oGameState_GameProgress */, 0);
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST8(game_state + oGameState_GameProgress, 0);
+}
 
-    R3 = i; /* 0x19 */
+/* initGameProgressBuffer_803532c: reads the toolkit pointer from r10.
+ * No results; r4 and r7 are restored to their entry values by the original's pop. */
+Next initGameProgressBuffer_803532c(void) {
+    init_game_progress_buffer(R10);
     RETURN_TO_CALLER();
 }
 
@@ -4138,15 +4137,29 @@ Next clearSetFlags_80355a8(void) {
 }
 
 /* ── getIndexed20ByteTableEntry_80355DE ── */
-/* getIndexed20ByteTableEntry_80355DE(r0 = entry index):
- * Return the address of entry `r0` in the table at overworldObjectRecordTable_80984C8, whose entries
- * are 0x14 (20) bytes each. r0 = entry address, r1 = table base, r2 = byte offset.
- * Flags reflect the address computation (ADDS), as callers branch on c/v. */
+/* Result of the 20-byte table lookup: the entry address (r0), the table base (r1),
+ * and the byte offset of the entry (r2). */
+typedef struct {
+    u32 entry_address;
+    u32 table_base;
+    u32 byte_offset;
+} Indexed20ByteEntry;
+
+/* Returns the address of entry `index` in the 20-byte-per-entry table at overworldObjectRecordTable_80984C8. */
+static Indexed20ByteEntry get_indexed_20_byte_entry(u32 index) {
+    Indexed20ByteEntry result;
+    result.table_base = A_overworldObjectRecordTable_80984C8;
+    result.byte_offset = index * 0x14;
+    result.entry_address = result.table_base + result.byte_offset;
+    return result;
+}
+
+/* getIndexed20ByteTableEntry_80355DE(r0 = index) -> r0 = entry address, r1 = table base, r2 = byte offset */
 Next getIndexed20ByteTableEntry_80355DE(void) {
-    R2 = R0 * 0x14;                 /* offset of the entry within the table */
-    R1 = A_overworldObjectRecordTable_80984C8;            /* table base address */
-    R0 = R1 + R2;                   /* address of the requested entry */
-    SET_FLAGS_ADD(R1, R2);
+    Indexed20ByteEntry entry = get_indexed_20_byte_entry(R0);
+    R0 = entry.entry_address;
+    R1 = entry.table_base;
+    R2 = entry.byte_offset;
     RETURN_TO_CALLER();
 }
 

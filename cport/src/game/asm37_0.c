@@ -223,15 +223,16 @@ Next sub_813B9C4(void) {
 }
 
 /* ── getIndexedDataTable_813B9E0 ── */
-/* getIndexedDataTable_813B9E0(r0 = table index): select one of three data tables by index and
- * return its address in r0. No bounds check in the original, so the index is
- * used as-is. */
+/* Look up entry `index` in the table of pointers to indexed data tables at off_813B9F0.
+ * Each entry is a 32-bit pointer, so the byte offset is index * 4. */
+static u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index) {
+    u32 table = A_off_813B9F0;
+    return LD32(table + index * 4);
+}
+
+/* getIndexedDataTable_813B9E0(r0 = index) -> r0 = table pointer */
 Next getIndexedDataTable_813B9E0(void) {
-    u32 index = R0;
-
-    /* Table at off_813B9F0: byte_813B1EC, byte_813B2CD, byte_813B3AE. */
-    R0 = LD32(A_off_813B9F0 + (index << 2));
-
+    R0 = get_indexed_data_table_getIndexedDataTable_813B9E0(R0);
     RETURN_TO_CALLER();
 }
 
@@ -839,10 +840,15 @@ Next battle_naviCustScanEntriesAndCountRanks_813BC98(void) {
 }
 
 /* ── getWorkAreaPtr_2006CF8_813BD0C ── */
-/* getWorkAreaPtr_2006CF8_813BD0C: trivial getter -- loads the address of the work buffer
- * unk_2006CF8 into r7 and returns. */
+/* Returns the guest address of the work area at 0x02006CF8 (the original loads it
+ * from a literal pool entry and returns it in r7). */
+static u32 work_area_ptr_2006CF8(void) {
+    return A_unk_2006CF8;
+}
+
+/* getWorkAreaPtr_2006CF8_813BD0C: no arguments; returns the work area pointer in r7. */
 Next getWorkAreaPtr_2006CF8_813BD0C(void) {
-    R7 = A_unk_2006CF8;
+    R7 = work_area_ptr_2006CF8();
     RETURN_TO_CALLER();
 }
 
@@ -860,9 +866,14 @@ Next battle_loadNavicustProgramTable_813BD10(void) {
 }
 
 /* ── getWorkAreaPtr_2006CC0_813BD14 ── */
-/* getWorkAreaPtr_2006CC0_813BD14: return the base address of the unk_2006CC0 data block in R7. */
+/* Returns the address of the work area at 0x02006CC0 (the original loads it as a constant). */
+static u32 work_area_address(void) {
+    return A_unk_2006CC0;
+}
+
+/* Loads the work area address into r7 and returns to the caller. */
 Next getWorkAreaPtr_2006CC0_813BD14(void) {
-    R7 = A_unk_2006CC0;
+    R7 = work_area_address();
     RETURN_TO_CALLER();
 }
 
@@ -1128,18 +1139,19 @@ Next battle_naviCustCountDistinctColours_813BEA8(void) {
 }
 
 /* ── getUnk200431cTableByteCapped3_813BF0C ── */
-/* getUnk200431cTableByteCapped3_813BF0C(r0 = index): look up byte at index r0 in the table pointed to
- * by the toolkit's Unk200431c pointer, clamped to 3.
- * Returns r0 = clamped value, r1 = table pointer. */
-Next getUnk200431cTableByteCapped3_813BF0C(void) {
-    u32 table = LD32(R10 + oToolkit_Unk200431c_Ptr);
-    u32 value = LD8(table + R0);
-
-    if ((s32)value > 3)
+/* Look up the table byte at index in the toolkit's Unk200431c table and cap it at 3.
+ * Returns the capped value (the original computes min(byte, 3) unsigned). */
+static u32 get_unk200431c_byte_capped3(u32 index, u32 toolkit) {
+    u32 table = LD32(toolkit + oToolkit_Unk200431c_Ptr);
+    u32 value = LD8(table + index);
+    if (value > 3)
         value = 3;
+    return value;
+}
 
-    R0 = value;
-    R1 = table;
+/* getUnk200431cTableByteCapped3_813BF0C(r0 = index, r10 = toolkit) -> r0 */
+Next getUnk200431cTableByteCapped3_813BF0C(void) {
+    R0 = get_unk200431c_byte_capped3(R0, R10);
     RETURN_TO_CALLER();
 }
 
@@ -1422,13 +1434,24 @@ Next navicust_drawBoardTilemap(void) {
 }
 
 /* ── eraseMem_ClearBuffer_813C324 ── */
-/* eraseMem_ClearBuffer_813C324: clear the 8-byte record at unk_2000090 (EraseMem buffer).
- * r2 is passed through unchanged. */
-Next eraseMem_ClearBuffer_813C324(void) {
-    R0 = A_unk_2000090;
-    R1 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324;
+/* register form: generated wrapper: ZeroFillByByte has no typed C interface yet */
+static inline call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324 call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByByte);
+    return (call_ZeroFillByByte_result_eraseMem_ClearBuffer_813C324){ R2 };
+}
 
+/* Clear the 8-byte buffer at unk_2000090 (zero-fill by byte). */
+static void clear_erase_buffer(void) {
+    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(A_unk_2000090, 8);
+}
+
+/* eraseMem_ClearBuffer_813C324: no inputs or outputs; returns to the caller via lr. */
+Next eraseMem_ClearBuffer_813C324(void) {
+    clear_erase_buffer();
     RETURN_TO_CALLER();
 }
 

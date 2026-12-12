@@ -9350,12 +9350,10 @@ static inline call_crt0_entry_trampoline_8000288_result call_crt0_entry_trampoli
     return (call_crt0_entry_trampoline_8000288_result){ R4 };
 }
 
-typedef struct { u32 state_word0, state_word1, state_word2, state_word3; } call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48;
-/* register form: generated wrapper: eLinkState_ResetForNewUse_803DE88 has no typed C interface yet */
-static inline call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48 call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eLinkState_ResetForNewUse_803DE88);
-    return (call_eLinkState_ResetForNewUse_803DE88_result_sub_8129F48){ R4, R5, R6, R7 };
+void reset_link_state_for_new_use(u32 value);
+/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
+static inline void call_eLinkState_ResetForNewUse_803DE88_sub_8129F48(u32 value) {
+    reset_link_state_for_new_use(value);
 }
 
 typedef struct { u32 run_word0, run_word1, run_word2, run_word3; } call_sub_803DEAC_result;

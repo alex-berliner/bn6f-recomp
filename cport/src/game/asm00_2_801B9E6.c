@@ -1442,34 +1442,38 @@ Next resetBattleBuffers_801BE70(void) {
 }
 
 /* ── flagSetBits_eStruct2035280_801BEB8 ── */
-/* flagSetBits_eStruct2035280_801BEB8(r0 = flag bits to set):
- * Sets the given bits in the event/flag word at eStruct2035280+0x44.
- * Leaves r1 = eStruct2035280, r2 = the updated word, and nz from the OR. */
-Next flagSetBits_eStruct2035280_801BEB8(void) {
-    u32 flags = LD32(A_eStruct2035280 + 0x44) | R0;
+/* Sets the bits in `bits` in the flags word at eStruct2035280+0x44 (dword_20352C4).
+ * Returns the updated word. */
+static u32 set_status_bits(u32 bits) {
+    u32 base = A_eStruct2035280;
+    u32 flags = LD32(base + 0x44) | bits;
+    ST32(base + 0x44, flags);
+    return flags;
+}
 
+/* flagSetBits_eStruct2035280_801BEB8(r0 = bits) -> r1 = eStruct2035280 address, r2 = updated flags word; N/Z from r2 */
+Next flagSetBits_eStruct2035280_801BEB8(void) {
+    R2 = set_status_bits(R0);
     R1 = A_eStruct2035280;
-    R2 = flags;
-    ST32(A_eStruct2035280 + 0x44, flags);
-    SET_FLAGS_NZ(flags);
+    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
 /* ── flags_clearBits_20352C4_801BEC2 ── */
-/* flags_clearBits_20352C4_801BEC2(r0 = mask): clear the bits of `mask` in the flag word at
- * eStruct2035280+0x44 (dword_20352C4), i.e. mark those flags as off.
- * Leaves r1 = eStruct2035280, r2 = updated word, and NZ set on it. */
+/* Clear the bits in `mask` from the 32-bit flag word at eStruct2035280+0x44.
+ * Returns the updated word. */
+static u32 clear_flag_bits(u32 mask) {
+    u32 flags_addr = A_eStruct2035280 + 0x44;
+    u32 flags = LD32(flags_addr) & ~mask;
+    ST32(flags_addr, flags);
+    return flags;
+}
+
+/* flags_clearBits_20352C4_801BEC2(r0 = mask) -> r1 = eStruct2035280, r2 = updated flags, N/Z from r2 */
 Next flags_clearBits_20352C4_801BEC2(void) {
-    u32 mask = R0;
-    u32 flags;
-
+    R2 = clear_flag_bits(R0);
     R1 = A_eStruct2035280;
-    flags = LD32(R1 + 0x44);
-    flags &= ~mask;
-    ST32(R1 + 0x44, flags);
-    R2 = flags;
-
-    SET_FLAGS_NZ(flags);
+    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
@@ -1499,16 +1503,35 @@ Next eStruct2035280_SetRequestBits_801BECC(void) {
 }
 
 /* ── flags_clearBits_eStruct2035280_801BED6 ── */
-/* flags_clearBits_eStruct2035280_801BED6(r0 = bit mask): clear the given bits in dword_20352C0.
- * Returns the pointer in r1 and the updated value in r2, with flags set
- * on the new value (callers branch on it). */
-Next flags_clearBits_eStruct2035280_801BED6(void) {
-    u32 mask = R0;
-    u32 *field = (u32 *)(A_eStruct2035280 + 0x40); /* dword_20352C0 */
+/* Result of clearing bits in the eStruct2035280 flags word.
+ * r1 = address of the struct, r2 = the new flags value (also the NZ source). */
+typedef struct {
+    u32 struct_addr;
+    u32 new_flags;
+} FlagsClearResult;
 
-    R1 = (u32)A_eStruct2035280;
-    R2 = LD32(field) & ~mask;
-    ST32(field, R2);
+#define ESTRUCT2035280_FLAGS_OFFSET 0x40   /* dword_20352C0 - 0x2035280 */
+
+/* Clear the bits in `mask` in the eStruct2035280 flags word and store it back.
+ * Returns the struct address and the updated flags value. */
+static FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask) {
+    FlagsClearResult result;
+    u32 struct_addr = A_eStruct2035280;
+    u32 flags = LD32(struct_addr + ESTRUCT2035280_FLAGS_OFFSET);
+
+    flags &= ~mask;
+    ST32(struct_addr + ESTRUCT2035280_FLAGS_OFFSET, flags);
+
+    result.struct_addr = struct_addr;
+    result.new_flags = flags;
+    return result;
+}
+
+/* flags_clearBits_eStruct2035280_801BED6(r0 = mask) -> r1 = struct address, r2 = new flags; NZ from r2 */
+Next flags_clearBits_eStruct2035280_801BED6(void) {
+    FlagsClearResult result = flags_clear_bits_eStruct2035280(R0);
+    R1 = result.struct_addr;
+    R2 = result.new_flags;
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
@@ -3487,50 +3510,82 @@ Next chatbox_stepTextPrinter_801CE92(void) {
 }
 
 /* ── flags_clearWordSlicesTaskStep_801CED2 ── */
-/* flags_clearWordSlicesTaskStep_801CED2(r5 = task state struct):
- * One step of a multi-frame flag-clearing task. The struct holds:
- *   +6: flag word index the task operates on
- *   +7: step counter (each step covers a 0x20-bit slice, first at bit 0x40)
- * Each call clears this step's 0x40-bit slice of the flag word via
- * sprite_setAffineTransform_802FE7A, then re-reads the counter: once it reaches 5 the task's
- * flag word bit is cleared and state[0] is set to 0xC (task done).
- * Leaves r0-r3 and the flags exactly as the last helper/compare does. */
-Next flags_clearWordSlicesTaskStep_801CED2(void) {
-    /* Clear this step's slice of the flag word:
-     * sprite_setAffineTransform_802FE7A(0, 0x40, 0x40 + step * 0x20, flagWordIndex). */
-    R0 = 0;
-    R1 = 0x40;
-    R2 = 0x40 + LD8(R5 + 7) * 0x20;
-    R3 = LD8(R5 + 6);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setAffineTransform_802FE7A_result_flags_clearWordSlicesTaskStep_801CED2;
+/* register form: generated wrapper: sprite_setAffineTransform_802FE7A has no typed C interface yet */
+static inline call_sprite_setAffineTransform_802FE7A_result_flags_clearWordSlicesTaskStep_801CED2 call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesTaskStep_801CED2(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_setAffineTransform_802FE7A);
+    return (call_sprite_setAffineTransform_802FE7A_result_flags_clearWordSlicesTaskStep_801CED2){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* Re-read the counter to see if every slice has been cleared. */
-    R0 = LD8(R5 + 7);
-    SET_FLAGS_CMP(R0, 5);
-    if ((s32)R0 >= 5) {
-        /* All slices done: clear the task's flag word bit... */
-        R0 = LD8(R5 + 6);
-        GUEST_CALL(flags_clearFlagWordBit_802FE6A);
+typedef struct { u32 r1, r2, r3; bool c; } call_flags_clearFlagWordBit_802FE6A_result;
+/* register form: generated wrapper: flags_clearFlagWordBit_802FE6A has no typed C interface yet */
+static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWordBit_802FE6A(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearFlagWordBit_802FE6A);
+    return (call_flags_clearFlagWordBit_802FE6A_result){ R1, R2, R3, CARRY_FLAG() };
+}
 
-        /* ...and mark the task finished (state[0] = 0xC, r0 = 0xC). */
-        R0 = 0xC;
-        ST8(R5, R0);
-        SET_FLAGS_NZ(R0);
+/* Clear one word-slice row of the task's affine transform, and once the row index
+ * reaches 5, clear the matching flag word bit and mark the task as finished (0x0C).
+ * The original's push/pop of lr is replaced by RETURN_TO_CALLER in the adapter. */
+static void clear_word_slices_step(u32 task) {
+    u32 row = LD8(task + 7);
+    u32 slot = LD8(task + 6);
+
+    /* Affine transform at (0, 0x40) with destination offset 0x40 + row * 0x20. */
+    call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesTaskStep_801CED2(0, 0x40, 0x40 + row * 0x20, slot);
+
+    /* Re-read both bytes: the call above may have changed memory. */
+    if (LD8(task + 7) >= 5) {
+        call_flags_clearFlagWordBit_802FE6A(LD8(task + 6));
+        ST8(task, 0x0C);
     }
-    /* More steps remain: return with r0 = counter, flags from the compare. */
+}
+
+/* flags_clearWordSlicesTaskStep_801CED2(r5 = task). No results; r4, r6, r7 are left as the callee leaves them. */
+Next flags_clearWordSlicesTaskStep_801CED2(void) {
+    clear_word_slices_step(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── event_raiseFlag8000AndDispatch_801CEFA ── */
-/* event_raiseFlag8000AndDispatch_801CEFA: raise the 0x8000 flag via flags_clearBits_eStruct2035280_801BED6, then hand the same
- * flag to dispatch_801DACC so the pending event/transition takes effect. */
-Next event_raiseFlag8000AndDispatch_801CEFA(void) {
-    R0 = 1u << 15;                  /* event flag 0x8000 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_event_raiseFlag8000AndDispatch_801CEFA;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_event_raiseFlag8000AndDispatch_801CEFA call_flags_clearBits_eStruct2035280_801BED6_event_raiseFlag8000AndDispatch_801CEFA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_event_raiseFlag8000AndDispatch_801CEFA){ R1, R2 };
+}
 
-    R0 = 1u << 15;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_event_raiseFlag8000AndDispatch_801CEFA;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_event_raiseFlag8000AndDispatch_801CEFA call_dispatch_801DACC_event_raiseFlag8000AndDispatch_801CEFA(u32 r0) {
+    R0 = r0;
     GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_event_raiseFlag8000AndDispatch_801CEFA){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Event flag 0x8000 (bit 15 of the 32-bit event flags word). */
+#define EVENT_FLAG_8000 (1u << 15)
+
+/* Clear the flag bit, then run the event dispatcher with the same bit.
+ * Neither call's results are used here: the wrappers leave the callee's
+ * registers in place, which is what the caller expects. */
+static void raise_flag_8000_and_dispatch(void) {
+    call_flags_clearBits_eStruct2035280_801BED6_event_raiseFlag8000AndDispatch_801CEFA(EVENT_FLAG_8000);
+    call_dispatch_801DACC_event_raiseFlag8000AndDispatch_801CEFA(EVENT_FLAG_8000);
+}
+
+/* event_raiseFlag8000AndDispatch_801CEFA: no arguments of its own, and it
+ * returns to the caller (LR) when done. */
+Next event_raiseFlag8000AndDispatch_801CEFA(void) {
+    raise_flag_8000_and_dispatch();
     RETURN_TO_CALLER();
 }
 
@@ -4136,10 +4191,32 @@ Next dispatch_801DACC(void) {
 }
 
 /* ── flags_clearBitMaskOne_801DB54 ── */
-/* flags_clearBitMaskOne_801DB54: call flags_clearBits_20352C4_801BEC2 with r0 = 1 (flags and r0-r2 come from the callee). */
-Next flags_clearBitMaskOne_801DB54(void) {
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskOne_801DB54;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskOne_801DB54 call_flags_clearBits_20352C4_801BEC2_flags_clearBitMaskOne_801DB54(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskOne_801DB54){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* flags_clearBitMaskOne_801DB54: clear bit 0 of the flags word at 0x0801DB54.
+ * Calls flags_clearBits_20352C4_801BEC2 with mask 1 (mov r0,#1; lsl #0 is a no-op).
+ * The callee returns r1, r2 and the flags. r0 keeps the mask (1), since the callee
+ * does not write r0. LR is left as the bl return address (0x0801DB5F), as in the original.
+ * The original's push {lr} / pop {pc} pair is the RETURN_TO_CALLER() below. */
+
+/* Typed core: run the clear with mask 1 and hand back the callee's results. */
+static call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskOne_801DB54 clear_bit0_flags(void) {
+    return call_flags_clearBits_20352C4_801BEC2_flags_clearBitMaskOne_801DB54(1);
+}
+
+/* flags_clearBitMaskOne_801DB54: no arguments. Outputs r0 r1 r2 lr. nz is clobbered, so no flags are set. */
+Next flags_clearBitMaskOne_801DB54(void) {
+    call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskOne_801DB54 result = clear_bit0_flags();
+    R0 = 1;
+    R1 = result.r1;
+    R2 = result.r2;
     RETURN_TO_CALLER();
 }
 
@@ -4166,17 +4243,24 @@ Next battle_setUnkFlagBit0_eStruct2035280_801DB60(void) {
 }
 
 /* ── flags_clearBitMaskTwo_801DB6C ── */
-/* flags_clearBitMaskTwo_801DB6C: call flags_clearBits_20352C4_801BEC2 with r0 = 2, built as
- *     mov r0, #1 ; lsl r0, r0, #1
- * flags_clearBits_20352C4_801BEC2 performs no flag-setting instruction on its return path,
- * so the flags the caller sees are the ones that lsl leaves behind:
- * result 2 gives N=0, Z=0, and the carry out of a 1-bit left shift of 1
- * (old bit 31) is 0. */
-Next flags_clearBitMaskTwo_801DB6C(void) {
-    R0 = 2;              /* 1 << 1 */
-    SET_FLAGS_NZ(R0);    /* N=0, Z=0 from the shifted result */
-    cpu.c = 0;           /* carry out of lsl r0, #1: bit 31 of 1 was clear */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskTwo_801DB6C;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskTwo_801DB6C call_flags_clearBits_20352C4_801BEC2_flags_clearBitMaskTwo_801DB6C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_flags_clearBitMaskTwo_801DB6C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clear bit 1 (value 0x2) in the flags word via flags_clearBits_20352C4_801BEC2.
+ * The callee leaves r0 as it is, so the adapter does not write R0. */
+static void clear_flags_bit1(void) {
+    call_flags_clearBits_20352C4_801BEC2_flags_clearBitMaskTwo_801DB6C(0x2);
+}
+
+/* flags_clearBitMaskTwo_801DB6C: clears the bit, then returns to the caller (the original pops LR into PC). */
+Next flags_clearBitMaskTwo_801DB6C(void) {
+    clear_flags_bit1();
     RETURN_TO_CALLER();
 }
 

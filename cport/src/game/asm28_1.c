@@ -1014,19 +1014,37 @@ Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
 }
 
 /* ── goldMysteryData_GetEntryDataIfIdMatches_809FE44 ── */
-/* goldMysteryData_GetEntryDataIfIdMatches_809FE44(r0 = mystery data id):
- * Compares the id in r0 against the id currently registered in the gold
- * mystery data work area (byte_2000210). If it matches, fetches that
- * entry's data pointer (GoldMysteryDataEntries[idx].data) and its content
- * byte; otherwise leaves r3/r4 untouched for the caller.
- *   outputs: r4 = entry data pointer, r3 = entry content byte (on match) */
-Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
-    u32 work = A_byte_2000210;
+/* byte_2000210 record: byte +2 is copied to r3, byte +3 selects an entry of
+ * GoldMysteryDataEntries (12 bytes each), halfword +6 is the ID that must match,
+ * and the entry's word at +4 is returned as r4. */
+#define GOLD_MYSTERY_ENTRY_SIZE         12
+#define GOLD_MYSTERY_ENTRY_DATA_OFFSET  4
 
-    if (R0 == (u32)LD16(work + 6)) {
-        u32 idx = LD8(work + 3); /* entry index selected this chapter */
-        R4 = LD32(A_GoldMysteryDataEntries + idx * 12 + 4);
-        R3 = LD8(work + 2);
-    }
+typedef struct {
+    u32 r3;
+    u32 r4;
+} GoldMysteryLookup;
+
+/* If the record's ID matches `id`, return the entry's data pointer in r4 and the
+ * record's byte in r3. Otherwise return r3 and r4 unchanged. */
+static GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4) {
+    GoldMysteryLookup out = { r3, r4 };
+    u32 record = A_byte_2000210;
+
+    if (id != LD16(record + 6))
+        return out;
+
+    u32 entry_index = LD8(record + 3);
+    u32 entry = A_GoldMysteryDataEntries + entry_index * GOLD_MYSTERY_ENTRY_SIZE;
+    out.r4 = LD32(entry + GOLD_MYSTERY_ENTRY_DATA_OFFSET);
+    out.r3 = LD8(record + 2);
+    return out;
+}
+
+/* goldMysteryData_GetEntryDataIfIdMatches_809FE44(r0 = id, r3, r4 passed in) -> r3, r4 */
+Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
+    GoldMysteryLookup res = lookup_gold_mystery_entry(R0, R3, R4);
+    R3 = res.r3;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
