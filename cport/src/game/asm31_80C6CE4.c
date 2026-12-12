@@ -53980,10 +53980,10 @@ static inline call_object_presentCollisionData_result_sub_80D5050 call_object_pr
     return (call_object_presentCollisionData_result_sub_80D5050){ R1, R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_clearExtraSelfRef has no typed C interface yet */
-static inline void call_battle_clearExtraSelfRef(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearExtraSelfRef);
+void clear_extra_self_ref(u32 object_addr);
+/* generated wrapper: battle_clearExtraSelfRef calls its typed function clear_extra_self_ref directly (C values, no guest registers) */
+static inline void call_battle_clearExtraSelfRef(u32 object_addr) {
+    clear_extra_self_ref(object_addr);
 }
 
 typedef struct {
@@ -54195,7 +54195,7 @@ Next sub_80D50FC(void) {
 /* ── battle_clearExtraSelfRef ── */
 /* Clear the reference to this object held in the word its ExtraVars field points to.
  * The word is left alone if it refers to something else. */
-static void clear_extra_self_ref(u32 object_addr) {
+void clear_extra_self_ref(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 ref_addr = LD32(object_addr + oBattleObject_ExtraVars);
 
@@ -73773,10 +73773,10 @@ static inline void call_object_setCoordinatesFromPanels_sub_80DAEC4(u32 r5) {
     GUEST_CALL(object_setCoordinatesFromPanels);
 }
 
-/* register form: generated wrapper: battle_sinkObjectByParam2 has no typed C interface yet */
-static inline void call_battle_sinkObjectByParam2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_sinkObjectByParam2);
+void sink_object_by_param2(u32 object_addr);
+/* generated wrapper: battle_sinkObjectByParam2 calls its typed function sink_object_by_param2 directly (C values, no guest registers) */
+static inline void call_battle_sinkObjectByParam2(u32 object_addr) {
+    sink_object_by_param2(object_addr);
 }
 
 typedef struct { u32 loaded_sprite, object_addr; } call_sprite_load_result_sub_80DAEC4;
@@ -74425,7 +74425,7 @@ Next object_spawnCollisionRegionAtBattleObject(void) {
 /* ── battle_sinkObjectByParam2 ── */
 /* Sink a battle object by (Param2 + 1) units per call: both its Z and Y
  * positions (high halfwords) are lowered by that amount, wrapping at 16 bits. */
-static void sink_object_by_param2(u32 object_addr) {
+void sink_object_by_param2(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 amount = object->Param2 + 1;
 

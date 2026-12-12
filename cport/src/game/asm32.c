@@ -15566,10 +15566,10 @@ Next sub_811800C(void) {
 
 /* ── submenu_reset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8118104 has no typed C interface yet */
-static inline void call_sub_8118104_submenu_reset(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8118104);
+void update_submenu_entry_state(u32 entry);
+/* generated wrapper: sub_8118104 calls its typed function update_submenu_entry_state directly (C values, no guest registers) */
+static inline void call_sub_8118104_submenu_reset(u32 entry) {
+    update_submenu_entry_state(entry);
 }
 
 typedef struct { u32 r5, r10, r11; } call_submenu_renderEntryText_result_submenu_reset;
@@ -17480,12 +17480,10 @@ static inline u32 call_table_getNextLinkedRecord_8118B98(u32 r5) {
     return R0;
 }
 
-/* register form: generated wrapper: calc_stepHalfwayToTarget_8118320 has no typed C interface yet */
-static inline u32 call_calc_stepHalfwayToTarget_8118320_submenu_easeLinkedRecordToSlot_8118AB0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_stepHalfwayToTarget_8118320);
-    return R0;
+u32 step_halfway_to_target(u32 current, u32 target);
+/* generated wrapper: calc_stepHalfwayToTarget_8118320 calls its typed function step_halfway_to_target directly (C values, no guest registers) */
+static inline u32 call_calc_stepHalfwayToTarget_8118320_submenu_easeLinkedRecordToSlot_8118AB0(u32 current, u32 target) {
+    return step_halfway_to_target(current, target);
 }
 
 /* One axis of the record's position: step halfway from the current coordinate

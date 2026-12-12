@@ -5134,12 +5134,10 @@ static inline call_chatbox_setflags_3e_result_chatbox_8042580 call_chatbox_setfl
     return (call_chatbox_setflags_3e_result_chatbox_8042580){ R1 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_subsystem_launchBBS_result;
-/* register form: generated wrapper: subsystem_launchBBS has no typed C interface yet */
-static inline call_subsystem_launchBBS_result call_subsystem_launchBBS(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(subsystem_launchBBS);
-    return (call_subsystem_launchBBS_result){ R2, R3, R4, R5, R6, R7 };
+void launch_bbs(u32 bbs, u32 toolkit);
+/* generated wrapper: subsystem_launchBBS calls its typed function launch_bbs directly (C values, no guest registers) */
+static inline void call_subsystem_launchBBS(u32 bbs) {
+    launch_bbs(bbs, A_eToolkit);
 }
 
 /* Text script command: open a bulletin board (BBS).

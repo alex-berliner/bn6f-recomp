@@ -359,11 +359,9 @@ Next battle_initObjectSpriteAndStartAnimation_811CC0C(void) {
 /* ── sub_811CC26 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_counter_at_0C(u32 amount, u32 object);
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 runs its typed function add_to_counter_at_0C directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    add_to_counter_at_0C(R0, R5);
+/* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
+static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 amount, u32 object) {
+    add_to_counter_at_0C(amount, object);
 }
 
 enum {
@@ -391,11 +389,9 @@ Next sub_811CC26(void) {
 /* ── sub_811CC3A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_to_counter_at_0C(u32 amount, u32 object);
-/* register form: generated wrapper: counter_addU32_r5Plus0C_811CC60 runs its typed function add_to_counter_at_0C directly (the adapter's statements, no GUEST_CALL) */
-static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    add_to_counter_at_0C(R0, R5);
+/* generated wrapper: counter_addU32_r5Plus0C_811CC60 calls its typed function add_to_counter_at_0C directly (C values, no guest registers) */
+static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC3A(u32 amount, u32 object) {
+    add_to_counter_at_0C(amount, object);
 }
 
 enum {
@@ -4132,7 +4128,7 @@ static inline void call_next_exitToMap_811F728(void) {
  * pet menu's exit state. Returns the pet menu data address, which the
  * original leaves in r1. The callee's r2, r3, r5, c and v are left in place
  * by the wrapper call. */
-static u32 pet_menuExitToMap(u32 toolkit_addr) {
+u32 pet_menuExitToMap(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_next_exitToMap_811F728();
 

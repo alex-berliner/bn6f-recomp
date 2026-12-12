@@ -202,9 +202,10 @@ static inline call_reqBBS_813E07C_result call_reqBBS_813E07C(u32 r0) {
     return (call_reqBBS_813E07C_result){ R2 };
 }
 
-/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+void copy_overworld_player_to_game_state(void);
+/* generated wrapper: updatePlayerGameState_800107A calls its typed function copy_overworld_player_to_game_state directly (C values, no guest registers) */
 static inline void call_updatePlayerGameState_800107A_subsystem_launchBBS(void) {
-    GUEST_CALL(updatePlayerGameState_800107A);
+    copy_overworld_player_to_game_state();
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchBBS;
@@ -221,7 +222,7 @@ static inline call_SetScreenFade_result_subsystem_launchBBS call_SetScreenFade_s
 
 /* Open a bulletin board: request the BBS, remember the current map group,
  * start the screen fade and switch the game state to the BBS subsystem. */
-static void launch_bbs(u32 bbs, u32 toolkit) {
+void launch_bbs(u32 bbs, u32 toolkit) {
     call_reqBBS_813E07C(bbs);
 
     u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
@@ -249,9 +250,10 @@ static inline call_reqBBS_init_s_2005780_result call_reqBBS_init_s_2005780(u32 r
     return (call_reqBBS_init_s_2005780_result){ R2 };
 }
 
-/* register form: generated wrapper: updatePlayerGameState_800107A has no typed C interface yet */
+void copy_overworld_player_to_game_state(void);
+/* generated wrapper: updatePlayerGameState_800107A calls its typed function copy_overworld_player_to_game_state directly (C values, no guest registers) */
 static inline void call_updatePlayerGameState_800107A_subsystem_launchReqBBS(void) {
-    GUEST_CALL(updatePlayerGameState_800107A);
+    copy_overworld_player_to_game_state();
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_subsystem_launchReqBBS;
@@ -351,12 +353,10 @@ static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u
     return (call_sub_8120A38_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r6, r7; } call_submenu_initSceneChipTrader_result;
-/* register form: generated wrapper: submenu_initSceneChipTrader has no typed C interface yet */
-static inline call_submenu_initSceneChipTrader_result call_submenu_initSceneChipTrader(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(submenu_initSceneChipTrader);
-    return (call_submenu_initSceneChipTrader_result){ R2, R6, R7 };
+void init_scene_chip_trader(u32 trader_arg, u32 toolkit);
+/* generated wrapper: submenu_initSceneChipTrader calls its typed function init_scene_chip_trader directly (C values, no guest registers) */
+static inline void call_submenu_initSceneChipTrader(u32 trader_arg) {
+    init_scene_chip_trader(trader_arg, A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result_subsystem_launchChipTrader;

@@ -2134,14 +2134,16 @@ static inline call_zeroFillVRAM_result_submenu_subchip_init_8123F7C call_zeroFil
     return (call_zeroFillVRAM_result_submenu_subchip_init_8123F7C){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFill_byte_3001960 has no typed C interface yet */
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
 static inline void call_ZeroFill_byte_3001960_submenu_subchip_init_8123F7C(void) {
-    GUEST_CALL(ZeroFill_byte_3001960);
+    zero_fill_palette_3001960();
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_submenu_subchip_init_8123F7C(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 /* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
@@ -2977,18 +2979,16 @@ static inline void call_ClearPETMenuDataFlag(u32 r0) {
     GUEST_CALL(ClearPETMenuDataFlag);
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_next_exitToMap_811F728_result;
-/* register form: generated wrapper: next_exitToMap_811F728 has no typed C interface yet */
-static inline call_next_exitToMap_811F728_result call_next_exitToMap_811F728(void) {
-    GUEST_CALL(next_exitToMap_811F728);
-    return (call_next_exitToMap_811F728_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+void exit_to_map(u32 toolkit_addr);
+/* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
+static inline void call_next_exitToMap_811F728(void) {
+    exit_to_map(A_eToolkit);
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_pet_menuExitToMap_811F708_result;
-/* register form: generated wrapper: pet_menuExitToMap_811F708 has no typed C interface yet */
-static inline call_pet_menuExitToMap_811F708_result call_pet_menuExitToMap_811F708(void) {
-    GUEST_CALL(pet_menuExitToMap_811F708);
-    return (call_pet_menuExitToMap_811F708_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 pet_menuExitToMap(u32 toolkit_addr);
+/* generated wrapper: pet_menuExitToMap_811F708 calls its typed function pet_menuExitToMap directly (C values, no guest registers) */
+static inline void call_pet_menuExitToMap_811F708(void) {
+    pet_menuExitToMap(A_eToolkit);
 }
 
 /* Exit bits in the submenu state: the byte at +0x11 picks which exit path runs. */

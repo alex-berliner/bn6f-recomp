@@ -6857,9 +6857,10 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
 
 /* ── submenu_initSceneChipTrader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: submenu_clearTraderState has no typed C interface yet */
+void clear_trader_state(u32 toolkit);
+/* generated wrapper: submenu_clearTraderState calls its typed function clear_trader_state directly (C values, no guest registers) */
 static inline void call_submenu_clearTraderState(void) {
-    GUEST_CALL(submenu_clearTraderState);
+    clear_trader_state(A_eToolkit);
 }
 
 typedef struct { u32 r2, r4, r6, r7; } call_battle_resetEStructRecords_8046664_result_submenu_initSceneChipTrader;
@@ -6871,7 +6872,7 @@ static inline call_battle_resetEStructRecords_8046664_result_submenu_initSceneCh
 
 /* Set up the chip trader scene: clear the trader's state, keep the scene argument,
  * remember the current map as the last one and reset the battle EStruct records. */
-static void init_scene_chip_trader(u32 trader_arg, u32 toolkit) {
+void init_scene_chip_trader(u32 trader_arg, u32 toolkit) {
     call_submenu_clearTraderState();
 
     /* eS200AC80 + 0x30; written after the clear so that it survives it */
@@ -6909,7 +6910,7 @@ static inline call_ZeroFillByWord_result_submenu_clearTraderState call_ZeroFillB
 
 /* Reset the trader's state before use: zero its own state block and the
  * submenu work area that the toolkit points to. */
-static void clear_trader_state(u32 toolkit) {
+void clear_trader_state(u32 toolkit) {
     call_ZeroFillByWord_submenu_clearTraderState(A_eS200AC80, TRADER_STATE_SIZE);
     call_ZeroFillByWord_submenu_clearTraderState(LD32(toolkit + oToolkit_SubmenuPtr), SUBMENU_WORK_SIZE);
 }
@@ -8498,9 +8499,10 @@ static inline call_stampRecordCounts_result call_stampRecordCounts(u32 r0) {
     return (call_stampRecordCounts_result){ R0, R2, R5, R7 };
 }
 
-/* register form: generated wrapper: sub_804ADD0 has no typed C interface yet */
+void reset_s2001c04_slots(u32 toolkit_addr);
+/* generated wrapper: sub_804ADD0 calls its typed function reset_s2001c04_slots directly (C values, no guest registers) */
 static inline void call_sub_804ADD0(void) {
-    GUEST_CALL(sub_804ADD0);
+    reset_s2001c04_slots(A_eToolkit);
 }
 
 typedef struct { u32 r0, r1, r2; } call_stepTwoPhaseCountdown_result;
@@ -8527,12 +8529,10 @@ static inline void call_submenu_clampListScrollWindow_804ADB0(u32 r5) {
     GUEST_CALL(submenu_clampListScrollWindow_804ADB0);
 }
 
-typedef struct { u32 r2, r5; } call_chipTrader_runTextScript_804AF10_result;
-/* register form: generated wrapper: chipTrader_runTextScript_804AF10 has no typed C interface yet */
-static inline call_chipTrader_runTextScript_804AF10_result call_chipTrader_runTextScript_804AF10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chipTrader_runTextScript_804AF10);
-    return (call_chipTrader_runTextScript_804AF10_result){ R2, R5 };
+void run_chip_trader_script(u32 scriptIdx);
+/* generated wrapper: chipTrader_runTextScript_804AF10 calls its typed function run_chip_trader_script directly (C values, no guest registers) */
+static inline void call_chipTrader_runTextScript_804AF10(u32 scriptIdx) {
+    run_chip_trader_script(scriptIdx);
 }
 
 enum {
@@ -8833,7 +8833,7 @@ Next submenu_clampListScrollWindow_804ADB0(void) {
 /* ── sub_804ADD0 ── */
 /* Reset bytes 0 and 2 of the toolkit's S2001c04 struct to 0xFF
  * (presumably the "empty / none" value). */
-static void reset_s2001c04_slots(u32 toolkit_addr) {
+void reset_s2001c04_slots(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
 
@@ -8901,7 +8901,7 @@ static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
 
 /* Open the chatbox on the given script of the Chip Trader's text archive.
  * The r2/r5 results that callers use are left in place by chatbox_runScript_803FD78. */
-static void run_chip_trader_script(u32 scriptIdx) {
+void run_chip_trader_script(u32 scriptIdx) {
     call_chatbox_runScript_803FD78(A_TextScriptChipTrader86C580C, scriptIdx);
 }
 
