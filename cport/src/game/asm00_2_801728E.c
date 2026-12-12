@@ -47,7 +47,8 @@ static inline call_sprite_setColorShader_result call_sprite_setColorShader(u32 r
  * original leaves it alone there. */
 #define ENTRY_DIMMER_FLAG_OFFSET 0x50
 
-static u32 battle_applyDimmerShader(u32 r3_on_entry, u32 object) {
+static u32 battle_applyDimmerShader(u32 r3_on_entry, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 entry;
     u32 state_index;
     u32 table_value;
@@ -56,10 +57,10 @@ static u32 battle_applyDimmerShader(u32 r3_on_entry, u32 object) {
     if (call_battle_testFlag0x40_800A8F8().r0 == 0)
         return r3_on_entry;
 
-    if (LD8(object + oBattleObject_CurAction) == 0)
+    if (object->CurAction == 0)
         return r3_on_entry;
 
-    entry = call_getEntryPtr_2036120_1D0_802E070(LD8(object + oBattleObject_Alliance)).r0;
+    entry = call_getEntryPtr_2036120_1D0_802E070(object->Alliance).r0;
     if (LD8(entry + ENTRY_DIMMER_FLAG_OFFSET) == 0)
         return r3_on_entry;
 
@@ -69,7 +70,7 @@ static u32 battle_applyDimmerShader(u32 r3_on_entry, u32 object) {
     table_value = LD8(A_byte_80172C8 + state_index);
     shader_arg = table_value + (table_value << 5);
 
-    return call_sprite_setColorShader(shader_arg, object).r3;
+    return call_sprite_setColorShader(shader_arg, object_addr).r3;
 }
 
 /* battle_applyDimmerShaderTo_801728E(r5 = battle object, r3 = passed-through value) -> r3 */
@@ -326,7 +327,7 @@ static void begin_destruction_sequence(u32 obj_addr) {
     ai->AIScriptOffset = 0;
     ai->TempAttackObjectPtr = 0;
 
-    play_sound_effect_sub_801746E(0x6C, (u32)(uintptr_t)ai);
+    play_sound_effect_sub_801746E(0x6C, (uintptr_t)ai);
 
     /* the spawner takes the object's position words at +0x34 plus a pointer just past them */
     u32 x = LD32(obj_addr + 0x34);
@@ -672,8 +673,8 @@ static JumpLandResult jump_land_step(u32 r4, u32 object, u32 r7, u32 r8, bool ov
 
     /* height follows a 32-entry wave, advancing every 4 timer ticks */
     u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 waveIndex = ((u32)LDS16(collision + COLLISION_AIR_TIMER) >> 2) & 0x1F;
-    u32 height = (u32)LDS8(A_byte_8017868 + waveIndex);
+    u32 waveIndex = (LDS16(collision + COLLISION_AIR_TIMER) >> 2) & 0x1F;
+    u32 height = LDS8(A_byte_8017868 + waveIndex);
     ST32(object + oBattleObject_Z, height << 16);
 
     if (call_object_getFlag_battleObject_jumpLandStep_8017768(object) & FLAG_FLOATING)
@@ -2281,7 +2282,7 @@ u32 update_collision_data(u32 obj_addr, u32 hit_modifier_base,
     }
 
     /* Its outputs (r0, r1, r3, r6 and the flags) are left in place for the caller. */
-    call_object_applySelfCollision_8019F44((u32)(uintptr_t)collision, apply_arg_r1, obj_addr);
+    call_object_applySelfCollision_8019F44((uintptr_t)collision, apply_arg_r1, obj_addr);
     return result_r2;
 }
 
@@ -2482,7 +2483,9 @@ static PoisonPanelResult leave_r2(void) {
     return r;
 }
 
-static PoisonPanelResult update_poison_panel(u32 object, u32 toolkit) {
+static PoisonPanelResult update_poison_panel(u32 object_addr, u32 toolkit_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 collision, panel, panel_type, kind, flags, battle_state, gate;
     s32 timer_after;
 
@@ -2492,26 +2495,26 @@ static PoisonPanelResult update_poison_panel(u32 object, u32 toolkit) {
     if (!call_battle_isPaused_object_updatePoisonPanelStatus_801A186().z)
         return leave_r2();
 
-    collision = LD32(object + oBattleObject_CollisionDataPtr);
-    if (LD8(collision + oCollisionData_Region) == 0)
+    collision = object->CollisionDataPtr;
+    if (G(CollisionData, collision)->Region == 0)
         return leave_r2();
 
-    panel = call_object_getPanelDataOffset_object_updatePoisonPanelStatus_801A186(LD8(collision + oCollisionData_PanelX),
-                                           LD8(collision + oCollisionData_PanelY)).r0;
+    panel = call_object_getPanelDataOffset_object_updatePoisonPanelStatus_801A186(G(CollisionData, collision)->PanelX,
+                                           G(CollisionData, collision)->PanelY).r0;
     if (panel == 0)
         return leave_r2();
 
-    panel_type = LD8(panel + oPanelData_Type);
+    panel_type = G(PanelData, panel)->Type;
     if (panel_type == POISON_PANEL_TYPE) {
-        flags = call_object_getFlag_object_updatePoisonPanelStatus_801A186(object);
+        flags = call_object_getFlag_object_updatePoisonPanelStatus_801A186(object_addr);
         if ((flags & GAME_HEADER_FLAG_MASK) == 0) {
             /* Poison panel without the protection flag: count the timer down. */
-            timer_after = LD8(collision + oCollisionData_PoisonPanelTimer) - 1;
-            ST8(collision + oCollisionData_PoisonPanelTimer, timer_after);
+            timer_after = (u32)G(CollisionData, collision)->PoisonPanelTimer - 1;
+            G(CollisionData, collision)->PoisonPanelTimer = timer_after;
             if (timer_after >= 0)
                 return leave_r2();
             /* Timer ran out: reload it and bump the poison counter. */
-            ST8(collision + oCollisionData_PoisonPanelTimer, POISON_TIMER_RELOAD);
+            G(CollisionData, collision)->PoisonPanelTimer = POISON_TIMER_RELOAD;
             ST16(collision + POISON_COUNTER_OFFSET,
                  LD16(collision + POISON_COUNTER_OFFSET) + 1);
             return leave_r2();
@@ -2523,21 +2526,21 @@ static PoisonPanelResult update_poison_panel(u32 object, u32 toolkit) {
     }
 
     /* Not a poison tick: reset the timer, then check for the healing case. */
-    ST8(collision + oCollisionData_PoisonPanelTimer, 0);
+    G(CollisionData, collision)->PoisonPanelTimer = 0;
     if (kind != 6)
         return leave_r2();
-    if ((LD8(object + oBattleObject_Element) & 0xF) != 4)
+    if ((object->Element & 0xF) != 4)
         return leave_r2();
 
-    battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    battle_state = toolkit->BattleStatePtr;
     /* Gate on the turn counter, or on the step counter when HP is 9 or less. */
-    gate = LD8(battle_state + oBattleState_PanelTurnCount);
-    if (LD16(object + oBattleObject_HP) <= 9)
-        gate = LD8(battle_state + oBattleState_PanelTurnStepCounter);
+    gate = G(BattleState, battle_state)->PanelTurnCount;
+    if ((u32)object->HP <= 9)
+        gate = G(BattleState, battle_state)->PanelTurnStepCounter;
     if (gate != 0)
         return leave_r2();
 
-    call_object_addHP(1, object);
+    call_object_addHP(1, object_addr);
 
     {
         PoisonPanelResult r = { true, battle_state };
@@ -3990,7 +3993,7 @@ u32 update_barrier_status(u32 obj_addr, u32 r2) {
             /* Elec barrier is down: recharge timer, unless the player is busy */
             if (call_battle_isTimeStop_battleObject_updateBarrierStatus_801A802().z) {
                 u32 action = obj->CurAction;
-                if (action != 7 && action != 6) {
+                if (action != 7 && action != CUR_ACTION_DYING) {
                     u32 counter = (u32)coll->BarrierCounterU16 + 1;
                     coll->BarrierCounterU16 = counter;
                     if (counter >= 0xF0)
@@ -7355,7 +7358,7 @@ static void run_cur_action_state(u32 actionTable, u32 r2, u32 r3, u32 r4, u32 ob
             /* switch to action 2, invulnerable */
             call_object_clearFlag2_battleObject_runCurActionState_801B878(FLAG2_START_ACTION_2, obj);
             r2 = call_object_setFlag1_battleObject_runCurActionState_801B878(1 << OBJECT_FLAGS_INVULNERABLE, obj).r2;
-            ST8(obj + oBattleObject_CurAction, 2);
+            ST8(obj + oBattleObject_CurAction, CUR_ACTION_ENTER);
             ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
         } else {
             /* statuses that only run the animation handler */
@@ -7398,11 +7401,11 @@ static void run_cur_action_state(u32 actionTable, u32 r2, u32 r3, u32 r4, u32 ob
                     if (LD32(obj + oBattleObject_PendingStateAction) == 0)
                         ST32(obj + oBattleObject_PendingStateAction,
                              LD32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
-                    ST8(obj + oBattleObject_CurAction, 5);
+                    ST8(obj + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
                     ST8(obj + oBattleObject_CurPhase, 0);
                     ST8(obj + oBattleObject_MoveSubState, 0);
                 } else if ((call_object_getFlag_battleObject_runCurActionState_801B878(obj) & FLAG_FORCE_ACTION_5) != 0) {
-                    ST8(obj + oBattleObject_CurAction, 5);
+                    ST8(obj + oBattleObject_CurAction, CUR_ACTION_HIT_REACTION);
                 } else {
                     ST8(obj + oBattleObject_MoveSubState, 0);
                 }

@@ -723,12 +723,13 @@ static inline call_npc_disableScript0x19_809f51e_result call_npc_disableScript0x
  * placeholder sprite (0x80, 0x1C, 0xA0) with its animation data, free the
  * overworld NPC slot, then disable the NPC's script.
  * r2 and r5 end as the callees leave them; r5 stays the object pointer. */
-static void npc_free_and_end(u32 npc) {
-    ST8(npc + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
-    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, npc);
-    call_sprite_loadAnimationData(npc);
-    call_FreeOverworldNPCObject(npc);
-    call_npc_disableScript0x19_809f51e(npc);
+static void npc_free_and_end(u32 npc_addr) {
+    ObjectHeader *npc = G(ObjectHeader, npc_addr);
+    npc->Flags = OBJECT_FLAG_ACTIVE;
+    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, npc_addr);
+    call_sprite_loadAnimationData(npc_addr);
+    call_FreeOverworldNPCObject(npc_addr);
+    call_npc_disableScript0x19_809f51e(npc_addr);
 }
 
 /* NPCCommand_free_and_end(r5 = NPC object) */
@@ -2436,10 +2437,9 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * make it non-interactable and non-solid, spawn the jack-out effect at its
  * position and play the log-out sound.
  * Returns the script pointer advanced past this one-byte command. */
-static u32 npc_command_jack_out(u32 npc_addr) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 npc_command_jack_out(OverworldNPCObject *npc) {
     /* The jack-out animations (palette fades to clear) come in 8 facing directions. */
-    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out(npc_addr).r2 & 7;
+    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out((u32)(uintptr_t)npc).r2 & 7;
     u32 animation = facing + 0x21;
 
     npc->AnimationSelect = animation;
@@ -2452,9 +2452,9 @@ static u32 npc_command_jack_out(u32 npc_addr) {
 
     call_SpawnOverworldMapObject_result effect = call_SpawnOverworldMapObject(
         0,
-        LD32(npc_addr + oOverworldNPCObject_X),
-        LD32(npc_addr + oOverworldNPCObject_Y),
-        LD32(npc_addr + oOverworldNPCObject_Z),
+        LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X),
+        LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y),
+        LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z),
         1);
 
     /* PlaySoundEffect also takes r2, as left by the spawn call. */
@@ -2466,7 +2466,7 @@ static u32 npc_command_jack_out(u32 npc_addr) {
 /* NPCCommand_jack_out(r5 = NPC object, r6 = script pointer) -> r6 */
 Next NPCCommand_jack_out(void) {
     u32 npc = R5;
-    R6 = npc_command_jack_out(npc);
+    R6 = npc_command_jack_out(G(OverworldNPCObject, npc));
     R5 = npc; /* spawning the effect leaves its object in r5 */
     RETURN_TO_CALLER();
 }

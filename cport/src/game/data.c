@@ -118,20 +118,21 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 /* While the player can advance forward, tick the sound timer down. Once it runs
  * out, restart it with a random delay and play entry `soundIndex` of the sound
  * effect table. */
-static void tick_advance_sound(u32 soundIndex, u32 toolkit) {
-    u32 state = LD32(toolkit + oToolkit_S2001c04_Ptr);
+static void tick_advance_sound(u32 soundIndex, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
 
     if (call_check_playerCanAdvanceForward_8034C36().z)
         return;
 
-    s32 timer = LD32(state + SOUND_TIMER_OFFSET);
+    s32 timer = LD32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET);
     if (timer > 0) {
-        ST32(state + SOUND_TIMER_OFFSET, timer - 1);
+        ST32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET, timer - 1);
         return;
     }
 
     call_GetRNG_result rng = call_GetRNG();
-    ST32(state + SOUND_TIMER_OFFSET, (rng.r0 & SOUND_TIMER_SPREAD) + SOUND_TIMER_MIN);
+    ST32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET, (rng.r0 & SOUND_TIMER_SPREAD) + SOUND_TIMER_MIN);
 
     /* r2 is passed on to PlaySoundEffect as GetRNG left it */
     call_PlaySoundEffect(LD16(A_byte_8072BC0 + soundIndex * 2), rng.r2);

@@ -1270,11 +1270,11 @@ static void init_battle_object(u32 flag, u32 battle_state_ptr,
 
     /* Encode the navi sprite-index byte from the battle-graphics lookup. */
     call_sub_8120CC8_result_sub_81237E0 lookup = call_sub_8120CC8_sub_81237E0(0, A_dword_81233D4);
-    ST8(obj + 0x12, (u8)(lookup.r0 | (lookup.r1 << 4)));
+    ST8(obj + 0x12, lookup.r0 | (lookup.r1 << 4));
 
     /* Record the currently-selected PET navi id. */
     call_GetCurPETNavi_result_sub_81237E0 navi = call_GetCurPETNavi_sub_81237E0();
-    ST8(obj + 0x14, (u8)navi.r0);
+    ST8(obj + 0x14, navi.r0);
 
     if (clear_mem) {
         /* First entry: wipe VRAM, the byte scratch buffer, and the HP byte. */
@@ -1282,7 +1282,7 @@ static void init_battle_object(u32 flag, u32 battle_state_ptr,
         call_ZeroFill_byte_3001960();
         call_GetCurPETNaviStatsByte_result stats =
             call_GetCurPETNaviStatsByte(LD8(obj + 0x14), 0x2D);   /* r1 = 0x2D: the stat index */
-        ST8(obj + 0x0C, (u8)stats.r0);
+        ST8(obj + 0x0C, stats.r0);
     }
 
     /* Clear the graphics buffer and re-apply the overlay palette. */
@@ -1952,7 +1952,7 @@ u32 refresh_spawn_slot(u32 page, u32 offset, u32 table_idx, u32 slot_off,
     /* Descriptor = (page << 16) | (offset + 16 * weight_table[table_idx]),
        where the weight entry lives in the object array itself and counts
        as 0 when table_idx is 0. */
-    u32 stride = (table_idx != 0u) ? (u32)LD16(base + table_idx) : 0u;
+    u32 stride = (table_idx != 0u) ? LD16(base + table_idx) : 0u;
     u32 desc = (page << 16) | (offset + stride * 0x10u);
 
     /* Current slot byte: low nibble picks the object, high nibble is the tier. */
@@ -2307,7 +2307,7 @@ static void submenu_subchip_handle(u32 state, u32 r2_in, u32 r4_in,
     if (LD8(state + 0xC) != 0 && !call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_A).z) {
         u16 cursor = LD16(state + 0x14);
         /* unk_201C400[cursor*2 + 1]: non-zero means the slot has a sub-chip */
-        if (LD8(A_unk_201C400 + (u32)cursor * 2 + 1) == 0) {
+        if (LD8(A_unk_201C400 + cursor * 2 + 1) == 0) {
             /* Empty slot – play "can't jack in" sound */
             call_PlaySoundEffect_result_submenu_subchip_81240D0 snd =
                 call_PlaySoundEffect_submenu_subchip_81240D0(SOUND_CANT_JACK_IN, r2_in);
@@ -4437,83 +4437,84 @@ Next battle_transitionStepWaitForFade(void) {
 
 /* ── battle_drawIntroScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result;
+typedef struct { u32 scratch3, scratch4, scratch5, scratch6, scratch7; } call_battle_queueIntroRevealOamEntries_812674C_result;
 /* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
-static inline call_battle_queueIntroRevealOamEntries_812674C_result call_battle_queueIntroRevealOamEntries_812674C(u32 r5) {
-    R5 = r5;
+static inline call_battle_queueIntroRevealOamEntries_812674C_result call_battle_queueIntroRevealOamEntries_812674C(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
     return (call_battle_queueIntroRevealOamEntries_812674C_result){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_sprite_queueBattleOamEntry_result_battle_drawIntroScene;
+typedef struct { u32 scratch3, scratch4, scratch5, scratch6, scratch7; } call_sprite_queueBattleOamEntry_result_battle_drawIntroScene;
 /* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
-static inline call_sprite_queueBattleOamEntry_result_battle_drawIntroScene call_sprite_queueBattleOamEntry_battle_drawIntroScene(u32 r5) {
-    R5 = r5;
+static inline call_sprite_queueBattleOamEntry_result_battle_drawIntroScene call_sprite_queueBattleOamEntry_battle_drawIntroScene(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_queueBattleOamEntry);
     return (call_sprite_queueBattleOamEntry_result_battle_drawIntroScene){ R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_drawIntroScene;
+typedef struct { u32 scratch3, scratch4, entity, scratch6, scratch7, scratch8, scratch9, toolkit, scratch11, scratch12; } call_battle_runTransition_8125444_result_battle_drawIntroScene;
 /* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
-static inline call_battle_runTransition_8125444_result_battle_drawIntroScene call_battle_runTransition_8125444_battle_drawIntroScene(u32 r5) {
-    R5 = r5;
+static inline call_battle_runTransition_8125444_result_battle_drawIntroScene call_battle_runTransition_8125444_battle_drawIntroScene(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(battle_runTransition_8125444);
     return (call_battle_runTransition_8125444_result_battle_drawIntroScene){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene;
+typedef struct { u32 scratch4, scratch5, scratch6, scratch7, scratch8, scratch9; } call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene;
 /* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
-static inline call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(u32 r5) {
-    R5 = r5;
+static inline call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(bg_drawArenaTiles_8125E78);
     return (call_bg_drawArenaTiles_8125E78_result_battle_drawIntroScene){ R4, R5, R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_8126524_result_battle_drawIntroScene;
+typedef struct { u32 scratch2, scratch4, scratch5, scratch6, scratch7; } call_sub_8126524_result_battle_drawIntroScene;
 /* register form: generated wrapper: sub_8126524 has no typed C interface yet */
-static inline call_sub_8126524_result_battle_drawIntroScene call_sub_8126524_battle_drawIntroScene(u32 r5) {
-    R5 = r5;
+static inline call_sub_8126524_result_battle_drawIntroScene call_sub_8126524_battle_drawIntroScene(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sub_8126524);
     return (call_sub_8126524_result_battle_drawIntroScene){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_drawIntroScene;
+typedef struct { u32 fadeActiveFlag, scratch1, scratch3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_drawIntroScene;
 /* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
 static inline call_IsScreenFadeActive_result_battle_drawIntroScene call_IsScreenFadeActive_battle_drawIntroScene(void) {
     GUEST_CALL(IsScreenFadeActive);
     return (call_IsScreenFadeActive_result_battle_drawIntroScene){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Byte of the intro controller (r5) that selects its current step. */
-#define INTRO_STEP_OFFSET 1
 /* Step the intro moves to while a screen fade is running. */
 #define INTRO_STEP_FADING 8
 
 typedef struct {
-    u32 r0;       /* value left in r0 */
-    u32 nzValue;  /* value that the final N/Z flags describe */
+    u32 returnValue;  /* value left in the first result register */
+    u32 nzValue;      /* value that the final N/Z flags describe */
+    u32 controller;   /* intro controller as the transition pump leaves it */
 } IntroDrawResult;
 
 /* Draw one frame of the battle intro: queue the reveal and battle sprites, run
  * the transition effect and draw the arena. If a screen fade is active, advance
  * the intro to its fading step. */
-static IntroDrawResult draw_battle_intro_scene(u32 controller) {
+static IntroDrawResult draw_battle_intro_scene(ObjectHeader *controller) {
     call_battle_queueIntroRevealOamEntries_812674C(controller);
     call_sprite_queueBattleOamEntry_battle_drawIntroScene(controller);
-    call_battle_runTransition_8125444_battle_drawIntroScene(controller);
+    call_battle_runTransition_8125444_result_battle_drawIntroScene transition =
+        call_battle_runTransition_8125444_battle_drawIntroScene(controller);
     call_bg_drawArenaTiles_8125E78_battle_drawIntroScene(controller);
     call_sub_8126524_battle_drawIntroScene(controller);
 
     call_IsScreenFadeActive_result_battle_drawIntroScene fade = call_IsScreenFadeActive_battle_drawIntroScene();
 
     IntroDrawResult result;
+    result.controller = transition.entity;
     if (fade.z) {
-        /* No branch taken to the store: r0 and N/Z stay as the fade check left them. */
-        result.r0 = fade.r0;
+        /* No fade running: the return value and N/Z stay as the fade check left them. */
+        result.returnValue = fade.fadeActiveFlag;
         result.nzValue = 0;
     } else {
-        ST8(controller + INTRO_STEP_OFFSET, INTRO_STEP_FADING);
-        result.r0 = INTRO_STEP_FADING;
+        controller->Index = INTRO_STEP_FADING;
+        result.returnValue = INTRO_STEP_FADING;
         result.nzValue = INTRO_STEP_FADING;
     }
     return result;
@@ -4521,8 +4522,9 @@ static IntroDrawResult draw_battle_intro_scene(u32 controller) {
 
 /* battle_drawIntroScene(r5 = intro controller); C and V are left by IsScreenFadeActive */
 Next battle_drawIntroScene(void) {
-    IntroDrawResult result = draw_battle_intro_scene(R5);
-    R0 = result.r0;
+    IntroDrawResult result = draw_battle_intro_scene(G(ObjectHeader, R5));
+    R0 = result.returnValue;
+    R5 = result.controller;
     SET_FLAGS_NZ(result.nzValue);
     RETURN_TO_CALLER();
 }

@@ -842,8 +842,9 @@ static void return_early_without_update(u32 r0, u32 r1, u32 tst_result) {
  * is caught by an active time stop (unless flagged to keep updating through it),
  * or has collision data with its animation locked (PreventAnim set). A changed
  * CurAnim is applied and cached in CurAnimCopy before the sprite is advanced. */
-static void update_battle_object_sprite(u32 obj) {
-    u8 flags = LD8(obj + oObjectHeader_Flags);
+static void update_battle_object_sprite(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u8 flags = obj->Flags;
 
     if (!(flags & OBJECT_FLAG_ACTIVE)) {
         return_early_without_update(flags, OBJECT_FLAG_ACTIVE, flags & OBJECT_FLAG_ACTIVE);
@@ -864,8 +865,8 @@ static void update_battle_object_sprite(u32 obj) {
         return; /* time stopped: the caller sees battle_isTimeStop's own results */
 
     /* Objects with collision data and a locked animation do not animate. */
-    if (LD32(obj + oBattleObject_CollisionDataPtr) != 0) {
-        u8 prevent_anim = LD8(obj + oBattleObject_PreventAnim);
+    if (obj->CollisionDataPtr != 0) {
+        u8 prevent_anim = obj->PreventAnim;
         if (prevent_anim != 0) {
             return_early_without_update(prevent_anim, r1_if_anim_locked, prevent_anim);
             return;
@@ -873,12 +874,12 @@ static void update_battle_object_sprite(u32 obj) {
     }
 
     /* Apply a newly chosen animation, then advance the sprite one frame. */
-    u8 cur_anim = LD8(obj + oBattleObject_CurAnim);
-    if (cur_anim != LD8(obj + oBattleObject_CurAnimCopy)) {
+    u8 cur_anim = obj->CurAnim;
+    if (cur_anim != obj->CurAnimCopy) {
         set_sprite_animation(cur_anim);
         load_sprite_animation_data();
         /* re-read CurAnim: the animation calls may have changed it */
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        obj->CurAnimCopy = obj->CurAnim;
     }
     update_sprite_UpdateBattleObjectSprite();
 }
@@ -936,8 +937,9 @@ static void set_skip_result(u8 flags) {
 /* Step the sprite of a battle object whose logic is paused: adopt a newly selected
  * animation, then advance the sprite one frame. Unflagged objects, and the whole
  * battle while a time-stop is active, leave memory and the register file untouched. */
-void update_paused_object_sprite(u32 obj) {
-    u8 flags = LD8(obj + oObjectHeader_Flags);
+void update_paused_object_sprite(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u8 flags = obj->Flags;
     if (!(flags & OBJ_FLAG_SPRITE_UPDATES)) {
         set_skip_result(flags);
         return;
@@ -946,12 +948,12 @@ void update_paused_object_sprite(u32 obj) {
     if (time_stop_active())
         return;    /* frozen: battle_isTimeStop's register/flag leftovers stand as the result */
 
-    u8 anim = LD8(obj + oBattleObject_CurAnim);
-    if (anim != LD8(obj + oBattleObject_CurAnimCopy)) {
+    u8 anim = obj->CurAnim;
+    if (anim != obj->CurAnimCopy) {
         sprite_set_animation_object_updateSpritePaused(anim);
         sprite_load_animation_data_object_updateSpritePaused();
         /* re-read CurAnim, as the original does: the animation calls may adjust it */
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        obj->CurAnimCopy = obj->CurAnim;
     }
 
     sprite_update_frame();
@@ -2730,7 +2732,8 @@ typedef struct {
  *   +0x15 shown form id
  *   +0x17 requested form id (0xFF = none, use the player navi's stats)
  *   +0x1F beast-out flag */
-static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6, u32 toolkit) {
+static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 form_id = LD8(obj + 0x17);
     u32 anim_countdown;
     u32 gfx_arg;
@@ -2739,9 +2742,9 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
 
     /* No form requested: fall back to the player navi's stats byte. */
     if (form_id == 0xFF) {
-        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
         call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC nav =
-            call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(LD8(battle_state + oBattleState_PlayerSide), 0x29);
+            call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(battle_state->PlayerSide, 0x29);
         form_id = nav.r0;
         reg6 = nav.r6;
     }
@@ -5780,14 +5783,13 @@ static u32 sub_801E228_logic(u32 mode, u32 r4_in, u32 r5_in, u32 r6_in, u32 r7_i
     if (mode == 2)
         mode = 0x13;
 
-    u32 eStruct = A_eStruct2035280;
     u32 const bit8 = 1u << 8;
 
-    if (LD32(eStruct + 0x40) & bit8)
+    if (LD32(A_eStruct2035280 + 0x40) & bit8)
         call_dispatch_801DACC(bit8);
 
-    ST8(eStruct + 0xB, 0x3C);
-    ST8(eStruct + 0xC, 0);
+    ST8(A_eStruct2035280 + 0xB, 0x3C);
+    ST8(A_eStruct2035280 + 0xC, 0);
 
     call_renderTextGfx_8045F8C(A_TextScript86F0374, mode, A_byte_203C4E0, 0x6009560);
 
@@ -5861,20 +5863,19 @@ static inline call_dispatch_801DA48_result_sub_801E270 call_dispatch_801DA48_sub
  *
  * Returns 0 on the early bail-out, else the final r0 from dispatch_801DA48. */
 static u32 handle_window_panel(void) {
-    u32 state = A_eStruct2035280;
 
     /* Check if engine request bit 8 (0x100) is pending */
-    if (LD32(state + 0x40) & (1u << 8)) {
+    if (LD32(A_eStruct2035280 + 0x40) & (1u << 8)) {
         /* If the visible flag is already cleared, the panel was dismissed – bail */
-        if (LD8(state + 0xC) == 0)
+        if (LD8(A_eStruct2035280 + 0xC) == 0)
             return 0;
         /* Notify the engine that the window-open request was processed */
         call_dispatch_801DACC_sub_801E270(1u << 8);
     }
 
     /* Set the panel countdown timer (byte_203528B) and re-mark as visible */
-    ST8(state + 0xB, 0x3C);
-    ST8(state + 0xC, 1);
+    ST8(A_eStruct2035280 + 0xB, 0x3C);
+    ST8(A_eStruct2035280 + 0xC, 1);
 
     /* Render text script 86F0374 into the window VRAM area at 0x6009560 */
     call_renderTextGfx_8045F8C_sub_801E270(A_TextScript86F0374,  /* source text       */

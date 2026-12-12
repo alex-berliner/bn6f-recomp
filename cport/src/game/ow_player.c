@@ -1441,23 +1441,24 @@ static u32 call_substate_handler(u32 handler_address, u32 sub_state, u32 object)
  * finished (the jump-table check returns nonzero), clears the sub-state, clears
  * the advance-forward event flag and moves the object to jump-table state 0x10.
  * Returns the object pointer as the handler left it. */
-static u32 dispatch_advance_substate(u32 object) {
+static u32 dispatch_advance_substate(u32 object_addr) {
+    OWPlayerObject *object = G(OWPlayerObject, object_addr);
     /* The table is indexed by the raw byte value, not scaled by 4. */
-    u32 sub_state = LD8(object + oOWPlayerObject_ActionSubState);
+    u32 sub_state = object->ActionSubState;
     u32 handler = LD32(A_off_809D91C + sub_state);
-    object = call_substate_handler(handler, sub_state, object);
+    object = G(OWPlayerObject, call_substate_handler(handler, sub_state, (u32)(uintptr_t)object));
 
     call_owPlayer_isJumptableIndex09At0x10_0809DF28_result check =
-        call_owPlayer_isJumptableIndex09At0x10_0809DF28(object);
+        call_owPlayer_isJumptableIndex09At0x10_0809DF28((u32)(uintptr_t)object);
     if (check.r0 == 0)
-        return object;
+        return (u32)(uintptr_t)object;
 
     /* check.r7 is the state pointer returned by the check. */
     ST8(check.r7 + 1, 0);
     call_ClearEventFlagFromImmediate(EVENT_1717_PLAYER_ADVANCE_FORWARD,
                                      EVENT_1717_PLAYER_ADVANCE_FORWARD);
-    call_owPlayer_setJumptableIndex09AndOthers_809e004(0x10, object);
-    return object;
+    call_owPlayer_setJumptableIndex09AndOthers_809e004(0x10, (u32)(uintptr_t)object);
+    return (u32)(uintptr_t)object;
 }
 
 /* owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(r5 = object) -> r5 */
@@ -1653,8 +1654,9 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * reward is not yet taken, and the slip-run events are in the right state, mark the reward
  * events as taken and play the reward sound. Returns status & 0x20, which the original leaves
  * in r0 on every path. r2 is passed through to PlaySoundEffect. */
-static u32 check_sliprun_reward(u32 obj, u32 r2_in) {
-    u32 status_bit = LD16(obj + 0x4C) & 0x20;
+static u32 check_sliprun_reward(u32 obj_addr, u32 r2_in) {
+    OWPlayerObject *obj = G(OWPlayerObject, obj_addr);
+    u32 status_bit = obj->Unk_4c & 0x20;
 
     if (status_bit == 0)
         return status_bit;
@@ -2085,7 +2087,7 @@ static u32 ow_gate_tile_interaction(u32 player_obj_addr) {
     }
 
     /* Dispatch via the jump table (only entry → ow_tryTileInteraction). */
-    u32 table_offset = (u32)player_obj->Unk_07 << 2;
+    u32 table_offset = player_obj->Unk_07 << 2;
     return ow_try_tile_interaction(table_offset, player_obj_addr);
 }
 
@@ -3335,7 +3337,7 @@ typedef struct {
 
 static OwBusyQuery owPlayer_queryBusy(void) {
     OwBusyQuery query;
-    query.game_state = eToolkit.GameStatePtr;
+    query.game_state = (uintptr_t)eToolkit.GameStatePtr;
     query.busy = LD8(query.game_state + oGameState_OWPlayerBusyOrCutscene);
     return query;
 }

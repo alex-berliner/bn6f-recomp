@@ -2204,12 +2204,13 @@ static inline call_sub_800B444_result call_sub_800B444(void) {
 #define BATTLE_PHASE_LINK_DONE     4
 #define BATTLE_STATE_RUN_FRAME     0xC
 
-static void battle_waitLinkSyncStep(u32 battle) {
-    if (LD8(battle + oBattleState_SubPhaseInitFlag) == 0) {
+static void battle_waitLinkSyncStep(u32 battle_addr) {
+    BattleState *battle = G(BattleState, battle_addr);
+    if (battle->SubPhaseInitFlag == 0) {
         /* First entry: prepare the link and reset the countdown. */
         call_sub_800B428();
-        ST16(battle + oBattleState_CountdownTimer, 0);
-        ST8(battle + oBattleState_SubPhaseInitFlag, BATTLE_PHASE_LINK_DONE);
+        battle->CountdownTimer = 0;
+        battle->SubPhaseInitFlag = BATTLE_PHASE_LINK_DONE;
         return;
     }
 
@@ -2217,16 +2218,16 @@ static void battle_waitLinkSyncStep(u32 battle) {
         /* Both sides agree: clear the link flags and advance the phase. */
         call_battle_resetLinkSyncFlags_800B460();
         call_sub_800B444();
-        ST16(battle + oBattleState_StatePhaseAndInitFlag, BATTLE_PHASE_LINK_DONE);
+        battle->StatePhaseAndInitFlag = BATTLE_PHASE_LINK_DONE;
         return;
     }
 
     /* No match yet: count frames until the timeout. */
-    u32 timer = LD16(battle + oBattleState_CountdownTimer) + 1;
-    ST16(battle + oBattleState_CountdownTimer, timer);
+    u32 timer = (u32)battle->CountdownTimer + 1;
+    battle->CountdownTimer = timer;
     if (timer > LINK_SYNC_TIMEOUT_FRAMES) {
         /* Timed out: hand control to battle_runFrame (battle_main_8007800). */
-        ST32(battle + oBattleState_Index_00, BATTLE_STATE_RUN_FRAME);
+        ST32(battle_addr + oBattleState_Index_00, BATTLE_STATE_RUN_FRAME);
     }
 }
 
@@ -3373,13 +3374,14 @@ typedef struct {
 
 /* Battle exit step: fade the screen out, then free the battle objects and
  * move the battle state machine on to state 8. */
-static BattleFadeOutResult update_battle_fade_out(u32 battleState, u32 r2, u32 r4, u32 r6, u32 r7) {
+static BattleFadeOutResult update_battle_fade_out(u32 battleState_addr, u32 r2, u32 r4, u32 r6, u32 r7) {
+    BattleState *battleState = G(BattleState, battleState_addr);
     BattleFadeOutResult result;
 
     /* First frame: start the fade */
-    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+    if (battleState->SubPhaseInitFlag == 0) {
         call_SetScreenFade_sub_800993A(0xC, 0x10);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         result.r0 = 4;
         result.flagsValue = 4;
         return result;
@@ -3397,7 +3399,7 @@ static BattleFadeOutResult update_battle_fade_out(u32 battleState, u32 r2, u32 r
     call_FreeAllObjectsOfSpecifiedTypes_sub_800993A(0x1A, music.r4, music.r5, music.r6, music.r7);
 
     /* Hands over to battle_dispatchStateHandler_8007B80 via battle_main_8007800 */
-    ST32(battleState + oBattleState_Index_00, 8);
+    ST32(battleState_addr + oBattleState_Index_00, 8);
     result.r0 = 8;
     result.flagsValue = 8;
     return result;
@@ -3792,11 +3794,12 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSp
  * r2/r4/r6/r7 carry no data used here; they are only passed on so the
  * callees start from the same registers the original leaves for them.
  */
-static void run_fade_out(u32 state, u32 reg2, u32 reg4, u32 reg6, u32 reg7) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+static void run_fade_out(u32 state_addr, u32 reg2, u32 reg4, u32 reg6, u32 reg7) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0) {
         /* One-time setup: start the fade (mode 0x0C, 0x10 frames). */
         call_SetScreenFade(0xC, 0x10);
-        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
@@ -3813,7 +3816,7 @@ static void run_fade_out(u32 state, u32 reg2, u32 reg4, u32 reg6, u32 reg7) {
                                         music.r4, music.r5, music.r6, music.r7);
 
     /* Hand control back to battle main in its next state. */
-    ST32(state + oBattleState_Index_00, 8);
+    ST32(state_addr + oBattleState_Index_00, 8);
 }
 
 Next battle_subphaseFadeOut(void) {
@@ -3979,7 +3982,7 @@ static void set_up_battle(u32 state, u32 r2, u32 r3, u32 r4) {
     if (song != NO_SONG_CHANGE)
         state = call_PlayMusic_battle_initBattlePhase(song, enemies.r2).r5;
 
-    ST8(state + oBattleState_SubPhaseInitFlag, 4);
+    ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
 }
 
 /* Later frames: run the screen transition, then move on to the next battle state. */
@@ -4258,11 +4261,12 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_fadeOutPhase cal
 /* Battle fade-out phase: start the screen fade, wait for it to finish, then
  * free the battle objects and advance the battle state machine.
  * state is the BattleState; entry_r2 is only forwarded to the music call. */
-static void fade_out_phase(u32 state, u32 entry_r2) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+static void fade_out_phase(u32 state_addr, u32 entry_r2) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0) {
         /* first frame: start the fade */
         call_SetScreenFade_battle_fadeOutPhase(0xC, 0x10);
-        ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        state->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 
@@ -5415,7 +5419,8 @@ typedef struct {
 /* Advances the battle's chip-use frame counter by one, saturating at
  * CHIP_USE_FRAME_LIMIT. Does nothing if time is stopped, the battle is
  * paused or over, or bit 0 of the battle flags is clear. */
-static ChipUseAdvanceResult advance_chip_use_frame_counter(u32 toolkit) {
+static ChipUseAdvanceResult advance_chip_use_frame_counter(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ChipUseAdvanceResult result = { false, 0 };
 
     if (!call_battle_isTimeStop().z)
@@ -5427,11 +5432,11 @@ static ChipUseAdvanceResult advance_chip_use_frame_counter(u32 toolkit) {
     if ((call_battle_getFlags() & 1) == 0)
         return result;
 
-    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 counter = LD32(state + oBattleState_ChipUseFrameCounter) + 1;
+    BattleState *state = G(BattleState, toolkit->BattleStatePtr);
+    u32 counter = state->ChipUseFrameCounter + 1;
     if ((s32)counter >= (s32)CHIP_USE_FRAME_LIMIT)
         counter = CHIP_USE_FRAME_LIMIT;
-    ST32(state + oBattleState_ChipUseFrameCounter, counter);
+    state->ChipUseFrameCounter = counter;
 
     result.writes_r2 = true;
     result.r2 = CHIP_USE_FRAME_LIMIT;
@@ -6386,7 +6391,8 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
     return R0;
 }
 
-static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolkit, u32 entry_r6) {
+static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolkit_addr, u32 entry_r6) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     BattleScoreResult res;
     u32 mask = (kind == 2) ? SCORE_MASK_KIND2 : SCORE_MASK_DEFAULT;
     s32 score = 0;
@@ -6421,8 +6427,8 @@ static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 toolki
 
     /* Two points per selected panel beyond the first */
     if (mask & SCORE_FACTOR_PANEL_COUNT) {
-        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-        u32 count = LD8(battle_state + oBattleState_PanelSelectedCount);
+        BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+        u32 count = battle_state->PanelSelectedCount;
         score += (s32)((count - 1) * 2);
     }
 
@@ -6612,7 +6618,7 @@ static BattleEntryScan find_battle_entry(u32 panel_x, u32 panel_y, u32 table_ind
     u32 record = A_dword_800AE8C + table_index * 2;
     /* Both record bytes in one halfword read (little-endian: offset, then count). */
     u32 record_bits = LD16(record);
-    u32 slot = eToolkit.BattleStatePtr + (record_bits & 0xFF);
+    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + (record_bits & 0xFF);
     u32 remaining = record_bits >> 8;
 
     do {
@@ -7376,17 +7382,17 @@ static void store_side_word(u32 table, u32 side, u32 value) {
  * auxiliary battle data: RNG seed, 40-byte arrays, counter and result pairs. */
 static void copy_battle_structs(void) {
     /* Copy working stats into the four active navi slots */
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        oNaviStats_Size);
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, oNaviStats_Size);
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, oNaviStats_Size);
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, oNaviStats_Size);
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        (u32)sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, (u32)sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, (u32)sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, (u32)sizeof(NaviStats));
 
     /* If battle-effect bit 3 is set, also propagate the secondary stats buffer */
     if (call_GetBattleEffects_battle_copyStructsIncludingBattleStats_800b2d8() & 8) {
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats1,       oNaviStats_Size);
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203CB74, oNaviStats_Size);
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats2034AC4, oNaviStats_Size);
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203C980, oNaviStats_Size);
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats1,       (u32)sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203CB74, (u32)sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats2034AC4, (u32)sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203C980, (u32)sizeof(NaviStats));
     }
 
     /* Snapshot the RNG seed from the working copy */
@@ -7735,8 +7741,9 @@ static inline call_SetEventFlag_result call_SetEventFlag(u32 r0) {
 #define ENTRY_MIN_VALUE          0x100u
 #define ENTRY_FLAG_OFFSET        0x200u
 
-static u32 scan_battle_event_table(u32 toolkit) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+static u32 scan_battle_event_table(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 effects = call_GetBattleEffects_sub_800B6F2();
 
     /* Certain battle effect bits suppress the scan entirely. */
@@ -7746,8 +7753,8 @@ static u32 scan_battle_event_table(u32 toolkit) {
         return 2;
 
     u32 row = call_battle_getStateByte0d_800A7E2() ^ 1;
-    s32 remaining = LD8(battle_state + row + 4);
-    u32 cursor = battle_state + TABLE_BASE_OFFSET + (row << 3);
+    s32 remaining = LD8((u32)(uintptr_t)battle_state + row + 4);
+    u32 cursor = (u32)(uintptr_t)battle_state + TABLE_BASE_OFFSET + (row << 3);
 
     /* The original is a do-while loop, so it runs at least once even when the count is 0. */
     s32 counter_before_last_step = 0;

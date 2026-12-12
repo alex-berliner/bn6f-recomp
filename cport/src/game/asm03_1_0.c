@@ -2975,15 +2975,16 @@ static void start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
 /* Door-entrance cutscene trigger: when the player's overworld position sits on a door,
  * if the per-door event flag is set and the door's slot is enabled, start the entrance
  * cutscene script for that door (slot id 1..15). */
-static void maybe_start_entrance_cutscene(u32 toolkit_r10, u32 saved_r2) {
+static void maybe_start_entrance_cutscene(u32 toolkit_r10_addr, u32 saved_r2) {
+    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
     (void)saved_r2;               /* caller-preserved; original never wrote r2 here */
 
     if (cutscene_script_non_null_sub_8034F68())
         return;
 
-    u32 game_state = LD32(toolkit_r10 + oToolkit_GameStatePtr);
-    u32 player_obj = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    u32 coords = player_obj + 0x1C;
+    GameState *game_state = G(GameState, toolkit_r10->GameStatePtr);
+    OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    u32 coords = (u32)(uintptr_t)player_obj + 0x1C;
 
     u32 trigger_id;
     check_coordinate_trigger_sub_8034F68(coords, &trigger_id);
@@ -3049,21 +3050,23 @@ static inline call_ClearEventFlagFromImmediate_result_cutscene_TryStartOnMapEnte
 
 /* True when the game state's current map or map group differs from the last one,
  * i.e. the player just arrived on a new map. */
-static bool map_changed_since_last(u32 game_state) {
-    if (LD8(game_state + oGameState_MapNumber) != LD8(game_state + oGameState_LastMapNumber))
+static bool map_changed_since_last(u32 game_state_addr) {
+    GameState *game_state = G(GameState, game_state_addr);
+    if (game_state->MapNumber != game_state->LastMapNumber)
         return true;
-    return LD8(game_state + oGameState_MapGroup) != LD8(game_state + oGameState_LastMapGroup);
+    return game_state->MapGroup != game_state->LastMapGroup;
 }
 
 /* Starts the on-map-enter cutscene after a jack-in, if conditions allow.
  * The three jack-in flags are cleared on every path. */
-void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
      * Each call's Z flag is clear when the condition is false (the flag is set, or
      * a script is present), so we continue when Z is set. */
-    bool may_start = map_changed_since_last(game_state)
+    bool may_start = map_changed_since_last((u32)(uintptr_t)game_state)
                   && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3).z        /* EVENT_1703 */
                   && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8().z;
 
@@ -3290,8 +3293,9 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
 /* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
  * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
  * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
-void npc_trigger_cutscenes(u32 toolkit) {
-    u8 map_group = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+void npc_trigger_cutscenes(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u8 map_group = G(GameState, toolkit->GameStatePtr)->MapGroup;
     if (map_group < 0x80)
         return;
     if (call_IsNotSlipRunningAndNotInCutscene_npc_80350BC().z)
@@ -3305,10 +3309,10 @@ void npc_trigger_cutscenes(u32 toolkit) {
     }
 
     /* EVENT_170A: if set and the object's field at +0x24 is zero, consume it and play cutscene 1 */
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
     call_TestEventFlagFromImmediate_result_npc_80350BC ev170a = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0A);
     if (!ev170a.z) {
-        if (LD32(s2001c04 + 0x24) == 0) {
+        if (s2001c04->EncounterGate == 0) {
             call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x0A);
             call_StartCutscene_npc_80350BC(A_byte_8099DC0, 1);
             return;
@@ -3319,7 +3323,7 @@ void npc_trigger_cutscenes(u32 toolkit) {
     call_TestEventFlagFromImmediate_result_npc_80350BC ev170b = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0B);
     if (ev170b.z)
         return;
-    if (LD32(s2001c04 + 0x28) != 0)
+    if (s2001c04->EncounterGateFlag != 0)
         return;
     call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, 0x0B);
     call_StartCutscene_npc_80350BC(A_byte_8099DC0, 0);
@@ -3772,9 +3776,10 @@ static void set_event_flag_immediate(u32 flag) {
 /* Scan the EVENT_28 auto-increment table: if the current map group has an entry whose
  * event flag is set, re-arm EVENT_28 (which we cleared first so this routine can also
  * be the trigger). tool is the value the caller had in r10 (toolkit pointer). */
-void apply_autoinc_event_28(u32 tool) {
-    u32 game_state = LD32(tool + oToolkit_GameStatePtr);
-    u16 map_group = LD16(game_state + oGameState_MapGroup);
+void apply_autoinc_event_28(u32 tool_addr) {
+    Toolkit *tool = G(Toolkit, tool_addr);
+    GameState *game_state = G(GameState, tool->GameStatePtr);
+    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
 
     clear_event_flag_immediate(0x28);
 

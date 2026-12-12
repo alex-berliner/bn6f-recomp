@@ -7356,7 +7356,7 @@ static inline call_sprite_setEntityAnimation_result_sub_8129808 call_sprite_setE
 static void tick_chip_animation(u32 obj) {
     /* Frame byte at obj+0x1D is the first argument to the chip animation step. */
     call_battleObject_advanceChipAnimFrames_812B318_result_sub_8129808 anim =
-        call_battleObject_advanceChipAnimFrames_812B318_sub_8129808((u32)LD8(obj + 0x1D), obj);
+        call_battleObject_advanceChipAnimFrames_812B318_sub_8129808(LD8(obj + 0x1D), obj);
 
     u32 state = anim.r2;
     u32 current_obj = anim.r5;
@@ -7506,8 +7506,9 @@ static inline call_PlaySoundEffect_result_sub_8129870 call_PlaySoundEffect_sub_8
  * On cursor change, save the new index and notify the menu via chatbox_runVariantScriptForObject_812B39C.
  * On A press, play the select sound and advance to the "selected" sub-state.
  * On B press, play the exit sound and advance to the "cancel" sub-state. */
-static void menu_vpad_handler(u32 r5, u32 r6, u32 r7, u32 r10) {
-    u16 pressed = LD16(LD32(r10 + oToolkit_JoypadPtr) + oJoypad_Pressed);
+static void menu_vpad_handler(u32 r5, u32 r6, u32 r7, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
+    u16 pressed = r10->JoypadPtr->Pressed;
     u8 old_index = LD8(r5 + 0x12);
 
     /* Cursor helper expects all eight input registers matching the original. */

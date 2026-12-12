@@ -561,7 +561,7 @@ void face_target(u32 targetObj, u32 obj);
  * the original leaves in the output register. */
 static u32 follow_ai_battle_object(u32 selfObject) {
     u32 aiData = G(BattleObject, selfObject)->AIDataPtr;
-    u32 ownerObject = G(AIData, aiData)->BattleObjectPtr;
+    u32 ownerObject = (uintptr_t)G(AIData, aiData)->BattleObjectPtr;
 
     face_target(ownerObject, selfObject);
     return selfObject;
@@ -971,7 +971,7 @@ static struct BattleSlotResult place_battle_object(
     u32 row_offset = 0xC * alliance;
 
     /* Battle-state pointer of the running toolkit */
-    u32 battle_state = eToolkit.BattleStatePtr;
+    u32 battle_state = (uintptr_t)eToolkit.BattleStatePtr;
 
     /* Advance to the correct alliance row, then the correct 8-byte slot */
     battle_state += row_offset;
@@ -1047,7 +1047,7 @@ Next setFieldBattleObject_800F614(void) {
  * outputs and condition flags exactly as the original does. */
 static void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut)
 {
-    u32 slot = eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
+    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
     u32 count = 0;
     u32 entry = 0;
 
@@ -1115,19 +1115,21 @@ static u32 tick_timer(u32 timer) {
 }
 
 /* Remove the object: drop its collision region and zero its HP. */
-static void expire_object(u32 object) {
-    call_object_clearCollisionRegion(object);
-    ST16(object + oBattleObject_HP, 0);
+static void expire_object(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    call_object_clearCollisionRegion(object_addr);
+    object->HP = 0;
 }
 
 /* Count down a battle object's lifetime timer. The object expires when the timer
  * reaches zero or the battle is over, and blinks shortly before that.
  * The timer is frozen during time stop and pause. */
-static void count_down_object_timer(u32 object) {
+static void count_down_object_timer(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 framesLeft;
 
     if (call_battle_isBattleOver().r0 != 0) {
-        expire_object(object);
+        expire_object(object_addr);
         return;
     }
     if (!call_battle_isTimeStop_battle_objectTimerCountdown().z)
@@ -1135,17 +1137,17 @@ static void count_down_object_timer(u32 object) {
     if (!call_battle_isPaused_battle_objectTimerCountdown().z)
         return;
 
-    framesLeft = tick_timer(LD16(object + oBattleObject_Timer));
-    ST16(object + oBattleObject_Timer, framesLeft);
+    framesLeft = tick_timer(object->Timer);
+    object->Timer = framesLeft;
     if (framesLeft == 0) {
-        expire_object(object);
+        expire_object(object_addr);
         return;
     }
 
     /* Blink: hide the object for two frames out of every four. */
     if (framesLeft <= TIMER_BLINK_FRAMES && (framesLeft & 2) != 0) {
-        u32 flags = LD8(object + oObjectHeader_Flags);
-        ST8(object + oObjectHeader_Flags, flags & ~OBJECT_VISIBLE_FLAG);
+        u32 flags = object->Flags;
+        object->Flags = flags & ~OBJECT_VISIBLE_FLAG;
     }
 }
 
@@ -1410,13 +1412,14 @@ static inline call_battle_scanPanelColumnForMatch_result call_battle_scanPanelCo
  * alliance. battle_lookupAllianceTableEntry_8010368 supplies the match parameters for the object. A direction with no second
  * step component is searched with battle_scanRowForLastMatchingPanel_800D120; otherwise the column scan is used.
  * Every result register is left as the search routine set it. */
-static void find_panel_in_alliance_dir(u32 direction, u32 object) {
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+static void find_panel_in_alliance_dir(u32 direction, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 alliance = object->Alliance;
     call_dirOffsetFromAlliance_800F9DE_result_battle_findPanelInAllianceDir step =
         call_dirOffsetFromAlliance_800F9DE_battle_findPanelInAllianceDir(direction, alliance);
-    call_sub_8010368_result match = call_sub_8010368(object);
-    u32 panelX = LD8(object + oBattleObject_PanelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
+    call_sub_8010368_result match = call_sub_8010368(object_addr);
+    u32 panelX = object->PanelX;
+    u32 panelY = object->PanelY;
 
     if (step.r1 == 0)
         call_sub_800D120(panelX, panelY, match.r2, match.r3, step.r0);
@@ -2543,9 +2546,9 @@ static u32 battleObject_initAIData(u32 battleObject_addr, u32 entryR4) {
         NAVI_STAT_TABLE_SELECT, battleObject_addr).r0;
 
     if (tableIndex != 0)
-        ai_init_from_table_row(A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE, (u32)(uintptr_t)aiData);
+        ai_init_from_table_row(A_battleAiDataTable_8020354 + tableIndex * AI_TABLE_ROW_SIZE, (uintptr_t)aiData);
     else
-        ai_init_from_navi_stats(battleObject_addr, (u32)(uintptr_t)aiData);
+        ai_init_from_navi_stats(battleObject_addr, (uintptr_t)aiData);
 
     return entryR4;
 }
@@ -2598,7 +2601,7 @@ static void refresh_ai_data(u32 battle_object_addr) {
 
     ai->BButton = navi_stat_byte(4);
 
-    set_beast_out_pwr_atk((u32)(uintptr_t)ai, navi_stat_byte(5));
+    set_beast_out_pwr_atk((uintptr_t)ai, navi_stat_byte(5));
 
     ai->APwrAtk = navi_stat_byte(0x39);
     ai->BLeftAbility = navi_stat_byte(7);
@@ -2976,8 +2979,8 @@ static inline call_object_clearFlag_result_battle_tickCollisionTimer_8010162 cal
 /* Ticks the object's collision hit timer and updates its collision flag.
  * Returns the object, since PlaySoundEffect may change the register that holds it. */
 static u32 tick_collision_timer(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 countdown = LD16(collision + oCollisionData_HitCountdown);
+    CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
+    u32 countdown = collision->HitCountdown;
 
     if (countdown == 0) {
         /* Timer already expired: clear the flag and stop. */
@@ -2987,7 +2990,7 @@ static u32 tick_collision_timer(u32 object) {
 
     if (countdown != COLLISION_TIMER_IDLE) {
         countdown -= 1;
-        ST16(collision + oCollisionData_HitCountdown, countdown);
+        collision->HitCountdown = countdown;
         if (countdown == 0) {
             /* The original leaves r2 = 0xFFFF from the idle check; pass it on. */
             object = call_PlaySoundEffect(COLLISION_TIMER_SFX, 0xFFFF).r5;
@@ -3143,33 +3146,34 @@ static inline call_object_subtractHP_result call_object_subtractHP(u32 r0, u32 r
  * and once HP is 1 or less. Each alliance has a threshold (0 = no self-drain). The
  * counter ticks up each frame. Once it reaches the threshold, the object takes 1 damage
  * and the counter resets. Otherwise the counter is cleared. */
-void battle_tickAiSelfDrain(u32 battleObject) {
+void battle_tickAiSelfDrain(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     if (!call_battle_isTimeStop().z)
         return;
     if (!call_battle_isPaused().z)
         return;
 
-    u32 aiData = LD32(battleObject + oBattleObject_AIDataPtr);
-    s32 hp = LD16(battleObject + oBattleObject_HP);
+    u32 aiData = battleObject->AIDataPtr;
+    s32 hp = battleObject->HP;
     if (hp <= 1)
         return;
 
     /* Per-alliance threshold, read from the byte table at byte_80102A4. */
-    u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_tickAiSelfDrain_8010230(0x18, battleObject).r0;
+    u32 tableIndex = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_tickAiSelfDrain_8010230(0x18, battleObject_addr).r0;
     u8 threshold = LD8(A_byte_80102A4 + tableIndex);
 
     if (threshold != 0) {
-        s32 ticks = LD8(aiData + oAIData_PoisonTickCounter) + 1;
-        ST8(aiData + oAIData_PoisonTickCounter, ticks);
+        s32 ticks = (u32)G(AIData, aiData)->PoisonTickCounter + 1;
+        G(AIData, aiData)->PoisonTickCounter = ticks;
         if (ticks < threshold)
             return;
 
         /* Threshold reached: take 1 HP damage. The callee returns the AI data pointer
          * it left in r4, which the original uses for the reset below. */
-        aiData = call_object_subtractHP(1, battleObject).r4;
+        aiData = call_object_subtractHP(1, battleObject_addr).r4;
     }
 
-    ST8(aiData + oAIData_PoisonTickCounter, 0);
+    G(AIData, aiData)->PoisonTickCounter = 0;
 }
 
 /* battle_tickAiSelfDrain_8010230: r5 = battle object. Leaves r6 as the callee left it. */
@@ -3281,8 +3285,8 @@ static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
         return res;
     }
 
-    u32 ai_data = LD32(player + oBattleObject_AIDataPtr);
-    u32 hp = LD16(player + oBattleObject_HP);
+    AIData *ai_data = G(AIData, G(BattleObject, player)->AIDataPtr);
+    u32 hp = G(BattleObject, player)->HP;
     if (hp <= 1) {
         res.r0 = hp;
         res.cmp_lhs = hp;
@@ -3291,8 +3295,8 @@ static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
         return res;
     }
 
-    u32 turns = LD8(ai_data + oAIData_SelfDestructTurnCounter) + 1;
-    ST8(ai_data + oAIData_SelfDestructTurnCounter, turns);
+    u32 turns = (u32)ai_data->SelfDestructTurnCounter + 1;
+    ai_data->SelfDestructTurnCounter = turns;
     res.r3 = turns;
     if ((s32)turns < (s32)turn_interval) {
         res.r0 = hp;
@@ -3304,7 +3308,7 @@ static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
 
     /* Interval reached: drain 1 HP and restart the turn count. */
     call_object_subtractHP_result_handleCustHPBug_80102AC drained = call_object_subtractHP_handleCustHPBug_80102AC(1, player);
-    ST8(ai_data + oAIData_SelfDestructTurnCounter, 0);
+    ai_data->SelfDestructTurnCounter = 0;
     res.r0 = 0;
     res.r1 = drained.r1;
     res.flag_value = 0;
@@ -3830,11 +3834,12 @@ static inline call_PlaySoundEffect_result_battle_stepObjectForward call_PlaySoun
 
 /* Spawn the step effect slightly ahead of the object (toward the enemy side)
  * and play its sound. */
-static void spawn_step_forward_effect(u32 obj) {
+static void spawn_step_forward_effect(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     call_object_getCoordinatesForPanels_result pos =
-        call_object_getCoordinatesForPanels(LD8(obj + oBattleObject_PanelX),
-                                            LD8(obj + oBattleObject_PanelY));
-    u32 direction = call_object_getEnemyDirection(obj).r0;
+        call_object_getCoordinatesForPanels(obj->PanelX,
+                                            obj->PanelY);
+    u32 direction = call_object_getEnemyDirection(obj_addr).r0;
     u32 x = pos.r0 + (direction << STEP_EFFECT_OFFSET_X_SHIFT);
     u32 y = pos.r1;
 
@@ -5343,29 +5348,24 @@ Next battle_spawnObject56WithRomParam(void) {
 }
 
 /* ── battle_getObjectNameID_8011020 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_callActorActionHandler_801102A_result;
+/* Dispatches the actor action handler for the given enemy index. */
 void call_actor_action_handler(u32 enemy_idx);
-/* register form: generated wrapper: battle_callActorActionHandler_801102A runs its typed function call_actor_action_handler directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_callActorActionHandler_801102A_result call_battle_callActorActionHandler_801102A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    call_actor_action_handler(R0);
-    return (call_battle_callActorActionHandler_801102A_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
 
-/* battle_getObjectNameID_8011020: passes the object's NameID (halfword at
- * oBattleObject_NameID) and the object pointer to battle_callActorActionHandler_801102A.
- * The callee's results (r1-r12, c, v) are left in place for the caller. */
-static void battle_getObjectNameID(u32 battleObject_addr) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
+/* Passes the battle object's NameID to the actor action handler.
+ * Returns the object's address unchanged, so the entry can hand it back
+ * in the object register. The handler is assumed to leave the object
+ * address as it found it; the handler's other results stay in place for
+ * the caller. */
+static u32 battle_getObjectNameID(BattleObject *battleObject, u32 battleObject_addr) {
     u16 nameId = battleObject->NameID;
-    call_battle_callActorActionHandler_801102A(nameId, battleObject_addr);
+    call_actor_action_handler(nameId);
+    return battleObject_addr;
 }
 
-/* Thin adapter: r5 = battle object. Returns to the caller through lr. */
+/* Thin adapter: the battle object comes in the object register and goes back
+ * out the same way. Returns to the caller through lr. */
 Next battle_getObjectNameID_8011020(void) {
-    battle_getObjectNameID(R5);
+    R5 = battle_getObjectNameID(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -5600,7 +5600,7 @@ Next battle_releaseRelatedObject2_8011200(void) {
 
 /* ── battle_deleteRelatedObject2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2;
+typedef struct { u32 phase_result; } call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2;
 u32 set_object_action_phase8(u32 battle_object, u32 incoming_r1);
 /* register form: generated wrapper: battle_objectSetStateActionPhase8 runs its typed function set_object_action_phase8 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelatedObject2 call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(u32 r0) {
@@ -5610,21 +5610,23 @@ static inline call_battle_objectSetStateActionPhase8_result_battle_deleteRelated
 }
 
 /* Retire the object's second related object (if it has one) by moving it to
- * action phase 8, then drop the link to it. */
-static void delete_related_object2(u32 object_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    BattleObject *related = G(BattleObject, object->RelatedObject2Ptr);
+ * action phase 8, then drop the link to it.
+ * Returns the value the phase-8 call leaves behind, or the incoming value
+ * unchanged when there is no related object. */
+static u32 delete_related_object2(BattleObject *object, u32 incoming_value) {
+    u32 related_addr = object->RelatedObject2Ptr;
 
-    if (related == 0)
-        return;
+    if (related_addr == 0)
+        return incoming_value;
 
-    call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2((uintptr_t)related);
+    u32 phase_result = call_battle_objectSetStateActionPhase8_battle_deleteRelatedObject2(related_addr).phase_result;
     object->RelatedObject2Ptr = 0;
+    return phase_result;
 }
 
-/* battle_deleteRelatedObject2(r5 = battle object); r1 and lr are left as the callee leaves them */
+/* battle_deleteRelatedObject2(r5 = battle object) -> r1 */
 Next battle_deleteRelatedObject2(void) {
-    delete_related_object2(R5);
+    R1 = delete_related_object2(G(BattleObject, R5), R1);
     RETURN_TO_CALLER();
 }
 
@@ -7122,7 +7124,7 @@ static u32 clear_attack_vars(AIAttackVars *vars) {
     vars->AttackBoost = 0;
     vars->ExtraDamage = 0;
     vars->Damage = 0;
-    ST32((u32)(uintptr_t)vars + oAIAttackVars_AttackBoost2, 0);
+    ST32((uintptr_t)vars + oAIAttackVars_AttackBoost2, 0);
     return 0x33;
 }
 
@@ -7178,27 +7180,29 @@ struct sub_8011AF2_ret {
     u32 cmp_b;
 };
 
-static struct sub_8011AF2_ret setup_ai_attack_vars(u32 battle_obj, u32 ai_vars) {
+static struct sub_8011AF2_ret setup_ai_attack_vars(u32 battle_obj_addr, u32 ai_vars_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
+    AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
     /* Compute beast damage cap and clamp to 5 */
-    call_computeBeastDamageCap_801265A_result cap = call_computeBeastDamageCap_801265A(battle_obj);
+    call_computeBeastDamageCap_801265A_result cap = call_computeBeastDamageCap_801265A(battle_obj_addr);
     u32 damage = cap.r0;
     if ((s32)damage > 5)
         damage = 5;
-    ST16(ai_vars + oAIAttackVars_Damage, damage);
+    ai_vars->Damage = damage;
 
     /* Clear auxiliary attack fields */
-    ST16(ai_vars + oAIAttackVars_ExtraDamage, 0);
-    ST8(ai_vars + oAIAttackVars_InitFlag, 0);
-    ST8(ai_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(ai_vars + oAIAttackVars_AttackBoost, 0);
-    ST8(ai_vars + oAIAttackVars_ChipUseDelay, 0);
+    ai_vars->ExtraDamage = 0;
+    ai_vars->InitFlag = 0;
+    ai_vars->ChargeReadyFlag = 0;
+    ai_vars->AttackBoost = 0;
+    ai_vars->ChipUseDelay = 0;
 
     /* Query navi stat 0x4D for attack boost */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 boost =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x4D, battle_obj);
-    ST32(ai_vars + oAIAttackVars_AttackBoost2, boost.r0);
-    ST8(ai_vars + oAIAttackVars_AiDifficultyTier, 0);
-    ST32(ai_vars + oAIAttackVars_ScratchVar, 0);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x4D, battle_obj_addr);
+    ST32(ai_vars_addr + oAIAttackVars_AttackBoost2, boost.r0);
+    ai_vars->AiDifficultyTier = 0;
+    ST32(ai_vars_addr + oAIAttackVars_ScratchVar, 0);
 
     /* Determine sub-step and timer: if alliance flag 0x40 is set, check
      * whether the entry status is 0xD; otherwise check navi stat 0x2C == 0x18. */
@@ -7210,7 +7214,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(u32 battle_obj, u32 ai_vars) 
     if (flag_test.z) {
         /* Flag not present (Z=1 → beq taken): go directly to navi stat check */
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 stat =
-            call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, battle_obj);
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, battle_obj_addr);
         cmp_a = stat.r0;
         cmp_b = 0x18;
         if (stat.r0 == 0x18) {
@@ -7220,7 +7224,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(u32 battle_obj, u32 ai_vars) 
     } else {
         /* Flag present (Z=0 → beq not taken): check alliance entry status */
         call_battle_getAllianceEntryStatus_802E4B8_result status =
-            call_battle_getAllianceEntryStatus_802E4B8(battle_obj);
+            call_battle_getAllianceEntryStatus_802E4B8(battle_obj_addr);
         if (status.r0 == 0xD) {
             special = true;
             timer = 8;
@@ -7229,7 +7233,7 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(u32 battle_obj, u32 ai_vars) 
         } else {
             /* Not 0xD: fall through to navi stat 0x2C check */
             call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 stat =
-                call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, battle_obj);
+                call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, battle_obj_addr);
             cmp_a = stat.r0;
             cmp_b = 0x18;
             if (stat.r0 == 0x18) {
@@ -7240,12 +7244,12 @@ static struct sub_8011AF2_ret setup_ai_attack_vars(u32 battle_obj, u32 ai_vars) 
     }
 
     if (special)
-        ST8(ai_vars + oAIAttackVars_SubStepIndex, 1);
-    ST8(ai_vars + oAIAttackVars_TimerOrCycles, timer);
+        ai_vars->SubStepIndex = 1;
+    ai_vars->TimerOrCycles = timer;
 
     /* Clear temp attack object pointer in AI data */
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
-    ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
+    ai_data->TempAttackObjectPtr = 0;
 
     struct sub_8011AF2_ret ret;
     ret.r0 = 0x1E;
@@ -8317,7 +8321,7 @@ Next battle_aiAttackVarsInitDefaults_8012586(void) {
 
 /* ── battle_beastPwrAtk_addScaledBase_8012642 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r4, r5, r6; } call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642;
+typedef struct { u32 damage_cap, scratch_a, scratch_b, battle_object, scratch_c; } call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642;
 /* register form: generated wrapper: computeBeastDamageCap_801265A has no typed C interface yet */
 static inline call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642 call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(u32 r5) {
     R5 = r5;
@@ -8325,22 +8329,31 @@ static inline call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addSc
     return (call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642){ R0, R3, R4, R5, R6 };
 }
 
+/* The beast-out damage multiplier is clamped to this value. */
+enum {
+    BEAST_OUT_MULTI_MAX = 5
+};
+
 /* Result of the scaled-base computation. The adapter needs the original base
  * and the addend to set the flags from the ADDS operands. */
 typedef struct {
-    u32 base;    /* original r0 */
-    u32 addend;  /* scale * capped, the product left in r1 */
-    u32 capped;  /* min(damage multiplier, 5), left in r2 */
-    u32 total;   /* base + addend, returned in r0 */
+    u32 base;    /* running damage total before the addition */
+    u32 addend;  /* scale * capped multiplier */
+    u32 capped;  /* min(damage multiplier, BEAST_OUT_MULTI_MAX) */
+    u32 total;   /* base + addend */
 } BeastScaledPower;
 
-/* Caps the beast's damage multiplier at 5 (signed compare), then returns
- * base + scale * capped. */
-static BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 attacker) {
+/* Caps the beast's damage multiplier at BEAST_OUT_MULTI_MAX (signed compare),
+ * then returns base + scale * capped. The battle object value left behind by
+ * the cap computation is passed back through battle_object_out. */
+static BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out) {
     BeastScaledPower out;
-    u32 capped = call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(attacker).r0;
-    if ((s32)capped > 5)
-        capped = 5;
+    call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642 cap_result =
+        call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(battle_object);
+    u32 capped = cap_result.damage_cap;
+    if ((s32)capped > BEAST_OUT_MULTI_MAX)
+        capped = BEAST_OUT_MULTI_MAX;
+    *battle_object_out = cap_result.battle_object;
     out.base = base;
     out.capped = capped;
     out.addend = scale * capped;
@@ -8349,13 +8362,16 @@ static BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 attacker) {
 }
 
 /* battle_beastPwrAtk_addScaledBase_8012642(r0 = base, r1 = scale, r5 = attacker)
- * -> r0 = base + scale * min(cap, 5), r1 = scale * capped, r2 = capped; flags from the final ADDS */
+ * -> r0 = base + scale * min(cap, 5), r1 = scale * capped, r2 = capped, r5 = value left by the callee;
+ * flags from the final ADDS */
 Next battle_beastPwrAtk_addScaledBase_8012642(void) {
-    BeastScaledPower p = add_scaled_base(R0, R1, R5);
+    u32 battle_object;
+    BeastScaledPower p = add_scaled_base(R0, R1, R5, &battle_object);
     SET_FLAGS_ADD(p.base, p.addend);
     R0 = p.total;
     R1 = p.addend;
     R2 = p.capped;
+    R5 = battle_object;
     RETURN_TO_CALLER();
 }
 

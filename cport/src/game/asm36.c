@@ -220,7 +220,7 @@ static void store_table_halfword(u32 dest_addr, u32 obj_addr) {
     Chatbox *dest = G(Chatbox, dest_addr);
     Chatbox *obj = G(Chatbox, obj_addr);
     u32 index = obj->ChoiceCursorPos;
-    u16 value = (u16)LD16(A_byte_8132340 + index * 2);
+    u16 value = LD16(A_byte_8132340 + index * 2);
     ST16(dest_addr + oChatbox_ChoiceNumOptions, value);
 }
 
@@ -237,7 +237,7 @@ Next sub_8132330(void) {
 static void copy_table_halfword_to_field(u32 object_addr, u32 dest_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     BattleObject *dest = G(BattleObject, dest_addr);
-    u32 index = (u32)object->PanelY;
+    u32 index = object->PanelY;
     u16 entry = LD16(A_byte_8132354 + (index << 1));
     ST16(dest_addr + oBattleObject_CurPhase, entry);
 }
@@ -1930,27 +1930,22 @@ Next submenu_handleConfirmOrExitInput(void) {
 }
 
 /* ── battle_confirmSpawnPanelWrap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10; } call_battle_confirmSpawnPanel_result;
-void confirm_spawn_panel(u32 caller_r4, u32 obj);
-/* register form: generated wrapper: battle_confirmSpawnPanel runs its typed function confirm_spawn_panel directly (the adapter's statements, no GUEST_CALL) */
-static inline call_battle_confirmSpawnPanel_result call_battle_confirmSpawnPanel(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    confirm_spawn_panel(R4, R5);
-    return (call_battle_confirmSpawnPanel_result){ R5, R10 };
-}
+/* battle_confirmSpawnPanel: confirms a panel choice for placing a battle object.
+ * Defined elsewhere in the port. */
+void confirm_spawn_panel(u32 picked_panel, u32 object);
 
 /* battle_confirmSpawnPanelWrap: 081335B8-081335C0 THUMB, bn6f asm36.s:7029
- * Tail call: passes r4/r5 to battle_confirmSpawnPanel and returns to the caller.
- * The callee leaves r5 and r10 as its results, and r10 is never touched here. */
-static void spawn_panel_and_return(u32 panel_a, u32 panel_b) {
-    call_battle_confirmSpawnPanel(panel_a, panel_b);
+ * Tail call: passes the picked panel and the object to battle_confirmSpawnPanel
+ * and returns to the caller. The callee does not change the picked panel, so the
+ * picked panel is returned unchanged for the adapter to write back. */
+static u32 spawn_panel_and_return(u32 picked_panel, u32 object) {
+    confirm_spawn_panel(picked_panel, object);
+    return picked_panel;
 }
 
-/* battle_confirmSpawnPanelWrap(r4, r5, r10) -> r5, r10 (left by the callee) */
+/* battle_confirmSpawnPanelWrap: passes the picked panel and object on, then returns. */
 Next battle_confirmSpawnPanelWrap(void) {
-    spawn_panel_and_return(R4, R5);
+    R4 = spawn_panel_and_return(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2742,7 +2737,7 @@ static u32 submenu_stepCursorFromJoypad(u32 obj, u32 toolkit, u32 extra4, u32 ex
 
     call_menu_moveCursorUpDown_811FA22_result moved =
         call_menu_moveCursorUpDown_811FA22(heldKeys, 7, 1, cursorRow, extra4, obj, extra6, extra7);
-    ST16(moved.r5 + 0x34, (u16)moved.r0);
+    ST16(moved.r5 + 0x34, moved.r0);
     return moved.r5;
 }
 
@@ -3006,8 +3001,9 @@ struct b_submenu_out {
     u32 r2, r5, r10;
 };
 
-static struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, u32 r5, u32 r10) {
-    struct b_submenu_out out = { .nz_val = 0, .r2 = r2, .r5 = r5, .r10 = r10 };
+static struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
+    struct b_submenu_out out = { .nz_val = 0, .r2 = r2, .r5 = r5, .r10 = r10_addr };
 
     call_IsButtonPressed_result_sub_8133BB4 btn = call_IsButtonPressed_sub_8133BB4(JOYPAD_B);
     if (btn.z)
@@ -3038,8 +3034,8 @@ static struct b_submenu_out navi_submenu_handle_b(u32 r2, u32 r4, u32 r5, u32 r1
     ST8(r5 + 2, 8);             /* transition state → 8 */
 
     u32 script_idx = LD8(r5 + 0x1E);
-    u32 chatbox = LD32(r10 + oToolkit_ChatboxPtr);
-    ST32(chatbox + 0x4C, script_idx); /* stash script index in chatbox */
+    Chatbox *chatbox = r10->ChatboxPtr;
+    chatbox->TextParam1 = script_idx; /* stash script index in chatbox */
 
     call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_sub_8133BB4 scr =
         call_chatbox_runScript_803FD9C_on_eTextScript2028A20_sub_8133BB4(2, r4, r5);
@@ -10034,27 +10030,30 @@ static inline call_battle_beastOutReapplyCrossLevels_result_battle_beastOutTimer
  * the closing sequence runs; otherwise the cross-level reapply step runs. */
 
 /* Zero the four bytes of the beast-out overlay block. */
-static void clear_beast_out_overlay(u32 toolkit) {
-    u32 overlay = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(overlay + 0, 0);
-    ST8(overlay + 2, 0);
-    ST8(overlay + 3, 0);
-    ST8(overlay + 1, 0);
+static void clear_beast_out_overlay(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *overlay = G(S2009740, toolkit->Unk2009740_Ptr);
+    overlay->Unk_00 = 0;
+    overlay->Unk_02 = 0;
+    overlay->Unk_03 = 0;
+    overlay->Unk_01 = 0;
 }
 
 /* Clear the two 16-bit render offsets in the render info block. */
-static void clear_render_offsets(u32 toolkit) {
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo + 0x18, 0);
-    ST16(renderInfo + 0x1A, 0);
+static void clear_render_offsets(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    renderInfo->BG2ScrollX = 0;
+    renderInfo->BG3ScrollY = 0;
 }
 
 /* Set the three fade bytes used for the beast-out effect. */
-static void set_beast_out_fade_bytes(u32 toolkit) {
-    u32 fade = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(fade + 9, 0x2F);
-    ST8(fade + 0xA, 0x3F);
-    ST8(fade + 0xB, 0x3F);
+static void set_beast_out_fade_bytes(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S200F3A0 *fade = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    fade->Unk_09 = 0x2F;
+    fade->Unk_0a = 0x3F;
+    fade->Unk_0b = 0x3F;
 }
 
 /* Timer expired: play the closing sequence and reset the beast-out display.
@@ -10073,15 +10072,16 @@ static u32 finish_beast_out(u32 beast, u32 toolkit) {
 }
 
 /* Count the beast-out timer down by one frame and return the beast object pointer. */
-static u32 beast_out_timer_tick(u32 beast, u32 toolkit) {
-    u32 overlay = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+static u32 beast_out_timer_tick(u32 beast, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *overlay = G(S2009740, toolkit->Unk2009740_Ptr);
     u8 timer = LD8(beast + 0x12);
-    ST8(overlay + 2, timer >> 2);
+    overlay->Unk_02 = timer >> 2;
     if (timer != 0) {
         ST8(beast + 0x12, timer - 1);
         beast = call_battle_beastOutReapplyCrossLevels_battle_beastOutTimerTick(3, beast).r5;
     } else {
-        beast = finish_beast_out(beast, toolkit);
+        beast = finish_beast_out(beast, toolkit_addr);
     }
     ST8(beast + 0x13, 0);
     return beast;

@@ -313,33 +313,33 @@ static void camera_save_position(void) {
  * the camera update chain. Returns the saved high registers unchanged, since
  * the original pops them back before returning. */
 static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number,
-                                        u32 toolkit, CameraSavedRegisters saved)
+                                        u32 toolkit_addr, CameraSavedRegisters saved)
 {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Camera *camera = toolkit->CameraPtr;
 
     /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
-    u32 mode = LD8(camera + 3);
-    u32 unk14 = LD32(camera + oCamera_PositionSrcPtr);
-    zero_fill_by_word_camera_init_802FF4C(camera, 0x4C);
-    ST8(camera + 3, mode);
-    ST32(camera + oCamera_PositionSrcPtr, unk14);
+    u32 mode = camera->ShakeEffectIndex;
+    u32 unk14 = camera->PositionSrcPtr;
+    zero_fill_by_word_camera_init_802FF4C((u32)(uintptr_t)camera, 0x4C);
+    camera->ShakeEffectIndex = mode;
+    camera->PositionSrcPtr = unk14;
 
     /* Movement limits from the map dimensions, in 1/4-tile fixed point (<< 18):
      * Unk_1c/Unk_20 hold the maxima, Unk_18/Unk_24 the negated minima. */
-    u32 map_tiles = A_eMapTilesState200be70;
-    u32 x_limit = (LD8(map_tiles + oMapTilesState200be70_MapWidth) - 0x1E) << 18;
-    ST32(camera + oCamera_MaxScrollX, x_limit);
-    ST32(camera + oCamera_MinX16_16, 0 - x_limit);
-    u32 y_limit = (LD8(map_tiles + oMapTilesState200be70_MapHeight) - 0x14) << 18;
-    ST32(camera + oCamera_CameraMinZ, y_limit);
-    ST32(camera + oCamera_MinY, 0 - y_limit);
+    u32 x_limit = ((u32)eMapTilesState200be70.MapWidth - 0x1E) << 18;
+    camera->MaxScrollX = x_limit;
+    camera->MinX16_16 = 0 - x_limit;
+    u32 y_limit = ((u32)eMapTilesState200be70.MapHeight - 0x14) << 18;
+    camera->CameraMinZ = y_limit;
+    camera->MinY = 0 - y_limit;
 
     /* Place the camera at the player's position and clear the scroll state. */
-    ST32(camera + oCamera_X, x);
-    ST32(camera + oCamera_Y, y);
-    ST32(camera + oCamera_Z, z);
-    ST16(camera + 4, 0);
-    ST16(camera + 6, 0);
+    camera->X = x;
+    camera->Y = y;
+    camera->Z = z;
+    camera->ScrollX = 0;
+    camera->CameraYInt = 0;
 
     /* Shake strength for this map: fixed values for groups >= 0xD0, otherwise
      * a per-group table of byte arrays indexed by the map number. */
@@ -362,9 +362,9 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
         }
         shake = LD32(LD32(table + index * 4) + map_number);
     }
-    ST8(camera + 2, shake);
+    camera->Mode = shake;
 
-    camera_do_shake_effect(camera, saved.r9, saved.r12);
+    camera_do_shake_effect((u32)(uintptr_t)camera, saved.r9, saved.r12);
     camera_dispatch_update();
     run_camera_post_update();
     camera_save_position();
@@ -427,11 +427,12 @@ static u32 call_camera_handler(u32 camera, u32 handler, u32 offset) {
     return R5;
 }
 
-static void camera_update(u32 toolkit) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+static void camera_update(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 camera = (u32)(uintptr_t)toolkit->CameraPtr;
 
     /* Shake-effect handler, picked by the shake index (word table, index scaled by 4). */
-    u32 shake_offset = LD8(camera + oCamera_ShakeEffectIndex) << 2;
+    u32 shake_offset = (u32)G(Camera, camera)->ShakeEffectIndex << 2;
     camera = call_camera_handler(camera, LD32(A_off_8030034 + shake_offset), shake_offset);
 
     call_camera_doShakeEffect_80301e8(camera);
@@ -440,7 +441,7 @@ static void camera_update(u32 toolkit) {
     camera = call_camera_dispatchUpdate_8030054(camera).r5;
 
     /* Mode handler. The table offset is the raw mode byte, not scaled, as in the original. */
-    u32 mode = LD8(camera + oCamera_Mode);
+    u32 mode = G(Camera, camera)->Mode;
     camera = call_camera_handler(camera, LD32(A_off_8030040 + mode), mode);
 
     call_camera_SavePosition_803011A(camera);
@@ -1079,15 +1080,14 @@ static void run_map_load_callback(u32 callback, u32 state, u32 tileset_base,
 
 void decomp_and_copy_map_tiles(void)
 {
-    u32 state = A_eMapTilesState200be70;
 
     /* BG palette: skip the 4-byte header, copy 0x1A0 bytes to work RAM. */
-    u32 palette_src = LD32(state + oMapTilesState200be70_PalettePtr) + 4;
+    u32 palette_src = eMapTilesState200be70.PalettePtr + 4;
     call_CopyByEightWords(palette_src, A_palette_3001960, PALETTE_BYTES);
 
     /* Two BG tilesets (BG1, BG2): LZ77-decompress each into the scratch
      * buffer, then copy the uncompressed data to its VRAM offset. */
-    u32 tileset_base = LD32(state + oMapTilesState200be70_TilesetPtr);
+    u32 tileset_base = eMapTilesState200be70.TilesetPtr;
     u32 tileset = tileset_base;
     for (u32 i = 0; i < BG_TILESET_COUNT; i++) {
         u32 comp_src = LD32(tileset + oMapBGTilesetHeader_CompressedDataOffset)
@@ -1104,7 +1104,7 @@ void decomp_and_copy_map_tiles(void)
 
     /* BG tilemap: copy the plain header with CopyWords, then LZ77-decompress
      * the tile entries following it into the buffer behind that header. */
-    u32 bg_desc = LD32(state + oMapTilesState200be70_MapBGDescriptorPtr);
+    u32 bg_desc = eMapTilesState200be70.MapBGDescriptorPtr;
     u32 tilemap = LD32(bg_desc + oMapBGDescriptor_TilemapPtr);
     call_CopyWords(tilemap, A_eDecompBuffer2013A00, oMapBGTilemapHeader_Size);
     call_SWI_LZ77UnCompReadNormalWrite8bit_result decomp =
@@ -1113,8 +1113,8 @@ void decomp_and_copy_map_tiles(void)
             A_eDecompBuffer2013A00 + oMapBGTilemapHeader_Size);
 
     /* Hand control to the map's post-load callback. */
-    run_map_load_callback(LD32(state + oMapTilesState200be70_UnkCallback_1c),
-                          state, tileset_base, tileset,
+    run_map_load_callback(eMapTilesState200be70.UnkCallback_1c,
+                          A_eMapTilesState200be70, tileset_base, tileset,
                           decomp.r1, decomp.r2, decomp.r3);
 }
 
@@ -1183,8 +1183,7 @@ static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overfl
 /* Load one background animation frame: queue its palette, then decompress its
  * tile graphics and tilemap and copy them into place. Both parts are optional.
  * r1, r2 and r3 are passed in because they stay unchanged if there is nothing to load. */
-static BGAnimLoadResult load_bg_anim_data(u32 anim, u32 toolkit_addr, u32 r1, u32 r2, u32 r3) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static BGAnimLoadResult load_bg_anim_data(u32 anim, Toolkit *toolkit, u32 r1, u32 r2, u32 r3) {
     BGAnimLoadResult result;
     bool carry = false;
     bool overflow = false;
@@ -1244,7 +1243,7 @@ static BGAnimLoadResult load_bg_anim_data(u32 anim, u32 toolkit_addr, u32 r1, u3
 
 /* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
 Next LoadBGAnimData(void) {
-    BGAnimLoadResult result = load_bg_anim_data(R0, R10, R1, R2, R3);
+    BGAnimLoadResult result = load_bg_anim_data(R0, G(Toolkit, R10), R1, R2, R3);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -1268,10 +1267,11 @@ static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMa
 
 /* Redraw the overworld BG tilemap for the whole window, centered on the camera.
  * The camera's X/Y (signed 16-bit pixels at +4/+6) are converted to tile units. */
-static void redraw_tilemap_at_camera(u32 toolkit) {
-    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    s32 camera_x = LDS16(camera + 4);
-    s32 camera_y = LDS16(camera + 6);
+static void redraw_tilemap_at_camera(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Camera *camera = toolkit->CameraPtr;
+    s32 camera_x = (s16)camera->ScrollX;
+    s32 camera_y = (s16)camera->CameraYInt;
 
     call_redrawBGTileMapWholeWindow_803086C((u32)(camera_x >> 3),
                                             (u32)(camera_y >> 3),
@@ -1730,9 +1730,9 @@ static u32 scan_collision_list(u32 obj) {
             while (record != 0 && LD16(record) == id) {
                 /* record: data pointer + offset gives min, range, flag byte, handler index */
                 u32 rec = LD32(base + COLL_OFF_DATA) + LD16(record + 2);
-                s32 min = (s32)LDS8(rec);
-                s32 max = min + (s32)LD8(rec + 2);
-                s32 pos = (s32)LDS16(obj + COLL_OBJ_POS);
+                s32 min = LDS8(rec);
+                s32 max = min + LD8(rec + 2);
+                s32 pos = LDS16(obj + COLL_OBJ_POS);
 
                 if (pos < min || pos > max) {       /* outside the range: next record */
                     record += COLL_RECORD_STEP;
@@ -1742,7 +1742,7 @@ static u32 scan_collision_list(u32 obj) {
                 u8 flags = LD8(rec + 1);
                 ST8(base + COLL_OFF_FLAG_BYTE, flags);
 
-                u32 arg3 = (u32)pos;
+                u32 arg3 = pos;
                 if (flags & 0x80) {
                     /* the high bit gates the record on an event flag */
                     call_TestEventFlag_result te =
@@ -1754,7 +1754,7 @@ static u32 scan_collision_list(u32 obj) {
                     arg3 = te.r3;
                 }
 
-                u32 idx4 = (u32)LD8(rec + 3) << 2;
+                u32 idx4 = LD8(rec + 3) << 2;
                 u32 handler = LD32(COLL_HANDLER_TABLE + idx4);
                 CollisionHandlerRegs h = call_collision_handler(handler, obj, id, record,
                                                                 arg3, base, rec, idx4, acc);
@@ -1762,8 +1762,8 @@ static u32 scan_collision_list(u32 obj) {
                 id = h.r1;
                 acc = h.r12;
 
-                s32 hits = (s32)(LD8(base + COLL_OFF_HIT_TOTAL) + h.r3);
-                ST8(base + COLL_OFF_HIT_TOTAL, (u32)hits);
+                s32 hits = LD8(base + COLL_OFF_HIT_TOTAL) + h.r3;
+                ST8(base + COLL_OFF_HIT_TOTAL, hits);
 
                 if (hits >= 4) {
                     /* enough hits: copy the words at +0x0C..+0x14 over the first three

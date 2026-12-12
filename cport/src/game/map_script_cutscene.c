@@ -947,8 +947,8 @@ static u32 jump_if_map_group_compare_last_map_group(u32 cursor, Toolkit *toolkit
     cursor = modeRead.r7;
 
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    u32 currentGroup = LD16((u32)(uintptr_t)gameState + oGameState_MapGroup);
-    u32 lastGroup = LD16((u32)(uintptr_t)gameState + oGameState_LastMapGroup);
+    u32 currentGroup = LD16((uintptr_t)gameState + oGameState_MapGroup);
+    u32 lastGroup = LD16((uintptr_t)gameState + oGameState_LastMapGroup);
 
     bool groupsEqual = (currentGroup == lastGroup);
     bool shouldJump;
@@ -1698,7 +1698,7 @@ typedef struct { u32 next_script_ptr; u32 bg_anim_result; } cutscene_cmd_result;
 /* Cutscene command: load the current map's GFX animations and background animation.
  * The command has no arguments, so the script cursor only advances past the command byte. */
 static cutscene_cmd_result load_map_gfx_anims_bg_anim(void) {
-    u32 game_state_addr = eToolkit.GameStatePtr;
+    u32 game_state_addr = (uintptr_t)eToolkit.GameStatePtr;
     u8 map_group = G(GameState, game_state_addr)->MapGroup;
     u8 map_number = G(GameState, game_state_addr)->MapNumber;
 
@@ -2851,17 +2851,15 @@ static CameraCmdResult update_smooth_auto_scroll(u32 r0, u32 script, u32 r2, u32
 /* Cutscene camera command: smoothly scroll to a position given as an offset
  * from the overworld player. The target is set up on the first frame only. */
 static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 r3,
-                                                        u32 camera_addr, u32 toolkit_addr) {
-    CutsceneCameraInfo *camera = G(CutsceneCameraInfo, camera_addr);
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                                        CutsceneCameraInfo *camera, Toolkit *toolkit) {
     push_command_return_address();
 
-    u32 initialized = LD8(camera_addr + oCutsceneCameraInfo_CommandInitialized);
+    u32 initialized = LD8((u32)(uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized);
     if (initialized != FALSE)
         return update_smooth_auto_scroll(r0, script, initialized, r3);
 
     push_command_registers(r0, script, initialized, r3);
-    ST8(camera_addr + oCutsceneCameraInfo_CommandInitialized, TRUE);
+    ST8((u32)(uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
 
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
@@ -2884,7 +2882,7 @@ static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 
 
 /* (r0, r1 = script pointer, r3, r5 = camera info, r10 = toolkit) -> r0, r1 */
 Next CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(void) {
-    CameraCmdResult result = scroll_to_pos_relative_to_player(R0, R1, R3, R5, R10);
+    CameraCmdResult result = scroll_to_pos_relative_to_player(R0, R1, R3, G(CutsceneCameraInfo, R5), G(Toolkit, R10));
     R0 = result.r0;
     R1 = result.r1;
     RETURN_TO_CALLER();
@@ -2985,7 +2983,7 @@ static u32 smooth_scroll_to_soul_weapon_cursor(u32 scriptArgA, u32 scriptArgB,
         *(u8 *)&camera->CommandInitialized = 1;
 
         gameState = G(GameState, eToolkit.GameStatePtr);
-        player = gameState->OverworldPlayerObjectPtr;
+        player = (uintptr_t)gameState->OverworldPlayerObjectPtr;
 
         push_script_regs(scriptArgA, scriptArgB, 1, scriptArgC);
         cursorTiles = call_getField0x18OfScenarioEffectState2000780_81421e0().cursorTiles;
@@ -3182,12 +3180,13 @@ struct PauseCmdResult {
  * immediate - and stored as the pause timer. Every tick (the first included) counts
  * that timer down; when it runs past zero the flag is cleared and the read pointer
  * skips the 3-byte command so interpretation continues with the next one. */
-static struct PauseCmdResult cutscene_cmd_pause(u32 cutscene, u32 command_ptr, u32 duration)
+static struct PauseCmdResult cutscene_cmd_pause(u32 cutscene_addr, u32 command_ptr, u32 duration)
 {
+    CutsceneState *cutscene = G(CutsceneState, cutscene_addr);
     struct PauseCmdResult result;
 
     /* Which of the two script slots this state runs offsets both its flag and its timer. */
-    u32 which = LD8(cutscene + oCutsceneState_WhichCutsceneScript);
+    u32 which = cutscene->WhichCutsceneScript;
     u32 pause_flag = which + CUTSCENE_FLAG_SCRIPT_1_PAUSED;
     u32 timer_offset = which + oCutsceneState_CutsceneScript1PauseTimer;
 
@@ -3197,16 +3196,16 @@ static struct PauseCmdResult cutscene_cmd_pause(u32 cutscene, u32 command_ptr, u
 
         u32 operand = read_map_script_byte_CutsceneCmd_pause(1);
         if (operand != PAUSE_OPERAND_IMMEDIATE)
-            duration = LD8(cutscene + operand);   /* indexed length held in the state */
+            duration = LD8(cutscene_addr + operand);   /* indexed length held in the state */
         else
             duration = read_map_script_byte_CutsceneCmd_pause(2);   /* escaped: the length byte follows */
 
-        ST8(cutscene + timer_offset, duration);
+        ST8(cutscene_addr + timer_offset, duration);
     }
 
     /* Every tick, including the one that armed it, decrements the timer. */
-    u8 timer = LD8(cutscene + timer_offset);
-    ST8(cutscene + timer_offset, timer - 1);
+    u8 timer = LD8(cutscene_addr + timer_offset);
+    ST8(cutscene_addr + timer_offset, timer - 1);
 
     bool expired = (timer == 0);   /* 0 - 1 underflows: the pause has run out */
 
@@ -4980,10 +4979,10 @@ static SpawnRelativeResult spawn_map_object_relative_to_npc(
                   + (slot_sel & 0xF) * 4;
 
     u32 npc_index = read_script_byte(2, slot_addr, script_cursor);
-    u32 npc = A_eOverworldNPCObjects + npc_index * oOverworldNPCObject_Size;
-    u32 npc_x = LD32(npc + oOverworldNPCObject_X);
-    u32 npc_y = LD32(npc + oOverworldNPCObject_Y);
-    u32 npc_z = LD32(npc + oOverworldNPCObject_Z);
+    OverworldNPCObject *npc = G(OverworldNPCObject, A_eOverworldNPCObjects + npc_index * (u32)sizeof(OverworldNPCObject));
+    u32 npc_x = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X);
+    u32 npc_y = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y);
+    u32 npc_z = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z);
 
     u32 off_x = read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(4, slot_addr, script_cursor) << 16;
     u32 off_y = read_script_halfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(6, slot_addr, script_cursor) << 16;
@@ -6554,8 +6553,7 @@ typedef struct {
     u32 r7;   /* script position after store/load call + 3 */
 } ProgressCmdResult;
 
-static ProgressCmdResult execute_progress_cmd(u32 r7, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ProgressCmdResult execute_progress_cmd(u32 r7, Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     /* Read 2-byte command value from the script */
@@ -6585,13 +6583,13 @@ static ProgressCmdResult execute_progress_cmd(u32 r7, u32 toolkit_addr) {
     /* Advance past this command's 3 script bytes */
     out_r7 += 3;
 
-    return (ProgressCmdResult){ .r2 = (u32)(uintptr_t)game_state, .r3 = toolkit_addr,
+    return (ProgressCmdResult){ .r2 = (u32)(uintptr_t)game_state, .r3 = (u32)(uintptr_t)toolkit,
                                 .r4 = out_r4, .r5 = out_r5, .r7 = out_r7 };
 }
 
 /* 0803843C: r7 = script pos, r10 = toolkit → r2 r3 r4 r5 r7, nz */
 Next CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(void) {
-    ProgressCmdResult res = execute_progress_cmd(R7, R10);
+    ProgressCmdResult res = execute_progress_cmd(R7, G(Toolkit, R10));
     R2 = res.r2;
     R3 = res.r3;
     R4 = res.r4;

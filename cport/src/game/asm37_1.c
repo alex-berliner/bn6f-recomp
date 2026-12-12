@@ -787,23 +787,23 @@ Next battle_getEnemyIndexFromMapGroup_8142080(void) {
 
 /* ── battle_getShiftedEnemyTableByte_81420B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_sub_8142080_result;
+typedef struct { u32 enemy_index; } call_sub_8142080_result;
 /* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
 static inline call_sub_8142080_result call_sub_8142080(void) {
     GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
     return (call_sub_8142080_result){ R0 };
 }
 
-/* Look up a byte from the table at dword_81420C4 using the value battle_getEnemyIndexFromMapGroup_8142080
- * computes (from r10), and shift it into the top byte of the result. */
-static u32 pick_shifted_table_entry(u32 index_source) {
-    u32 index = call_sub_8142080().r0;
-    return LD8(A_dword_81420C4 + index) << 16;
+/* Look up the byte for the current map group's enemy in the table at dword_81420C4
+ * and return it in bits 16-23. */
+static u32 get_shifted_enemy_table_byte(void) {
+    u32 enemy_index = call_sub_8142080().enemy_index;
+    return (u32)LD8(A_dword_81420C4 + enemy_index) << 16;
 }
 
 /* battle_getShiftedEnemyTableByte_81420B0: r10 -> r0 (r4-r7 preserved) */
 Next battle_getShiftedEnemyTableByte_81420B0(void) {
-    R0 = pick_shifted_table_entry(R10);
+    R0 = get_shifted_enemy_table_byte();
     RETURN_TO_CALLER();
 }
 

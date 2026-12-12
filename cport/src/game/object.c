@@ -586,7 +586,7 @@ static void snake_arm_resolve(u32 obj) {
         return;
     }
 
-    u32 chipOffset = (u32)LD16(obj + oBattleObject_ChipID) - SNAKE_ARM_CHIP_RANGE_FIRST;
+    u32 chipOffset = LD16(obj + oBattleObject_ChipID) - SNAKE_ARM_CHIP_RANGE_FIRST;
     if (chipOffset <= SNAKE_ARM_CHIP_RANGE_LAST_OFFSET &&
         get_table_entry_first_field(LD8(obj + oBattleObject_Alliance) ^ 1) ==
             SNAKE_ARM_COUNTER_ENTRY_VALUE) {
@@ -1886,21 +1886,21 @@ static u32 process_battle_panels(void) {
      *             the final R3 the callers read. ── */
     for (u32 row = 1; row <= PANEL_ROWS; row++) {
         for (u32 col = 1; col <= PANEL_COLS; col++) {
-            u32 pd       = call_get_panel_data(col, row);
-            u8  alliance = LD8(pd + oPanelData_Alliance);
-            ST8(pd + oPanelData_CachedAlliance, alliance);
+            PanelData *pd = G(PanelData, call_get_panel_data(col, row));
+            u8  alliance = pd->Alliance;
+            pd->CachedAlliance = alliance;
 
-            u16 cell_timer = LD16(pd + oPanelData_ClaimTimer);
+            u16 cell_timer = pd->ClaimTimer;
             if (cell_timer != 0) {
                 cell_timer--;
-                ST16(pd + oPanelData_ClaimTimer, cell_timer);
+                pd->ClaimTimer = cell_timer;
 
                 /* extract bit 2 of the decremented timer */
                 u8 toggle = (cell_timer & 4) >> 2;
                 final_r3  = toggle;
 
-                u8 vis = LD8(pd + oPanelData_CachedAlliance);
-                ST8(pd + oPanelData_CachedAlliance, vis ^ toggle);
+                u8 vis = pd->CachedAlliance;
+                pd->CachedAlliance = vis ^ toggle;
             } else {
                 final_r3 = alliance;
             }
@@ -5248,7 +5248,8 @@ static void check_panel_parameters(u32 x, u32 y, u32 param_a, u32 param_b) {
     /* leaves r0-r3 and nz/c/v exactly as object_checkPanelParameters set them */
 }
 
-static void player_object_moving_to_panel_check(u32 x, u32 y, u32 obj) {
+static void player_object_moving_to_panel_check(u32 x, u32 y, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (!target_panel_is_valid(x, y))
         return;                   /* early out: flags (Z set) and r1-r3 stay as object_isValidPanel left them */
 
@@ -5256,10 +5257,10 @@ static void player_object_moving_to_panel_check(u32 x, u32 y, u32 obj) {
      * already stands on a solid panel, in which case the first pair is used. */
     u32 base = 0x10;
     if ((object_get_flag() & 0x10) == 0 &&
-        panel_is_solid(LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY)))
+        panel_is_solid(obj->PanelX, obj->PanelY))
         base = 0;
 
-    u32 entry = PANEL_PARAM_TABLE + base + (LD8(obj + oBattleObject_Alliance) << 3);
+    u32 entry = PANEL_PARAM_TABLE + base + ((u32)obj->Alliance << 3);
     check_panel_parameters(x, y, LD32(entry), LD32(entry + 4));
 }
 
@@ -5317,23 +5318,24 @@ static inline call_object_checkPanelParameters_result call_object_checkPanelPara
  * non-solid, and 0 otherwise:
  *   base 0x00: {0x10, 0x07800000}, {0x10, 0x0B800000}   (alliance 0 / 1)
  *   base 0x10: {0x00, 0x07800000}, {0x00, 0x0B800000}   (alliance 0 / 1) */
-static u32 check_enemy_or_ally_panel(u32 x, u32 y, u32 obj) {
+static u32 check_enemy_or_ally_panel(u32 x, u32 y, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* object_isValidPanel sets Z when the position is not a valid panel. */
     if (call_object_isValidPanel(x, y).z)
         return 0;
 
     u32 base;
-    if ((call_object_getFlag(obj) & 0x10) != 0) {
+    if ((call_object_getFlag(obj_addr) & 0x10) != 0) {
         base = 0x10;
-    } else if (call_object_isPanelSolid(LD8(obj + oBattleObject_PanelX),
-                                        LD8(obj + oBattleObject_PanelY)).z) {
+    } else if (call_object_isPanelSolid(obj->PanelX,
+                                        obj->PanelY).z) {
         /* isPanelSolid returned zero -> use the 0x10 base as well. */
         base = 0x10;
     } else {
         base = 0;
     }
 
-    u32 entry = A_byte_800E6C8 + base + (LD8(obj + oBattleObject_Alliance) << 3);
+    u32 entry = A_byte_800E6C8 + base + ((u32)obj->Alliance << 3);
     u32 kind = LD32(entry);
     u32 attrs = LD32(entry + 4);
 

@@ -44,12 +44,13 @@ static void run_call_803D1AC(u32 r2) { /* register form: calls call_803D1AC, whi
 
 /* With every masked title screen icon bit set, clear 0x10 bytes at byte_2011E40 and move the
  * main jumptable to state 0xC. Otherwise set the LCD control to 0x40 and run call_803D1AC. */
-static void check_title_screen_icons(u32 toolkit) {
+static void check_title_screen_icons(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 icons = call_GetTitleScreenIconCount().r1;
 
     if ((icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
         call_ZeroFillByWord_sub_8038A9C(A_byte_2011E40, 0x10);
-        ST8(LD32(toolkit + oToolkit_MainJumptableIndexPtr), 0xC);
+        ST8(toolkit->MainJumptableIndexPtr, 0xC);
     } else {
         call_SetRenderInfoLCDControl_sub_8038A9C(0x40);
         run_call_803D1AC(TITLE_ICON_ALL_MASK);
@@ -575,7 +576,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 static void draw_object_tiles(u32 i_origin, u32 object) {
     call_objectStepTable_803A886(0x1E, 0x1C, object);
 
-    u32 entry_offset = (u32)LD8(object + 0x1E) << 3;
+    u32 entry_offset = LD8(object + 0x1E) << 3;
     u32 tile_table = (LD8(object + 2) != 0) ? A_off_803A910 : A_off_803A960;
     u32 tile_ids = LD32(tile_table + entry_offset);
 
@@ -1604,8 +1605,9 @@ static inline call_sub_8123360_result call_sub_8123360(void) {
 /* Run the chatbox script for the current state, chosen by the main jumptable index.
  * Returns r4 unchanged: the original restores r4 with pop {r4-r7,pc}, and the
  * folder lookup clobbers it, so the adapter writes the entry value back. */
-static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, u32 toolkit) {
-    u8 state = LD8(LD32(toolkit + oToolkit_MainJumptableIndexPtr));
+static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u8 state = LD8(toolkit->MainJumptableIndexPtr);
 
     if (state == 0x28 || state == 0x30) {
         /* Connection-request state */
@@ -2278,11 +2280,12 @@ static void call_post_item_hook(void) {
 
 /* Add quantity of a key item to inventory, clamping to per-item maximum.
  * Returns: 0 = normal add, 1 = already at max (no change), 2 = capped at max. */
-static u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 toolkit) {
+static u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Copy/decrypt item data into toolkit working buffer (side-effect; R0/R1 restored after) */
     call_encryption_copy(item_id, quantity);
 
-    u32 key_ptr = LD32(toolkit + oToolkit_KeyItemsPtr);
+    u32 key_ptr = toolkit->KeyItemsPtr;
 
     /* Determine maximum stack size for this item slot */
     u32 max_count = 0xFF;
@@ -2492,14 +2495,15 @@ static inline call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44 call
 /* Skipped unless the map group is below 0x80. Recomputes the max HP of PET navi 0 from the
  * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
  * the active navi's max HP and current HP. */
-static void sync_active_navi_max_hp(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 mapGroup = LD8(gameState + oGameState_MapGroup);
+static void sync_active_navi_max_hp(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u8 mapGroup = gameState->MapGroup;
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START)
         return;
 
     u32 hpBonus = call_GetCurPETNaviStatsHword(0, NAVI_STAT_HP_BONUS).r0;
-    u32 statsBlock = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    u32 statsBlock = toolkit->Unk2004334_Ptr;
     u32 baseHp = LD16(statsBlock);
     u32 newMaxHp = baseHp + hpBonus;
     call_SetCurPETNaviStatsHword(0, NAVI_STAT_MAX_HP, newMaxHp);
@@ -2846,7 +2850,7 @@ static u32 take_zenny(u32 amount) {
     if (!call_encryption_zenny_8006f78().check_passed)
         return TAKE_ZENNY_FAILED;
 
-    u32 game_state = eToolkit.GameStatePtr;
+    u32 game_state = (uintptr_t)eToolkit.GameStatePtr;
     u32 zenny = G(GameState, game_state)->ProtectedZenny;
     u32 status;
 

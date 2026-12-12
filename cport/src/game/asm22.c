@@ -376,7 +376,7 @@ u8 ai_get_cur_action_panel_y(u32 unused_caller_arg) {
     GameState *game_state = G(GameState, eToolkit.GameStatePtr);
     /* The field is named for the overworld player; this lookup treats the
      * object it points to as a battle object. */
-    u32 actor = game_state->OverworldPlayerObjectPtr;
+    u32 actor = (uintptr_t)game_state->OverworldPlayerObjectPtr;
     return G(BattleObject, actor)->PanelY;
 }
 

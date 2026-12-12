@@ -1394,9 +1394,10 @@ Next battle_drainPetNaviHp_808429C(void) {
 
 /* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
  * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
-void load_object_table_values(u32 object, u32 toolkit) {
+void load_object_table_values(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 row = LD8(object + OBJECT_KIND);
-    u32 variant = LD8(LD32(toolkit + TOOLKIT_STATE_PTR_sub_80842D8) + STATE_VARIANT);
+    u32 variant = G(GameState, toolkit->GameStatePtr)->MapNumber;
 
     if (variant != 0) {
         row += 6;
@@ -1594,19 +1595,20 @@ static inline call_SetEventFlagFromImmediate_result_dead_8086C18 call_SetEventFl
 /* Set the event flag picked by the byte at unk_2011A90+0xC, then walk four ranges of
  * flags (starting at one chosen by the map). The first range with any flag set has one
  * flag cleared and its counterpart set; the later ranges are then left alone. */
-static void update_map_event_flags(u32 toolkit) {
+static void update_map_event_flags(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 flagIndex = LD8(A_unk_2011A90 + 0xC);
-    u32 gameState;
+    GameState *gameState;
     u32 firstRange;
 
     call_SetEventFlag(LD16(A_mapEventFlagTable_8086CC8 + flagIndex * 2));
 
     /* Map group 0x85 always starts at range 3; otherwise the map number decides. */
-    gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) == MAP_GROUP_OVERWORLD)
+    gameState = G(GameState, toolkit->GameStatePtr);
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         firstRange = 3;
     else
-        firstRange = LD8(gameState + oGameState_MapNumber);
+        firstRange = gameState->MapNumber;
 
     /* Each range that has no flag set falls through to the next one. */
     switch (firstRange) {

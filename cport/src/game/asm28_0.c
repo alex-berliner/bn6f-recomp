@@ -1721,13 +1721,14 @@ enum {
  * `step` is the script step's state: +4 slide progress, +5 and +6 values taken from the
  * chatbox on a step that would overshoot the end.
  * Returns 1 once event flag 0xF5 is set, else 0. */
-static u32 step_slide_sprite_triple(u32 step, u32 toolkit) {
+static u32 step_slide_sprite_triple(u32 step, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     s32 progress = LD8(step + 4) + SLIDE_STEP;
 
     if (progress > SLIDE_END) {
-        u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-        ST16(step + 6, LD32(chatbox + 0x4C));
-        ST8(step + 5, LD32(chatbox + 0x50));
+        Chatbox *chatbox = toolkit->ChatboxPtr;
+        ST16(step + 6, chatbox->TextParam1);
+        ST8(step + 5, chatbox->TextParam2);
         progress = SLIDE_END;
     }
     ST8(step + 4, progress);

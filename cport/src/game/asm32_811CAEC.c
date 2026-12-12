@@ -107,21 +107,21 @@ static FloatingAnimResult battle_object_run_floating_anim(u32 obj) {
     /* Look up this frame's sin/cos for the configured angle. */
     cfg = call_battleObject_getUnk_0cPtr_811CC68_battleObject_runFloatingAnim_811CAEC(obj);
     angle = LD16(cfg + FLOAT_CFG_ANGLE);
-    sin_offset = (u32)LDS16(A_math_sinTable + (angle << 1));
-    cos_offset = (u32)LDS16(A_math_cosTable + (angle << 1));
+    sin_offset = LDS16(A_math_sinTable + (angle << 1));
+    cos_offset = LDS16(A_math_cosTable + (angle << 1));
 
     /* Advance the phase, then scale the offsets by it (>> 4). */
     phase = LD16(obj + FLOAT_ANIM_SPEED) + LD16(obj + FLOAT_ANIM_PHASE);
     ST16(obj + FLOAT_ANIM_PHASE, phase);
-    sin_offset = (u32)((s32)(sin_offset * phase) >> 4);
-    cos_offset = (u32)((s32)(cos_offset * phase) >> 4);
+    sin_offset = (s32)(sin_offset * phase) >> 4;
+    cos_offset = (s32)(cos_offset * phase) >> 4;
 
     /* Shrink the radius toward 0 and apply it as the sprite scale. */
-    radius_diff = (s32)LD16(obj + FLOAT_ANIM_RADIUS)
-                - (s32)LD16(obj + FLOAT_ANIM_RADIUS_STEP);
+    radius_diff = LD16(obj + FLOAT_ANIM_RADIUS)
+                - LD16(obj + FLOAT_ANIM_RADIUS_STEP);
     if (radius_diff < 0)
         radius_diff = 0;
-    radius = (u32)radius_diff;
+    radius = radius_diff;
     ST16(obj + FLOAT_ANIM_RADIUS, radius);
     scale = radius >> 8;
     obj = call_sprite_setScaleParameters_battleObject_runFloatingAnim_811CAEC(0, scale, scale, obj).r5;
@@ -134,8 +134,8 @@ static FloatingAnimResult battle_object_run_floating_anim(u32 obj) {
 
     /* Place the sprite at its base position plus the swing offsets. */
     coords = call_sprite_getCoordinates(obj);
-    x = (u32)((s32)((coords.r0 << 16) + sin_offset) >> 16);
-    y = (u32)((s32)((coords.r1 << 16) + cos_offset) >> 16);
+    x = (s32)((coords.r0 << 16) + sin_offset) >> 16;
+    y = (s32)((coords.r1 << 16) + cos_offset) >> 16;
     call_sprite_setCoordinates_battleObject_runFloatingAnim_811CAEC(x, y, obj);
 
     /* Count the timer down. The branch tests the value before the decrement. */
@@ -373,7 +373,7 @@ static inline void call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(u32 r0, u32 
  * Returns nothing; the caller's flags come from the adapter. */
 static void set_bit1_and_add_counter(u32 record) {
     u8 flags = LD8(record);
-    ST8(record, (u8)(flags | 2u));
+    ST8(record, flags | 2u);
     call_counter_addU32_r5Plus0C_811CC60_sub_811CC26(2, record);
 }
 
@@ -2329,10 +2329,11 @@ static inline call_battle_resetEStructRecords_8046664_result call_battle_resetES
  * raises the menu-data flag, sets up the menu's animation table and resets
  * the E-structure records. Input: toolkit (r10). No outputs of its own; r5 is
  * left as battle_resetEStructRecords_8046664 leaves it. */
-void init_pet_menu_pet_initMenu_811EC10(u32 toolkit) {
+void init_pet_menu_pet_initMenu_811EC10(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 menu = A_ePETMenuData;
 
-    call_ZeroFillByWord_pet_initMenu_811EC10(LD32(toolkit + oToolkit_SubmenuPtr), 0x80);
+    call_ZeroFillByWord_pet_initMenu_811EC10((u32)(uintptr_t)toolkit->SubmenuPtr, 0x80);
     call_ZeroFillByWord_pet_initMenu_811EC10(menu, 0x18);
     call_SetPETMenuDataFlag(1);
 
@@ -3300,23 +3301,24 @@ struct mapname_hud_regs {
     u32 r8, r9, r10, r11, r12; /* pass-through from renderTextGfx_8045F8C */
 };
 
-static struct mapname_hud_regs render_map_name_hud_gfx(u32 toolkit, u32 r4,
+static struct mapname_hud_regs render_map_name_hud_gfx(u32 toolkit_addr, u32 r4,
                                                        u32 r5, u32 r6, u32 r7)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct mapname_hud_regs out;
     call_renderTextGfx_8045F8C_result gfx;
 
-    u32 pet_stats = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    S200A220 *pet_stats = toolkit->Unk200a220_Ptr;
 
     if (call_sub_8123360().r0 == 0) {
         /* Nothing to read from the PET: clear both cached stat words. */
-        ST32(pet_stats + 0x8, 0);
-        ST32(pet_stats + 0xC, 0);
+        pet_stats->Unk_08 = 0;
+        pet_stats->Unk_0c = 0;
     } else {
         /* Cache the current navi's stat words 0x40 and 0x42. */
         u32 navi = call_GetCurPETNavi().r0;
-        ST32(pet_stats + 0x8, call_GetCurPETNaviStatsHword(navi, 0x40).r0);
-        ST32(pet_stats + 0xC, call_GetCurPETNaviStatsHword(navi, 0x42).r0);
+        pet_stats->Unk_08 = call_GetCurPETNaviStatsHword(navi, 0x40).r0;
+        pet_stats->Unk_0c = call_GetCurPETNaviStatsHword(navi, 0x42).r0;
     }
 
     /* Render the map-name text into the scratch tile buffer at 0x200BEA0. */
@@ -4101,18 +4103,19 @@ static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2
 
 /* Leave the current map and return to the overworld: request the map-enter
  * game state, reset the render mode, and clear the overlay and chatbox state. */
-void exit_to_map(u32 toolkit) {
+void exit_to_map(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Main loop jumps to the game-state handler (index 4). */
-    u32 mainJumpIndex = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 mainJumpIndex = toolkit->MainJumptableIndexPtr;
     ST8(mainJumpIndex, 4);
 
     /* The game-state handler then enters the map (subsystem 0). */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_SubsystemIndex, 0);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    gameState->SubsystemIndex = 0;
 
     /* Set the render info mode to 0x40. */
-    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(renderInfo, 0x40);
+    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    renderInfo->LCDControl = 0x40;
 
     /* Apply overlay palette 6, clear NPC busy flags, and reset the chatbox. */
     call_toolkit_applyOverlayPalette_80015FC(6);
@@ -4442,7 +4445,7 @@ enum {
 
 /* Flags for the shared cursor mover: the caller's flags with vertical movement off. */
 static u32 horizontal_only_cursor_flags(u32 flags) {
-    return flags & ~(u32)CURSOR_FLAG_VERTICAL_MOVE;
+    return flags & ~CURSOR_FLAG_VERTICAL_MOVE;
 }
 
 /* register form: the shared body menu_moveCursor_811FA36 takes its parameters in a
@@ -4792,7 +4795,7 @@ static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32
         if (entry == key) {
             /* Matched: use the slot chosen by the S2001c04 byte. */
             u32 slotList = LD32(slotListTable + offset);
-            u32 slot = LD8(toolkit->S2001c04_Ptr + 6) << 2;
+            u32 slot = LD8((uintptr_t)toolkit->S2001c04_Ptr + 6) << 2;
             out.value = LD32(slotList + slot);
             out.lastKey = entry;
             out.slotList = slotList;
@@ -6500,12 +6503,13 @@ static inline call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8
 
 /* Counts the chips in the current Navi's folder block whose element matches.
  * Returns the count. */
-static u32 count_navi_folder_chips_with_element(u32 element, u32 toolkit) {
+static u32 count_navi_folder_chips_with_element(u32 element, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 navi = call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8().r0;
     u32 navi_stat = call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(navi, 0x2D).r0;
 
     /* The folder pointer is read after the calls above, as the original does. */
-    u32 folder_base = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+    u32 folder_base = toolkit->S_Chip_2002178_Ptr;
     u32 block = folder_base + navi_stat * NAVI_FOLDER_BLOCK_BYTES;
 
     u32 count = 0;

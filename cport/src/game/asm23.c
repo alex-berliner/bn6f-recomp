@@ -1717,16 +1717,8 @@ Next battle_initBeastSpAIChipQueues(void) {
 }
 
 /* ── battle_initAIChipQueueSlot3 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result;
-/* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
-static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_battle_clearEntryFlagAndMakeUnscalable_80468EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_clearEntryFlagAndMakeUnscalable_80468EC);
-    return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result){ R3, R5 };
-}
-
-typedef struct { u32 r1; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result;
+/* generated wrapper of the game function it calls (tools/abi/gen.py) */
+typedef struct { u32 queue_result; bool carry, overflow; } call_battleObject_initAIChipQueueSlot_80468C6_result;
 /* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
 static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleObject_initAIChipQueueSlot_80468C6(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1736,18 +1728,34 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleOb
     return (call_battleObject_initAIChipQueueSlot_80468C6_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_initAIChipQueueSlot3 (0x08089D44): clear the entry flag for slot 0,
- * then initialize AI chip queue slot 3 with list arguments (0, 0).
- * Returns r1 from the queue-init call; the flags it leaves are kept as they are. */
-static u32 init_ai_chip_queue_slot3(void) {
-    call_battle_clearEntryFlagAndMakeUnscalable_80468EC(0);
-    call_battleObject_initAIChipQueueSlot_80468C6_result queue_result =
-        call_battleObject_initAIChipQueueSlot_80468C6(3, 0, 0);
-    return queue_result.r1;
+/* Typed interface of battle_clearEntryFlagAndMakeUnscalable_80468EC: clears the flag
+ * byte of entry `index` and makes its sprite unscalable. The value it returns is not
+ * needed here; the caller's kept value is passed through unchanged. */
+u32 clear_entry_and_make_unscalable(u32 index, u32 kept_value);
+
+/* Battle actor slot whose AI chip queue is initialized here. */
+enum { BATTLE_ACTOR_SLOT_AI_QUEUE = 3 };
+
+typedef struct { u32 queue_result; u32 kept_value; } init_ai_chip_queue_slot3_result;
+
+/* Clear the entry flag for slot 0, then initialize the AI chip queue slot for battle
+ * actor slot 3 with list arguments (0, 0). The kept value is handed back unchanged so
+ * the caller's value is restored on return. */
+static init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(u32 kept_value) {
+    init_ai_chip_queue_slot3_result result;
+    clear_entry_and_make_unscalable(0, kept_value);
+    call_battleObject_initAIChipQueueSlot_80468C6_result queue_init =
+        call_battleObject_initAIChipQueueSlot_80468C6(BATTLE_ACTOR_SLOT_AI_QUEUE, 0, 0);
+    result.queue_result = queue_init.queue_result;
+    result.kept_value = kept_value;
+    return result;
 }
 
-/* battle_initAIChipQueueSlot3(void): thin adapter; r1 and the flags come from the queue-init call. */
+/* battle_initAIChipQueueSlot3(void): thin adapter; r1 and r5 come from the typed function,
+ * and the flags are left by the queue-init call. */
 Next battle_initAIChipQueueSlot3(void) {
-    R1 = init_ai_chip_queue_slot3();
+    init_ai_chip_queue_slot3_result result = init_ai_chip_queue_slot3(R5);
+    R1 = result.queue_result;
+    R5 = result.kept_value;
     RETURN_TO_CALLER();
 }

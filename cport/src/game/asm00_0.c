@@ -1672,7 +1672,7 @@ typedef struct {
 static S2001c04Read read_s2001c04_field_18(void) {
     S2001c04Read result;
 
-    result.structPtr = eToolkit.S2001c04_Ptr;
+    result.structPtr = (uintptr_t)eToolkit.S2001c04_Ptr;
     result.value = LD32(result.structPtr + S2001C04_FIELD_18);
     return result;
 }
@@ -1999,7 +1999,7 @@ typedef struct {
 /* Reads the equipped navi from the game state, which the toolkit points to. */
 static CurPETNaviInfo read_cur_pet_navi(void) {
     CurPETNaviInfo info;
-    info.game_state = eToolkit.GameStatePtr;
+    info.game_state = (uintptr_t)eToolkit.GameStatePtr;
     info.navi = LD8(info.game_state + oGameState_CurPETNavi);
     return info;
 }
@@ -2041,7 +2041,7 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
  * The toolkit pointer is passed in r10; GetCurPETNavi leaves r10 unchanged. */
 static void write_cur_pet_navi_to_s2001c04(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u8 navi_id = (u8)call_GetCurPETNavi().r0;
+    u8 navi_id = call_GetCurPETNavi().r0;
     S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
     s2001c04->CurPETNaviId = navi_id;
 }
@@ -2889,7 +2889,7 @@ Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
  * pointer). Returns the address of that write area. */
 static u32 apply_overlay_palette(u32 entry_index) {
     u32 entry_addr = A_byte_8001618 + (entry_index << 3);
-    u32 write_area = eToolkit.RenderInfoPtr + 4;
+    u32 write_area = (uintptr_t)eToolkit.RenderInfoPtr + 4;
     u32 word;
 
     /* copy the two words of the entry, in order */
@@ -3203,7 +3203,7 @@ static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_z
 u32 zero_fill_toolkit_buffer(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S2009740 *buffer = G(S2009740, toolkit->Unk2009740_Ptr);
-    call_ZeroFillByWord_zeroFill_e2009740((u32)(uintptr_t)buffer, 8);
+    call_ZeroFillByWord_zeroFill_e2009740((uintptr_t)buffer, 8);
     return toolkit_addr;
 }
 
@@ -3229,7 +3229,7 @@ static inline call_ZeroFillByWord_result_zeroFill_e200F3A0 call_ZeroFillByWord_z
 void zero_fill_unk200f3a0_block(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     S200F3A0 *block = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
-    call_ZeroFillByWord_zeroFill_e200F3A0((u32)(uintptr_t)block, 0xC);
+    call_ZeroFillByWord_zeroFill_e200F3A0((uintptr_t)block, 0xC);
 }
 
 /* zeroFill_e200F3A0(r10 = toolkit). r2 and r3 are left as ZeroFillByWord returns them. */

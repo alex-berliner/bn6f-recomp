@@ -1082,10 +1082,9 @@ static inline call_sub_801E660_result call_sub_801E660(u32 r0, u32 r5) {
 
 /* The player's current battle emotion, for the HUD. */
 static u32 hud_player_emotion(void) {
-    u32 hud = A_eStruct2035280;
-    u32 alliance = LD8(LD32(hud + HUD_PLAYER_PTR) + PLAYER_ALLIANCE);
+    u32 alliance = LD8(LD32(A_eStruct2035280 + HUD_PLAYER_PTR) + PLAYER_ALLIANCE);
 
-    if (LD8(hud + HUD_NAVI_STATUS_GFX) != 0 && LD8(hud + HUD_EMOTION_HOLD) == 0)
+    if (eStruct2035280.NaviStatusGfxIdx != 0 && LD8(A_eStruct2035280 + HUD_EMOTION_HOLD) == 0)
         return call_callPossiblyGetBattleEmotion_8015B54(alliance).r1;
     return call_battle_getPlayerEmotionPriorityThunk_8015B5C(alliance).r1;
 }
@@ -1568,8 +1567,9 @@ static bool guest_is_beast_over_enabled(void) {
 /* Compute the beast-out counter byte and write it to [dest + 6].
  * toolkit: pointer to the Toolkit struct (contains BattleStatePtr).
  * dest:    pointer whose byte at offset 6 receives the computed counter. */
-static void beast_update_out_counter(u32 toolkit, u32 dest) {
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+static void beast_update_out_counter(u32 toolkit_addr, u32 dest) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
 
     /* Link/cross-fade modes (2,3,4,5,8): counter is always 5. */
     u32 mode = guest_get_battle_mode();
@@ -1578,10 +1578,10 @@ static void beast_update_out_counter(u32 toolkit, u32 dest) {
         return;
     }
 
-    u8 alliance = LD8(battle_state + oBattleState_PlayerSide);
+    u8 alliance = battle_state->PlayerSide;
 
     /* Beast/transform forms 0xA and 0x16 bypass the "beast over" override. */
-    u8 transformation = guest_get_transformation(alliance, battle_state);
+    u8 transformation = guest_get_transformation(alliance, (u32)(uintptr_t)battle_state);
     bool is_beast_form = (transformation == 0xA || transformation == 0x16);
 
     /* Base counter: Navi stat slot 0xA plus global overflow byte, clamped at 8. */
@@ -1610,7 +1610,7 @@ static void beast_update_out_counter(u32 toolkit, u32 dest) {
      * damage taken >= agitation, shave remaining overflow from the counter. */
     u8 mood = guest_get_battle_navi_stats_byte(alliance, 0x63);
     if (mood != 0) {
-        u8 damage = LD8(battle_state + oBattleState_BattlePhase);
+        u8 damage = battle_state->BattlePhase;
         if (damage >= mood) {
             s32 reduction = damage - mood + 1;
             overflow -= reduction;
@@ -2209,25 +2209,26 @@ static void operands_for_carry_overflow_battle_runNextPhase(bool carry, bool ove
 
 /* Start the next battle phase: snapshot the alive actor list and, if it is not empty,
  * update the HUD and reset BG2's horizontal scroll. Then advance the caller's step. */
-static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit) {
+static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     NextPhaseResult result;
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 actor_count = LD8(battle_state + oBattleState_AliveActorTurnIndex);
-    u32 list_copy = battle_state + BATTLE_ACTOR_LIST_COPY_OFFSET;
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    u32 actor_count = battle_state->AliveActorTurnIndex;
+    u32 list_copy = (u32)(uintptr_t)battle_state + BATTLE_ACTOR_LIST_COPY_OFFSET;
     u32 list_size = actor_count * 4;
 
-    ST8(battle_state + oBattleState_AliveAllianceCount, actor_count);
+    battle_state->AliveAllianceCount = actor_count;
 
     if (list_size != 0) {
-        call_CopyWords(battle_state + BATTLE_ACTOR_LIST_OFFSET, list_copy, list_size);
+        call_CopyWords((u32)(uintptr_t)battle_state + BATTLE_ACTOR_LIST_OFFSET, list_copy, list_size);
         call_dispatch_801DA48(PHASE_HUD_FLAGS);
         call_eStruct2035280_SetRequestBits_801BECC(PHASE_HUD_FLAGS);
         call_dispatch_801DACC_result hide = call_dispatch_801DACC(PHASE_HIDE_FLAGS);
 
-        u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-        ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+        RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+        render_info->BG2ScrollX = 0;
 
-        result.r1 = render_info;
+        result.r1 = (u32)(uintptr_t)render_info;
         result.r2 = hide.r2;
         /* C and V are whatever the last call left */
         operands_for_carry_overflow_battle_runNextPhase(hide.c, hide.v, &result.flag_a, &result.flag_b);
@@ -2235,7 +2236,7 @@ static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit) {
         result.r1 = list_copy;
         result.r2 = 0;
         /* C is clear and V comes from computing the list copy's address */
-        result.flag_a = battle_state;
+        result.flag_a = (u32)(uintptr_t)battle_state;
         result.flag_b = BATTLE_ACTOR_LIST_COPY_OFFSET;
     }
 
@@ -3578,7 +3579,7 @@ static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, u32 toolkit_addr, 
     } while (--columnsLeft != 0);
 
     ST32(state + 0x38, result.scrollX);
-    result.renderInfo = toolkit->RenderInfoPtr;
+    result.renderInfo = (uintptr_t)toolkit->RenderInfoPtr;
     ST16(result.renderInfo + oRenderInfo_BG2ScrollX, result.scrollX);
     return result;
 }
@@ -3653,7 +3654,7 @@ static WipeBg2Result wipe_bg2_columns(u32 wipe, u32 toolkit_addr) {
 
     ST32(wipe + WIPE_SCROLL_X, scroll_x);
     result.scroll_x = scroll_x;
-    result.render_info = toolkit->RenderInfoPtr;
+    result.render_info = (uintptr_t)toolkit->RenderInfoPtr;
     ST16(result.render_info + oRenderInfo_BG2ScrollX, scroll_x);
     return result;
 }
@@ -5888,7 +5889,8 @@ typedef struct {
 
 /* Wait for the timer, then heal the player; on the following update, remove the effect.
  * A heal amount of 0 restores the player to full HP. */
-static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit, u32 r7) {
+static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit_addr, u32 r7) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     HealEffectRegs regs = { effect, r7 };
 
     if (LD8(effect + HEAL_EFFECT_STATE) != 0) {
@@ -5903,21 +5905,21 @@ static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit, u32 r7) {
         return regs;
 
     u32 amount = call_decodePackedIdFields_802C54C(LD16(effect + HEAL_EFFECT_PACKED)).r1;
-    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_updateHealEffect found =
         call_battle_preUpdateAndGetPlayerObject_80103EC_battle_updateHealEffect();
     u32 player = found.r0;
 
     if (amount == 0)
-        ST16(player + oBattleObject_HP, LD16(player + oBattleObject_MaxHP));
+        G(BattleObject, player)->HP = G(BattleObject, player)->MaxHP;
     else
         call_object_addHP(amount, player);
 
     call_PlaySoundEffect_battle_updateHealEffect(SOUND_UNK_8A, found.r2);
-    ST16(battle_state + oBattleState_PlayerHPSnapshot, LD16(player + oBattleObject_HP));
+    battle_state->PlayerHPSnapshot = G(BattleObject, player)->HP;
 
     ST8(effect + HEAL_EFFECT_STATE, HEAL_EFFECT_STATE_HEALED);
-    regs.r7 = battle_state;
+    regs.r7 = (u32)(uintptr_t)battle_state;
     return regs;
 }
 
@@ -6630,7 +6632,8 @@ static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6 call_blit
  * value is converted to decimal, stored in the toolkit, and drawn first.
  * The second panel is then drawn right-aligned by digit count.
  * Returns r5_in unchanged: the original restores r5 from its stack save. */
-static u32 draw_counter_panel(u32 value, u32 toolkit, u32 r5_in) {
+static u32 draw_counter_panel(u32 value, u32 toolkit_addr, u32 r5_in) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 digit_count;
 
     if (value == 0) {
@@ -6640,8 +6643,8 @@ static u32 draw_counter_panel(u32 value, u32 toolkit, u32 r5_in) {
         digit_count = call_countHexDigits_8000C5C_sub_802C5E6(bcd_value).r0;
 
         /* Store the raw value in the toolkit's buffer, then draw the label. */
-        u32 buffer = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-        ST32(buffer + 8, value);
+        S200A220 *buffer = toolkit->Unk200a220_Ptr;
+        buffer->Unk_08 = value;
         call_renderTextGfx_8045F8C_sub_802C5E6(A_TextScript8736D74, 6, A_unk_20354E0,
                                    0x600BC40, 3, 1, A_dword_86B7AE0, 8);
     }
@@ -6710,7 +6713,8 @@ static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646 call_blit
 /* Draw a number with its label into VRAM, then blit the 10x2 tile block under it.
  * A zero value renders no new number text and is laid out as 4 digits wide.
  * Returns the caller's r5, which the original saves around the drawing calls. */
-static u32 draw_number_panel(u32 value, u32 toolkit, u32 caller_r5) {
+static u32 draw_number_panel(u32 value, u32 toolkit_addr, u32 caller_r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 digits = 4;
 
     if (value != 0) {
@@ -6718,8 +6722,8 @@ static u32 draw_number_panel(u32 value, u32 toolkit, u32 caller_r5) {
         digits = call_countHexDigits_8000C5C_sub_802C646(bcd).r0;
 
         /* the number the text script prints */
-        u32 text_state = LD32(toolkit + oToolkit_Unk200a220_Ptr);
-        ST32(text_state + 8, value);
+        S200A220 *text_state = toolkit->Unk200a220_Ptr;
+        text_state->Unk_08 = value;
 
         call_renderTextGfx_8045F8C_sub_802C646(A_TextScript8736D74, 6, A_unk_20354E0, 0x600BC40,
                                    3, 1, A_dword_86B7AE0, 8);
@@ -7842,51 +7846,51 @@ static inline call_SetAIData_Unk_44_Flag_result call_SetAIData_Unk_44_Flag(u32 r
 #define ALLIANCE_TYPE_OTHER     0x157
 #define ALLIANCE_TYPE_ANTISWORD 0xBC
 
-static void clear_collision_damage(u32 c) {
-    u32 panel = c + oCollisionData_PanelDamage1;
+static void clear_collision_damage(u32 c_addr) {
+    CollisionData *c = G(CollisionData, c_addr);
+    u32 panel = c_addr + oCollisionData_PanelDamage1;
     ST16(panel + 0, 0);
     ST16(panel + 2, 0);
     ST16(panel + 4, 0);
     ST16(panel + 6, 0);
     ST16(panel + 8, 0);
-    ST16(c + oCollisionData_PanelDamage7, 0);
-    ST16(c + oCollisionData_PanelDamageAccumulatorU16a, 0);
-    ST16(c + oCollisionData_PanelDamageAccumulatorU16, 0);
-    ST32(c + 0x74, 0);
-    ST8(c + oCollisionData_HitModifierFinal, 0);
-    ST8(c + oCollisionData_StatusEffectFinal, 0);
-    ST16(c + 0xA4, 0);
-    ST16(c + oCollisionData_StatusEffectTimer1, 0);
-    ST16(c + oCollisionData_HitInvulTimer, 0);
-    ST16(c + oCollisionData_HitStunTimer, 0);
-    ST32(c + oCollisionData_FlagsFromCollision,
-         LD32(c + oCollisionData_FlagsFromCollision) & ~MASK_COLL_HIVE_CLR);
-    ST32(c + oCollisionData_ObjectFlags2,
-         LD32(c + oCollisionData_ObjectFlags2) & ~MASK_OBJ_FLAGS2_CLR);
+    c->PanelDamage7 = 0;
+    c->PanelDamageAccumulatorU16a = 0;
+    c->PanelDamageAccumulatorU16 = 0;
+    ST32(c_addr + 0x74, 0);
+    c->HitModifierFinal = 0;
+    c->StatusEffectFinal = 0;
+    ST16(c_addr + 0xA4, 0);
+    c->StatusEffectTimer1 = 0;
+    c->HitInvulTimer = 0;
+    c->HitStunTimer = 0;
+    c->FlagsFromCollision = c->FlagsFromCollision & ~MASK_COLL_HIVE_CLR;
+    c->ObjectFlags2 = c->ObjectFlags2 & ~MASK_OBJ_FLAGS2_CLR;
 }
 
-void hive_block(u32 object) {
-    u32 c = LD32(object + oBattleObject_CollisionDataPtr);
+void hive_block(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *c = G(CollisionData, object->CollisionDataPtr);
 
     /* --- Hive-up path: riskyhoney panel -- */
-    u32 f48 = call_GetAIDataUnk0x48Flag(object).r0;
+    u32 f48 = call_GetAIDataUnk0x48Flag(object_addr).r0;
     if ((f48 & FLAG_HIVE_UP) != 0
-        && LD16(c + oCollisionData_PanelDamage2) == 0) {
-        u32 p = c + oCollisionData_PanelDamage1;
+        && c->PanelDamage2 == 0) {
+        u32 p = (u32)(uintptr_t)c + oCollisionData_PanelDamage1;
         u32 or_dmg = LD16(p) | LD16(p + 4) | LD16(p + 6) | LD16(p + 8);
         if (or_dmg != 0) {
-            u32 aidata = LD32(object + oBattleObject_AIDataPtr) + 0xA0;
-            ST32(aidata + oAIAttackVars_ScratchVar, 1);
+            AIAttackVars *aidata = G(AIAttackVars, object->AIDataPtr + 0xA0);
+            ST32((u32)(uintptr_t)aidata + oAIAttackVars_ScratchVar, 1);
             (void)call_PlaySoundEffect_hiveBlockHappensHere_802CEF4(0x6E, or_dmg);
-            clear_collision_damage(c);
+            clear_collision_damage((u32)(uintptr_t)c);
             return;
         }
-        clear_collision_damage(c);
+        clear_collision_damage((u32)(uintptr_t)c);
         return;
     }
 
     /* --- Table-driven hive path --- */
-    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 alliance = object->Alliance;
     u32 entry = call_getTable2036720EntryFields_802CE78(alliance).r0;
 
     u32 hive_type;
@@ -7895,7 +7899,7 @@ void hive_block(u32 object) {
         hive_type = entry;
         threshold = 0xA;
     } else {
-        u32 f = call_GetAIDataUnk0x48Flag(object).r0;
+        u32 f = call_GetAIDataUnk0x48Flag(object_addr).r0;
         if ((f & FLAG_HIVE_ACTIVE) != 0) {
             hive_type = ALLIANCE_TYPE_HIVE_BB;
             threshold = 1;
@@ -7903,45 +7907,45 @@ void hive_block(u32 object) {
             /* Not a hive type and not active: check AntiSword */
             if (entry != ALLIANCE_TYPE_ANTISWORD)
                 return;
-            u32 f44 = call_GetAIData_Unk_44_Flag(object).r0;
+            u32 f44 = call_GetAIData_Unk_44_Flag(object_addr).r0;
             if ((f44 & FLAG_ANTISWORD) != 0) {
-                clear_collision_damage(c);
+                clear_collision_damage((u32)(uintptr_t)c);
                 return;
             }
-            u32 col_flags = LD32(c + oCollisionData_FlagsFromCollision);
+            u32 col_flags = c->FlagsFromCollision;
             if ((col_flags & FLAG_SWORD_HIT) == 0)
                 return;
             if ((col_flags & FLAG_HIVE_INTACT) != 0)
                 return;
-            (void)call_SetAIData_Unk_44_Flag(FLAG_ANTISWORD, object);
-            clear_collision_damage(c);
+            (void)call_SetAIData_Unk_44_Flag(FLAG_ANTISWORD, object_addr);
+            clear_collision_damage((u32)(uintptr_t)c);
             return;
         }
     }
 
     /* --- Shared hive-broken logic --- */
-    u32 f44 = call_GetAIData_Unk_44_Flag(object).r0;
+    u32 f44 = call_GetAIData_Unk_44_Flag(object_addr).r0;
     if ((f44 & FLAG_AI_44_DONE) != 0) {
-        clear_collision_damage(c);
+        clear_collision_damage((u32)(uintptr_t)c);
         return;
     }
-    u32 col_flags = LD32(c + oCollisionData_FlagsFromCollision);
+    u32 col_flags = c->FlagsFromCollision;
     if ((col_flags & FLAG_HIGH_OBJ_BITS) == 0)
         return;
 
-    u32 dmg_base = c + 0x82;
+    u32 dmg_base = (u32)(uintptr_t)c + 0x82;
     u32 sum = LD16(dmg_base) + LD16(dmg_base + 2) + LD16(dmg_base + 4)
             + LD16(dmg_base + 6) + LD16(dmg_base + 8);
 
     if ((s32)sum >= (s32)threshold) {
         u32 flag = (hive_type == ALLIANCE_TYPE_HIVE_BB)
                    ? FLAG_HIVE_BROKEN : FLAG_HIVE_REBUILT;
-        (void)call_SetAIData_Unk_44_Flag(flag, object);
-        clear_collision_damage(c);
+        (void)call_SetAIData_Unk_44_Flag(flag, object_addr);
+        clear_collision_damage((u32)(uintptr_t)c);
         return;
     }
     if (threshold == 1) {
-        clear_collision_damage(c);
+        clear_collision_damage((u32)(uintptr_t)c);
         return;
     }
 }
@@ -8441,9 +8445,9 @@ static u16 pick_target_panel_and_start_attack(u32 user) {
         call_battle_pickRandomTargetPanel(args.r2, args.r3, user);
 
     u32 attack_vars = target.r7;
-    ST8(attack_vars + oAIAttackVars_TargetPanelX, target.r0);
-    ST8(attack_vars + oAIAttackVars_TargetPanelY, target.r1);
-    ST32(attack_vars + oAIAttackVars_TargetObjectPtr, 0);
+    G(AIAttackVars, attack_vars)->TargetPanelX = target.r0;
+    G(AIAttackVars, attack_vars)->TargetPanelY = target.r1;
+    G(AIAttackVars, attack_vars)->TargetObjectPtr = 0;
     ST32(attack_vars + oAIAttackVars_ScratchVar, 0);
 
     call_aiAttack_initVarsAndStart_80116AE_result attack =
@@ -9295,7 +9299,7 @@ static u32 clear_alliance_state(BattleObject *object) {
     ST8(entry + ALLIANCE_ENTRY_STATE_40, 0);
     ST8(entry + ALLIANCE_ENTRY_STATE_41, 0);
 
-    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, (u32)(uintptr_t)object);
+    call_ClearAIData_Unk_44_Flag(AI_ALLIANCE_FLAGS, (uintptr_t)object);
     return ALLIANCE_ENTRY_STATE_41;
 }
 

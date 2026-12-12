@@ -792,13 +792,14 @@ static bool is_in_seen_list(u32 id) {
  * is not in the seen list, and the affinity check on its panel returns zero in r1.
  * Collected ids are appended as bytes at `out`; returns the new end of that buffer. */
 static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
-                                     u32 excludedIndex, u32 out, u32 toolkit) {
+                                     u32 excludedIndex, u32 out, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 excludedId = excludedIndex + 1;
     u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
 
     s32 left = (s32)(centerX - GRID_HALF);
     s32 y = (s32)(centerY - GRID_HALF);
-    u32 gridRow = LD32(toolkit + oToolkit_Unk200414c_Ptr) + (u32)y * GRID_SIZE + (u32)left;
+    u32 gridRow = toolkit->Unk200414c_Ptr + (u32)y * GRID_SIZE + (u32)left;
 
     for (s32 row = 0; row < GRID_SIZE; row++) {
         if (y >= 0 && y < GRID_SIZE) {
@@ -1244,10 +1245,11 @@ static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call
  * toolkit: the r10 base pointer
  * Returns the buffer address used by the last cell (the original leaves it in r2).
  * The original pops r4-r7 on exit, so the caller sees them unchanged. */
-u32 draw_board_tilemap(u32 arg, u32 toolkit) {
+u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
     u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
-    u32 owner_table = LD32(toolkit + oToolkit_Unk200414c_Ptr);
+    u32 owner_table = toolkit->Unk200414c_Ptr;
     u32 dest = A_unk_30019E0;
 
     for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
@@ -1359,8 +1361,9 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * slot in order. A wrong press resets progress to 0. A press that matches the
  * next entry advances it, and the tenth correct press toggles the slot's event
  * flags and plays the OK sound. Returns the new progress (0..10). */
-static u32 check_secret_code(u32 code_slot, u32 progress, u32 toolkit) {
-    u16 pressed = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Pressed);
+static u32 check_secret_code(u32 code_slot, u32 progress, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u16 pressed = toolkit->JoypadPtr->Pressed;
     if (pressed == 0)
         return progress;
 
@@ -3568,7 +3571,8 @@ static u32 decode_chip_from_bitfield(u32 bitfield) {
  * exceeds the Navi's own stat byte 9, the slot is marked as consumed (0xFF).
  * `toolkit` is the Toolkit struct pointer (R10 at entry).
  */
-void check_chip_vs_navi_stat(u32 toolkit) {
+void check_chip_vs_navi_stat(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* stat 9: the Navi's threshold */
     u32 navi_stat = get_pet_navi_stat_sub_813CEA0(0, 9);
 
@@ -3584,7 +3588,7 @@ void check_chip_vs_navi_stat(u32 toolkit) {
         return;
 
     /* locate the u16 chip-ID entry in the pack's data table */
-    u32 chip_table = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+    u32 chip_table = toolkit->S_Chip_2002178_Ptr;
     u32 entry_addr = (chip_index * 0x3C) + chip_table + (slot_val << 1);
     u16 chip_bitfield = LD16(entry_addr);
 

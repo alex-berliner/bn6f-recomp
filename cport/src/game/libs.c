@@ -3539,7 +3539,7 @@ static TaggedStepResult reset_tagged_sequence_step(u32 object_addr, u32 value) {
     BattleObject *object = G(BattleObject, object_addr);
     TaggedStepResult result;
     u32 tag = LD32(object_addr + oBattleObject_Coords);   /* object type tag */
-    u16 value16 = (u16)value;
+    u16 value16 = value;
 
     result.reported_value = value16;
     result.object = object_addr;

@@ -587,9 +587,9 @@ static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, u32 toolkit) {
      * low 8 bits, as strb does. */
     u8 timer = LD8(anim + 6);
     if (timer != 0) {
-        u32 next = (u32)timer - 8;
-        ST8(anim + 6, (u8)next);
-        ST8(anim + 4, (u8)(next >> 4));
+        u32 next = timer - 8;
+        ST8(anim + 6, next);
+        ST8(anim + 4, next >> 4);
     }
 
     /* Copy the two 16-bit HUD positions from the menu record. */
@@ -658,10 +658,11 @@ typedef struct {
     u32 r11;
 } ExitReqBBSOutput;
 
-static ExitReqBBSOutput exit_req_bbs_menu(u32 r5, u32 r10) {
+static ExitReqBBSOutput exit_req_bbs_menu(u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
     /* Set the render-info fade timer to 0x1F40 (5000 ticks). */
-    u32 render_info = LD32(r10 + oToolkit_RenderInfoPtr);
-    ST16(render_info, 0x1F40);
+    RenderInfo *render_info = G(RenderInfo, r10->RenderInfoPtr);
+    render_info->LCDControl = 0x1F40;
 
     /* Drive the BBS request state machine; it may modify r10 and r11. */
     call_reqBBS_813F8F0_result reqBBS_res = call_reqBBS_813F8F0(r5);
@@ -1262,17 +1263,18 @@ static inline call_reqBBS_813F8F0_result_reqBBS_813F868 call_reqBBS_813F8F0_reqB
  * the chatbox/screen-fade transition, doing it if needed, then drive reqBBS_813F8F0 and
  * return 0. Preserves r10/r11 to its caller (r10 is the toolkit, r5 holds r10 on return).
  */
-static void reqBBS_813F868_typed(u32 r5_host, u32 toolkit_ptr) {
+static void reqBBS_813F868_typed(u32 r5_host, u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     /* The chip-page counter sits at oToolkit_Unk2009740_Ptr + 6; if it's still under 0x40
      * advance it, write the page index to the field at +4, and prime the music state
      * pointer's +9 with 0x1B. */
-    u32 unk2009740 = LD32(toolkit_ptr + oToolkit_Unk2009740_Ptr);
-    u32 page_counter = LD8(unk2009740 + 6);
+    S2009740 *unk2009740 = G(S2009740, toolkit_ptr->Unk2009740_Ptr);
+    u32 page_counter = unk2009740->Unk_06;
     if (page_counter < 0x40) {
         page_counter += 8;
-        ST8(unk2009740 + 6, page_counter);
-        ST8(unk2009740 + 4, page_counter >> 4);
-        u32 unk200f3a0 = LD32(toolkit_ptr + oToolkit_Unk200f3a0_Ptr);
+        unk2009740->Unk_06 = page_counter;
+        unk2009740->Unk_04 = page_counter >> 4;
+        u32 unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
         ST8(unk200f3a0 + 9, 0x1B);
     }
 
@@ -1283,7 +1285,7 @@ static void reqBBS_813F868_typed(u32 r5_host, u32 toolkit_ptr) {
     if (!mask_r.z) {
         (void)call_chatbox_8040818();
         ST8(r5_host + 0, 0x24);
-        u32 unk200f3a0 = LD32(toolkit_ptr + oToolkit_Unk200f3a0_Ptr);
+        u32 unk200f3a0 = toolkit_ptr->Unk200f3a0_Ptr;
         ST8(unk200f3a0 + 9, 0x1F);
         ST8(r5_host + 8, 5);
         (void)call_SetScreenFade_reqBBS_813F868(0x10, 8);
@@ -1793,17 +1795,18 @@ static inline call_reqBBS_813FEB0_result_reqBBS_813FD14 call_reqBBS_813FEB0_reqB
  * While the request counter is below 0x40, advance it by 8 and mirror
  * its high nibble. Then, if the chatbox mask is set, send the request
  * and reset the toolkit state. Otherwise just run the request pump. */
-static void req_bbs_step(u32 entry, u32 toolkit) {
-    u32 state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    u32 counter = LD8(state + 6);
-    u32 gui;
+static void req_bbs_step(u32 entry, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *state = G(S2009740, toolkit->Unk2009740_Ptr);
+    u32 counter = state->Unk_06;
+    S200F3A0 *gui;
 
     if (counter < 0x40) {
         counter += 8;
-        ST8(state + 6, counter);
-        ST8(state + 4, counter >> 4);
-        gui = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-        ST8(gui + 9, 0x1B);
+        state->Unk_06 = counter;
+        state->Unk_04 = counter >> 4;
+        gui = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+        gui->Unk_09 = 0x1B;
     }
 
     if (call_chatbox_mask_eFlags2009F38_reqBBS_813FD14(8).z) {
@@ -1818,14 +1821,14 @@ static void req_bbs_step(u32 entry, u32 toolkit) {
     entry = call_reqBBS_813FE54_reqBBS_813FD14(entry).r5;
 
     ST8(entry, 0x14);
-    gui = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(gui + 9, 0x1B);
+    gui = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    gui->Unk_09 = 0x1B;
     ST8(entry + 8, 6);
 
-    state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(state, 0xF7);
-    ST8(state + 4, 4);
-    ST8(state + 6, 0x40);
+    state = G(S2009740, toolkit->Unk2009740_Ptr);
+    state->Unk_00 = 0xF7;
+    state->Unk_04 = 4;
+    state->Unk_06 = 0x40;
 
     entry = call_reqBBS_813F8F0_reqBBS_813FD14(entry).r5;
     call_reqBBS_813FEB0_reqBBS_813FD14(entry);
@@ -2151,9 +2154,10 @@ static inline void call_call_sub_3005EBA_reqBBS_anim_814004C(u32 r0, u32 r1, u32
  * event flag: if set, draw the entry's 2x2 tile block; if clear, blank it.
  * Then redraw the bottom border row. The BBS state object (r5) is returned
  * unchanged; all other registers are restored by the adapter. */
-static u32 draw_bbs_request_tiles(u32 bbs_state, u32 toolkit) {
+static u32 draw_bbs_request_tiles(u32 bbs_state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 entry_base = LD16(bbs_state + 0x24);
-    u32 frame = LD16(LD32(toolkit + oToolkit_CurFramePtr));
+    u32 frame = LD16(toolkit->CurFramePtr);
     u32 palette_off = (frame & 0x1F) << 2;
     u32 tile_ids = LD32(A_pt_81400C8 + palette_off);
 
@@ -2430,9 +2434,10 @@ static inline call_sub_811F7F8_result call_sub_811F7F8(u32 r0, u32 r1, u32 r2, u
  *
  * Preserved (original uses push {r4-r7,lr} / pop {r4-r7,pc}): R4, R5, R6, R7.
  * Output registers R10, R11 are left behind by the sub-handler wrappers. */
-static void reqBBS_8140358_impl(u32 input_r2, u32 input_r5, u32 input_r10) {
-    u32 joypad = LD32(input_r10 + oToolkit_JoypadPtr);
-    u32 pressed = LD16(joypad + oJoypad_Pressed);
+static void reqBBS_8140358_impl(u32 input_r2, u32 input_r5, u32 input_r10_addr) {
+    Toolkit *input_r10 = G(Toolkit, input_r10_addr);
+    Joypad *joypad = input_r10->JoypadPtr;
+    u32 pressed = joypad->Pressed;
 
     /* R button: open / refresh the BBS screen. */
     if (pressed & 2) {
@@ -2457,11 +2462,11 @@ static void reqBBS_8140358_impl(u32 input_r2, u32 input_r5, u32 input_r10) {
     }
 
     /* Start + Select + … mask 0x3C0 opens the menu through menu_adjustCursorOrValue_811F7F8. */
-    u32 held = LD16(joypad + 4);
+    u32 held = joypad->LowSensitivityHeld;
     if (held & 0x3C0) {
         call_sub_811F7F8(held, 8, 0, 0, input_r5);
         /* The original uses r7 (the joypad pointer) for the byte value. */
-        ST8(input_r5 + 0x0B, joypad);
+        ST8(input_r5 + 0x0B, (u32)(uintptr_t)joypad);
     }
 }
 

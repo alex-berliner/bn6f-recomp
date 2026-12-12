@@ -1071,7 +1071,7 @@ static CmpOperands chatbox_804082C_body(u32 chatbox_addr) {
     call_QueueEightWordAlignedGFXTransfer(src, CHATBOX_MUGSHOT_VRAM_DEST, MUGSHOT_FRAME_BYTES);
 
     /* Advance to the next frame; the table marks the end of the animation with 0xFF. */
-    u32 cursor = ((u32)chatbox->CursorIdx << 16) | chatbox->CursorX;
+    u32 cursor = (chatbox->CursorIdx << 16) | chatbox->CursorX;
     u32 nextIdx = mugIdx + 1;
     if (LD8(frameTable + nextIdx) == 0xFF)
         nextIdx = 1;
@@ -2121,42 +2121,43 @@ static inline call_chatbox_clearFlags_3e_result call_chatbox_clearFlags_3e(u32 r
 
 /* chatbox_8041090: per-frame step that hides the chatbox.
  * Returns 1 once the box is fully hidden, else 0. */
-static u32 chatbox_hide_step(u32 chatbox) {
+static u32 chatbox_hide_step(u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     u8 boxY;
     u8 openState;
 
     /* Nothing to do unless the chatbox is flagged to hide */
-    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox).z)
+    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox_addr).z)
         return 0;
 
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, chatbox);
-    call_chatbox_resetAndClearBuffers_8045F60(chatbox);
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, chatbox);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, chatbox_addr);
+    call_chatbox_resetAndClearBuffers_8045F60(chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, chatbox_addr);
 
     /* Wait for the mugshot-active flag test to pass before closing */
-    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_MUGSHOT_ACTIVE, chatbox).z)
+    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_MUGSHOT_ACTIVE, chatbox_addr).z)
         return 0;
 
     /* Close the box: first shrink BoxY, then step OpenState down */
-    boxY = LD8(chatbox + oChatbox_BoxY);
+    boxY = chatbox->BoxY;
     if (boxY != 0) {
-        ST8(chatbox + oChatbox_BoxY, boxY - 1);
+        chatbox->BoxY = boxY - 1;
         return 0;
     }
 
     /* The original re-reads this byte when it equals 3; that is a no-op,
      * so a single read is enough. */
-    openState = LD8(chatbox + oChatbox_OpenState_10);
+    openState = chatbox->OpenState_10;
     if (openState != 0) {
-        ST8(chatbox + oChatbox_OpenState_10, openState - 1);
-        ST8(chatbox + oChatbox_BoxY, 0);
+        chatbox->OpenState_10 = openState - 1;
+        chatbox->BoxY = 0;
         return 0;
     }
 
     /* Fully closed: clear the transition flags and re-arm the hide flag */
-    ST8(chatbox + oChatbox_BoxY, 0);
-    call_chatbox_clearFlags_3e(FLAGS_3E_UNK_0008 | FLAGS_3E_UNK_0001, chatbox);
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox);
+    chatbox->BoxY = 0;
+    call_chatbox_clearFlags_3e(FLAGS_3E_UNK_0008 | FLAGS_3E_UNK_0001, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox_addr);
     return 1;
 }
 
@@ -2513,9 +2514,10 @@ static ChatboxPauseResult pause_hold(u32 script, u32 chatbox, u32 r2) {
 }
 
 /* Release the box, clear the state, and advance past this command (r0 = 1). */
-static ChatboxPauseResult pause_finish(u32 script, u32 chatbox, u32 r2) {
-    call_chatbox_clearFlags_3e_chatbox_EE_pause(FLAGS_3E_UNK_0001, chatbox);
-    ST8(chatbox + oChatbox_TextScriptState_04, 0);
+static ChatboxPauseResult pause_finish(u32 script, u32 chatbox_addr, u32 r2) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    call_chatbox_clearFlags_3e_chatbox_EE_pause(FLAGS_3E_UNK_0001, chatbox_addr);
+    chatbox->TextScriptState_04 = 0;
     return (ChatboxPauseResult){1, r2, script + 4};
 }
 
@@ -2544,8 +2546,9 @@ static ChatboxPauseResult pause_wait_flag_clear(u32 script, u32 chatbox, u32 r2)
 
 /* Command 3: finish once cutscene var [script+2] equals [script+3], otherwise keep waiting.
  * r2 ends up holding the address of that cutscene var. */
-static ChatboxPauseResult pause_wait_script_var(u32 script, u32 chatbox, u32 toolkit) {
-    u32 var_addr = LD32(toolkit + oToolkit_CutsceneStatePtr)
+static ChatboxPauseResult pause_wait_script_var(u32 script, u32 chatbox, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 var_addr = (u32)(uintptr_t)toolkit->CutsceneStatePtr
                  + oCutsceneState_CutsceneScriptVars
                  + LD8(script + 2);
     u8 expected = LD8(script + 3);
@@ -2556,40 +2559,42 @@ static ChatboxPauseResult pause_wait_script_var(u32 script, u32 chatbox, u32 too
 
 /* Countdown: on the first pass, load the counter from the operand and mark the state as
  * started. Each pass decrements the counter and waits. When it reaches zero, finish. */
-static ChatboxPauseResult pause_countdown(u32 script, u32 chatbox, u32 r2) {
+static ChatboxPauseResult pause_countdown(u32 script, u32 chatbox_addr, u32 r2) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     u16 timer;
 
-    call_chatbox_setflags_3e_chatbox_EE_pause(FLAGS_3E_UNK_0001, chatbox);
-    if (LD8(chatbox + oChatbox_TextScriptState_04) == 0) {
-        ST16(chatbox + oChatbox_BoxYX, pause_operand_u16(script));
-        ST8(chatbox + oChatbox_TextScriptState_04, 1);
+    call_chatbox_setflags_3e_chatbox_EE_pause(FLAGS_3E_UNK_0001, chatbox_addr);
+    if (chatbox->TextScriptState_04 == 0) {
+        chatbox->BoxYX = pause_operand_u16(script);
+        chatbox->TextScriptState_04 = 1;
     }
 
-    timer = LD16(chatbox + oChatbox_BoxYX);
+    timer = chatbox->BoxYX;
     if (timer == 0)
-        return pause_finish(script, chatbox, r2);
-    ST16(chatbox + oChatbox_BoxYX, timer - 1);
+        return pause_finish(script, chatbox_addr, r2);
+    chatbox->BoxYX = timer - 1;
     return (ChatboxPauseResult){0, r2, script};
 }
 
 /* Dispatch on the command byte. */
-static ChatboxPauseResult chatbox_pause_step(u32 script, u32 chatbox, u32 toolkit, u32 r2) {
+static ChatboxPauseResult chatbox_pause_step(u32 script, u32 chatbox_addr, u32 toolkit, u32 r2) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     u32 command = LD8(script + 1);
 
     if (command == PAUSE_CMD_LOCK_EFLAGS)
-        return pause_lock_eflags(script, chatbox);
+        return pause_lock_eflags(script, chatbox_addr);
     if (command == PAUSE_CMD_WAIT_FLAG_SET)
-        return pause_wait_flag_set(script, chatbox, r2);
+        return pause_wait_flag_set(script, chatbox_addr, r2);
     if (command == PAUSE_CMD_WAIT_SCRIPT_VAR)
-        return pause_wait_script_var(script, chatbox, toolkit);
+        return pause_wait_script_var(script, chatbox_addr, toolkit);
     if (command == PAUSE_CMD_WAIT_FLAG_CLEAR)
-        return pause_wait_flag_clear(script, chatbox, r2);
+        return pause_wait_flag_clear(script, chatbox_addr, r2);
 
     /* Other commands: run the countdown when JumpTableOffset_11 is set or the
      * command is 0. Otherwise finish immediately. */
-    if (LD8(chatbox + oChatbox_JumpTableOffset_11) != 0 || command == 0)
-        return pause_countdown(script, chatbox, r2);
-    return pause_finish(script, chatbox, r2);
+    if (chatbox->JumpTableOffset_11 != 0 || command == 0)
+        return pause_countdown(script, chatbox_addr, r2);
+    return pause_finish(script, chatbox_addr, r2);
 }
 
 Next chatbox_EE_pause(void) {
@@ -3654,7 +3659,8 @@ static void reset_and_clear_buffers_chatbox_F2_clearmsgbox(u32 char_idx, u32 buf
 
 /* script_ptr: current text-script pointer (advanced past the opcode);
  * chatbox:    the chatbox object. */
-static ClearMsgboxResult clear_msgbox(u32 script_ptr, u32 chatbox) {
+static ClearMsgboxResult clear_msgbox(u32 script_ptr, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     ClearMsgboxResult out;
 
     /* Mark event-flag group 0x200 as set. */
@@ -3662,7 +3668,7 @@ static ClearMsgboxResult clear_msgbox(u32 script_ptr, u32 chatbox) {
 
     /* If a print speed is configured, mirror that in the 3E flag word:
      * set bit 0, clear bit 6. */
-    if (LD8(chatbox + oChatbox_TextScriptPrintSpeed) != 0) {
+    if (chatbox->TextScriptPrintSpeed != 0) {
         set_flags_3e_chatbox_F2_clearmsgbox(FLAGS_3E_UNK_0001);
         clear_flags_3e(FLAGS_3E_UNK_0040);
     }
@@ -3672,30 +3678,30 @@ static ClearMsgboxResult clear_msgbox(u32 script_ptr, u32 chatbox) {
 
     /* Step the interpreter past this opcode and reset the print state. */
     script_ptr += 1;
-    ST32(chatbox + oChatbox_CurrTextScriptPtr, script_ptr);
+    chatbox->CurrTextScriptPtr = script_ptr;
 
-    ST8(chatbox + oChatbox_TextScriptState_04, 0);
-    ST32(chatbox + oChatbox_TextScriptTimer, 0);
-    ST8(chatbox + oChatbox_ChoicesPageTag, 0);
-    ST8(chatbox + oChatbox_CurrLine, 0);
-    ST8(chatbox + oChatbox_MugshotAnimTableIdx, 0);
-    ST8(chatbox + oChatbox_DroppedName, 0);
-    ST32(chatbox + oChatbox_ChoiceSlotCount, 0);
-    ST32(chatbox + oChatbox_PrintDelay, 4);
-    ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
-    ST32(chatbox + oChatbox_ScriptFlags, 1);
+    chatbox->TextScriptState_04 = 0;
+    ST32(chatbox_addr + oChatbox_TextScriptTimer, 0);
+    chatbox->ChoicesPageTag = 0;
+    chatbox->CurrLine = 0;
+    chatbox->MugshotAnimTableIdx = 0;
+    chatbox->DroppedName = 0;
+    ST32(chatbox_addr + oChatbox_ChoiceSlotCount, 0);
+    chatbox->PrintDelay = 4;
+    chatbox->JumpTableOffset_11 = 1;
+    chatbox->ScriptFlags = 1;
 
     /* Carry the current character index over to Unk_94, then have the
      * shared buffer routine reset and clear the print buffers. */
-    u32 char_idx = LD8(chatbox + oChatbox_TextScriptCharIdx);
-    ST8(chatbox + oChatbox_Unk_94, char_idx);
-    reset_and_clear_buffers_chatbox_F2_clearmsgbox(char_idx, chatbox + oChatbox_Unk_94);
+    u32 char_idx = chatbox->TextScriptCharIdx;
+    chatbox->Unk_94 = char_idx;
+    reset_and_clear_buffers_chatbox_F2_clearmsgbox(char_idx, chatbox_addr + oChatbox_Unk_94);
 
     /* Zero the two halfword scratch fields named by the offset table. */
     u32 field_table = A_off_8041C48;
-    ST16(chatbox + LD32(field_table), 0);
+    ST16(chatbox_addr + LD32(field_table), 0);
     u32 last_offset = LD32(field_table + 4);
-    ST16(chatbox + last_offset, 0);
+    ST16(chatbox_addr + last_offset, 0);
 
     out.result = 1;
     out.table_ptr = field_table;
@@ -4995,7 +5001,7 @@ static u32 run_chip_trader_command(u32 *cursor, u32 chatbox, u32 r6, u32 r7) {
     u32 fallback_script;
 
     /* the trader has already been launched */
-    if (LD8(chatbox + oChatbox_TextScriptState_04) != 0) {
+    if (G(Chatbox, chatbox)->TextScriptState_04 != 0) {
         call_chatbox_setflags_3e_chatbox_80424E0(FLAGS_3E_UNK_0001, chatbox);
         return 0;
     }

@@ -90,7 +90,7 @@ static SessionRegs start_link_session(u32 r5, u32 r6, u32 r7) {
     }
 
     /* Mark the session as started, then return the results of the setup call. */
-    ST8(A_eStruct203F7D8, 1);
+    eStruct203F7D8.Unk_00 = 1;
     out.r5 = res.r5;
     out.r6 = res.r6;
     out.r7 = res.r7;
@@ -315,7 +315,7 @@ static void battle_link_exchange(u32 mode, u32 toolkit_addr) {
 
     linkState = A_eStruct203F7D8;
     recvBase = A_unk_20399F0;
-    battleState = toolkit->BattleStatePtr;
+    battleState = (uintptr_t)toolkit->BattleStatePtr;
     transferBuf = A_battleLinkTransferBuffer;
 
     /* Packet from player 0 */

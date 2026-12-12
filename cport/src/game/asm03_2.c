@@ -4124,10 +4124,11 @@ struct ShopBuildResult {
 };
 
 /* Regular shop path: scan inventory, deduplicate, filter, copy survivors. */
-static struct ShopBuildResult build_regular_shop_list(u32 mode_data, u32 toolkit_ptr) {
+static struct ShopBuildResult build_regular_shop_list(u32 mode_data, u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     u32 item_count = LD32(mode_data + oModeData_ItemCount);
     u32 src = LD32(mode_data + oModeData_ItemBase)
-            + LD32(toolkit_ptr + oToolkit_ShopDataPtr);
+            + toolkit_ptr->ShopDataPtr;
 
     u32 dest = BYTE_2019A00 - ITEM_ENTRY_SIZE;
     u32 last_type = 0, last_num = 0, last_category = 0;
@@ -4870,13 +4871,14 @@ static void compact_chip_list(u32 list, u32 list_end) {
     }
 }
 
-void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit) {
+void pack_shop_chip_lists(u32 shop_index, u32 dest1, u32 dest2, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 entry_ptr = SHOP_TABLE_BASE + shop_index * SHOP_ENTRY_SIZE_packShopChipLists_8048DF8;
 
     u32 shop_type      = LD32(entry_ptr);
     u32 chip_count     = LD32(entry_ptr + 0xC);
     u32 chip_data_off  = LD32(entry_ptr + 8);
-    u32 shop_data_base = LD32(toolkit + oToolkit_ShopDataPtr);
+    u32 shop_data_base = toolkit->ShopDataPtr;
 
     /* Only type-2 (event-gated) shops are packed. */
     if (shop_type != 2)
@@ -6013,15 +6015,17 @@ static inline call_sub_803B91C_result call_sub_803B91C(u32 r0) {
  * no register except r5, which it returns unchanged. */
 
 /* Shrink the four render-info u16 fields, leaving the rest of the struct alone. */
-static void shrink_render_info(u32 render_info) {
-    ST16(render_info + 0x16, LD16(render_info + 0x16) - 4);
-    ST16(render_info + 0x14, LD16(render_info + 0x14) - 2);
-    ST16(render_info + 0x1A, LD16(render_info + 0x1A) - 2);
-    ST16(render_info + 0x18, LD16(render_info + 0x18) - 4);
+static void shrink_render_info(u32 render_info_addr) {
+    RenderInfo *render_info = G(RenderInfo, render_info_addr);
+    render_info->BGScrollY2 = (u32)render_info->BGScrollY2 - 4;
+    render_info->BG1ScrollXAlt = (u32)render_info->BG1ScrollXAlt - 2;
+    render_info->BG3ScrollY = (u32)render_info->BG3ScrollY - 2;
+    render_info->BG2ScrollX = (u32)render_info->BG2ScrollX - 4;
 }
 
 /* Returns saved_r5 unchanged (the original restores it with pop). */
-u32 copy_init_data(u32 toolkit, u32 saved_r5) {
+u32 copy_init_data(u32 toolkit_addr, u32 saved_r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
     call_copyMemory_8001850();
@@ -6029,8 +6033,8 @@ u32 copy_init_data(u32 toolkit, u32 saved_r5) {
     /* Decompress and copy the init-ref table into VRAM, palette and buffers. */
     call_decompAndCopyData(A_initRefs_8049A54);
 
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    shrink_render_info(render_info);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    shrink_render_info((u32)(uintptr_t)render_info);
 
     call_sub_803B91C(3);
     return saved_r5;
@@ -9652,8 +9656,9 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 #define FRAME_LAST         7       /* frame wraps to 0 after this one */
 #define TIMER_HIGH         0x24    /* timer above this triggers the tick helper */
 
-static u32 tick_background_animation(u32 object, u32 toolkit) {
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+static u32 tick_background_animation(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
     u32 current = object;
     u32 timer;
     u32 frame;
@@ -9661,13 +9666,13 @@ static u32 tick_background_animation(u32 object, u32 toolkit) {
     u32 tile_ids;
 
     /* Set bit 10 of the render flags. */
-    ST16(render_info, LD16(render_info) | RENDER_FLAG_ANIM);
+    render_info->LCDControl = render_info->LCDControl | RENDER_FLAG_ANIM;
 
     timer = LD16(A_unk_2013960 + 0x14);   /* word_2013974: animation timer */
 
     /* Nothing to animate: switch render mode and clear the idle flag. */
     if (timer == 0) {
-        ST8(render_info, RENDER_MODE_IDLE);
+        ST8((u32)(uintptr_t)render_info, RENDER_MODE_IDLE);
         ST8(object + OBJ_IDLE_FLAG, 0);
         return object;
     }
@@ -9760,7 +9765,7 @@ Next applyScrollOffset_804C1D4(void) {
  * it is non-zero. */
 static void tick_action_timer(u32 timer_addr, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u8 remaining = (u8)(LD8(timer_addr) - 1);
+    u8 remaining = LD8(timer_addr) - 1;
     ST8(timer_addr, remaining);
     if (remaining != 0)
         return;
@@ -10525,7 +10530,7 @@ static void load_current_map(u32 toolkit_addr) {
     u16 dispcnt = render_info->LCDControl;
     render_info->LCDControl = dispcnt & ~MAP_LOAD_DISPCNT_OFF;
 
-    call_map_load_routine(A_sub_8006A5C + 1, (u32)(uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
+    call_map_load_routine(A_sub_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
 }
 
 /* ow_loadCurrentMap(r10 = toolkit) */
@@ -10641,18 +10646,19 @@ static void call_state_handler_beastSp_startTransformSequence(u32 handler, u32 t
     GUEST_CALL_ADDR(handler);
 }
 
-static void start_transform_sequence(u32 object, u32 toolkit) {
+static void start_transform_sequence(u32 object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpSolidTile_86A39B0, 0x600CFE0, 0x20);
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
 
     /* Set the render-info word and the two Unk2009740 state bytes. */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 0xA, 0x1F09);
+    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    render_info->DisplayControlBits = 0x1F09;
 
-    u32 unk_state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(unk_state, 0x48);
-    ST8(unk_state + 1, 0x37);
+    S2009740 *unk_state = G(S2009740, toolkit->Unk2009740_Ptr);
+    unk_state->Unk_00 = 0x48;
+    unk_state->Unk_01 = 0x37;
 
     call_SetDummyBGScrollCallbacks();
 

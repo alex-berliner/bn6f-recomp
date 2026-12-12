@@ -1501,17 +1501,18 @@ static inline void call_battleObject_stepSprite_80B86C4(u32 obj) {
  * that bit is set, the object's action is interrupted: the action is forced to 4
  * with a fresh phase counter, and the inner sprite stepper runs to update it.
  * The object pointer itself is not changed, so nothing is returned. */
-static void battleObject_stepSprite_battleObject_stepSprite_80B86A4(u32 obj) {
-    call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(obj);
-    call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(obj);
+static void battleObject_stepSprite_battleObject_stepSprite_80B86A4(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    call_battleObject_copyCoordsFromRelatedObject_80B8800_battleObject_stepSprite_80B86A4(obj_addr);
+    call_battleObject_clampCurAnim_80B8810_battleObject_stepSprite_80B86A4(obj_addr);
 
     u32 state = call_battle_getStateUnk5c_800139A();
 
     /* bit 1 of the battle state word: action interrupt flag */
     if (state & 2) {
-        ST8(obj + oBattleObject_CurAction, 4);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-        call_battleObject_stepSprite_80B86C4(obj);
+        obj->CurAction = 4;
+        obj->CurPhaseAndPhaseInitialized = 0;
+        call_battleObject_stepSprite_80B86C4(obj_addr);
     }
 }
 
@@ -2948,10 +2949,11 @@ static void flags_to_compare(bool carry, bool overflow, ElemProjResult *result) 
 }
 
 /* Store the next delay and advance the object to the following phase. */
-static void finish_projectile_phase(u32 obj, u32 delay, bool carry, bool overflow,
+static void finish_projectile_phase(u32 obj_addr, u32 delay, bool carry, bool overflow,
                                     ElemProjResult *result) {
-    ST16(obj + oBattleObject_Timer, delay);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, ELEMPROJ_NEXT_PHASE);
+    BattleObject *obj = G(BattleObject, obj_addr);
+    obj->Timer = delay;
+    obj->CurPhaseAndPhaseInitialized = ELEMPROJ_NEXT_PHASE;
     result->r0 = ELEMPROJ_NEXT_PHASE;
     result->status_value = ELEMPROJ_NEXT_PHASE;
     flags_to_compare(carry, overflow, result);
@@ -2959,33 +2961,34 @@ static void finish_projectile_phase(u32 obj, u32 delay, bool carry, bool overflo
 
 /* Wind up, then fire an elemental projectile in front of the object.
  * r3 and r4 are passed through to the spawned object. */
-static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4, u32 obj) {
+static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     ElemProjResult result;
     result.r1 = r1;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST16(obj + oBattleObject_Timer, ELEMPROJ_WINDUP_TICKS);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    if (obj->PhaseInitialized == 0) {
+        obj->Timer = ELEMPROJ_WINDUP_TICKS;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    if (LD16(obj + oBattleObject_Timer) == ELEMPROJ_FIRE_ANIM_TICK) {
+    if (obj->Timer == ELEMPROJ_FIRE_ANIM_TICK) {
         call_object_getPanelParameters_result_battle_spawnElementalProjectileForward panel = call_object_getPanelParameters_battle_spawnElementalProjectileForward(
-            LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY));
+            obj->PanelX, obj->PanelY);
 
         if (!(panel.r0 & ELEMPROJ_PANEL_FLAG)) {
             /* panel check failed: give up on the shot */
             result.r1 = ELEMPROJ_PANEL_FLAG;
-            finish_projectile_phase(obj, ELEMPROJ_ABORT_TICKS, panel.c, panel.v, &result);
+            finish_projectile_phase(obj_addr, ELEMPROJ_ABORT_TICKS, panel.c, panel.v, &result);
             return result;
         }
 
-        ST8(obj + oBattleObject_CurAnim, ELEMPROJ_FIRE_ANIM);
+        obj->CurAnim = ELEMPROJ_FIRE_ANIM;
         result.r1 = call_PlaySoundEffect_battle_spawnElementalProjectileForward(ELEMPROJ_FIRE_SOUND, panel.r2).r1;
     }
 
-    u32 timer = LD16(obj + oBattleObject_Timer);
+    u32 timer = obj->Timer;
     u32 remaining = timer - 1;
-    ST16(obj + oBattleObject_Timer, remaining);
+    obj->Timer = remaining;
     if ((s32)remaining >= 0) {
         /* still counting down */
         result.r0 = remaining;
@@ -2996,18 +2999,18 @@ static ElemProjResult spawn_elemental_projectile_forward(u32 r1, u32 r3, u32 r4,
     }
 
     /* timer expired: spawn the projectile some distance ahead */
-    u32 direction = call_object_getFrontDirection_battle_spawnElementalProjectileForward(obj).r0;
-    u32 x = ((direction * ELEMPROJ_SPAWN_DISTANCE) << 16) + LD32(obj + oBattleObject_X);
-    u32 y = LD32(obj + oBattleObject_Y);
-    u32 element = LD8(obj + oBattleObject_Element);
-    u32 damage = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    u32 direction = call_object_getFrontDirection_battle_spawnElementalProjectileForward(obj_addr).r0;
+    u32 x = ((direction * ELEMPROJ_SPAWN_DISTANCE) << 16) + LD32(obj_addr + oBattleObject_X);
+    u32 y = LD32(obj_addr + oBattleObject_Y);
+    u32 element = obj->Element;
+    u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
 
     call_battle_spawnTypeB2Object_result spawned =
-        call_battle_spawnTypeB2Object(x, y, element, r3, r4, obj, damage);
+        call_battle_spawnTypeB2Object(x, y, element, r3, r4, obj_addr, damage);
     call_PlaySoundEffect_result_battle_spawnElementalProjectileForward sound = call_PlaySoundEffect_battle_spawnElementalProjectileForward(ELEMPROJ_SPAWN_SOUND, spawned.r2);
 
     result.r1 = sound.r1;
-    finish_projectile_phase(obj, ELEMPROJ_RECOVER_TICKS, sound.c, sound.v, &result);
+    finish_projectile_phase(obj_addr, ELEMPROJ_RECOVER_TICKS, sound.c, sound.v, &result);
     return result;
 }
 
@@ -3210,10 +3213,11 @@ static void call_temp_attack_handler(u32 state, u32 handler_addr, u32 obj_ptr) {
 
 /* Jump-table dispatch: look up the handler for the object's current state
  * and tail-call it, passing state in r0 and handler address in r1. */
-static void temp_attack_dispatch(u32 obj_ptr) {
-    u32 state = (u32)LD8(obj_ptr + oBattleObject_CurState);
+static void temp_attack_dispatch(u32 obj_ptr_addr) {
+    BattleObject *obj_ptr = G(BattleObject, obj_ptr_addr);
+    u32 state = (u32)obj_ptr->CurState;
     u32 handler_addr = LD32(A_off_80B8CEC + state);
-    call_temp_attack_handler(state, handler_addr, obj_ptr);
+    call_temp_attack_handler(state, handler_addr, obj_ptr_addr);
 }
 
 Next t1_0x5_tempAttackObject_80B8CD8(void) {
@@ -7707,7 +7711,7 @@ static void spawn_diveman_wave_attacks(u32 self_addr) {
         u32 alliance = self->Alliance;
 
         /* per-alliance pair of panel parameter masks used for the row search */
-        u32 search = A_byte_80B9BF0 + ((u32)self->Alliance << 3);
+        u32 search = A_byte_80B9BF0 + (self->Alliance << 3);
         call_object_getClosestPanelMatchingRowFiltered_result panel =
             call_object_getClosestPanelMatchingRowFiltered(
                 alliance, row, LD32(search), LD32(search + 4));
@@ -7716,7 +7720,7 @@ static void spawn_diveman_wave_attacks(u32 self_addr) {
 
         /* The original also compares the column with the far edge (1 or 6)
          * here, but never uses the result. */
-        u32 check = A_byte_80B9C04 + ((u32)self->Alliance << 3);
+        u32 check = A_byte_80B9C04 + (self->Alliance << 3);
         call_object_checkPanelParameters_result_battle_divemanSpawnAttackWaves valid =
             call_object_checkPanelParameters_battle_divemanSpawnAttackWaves(
                 panel.r0, panel.r1, LD32(check), LD32(check + 4));
@@ -9825,8 +9829,9 @@ static u32 object_facing_step(u32 obj) {
 }
 
 /* Column the given number of steps in front of the object. */
-static u32 column_in_front(u32 obj, u32 distance) {
-    return object_facing_step(obj) * distance + LD8(obj + oBattleObject_PanelX);
+static u32 column_in_front(u32 obj_addr, u32 distance) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    return object_facing_step(obj_addr) * distance + (u32)obj->PanelX;
 }
 
 /* Whether the column is on the battle field (row 1; rows are 1-based). */
@@ -9835,8 +9840,9 @@ static bool column_is_on_field(u32 column) {
 }
 
 /* Panel filter word for the object's alliance (one word per alliance in the table). */
-static u32 alliance_panel_filter(u32 obj) {
-    return LD32(A_off_80BA308 + LD8(obj + oBattleObject_Alliance) * 4);
+static u32 alliance_panel_filter(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    return LD32(A_off_80BA308 + (u32)obj->Alliance * 4);
 }
 
 /* Number of panels in the column that pass the filter; their encoded IDs are written to panel_list. */
@@ -9866,12 +9872,14 @@ static bool panel_matches_requirements(u32 column, u32 row) {
 }
 
 /* The object's own panel position (fallback check). */
-static u32 own_panel_x(u32 obj) {
-    return LD8(obj + oBattleObject_PanelX);
+static u32 own_panel_x(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    return obj->PanelX;
 }
 
-static u32 own_panel_y(u32 obj) {
-    return LD8(obj + oBattleObject_PanelY);
+static u32 own_panel_y(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    return obj->PanelY;
 }
 
 /* Search the columns in front of the object for the first one holding a panel that matches
@@ -10509,7 +10517,7 @@ static LeapResult leap_forward_phase(u32 obj_addr, u32 r1, u32 r2) {
         obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
 
         u32 direction = call_object_getFrontDirection_battle_leapForwardPhaseHandler(obj_addr).r0;
-        u32 target_x = direction * LEAP_TILES + (u32)obj->PanelX;
+        u32 target_x = direction * LEAP_TILES + obj->PanelX;
         obj->PanelX = target_x;
 
         call_object_setCoordinatesFromPanels_result_battle_leapForwardPhaseHandler coords =
@@ -10526,7 +10534,7 @@ static LeapResult leap_forward_phase(u32 obj_addr, u32 r1, u32 r2) {
     }
 
     /* Fall towards the floor. */
-    obj->Z16 = (u32)obj->Z16 - LEAP_FALL_SPEED;
+    obj->Z16 = obj->Z16 - LEAP_FALL_SPEED;
 
     u32 timer = obj->Timer;
     u32 frames_left = timer - 1;
@@ -11604,38 +11612,39 @@ static struct open_panel_plan plan_result(u32 r0, bool carry, bool overflow) {
 /* Attack that targets open panels:
  * phase 0 shows the warning (dimming regions and sound) and starts a 30-frame timer;
  * when the timer runs out, collect the open panels and choose the next action. */
-static struct open_panel_plan plan_open_panel_attack(u32 object) {
-    if (LD8(object + oBattleObject_CurPhase) == 0) {
-        ST8(object + oBattleObject_CurPhase, BATTLE_OBJECT_PHASE_WAIT);
-        ST8(object + oBattleObject_CurAnim, CUR_ANIM_CHARGE_HOLD);
+static struct open_panel_plan plan_open_panel_attack(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    if (object->CurPhase == 0) {
+        object->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
+        object->CurAnim = CUR_ANIM_CHARGE_HOLD;
 
         call_object_spawn3ForwardDimmingCollisionRegions_result regions =
-            call_object_spawn3ForwardDimmingCollisionRegions(object);
+            call_object_spawn3ForwardDimmingCollisionRegions(object_addr);
         call_PlaySoundEffect_result_object_planOpenPanelAttack sound = call_PlaySoundEffect_object_planOpenPanelAttack(0xBA, regions.r2);
 
-        ST16(object + oBattleObject_Timer, BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT);
+        object->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         return plan_result(0x1E, sound.c, sound.v);
     }
 
-    u32 timer = LD16(object + oBattleObject_Timer);
+    u32 timer = object->Timer;
     u32 time_left = timer - 1;
-    ST16(object + oBattleObject_Timer, time_left);
+    object->Timer = time_left;
     if ((s32)time_left > 0) {
         /* still waiting: flags are those of the decrement */
         struct open_panel_plan waiting = { time_left, timer, 1 };
         return waiting;
     }
 
-    u32 dimming_object = LD32(object + oBattleObject_ExtraVars);
+    u32 dimming_object = LD32(object_addr + oBattleObject_ExtraVars);
     if (dimming_object != 0)
         call_battle_markObjectDead_80E71B8(dimming_object);
 
-    call_object_collectOpenPanelOffsets_result panels = call_object_collectOpenPanelOffsets(object);
-    ST32(object + oBattleObject_ExtraVars + 4, panels.r0);
+    call_object_collectOpenPanelOffsets_result panels = call_object_collectOpenPanelOffsets(object_addr);
+    ST32(object_addr + oBattleObject_ExtraVars + 4, panels.r0);
 
     /* action 0x10 if any open panel was found, 0x18 if none */
-    ST8(object + oBattleObject_CurAction, panels.r0 != 0 ? 0x10 : 0x18);
-    ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    object->CurAction = panels.r0 != 0 ? 0x10 : 0x18;
+    object->CurPhaseAndPhaseInitialized = 0;
     return plan_result(0, panels.c, panels.v);
 }
 
@@ -12610,7 +12619,7 @@ static TimeStopFlashResult time_stop_flash_phase(u32 sound_r2, u32 obj_addr) {
     u32 r1 = TIME_STOP_CANCEL_BUTTON;
 
     /* Time for the next palette? */
-    s32 flash_left = (s32)obj->Timer - 1;
+    s32 flash_left = obj->Timer - 1;
     obj->Timer = flash_left;
     if (flash_left <= 0) {
         u32 index = (LD32(obj_addr + oBattleObject_ExtraVars) + 1) % FLASH_PALETTE_COUNT;
@@ -13460,16 +13469,17 @@ enum {
  * (rows PanelY-1 to PanelY+1). The break effect is spawned for every row, but
  * only solid panels change type.
  * Returns the value the original leaves in r1 after the last row. */
-static u32 break_front_panels(u32 obj) {
+static u32 break_front_panels(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     u32 r1_out = 0;
 
     for (s32 row_offset = -1; row_offset <= 1; row_offset++) {
-        u32 x = call_object_getFrontDirection_battle_breakFrontPanels(obj).r0 + LD8(obj + oBattleObject_PanelX);
-        u32 y = LD8(obj + oBattleObject_PanelY) + row_offset;
+        u32 x = call_object_getFrontDirection_battle_breakFrontPanels(obj_addr).r0 + (u32)obj->PanelX;
+        u32 y = (u32)obj->PanelY + row_offset;
 
         call_battle_spawnPanelBreakEffect(
-            x, y, PANEL_BREAK_EFFECT_KIND, PANEL_BREAK_EFFECT_R3, PANEL_BREAK_EFFECT_PARAMS, obj,
-            LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler));
+            x, y, PANEL_BREAK_EFFECT_KIND, PANEL_BREAK_EFFECT_R3, PANEL_BREAK_EFFECT_PARAMS, obj_addr,
+            obj->DamageAndStaminaDamageCounterDisabler);
 
         r1_out = y;
         if (call_object_isPanelSolid(x, y).r0 != 0)
@@ -14474,13 +14484,14 @@ static void run_phase_handler_ho_80BB170(u32 handler, u32 phaseOffset, u32 objec
 
 /* Per-frame update of a battle object: run the handler for its current phase, then battleObject_spawnPanelRectCornerEffects_80BB23E.
  * The phase byte is a byte offset into the handler table. */
-static void update_object_phase_ho_80BB170(u32 object) {
-    u32 frontDirection = call_object_getFrontDirection_ho_80BB170(object).r0;
-    u32 phaseOffset = LD8(object + oBattleObject_PhaseInitialized);
+static void update_object_phase_ho_80BB170(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 frontDirection = call_object_getFrontDirection_ho_80BB170(object_addr).r0;
+    u32 phaseOffset = object->PhaseInitialized;
     u32 handler = LD32(A_jt_80BB18C + phaseOffset);
 
-    run_phase_handler_ho_80BB170(handler, phaseOffset, object, frontDirection);
-    call_sub_80BB23E(object);
+    run_phase_handler_ho_80BB170(handler, phaseOffset, object_addr, frontDirection);
+    call_sub_80BB23E(object_addr);
 }
 
 /* ho_80BB170(r5 = battle object) */
@@ -14820,10 +14831,11 @@ static inline call_battle_spawnShortEffectTimer6_result call_battle_spawnShortEf
 /* Spawn four short effects at the corners of a rectangle that starts on the
  * object's stored target panel and extends toward the side it is facing.
  * The caller's r4 is handed back unchanged. */
-static u32 spawn_panel_corner_effects(u32 obj, u32 caller_r4) {
-    u32 direction = call_object_getFrontDirection_sub_80BB23E(obj).r0;
-    u32 panelX = LD32(obj + (oBattleObject_ExtraVars + 0x14));
-    u32 panelY = LD32(obj + (oBattleObject_ExtraVars + 0x18));
+static u32 spawn_panel_corner_effects(u32 obj_addr, u32 caller_r4) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 direction = call_object_getFrontDirection_sub_80BB23E(obj_addr).r0;
+    u32 panelX = LD32(obj_addr + (oBattleObject_ExtraVars + 0x14));
+    u32 panelY = LD32(obj_addr + (oBattleObject_ExtraVars + 0x18));
     call_object_getCoordinatesForPanels_result_sub_80BB23E coords =
         call_object_getCoordinatesForPanels_sub_80BB23E(panelX, panelY);
 
@@ -15667,11 +15679,12 @@ static u32 run_phase_handler_sub_80BB4CE(u32 handler, u32 phase_offset, u32 fron
 }
 
 /* Run the attack object's current phase, then mark the panels it threatens. */
-static void update_phase_and_draw_markers(u32 object) {
-    u32 front_direction = call_object_getFrontDirection_sub_80BB4CE(object).r0;
+static void update_phase_and_draw_markers(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 front_direction = call_object_getFrontDirection_sub_80BB4CE(object_addr).r0;
 
     /* The phase byte is already a byte offset into the handler table. */
-    u32 phase_offset = LD8(object + oBattleObject_PhaseInitialized);
+    u32 phase_offset = object->PhaseInitialized;
     u32 handler = LD32(A_off_80BB4F0 + phase_offset);
 
     u32 marker_object = run_phase_handler_sub_80BB4CE(handler, phase_offset, front_direction);
@@ -17648,7 +17661,7 @@ static PanelLine attack_panel_line(u32 attacker_addr) {
     do {
         u32 direction = call_object_getFrontDirection_battle_attackPanelLine(attacker_addr).r0;
         /* the line extends opposite to the object's front direction */
-        u32 panel_x = (0 - direction) * (i + 1) + (u32)attacker->PanelX;
+        u32 panel_x = (0 - direction) * (i + 1) + attacker->PanelX;
         u32 panel_y = attacker->PanelY;
         u32 required_flags = LD32(A_dword_80BBB8C);
         u32 forbidden_flags = LD32(A_dword_80BBB90);
@@ -18885,7 +18898,7 @@ static RepeatingEffectResult tick_repeating_effect(u32 r1, u32 r3, u32 r4, u32 o
         call_PlaySoundEffect_battle_objectTickRepeatingEffect(0xFF, desc.r2);
 
         obj->Param2 = 0;
-        u32 lifetime = ((u32)obj->Param1 + 1) * REPEAT_INTERVAL;
+        u32 lifetime = (obj->Param1 + 1) * REPEAT_INTERVAL;
         obj->Timer = lifetime;
         obj->Timer2 = REPEAT_INTERVAL;
 
@@ -18924,7 +18937,7 @@ static RepeatingEffectResult tick_repeating_effect(u32 r1, u32 r3, u32 r4, u32 o
     call_battle_spawnB3FromParamSlot_result spawn = call_battle_spawnB3FromParamSlot(r3, r4, obj_addr);
     call_PlaySoundEffect_battle_objectTickRepeatingEffect(0xFF, spawn.r2);
 
-    u32 repetitions = (u32)obj->Param2 + 1;
+    u32 repetitions = obj->Param2 + 1;
     obj->Param2 = repetitions;
     obj->Timer2 = REPEAT_INTERVAL;
 
@@ -19123,7 +19136,7 @@ typedef struct {
  * r1 and r2 are returned unchanged if every slot is empty. */
 static CollectResult collect_standard_object_ids(u32 buffer, u32 toolkit_addr, u32 r1, u32 r2) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 object_list = toolkit->BattleStatePtr + oBattleState_BattleObjectList;
+    u32 object_list = (uintptr_t)toolkit->BattleStatePtr + oBattleState_BattleObjectList;
     CollectResult result = { 0, r1, r2 };
 
     for (u32 slot = 0; slot < OBJECT_LIST_SLOTS; slot++) {
@@ -19734,38 +19747,39 @@ static inline call_battle_copyRelatedObjectField34_result call_battle_copyRelate
  * velocity in the facing direction and spawn the object that accompanies it.
  * Does nothing if there is no object or it is not waiting to be launched.
  * Returns what is left in r2: 0 after a launch, else panelX unchanged. */
-static u32 launch_charge_attack(u32 obj, u32 damage, u32 panelX, u32 panelY) {
-    if (obj == 0 || LD8(obj + oBattleObject_CurAction) != CHARGE_ACTION_WAITING)
+static u32 launch_charge_attack(u32 obj_addr, u32 damage, u32 panelX, u32 panelY) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj_addr == 0 || obj->CurAction != CHARGE_ACTION_WAITING)
         return panelX;
 
-    ST32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler, damage);
-    ST8(obj + oChargeAttack_TargetPanelX, panelX);
-    ST8(obj + oChargeAttack_TargetPanelY, panelY);
-    ST8(obj + oBattleObject_PanelX, panelX);
-    ST8(obj + oBattleObject_PanelY, panelY);
-    call_object_setCoordinatesFromPanels_ai_chargeAttackLaunch(obj);
-    ST8(obj + oBattleObject_CurAnim, CHARGE_ANIM_LAUNCH);
+    obj->DamageAndStaminaDamageCounterDisabler = damage;
+    ST8(obj_addr + oChargeAttack_TargetPanelX, panelX);
+    ST8(obj_addr + oChargeAttack_TargetPanelY, panelY);
+    obj->PanelX = panelX;
+    obj->PanelY = panelY;
+    call_object_setCoordinatesFromPanels_ai_chargeAttackLaunch(obj_addr);
+    obj->CurAnim = CHARGE_ANIM_LAUNCH;
 
-    u32 direction = call_object_getFrontDirection_ai_chargeAttackLaunch(obj).r0;
-    u32 speedIndex = LD8(obj + oChargeAttack_SpeedIndex);
+    u32 direction = call_object_getFrontDirection_ai_chargeAttackLaunch(obj_addr).r0;
+    u32 speedIndex = obj->SpriteData.AnimationIndex;
     u32 velocityOffset = speedIndex * 4;   /* word tables */
-    ST32(obj + oBattleObject_XVelocity, LD32(A_byte_810AA3C + velocityOffset) * direction);
-    ST32(obj + oBattleObject_YVelocity, LD32(A_byte_810AA54 + velocityOffset) * direction);
+    obj->XVelocity = LD32(A_byte_810AA3C + velocityOffset) * direction;
+    obj->YVelocity = LD32(A_byte_810AA54 + velocityOffset) * direction;
 
     u32 timerOffset = speedIndex * 2;      /* halfword table */
     u32 timer = LD16(A_byte_810AA30 + timerOffset);
-    ST16(obj + oChargeAttack_Timer, timer);
+    ST16(obj_addr + oChargeAttack_Timer, timer);
 
     /* Spawn the accompanying object, passing the owner's HP and the attack's damage. */
-    u32 relatedHp = LD16(LD32(obj + oBattleObject_RelatedObject1Ptr) + oBattleObject_HP);
-    u32 attackDamage = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-    u32 spawned = call_object_spawnA2FromSource(obj + 9, 4, relatedHp, timerOffset,
-                                                1, obj, attackDamage).r0;
-    ST32(obj + (oBattleObject_ExtraVars + 0xC), spawned);
+    u32 relatedHp = G(BattleObject, obj->RelatedObject1Ptr)->HP;
+    u32 attackDamage = obj->DamageAndStaminaDamageCounterDisabler;
+    u32 spawned = call_object_spawnA2FromSource(obj_addr + 9, 4, relatedHp, timerOffset,
+                                                1, obj_addr, attackDamage).r0;
+    ST32(obj_addr + (oBattleObject_ExtraVars + 0xC), spawned);
 
-    call_battle_copyRelatedObjectField34(obj);   /* its r3 result is left for the caller */
-    ST8(obj + oBattleObject_CurAction, CHARGE_ACTION_LAUNCHED);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    call_battle_copyRelatedObjectField34(obj_addr);   /* its r3 result is left for the caller */
+    obj->CurAction = CHARGE_ACTION_LAUNCHED;
+    obj->CurPhaseAndPhaseInitialized = 0;
     return 0;
 }
 
@@ -19867,7 +19881,8 @@ typedef struct {
 /* Update the battle object's sprite, unless the battle is paused or in time stop,
  * or its related object has no HP or has a blocking flag set.
  * r1 and r3 come in so they can be returned unchanged on paths that never set them. */
-static TryUpdateSpriteResult try_update_object_sprite(u32 object, u32 r1, u32 r3) {
+static TryUpdateSpriteResult try_update_object_sprite(u32 object_addr, u32 r1, u32 r3) {
+    BattleObject *object = G(BattleObject, object_addr);
     TryUpdateSpriteResult result = { 0, r1, r3 };
 
     if (call_GetBattleMode_battle_tryUpdateObjectSprite() != BATTLE_MODE_IGNORES_PAUSE) {
@@ -19877,12 +19892,12 @@ static TryUpdateSpriteResult try_update_object_sprite(u32 object, u32 r1, u32 r3
             return result;
     }
 
-    result.related_obj = LD32(object + oBattleObject_RelatedObject1Ptr);
+    result.related_obj = object->RelatedObject1Ptr;
     if (LD16(result.related_obj + oBattleObject_HP) == 0)
         return result;
 
-    u32 collision = LD32(result.related_obj + oBattleObject_CollisionDataPtr);
-    u32 flags = LD32(collision + oCollisionData_ObjectFlags1);
+    CollisionData *collision = G(CollisionData, LD32(result.related_obj + oBattleObject_CollisionDataPtr));
+    u32 flags = collision->ObjectFlags1;
     result.r1 = SPRITE_UPDATE_BLOCKING_FLAGS_battle_tryUpdateObjectSprite;
     if (flags & SPRITE_UPDATE_BLOCKING_FLAGS_battle_tryUpdateObjectSprite)
         return result;
@@ -19892,7 +19907,7 @@ static TryUpdateSpriteResult try_update_object_sprite(u32 object, u32 r1, u32 r3
     if (!time_stop.z)
         return result;
 
-    call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite sprite = call_UpdateBattleObjectSprite_battle_tryUpdateObjectSprite(object);
+    call_UpdateBattleObjectSprite_result_battle_tryUpdateObjectSprite sprite = call_UpdateBattleObjectSprite_battle_tryUpdateObjectSprite(object_addr);
     result.r1 = sprite.r1;
     result.related_obj = sprite.r3;
     result.updated = 1;
@@ -20237,7 +20252,7 @@ static u32 bios_random(u32 max, u32 range) {
 static void init_chip_popup_sprite(u32 obj) {
     /* Sprite name table ID: chip-class index + 0x1A0 */
     u8 param1 = LD8(obj + oBattleObject_Param1);
-    ST16(obj + oBattleObject_NameID, (u16)(param1 + 0x1A0));
+    ST16(obj + oBattleObject_NameID, param1 + 0x1A0);
 
     /* Look up sprite class for this chip index */
     call_chip_class_lookup_800FC9E_result cls =
@@ -20250,7 +20265,7 @@ static void init_chip_popup_sprite(u32 obj) {
 
     /* Mark object active (bit 1 of header flags), reset animation index */
     ST8(obj + oObjectHeader_Flags,
-        (u8)(LD8(obj + oObjectHeader_Flags) | 0x2));
+        LD8(obj + oObjectHeader_Flags) | 0x2);
     ST8(obj + oBattleObject_CurAnim, 0);
     ST8(obj + oBattleObject_CurAnimCopy, 0);
 
@@ -20284,7 +20299,7 @@ static void init_chip_popup_sprite(u32 obj) {
     ST32(obj + oBattleObject_ExtraVars + 0xC, lift);
 
     /* Z bias from per-chip table at byte_80BC758 */
-    u32 zBias = LD32(A_byte_80BC758 + ((u32)param1 << 2));
+    u32 zBias = LD32(A_byte_80BC758 + (param1 << 2));
     ST32(obj + oBattleObject_ExtraVars + 0x10, zBias);
     ST32(obj + oBattleObject_Z, LD32(obj + oBattleObject_Z) + zBias);
 
@@ -20421,7 +20436,7 @@ static void beast_change_leap_update(u32 obj, u32 r2_in) {
             return;
         }
         call_sprite_clearFinalPalette(obj);
-        ST16(obj + oBattleObject_Timer, 10);
+        ST16(obj + oBattleObject_Timer, BATTLE_OBJECT_TIMER_ACTION_WAIT);
         ST8(obj + oBattleObject_CurAction, 1);
     }
 
@@ -20443,7 +20458,7 @@ static void beast_change_leap_update(u32 obj, u32 r2_in) {
 
     if (hops_left > 0) {
         /* Next hop: snap to panel, then offset diagonally in a zig-zag */
-        ST16(obj + oBattleObject_Timer, 2);
+        ST16(obj + oBattleObject_Timer, BATTLE_OBJECT_TIMER_BRIEF_WAIT);
         call_object_setCoordinatesFromPanels_battleObject_beastChangeLeapUpdate_80BC78C(obj);
         u32 facing = call_object_getFrontDirection_battleObject_beastChangeLeapUpdate_80BC78C(obj).r0;
 
@@ -20468,7 +20483,7 @@ static void beast_change_leap_update(u32 obj, u32 r2_in) {
         call_object_getCoordinatesForPanels_battleObject_beastChangeLeapUpdate_80BC78C(LD8(obj + oBattleObject_PanelX),
                                             LD8(obj + oBattleObject_PanelY));
     u32 effect = call_spawn_t1_0x0_EffectObject_battleObject_beastChangeLeapUpdate_80BC78C(pos.r0, pos.r1, 0x10 << 16, 3).r0;
-    ST8(effect + oObjectHeader_Flags, LD8(effect + oObjectHeader_Flags) | 4);
+    ST8(effect + oObjectHeader_Flags, LD8(effect + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
     call_object_freeMemory_battleObject_beastChangeLeapUpdate_80BC78C(obj);
 }
 
@@ -20879,7 +20894,7 @@ static u32 snakearm_destroy_when_anim_ends(u32 obj) {
     u32 frame_params = call_sprite_getFrameParameters_snakearmRelatedObject_action0x8_80BC976(sprite_obj).r0;
 
     if (frame_params & SNAKEARM_FRAME_ANIM_END_snakearmRelatedObject_action0x8_80BC976)
-        ST32(sprite_obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+        G(BattleObject, sprite_obj)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     return obj;
 }
 
@@ -21762,19 +21777,20 @@ static void operands_for_carry_overflow_battle_phaseAttackPanelInFront(bool carr
 
 /* Attack phase: spawn the temporary attack object, wait out the wind-up,
  * then hit the panel in front of the object and end the phase. */
-static AttackPanelResult attack_panel_in_front(u32 r1, u32 r2, u32 r3, u32 obj) {
+static AttackPanelResult attack_panel_in_front(u32 r1, u32 r2, u32 r3, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     AttackPanelResult result;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST8(obj + oBattleObject_CurAnim, CUR_ANIM_DELAY);
-        r1 = call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_phaseAttackPanelInFront(0xA, r1, r2, r3, 0x10018, obj,
-                                                        obj + 0x64).r1;
-        ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    if (obj->PhaseInitialized == 0) {
+        obj->CurAnim = CUR_ANIM_DELAY;
+        r1 = call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_phaseAttackPanelInFront(0xA, r1, r2, r3, 0x10018, obj_addr,
+                                                        obj_addr + 0x64).r1;
+        obj->Timer = 0;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    u32 timer = LD16(obj + oBattleObject_Timer) + 1;
-    ST16(obj + oBattleObject_Timer, timer);
+    u32 timer = (u32)obj->Timer + 1;
+    obj->Timer = timer;
     if (timer < ATTACK_PANEL_WINDUP_FRAMES) {
         result.r0 = timer;
         result.r1 = r1;
@@ -21784,22 +21800,22 @@ static AttackPanelResult attack_panel_in_front(u32 r1, u32 r2, u32 r3, u32 obj) 
         return result;
     }
 
-    u32 targetX = call_object_getFrontDirection_battle_phaseAttackPanelInFront(obj).r0 + LD8(obj + oBattleObject_PanelX);
-    u32 targetY = LD8(obj + oBattleObject_PanelY);
-    u32 element = LD8(obj + oBattleObject_Element);
-    u32 damage = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
-    call_sub_80DAB9C_result hit = call_sub_80DAB9C(targetX, targetY, element, 0, 0xFF, obj,
-                                                   damage, obj + oBattleObject_Param4);
+    u32 targetX = call_object_getFrontDirection_battle_phaseAttackPanelInFront(obj_addr).r0 + (u32)obj->PanelX;
+    u32 targetY = obj->PanelY;
+    u32 element = obj->Element;
+    u32 damage = obj->DamageAndStaminaDamageCounterDisabler;
+    call_sub_80DAB9C_result hit = call_sub_80DAB9C(targetX, targetY, element, 0, 0xFF, obj_addr,
+                                                   damage, obj_addr + oBattleObject_Param4);
 
     /* Count this strike in the data the object's extra variables point to. */
-    u32 counterData = LD32(obj + (oBattleObject_ExtraVars + 4));
+    u32 counterData = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
     u32 strikeCount = LD8(counterData + 0x10) + 1;
     ST8(counterData + 0x10, strikeCount);
 
     call_PlaySoundEffect_result_battle_phaseAttackPanelInFront sound = call_PlaySoundEffect_battle_phaseAttackPanelInFront(ATTACK_PANEL_SOUND_EFFECT, hit.r2);
 
     /* Next phase, not yet initialized. */
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, BATTLE_OBJ_PHASE_TEARDOWN);
+    obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 
     result.r0 = 4;
     result.r1 = strikeCount;
@@ -21905,18 +21921,19 @@ static void encode_carry_overflow_battle_delayedSwapRelatedActor(DelayedSwapResu
 
 /* Wait 30 frames, then tear down the related actor, kill it along with its
  * dependents and move this object to its destroy state. */
-static DelayedSwapResult delayed_swap_related_actor(u32 self, u32 r1) {
+static DelayedSwapResult delayed_swap_related_actor(u32 self_addr, u32 r1) {
+    BattleObject *self = G(BattleObject, self_addr);
     DelayedSwapResult result;
 
     /* first frame: start the delay */
-    if (LD8(self + oBattleObject_PhaseInitialized) == 0) {
-        ST16(self + oBattleObject_Timer, BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT);
-        ST8(self + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    if (self->PhaseInitialized == 0) {
+        self->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
+        self->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    u32 timer = LD16(self + oBattleObject_Timer);
+    u32 timer = self->Timer;
     u32 remaining = timer - 1;
-    ST16(self + oBattleObject_Timer, remaining);
+    self->Timer = remaining;
     if (timer >= 1) {
         /* still waiting; flags are those of the countdown subtraction */
         result.r0 = remaining;
@@ -21926,20 +21943,20 @@ static DelayedSwapResult delayed_swap_related_actor(u32 self, u32 r1) {
         return result;
     }
 
-    u32 related = LD32(self + oBattleObject_RelatedObject1Ptr);
+    BattleObject *related = G(BattleObject, self->RelatedObject1Ptr);
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_delayedSwapRelatedActor actor =
-        call_unpackVerActorTyAndAIIdx_800F29C_battle_delayedSwapRelatedActor(LD16(related + oBattleObject_NameID));
-    call_battle_runObjectTeardownByNameID_battle_delayedSwapRelatedActor(actor.r0, actor.r1, self);
-    call_battle_resetObjectPhaseCounter_80B8E58_battle_delayedSwapRelatedActor(LD32(self + (oBattleObject_ExtraVars + 4)));
+        call_unpackVerActorTyAndAIIdx_800F29C_battle_delayedSwapRelatedActor(related->NameID);
+    call_battle_runObjectTeardownByNameID_battle_delayedSwapRelatedActor(actor.r0, actor.r1, self_addr);
+    call_battle_resetObjectPhaseCounter_80B8E58_battle_delayedSwapRelatedActor(LD32(self_addr + (oBattleObject_ExtraVars + 4)));
 
-    ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) & ~2u);
-    ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    self->Flags = self->Flags & ~2u;
+    self->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     call_battle_killObjectWithDependents_result_battle_delayedSwapRelatedActor killed =
-        call_battle_killObjectWithDependents_battle_delayedSwapRelatedActor(LD32(self + oBattleObject_RelatedObject1Ptr));
+        call_battle_killObjectWithDependents_battle_delayedSwapRelatedActor(self->RelatedObject1Ptr);
 
     /* clear the byte this object's first extra variable points to */
-    u32 doneFlagPtr = LD32(self + oBattleObject_ExtraVars);
+    u32 doneFlagPtr = LD32(self_addr + oBattleObject_ExtraVars);
     ST8(doneFlagPtr, 0);
 
     /* N/Z come from the zero being stored; C/V are left over from the kill */
@@ -22849,7 +22866,7 @@ static SpawnReplacementResult spawn_replacement_enemy(u32 self, u32 r1, u32 r4) 
     result.r1 = r1;
     result.r4 = r4;
 
-    if (LD8(self + oBattleObject_PhaseInitialized) == 0) {
+    if (G(BattleObject, self)->PhaseInitialized == 0) {
         u32 related_state = LD8(LD32(self + (oBattleObject_ExtraVars + 0x10)) + 8);
         if (related_state != 8) {
             /* not ready yet: flags of CMP related_state, 8 */
@@ -22859,15 +22876,15 @@ static SpawnReplacementResult spawn_replacement_enemy(u32 self, u32 r1, u32 r4) 
             return result;
         }
 
-        ST8(self + oBattleObject_CurAnim, 0);
+        G(BattleObject, self)->CurAnim = 0;
         call_battle_resetObjectPhaseCounter_80B8E58_battle_spawnReplacementEnemyFromRelated(LD32(self + (oBattleObject_ExtraVars + 4)));
         call_battle_resetObjectPhaseCounter_80B8E58_battle_spawnReplacementEnemyFromRelated(LD32(self + (oBattleObject_ExtraVars + 0xC)));
 
         /* copy the related object's three position words (+0x34) */
-        u32 related = LD32(self + oBattleObject_RelatedObject1Ptr);
-        u32 x = LD32(related + 0x34);
-        u32 y = LD32(related + 0x38);
-        u32 z = LD32(related + 0x3C);
+        BattleObject *related = G(BattleObject, G(BattleObject, self)->RelatedObject1Ptr);
+        u32 x = LD32((u32)(uintptr_t)related + 0x34);
+        u32 y = LD32((u32)(uintptr_t)related + 0x38);
+        u32 z = LD32((u32)(uintptr_t)related + 0x3C);
         ST32(self + 0x34, x);
         ST32(self + 0x38, y);
         ST32(self + 0x3C, z);
@@ -22876,13 +22893,13 @@ static SpawnReplacementResult spawn_replacement_enemy(u32 self, u32 r1, u32 r4) 
         result.r1 = panels.r1;
         self = panels.r5;
 
-        ST16(self + oBattleObject_Timer, BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT);
-        ST8(self + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        G(BattleObject, self)->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
+        G(BattleObject, self)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    u32 timer = LD16(self + oBattleObject_Timer);
+    u32 timer = G(BattleObject, self)->Timer;
     u32 remaining = timer - 1;
-    ST16(self + oBattleObject_Timer, remaining);
+    G(BattleObject, self)->Timer = remaining;
     if ((s32)remaining >= 0) {
         /* still waiting: flags of SUBS timer, 1 */
         result.r0 = remaining;
@@ -22892,18 +22909,18 @@ static SpawnReplacementResult spawn_replacement_enemy(u32 self, u32 r1, u32 r4) 
     }
 
     /* remove the old enemy */
-    u32 old_enemy = LD32(self + oBattleObject_RelatedObject1Ptr);
+    BattleObject *old_enemy = G(BattleObject, G(BattleObject, self)->RelatedObject1Ptr);
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_spawnReplacementEnemyFromRelated actor =
-        call_unpackVerActorTyAndAIIdx_800F29C_battle_spawnReplacementEnemyFromRelated(LD16(old_enemy + oBattleObject_NameID));
+        call_unpackVerActorTyAndAIIdx_800F29C_battle_spawnReplacementEnemyFromRelated(old_enemy->NameID);
     call_battle_runObjectTeardownByNameID_result_battle_spawnReplacementEnemyFromRelated teardown =
         call_battle_runObjectTeardownByNameID_battle_spawnReplacementEnemyFromRelated(actor.r0, actor.r1, self);
     self = teardown.r5;
 
     /* destroy this controller, then the old enemy and its dependents */
-    ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) & ~2);
-    ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    G(ObjectHeader, self)->Flags = G(ObjectHeader, self)->Flags & ~2;
+    G(BattleObject, self)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     call_battle_killObjectWithDependents_result_battle_spawnReplacementEnemyFromRelated killed =
-        call_battle_killObjectWithDependents_battle_spawnReplacementEnemyFromRelated(LD32(self + oBattleObject_RelatedObject1Ptr));
+        call_battle_killObjectWithDependents_battle_spawnReplacementEnemyFromRelated(G(BattleObject, self)->RelatedObject1Ptr);
     self = killed.r5;
     result.r0 = killed.r0;
 
@@ -23261,46 +23278,47 @@ typedef struct {
 /* Attack phase: each volley hits a random enemy panel three times (at timer 15, 10 and 5).
  * Timer2 counts the volleys left; when it runs out the object moves to the next phase.
  * r2 and r3 are only passed through to the attack object spawn. */
-static StrikePhaseResult strike_random_enemy_panels(u32 obj, u32 r2, u32 r3) {
+static StrikePhaseResult strike_random_enemy_panels(u32 obj_addr, u32 r2, u32 r3) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     StrikePhaseResult result;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST8(obj + oBattleObject_CurAnim, STRIKE_ANIM);
-        ST8(obj + oBattleObject_CurAnimCopy, STRIKE_ANIM_COPY_RESET);
+    if (obj->PhaseInitialized == 0) {
+        obj->CurAnim = STRIKE_ANIM;
+        obj->CurAnimCopy = STRIKE_ANIM_COPY_RESET;
 
-        u32 counter_arg = LD32(obj + (oBattleObject_ExtraVars + 4));
+        u32 counter_arg = LD32(obj_addr + (oBattleObject_ExtraVars + 4));
         u32 r1 = call_battle_resetObjectPhaseCounter_80B8E58_battle_phaseStrikeRandomEnemyPanels(counter_arg).r1;
         u32 sound_r2 = call_spawn_t1_0x5_tempAttackObject_80B8E30_battle_phaseStrikeRandomEnemyPanels(
             counter_arg, r1, r2, r3,
-            STRIKE_SPAWN_PARAMS, obj, obj + STRIKE_SPAWN_DATA_OFFSET).r2;
+            STRIKE_SPAWN_PARAMS, obj_addr, obj_addr + STRIKE_SPAWN_DATA_OFFSET).r2;
         call_PlaySoundEffect_battle_phaseStrikeRandomEnemyPanels(STRIKE_SOUND, sound_r2);
 
-        ST16(obj + oBattleObject_Timer, STRIKE_DURATION);
-        call_battle_spawnEffectOnRandomEnemyPanel_battle_phaseStrikeRandomEnemyPanels(obj);
-        ST8(obj + oBattleObject_PhaseInitialized, STRIKE_INITIALIZED);
+        obj->Timer = STRIKE_DURATION;
+        call_battle_spawnEffectOnRandomEnemyPanel_battle_phaseStrikeRandomEnemyPanels(obj_addr);
+        obj->PhaseInitialized = STRIKE_INITIALIZED;
     }
 
-    if (LD16(obj + oBattleObject_Timer) == STRIKE_SECOND_HIT_TIME)
-        call_battle_spawnEffectOnRandomEnemyPanel_battle_phaseStrikeRandomEnemyPanels(obj);
-    if (LD16(obj + oBattleObject_Timer) == STRIKE_THIRD_HIT_TIME)
-        call_battle_spawnEffectOnRandomEnemyPanel_battle_phaseStrikeRandomEnemyPanels(obj);
+    if (obj->Timer == STRIKE_SECOND_HIT_TIME)
+        call_battle_spawnEffectOnRandomEnemyPanel_battle_phaseStrikeRandomEnemyPanels(obj_addr);
+    if (obj->Timer == STRIKE_THIRD_HIT_TIME)
+        call_battle_spawnEffectOnRandomEnemyPanel_battle_phaseStrikeRandomEnemyPanels(obj_addr);
 
-    u32 timer = LD16(obj + oBattleObject_Timer);
-    ST16(obj + oBattleObject_Timer, timer - 1);
+    u32 timer = obj->Timer;
+    obj->Timer = timer - 1;
     result.r0 = timer - 1;
     result.last_counter = timer;
     if ((s32)timer > 1)
         return result;
 
-    u32 volleys = LD16(obj + oBattleObject_Timer2);
-    ST16(obj + oBattleObject_Timer2, volleys - 1);
+    u32 volleys = obj->Timer2;
+    obj->Timer2 = volleys - 1;
     result.last_counter = volleys;
     if (volleys > 1) {
         /* start another volley next frame */
-        ST8(obj + oBattleObject_PhaseInitialized, 0);
+        obj->PhaseInitialized = 0;
         result.r0 = 0;
     } else {
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, STRIKE_NEXT_PHASE);
+        obj->CurPhaseAndPhaseInitialized = STRIKE_NEXT_PHASE;
         result.r0 = STRIKE_NEXT_PHASE;
     }
     return result;
@@ -24404,7 +24422,7 @@ static FindPanelResult find_panel_in_column(u32 obj_addr, u32 entryR2, u32 entry
                 obj->FuturePanelX = x;
                 obj->FuturePanelY = y;
                 ST32(obj_addr + (oBattleObject_ExtraVars + 0xC), 0);
-                obj->Param3 = (u32)obj->Param3 + 1;
+                obj->Param3 = obj->Param3 + 1;
                 obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 
                 result.r0 = 4;
@@ -25717,7 +25735,7 @@ static PanelPos find_matching_panel_forward(u32 obj_addr) {
     u32 flag_mask = LD32(A_off_80BDA68 + (u32)obj->Alliance * 4);
     PanelPos pos;
 
-    pos.x = (u32)obj->PanelX + direction;
+    pos.x = obj->PanelX + direction;
     pos.y = obj->PanelY;
 
     while (!call_object_isValidPanel_battle_findMatchingPanelForward(pos.x, pos.y).z) {      /* Z set: off the field */
@@ -25726,7 +25744,7 @@ static PanelPos find_matching_panel_forward(u32 obj_addr) {
         pos.x += direction;
     }
 
-    pos.x = LD8(A_dword_80BDA70 + (u32)obj->Alliance);
+    pos.x = LD8(A_dword_80BDA70 + obj->Alliance);
     if (pos.x == obj->PanelX)
         pos.x += direction;
     pos.y = obj->PanelY;
@@ -25782,12 +25800,13 @@ enum {
 };
 
 /* Spawn one illusion object at the same X/Y/Z position as `object`. */
-static void spawn_illusion_at(u32 object, u32 params, u32 arg7) {
-    u32 x = LD32(object + oBattleObject_X);
-    u32 y = LD32(object + oBattleObject_Y);
-    u32 z = LD32(object + oBattleObject_Z);
+static void spawn_illusion_at(u32 object_addr, u32 params, u32 arg7) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 x = LD32(object_addr + oBattleObject_X);
+    u32 y = LD32(object_addr + oBattleObject_Y);
+    u32 z = LD32(object_addr + oBattleObject_Z);
 
-    call_spawnIllusionObject_80E33FA(x, y, z, params, object, ILLUSION_SPAWN_ARG6, arg7);
+    call_spawnIllusionObject_80E33FA(x, y, z, params, object_addr, ILLUSION_SPAWN_ARG6, arg7);
 }
 
 /* Spawn the illusion object(s) of the given type for the battle object. */
@@ -26886,16 +26905,16 @@ static SelfDestructResult_battle_objectTimedSelfDestructPhase timed_self_destruc
     SelfDestructResult_battle_objectTimedSelfDestructPhase result;
     u32 timer;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST8(obj + oBattleObject_CurAnim, 0);
+    if (G(BattleObject, obj)->PhaseInitialized == 0) {
+        G(BattleObject, obj)->CurAnim = 0;
         call_battle_resetObjectPhaseCounter_80B8E58_battle_objectTimedSelfDestructPhase(LD32(obj + (oBattleObject_ExtraVars + 8)));
         call_battle_resetObjectPhaseCounter_80B8E58_battle_objectTimedSelfDestructPhase(LD32(obj + (oBattleObject_ExtraVars + 0xC)));
-        ST16(obj + oBattleObject_Timer, BATTLE_OBJECT_TIMER_ACTION_WAIT);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        G(BattleObject, obj)->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
+        G(BattleObject, obj)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    timer = LD16(obj + oBattleObject_Timer);
-    ST16(obj + oBattleObject_Timer, timer - 1);
+    timer = G(BattleObject, obj)->Timer;
+    G(BattleObject, obj)->Timer = timer - 1;
 
     /* flags of the decrement */
     result.r0 = timer - 1;
@@ -26906,9 +26925,9 @@ static SelfDestructResult_battle_objectTimedSelfDestructPhase timed_self_destruc
     if (timer >= 1)
         return result; /* still counting down */
 
-    if (LD8(obj + oBattleObject_FuturePanelX) != 0) {
-        ST8(obj + oBattleObject_CurAction, CUR_ACTION_WAIT_TIMER);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    if (G(BattleObject, obj)->FuturePanelX != 0) {
+        G(BattleObject, obj)->CurAction = CUR_ACTION_WAIT_TIMER;
+        G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
         result.r0 = 0;
         result.nzValue = 0; /* C and V stay from the decrement */
         return result;
@@ -26916,16 +26935,16 @@ static SelfDestructResult_battle_objectTimedSelfDestructPhase timed_self_destruc
 
     /* tear the object down by its name ID, then destroy it */
     call_unpackVerActorTyAndAIIdx_800F29C_result_battle_objectTimedSelfDestructPhase actor =
-        call_unpackVerActorTyAndAIIdx_800F29C_battle_objectTimedSelfDestructPhase(LD16(obj + oBattleObject_NameID));
+        call_unpackVerActorTyAndAIIdx_800F29C_battle_objectTimedSelfDestructPhase(G(BattleObject, obj)->NameID);
     call_battle_runObjectTeardownByNameID_result_battle_objectTimedSelfDestructPhase teardown =
         call_battle_runObjectTeardownByNameID_battle_objectTimedSelfDestructPhase(actor.r0, actor.r1, obj);
     obj = teardown.r5;
 
-    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) & ~2u);
-    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags & ~2u;
+    G(BattleObject, obj)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     call_battle_killObjectWithDependents_result_battle_objectTimedSelfDestructPhase killed =
-        call_battle_killObjectWithDependents_battle_objectTimedSelfDestructPhase(LD32(obj + oBattleObject_RelatedObject1Ptr));
+        call_battle_killObjectWithDependents_battle_objectTimedSelfDestructPhase(G(BattleObject, obj)->RelatedObject1Ptr);
     return result_with_flags(killed.r0, killed.z, killed.n, killed.c, killed.v);
 }
 
@@ -27110,7 +27129,7 @@ static u32 try_backward_step(u32 obj_addr) {
     obj->CurAnim = CUR_ANIM_ANIM_WAIT;
 
     u32 front = call_object_getFrontDirection_ai_commitBackwardStepPhase(obj_addr).r0;
-    u32 panel_x = (u32)obj->FuturePanelX - front;
+    u32 panel_x = obj->FuturePanelX - front;
     u32 panel_y = obj->FuturePanelY;
 
     /* The panels that may be entered depend on which side the object is on. */
@@ -28173,7 +28192,7 @@ static PhaseAdvanceResult advance_one_panel(u32 obj_addr, u32 r1) {
         obj->CurAnim = 1;
 
         u32 front = call_object_getFrontDirection_battle_phaseAdvanceOnePanel(obj_addr).r0;
-        u32 panelX = (u32)obj->FuturePanelX - front;
+        u32 panelX = obj->FuturePanelX - front;
         u32 panelY = obj->FuturePanelY;
         call_object_checkPanelParameters_result_battle_phaseAdvanceOnePanel check =
             call_object_checkPanelParameters_battle_phaseAdvanceOnePanel(panelX, panelY, 0x10, 0xF800000);
@@ -28612,7 +28631,7 @@ static PlacementPanel find_placement_panel_ahead(u32 object_addr) {
     u32 alliance = object->Alliance;
     u32 targetFlag = LD32(A_off_80BE4C8 + alliance * 4);
     u32 direction = call_object_getFrontDirection_object_findPlacementPanelAhead(object_addr).r0;   /* +1 or -1 */
-    u32 scanX = direction + (u32)object->PanelX;
+    u32 scanX = direction + object->PanelX;
     u32 scanY = object->PanelY;
     u32 column;
 
@@ -29013,7 +29032,7 @@ static void snakearm_update_wait_and_launch(u32 r1, u32 r2, u32 r3, u32 obj) {
         return;
     obj = second.r5;
 
-    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) & ~SNAKEARM_HIDE_FLAG);
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags & ~SNAKEARM_HIDE_FLAG;
 
     /* count down the launch delay */
     u32 timer = LD16(obj + SNAKEARM_TIMER) - 1;
@@ -29029,25 +29048,25 @@ static void snakearm_update_wait_and_launch(u32 r1, u32 r2, u32 r3, u32 obj) {
         call_object_getCoordinatesForPanels_snakearmRelatedObject_t1_0x22_update_0x0_80BE5CC(panel_x, panel_y);
 
     /* velocity needed to travel from the current position to the target (height 0) */
-    u32 parent = LD32(obj + oBattleObject_RelatedObject1Ptr);
-    u32 duration = LD16(parent + PARENT_FLIGHT_TIME);
+    BattleObject *parent = G(BattleObject, G(BattleObject, obj)->RelatedObject1Ptr);
+    u32 duration = LD16((u32)(uintptr_t)parent + PARENT_FLIGHT_TIME);
     call_battleCoordCalc_8114F6A_result velocity =
         call_battleCoordCalc_8114F6A(obj + 0x34, target.r0, target.r1, 0, duration);
     obj = velocity.r5;
 
-    ST32(obj + oBattleObject_XVelocity, velocity.r0);
-    ST32(obj + oBattleObject_YVelocity, velocity.r1);
-    ST32(obj + oBattleObject_ZVelocity, velocity.r2);
+    G(BattleObject, obj)->XVelocity = velocity.r0;
+    G(BattleObject, obj)->YVelocity = velocity.r1;
+    G(BattleObject, obj)->ZVelocity = velocity.r2;
     ST16(obj + SNAKEARM_ARC_VALUE, velocity.r3);
 
     ST16(obj + SNAKEARM_TIMER, 0);
-    parent = LD32(obj + oBattleObject_RelatedObject1Ptr);
-    ST16(obj + SNAKEARM_FLIGHT_TIME, LD16(parent + PARENT_FLIGHT_TIME));
+    parent = G(BattleObject, G(BattleObject, obj)->RelatedObject1Ptr);
+    ST16(obj + SNAKEARM_FLIGHT_TIME, LD16((u32)(uintptr_t)parent + PARENT_FLIGHT_TIME));
     ST16(obj + SNAKEARM_UNK_6E, 0);
 
-    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | SNAKEARM_HIDE_FLAG);
-    ST8(obj + oBattleObject_CurAction, SNAKEARM_ACTION_FLY);
-    ST8(obj + oBattleObject_CurPhase, 0);
+    G(ObjectHeader, obj)->Flags = G(ObjectHeader, obj)->Flags | SNAKEARM_HIDE_FLAG;
+    G(BattleObject, obj)->CurAction = SNAKEARM_ACTION_FLY;
+    G(BattleObject, obj)->CurPhase = 0;
 }
 
 Next snakearmRelatedObject_t1_0x22_update_0x0_80BE5CC(void) {
@@ -29548,43 +29567,44 @@ static void continue_into_phase_loop(u32 new_step, u32 panel_r2, u32 panel_r3,
 /* Spawn the next type-23 object of the scripted panel path (one per step held in
  * Timer2), aim it at a random panel of the scripted half and advance the step.
  * When the table ends, switch the object to phase 8. */
-static void follow_scripted_panel_path(u32 obj, u32 saved_r4, u32 saved_r6,
+static void follow_scripted_panel_path(u32 obj_addr, u32 saved_r4, u32 saved_r6,
                                        u32 saved_r7, u32 saved_lr) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_phaseFollowScriptedPanelPath(0x20, obj).r0;
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_phaseFollowScriptedPanelPath(0x20, obj_addr).r0;
     u32 path = (alliance == 0) ? A_byte_80BE91C : A_byte_80BE936;
 
-    u32 step = LD16(obj + oBattleObject_Timer2);
+    u32 step = obj->Timer2;
     u32 step_offset = step * PATH_ENTRY_SIZE;
     u32 entry = path + step_offset;
 
     if (LD8(entry + PATH_ENTRY_BYTE0) == PATH_ENTRY_END) {
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, PHASE_AFTER_PATH);
+        obj->CurPhaseAndPhaseInitialized = PHASE_AFTER_PATH;
         finish_path_registers(step_offset);
         return;
     }
 
     /* props word: step : byte2 : byte1 : byte0 */
-    u32 props = LD16(obj + oBattleObject_Timer2);
+    u32 props = obj->Timer2;
     props = (props << 8) + LD8(entry + PATH_ENTRY_BYTE2);
     props = (props << 8) + LD8(entry + PATH_ENTRY_BYTE1);
     props = (props << 8) + LD8(entry + PATH_ENTRY_BYTE0);
 
-    u32 counter_disabler = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    u32 counter_disabler = obj->DamageAndStaminaDamageCounterDisabler;
     u32 spawned = call_battle_spawnType23ObjectWithProps(
-        LD8(obj + oBattleObject_PanelX), LD8(obj + oBattleObject_PanelY),
-        LD8(entry + PATH_ENTRY_SPAWN_PROP), 0, props, obj,
-        counter_disabler, obj + 0x6C + step).r0;
+        obj->PanelX, obj->PanelY,
+        LD8(entry + PATH_ENTRY_SPAWN_PROP), 0, props, obj_addr,
+        counter_disabler, obj_addr + 0x6C + step).r0;
 
     call_battle_pickRandomPanelInHalf_result panel =
-        call_battle_pickRandomPanelInHalf(LD8(entry + PATH_ENTRY_DIRECTION), obj);
-    ST8(spawned + oBattleObject_FuturePanelX, panel.r0);
-    ST8(spawned + oBattleObject_FuturePanelY, panel.r1);
-    ST8(spawned + oBattleObject_DirectionAngle, LD8(entry + PATH_ENTRY_DIRECTION) ^ 1);
+        call_battle_pickRandomPanelInHalf(LD8(entry + PATH_ENTRY_DIRECTION), obj_addr);
+    G(BattleObject, spawned)->FuturePanelX = panel.r0;
+    G(BattleObject, spawned)->FuturePanelY = panel.r1;
+    G(BattleObject, spawned)->DirectionAngle = LD8(entry + PATH_ENTRY_DIRECTION) ^ 1;
 
-    u32 new_step = LD16(obj + oBattleObject_Timer2) + 1;
-    ST16(obj + oBattleObject_Timer2, new_step);
+    u32 new_step = (u32)obj->Timer2 + 1;
+    obj->Timer2 = new_step;
 
-    continue_into_phase_loop(new_step, panel.r2, panel.r3, spawned, obj,
+    continue_into_phase_loop(new_step, panel.r2, panel.r3, spawned, obj_addr,
                              counter_disabler, entry, saved_r4, saved_r6,
                              saved_r7, saved_lr);
 }
@@ -29871,31 +29891,32 @@ enum {
 /* Battle object phase: move into the field along its front direction.
  * soundArg is passed through to PlaySoundEffect in r2.
  * The registers and flags left over are those of the final battle_offsetPointByAngle call. */
-static void move_into_field_phase(u32 object, u32 soundArg) {
-    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
-        ST16(object + oBattleObject_Timer, 0);
+static void move_into_field_phase(u32 object_addr, u32 soundArg) {
+    BattleObject *object = G(BattleObject, object_addr);
+    if (object->PhaseInitialized == 0) {
+        object->Timer = 0;
         call_PlaySoundEffect_battle_objectMoveIntoFieldPhase(SOUND_MOVE_INTO_FIELD, soundArg);
-        ST8(object + oBattleObject_PhaseInitialized, PHASE_IS_INITIALIZED);
+        object->PhaseInitialized = PHASE_IS_INITIALIZED;
     }
 
-    u32 elapsed = LD16(object + oBattleObject_Timer) + 1;
-    ST16(object + oBattleObject_Timer, elapsed);
+    u32 elapsed = (u32)object->Timer + 1;
+    object->Timer = elapsed;
     if (elapsed > MOVE_INTO_FIELD_FRAMES)
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, NEXT_PHASE_AFTER_MOVE);
+        object->CurPhaseAndPhaseInitialized = NEXT_PHASE_AFTER_MOVE;
 
     /* The distance travelled grows each frame from a per-variant starting value (Param4). */
-    u32 timer = LD16(object + oBattleObject_Timer);
-    u32 startOffset = LD8(A_byte_80BEB20 + LD8(object + oBattleObject_Param4));
+    u32 timer = object->Timer;
+    u32 startOffset = LD8(A_byte_80BEB20 + (u32)object->Param4);
     u32 offset = startOffset + timer;
 
-    u32 direction = call_object_getFrontDirection_battle_objectMoveIntoFieldPhase(object).r0;
+    u32 direction = call_object_getFrontDirection_battle_objectMoveIntoFieldPhase(object_addr).r0;
     call_object_getCoordinatesForPanels_result_battle_objectMoveIntoFieldPhase panel = call_object_getCoordinatesForPanels_battle_objectMoveIntoFieldPhase(
-        LD8(object + oBattleObject_PanelX), LD8(object + oBattleObject_PanelY));
+        object->PanelX, object->PanelY);
 
     call_battle_offsetPointByAngle_result position =
         call_battle_offsetPointByAngle(timer, offset, panel.r0, panel.r1, direction);
-    ST32(object + oBattleObject_X, position.r0);
-    ST32(object + oBattleObject_Y, position.r1);
+    ST32(object_addr + oBattleObject_X, position.r0);
+    ST32(object_addr + oBattleObject_Y, position.r1);
 }
 
 /* battle_objectMoveIntoFieldPhase(r5 = battle object, r2 = sound argument) */
@@ -30180,45 +30201,47 @@ typedef struct {
 
 /* First frame of the phase: place the object at an offset from its panel,
  * in the direction it faces, and start the timer. */
-static void init_panel_offset(u32 obj, u32 r2) {
-    ST8(obj + oBattleObject_CurAnim, PANEL_OFFSET_ANIM);
+static void init_panel_offset(u32 obj_addr, u32 r2) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    obj->CurAnim = PANEL_OFFSET_ANIM;
 
-    if (LD8(obj + oBattleObject_Param4) < SILENT_VARIANT_FIRST) {
+    if ((u32)obj->Param4 < SILENT_VARIANT_FIRST) {
         call_PlaySoundEffect_battle_phaseInitPanelOffset(PANEL_OFFSET_SFX, r2);
-        ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | OBJECT_FLAG_BIT_2);
+        obj->Flags = obj->Flags | OBJECT_FLAG_BIT_2;
     }
 
-    u32 variant = LD8(obj + oBattleObject_Param4);
+    u32 variant = obj->Param4;
     u32 offset = LD8(A_byte_80BEC38 + variant) + PANEL_OFFSET_BASE;
-    u32 direction = call_object_getFrontDirection_battle_phaseInitPanelOffset(obj).r0;
-    u32 panelX = LD8(obj + oBattleObject_PanelX);
-    u32 panelY = LD8(obj + oBattleObject_PanelY);
+    u32 direction = call_object_getFrontDirection_battle_phaseInitPanelOffset(obj_addr).r0;
+    u32 panelX = obj->PanelX;
+    u32 panelY = obj->PanelY;
     call_object_getCoordinatesForPanels_result_battle_phaseInitPanelOffset panel =
         call_object_getCoordinatesForPanels_battle_phaseInitPanelOffset(panelX, panelY);
 
     call_battle_offsetPointByAngle_result_battle_phaseInitPanelOffset position =
         call_battle_offsetPointByAngle_battle_phaseInitPanelOffset(PANEL_OFFSET_BASE, offset, panel.r0, panel.r1, direction);
-    ST32(obj + oBattleObject_X, position.r0);
-    ST32(obj + oBattleObject_Y, position.r1);
+    ST32(obj_addr + oBattleObject_X, position.r0);
+    ST32(obj_addr + oBattleObject_Y, position.r1);
 
-    ST16(obj + oBattleObject_Timer, PANEL_OFFSET_FRAMES);
-    ST8(obj + oBattleObject_PhaseInitialized, PHASE_RUNNING);
+    obj->Timer = PANEL_OFFSET_FRAMES;
+    obj->PhaseInitialized = PHASE_RUNNING;
 }
 
 /* Battle object phase: hold at the panel offset for a few frames, then advance. */
-static PanelOffsetResult run_panel_offset_phase(u32 obj, u32 r2) {
+static PanelOffsetResult run_panel_offset_phase(u32 obj_addr, u32 r2) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     PanelOffsetResult result;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
-        init_panel_offset(obj, r2);
+    if (obj->PhaseInitialized == 0)
+        init_panel_offset(obj_addr, r2);
 
-    result.timerBefore = LD16(obj + oBattleObject_Timer);
+    result.timerBefore = obj->Timer;
     result.value = result.timerBefore - 1;
-    ST16(obj + oBattleObject_Timer, result.value);
+    obj->Timer = result.value;
 
     if ((s32)result.value <= 0) {
         result.value = NEXT_PHASE_battle_phaseInitPanelOffset;
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, result.value);
+        obj->CurPhaseAndPhaseInitialized = result.value;
     }
     return result;
 }
@@ -31359,23 +31382,24 @@ enum {
 };
 
 /* The quake strikes: hit the panel, shake the camera and play the sound. */
-static void trigger_quake(u32 obj) {
+static void trigger_quake(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* per-alliance parameter word for the collision region */
-    u32 regionParam = LD32(A_byte_80BF0F0 + LD8(obj + oBattleObject_Alliance) * 4);
+    u32 regionParam = LD32(A_byte_80BF0F0 + (u32)obj->Alliance * 4);
 
     call_object_spawnDimmingCollisionRegion_result_battle_updateQuakePanelAttackObject region =
         call_object_spawnDimmingCollisionRegion_battle_updateQuakePanelAttackObject(
-            LD8(obj + oBattleObject_PanelX),
-            LD8(obj + oBattleObject_PanelY),
-            LD8(obj + oBattleObject_Element),
-            LD32(obj + oBattleObject_Z),
+            obj->PanelX,
+            obj->PanelY,
+            obj->Element,
+            LD32(obj_addr + oBattleObject_Z),
             regionParam,
-            obj,
-            LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler),
+            obj_addr,
+            obj->DamageAndStaminaDamageCounterDisabler,
             3);
 
     call_sub_80E2FE8_result spawned =
-        call_sub_80E2FE8(regionParam, 2, region.r2, 0, 1, obj);
+        call_sub_80E2FE8(regionParam, 2, region.r2, 0, 1, obj_addr);
 
     /* set flag 0x10 in the first byte of what sub_80E2FE8 returned */
     ST8(spawned.r0, LD8(spawned.r0) | 0x10);
@@ -31392,28 +31416,29 @@ static void trigger_quake(u32 obj) {
 /* Per-frame update of the quake panel attack: strike on frame 4 (only if Param4
  * is 0) and move to the next phase after frame 0x3C.
  * Stores the advanced frame count in *frame and returns the value left in r0. */
-static u32 update_quake_panel_attack(u32 obj, u32 *frame) {
+static u32 update_quake_panel_attack(u32 obj_addr, u32 *frame) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     u32 timer;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        ST8(obj + oBattleObject_CurAnim, QUAKE_ANIM);
-        ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_PhaseInitialized, PHASE_INITIALIZED_battle_updateQuakePanelAttackObject);
+    if (obj->PhaseInitialized == 0) {
+        obj->CurAnim = QUAKE_ANIM;
+        obj->Timer = 0;
+        obj->PhaseInitialized = PHASE_INITIALIZED_battle_updateQuakePanelAttackObject;
     }
 
-    if (LD16(obj + oBattleObject_Timer) == QUAKE_HIT_FRAME &&
-        LD8(obj + oBattleObject_Param4) == 0)
-        trigger_quake(obj);
+    if (obj->Timer == QUAKE_HIT_FRAME &&
+        obj->Param4 == 0)
+        trigger_quake(obj_addr);
 
-    timer = LD16(obj + oBattleObject_Timer) + 1;
-    ST16(obj + oBattleObject_Timer, timer);
+    timer = (u32)obj->Timer + 1;
+    obj->Timer = timer;
     *frame = timer;
 
     if (timer <= QUAKE_LAST_FRAME)
         return timer;
 
     /* also clears PhaseInitialized for the next phase */
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, QUAKE_NEXT_PHASE);
+    obj->CurPhaseAndPhaseInitialized = QUAKE_NEXT_PHASE;
     return QUAKE_NEXT_PHASE;
 }
 
@@ -31713,17 +31738,18 @@ static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a 
 /* Pick a random panel on one half of the field. A panel qualifies if the related
  * object stands on it or if it passes the panel parameter check.
  * Panels are packed one per byte as column | row << 4. */
-static PickedPanel pick_random_panel_in_half(u32 flip, u32 object, u32 frame) {
+static PickedPanel pick_random_panel_in_half(u32 flip, u32 object_addr, u32 frame) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 panelList = frame + PANEL_LIST_OFFSET_battle_pickRandomPanelInHalf;
     u32 candidates = frame + CANDIDATE_LIST_OFFSET;
     PickedPanel result;
 
-    u32 directionFlip = LD8(object + oBattleObject_DirectionFlip) ^ flip;
-    u32 columnOffset = call_object_getFlipDirection(LD8(object + oBattleObject_Alliance),
+    u32 directionFlip = object->DirectionFlip ^ flip;
+    u32 columnOffset = call_object_getFlipDirection(object->Alliance,
                                                     directionFlip).r0;
 
     /* Each alliance has its own pair of panel filter words */
-    u32 filter = A_off_80BF224 + (LD8(object + oBattleObject_Alliance) << 3);
+    u32 filter = A_off_80BF224 + ((u32)object->Alliance << 3);
     u32 required = LD32(filter);
     u32 forbidden = LD32(filter + 4);
 
@@ -31741,9 +31767,9 @@ static PickedPanel pick_random_panel_in_half(u32 flip, u32 object, u32 frame) {
         u32 packed = LD8(panelList + i);
         u32 row = packed >> 4;
         u32 column = (packed & 7) + columnOffset;
-        u32 related = LD32(object + oBattleObject_RelatedObject1Ptr);
-        bool usable = LD8(related + oBattleObject_PanelX) == column
-                      && LD8(related + oBattleObject_PanelY) == row;
+        BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
+        bool usable = related->PanelX == column
+                      && related->PanelY == row;
 
         if (!usable) {
             call_object_checkPanelParameters_result_battle_pickRandomPanelInHalf check =
@@ -32799,18 +32825,19 @@ static void operands_for_carry_overflow_battle_chaseTowardEnemyPanelPhase(bool c
 
 /* Chase phase: shake the camera as a warning, wait, then launch the object toward
  * the panel three columns ahead (toward the enemy) in its row, landing in 16 frames. */
-static ChaseResult chase_toward_enemy_panel(u32 obj) {
+static ChaseResult chase_toward_enemy_panel(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     ChaseResult result;
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+    if (obj->PhaseInitialized == 0) {
         call_camera_initShakeEffect_80302a8_battle_chaseTowardEnemyPanelPhase(1, 0xA);
-        ST16(obj + oBattleObject_Timer, CHASE_WARNING_SHAKE_FRAMES);
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        obj->Timer = CHASE_WARNING_SHAKE_FRAMES;
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    u32 timer = LD16(obj + oBattleObject_Timer);
+    u32 timer = obj->Timer;
     u32 timeLeft = timer - 1;
-    ST16(obj + oBattleObject_Timer, timeLeft);
+    obj->Timer = timeLeft;
     if ((s32)timeLeft > 0) {
         result.r0 = timeLeft;
         result.flagLhs = timer;
@@ -32818,23 +32845,23 @@ static ChaseResult chase_toward_enemy_panel(u32 obj) {
         return result;
     }
 
-    ST16(obj + oBattleObject_Timer, CHASE_STEP_FRAMES);
+    obj->Timer = CHASE_STEP_FRAMES;
 
-    u32 columnOffset = call_object_getEnemyDirection(obj).r0 * CHASE_COLUMNS_AHEAD;
-    u32 targetColumn = columnOffset + LD8(obj + oBattleObject_PanelX);
-    u32 targetRow = LD8(obj + oBattleObject_PanelY);
+    u32 columnOffset = call_object_getEnemyDirection(obj_addr).r0 * CHASE_COLUMNS_AHEAD;
+    u32 targetColumn = columnOffset + (u32)obj->PanelX;
+    u32 targetRow = obj->PanelY;
     u32 targetX = call_object_getCoordinatesForPanels_battle_chaseTowardEnemyPanelPhase(targetColumn, targetRow).r0;
 
-    u32 currentX = LD32(obj + oBattleObject_X);
-    ST32(obj + oBattleObject_XVelocity, bios_divide(targetX - currentX, CHASE_STEP_FRAMES));
+    u32 currentX = LD32(obj_addr + oBattleObject_X);
+    obj->XVelocity = bios_divide(targetX - currentX, CHASE_STEP_FRAMES);
 
-    u32 height = LD32(obj + oBattleObject_Z);
-    ST32(obj + oBattleObject_ZVelocity, bios_divide(0 - height, CHASE_STEP_FRAMES));
+    u32 height = LD32(obj_addr + oBattleObject_Z);
+    obj->ZVelocity = bios_divide(0 - height, CHASE_STEP_FRAMES);
 
     /* r2 still holds the X position when the sound is requested */
     call_PlaySoundEffect_result_battle_chaseTowardEnemyPanelPhase sound = call_PlaySoundEffect_battle_chaseTowardEnemyPanelPhase(CHASE_SOUND, currentX);
 
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, CHASE_NEXT_PHASE);
+    obj->CurPhaseAndPhaseInitialized = CHASE_NEXT_PHASE;
     result.r0 = CHASE_NEXT_PHASE;
     operands_for_carry_overflow_battle_chaseTowardEnemyPanelPhase(sound.c, sound.v, &result);
     return result;
@@ -33741,7 +33768,8 @@ typedef struct {
 
 /* One frame of the lunge: the object swoops in diagonally from behind and above,
  * leaving illusions on the way, then snaps back to its panel. */
-static LungeResult lunge_update(u32 sound_r2, u32 object) {
+static LungeResult lunge_update(u32 sound_r2, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* Compare operands producing each carry/overflow combination, indexed [c][v] */
     static const u32 carry_overflow_operands[2][2][2] = {
         { { 0, 1 },          { 0x7FFFFFFF, 0xFFFFFFFF } },
@@ -33751,37 +33779,36 @@ static LungeResult lunge_update(u32 sound_r2, u32 object) {
     u32 z_velocity;
     u32 timer;
 
-    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+    if (object->PhaseInitialized == 0) {
         u32 start_x_offset;
 
         call_PlaySoundEffect_battle_lungeUpdate(LUNGE_SOUND, sound_r2);
-        ST16(object + oBattleObject_Timer, 0);
+        object->Timer = 0;
 
         /* Start behind the current position and up in the air */
-        start_x_offset = (0 - call_object_getFrontDirection_battle_lungeUpdate(object).r0) * LUNGE_START_OFFSET;
-        ST32(object + oBattleObject_X, LD32(object + oBattleObject_X) + start_x_offset);
-        ST32(object + oBattleObject_Z, LUNGE_START_OFFSET);
+        start_x_offset = (0 - call_object_getFrontDirection_battle_lungeUpdate(object_addr).r0) * LUNGE_START_OFFSET;
+        ST32(object_addr + oBattleObject_X, LD32(object_addr + oBattleObject_X) + start_x_offset);
+        ST32(object_addr + oBattleObject_Z, LUNGE_START_OFFSET);
 
-        ST32(object + oBattleObject_XVelocity,
-             call_object_getFrontDirection_battle_lungeUpdate(object).r0 * LUNGE_SPEED);
-        ST32(object + oBattleObject_ZVelocity, 0 - LUNGE_SPEED);
-        ST8(object + oBattleObject_PhaseInitialized, LUNGE_PHASE_INITIALIZED);
+        object->XVelocity = call_object_getFrontDirection_battle_lungeUpdate(object_addr).r0 * LUNGE_SPEED;
+        object->ZVelocity = 0 - LUNGE_SPEED;
+        object->PhaseInitialized = LUNGE_PHASE_INITIALIZED;
     }
 
     /* Move forward and down */
-    ST32(object + oBattleObject_X,
-         LD32(object + oBattleObject_X) + LD32(object + oBattleObject_XVelocity));
-    z_velocity = LD32(object + oBattleObject_ZVelocity);
-    ST32(object + oBattleObject_Z, LD32(object + oBattleObject_Z) + z_velocity);
+    ST32(object_addr + oBattleObject_X,
+         LD32(object_addr + oBattleObject_X) + object->XVelocity);
+    z_velocity = object->ZVelocity;
+    ST32(object_addr + oBattleObject_Z, LD32(object_addr + oBattleObject_Z) + z_velocity);
     result.r1 = z_velocity;
 
     /* Spawn illusions on frames 5 and 7 */
-    timer = LD16(object + oBattleObject_Timer);
+    timer = object->Timer;
     if (timer == 7 || timer == BATTLE_OBJECT_TIMER_FIVE_FRAME_DELAY)
-        result.r1 = call_battle_spawnIllusionPair(0, object).r1;
+        result.r1 = call_battle_spawnIllusionPair(0, object_addr).r1;
 
-    timer = LD16(object + oBattleObject_Timer) + 1;
-    ST16(object + oBattleObject_Timer, timer);
+    timer = (u32)object->Timer + 1;
+    object->Timer = timer;
 
     if (timer < LUNGE_FRAMES) {
         result.r0 = timer;
@@ -33792,9 +33819,9 @@ static LungeResult lunge_update(u32 sound_r2, u32 object) {
         /* Lunge over: return to the panel, turn off transparency, advance the phase */
         call_sprite_disableAlpha_result alpha;
 
-        call_object_setCoordinatesFromPanels_battle_lungeUpdate(object);
-        alpha = call_sprite_disableAlpha(object);
-        ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, LUNGE_NEXT_PHASE);
+        call_object_setCoordinatesFromPanels_battle_lungeUpdate(object_addr);
+        alpha = call_sprite_disableAlpha(object_addr);
+        object->CurPhaseAndPhaseInitialized = LUNGE_NEXT_PHASE;
 
         result.r0 = LUNGE_NEXT_PHASE;
         result.r1 = alpha.r1;
@@ -34312,7 +34339,7 @@ static FadeOutResult_sub_80BFC44 update_fade_out(u32 obj_addr) {
 
     /* drop the alpha level by one */
     obj->Timer = 0;
-    s32 level = (s32)obj->Timer2 - 1;
+    s32 level = obj->Timer2 - 1;
     obj->Timer2 = level;
     if (level > 0)
         return apply_fade_alpha(obj_addr);
@@ -34404,13 +34431,14 @@ static inline call_object_freeMemory_result_object_freeEnemyActor call_object_fr
 
 /* Free an enemy's battle object: run the teardown for its actor type, clear the
  * byte it registered in its extra vars (if any), then release the object. */
-static void free_enemy_actor(u32 actor) {
+static void free_enemy_actor(u32 actor_addr) {
+    BattleObject *actor = G(BattleObject, actor_addr);
     call_unpackVerActorTyAndAIIdx_800F29C_result_object_freeEnemyActor id =
-        call_unpackVerActorTyAndAIIdx_800F29C_object_freeEnemyActor(LD16(actor + oBattleObject_NameID));
+        call_unpackVerActorTyAndAIIdx_800F29C_object_freeEnemyActor(actor->NameID);
 
     /* the teardown may move r5, so carry on with the object it hands back */
     call_battle_runObjectTeardownByNameID_result_object_freeEnemyActor teardown =
-        call_battle_runObjectTeardownByNameID_object_freeEnemyActor(id.r0, id.r1, actor);
+        call_battle_runObjectTeardownByNameID_object_freeEnemyActor(id.r0, id.r1, actor_addr);
     u32 object = teardown.r5;
 
     u32 linked_byte = LD32(object + (oBattleObject_ExtraVars + 4));
@@ -35451,16 +35479,16 @@ static void tick_destroy_timer(u32 object) {
     object = call_sprite_updateRelatedObjectIfActive(object).r5;
 
     /* The timer is stored as a halfword, but the zero test is on the full 32-bit result */
-    u32 timer = LD16(object + oBattleObject_Timer) - 1;
-    ST16(object + oBattleObject_Timer, timer);
+    u32 timer = (u32)G(BattleObject, object)->Timer - 1;
+    G(BattleObject, object)->Timer = timer;
     if (timer != 0)
         return;
 
-    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-    call_sub_80E1A86_battle_objectTimerDestroyTick(LD32(aiData + oAIData_SpawnedSourceObjectPtr));
+    AIData *aiData = G(AIData, G(BattleObject, object)->AIDataPtr);
+    call_sub_80E1A86_battle_objectTimerDestroyTick(aiData->SpawnedSourceObjectPtr);
 
     /* Sets the state byte and clears action, phase and phase-initialized */
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    G(BattleObject, object)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
 /* battle_objectTimerDestroyTick(r5 = battle object) -> r5 */
@@ -36104,14 +36132,14 @@ static void play_one_shot_anim_state(u32 obj, u32 sound_r2) {
     obj = related.r5;
 
     /* first tick: start the animation */
-    if (LD8(obj + oBattleObject_CurPhase) == 0) {
-        ST8(obj + oBattleObject_CurPhase, PHASE_PLAYING);
-        ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_CurAnim, ONE_SHOT_ANIM);
+    if (G(BattleObject, obj)->CurPhase == 0) {
+        G(BattleObject, obj)->CurPhase = PHASE_PLAYING;
+        G(BattleObject, obj)->Timer = 0;
+        G(BattleObject, obj)->CurAnim = ONE_SHOT_ANIM;
     }
 
-    u32 timer = LD16(obj + oBattleObject_Timer) + 1;
-    ST16(obj + oBattleObject_Timer, timer);
+    u32 timer = (u32)G(BattleObject, obj)->Timer + 1;
+    G(BattleObject, obj)->Timer = timer;
     if (timer == 2)
         obj = call_PlaySoundEffect_battle_playOneShotAnimState(SOUND_ONE_SHOT_ANIM, sound_r2).r5;
 
@@ -36119,9 +36147,9 @@ static void play_one_shot_anim_state(u32 obj, u32 sound_r2) {
 
     /* once the animation has finished, go back to the idle action */
     if (call_sprite_getFrameParameters_battle_playOneShotAnimState(obj).r0 & FRAME_FLAG_ANIM_END) {
-        ST16(obj + oBattleObject_Timer, 0);
-        ST8(obj + oBattleObject_CurAction, 0);
-        ST8(obj + oBattleObject_CurPhase, 0);
+        G(BattleObject, obj)->Timer = 0;
+        G(BattleObject, obj)->CurAction = 0;
+        G(BattleObject, obj)->CurPhase = 0;
     }
 }
 
@@ -36960,20 +36988,21 @@ static inline call_sub_80C0DC2_result call_sub_80C0DC2(u32 r5) {
  * Manages initialization, vertical movement, ground snap, and phase timer.
  * Returns the (possibly changed) object pointer since battleObject_spawnJitteredEffect_80C0DC2 may
  * move the object to a different slot. */
-static u32 update_bounce(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+static u32 update_bounce(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized == 0) {
         /* First-time bounce setup: timer=1, flip velocity, load panel coords */
-        ST16(obj + oBattleObject_Timer, 1);
-        ST32(obj + oBattleObject_ZVelocity, 0 - LD32(obj + oBattleObject_ZVelocity));
-        ST16(obj + oBattleObject_PanelXY, LD16(obj + oBattleObject_Param3));
-        call_object_setCoordinatesFromPanels_sub_80C09C6(obj);
-        ST8(obj + oBattleObject_PhaseInitialized, 4);
+        obj->Timer = 1;
+        obj->ZVelocity = 0 - obj->ZVelocity;
+        obj->PanelXY = LD16(obj_addr + oBattleObject_Param3);
+        call_object_setCoordinatesFromPanels_sub_80C09C6(obj_addr);
+        obj->PhaseInitialized = 4;
     } else {
         /* Advance height: Z += ZVelocity */
-        u32 z = LD32(obj + oBattleObject_Z);
-        u32 z_vel = LD32(obj + oBattleObject_ZVelocity);
+        u32 z = LD32(obj_addr + oBattleObject_Z);
+        u32 z_vel = obj->ZVelocity;
         u32 new_z = z + z_vel;
-        ST32(obj + oBattleObject_Z, new_z);
+        ST32(obj_addr + oBattleObject_Z, new_z);
         /* ASR by 16 extracts the integer height (signed upper 16 bits) */
         s32 z_high = (s32)new_z >> 16;
         /* BGT uses N==V && Z==0:  N,Z from ASR; V from the ADD */
@@ -36985,25 +37014,25 @@ static u32 update_bounce(u32 obj) {
 
         if (!still_above) {
             /* Landed (or below ground): snap Z, mark phase complete, skip timer */
-            ST32(obj + oBattleObject_Z, 0);
-            ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0x10);
-            return obj;
+            ST32(obj_addr + oBattleObject_Z, 0);
+            obj->CurPhaseAndPhaseInitialized = 0x10;
+            return obj_addr;
         }
         /* Still above ground: fall through to timer tick */
     }
 
     /* Tick the phase timer down */
-    u32 timer = LD16(obj + oBattleObject_Timer);
+    u32 timer = obj->Timer;
     u32 decremented = timer - 1;
-    ST16(obj + oBattleObject_Timer, decremented);
+    obj->Timer = decremented;
     /* BGT after 32-bit SUBS: equivalent to signed > 0 for 16-bit-range values */
     if ((s32)decremented > 0) {
-        return obj;
+        return obj_addr;
     }
 
     /* Timer expired: reset and advance to the next bounce sub-phase */
-    ST16(obj + oBattleObject_Timer, 3);
-    return call_sub_80C0DC2(obj).r5;
+    obj->Timer = 3;
+    return call_sub_80C0DC2(obj_addr).r5;
 }
 
 /* battleObject_runBounceStep_80C09C6(r5 = object pointer) -> r5 */
@@ -37170,79 +37199,82 @@ static inline call_PlaySoundEffect_result_sub_80C0A90 call_PlaySoundEffect_sub_8
 #define CHILD_SLOT_OFFSET 0x6Cu  /* spawn-result slot inside the battle object */
 
 /* Aim one panel ahead of the object's front direction and fire there. */
-static void fire_at_front_panel(u32 obj) {
-    u32 front = call_object_getFrontDirection_sub_80C0A90(obj).r0;
-    u32 target_x = front + LD8(obj + oBattleObject_PanelX);
-    u32 target_y = LD8(obj + oBattleObject_PanelY);
-    call_sub_80C0D98(target_x, target_y, obj);
+static void fire_at_front_panel(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 front = call_object_getFrontDirection_sub_80C0A90(obj_addr).r0;
+    u32 target_x = front + (u32)obj->PanelX;
+    u32 target_y = obj->PanelY;
+    call_sub_80C0D98(target_x, target_y, obj_addr);
 }
 
 /* First frame: spawn the attack object, arm the timers, fire the first shot. */
-static void shot_start(u32 arg1, u32 arg2, u32 arg3, u32 obj) {
-    u32 param1 = LD8(obj + oBattleObject_Param1);
+static void shot_start(u32 arg1, u32 arg2, u32 arg3, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    u32 param1 = obj->Param1;
     u32 attack = call_spawn_t1_0x5_tempAttackObject_80B8E30(
-        param1, arg1, arg2, arg3, SHOT_SPAWN_PARAM, obj, obj + CHILD_SLOT_OFFSET).r0;
+        param1, arg1, arg2, arg3, SHOT_SPAWN_PARAM, obj_addr, obj_addr + CHILD_SLOT_OFFSET).r0;
 
     /* Flag bit 4 on the new attack object. */
-    ST8(attack + oObjectHeader_Flags,
-        LD8(attack + oObjectHeader_Flags) | 0x10u);
+    G(ObjectHeader, attack)->Flags = G(ObjectHeader, attack)->Flags | 0x10u;
 
-    ST16(obj + oBattleObject_Timer, 10);
-    ST16(obj + oBattleObject_Timer2, 3);
+    obj->Timer = 10;
+    obj->Timer2 = 3;
 
     /* Param1 is read again here, as the original does after the spawn. */
     u32 shots_left = 1;
-    if (LD8(obj + oBattleObject_Param1) == 5)
+    if (obj->Param1 == 5)
         shots_left = 3;
-    ST32(obj + oBattleObject_ExtraVars, shots_left);
+    ST32(obj_addr + oBattleObject_ExtraVars, shots_left);
 
-    fire_at_front_panel(obj);
-    ST8(obj + oBattleObject_PhaseInitialized, 4);
+    fire_at_front_panel(obj_addr);
+    obj->PhaseInitialized = 4;
 }
 
 /* Later frames: animate, play the sound on frame 1, count the timers down. */
-static void shot_countdown(u32 arg2, u32 obj) {
+static void shot_countdown(u32 arg2, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* Animation counter wraps at 8. */
-    u32 anim = (LD32(obj + (oBattleObject_ExtraVars + 8)) + 1) & 7u;
-    ST32(obj + (oBattleObject_ExtraVars + 8), anim);
+    u32 anim = (LD32(obj_addr + (oBattleObject_ExtraVars + 8)) + 1) & 7u;
+    ST32(obj_addr + (oBattleObject_ExtraVars + 8), anim);
     if (anim == 1)
         call_PlaySoundEffect_sub_80C0A90(SHOT_SOUND, arg2);
 
     /* Frame timer: 32-bit signed result, as the original's bgt sees it. */
-    s32 frame_timer = (s32)LD16(obj + oBattleObject_Timer) - 1;
-    ST16(obj + oBattleObject_Timer, frame_timer);
+    s32 frame_timer = (s32)obj->Timer - 1;
+    obj->Timer = frame_timer;
     if (frame_timer > 0)
         return;
 
-    ST16(obj + oBattleObject_Timer, 10);
+    obj->Timer = 10;
 
     /* Shot timer: when it is still positive, fire again. */
-    s32 shot_timer = (s32)LD16(obj + oBattleObject_Timer2) - 1;
-    ST16(obj + oBattleObject_Timer2, shot_timer);
+    s32 shot_timer = (s32)obj->Timer2 - 1;
+    obj->Timer2 = shot_timer;
     if (shot_timer > 0) {
-        fire_at_front_panel(obj);
+        fire_at_front_panel(obj_addr);
         return;
     }
 
     /* Shot timer ran out: spend one of the remaining shots. */
-    u32 shots_left = LD32(obj + oBattleObject_ExtraVars) - 1;
-    ST32(obj + oBattleObject_ExtraVars, shots_left);
+    u32 shots_left = LD32(obj_addr + oBattleObject_ExtraVars) - 1;
+    ST32(obj_addr + oBattleObject_ExtraVars, shots_left);
     if (shots_left != 0) {
-        ST16(obj + oBattleObject_Timer2, 3);
-        fire_at_front_panel(obj);
-        ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+        obj->Timer2 = 3;
+        fire_at_front_panel(obj_addr);
+        obj->CurAnimCopy = 0xFF;
         return;
     }
 
     /* No shots left: move on to phase 8. */
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 8);
+    obj->CurPhaseAndPhaseInitialized = 8;
 }
 
-static void battle_object_tick(u32 arg1, u32 arg2, u32 arg3, u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0)
-        shot_start(arg1, arg2, arg3, obj);
+static void battle_object_tick(u32 arg1, u32 arg2, u32 arg3, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized == 0)
+        shot_start(arg1, arg2, arg3, obj_addr);
     else
-        shot_countdown(arg2, obj);
+        shot_countdown(arg2, obj_addr);
 }
 
 Next battleObject_shootAtFrontPanel_80C0A90(void) {
@@ -37609,7 +37641,7 @@ static FrontTargetPanel find_nearest_front_panel_target(u32 obj_addr, u32 frame)
         call_object_getPanelsExceptCurrentFiltered_object_findNearestFrontPanelTarget(targetFlags, 0, obj_addr, panels);
 
     FrontTargetPanel best = { 0, 0 };
-    s32 panelCount = (s32)list.r0;
+    s32 panelCount = list.r0;
     if (panelCount == 0) {
         best.x = list.r0;
         best.y = list.r1;
@@ -37656,10 +37688,10 @@ static FrontTargetPanel find_nearest_front_panel_target(u32 obj_addr, u32 frame)
         s32 x = PANEL_ENTRY_X(entry);
         s32 y = PANEL_ENTRY_Y(entry);
 
-        s32 dx = x - (s32)obj->PanelX;
+        s32 dx = x - obj->PanelX;
         if (dx < 0)
             dx = -dx;
-        s32 dy = y - (s32)obj->PanelY;
+        s32 dy = y - obj->PanelY;
         if (dy < 0)
             dy = -dy;
 
@@ -38009,7 +38041,7 @@ static void spawn_from_related(u32 self) {
         call_sprite_load_battleObject_spawnOrUpdateFromRelated_80C0E24(0x80, sprite.r1, sprite.r2, self);
         call_sprite_loadAnimationData_battleObject_spawnOrUpdateFromRelated_80C0E24(self);
         call_sprite_hasShadow_battleObject_spawnOrUpdateFromRelated_80C0E24(self);
-        ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) | 2);
+        ST8(self + oObjectHeader_Flags, LD8(self + oObjectHeader_Flags) | OBJECT_FLAG_VISIBLE);
 
         /* take over the parent's position */
         u32 source = LD32(self + oBattleObject_RelatedObject1Ptr) + OBJECT_POSITION_OFFSET;
@@ -38034,7 +38066,7 @@ static void spawn_from_related(u32 self) {
                 u32 companion = LD32(self + oBattleObject_RelatedObject2Ptr);
                 if (companion != 0) {
                     ST8(companion + oBattleObject_Param3, 1);
-                    ST8(companion + oObjectHeader_Flags, LD8(companion + oObjectHeader_Flags) | 0x14);
+                    ST8(companion + oObjectHeader_Flags, LD8(companion + oObjectHeader_Flags) | OBJECT_FLAG_RELATED_LINK);
                 }
             }
         }
@@ -38042,7 +38074,7 @@ static void spawn_from_related(u32 self) {
         /* face the same way and pick the animation; 0xFF forces it to restart */
         call_sprite_setFlip_battleObject_spawnOrUpdateFromRelated_80C0E24(call_object_getFlip_battleObject_spawnOrUpdateFromRelated_80C0E24(self).r0, self);
         ST8(self + oBattleObject_CurAnim, 3 + LD8(self + oBattleObject_Param4));
-        ST8(self + oBattleObject_CurAnimCopy, 0xFF);
+        ST8(self + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
     }
 
     ST32(self + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
@@ -38677,7 +38709,8 @@ typedef struct {
  * collision flags, or time is stopped.
  * r1 and r3 come in with their entry values and are replaced only on the paths
  * where the original overwrites them. */
-static RelatedSpriteUpdate update_related_object_sprite(u32 object, u32 r1, u32 r3) {
+static RelatedSpriteUpdate update_related_object_sprite(u32 object_addr, u32 r1, u32 r3) {
+    BattleObject *object = G(BattleObject, object_addr);
     RelatedSpriteUpdate result = { 0, r1, r3 };
 
     if (call_GetBattleMode_battle_updateRelatedObjectSprite() != 6) {
@@ -38687,13 +38720,13 @@ static RelatedSpriteUpdate update_related_object_sprite(u32 object, u32 r1, u32 
             return result;
     }
 
-    u32 related = LD32(object + oBattleObject_RelatedObject1Ptr);
-    result.r3 = related;
-    if (LD16(related + oBattleObject_HP) == 0)
+    BattleObject *related = G(BattleObject, object->RelatedObject1Ptr);
+    result.r3 = (u32)(uintptr_t)related;
+    if (related->HP == 0)
         return result;
 
-    u32 collision = LD32(related + oBattleObject_CollisionDataPtr);
-    u32 objectFlags = LD32(collision + oCollisionData_ObjectFlags1);
+    CollisionData *collision = G(CollisionData, related->CollisionDataPtr);
+    u32 objectFlags = collision->ObjectFlags1;
     result.r1 = RELATED_SPRITE_BLOCKING_FLAGS;
     if (objectFlags & RELATED_SPRITE_BLOCKING_FLAGS)
         return result;
@@ -38703,7 +38736,7 @@ static RelatedSpriteUpdate update_related_object_sprite(u32 object, u32 r1, u32 
     if (!timeStop.z)
         return result;
 
-    call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite sprite = call_UpdateBattleObjectSprite_battle_updateRelatedObjectSprite(object);
+    call_UpdateBattleObjectSprite_result_battle_updateRelatedObjectSprite sprite = call_UpdateBattleObjectSprite_battle_updateRelatedObjectSprite(object_addr);
     result.r1 = sprite.r1;
     result.r3 = sprite.r3;
     result.updated = 1;
@@ -40341,12 +40374,13 @@ static void set_carry_overflow_operands_battle_phaseWaitFlagFrameThenSfx(FlagFra
 
 /* Battle object phase: wait for the animation's flag frame, count down, then switch
  * animation, spawn the effect and dimming region, play a sound and go to the next phase. */
-static void wait_flag_frame_then_sfx(u32 self, u32 r1, FlagFramePhaseResult *result) {
+static void wait_flag_frame_then_sfx(u32 self_addr, u32 r1, FlagFramePhaseResult *result) {
+    BattleObject *self = G(BattleObject, self_addr);
     result->r1 = r1;
-    result->self = self;
+    result->self = self_addr;
 
-    if (LD8(self + oBattleObject_PhaseInitialized) == 0) {
-        call_sprite_getFrameParameters_result_battle_phaseWaitFlagFrameThenSfx frame = call_sprite_getFrameParameters_battle_phaseWaitFlagFrameThenSfx(self);
+    if (self->PhaseInitialized == 0) {
+        call_sprite_getFrameParameters_result_battle_phaseWaitFlagFrameThenSfx frame = call_sprite_getFrameParameters_battle_phaseWaitFlagFrameThenSfx(self_addr);
 
         result->r1 = FRAME_FLAG_TRIGGER;
         if (!(frame.r0 & FRAME_FLAG_TRIGGER)) {
@@ -40356,13 +40390,13 @@ static void wait_flag_frame_then_sfx(u32 self, u32 r1, FlagFramePhaseResult *res
             set_carry_overflow_operands_battle_phaseWaitFlagFrameThenSfx(result, frame.c, frame.v);
             return;
         }
-        ST8(self + oBattleObject_PhaseInitialized, 1);
-        ST16(self + oBattleObject_Timer, FLAG_FRAME_DELAY);
+        self->PhaseInitialized = 1;
+        self->Timer = FLAG_FRAME_DELAY;
     }
 
-    u32 timer = LD16(self + oBattleObject_Timer);
+    u32 timer = self->Timer;
     u32 remaining = timer - 1;
-    ST16(self + oBattleObject_Timer, remaining);
+    self->Timer = remaining;
     if (remaining != 0) {
         result->r0 = remaining;
         result->nzValue = remaining;
@@ -40371,8 +40405,8 @@ static void wait_flag_frame_then_sfx(u32 self, u32 r1, FlagFramePhaseResult *res
         return;
     }
 
-    ST8(self + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
-    call_spawnEffectAtFront_result effect = call_spawnEffectAtFront(self);
+    self->CurAnim = CUR_ANIM_SETTLE;
+    call_spawnEffectAtFront_result effect = call_spawnEffectAtFront(self_addr);
     call_object_spawnDimmingCollisionRegionInFront_result region =
         call_object_spawnDimmingCollisionRegionInFront(effect.r5);
     call_PlaySoundEffect_result_battle_phaseWaitFlagFrameThenSfx sound = call_PlaySoundEffect_battle_phaseWaitFlagFrameThenSfx(SFX_FLAG_FRAME, region.r2);
@@ -40730,7 +40764,7 @@ static void spawn_effect_at_front(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 facing = object->Alliance ^ object->DirectionFlip;
 
-    u32 front_panel_x = call_object_getFrontDirection_spawnEffectAtFront(object_addr).r0 + (u32)object->PanelX;
+    u32 front_panel_x = call_object_getFrontDirection_spawnEffectAtFront(object_addr).r0 + object->PanelX;
     u32 panel_y = object->PanelY;
     call_object_getCoordinatesForPanels_result_spawnEffectAtFront coords =
         call_object_getCoordinatesForPanels_spawnEffectAtFront(front_panel_x, panel_y);
@@ -40937,9 +40971,9 @@ static struct target_result find_target_panel(u32 self_addr, u32 battle_state_sl
     for (i = usable_count; i != 0; i--) {
         u32 object = usable[i - 1];
         BattleObject *related = G(BattleObject, self->RelatedObject1Ptr);
-        u32 direction = call_object_getFrontDirection_sub_80C18B0((u32)(uintptr_t)related).r0;
+        u32 direction = call_object_getFrontDirection_sub_80C18B0((uintptr_t)related).r0;
 
-        last_distance = ((u32)G(BattleObject, object)->PanelX - (u32)related->PanelX)
+        last_distance = (G(BattleObject, object)->PanelX - related->PanelX)
                         * direction;
         if ((s32)last_distance < MIN_FORWARD_DISTANCE)
             continue;
@@ -40959,11 +40993,11 @@ static struct target_result find_target_panel(u32 self_addr, u32 battle_state_sl
     /* among the candidates, take the lowest row number (later entries win ties) */
     chosen = G(BattleObject, nearest[0]);
     for (i = 1; i < nearest_count; i++) {
-        if (LD8(nearest[i] + oBattleObject_PanelY) <= (u32)chosen->PanelY)
+        if (LD8(nearest[i] + oBattleObject_PanelY) <= chosen->PanelY)
             chosen = G(BattleObject, nearest[i]);
     }
 
-    aim = aim_panel((u32)(uintptr_t)chosen);
+    aim = aim_panel((uintptr_t)chosen);
     result.x = aim.forward + aim.column;
     result.y = aim.row;
     result.r2 = aim.r2;
@@ -42870,12 +42904,13 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80C2082 call_spawn_t1_0x
 /* Spawn a visual effect over the panel directly in front of a battle object.
  * variant picks the effect from a byte table; the object's flip goes in the
  * second byte of the effect parameter. */
-static void spawn_effect_on_front_panel_sub_80C2082(u32 variant, u32 object) {
+static void spawn_effect_on_front_panel_sub_80C2082(u32 variant, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     u32 effectParam = LD8(A_dword_80C20B0 + variant);
-    effectParam += call_object_getFlip_sub_80C2082(object).r0 << 8;
+    effectParam += call_object_getFlip_sub_80C2082(object_addr).r0 << 8;
 
-    u32 panelX = call_object_getFrontDirection_sub_80C2082(object).r0 + LD8(object + oBattleObject_PanelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 panelX = call_object_getFrontDirection_sub_80C2082(object_addr).r0 + (u32)object->PanelX;
+    u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_sub_80C2082 pos =
         call_object_getCoordinatesForPanels_sub_80C2082(panelX, panelY);
 
@@ -43021,11 +43056,12 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectOnFrontPan
 /* Spawn effect 0x16 above the panel directly in front of the battle object,
  * passing the object's flip state along in the second parameter byte.
  * r5 and r6 are left as the effect spawner returns them. */
-static void spawn_effect_on_front_panel(u32 object) {
-    u32 params = FRONT_EFFECT_ID + (call_object_getFlip_battle_spawnEffectOnFrontPanel(object).r0 << 8);
+static void spawn_effect_on_front_panel(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 params = FRONT_EFFECT_ID + (call_object_getFlip_battle_spawnEffectOnFrontPanel(object_addr).r0 << 8);
 
-    u32 front_x = call_object_getFrontDirection_battle_spawnEffectOnFrontPanel(object).r0 + LD8(object + oBattleObject_PanelX);
-    u32 panel_y = LD8(object + oBattleObject_PanelY);
+    u32 front_x = call_object_getFrontDirection_battle_spawnEffectOnFrontPanel(object_addr).r0 + (u32)object->PanelX;
+    u32 panel_y = object->PanelY;
     call_object_getCoordinatesForPanels_result_battle_spawnEffectOnFrontPanel coords =
         call_object_getCoordinatesForPanels_battle_spawnEffectOnFrontPanel(front_x, panel_y);
 
@@ -44682,11 +44718,12 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80C26A0 call_spawn_t1_0x
 
 /* Spawn a type-1 effect object on the panel directly in front of a battle object.
  * The object's flip state is added into the second byte of the effect parameters. */
-static void spawn_effect_in_front(u32 effectParams, u32 object) {
-    u32 params = effectParams + (call_object_getFlip_sub_80C26A0(object).r0 << 8);
+static void spawn_effect_in_front(u32 effectParams, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 params = effectParams + (call_object_getFlip_sub_80C26A0(object_addr).r0 << 8);
 
-    u32 panelX = call_object_getFrontDirection_sub_80C26A0(object).r0 + LD8(object + oBattleObject_PanelX);
-    u32 panelY = LD8(object + oBattleObject_PanelY);
+    u32 panelX = call_object_getFrontDirection_sub_80C26A0(object_addr).r0 + (u32)object->PanelX;
+    u32 panelY = object->PanelY;
     call_object_getCoordinatesForPanels_result_sub_80C26A0 coords =
         call_object_getCoordinatesForPanels_sub_80C26A0(panelX, panelY);
 
@@ -44736,7 +44773,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_sub_80C26C8 call_spawn_t1_0x
 static void spawn_effect_two_panels_ahead(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 front = call_object_getFrontDirection_sub_80C26C8(object_addr).r0;   /* +1 or -1 in panel X */
-    u32 panelX = front * 2 + (u32)object->PanelX;
+    u32 panelX = front * 2 + object->PanelX;
     u32 panelY = object->PanelY;
 
     call_object_getCoordinatesForPanels_result_sub_80C26C8 pos =
@@ -44916,14 +44953,15 @@ static void call_action_handler_object_updateByAction(u32 action, u32 handler) {
 
 /* Per-frame update of a battle object: act according to CurAction, then refresh
  * its sprite (respecting timestop) and apply its color shader. */
-static void update_object_by_action_object_updateByAction(u32 object) {
+static void update_object_by_action_object_updateByAction(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     /* CurAction is a byte offset into the handler table (0, 4 or 8). */
-    u32 action = LD8(object + oBattleObject_CurAction);
+    u32 action = object->CurAction;
     u32 handler = LD32(A_off_80C2788 + action);
 
     call_action_handler_object_updateByAction(action, handler);
 
-    call_object_updateSpriteTimestop_result_object_updateByAction sprite = call_object_updateSpriteTimestop_object_updateByAction(object);
+    call_object_updateSpriteTimestop_result_object_updateByAction sprite = call_object_updateSpriteTimestop_object_updateByAction(object_addr);
     call_battle_applyObjectColorShader(sprite.r5);
 }
 
@@ -46014,7 +46052,7 @@ static void update_battle_object_sub_80C2AF8(u32 object_addr) {
 
     object = G(BattleObject, run_action_handler_sub_80C2AF8(action, handler));
 
-    call_object_updateSpriteTimestop_result_sub_80C2AF8 sprite = call_object_updateSpriteTimestop_sub_80C2AF8((u32)(uintptr_t)object);
+    call_object_updateSpriteTimestop_result_sub_80C2AF8 sprite = call_object_updateSpriteTimestop_sub_80C2AF8((uintptr_t)object);
     call_sub_80C2F84(sprite.r5);
 }
 
@@ -46338,23 +46376,21 @@ typedef struct {
     u32 r2;    /* left in r2: the last panel check's r2, or the facing direction */
 } PanelScan;
 
-static void start_next_phase(u32 object_addr, u32 timer) {
-    BattleObject *object = G(BattleObject, object_addr);
+static void start_next_phase(BattleObject *object, u32 timer) {
     object->Timer = timer;
     object->CurPhaseAndPhaseInitialized = NEXT_PHASE_sub_80C2C14;
 }
 
 /* Find a target panel in front of the object and make it the future panel.
  * Timer2 is 0 with Timer 0x1E if one was found, else 0xFF with Timer 0xF. */
-static PanelScan pick_target_panel_sub_80C2C14(u32 object_addr, u32 work) {
-    BattleObject *object = G(BattleObject, object_addr);
+static PanelScan pick_target_panel_sub_80C2C14(BattleObject *object, u32 work) {
     PanelScan result;
 
     ST8(work + WORK_HAS_FIRST, 0);
     ST8(work + WORK_FIRST_PANEL_X, 0);
     ST8(work + WORK_FIRST_PANEL_Y, 0);
 
-    u32 x = call_object_getFrontDirection_sub_80C2C14(object_addr).r0;
+    u32 x = call_object_getFrontDirection_sub_80C2C14((u32)(uintptr_t)object).r0;
     x += object->PanelX;
 
     u32 y;
@@ -46366,7 +46402,7 @@ static PanelScan pick_target_panel_sub_80C2C14(u32 object_addr, u32 work) {
                 continue;
 
             /* the panel one column back and one row up from the match */
-            u32 behindX = x - call_object_getFrontDirection_sub_80C2C14(object_addr).r0;
+            u32 behindX = x - call_object_getFrontDirection_sub_80C2C14((u32)(uintptr_t)object).r0;
             u32 behindY = y - 1;
 
             if (LD8(work + WORK_HAS_FIRST) == 0) {
@@ -46390,7 +46426,7 @@ static PanelScan pick_target_panel_sub_80C2C14(u32 object_addr, u32 work) {
             object->FuturePanelX = x;
             object->FuturePanelY = y;
             object->Timer2 = 0;
-            start_next_phase(object_addr, 0x1E);
+            start_next_phase(object, 0x1E);
 
             result.row = y;
             result.r2 = behind.r2;
@@ -46398,12 +46434,12 @@ static PanelScan pick_target_panel_sub_80C2C14(u32 object_addr, u32 work) {
         }
 
         /* advance one column, until we run off the field */
-        front = call_object_getFrontDirection_sub_80C2C14(object_addr).r0;
+        front = call_object_getFrontDirection_sub_80C2C14((u32)(uintptr_t)object).r0;
         x += front;
     } while (call_object_isValidPanel_sub_80C2C14(x, 1).r0 != 0);
 
     object->Timer2 = 0xFF;
-    start_next_phase(object_addr, 0xF);
+    start_next_phase(object, 0xF);
 
     result.row = y;
     result.r2 = front;
@@ -46412,7 +46448,7 @@ static PanelScan pick_target_panel_sub_80C2C14(u32 object_addr, u32 work) {
 
 /* aiAttack_pickFuturePanelInFront_80C2C14(r5 = battle object, r7 = attack work area) */
 Next aiAttack_pickFuturePanelInFront_80C2C14(void) {
-    PanelScan scan = pick_target_panel_sub_80C2C14(R5, R7);
+    PanelScan scan = pick_target_panel_sub_80C2C14(G(BattleObject, R5), R7);
     R0 = NEXT_PHASE_sub_80C2C14;
     R1 = scan.row;
     R2 = scan.r2;
@@ -50862,31 +50898,32 @@ static inline call_battleObject_updateSprite_80C464C_result call_battleObject_up
 /* Typed body: takes the object pointer, returns the object pointer as the
  * original leaves it in r5 (unchanged on the early-exit path, or whatever
  * battleObject_updateSprite_80C464C leaves behind). */
-static u32 battleObject_updateSpriteMosaicAndExitIfNotScaled(u32 self)
+static u32 battleObject_updateSpriteMosaicAndExitIfNotScaled(u32 self_addr)
 {
+    BattleObject *self = G(BattleObject, self_addr);
     /* Fetch the mosaic scaling of the related sprite and apply it as alpha. */
     call_sprite_getMosaicScalingParameters_result_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C mosaic =
-        call_sprite_getMosaicScalingParameters_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C(LD32(self + oBattleObject_RelatedObject1Ptr));
-    call_sprite_setAlpha_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C(mosaic.r0, mosaic.r2, self);
+        call_sprite_getMosaicScalingParameters_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C(self->RelatedObject1Ptr);
+    call_sprite_setAlpha_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C(mosaic.r0, mosaic.r2, self_addr);
 
     /* Bit 1 of the battle state word decides whether we bail out early
      * (lsr #2 puts that bit into the carry flag; bcc exits when it is clear). */
     u32 state = call_battle_getStateUnk5c_800139A_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C();
     if (((state >> 1) & 1u) == 0u)
-        return self;
+        return self_addr;
 
     /* While acting, clear the object's "active" flag if Param3 says so. */
-    if (LD8(self + oBattleObject_Param3) == 0) {
-        u32 flags = LD8(self + oObjectHeader_Flags);
-        ST8(self + oObjectHeader_Flags, flags & ~4u);
+    if (self->Param3 == 0) {
+        u32 flags = self->Flags;
+        self->Flags = flags & ~4u;
     }
 
     /* Record that the object has finished its current action... */
-    ST8(self + oBattleObject_CurAction, CUR_ACTION_WAIT_ANIM);
-    ST16(self + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    self->CurAction = CUR_ACTION_WAIT_ANIM;
+    self->CurPhaseAndPhaseInitialized = 0;
 
     /* ...and refresh its sprite. */
-    return call_battleObject_updateSprite_80C464C(self).r5;
+    return call_battleObject_updateSprite_80C464C(self_addr).r5;
 }
 
 /* inputs: r5 r10 lr; outputs: r5; clobbers: nz c v r0-r3 lr */
@@ -51770,7 +51807,7 @@ static void run_behavior_and_tick(u32 object) {
     if (lookup.r0 == 0)
         G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags & ~HEADER_FLAG_VISIBLE_object_runBehaviorAndTick;
 
-    u32 table_offset = (u32)G(BattleObject, object)->Param1 * 4;
+    u32 table_offset = G(BattleObject, object)->Param1 * 4;
     call_behavior(table_offset, LD32(A_off_80C4930 + table_offset));
 
     /* Its registers and flags are also what this function leaves behind. */
@@ -51861,35 +51898,36 @@ typedef struct {
 
 /* Flashes the object white with a sound, at intervals that grow longer as time passes
  * (a quarter of the elapsed time), then moves it on to action 4. */
-static FlashResult update_white_flash(u32 obj) {
+static FlashResult update_white_flash(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     FlashResult result;
 
-    call_sprite_clearFinalPalette_sub_80C4958(obj);
+    call_sprite_clearFinalPalette_sub_80C4958(obj_addr);
 
-    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
-        call_battle_objectCleanup_sub_80C4958(LD32(obj + oBattleObject_RelatedObject1Ptr), 0xF);
-        ST16(obj + oBattleObject_Timer, 0);                      /* elapsed frames */
-        ST16(obj + oBattleObject_Timer2, FLASH_COUNTDOWN_FIRST); /* frames to next flash */
-        ST8(obj + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+    if (obj->PhaseInitialized == 0) {
+        call_battle_objectCleanup_sub_80C4958(obj->RelatedObject1Ptr, 0xF);
+        obj->Timer = 0;                      /* elapsed frames */
+        obj->Timer2 = FLASH_COUNTDOWN_FIRST; /* frames to next flash */
+        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    s32 countdown = LD16(obj + oBattleObject_Timer2) - 1;
-    ST16(obj + oBattleObject_Timer2, countdown);
+    s32 countdown = (u32)obj->Timer2 - 1;
+    obj->Timer2 = countdown;
     if (countdown < 0) {
-        ST16(obj + oBattleObject_Timer2, LD16(obj + oBattleObject_Timer) >> 2);
-        call_sprite_forceWhitePalette_result_sub_80C4958 palette = call_sprite_forceWhitePalette_sub_80C4958(obj);
+        obj->Timer2 = obj->Timer >> 2;
+        call_sprite_forceWhitePalette_result_sub_80C4958 palette = call_sprite_forceWhitePalette_sub_80C4958(obj_addr);
         call_PlaySoundEffect_sub_80C4958(FLASH_SOUND, palette.r2);
     }
 
-    u32 elapsed = LD16(obj + oBattleObject_Timer) + 1;
-    ST16(obj + oBattleObject_Timer, elapsed);
+    u32 elapsed = (u32)obj->Timer + 1;
+    obj->Timer = elapsed;
 
     if (elapsed < FLASH_TOTAL_FRAMES) {
         result.r0 = elapsed;
         result.compared = elapsed;
     } else {
-        ST8(obj + oBattleObject_CurAction, CUR_ACTION_WAIT_ANIM);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        obj->CurAction = CUR_ACTION_WAIT_ANIM;
+        obj->CurPhaseAndPhaseInitialized = 0;
         result.r0 = 0;
         /* the final "mov r0, #0" leaves the same flags as comparing equal values */
         result.compared = FLASH_TOTAL_FRAMES;
@@ -51965,7 +52003,7 @@ static DelayedKillResult delayed_kill_linked_object(u32 obj_addr, u32 r1) {
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    u32 timer = (u32)obj->Timer - 1;
+    u32 timer = obj->Timer - 1;
     obj->Timer = timer;
     if ((s32)timer > 0) {
         result.r0 = timer;
@@ -52429,20 +52467,21 @@ static void call_update_sprite_t3_0x0_80C4E58(u32 object_ptr) {
 
 /* Dispatch the battle object's per-state handler (jump table keyed by CurState byte),
  * then unconditionally refresh its sprite. */
-static void battle_object_state_update(u32 object_ptr) {
-    u32 state = LD8(object_ptr + oBattleObject_CurState);
+static void battle_object_state_update(u32 object_ptr_addr) {
+    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
+    u32 state = object_ptr->CurState;
     switch (state) {
     case 0:
-        call_idle_handler(state, object_ptr);
+        call_idle_handler(state, object_ptr_addr);
         break;
     case 4:
-        call_active_handler(state, object_ptr);
+        call_active_handler(state, object_ptr_addr);
         break;
     case 8:
-        call_destroy_handler(state, object_ptr);
+        call_destroy_handler(state, object_ptr_addr);
         break;
     }
-    call_update_sprite_t3_0x0_80C4E58(object_ptr);
+    call_update_sprite_t3_0x0_80C4E58(object_ptr_addr);
 }
 
 /* t3_0x0_80C4E58(r5 = battle object pointer) */
@@ -56268,7 +56307,7 @@ static u32 t3_object_stateUpdate(u32 r5_addr) {
     u32 handler = LD32(A_off_80C5DF4 + state);   /* off_80C5DF4: the table the literal pool points at */
 
     r5 = G(BattleObject, call_state_handler(handler, state));
-    return call_object_updateSprite_t3_0x9_80C5DDC((u32)(uintptr_t)r5).r5;
+    return call_object_updateSprite_t3_0x9_80C5DDC((uintptr_t)r5).r5;
 }
 
 Next t3_0x9_80C5DDC(void) {
@@ -57061,8 +57100,8 @@ static void init_train_arrow_variant(u32 obj, u32 r8) {
     if (variant == TRAIN_ARROW_CUSTOM_VARIANT)
         anim = (custom >> 4) & 0xF;
     ST8(obj + oBattleObject_CurAnim, anim);
-    ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
-    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+    ST8(obj + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | OBJECT_FLAG_VISIBLE);
 
     if (variant == TRAIN_ARROW_CUSTOM_VARIANT && (custom >> 24) == 0x23)
         call_sub_8002EAC(obj);
@@ -57204,17 +57243,18 @@ static void update_sprite_timestop(void) {
     GUEST_CALL(object_updateSpriteTimestop);
 }
 
-static void dispatch_state(u32 battleObj) {
-    u32 state       = LD8(battleObj + oBattleObject_CurState);
+static void dispatch_state(u32 battleObj_addr) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+    u32 state       = battleObj->CurState;
     u32 handlerAddr = LD32(A_off_80C642C + state);
 
     /* Jump-table entries are at byte offsets 0, 4, 8 (word-sized) */
     if (state == 0)
-        state_init(state, handlerAddr, battleObj);
+        state_init(state, handlerAddr, battleObj_addr);
     else if (state == CUR_STATE_UPDATE)
-        state_active(state, handlerAddr, battleObj);
+        state_active(state, handlerAddr, battleObj_addr);
     else
-        state_destroy(state, handlerAddr, battleObj);
+        state_destroy(state, handlerAddr, battleObj_addr);
 
     /* After the handler returns, update the sprite for timestop visibility */
     update_sprite_timestop();
@@ -57393,33 +57433,34 @@ static inline call_object_setPanelAllianceTimerLong_result call_object_setPanelA
 
 /* Apply Z velocity; once the object reaches the ground, spawn its landing
  * collision region, claim the panel for its side if allowed, and switch action. */
-static void land_and_claim_panel(u32 obj) {
-    s32 z = LD32(obj + oBattleObject_Z);
-    s32 zVelocity = LD32(obj + oBattleObject_ZVelocity);
+static void land_and_claim_panel(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    s32 z = LD32(obj_addr + oBattleObject_Z);
+    s32 zVelocity = obj->ZVelocity;
     s32 newZ = z - zVelocity;
-    ST32(obj + oBattleObject_Z, newZ);
+    ST32(obj_addr + oBattleObject_Z, newZ);
     if (z > zVelocity)
         return;                                /* still in the air */
 
-    ST32(obj + oBattleObject_Z, 0);
+    ST32(obj_addr + oBattleObject_Z, 0);
 
-    u32 panelX = LD8(obj + oBattleObject_PanelX);
-    u32 panelY = LD8(obj + oBattleObject_PanelY);
-    u32 element = LD8(obj + oBattleObject_Element);
-    u32 z0 = LD32(obj + oBattleObject_Z);
-    u32 damageDisabler = LD32(obj + oBattleObject_DamageAndStaminaDamageCounterDisabler);
+    u32 panelX = obj->PanelX;
+    u32 panelY = obj->PanelY;
+    u32 element = obj->Element;
+    u32 z0 = LD32(obj_addr + oBattleObject_Z);
+    u32 damageDisabler = obj->DamageAndStaminaDamageCounterDisabler;
 
     call_object_spawnCollisionRegion_result_object_landAndClaimPanel region =
         call_object_spawnCollisionRegion_object_landAndClaimPanel(panelX, panelY, element, z0,
-                                         LAND_ELEMENT_COLLISION_FLAGS, obj, damageDisabler, 1);
+                                         LAND_ELEMENT_COLLISION_FLAGS, obj_addr, damageDisabler, 1);
     if (region.r0 != 0) {
         u32 flags = LD8(region.r0 + oObjectHeader_Flags);
         ST8(region.r0 + oObjectHeader_Flags, flags | OBJECT_FLAG_LANDED_COLLISION);
     }
 
-    panelX = LD8(obj + oBattleObject_PanelX);
-    panelY = LD8(obj + oBattleObject_PanelY);
-    u32 alliance = LD8(obj + oBattleObject_Alliance);
+    panelX = obj->PanelX;
+    panelY = obj->PanelY;
+    u32 alliance = obj->Alliance;
     u32 entry = A_byte_80C6514 + (alliance << 3);
     u32 param2 = LD32(entry + 4);
     u32 param3 = LD32(entry);
@@ -57427,23 +57468,23 @@ static void land_and_claim_panel(u32 obj) {
     call_object_checkPanelParameters_result check =
         call_object_checkPanelParameters(panelX, panelY, param2, param3);
     if (check.r0 != 0) {
-        panelX = LD8(obj + oBattleObject_PanelX);
-        panelY = LD8(obj + oBattleObject_PanelY);
-        alliance = LD8(obj + oBattleObject_Alliance);
+        panelX = obj->PanelX;
+        panelY = obj->PanelY;
+        alliance = obj->Alliance;
 
         call_sub_800D668_result other =
             call_sub_800D668(panelX, panelY, alliance ^ 1,
-                             LAND_ELEMENT_COLLISION_FLAGS, obj, damageDisabler, entry);
+                             LAND_ELEMENT_COLLISION_FLAGS, obj_addr, damageDisabler, entry);
         if (other.r0 != 0) {
-            panelX = LD8(obj + oBattleObject_PanelX);
-            panelY = LD8(obj + oBattleObject_PanelY);
-            u32 param1 = LD8(obj + oBattleObject_Param1);
+            panelX = obj->PanelX;
+            panelY = obj->PanelY;
+            u32 param1 = obj->Param1;
             call_object_setPanelAlliance(panelX, panelY, param1, entry);
             call_object_setPanelAllianceTimerLong(panelX);
         }
     }
 
-    ST8(obj + oBattleObject_CurAction, ACTION_LANDED);
+    obj->CurAction = ACTION_LANDED;
 }
 
 /* object_landAndClaimPanel(r5 = battle object) -> r5 (unchanged)
@@ -57936,26 +57977,27 @@ typedef struct {
 
 /* Advance the object by its X velocity (counted in whole panels), refresh its
  * position and collision panels, and destroy it if the new panel is invalid. */
-static panel_step_result step_object_panel_x(u32 object) {
-    u32 panels_per_step = LD32(object + oBattleObject_XVelocity);
-    u32 panel_x = LD8(object + oBattleObject_PanelX);
-    ST8(object + oBattleObject_PanelX, panel_x + panels_per_step);
+static panel_step_result step_object_panel_x(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 panels_per_step = object->XVelocity;
+    u32 panel_x = object->PanelX;
+    object->PanelX = panel_x + panels_per_step;
 
-    call_object_setCoordinatesFromPanels_sub_80C6650(object);
-    call_object_updateCollisionPanels_sub_80C6650(object);
+    call_object_setCoordinatesFromPanels_sub_80C6650(object_addr);
+    call_object_updateCollisionPanels_sub_80C6650(object_addr);
 
-    call_object_isCurrentPanelValid_result_sub_80C6650 panel = call_object_isCurrentPanelValid_sub_80C6650(object);
+    call_object_isCurrentPanelValid_result_sub_80C6650 panel = call_object_isCurrentPanelValid_sub_80C6650(object_addr);
     if (panel.r0 != 0)
         return (panel_step_result){ panel.r0, panel.r1 };
 
     /* Off the field: drop the collision region, clear header flag 0x02 and
      * switch to the destroy state. */
-    call_object_clearCollisionRegion_sub_80C6650(object);
+    call_object_clearCollisionRegion_sub_80C6650(object_addr);
 
-    u32 flags = LD8(object + oObjectHeader_Flags);
+    u32 flags = object->Flags;
     u32 cleared_flag = 2;
-    ST8(object + oObjectHeader_Flags, flags & ~cleared_flag);
-    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    object->Flags = flags & ~cleared_flag;
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     return (panel_step_result){ CUR_STATE_DESTROY, cleared_flag };
 }
@@ -58162,7 +58204,7 @@ static BombBlastResult bomb_blast_tick(u32 r2, u32 obj_addr) {
     if ((frame & 7) == 0)
         call_PlaySoundEffect_object_bombBlastTick(SOUND_HIT_BOMB_1, r2);
 
-    u32 damage_delay = (u32)obj->Timer2 - 1;
+    u32 damage_delay = obj->Timer2 - 1;
     obj->Timer2 = damage_delay;
     if (damage_delay == 0)
         r1 = call_battle_applyQueuedDamageEntries(obj_addr).r1;
@@ -58175,7 +58217,7 @@ static BombBlastResult bomb_blast_tick(u32 r2, u32 obj_addr) {
         result.flags_lhs = timer;
         result.flags_rhs = 1;
     } else {
-        u32 repeats = (u32)obj->Param2 - 1;
+        u32 repeats = obj->Param2 - 1;
         obj->Param2 = repeats;
         if (repeats != 0) {
             /* start the blast phase over */

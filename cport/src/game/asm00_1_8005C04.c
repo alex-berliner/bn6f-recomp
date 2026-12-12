@@ -399,12 +399,13 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
 /* Wipe the per-scene state before a new scene starts: free the scene's objects, reset the
  * graphics, effect and work areas, then reload the current navi's stat boosts.
  * r4, r6 and r7 are the caller's values, which the object-freeing routine takes as inputs. */
-static void reset_state_for_new_scene(u32 toolkit, u32 r4, u32 r6, u32 r7) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST32(game_state + oGameState_Ptr_20, 0);
+static void reset_state_for_new_scene(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    game_state->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, r4, game_state, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, r4, (u32)(uintptr_t)game_state, r6, r7);
 
     call_resetAllGraphicsState_8005F40();
     call_runSetupStepAndClearWorkArea_8005F6C();
@@ -507,12 +508,13 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState ca
 /* Reset the game state: free map/battle objects, reinitialise graphics, sprites,
  * effects and work areas, then reapply the current navi's stat boosts.
  * r4, r6 and r7 are only passed through to the object-freeing routine. */
-static void reset_game_state(u32 toolkit, u32 r4, u32 r6, u32 r7) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST32(gameState + oGameState_Ptr_20, 0);
+static void reset_game_state(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    gameState->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState freed =
-        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, r4, gameState, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, r4, (u32)(uintptr_t)gameState, r6, r7);
 
     call_resetAllGraphicsState_8005F40_init_resetGameState();
     call_runSetupStepAndClearWorkArea_8005F6C_init_resetGameState();
@@ -715,7 +717,7 @@ static WarpEntry get_current_warp_entry(void) {
     Warp2011bb0 *warpState = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
 
     entry.warpData = warpState->WarpDataPtr;
-    entry.warpIndex = (u32)warpState->WarpIndex - 1;
+    entry.warpIndex = warpState->WarpIndex - 1;
     entry.transitionType = warpState->MapGroupTransitionType;
     return entry;
 }
@@ -921,20 +923,21 @@ static void clear_chatbox_flag_block(u32 flag_bits) {
  * on exit. r2/r3 and the c/v flags the caller sees are whatever
  * chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
  * the original; r4-r7 are untouched. */
-static u32 reset_to_opening_state(u32 toolkit) {
+static u32 reset_to_opening_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     set_lcd_render_info(0x40);
     call_sub_809F68C();
     call_chatbox_8040818();
     clear_chatbox_flag_block(0x40);
 
     /* Main jumptable back to step 4. */
-    u32 jumptable_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 jumptable_index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(jumptable_index_ptr, 4);
 
     /* Game state back to kind 0, phase 8. */
-    u32 game_state_ptr = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state_ptr, 0);
-    ST8(game_state_ptr + 0x16, 8);
+    GameState *game_state_ptr = G(GameState, toolkit->GameStatePtr);
+    game_state_ptr->SubsystemIndex = 0;
+    game_state_ptr->EnterMapFadeParam1 = 8;
     return 8;
 }
 
@@ -2984,8 +2987,8 @@ static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle
 
     /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
     BattleState *toolkit_battle_state = G(BattleState, toolkit->BattleStatePtr);
-    call_CopyWords((u32)(uintptr_t)toolkit_battle_state + oBattleState_AliveBattleActors,
-                   (u32)(uintptr_t)toolkit_battle_state + oBattleState_BattleActors,
+    call_CopyWords((uintptr_t)toolkit_battle_state + oBattleState_AliveBattleActors,
+                   (uintptr_t)toolkit_battle_state + oBattleState_BattleActors,
                    0x20);
 }
 
@@ -3670,7 +3673,7 @@ typedef struct {
 } RemoveActorScan;
 
 static RemoveActorScan remove_alive_actor(u32 actor_id) {
-    u32 slot = eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
+    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
     u32 last_value = 0;
 
     for (u32 i = 0; i < 8; i++, slot += 4) {   /* 8 entries, 4 bytes each */
@@ -4883,12 +4886,13 @@ static void call_state_handler(u32 phase, u32 handler_address) {
     GUEST_CALL_ADDR(handler_address);
 }
 
-static void battle_run_frame(u32 battle_state, u32 logic_r2, u32 logic_r3,
+static void battle_run_frame(u32 battle_state_addr, u32 logic_r2, u32 logic_r3,
                              u32 logic_r8, u32 logic_r9, u32 logic_r11, u32 logic_r12) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     call_fifo_resetWriteCounter_800A01C();
 
     /* The handler table is indexed by the state phase byte. */
-    u32 phase = LD8(battle_state + oBattleState_StatePhase);
+    u32 phase = battle_state->StatePhase;
     u32 handler_address = LD32(A_off_8007BC8 + phase);
     call_state_handler(phase, handler_address);
 

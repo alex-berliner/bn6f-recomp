@@ -1339,11 +1339,12 @@ static inline call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim call_LoadBG
 /* Set up the Robot Control Comp's animated background for the current map:
  * install its scroll callbacks, turn on the LCD control bits it needs and
  * load its background animation. */
-void load_robot_control_comp_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+void load_robot_control_comp_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     /* Per-map table of scroll callbacks and LCD control flags */
-    u32 scroll_data = A_off_80664D4 + LD8(game_state + oGameState_MapNumber) * 16;
+    u32 scroll_data = A_off_80664D4 + (u32)game_state->MapNumber * 16;
 
     call_SetBGScrollCallbacks_RobotControlComp_LoadBGAnim(LD32(scroll_data + oBGScrollCallbacksData_Callback0),
                               LD32(scroll_data + oBGScrollCallbacksData_Callback1),
@@ -1353,7 +1354,7 @@ void load_robot_control_comp_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(lcd_control | LD32(scroll_data + oBGScrollCallbacksData_LCDControlFlags));
 
     /* Per-map table of BG animation data pointers */
-    u32 map = LD8(game_state + oGameState_MapNumber);
+    u32 map = game_state->MapNumber;
     call_LoadBGAnimData_RobotControlComp_LoadBGAnim(LD32(A_off_80664F8 + map * 4));
 }
 
@@ -1635,9 +1636,10 @@ static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
 
 /* Install the current map's BG scroll callbacks, enable its extra LCD control
  * bits, then load the map's BG animation data. */
-void aquarium_comp_load_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void aquarium_comp_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 scroll_entry = A_off_8067CC0 + map_number * AQUARIUM_SCROLL_ENTRY_SIZE;
 
     call_SetBGScrollCallbacks(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0),
@@ -1648,7 +1650,7 @@ void aquarium_comp_load_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS));
 
     /* The map number is re-read here, as the original does. */
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_number = game_state->MapNumber;
     call_LoadBGAnimData(LD32(A_off_8067CF4 + map_number * 4));
 }
 
@@ -1926,9 +1928,10 @@ static inline call_LoadBGAnimData_result_JudgeTreeComp_LoadBGAnim call_LoadBGAni
 /* Set up the Judge Tree computer area's background for the current map:
  * install that map's BG scroll callbacks, OR its extra bits into the LCD
  * control value, then load its BG animation data. */
-void judge_tree_comp_load_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void judge_tree_comp_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
 
     /* Per-map entry: { scroll cb 0, scroll cb 1, scroll cb 2, LCD control bits } */
     u32 entry = A_off_8069178 + map_number * BG_SCROLL_ENTRY_SIZE;
@@ -1939,7 +1942,7 @@ void judge_tree_comp_load_bg_anim(u32 toolkit) {
 
     /* Per-map BG animation data pointer table (off_80691AC).
      * Map number is re-read, as the original does. */
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_number = game_state->MapNumber;
     call_LoadBGAnimData_JudgeTreeComp_LoadBGAnim(LD32(A_off_80691AC + map_number * 4));
     /* r0-r3 and flags are left as LoadBGAnimData leaves them. */
 }
@@ -2243,9 +2246,10 @@ static inline call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim call_LoadBGAni
 #define BG_SETUP_SCROLL_ARG2     0x8
 #define BG_SETUP_LCDCONTROL_BITS 0xC
 
-void mr_weather_comp_load_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void mr_weather_comp_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 setup = A_off_806A158 + map_number * BG_SETUP_ENTRY_SIZE;
 
     /* Install this map's background scroll callbacks */
@@ -2258,7 +2262,7 @@ void mr_weather_comp_load_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(lcd_control | LD32(setup + BG_SETUP_LCDCONTROL_BITS));
 
     /* Start this map's background animation */
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_number = game_state->MapNumber;
     call_LoadBGAnimData_MrWeatherComp_LoadBGAnim(LD32(A_off_806A18C + map_number * 4));
 }
 
@@ -2443,7 +2447,7 @@ static u32 pavilion_comp_enter_map_group(u32 game_state_addr) {
     GameState *game_state = G(GameState, game_state_addr);
 
     /* Point the warp state at this map's warp table. */
-    u32 warp_addr = eToolkit.Warp2011bb0_Ptr;
+    u32 warp_addr = (uintptr_t)eToolkit.Warp2011bb0_Ptr;
     u32 warp_map_number = game_state->MapNumber;
     G(Warp2011bb0, warp_addr)->WarpDataPtr = G(u32, A_off_806A7AC)[warp_map_number];
 
@@ -2562,9 +2566,10 @@ static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnim
 
 /* Set up the animated, scrolling background for the current Pavilion comp map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-static void load_pavilion_comp_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 scroll_entry = A_off_806ABCC + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
+static void load_pavilion_comp_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 scroll_entry = A_off_806ABCC + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
 
     call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0_PavilionComp_LoadBGAnim),
                               LD32(scroll_entry + SCROLL_ENTRY_CALLBACK1_PavilionComp_LoadBGAnim),
@@ -2574,7 +2579,7 @@ static void load_pavilion_comp_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS_PavilionComp_LoadBGAnim));
 
     /* The map number is read again for the BG animation table */
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 map_number = game_state->MapNumber;
     call_LoadBGAnimData_PavilionComp_LoadBGAnim(LD32(A_off_806AC20 + map_number * 4));
 }
 
@@ -2898,9 +2903,10 @@ static inline call_LoadBGAnimData_result_HomePages_LoadBGAnim call_LoadBGAnimDat
 /* Set up the animated background of the current home page map: install its
  * BG scroll callbacks, enable the BG layers it uses in the LCD control
  * register, and start its BG animation data. */
-void homepages_load_bg_anim(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+void homepages_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapNumber = gameState->MapNumber;
     u32 entry = A_JumpTable806C394 + mapNumber * HOMEPAGE_BG_ENTRY_SIZE;
 
     call_SetBGScrollCallbacks_HomePages_LoadBGAnim(LD32(entry + HOMEPAGE_BG_SCROLL_CB0),
@@ -2911,7 +2917,7 @@ void homepages_load_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_HomePages_LoadBGAnim(lcdControl | LD32(entry + HOMEPAGE_BG_LCD_CONTROL));
 
     /* Map number is reread, as the original does. */
-    mapNumber = LD8(gameState + oGameState_MapNumber);
+    mapNumber = gameState->MapNumber;
     call_LoadBGAnimData_HomePages_LoadBGAnim(LD32(A_off_806C408 + mapNumber * 4));
 }
 
@@ -2962,8 +2968,7 @@ static void call_home_page_handler(u32 handler, u32 arg0, u32 arg1, u32 gameStat
 }
 
 /* Set event flag 0x8E, clear event flag 0x8F, then run the current map's home page handler. */
-static void run_home_page_map_handler(u32 arg0, u32 arg1, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void run_home_page_map_handler(u32 arg0, u32 arg1, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8E);    /* EVENT_8E */
     call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8F);  /* EVENT_8F */
 
@@ -2976,7 +2981,7 @@ static void run_home_page_map_handler(u32 arg0, u32 arg1, u32 toolkit_addr) {
 
 /* HomePages_UnkFunction_806c4b0(r0, r1 = passed through to the map handler, r10 = toolkit) */
 Next HomePages_UnkFunction_806c4b0(void) {
-    run_home_page_map_handler(R0, R1, R10);
+    run_home_page_map_handler(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3393,9 +3398,10 @@ enum {
 };
 
 /* Set up the background scrolling and animation for the current Comps1 map. */
-void load_comps1_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void load_comps1_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
     u32 scroll_entry = A_off_806DA90 + map_number * SCROLL_ENTRY_SIZE;
 
     call_SetBGScrollCallbacks_Comps1_LoadBGAnim(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0_Comps1_LoadBGAnim),
@@ -3406,7 +3412,7 @@ void load_comps1_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_Comps1_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS_Comps1_LoadBGAnim));
 
     /* The map number is read again, then used to pick the map's animation list. */
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_number = game_state->MapNumber;
     call_LoadBGAnimData_Comps1_LoadBGAnim(LD32(A_off_806DB94 + map_number * 4));
 }
 
@@ -3458,8 +3464,7 @@ static void call_map_handler_Comps1_UnkFunction_806dc0c(u32 arg0, u32 arg1, u32 
 
 /* Set event flag 0x8E, clear event flag 0x8F, then run the current map's
  * handler from off_806DC38 (most maps use nullsub_70). r0/r1 are passed through to it. */
-static void comps1_run_map_handler(u32 arg0, u32 arg1, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void comps1_run_map_handler(u32 arg0, u32 arg1, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate(0, 0x8E);    /* EVENT_8E */
     call_ClearEventFlagFromImmediate(0, 0x8F);  /* EVENT_8F */
 
@@ -3472,7 +3477,7 @@ static void comps1_run_map_handler(u32 arg0, u32 arg1, u32 toolkit_addr) {
 
 /* Comps1_UnkFunction_806dc0c(r0, r1, r10 = toolkit); results r1-r3, r8-r11 come from the map handler */
 Next Comps1_UnkFunction_806dc0c(void) {
-    comps1_run_map_handler(R0, R1, R10);
+    comps1_run_map_handler(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3814,10 +3819,11 @@ static inline call_LoadBGAnimData_result_Comps2_LoadBGAnim call_LoadBGAnimData_C
 
 /* Set up the current Comps2 (computer area) map's background: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animation. */
-void load_comps2_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+void load_comps2_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_806FD8C
-                     + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim;
+                     + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim;
 
     call_SetBGScrollCallbacks_Comps2_LoadBGAnim(LD32(scroll_entry),
                               LD32(scroll_entry + 4),
@@ -3827,7 +3833,7 @@ void load_comps2_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_Comps2_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCDCNT));
 
     /* The map number is read again to pick the animation data. */
-    u32 map = LD8(game_state + oGameState_MapNumber);
+    u32 map = game_state->MapNumber;
     call_LoadBGAnimData_Comps2_LoadBGAnim(LD32(A_off_806FE90 + map * 4));
 }
 
@@ -3876,8 +3882,7 @@ static void call_map_handler_Comps2_UnkFunction_806ff08(u32 handler, u32 arg0, u
 /* Set story flag 0x8E, clear 0x8F, then run this area's handler for the
  * current map (only maps 0, 1 and 8 do real work, the rest are nullsubs).
  * The handler's r1..r3, r8, r9, r11 results are left in place for the caller. */
-static void update_map_story_flags(u32 arg0, u32 arg1, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void update_map_story_flags(u32 arg0, u32 arg1, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8E);
     call_ClearEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8F);
 
@@ -3889,7 +3894,7 @@ static void update_map_story_flags(u32 arg0, u32 arg1, u32 toolkit_addr) {
 
 /* Comps2_UnkFunction_806ff08(r0, r1 = handler args, r10 = toolkit) */
 Next Comps2_UnkFunction_806ff08(void) {
-    update_map_story_flags(R0, R1, R10);
+    update_map_story_flags(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4242,9 +4247,10 @@ static inline call_LoadBGAnimData_result_CentralArea_LoadBGAnim call_LoadBGAnimD
 /* Install the current Central Area map's background scroll callbacks,
  * enable its extra LCD control bits and start its animated-background data.
  * The final LoadBGAnimData call leaves r0-r3 and the flags as the original returns them. */
-void central_area_load_bg_anim(u32 toolkit) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+void central_area_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    u32 mapNumber = gameState->MapNumber;
 
     u32 scrollEntry = A_off_8071C68 + mapNumber * CENTRAL_BG_SCROLL_ENTRY_SIZE;
     call_SetBGScrollCallbacks_CentralArea_LoadBGAnim(LD32(scrollEntry + BG_SCROLL_ENTRY_CALLBACK_A),
@@ -4255,7 +4261,7 @@ void central_area_load_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_CentralArea_LoadBGAnim(lcdControl | LD32(scrollEntry + BG_SCROLL_ENTRY_LCD_BITS));
 
     /* The map number is re-read, as the original does. */
-    mapNumber = LD8(gameState + oGameState_MapNumber);
+    mapNumber = gameState->MapNumber;
     u32 bgAnimData = LD32(A_off_8071C9C + mapNumber * 4);
     call_LoadBGAnimData_CentralArea_LoadBGAnim(bgAnimData);
 }
@@ -4533,9 +4539,10 @@ enum {
 
 /* Set up the background of the current Seaside Area map: install its scroll callbacks,
  * enable its LCD control bits and load its BG tile animation. */
-void load_seaside_area_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 setup = A_off_8075568 + LD8(game_state + oGameState_MapNumber) * BG_SETUP_SIZE;
+void load_seaside_area_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 setup = A_off_8075568 + (u32)game_state->MapNumber * BG_SETUP_SIZE;
 
     call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(LD32(setup + BG_SETUP_SCROLL_ARG0_SeasideArea_LoadBGAnim),
                               LD32(setup + BG_SETUP_SCROLL_ARG1_SeasideArea_LoadBGAnim),
@@ -4545,7 +4552,7 @@ void load_seaside_area_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_SeasideArea_LoadBGAnim(lcd_control | LD32(setup + BG_SETUP_LCD_BITS));
 
     /* The map number is read again to pick the animation data. */
-    u32 map = LD8(game_state + oGameState_MapNumber);
+    u32 map = game_state->MapNumber;
     call_LoadBGAnimData_SeasideArea_LoadBGAnim(LD32(A_off_807559C + map * 4));
 }
 
@@ -4730,28 +4737,29 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea
  * collision/event data, camera, sprites, text and map objects, then start any
  * cutscene that should play after jacking in.
  * game_state is re-read from each callee that hands r5 back, as the original does. */
-static void green_area_enter_map_group(u32 game_state, u32 toolkit) {
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+static void green_area_enter_map_group(u32 game_state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Warp2011bb0 *warp = G(Warp2011bb0, toolkit->Warp2011bb0_Ptr);
+    u32 map_number = G(GameState, game_state)->MapNumber;
 
     /* per-map warp data table */
-    ST32(warp + oWarp2011bb0_WarpDataPtr, LD32(A_off_8077618 + map_number * 4));
+    warp->WarpDataPtr = LD32(A_off_8077618 + map_number * 4);
 
     game_state = call_GreenArea_LoadBGAnim().r5;
 
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
-    map_number = LD8(game_state + oGameState_MapNumber);
+    u32 map_group = G(GameState, game_state)->MapGroup;
+    map_number = G(GameState, game_state)->MapNumber;
     game_state = call_initMapTilesState_803037c_GreenArea_EnterMapGroup(map_group, map_number).r5;
 
-    map_group = LD8(game_state + oGameState_MapGroup);
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_group = G(GameState, game_state)->MapGroup;
+    map_number = G(GameState, game_state)->MapNumber;
     game_state = call_decompressCoordEventData_8030aa4_GreenArea_EnterMapGroup(map_group, map_number).r5;
 
-    u32 player_x = LD32(game_state + oGameState_PlayerX);
-    u32 player_y = LD32(game_state + oGameState_PlayerY);
-    u32 player_z = LD32(game_state + oGameState_PlayerZ);
-    map_group = LD8(game_state + oGameState_MapGroup);
-    map_number = LD8(game_state + oGameState_MapNumber);
+    u32 player_x = G(GameState, game_state)->PlayerX;
+    u32 player_y = G(GameState, game_state)->PlayerY;
+    u32 player_z = G(GameState, game_state)->PlayerZ;
+    map_group = G(GameState, game_state)->MapGroup;
+    map_number = G(GameState, game_state)->MapNumber;
     game_state = call_camera_init_802FF4C_GreenArea_EnterMapGroup(player_x, player_y, player_z,
                                           map_group, map_number).r5;
 
@@ -4759,7 +4767,7 @@ static void green_area_enter_map_group(u32 game_state, u32 toolkit) {
 
     /* map sprites: state buffer, then this map's sprite load list */
     game_state = call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev).r5;
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_number = G(GameState, game_state)->MapNumber;
     game_state = call_uncompSprite_8002906_GreenArea_EnterMapGroup(LD32(A_off_8077D64 + map_number * 4)).r5;
 
     game_state = call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup().r5;
@@ -4845,10 +4853,11 @@ static inline call_LoadBGAnimData_result_GreenArea_LoadBGAnim call_LoadBGAnimDat
 
 /* Set up a Green Area map's background: install its BG scroll callbacks,
  * turn on its extra LCD control bits and start its background tile animation. */
-void green_area_load_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+void green_area_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_setup = A_off_8077E18 +
-        LD8(game_state + oGameState_MapNumber) * GREEN_AREA_SCROLL_ENTRY_SIZE;
+        (u32)game_state->MapNumber * GREEN_AREA_SCROLL_ENTRY_SIZE;
 
     call_SetBGScrollCallbacks_GreenArea_LoadBGAnim(LD32(scroll_setup),
                               LD32(scroll_setup + 4),
@@ -4858,7 +4867,7 @@ void green_area_load_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_GreenArea_LoadBGAnim(lcd_control | LD32(scroll_setup + 0xC));
 
     /* The map number is read again to pick the map's animation list. */
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 map_number = game_state->MapNumber;
     call_LoadBGAnimData_GreenArea_LoadBGAnim(LD32(A_off_8077E3C + map_number * 4));
 }
 
@@ -5134,17 +5143,18 @@ enum {
 
 /* Set up the background of the current Underground map: install its scroll
  * callbacks, enable its LCD control bits and load its BG tile animation. */
-static void load_underground_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static void load_underground_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 bg_entry = A_off_8079420
-                 + LD8(game_state + oGameState_MapNumber) * UNDERGROUND_BG_ENTRY_SIZE;
+                 + (u32)game_state->MapNumber * UNDERGROUND_BG_ENTRY_SIZE;
 
     call_SetBGScrollCallbacks_Underground_LoadBGAnim(LD32(bg_entry), LD32(bg_entry + 4), LD32(bg_entry + 8));
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Underground_LoadBGAnim();
     call_SetRenderInfoLCDControl_Underground_LoadBGAnim(lcd_control | LD32(bg_entry + UNDERGROUND_BG_LCD_BITS));
 
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 map_number = game_state->MapNumber;
     call_LoadBGAnimData_Underground_LoadBGAnim(LD32(A_off_8079444 + map_number * 4));
 }
 
@@ -5421,9 +5431,10 @@ static inline call_LoadBGAnimData_result_SkyACDCArea_LoadBGAnim call_LoadBGAnimD
 
 /* Set up the BG scroll callbacks and LCD control bits for the current map,
  * then load its BG animation data. */
-void skyacdc_area_load_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+void skyacdc_area_load_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 map_number = game_state->MapNumber;
 
     /* Scroll callbacks and extra LCD control bits for this map */
     u32 entry = A_off_807AA34 + map_number * SKYACDC_SCROLL_ENTRY_SIZE;
@@ -5433,7 +5444,7 @@ void skyacdc_area_load_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(lcd_control | LD32(entry + 0xC));
 
     /* BG animation data for this map; registers and flags are left as it leaves them */
-    map_number = LD8(game_state + oGameState_MapNumber);
+    map_number = game_state->MapNumber;
     call_LoadBGAnimData_SkyACDCArea_LoadBGAnim(LD32(A_off_807AA68 + map_number * 4));
 }
 
@@ -5728,10 +5739,11 @@ static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData
 
 /* Set up the animated background of the current Undernet map: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animations. */
-static void load_undernet_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static void load_undernet_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_807CF5C
-                     + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
+                     + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
 
     call_SetBGScrollCallbacks_Undernet_LoadBGAnim(LD32(scroll_entry),
                               LD32(scroll_entry + 4),
@@ -5741,7 +5753,7 @@ static void load_undernet_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(lcd_control | LD32(scroll_entry + 0xC));
 
     /* One BG animation list pointer per map. */
-    u32 map = LD8(game_state + oGameState_MapNumber);
+    u32 map = game_state->MapNumber;
     call_LoadBGAnimData_Undernet_LoadBGAnim(LD32(A_off_807CFA0 + map * 4));
 }
 
@@ -6032,9 +6044,10 @@ static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_L
 
 /* Set up the animated background of the current Graveyard / Immortal Area map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-static void load_graveyard_bg_anim(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 scroll_entry = A_off_807EE0C + LD8(game_state + oGameState_MapNumber) * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
+static void load_graveyard_bg_anim(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    u32 scroll_entry = A_off_807EE0C + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
 
     call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(LD32(scroll_entry), LD32(scroll_entry + 4), LD32(scroll_entry + 8));
 
@@ -6042,7 +6055,7 @@ static void load_graveyard_bg_anim(u32 toolkit) {
     call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(lcd_control | LD32(scroll_entry + 0xC));
 
     /* The map number is read again to pick this map's animation data. */
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    u32 map_number = game_state->MapNumber;
     call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(LD32(A_off_807EE40 + map_number * 4));
 }
 

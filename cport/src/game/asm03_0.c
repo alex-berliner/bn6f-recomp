@@ -1929,13 +1929,14 @@ static void run_custom_screen_state(u32 state, u32 handler) { /* register form: 
 /* Per-frame custom screen update: run the current state's handler
  * (sub_802721C or the shuffle animation), then tick the chip select animation
  * and stream its graphics. */
-static void custom_screen_tick(u32 self) {
-    u32 state = LD8(self + 2);  /* byte offset into the handler table */
+static void custom_screen_tick(u32 self_addr) {
+    S20364C0 *self = G(S20364C0, self_addr);
+    u32 state = self->StateHandled;  /* byte offset into the handler table */
 
     run_custom_screen_state(state, LD32(A_off_8027214 + state));
 
     call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8 anim =
-        call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(self);
+        call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(self_addr);
     call_battleStreamingGfxTransfer_802899C(anim.r5);
 }
 
@@ -2599,14 +2600,15 @@ static void run_chip_select_state(u32 state, u32 handler, u32 chips) {
 
 /* One frame of chip selection on the custom screen: run the current step,
  * then animate the selection and stream its graphics. */
-static void update_chip_select(u32 self) {
+static void update_chip_select(u32 self_addr) {
+    S20364C0 *self = G(S20364C0, self_addr);
     u32 active_chips = call_getLocOfActiveChips_8027E1C_sub_8027406(8).r0;
-    u32 state = LD8(self + CHIP_SELECT_STATE_sub_8027406);
+    u32 state = self->StateHandled;
     u32 handler = LD32(A_off_8027428 + state);
 
     run_chip_select_state(state, handler, active_chips);
 
-    u32 self_after_tick = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406(self).r5;
+    u32 self_after_tick = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406(self_addr).r5;
     call_battleStreamingGfxTransfer_802899C_sub_8027406(self_after_tick);
 }
 
@@ -7007,7 +7009,8 @@ static inline call_PlaySoundEffect_result_customScreen_confirmChipSelect call_Pl
 
 /* Confirm adding the chip under the cursor to the selection list.
  * Returns 0 on success (chip added), 1 on rejection (pending anim or 5 slots full). */
-static u32 confirm_chip_select(u32 r2_in, u32 r4, u32 r5) {
+static u32 confirm_chip_select(u32 r2_in, u32 r4, u32 r5_addr) {
+    S20364C0 *r5 = G(S20364C0, r5_addr);
     /* A chip-select animation is already in progress – refuse */
     if (LD8(r4 + 7) != 0) {
         call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_CANT_JACK_IN, r2_in);
@@ -7015,15 +7018,15 @@ static u32 confirm_chip_select(u32 r2_in, u32 r4, u32 r5) {
     }
 
     /* The selection list holds at most 5 chips */
-    u32 count = LD8(r5 + oS20364C0_NumChipsSelected);
+    u32 count = r5->NumChipsSelected;
     if (count >= 5) {
         call_PlaySoundEffect_customScreen_confirmChipSelect(SOUND_CANT_JACK_IN, r2_in);
         return 1;
     }
 
     /* Append the cursor chip: store cursor pos into slot array at offset (count + 0x48) */
-    ST8(r5 + oS20364C0_NumChipsSelected, count + 1);
-    ST8(r5 + count + 0x48, LD8(r5 + oS20364C0_ChipSelectCursorPos));
+    r5->NumChipsSelected = count + 1;
+    ST8(r5_addr + count + 0x48, r5->ChipSelectCursorPos);
 
     /* Resolve the 16-bit chip ID from the toolkit pointer */
     u32 chip_id = LD16(LD32(r4 + 8));
@@ -8263,13 +8266,13 @@ static ChipWalkResult walk_selected_chips(u32 chips_base_addr, u32 toolkit_addr,
             /* Active chip found – reset its state */
             r1 = LD8(chip_ptr + 4);  /* bit-0 = in-flight firing flag */
             if (r1 & 1) {
-                r2 = toolkit->BattleStatePtr;
+                r2 = (uintptr_t)toolkit->BattleStatePtr;
                 ST8(r2 + 0x17, 0);
             }
 
             ST16(LD32(chip_ptr + 8), hit_sentinel);
 
-            r2 = toolkit->BattleStatePtr;
+            r2 = (uintptr_t)toolkit->BattleStatePtr;
             r1 = 0x44;
             r3 = LD8(r2 + r1);
             if (r3) {

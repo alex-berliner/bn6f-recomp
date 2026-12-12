@@ -688,10 +688,10 @@ static u32 check_submenu_diff(u32 r5, u32 r6_in, bool incoming_z, u32 *out_r6) {
     if (submenu_is_open_sub_8119880()) {
         submenu = G(SubMenu, get_active_submenu());
     }
-    *out_r6 = (u32)(uintptr_t)submenu;
+    *out_r6 = (uintptr_t)submenu;
 
-    u32 field_e = LD8((u32)(uintptr_t)submenu + 0xE);
-    u32 field_f = LD8((u32)(uintptr_t)submenu + 0xF);
+    u32 field_e = LD8((uintptr_t)submenu + 0xE);
+    u32 field_f = LD8((uintptr_t)submenu + 0xF);
     return field_e - field_f;
 }
 
@@ -747,8 +747,8 @@ static SubmenuCheckResult check_submenu_state(u32 submenu_ptr, u32 r1_in) {
     else
         target = G(SubMenu, A_sSubmenu);
 
-    res.left = LD8((u32)(uintptr_t)target + 0xE);
-    res.right = LD8((u32)(uintptr_t)target + 0xF);
+    res.left = LD8((uintptr_t)target + 0xE);
+    res.right = LD8((uintptr_t)target + 0xF);
     res.r1_out = res.right;
     return res;
 }
@@ -3976,7 +3976,7 @@ static void run_submenu_mode(u32 object, u32 toolkit_addr) {
     SubMenu *submenu = toolkit->SubmenuPtr;
     u32 mode_index = LD8(object + 8);
     u32 handler_address = LD32(A_off_811BD7C + mode_index);
-    call_submenu_handler_submenu_runModeHandler_811BD64(handler_address, mode_index, (u32)(uintptr_t)submenu);
+    call_submenu_handler_submenu_runModeHandler_811BD64(handler_address, mode_index, (uintptr_t)submenu);
 }
 
 /* submenu_runModeHandler_811BD64(r5 = object, r10 = toolkit) -> no results; the handler sets its own outputs */
@@ -5155,7 +5155,7 @@ static void update_battle_object_state(u32 obj) {
 
     /* Clear the flag bit, then set it again if the timer has reached the limit. */
     u8 flags = LD8(obj + OBJ_FLAGS);
-    flags &= (u8)~OBJ_FLAG_OVER_LIMIT;
+    flags &= ~OBJ_FLAG_OVER_LIMIT;
     if (LD16(obj + OBJ_TIMER) >= OBJ_TIMER_LIMIT)
         flags |= OBJ_FLAG_OVER_LIMIT;
     ST8(obj + OBJ_FLAGS, flags);

@@ -3986,9 +3986,9 @@ static inline call_addToWordAt_80A6E70_result call_addToWordAt_80A6E70(u32 r0, u
 static void copy_position_to_struct(u32 dst, u32 pairArg) {
     u32 obj = call_battleObject_getFromListPair_80A6E78(dst, pairArg);
 
-    ST32(dst + 0xC,  (u32)(s32)LDS16(obj + 2) << 16);
-    ST32(dst + 0x10, (u32)(s32)LDS16(obj + 4) << 16);
-    ST32(dst + 0x14, (u32)(s32)LDS16(obj + 6) << 16);
+    ST32(dst + 0xC,  LDS16(obj + 2) << 16);
+    ST32(dst + 0x10, LDS16(obj + 4) << 16);
+    ST32(dst + 0x14, LDS16(obj + 6) << 16);
 
     call_addToWordAt_80A6E70(8, dst, pairArg);
 }
@@ -5228,7 +5228,7 @@ static void beast_update_anim_variant(u32 obj) {
 /* Called when the object sits on a matching panel: count the step and play the
  * matching animation. A variant-1 object also resets its step counter. */
 static void beast_on_panel_match(u32 obj) {
-    u8 steps = (u8)(LD8(obj + BEAST_STEP_COUNT) + 1);
+    u8 steps = LD8(obj + BEAST_STEP_COUNT) + 1;
     ST8(obj + BEAST_STEP_COUNT, steps);
 
     if (LD8(obj + BEAST_ANIM_VARIANT) == 0) {
@@ -5277,7 +5277,7 @@ void beast_step_update(u32 obj) {
     if (call_battleObject_checkPanelMatch_80A743C(obj) == 1)
         beast_on_panel_match(obj);
 
-    s32 aiStep = (s32)call_battle_ai_selectAIPtrFromTable_80A7590(obj);
+    s32 aiStep = call_battle_ai_selectAIPtrFromTable_80A7590(obj);
     beast_advance_position(obj, aiStep);
 }
 
@@ -5528,8 +5528,8 @@ static inline u32 call_get_mapGroupTableEntry(u32 r5) {
 void copy_map_group_extents(u32 obj) {
     u32 entry = call_get_mapGroupTableEntry(obj);
 
-    u32 first_half  = (u32)LD16(entry) << 16;
-    u32 second_half = (u32)LD16(entry + 2) << 16;
+    u32 first_half  = LD16(entry) << 16;
+    u32 second_half = LD16(entry + 2) << 16;
 
     ST32(obj + 0x18, first_half);
     ST32(obj + 0x1C, second_half);
@@ -6247,7 +6247,7 @@ Next battle_aiDispatchByAIDataBLeftAbility_80A78B8(void) {
 
 /* ── battle_beastSpInit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_battle_beastSpInit;
+typedef struct { u32 spriteData, object; } call_sprite_load_result_battle_beastSpInit;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
 static inline call_sprite_load_result_battle_beastSpInit call_sprite_load_battle_beastSpInit(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
@@ -6265,7 +6265,7 @@ static inline void call_sprite_setAnimation_battle_beastSpInit(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setAnimation);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_beastSpInit;
+typedef struct { u32 animData, spriteData, object; } call_sprite_loadAnimationData_result_battle_beastSpInit;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battle_beastSpInit call_sprite_loadAnimationData_battle_beastSpInit(u32 r5) {
     R5 = r5;
@@ -6279,7 +6279,7 @@ static inline void call_sprite_noShadow_battle_beastSpInit(u32 r5) {
     GUEST_CALL(sprite_noShadow);
 }
 
-typedef struct { u32 r1, r2, r3; } call_sprite_setPriority_8002E14_result_battle_beastSpInit;
+typedef struct { u32 scratch1, scratch2, scratch3; } call_sprite_setPriority_8002E14_result_battle_beastSpInit;
 /* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
 static inline call_sprite_setPriority_8002E14_result_battle_beastSpInit call_sprite_setPriority_8002E14_battle_beastSpInit(u32 r0, u32 r5) {
     R0 = r0;
@@ -6288,7 +6288,7 @@ static inline call_sprite_setPriority_8002E14_result_battle_beastSpInit call_spr
     return (call_sprite_setPriority_8002E14_result_battle_beastSpInit){ R1, R2, R3 };
 }
 
-typedef struct { u32 r2, r10, r11; } call_battle_beastSpStepper_80A7912_result;
+typedef struct { u32 stepValue, toolkit, stepResult; } call_battle_beastSpStepper_80A7912_result;
 /* register form: generated wrapper: battle_beastSpStepper_80A7912 has no typed C interface yet */
 static inline call_battle_beastSpStepper_80A7912_result call_battle_beastSpStepper_80A7912(u32 r5, u32 r6) {
     R5 = r5;
@@ -6297,42 +6297,52 @@ static inline call_battle_beastSpStepper_80A7912_result call_battle_beastSpStepp
     return (call_battle_beastSpStepper_80A7912_result){ R2, R10, R11 };
 }
 
+enum {
+    BEAST_SP_OBJECT_FLAGS = 3,    /* value stored in the object's first byte at init */
+    BEAST_SP_SPRITE_PRIORITY = 2, /* OAM priority given to the beast sprite */
+    BEAST_SP_STATE_RUNNING = 4,   /* initial CurState of the beast object */
+    BEAST_SP_LOAD_ARG_A = 0x80,   /* beast sprite load argument 0 */
+    BEAST_SP_LOAD_ARG_B = 0x1C,   /* beast sprite load argument 1 */
+    BEAST_SP_LOAD_ARG_C = 0x49    /* beast sprite load argument 2 */
+};
+
 /* battle_beastSpInit (080A78E0): set up a beast sprite object, load its
  * animation and priority, then hand off to the stepper. The stepper's
- * r2/r10/r11 results are the function's results. */
+ * results are the function's results; the object address is returned too. */
 typedef struct {
-    u32 r2;
-    u32 r10;
-    u32 r11;
+    u32 object;
+    u32 stepValue;
+    u32 toolkit;
+    u32 stepResult;
 } beast_sp_init_result;
 
-static beast_sp_init_result beast_sp_init(u32 sprite, u32 owner) {
-    /* Mark the object as a beast sprite (type 3). */
-    ST8(sprite, 3);
+static beast_sp_init_result beast_sp_init(BattleObject *object, BattleObject *owner) {
+    object->Flags = BEAST_SP_OBJECT_FLAGS;
 
-    /* Each sprite call can update the sprite pointer it was given. */
-    sprite = call_sprite_load_battle_beastSpInit(0x80, 0x1C, 0x49, sprite).r5;
-    call_sprite_setAnimation_battle_beastSpInit(LD8(owner + 2), sprite);
-    sprite = call_sprite_loadAnimationData_battle_beastSpInit(sprite).r5;
-    call_sprite_noShadow_battle_beastSpInit(sprite);
-    call_sprite_setPriority_8002E14_battle_beastSpInit(2, sprite);
+    /* Each sprite call can update the object it was given. */
+    object = (BattleObject *)(uintptr_t)call_sprite_load_battle_beastSpInit(
+        BEAST_SP_LOAD_ARG_A, BEAST_SP_LOAD_ARG_B, BEAST_SP_LOAD_ARG_C, (u32)(uintptr_t)object).object;
+    call_sprite_setAnimation_battle_beastSpInit(owner->Type, (u32)(uintptr_t)object);
+    object = (BattleObject *)(uintptr_t)call_sprite_loadAnimationData_battle_beastSpInit((u32)(uintptr_t)object).object;
+    call_sprite_noShadow_battle_beastSpInit((u32)(uintptr_t)object);
+    call_sprite_setPriority_8002E14_battle_beastSpInit(BEAST_SP_SPRITE_PRIORITY, (u32)(uintptr_t)object);
 
-    /* Clear the field at +0x24 and set the state byte at +8 to 4. */
-    ST32(sprite + 0x24, 0);
-    ST8(sprite + 8, 4);
+    object->HP = 0;
+    object->CurState = BEAST_SP_STATE_RUNNING;
 
     call_battle_beastSpStepper_80A7912_result stepper =
-        call_battle_beastSpStepper_80A7912(sprite, owner);
-    beast_sp_init_result result = { stepper.r2, stepper.r10, stepper.r11 };
+        call_battle_beastSpStepper_80A7912((u32)(uintptr_t)object, (u32)(uintptr_t)owner);
+    beast_sp_init_result result = { (u32)(uintptr_t)object, stepper.stepValue, stepper.toolkit, stepper.stepResult };
     return result;
 }
 
-/* battle_beastSpInit(r5 = sprite, r6 = owner) -> r2 r10 r11 */
+/* battle_beastSpInit(r5 = object, r6 = owner) -> r2 r5 r10 r11 */
 Next battle_beastSpInit(void) {
-    beast_sp_init_result result = beast_sp_init(R5, R6);
-    R2 = result.r2;
-    R10 = result.r10;
-    R11 = result.r11;
+    beast_sp_init_result result = beast_sp_init(G(BattleObject, R5), G(BattleObject, R6));
+    R5 = result.object;
+    R2 = result.stepValue;
+    R10 = result.toolkit;
+    R11 = result.stepResult;
     RETURN_TO_CALLER();
 }
 
@@ -8317,17 +8327,18 @@ static inline void call_ClearEventFlag(u32 r0) {
  *
  * Returns objPtr unchanged (the original leaves r5 alone).
  */
-static u32 swap_map_event_flags(u32 objPtr, u32 toolkit) {
+static u32 swap_map_event_flags(u32 objPtr, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Gate: do nothing unless EVENT_9D6 is set (Z clear there means set). */
     if (call_TestEventFlagFromImmediate_ow_swapMapEventFlags(EVENT_9D6 >> 8, EVENT_9D6 & 0xFF).z)
         return objPtr;
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u32 tableIndex;
-    if (LD8(gameState + oGameState_MapGroup) == MAP_GROUP_OVERWORLD)
+    if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         tableIndex = 3;
     else
-        tableIndex = LD8(gameState + oGameState_MapNumber);
+        tableIndex = gameState->MapNumber;
 
     /* The object byte selects a halfword slot in both flag tables. */
     u32 slotOffset = LD8(objPtr + 4) * 2;
@@ -9283,46 +9294,49 @@ Next battleObject_beastSp_initSprite_80A8674(void) {
 
 /* ── battle_beastSP_updateOrInit_80A86A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10, r11; } call_beastSP_initOrUpdate_80A86B4_result;
+typedef struct {
+    u32 spriteStruct;   /* sprite struct pointer the step leaves for the sprite refresh */
+    u32 initState;      /* state the step leaves for the caller */
+} call_beastSP_initOrUpdate_80A86B4_result;
 /* register form: generated wrapper: beastSP_initOrUpdate_80A86B4 has no typed C interface yet */
 static inline call_beastSP_initOrUpdate_80A86B4_result call_beastSP_initOrUpdate_80A86B4(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
     GUEST_CALL(beastSP_initOrUpdate_80A86B4);
-    return (call_beastSP_initOrUpdate_80A86B4_result){ R5, R10, R11 };
+    return (call_beastSP_initOrUpdate_80A86B4_result){ R5, R11 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0;
+typedef struct {
+    u32 spriteWork;     /* work value the sprite refresh leaves behind */
+} call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0 call_sprite_update_battle_beastSP_updateOrInit_80A86A0(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0){ R2 };
 }
 
 /* Results of the beastSP init/update step that the caller needs afterwards. */
 typedef struct {
-    u32 r10;
-    u32 r11;
+    u32 spriteWork;     /* final work value, returned in the second guest register */
+    u32 initState;      /* state left by the init/update step */
 } beastSP_update_result;
 
-/* Run the beastSP init-or-update step, then refresh the sprite.
- * The sprite refresh takes the value left in r5 by the first step. */
-static beastSP_update_result beastSP_updateSpriteAfterInit(u32 r2, u32 r5) {
-    call_beastSP_initOrUpdate_80A86B4_result init = call_beastSP_initOrUpdate_80A86B4(r2, r5);
-    call_sprite_update_battle_beastSP_updateOrInit_80A86A0(init.r5);
+/* Run the beastSP init-or-update step, then refresh the object's sprite.
+ * The sprite refresh takes the sprite struct pointer produced by the first step. */
+static beastSP_update_result beastSP_updateSpriteAfterInit(u32 beastObj, u32 soundParam) {
+    call_beastSP_initOrUpdate_80A86B4_result init = call_beastSP_initOrUpdate_80A86B4(beastObj, soundParam);
+    call_sprite_update_result_battle_beastSP_updateOrInit_80A86A0 sprite =
+        call_sprite_update_battle_beastSP_updateOrInit_80A86A0(init.spriteStruct);
 
-    beastSP_update_result result;
-    result.r10 = init.r10;
-    result.r11 = init.r11;
-    return result;
+    return (beastSP_update_result){ sprite.spriteWork, init.initState };
 }
 
-/* battle_beastSP_updateOrInit_80A86A0 (r2 r5 r10 lr -> r2 r10 r11) */
+/* battle_beastSP_updateOrInit_80A86A0 (r2 r5 lr -> r2 r11) */
 Next battle_beastSP_updateOrInit_80A86A0(void) {
     beastSP_update_result result = beastSP_updateSpriteAfterInit(R2, R5);
-    R10 = result.r10;
-    R11 = result.r11;
+    R2 = result.spriteWork;
+    R11 = result.initState;
     RETURN_TO_CALLER();
 }
 
@@ -16995,7 +17009,7 @@ static u32 roll_random_drop(u32 toolkit_addr) {
     u32 chosen_state = 0;
     u32 chosen_item = 0;
 
-    u32 slot = toolkit->BattleStatePtr + 0x90;
+    u32 slot = (uintptr_t)toolkit->BattleStatePtr + 0x90;
 
     u32 i;
     for (i = 0; i < 4; i++) {

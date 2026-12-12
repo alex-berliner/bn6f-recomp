@@ -79,10 +79,11 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
 #define CHIP_RECORD_SIZE 0x3C
 #define CHIP_SET_LIBRARY_FLAG 1
 
-void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit) {
+void load_record_into_slot(u32 src, u32 slot_index, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Each slot is one record; the table base lives in the toolkit struct. */
     u32 slot_addr = slot_index * CHIP_RECORD_SIZE
-                  + LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+                  + toolkit->S_Chip_2002178_Ptr;
 
     call_CopyWords(src, slot_addr, CHIP_RECORD_SIZE);
 
@@ -536,7 +537,7 @@ typedef struct {
  * last folder scanned, which the original leaves in r3. */
 static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 folderCount = LD8(toolkit->S2001c04_Ptr + 5);
+    u32 folderCount = LD8((uintptr_t)toolkit->S2001c04_Ptr + 5);
     u32 folderIdx = 0;
     u32 count = 0;
     u32 folderBase;

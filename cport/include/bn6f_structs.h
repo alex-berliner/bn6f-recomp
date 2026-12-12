@@ -1449,7 +1449,7 @@ struct AIData {
     u32 Unk_6c;                              /* 0x6C */
     u32 Unk_70;                              /* 0x70 */
     u32 SpawnedSourceObjectPtr;              /* 0x74 */
-    u32 BattleObjectPtr;                     /* 0x78 -> BattleObject */
+    BattleObject *BattleObjectPtr;           /* 0x78 -> BattleObject */
     u32 Unk_7c;                              /* 0x7C */
     u8 pad_80[0x20];
     u8 AttackVars[80];                       /* 0xA0 */
@@ -2349,7 +2349,7 @@ struct GameState {
     u8 SavedByte;                            /* 0x15 */
     u8 EnterMapFadeParam1;                   /* 0x16 */
     u8 EnterMapFadeParam2;                   /* 0x17 */
-    u32 OverworldPlayerObjectPtr;                      /* 0x18 -> OWPlayerObject */
+    OWPlayerObject *OverworldPlayerObjectPtr;          /* 0x18 -> OWPlayerObject */
     BattleState *CurBattleDataPtr;           /* 0x1C -> BattleState */
     u32 Ptr_20;                              /* 0x20 -> void */
     u32 PlayerX;                             /* 0x24 */
@@ -3868,10 +3868,10 @@ _Static_assert(sizeof(SubMenu) == 0x50, "sizeof SubMenu");
 struct Toolkit {
     u32 MainJumptableIndexPtr;                          /* 0x00 -> void */
     Joypad *JoypadPtr;                       /* 0x04 -> Joypad */
-    u32 RenderInfoPtr;                       /* 0x08 -> RenderInfo */
+    RenderInfo *RenderInfoPtr;               /* 0x08 -> RenderInfo */
     Camera *CameraPtr;                       /* 0x0C -> Camera */
     CutsceneState *CutsceneStatePtr;          /* 0x10 -> CutsceneState */
-    u32 Warp2011bb0_Ptr;                     /* 0x14 -> Warp2011bb0 */
+    Warp2011bb0 *Warp2011bb0_Ptr;            /* 0x14 -> Warp2011bb0 */
     u32 BattleStatePtr;                      /* 0x18 -> BattleState */
     u32 Unk200f3a0_Ptr;                      /* 0x1C -> S200F3A0 */
     u32 Unk2009740_Ptr;                      /* 0x20 -> S2009740 */
@@ -3881,8 +3881,8 @@ struct Toolkit {
     u32 CollisionDataPtr;                     /* 0x30 -> CollisionData */
     SubMenu *SubmenuPtr;                     /* 0x34 -> SubMenu */
     S200A220 *Unk200a220_Ptr;                /* 0x38 -> S200A220 */
-    u32 GameStatePtr;                        /* 0x3C -> GameState */
-    u32 S2001c04_Ptr;                        /* 0x40 -> S2001c04 */
+    GameState *GameStatePtr;                 /* 0x3C -> GameState */
+    S2001c04 *S2001c04_Ptr;                  /* 0x40 -> S2001c04 */
     u32 EventFlagsPtr;                       /* 0x44 -> void */
     u32 S_Chip_2002178_Ptr;                       /* 0x48 -> void */
     u32 Unk2002230_Ptr;                      /* 0x4C -> void */
@@ -3895,7 +3895,7 @@ struct Toolkit {
     u32 Unk2004334_Ptr;                      /* 0x68 -> void */
     u32 Unk2004338_Ptr;                      /* 0x6C -> void */
     u32 Unk2004348_Ptr;                      /* 0x70 -> void */
-    u32 NaviStatsPtr;                        /* 0x74 -> NaviStats */
+    NaviStats *NaviStatsPtr;                 /* 0x74 -> NaviStats */
     u32 Unk2004a8c_Ptr;                      /* 0x78 -> void */
     u32 Unk2004c20_Ptr;                      /* 0x7C -> void */
     u32 Unk2004e24_Ptr;                      /* 0x80 -> void */

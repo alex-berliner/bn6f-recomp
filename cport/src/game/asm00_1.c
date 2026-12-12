@@ -89,20 +89,21 @@ static void call_object_update_routine(u32 updateRoutine, u32 indexTimes4,
  * the battle is paused (menu open) only objects flagged PAUSE_UPDATE keep updating; while
  * time is stopped only objects flagged UPDATE_WHILE_TIME_STOPPED do. The original zeroes a
  * never-read stack slot each frame, which is omitted. */
-void run_battle_object_logic(u32 toolkit) {
+void run_battle_object_logic(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     clear_object_scratch_bytes();
 
-    u32 node = LD32(A_eBattleObjectsLinkedListStart + oBattleObject_LinkedList_Next);
+    BattleObject *node = G(BattleObject, LD32(A_eBattleObjectsLinkedListStart + oBattleObject_LinkedList_Next));
     for (;;) {
-        if (node == A_eBattleObjectsLinkedListSentinel_Prev)
+        if ((u32)(uintptr_t)node == A_eBattleObjectsLinkedListSentinel_Prev)
             break;
 
-        ST32(A_eUnkBattleObjectLinkedList, node);
+        eUnkBattleObjectLinkedList.Prev = (u32)(uintptr_t)node;
 
-        u32 objectCore = node + 0x10; /* the object's own fields start 0x10 into the node */
-        u8 flags = LD8(objectCore + oBattleObject_Flags);
-        u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-        bool paused = LD8(gameState + oGameState_BattlePaused) != 0;
+        BattleObject *objectCore = G(BattleObject, (u32)(uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
+        u8 flags = objectCore->Flags;
+        GameState *gameState = G(GameState, toolkit->GameStatePtr);
+        bool paused = gameState->BattlePaused != 0;
 
         /* while paused, only PAUSE_UPDATE objects run; outside pause, all objects are candidates */
         bool shouldRun = !paused || (flags & OBJECT_FLAG_PAUSE_UPDATE) != 0;
@@ -112,25 +113,25 @@ void run_battle_object_logic(u32 toolkit) {
             bool timeStopped = battle_is_time_stopped();
             if (!timeStopped || (flags & OBJECT_FLAG_UPDATE_WHILE_TIME_STOPPED) != 0) {
                 /* dispatch: outer index is the low 4 bits of Type, inner index is Index */
-                u8 type = LD8(objectCore + oBattleObject_Type) & 0xF;
+                u8 type = objectCore->Type & 0xF;
                 u32 typeJumptable = LD32(A_RunBattleObjectLogic_BattleObjectFunctionJumptableTable + (u32)type * 4);
-                u32 index = LD8(objectCore + oBattleObject_Index);
+                u32 index = objectCore->Index;
                 u32 updateRoutine = LD32(typeJumptable + index * 4);
                 /* the original uses index*4 in the second LDR, and reads index directly with
                  * LSL #2; reusing index*4 here keeps the dispatch identical */
                 call_object_update_routine(updateRoutine, index * 4,
-                                           flags, objectCore, gameState, node);
+                                           flags, (u32)(uintptr_t)objectCore, (u32)(uintptr_t)gameState, (u32)(uintptr_t)node);
             }
         }
 
-        run_object_post_update(objectCore);
+        run_object_post_update((u32)(uintptr_t)objectCore);
 
         /* advance the walk: read the current node's `next` again, matching the original's
          * `ldr r7, [r7, #oBattleObject_LinkedList_Next]` at the top of the loop body */
-        node = LD32(node + oBattleObject_LinkedList_Next);
+        node = G(BattleObject, LD32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next));
     }
 
-    ST32(A_eUnkBattleObjectLinkedList, 0);
+    eUnkBattleObjectLinkedList.Prev = 0;
 }
 
 /* RunBattleObjectLogic() -> () */
@@ -6302,12 +6303,13 @@ static inline call_timer_tickCountdownTable_8035738_result_gameState_beginEnding
 #define FADE_ARG_0                 0xC
 #define FADE_ARG_1                 0x10
 
-static void gameState_beginEndingSequence(u32 game_state) {
+static void gameState_beginEndingSequence(u32 game_state_addr) {
+    GameState *game_state = G(GameState, game_state_addr);
     call_SetEventFlagFromImmediate(0x17, 3);      /* EVENT_1703 */
     call_SetEventFlagFromImmediate(0x17, 0x38);   /* EVENT_1738 */
     call_SetScreenFade(FADE_ARG_0, FADE_ARG_1);
     call_timer_tickCountdownTable_8035738_gameState_beginEndingSequence_800596C();
-    ST8(game_state + oGameState_SubsystemIndex, SUBSYSTEM_OVERWORLD_RENDER);
+    game_state->SubsystemIndex = SUBSYSTEM_OVERWORLD_RENDER;
 }
 
 Next gameState_beginEndingSequence_800596C(void) {
@@ -6984,8 +6986,7 @@ typedef struct {
 } StartBattleResult;
 
 static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_player_state,
-                                      u32 r2, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+                                      u32 r2, Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
     call_PlaySoundEffect_result sfx;
@@ -7014,7 +7015,7 @@ static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_pl
 /* StartBattle: r0 = battle data, r1 = update player state flag,
  * r2 passed through, r10 = toolkit base. Outputs r2, r3, r10. */
 Next StartBattle(void) {
-    StartBattleResult res = start_battle_StartBattle(R0, R1, R2, R10);
+    StartBattleResult res = start_battle_StartBattle(R0, R1, R2, G(Toolkit, R10));
     R2 = res.r2;
     R3 = res.r3;
     R10 = res.r10;
