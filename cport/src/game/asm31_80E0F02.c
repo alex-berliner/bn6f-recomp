@@ -183,6 +183,31 @@ Next battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E(void)
     RETURN_TO_CALLER();
 }
 
+/* ── t4_0x9_80E0FA0 ── */
+/* Call a state handler through its code address, with r0/r1 as the original leaves them.
+ * The handler takes the object in r5, which is still set from our caller. */
+static void call_state_handler_t4_0x9_80E0FA0(u32 state, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = state;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Per-frame entry of this battle object: run the handler for its current state
+ * (spawn/init sprite, action update, or sub_80E107C).
+ * CurState is stored as a byte offset into the table (0, 4, 8). */
+static void run_object_state_t4_0x9_80E0FA0(u32 obj) {
+    u8 state = LD8(obj + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E0FB4 + state);
+
+    call_state_handler_t4_0x9_80E0FA0(state, handler);
+}
+
+/* t4_0x9_80E0FA0(r5 = battle object) */
+Next t4_0x9_80E0FA0(void) {
+    run_object_state_t4_0x9_80E0FA0(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_spawnInitSpriteState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 unused_0, object; } call_sprite_load_result_object_spawnInitSpriteState;

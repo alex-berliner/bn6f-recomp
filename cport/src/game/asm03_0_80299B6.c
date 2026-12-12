@@ -1635,6 +1635,69 @@ Next battle_updateBeastOutCounter_802A40C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── tickBeastOutCounter_802A49C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_tickBeastOutCounter_802A49C(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_callPossiblyGetBattleEmotion_8015B54_result_tickBeastOutCounter_802A49C;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_tickBeastOutCounter_802A49C call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_tickBeastOutCounter_802A49C){ R1, R2, R3, R4, R5, R6 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_tickBeastOutCounter_802A49C;
+/* register form: generated wrapper: battle_getPlayerEmotionPriorityThunk_8015B5C has no typed C interface yet */
+static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_tickBeastOutCounter_802A49C call_battle_getPlayerEmotionPriorityThunk_8015B5C_tickBeastOutCounter_802A49C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_getPlayerEmotionPriorityThunk_8015B5C);
+    return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result_tickBeastOutCounter_802A49C){ R1, R2, R3, R4, R5, R6 };
+}
+
+/* Beast-out counter: ticked every frame of battle. It counts up while the
+ * player's emotion stays at a beast-out trigger (5 or 0x11), capped at 3,
+ * and resets to 0 in any other case. */
+static void tick_beast_out_counter(u32 unit, u32 toolkit) {
+    u32 mode = call_GetBattleMode_tickBeastOutCounter_802A49C();
+
+    /* Modes 2, 3, 4, 5 and 8 never allow beast-out; neither does a unit with
+     * the flag at +0x10 set. */
+    if (mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 8 ||
+        LD8(unit + 0x10) != 0) {
+        ST8(A_byte_20349B1, 0);
+        return;
+    }
+
+    /* Use the emotion check that matches the unit's +0x15 flag. */
+    u32 player_side = LD8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_PlayerSide);
+    u32 emotion;
+    if (LD8(unit + 0x15) == 0)
+        emotion = call_callPossiblyGetBattleEmotion_8015B54_tickBeastOutCounter_802A49C(player_side).r1;
+    else
+        emotion = call_battle_getPlayerEmotionPriorityThunk_8015B5C_tickBeastOutCounter_802A49C(player_side).r1;
+
+    if (emotion == 5 || emotion == 0x11) {
+        /* Advance the counter, capped at 3. */
+        u32 next = (u32)LD8(A_byte_20349B1) + 1;
+        if (next > 3)
+            next = 3;
+        ST8(A_byte_20349B1, (u8)next);
+    } else {
+        ST8(A_byte_20349B1, 0);
+    }
+}
+
+/* tickBeastOutCounter_802A49C: r5 = unit, r10 = toolkit. Writes no registers. */
+Next tickBeastOutCounter_802A49C(void) {
+    tick_beast_out_counter(R5, R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── folder_tallyChipsByClass_802A4FC ── */
 /* folder_tallyChipsByClass_802A4FC: tally the chips listed in the current folder by class.
  *

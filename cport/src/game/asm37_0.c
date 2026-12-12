@@ -315,6 +315,40 @@ Next sub_813BA48(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── textScript_resetBuffers ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c; } call_CopyWords_result_textScript_resetBuffers;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_textScript_resetBuffers call_CopyWords_textScript_resetBuffers(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_textScript_resetBuffers){ R2, R3, CARRY_FLAG() };
+}
+
+enum {
+    TEXT_BUFFER_200414C_SIZE = 0x40,  /* bytes */
+    TEXT_BUFFER_2004190_SIZE = 0x188, /* bytes */
+};
+
+/* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
+ * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
+static void reset_text_script_buffers(u32 toolkit) {
+    call_CopyWords_textScript_resetBuffers(LD32(toolkit + oToolkit_Unk200414c_Ptr),
+                   A_eTextScript201BA00,
+                   TEXT_BUFFER_200414C_SIZE);
+    call_CopyWords_textScript_resetBuffers(LD32(toolkit + oToolkit_Unk2004190_Ptr),
+                   A_byte_201BA40,
+                   TEXT_BUFFER_2004190_SIZE);
+}
+
+/* textScript_resetBuffers(r10 = toolkit) */
+Next textScript_resetBuffers(void) {
+    reset_text_script_buffers(R10);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813BAA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result;

@@ -2683,16 +2683,26 @@ Next SetAIData_Unk_44_Flag(void) {
 }
 
 /* ── ClearAIData_Unk_44_Flag ── */
-/* ClearAIData_Unk_44_Flag(r0 = mask, r5 = battle object):
- * clear the bits of `mask` in the AI data's Unk_44 field.
- * Leaves r1 = updated field value, r3 = AI data pointer, NZ set on r1. */
+/* ClearAIData_Unk_44_Flag: clears the bits in `mask` from the AI flags of a battle
+ * object's AI data. Returns the AI data pointer and the new flag value, since the
+ * original leaves both in r3 and r1. */
+typedef struct {
+    u32 ai_data;
+    u32 flags;
+} ClearAIFlagsResult;
+
+static ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, u32 battle_object) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 flags = LD32(ai_data + oAIData_AIFlags) & ~mask;
+    ST32(ai_data + oAIData_AIFlags, flags);
+    return (ClearAIFlagsResult){ai_data, flags};
+}
+
+/* ClearAIData_Unk_44_Flag(r0 = mask, r5 = battle object) -> r1 = new flags, r3 = AI data */
 Next ClearAIData_Unk_44_Flag(void) {
-    u32 *aiData = (u32 *)LD32(R5 + oBattleObject_AIDataPtr);
-    u32 flags = LD32((u32)aiData + oAIData_AIFlags) & ~R0;
-    ST32((u32)aiData + oAIData_AIFlags, flags);
-    R1 = flags;
-    R3 = (u32)aiData;
-    SET_FLAGS_NZ(flags);
+    ClearAIFlagsResult result = clear_ai_data_flags_ClearAIData_Unk_44_Flag(R0, R5);
+    R1 = result.flags;
+    R3 = result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -8590,6 +8600,394 @@ Next battle_advanceInputSequenceMatch_8012792(void) {
     R1 = match.progress;
     R2 = match.sequence;
     R3 = match.entry;
+    RETURN_TO_CALLER();
+}
+
+/* ── useChipRelated_80127C0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_GetAIData_Unk_44_Flag_result_useChipRelated_80127C0;
+/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
+static inline call_GetAIData_Unk_44_Flag_result_useChipRelated_80127C0 call_GetAIData_Unk_44_Flag_useChipRelated_80127C0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(GetAIData_Unk_44_Flag);
+    return (call_GetAIData_Unk_44_Flag_result_useChipRelated_80127C0){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_getBattleObjectStateInfo_800EDD0_result_useChipRelated_80127C0;
+/* register form: generated wrapper: getBattleObjectStateInfo_800EDD0 has no typed C interface yet */
+static inline call_getBattleObjectStateInfo_800EDD0_result_useChipRelated_80127C0 call_getBattleObjectStateInfo_800EDD0_useChipRelated_80127C0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getBattleObjectStateInfo_800EDD0);
+    return (call_getBattleObjectStateInfo_800EDD0_result_useChipRelated_80127C0){ R0, R1, R2, R3, R4, R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_battle_getEnemyChipAttackParams_result;
+/* register form: generated wrapper: battle_getEnemyChipAttackParams has no typed C interface yet */
+static inline call_battle_getEnemyChipAttackParams_result call_battle_getEnemyChipAttackParams(u32 r0, u32 r4, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R7 = r7;
+    GUEST_CALL(battle_getEnemyChipAttackParams);
+    return (call_battle_getEnemyChipAttackParams_result){ R0, R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_getChip8021DA8_result_useChipRelated_80127C0;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_useChipRelated_80127C0 call_getChip8021DA8_useChipRelated_80127C0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_useChipRelated_80127C0){ R0, R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatchHandlerById_8010D58_result;
+/* register form: generated wrapper: dispatchHandlerById_8010D58 has no typed C interface yet */
+static inline call_dispatchHandlerById_8010D58_result call_dispatchHandlerById_8010D58(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(dispatchHandlerById_8010D58);
+    return (call_dispatchHandlerById_8010D58_result){ R0, R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result;
+/* register form: generated wrapper: somethingWriteChipParams_80126E4 has no typed C interface yet */
+static inline call_somethingWriteChipParams_80126E4_result call_somethingWriteChipParams_80126E4(u32 r0, u32 r5, u32 r7) {
+    R0 = r0;
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(somethingWriteChipParams_80126E4);
+    return (call_somethingWriteChipParams_80126E4_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r4, r6; } call_battle_getNaviTypeFamilyConstant_8012C7C_result;
+/* register form: generated wrapper: battle_getNaviTypeFamilyConstant_8012C7C has no typed C interface yet */
+static inline call_battle_getNaviTypeFamilyConstant_8012C7C_result call_battle_getNaviTypeFamilyConstant_8012C7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_getNaviTypeFamilyConstant_8012C7C);
+    return (call_battle_getNaviTypeFamilyConstant_8012C7C_result){ R0, R4, R6 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_useChipRelated_80127C0;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_useChipRelated_80127C0 call_PlaySoundEffect_useChipRelated_80127C0(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_useChipRelated_80127C0){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_battle_aiClassifyChipCategory_8012A38_result;
+/* register form: generated wrapper: battle_aiClassifyChipCategory_8012A38 has no typed C interface yet */
+static inline call_battle_aiClassifyChipCategory_8012A38_result call_battle_aiClassifyChipCategory_8012A38(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(battle_aiClassifyChipCategory_8012A38);
+    return (call_battle_aiClassifyChipCategory_8012A38_result){ R0, R1, R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6; } call_battle_setPlayerNaviStatsField0E_8015BEC_result;
+/* register form: generated wrapper: battle_setPlayerNaviStatsField0E_8015BEC has no typed C interface yet */
+static inline call_battle_setPlayerNaviStatsField0E_8015BEC_result call_battle_setPlayerNaviStatsField0E_8015BEC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_setPlayerNaviStatsField0E_8015BEC);
+    return (call_battle_setPlayerNaviStatsField0E_8015BEC_result){ R1, R2, R4, R5, R6 };
+}
+
+typedef struct { u32 r2; } call_battleObject_markUsedAction_80143A6_result;
+/* register form: generated wrapper: battleObject_markUsedAction_80143A6 has no typed C interface yet */
+static inline call_battleObject_markUsedAction_80143A6_result call_battleObject_markUsedAction_80143A6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_markUsedAction_80143A6);
+    return (call_battleObject_markUsedAction_80143A6_result){ R2 };
+}
+
+typedef struct { u32 r0, r3; } call_sub_8012C34_result;
+/* register form: generated wrapper: sub_8012C34 has no typed C interface yet */
+static inline call_sub_8012C34_result call_sub_8012C34(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_8012C34);
+    return (call_sub_8012C34_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r4, r6; } call_battle_orChipCrossNaviFlag_8012C4A_result;
+/* register form: generated wrapper: battle_orChipCrossNaviFlag_8012C4A has no typed C interface yet */
+static inline call_battle_orChipCrossNaviFlag_8012C4A_result call_battle_orChipCrossNaviFlag_8012C4A(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(battle_orChipCrossNaviFlag_8012C4A);
+    return (call_battle_orChipCrossNaviFlag_8012C4A_result){ R0, R4, R6 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_useChipRelated_80127C0;
+/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_useChipRelated_80127C0 call_GetBattleNaviStatsByte_AllianceFromBattleObject_useChipRelated_80127C0(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_useChipRelated_80127C0){ R0, R6 };
+}
+
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result;
+/* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
+static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result call_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(GetBattleNaviStatsHword_AllianceFromBattleObject);
+    return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result){ R0, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_battleObject_applyHPAndHandleSpecial_800E2FC_result;
+/* register form: generated wrapper: battleObject_applyHPAndHandleSpecial_800E2FC has no typed C interface yet */
+static inline call_battleObject_applyHPAndHandleSpecial_800E2FC_result call_battleObject_applyHPAndHandleSpecial_800E2FC(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battleObject_applyHPAndHandleSpecial_800E2FC);
+    return (call_battleObject_applyHPAndHandleSpecial_800E2FC_result){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r3; } call_tableAddSaturatedByte_800AB46_result;
+/* register form: generated wrapper: tableAddSaturatedByte_800AB46 has no typed C interface yet */
+static inline call_tableAddSaturatedByte_800AB46_result call_tableAddSaturatedByte_800AB46(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(tableAddSaturatedByte_800AB46);
+    return (call_tableAddSaturatedByte_800AB46_result){ R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; } call_sub_800B79A_result;
+/* register form: generated wrapper: sub_800B79A has no typed C interface yet */
+static inline call_sub_800B79A_result call_sub_800B79A(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_800B79A);
+    return (call_sub_800B79A_result){ R1, R2, R3, R4, R5, R8, R9, R10, R11, R12 };
+}
+
+/* BIOS Div (SWI 6): returns the quotient in r0. The BIOS also leaves |quotient| in r3,
+ * which the caller computes itself (see the heal-bonus stage). */
+static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+typedef struct {
+    u32 result;   /* final r0: byte 0x0B of the chip record */
+    u32 r6;       /* entry r6, restored by the original's pop */
+    u32 r7;       /* entry r7 (the attack-vars block), restored by the original's pop */
+} UseChipResult;
+
+/* Called when the player or an AI uses a chip. Looks up the chip's attack parameters,
+ * lets the dispatcher swap the chip, writes the results into the attack-vars block,
+ * applies the chip's effects, and returns a byte from the chip record. */
+static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, u32 battleIn,
+                                      u32 attackVars, u32 extra8, u32 extra9,
+                                      u32 extra11, u32 extra12, u32 entryR6) {
+    u32 lookupId, lookupDamage, lookupBoost, lookupR3, lookupWord;
+    u32 lookupBattle, lookupVars, lookupR8, lookupR9, lookupR11, lookupR12;
+    u32 chipRec, chipId, damage, boost, wordLow;
+    u32 battle, vars, r2Now, r3Now, r6Now;
+
+    /* Stage 1: look up the attack parameters. Bit 16 of chipWord selects the
+     * enemy-attack path, which also marks the user invincible. */
+    call_GetAIData_Unk_44_Flag_useChipRelated_80127C0(battleIn);
+
+    if ((chipWord & 0x10000) == 0) {
+        call_getBattleObjectStateInfo_800EDD0_result_useChipRelated_80127C0 info =
+            call_getBattleObjectStateInfo_800EDD0_useChipRelated_80127C0(battleIn, chipArg);
+        lookupId = info.r0;      lookupDamage = info.r1;
+        lookupBoost = info.r2;   lookupR3 = info.r3;
+        lookupWord = info.r4;    lookupBattle = info.r5;
+        lookupVars = info.r7;
+        lookupR8 = extra8;       lookupR9 = extra9;
+        lookupR11 = extra11;     lookupR12 = extra12;
+    } else {
+        call_battle_getEnemyChipAttackParams_result enemy;
+        ST8(attackVars + oAIAttackVars_IsInvincible, 1);
+        enemy = call_battle_getEnemyChipAttackParams(battleIn, chipWord, attackVars);
+        lookupId = enemy.r0;     lookupDamage = enemy.r1;
+        lookupBoost = enemy.r2;  lookupR3 = enemy.r3;
+        lookupWord = enemy.r4;   lookupBattle = enemy.r5;
+        lookupVars = enemy.r7;
+        lookupR8 = enemy.r8;     lookupR9 = enemy.r9;
+        lookupR11 = enemy.r11;   lookupR12 = enemy.r12;
+    }
+
+    /* Stage 2: fetch the chip record and ask the dispatcher whether to swap the chip. */
+    call_getChip8021DA8_result_useChipRelated_80127C0 record = call_getChip8021DA8_useChipRelated_80127C0(lookupId);
+    chipRec = record.r0;
+    call_dispatchHandlerById_8010D58_result dispatched = call_dispatchHandlerById_8010D58(
+        LD8(chipRec + 0x1F), record.r2, lookupR3, chipRec,
+        lookupBattle, lookupVars, lookupR8, lookupR9, lookupR11, lookupR12);
+
+    /* Stage 3: a result other than 0xFFFF is the replacement chip; otherwise keep the
+     * values from the lookup. */
+    if (dispatched.r0 != 0xFFFF) {
+        chipRec = call_getChip8021DA8_useChipRelated_80127C0(dispatched.r0).r0;
+        chipId = dispatched.r0;
+        damage = dispatched.r1;
+        boost = dispatched.r2;
+        wordLow = dispatched.r4 & 0xFF;
+    } else {
+        chipId = lookupId;
+        damage = lookupDamage;
+        boost = lookupBoost;
+        wordLow = lookupWord & 0xFF;
+        chipRec = dispatched.r4;
+    }
+
+    /* Stage 4: record the chip id, write its parameters, set the charge flag and damage. */
+    ST16(dispatched.r7 + oAIAttackVars_ChipID, chipId);
+    call_somethingWriteChipParams_80126E4_result wrote =
+        call_somethingWriteChipParams_80126E4(chipId, dispatched.r5, dispatched.r7);
+    battle = wrote.r5;
+    vars = wrote.r7;
+    ST8(vars + oAIAttackVars_ChargeReadyFlag, chipArg);
+    ST16(vars + oAIAttackVars_Damage, damage);
+
+    /* Stage 5: a navi-family bonus adds to the damage and plays the hit sound. */
+    u32 naviBonus = call_battle_getNaviTypeFamilyConstant_8012C7C(chipArg, battle).r0;
+    if (naviBonus != 0) {
+        u32 currentDamage = LD16(vars + oAIAttackVars_Damage);
+        u32 addend = naviBonus;
+        if (naviBonus == 0xFF)
+            addend = currentDamage;
+        ST16(vars + oAIAttackVars_Damage, currentDamage + addend);
+        call_PlaySoundEffect_result_useChipRelated_80127C0 snd = call_PlaySoundEffect_useChipRelated_80127C0(SOUND_HIT_87, wrote.r2);
+        battle = snd.r5;
+        vars = snd.r7;
+    }
+
+    /* Stage 6: classify the chip. The category decides one extra effect. */
+    ST16(vars + oAIAttackVars_AttackBoost, boost);
+    call_battle_aiClassifyChipCategory_8012A38_result cat =
+        call_battle_aiClassifyChipCategory_8012A38(
+            battle, LD16(vars + oAIAttackVars_ChipID), LD16(vars + oAIAttackVars_Damage), chipArg);
+    battle = cat.r5;
+    vars = cat.r7;
+    ST16(vars + oAIAttackVars_Damage, cat.r0);
+
+    u32 category = cat.r1;
+    u32 hitSoundArg = 0;
+    bool playHit = false;
+    if (category == 1) {
+        call_battle_setPlayerNaviStatsField0E_8015BEC_result player =
+            call_battle_setPlayerNaviStatsField0E_8015BEC(
+                LD8(battle + oBattleObject_Alliance), 0x80);
+        hitSoundArg = player.r2;
+        playHit = true;
+    } else if (category == 2) {
+        hitSoundArg = call_battleObject_markUsedAction_80143A6(battle).r2;
+        playHit = true;
+    }
+    if (playHit) {
+        call_PlaySoundEffect_result_useChipRelated_80127C0 snd = call_PlaySoundEffect_useChipRelated_80127C0(SOUND_HIT_87, hitSoundArg);
+        battle = snd.r5;
+        vars = snd.r7;
+    }
+
+    /* Stage 7: fold the chip modifiers into the damage and the cross-navi flags. */
+    call_sub_8012C34_result folded =
+        call_sub_8012C34(LD16(vars + oAIAttackVars_Damage), wordLow);
+    ST16(vars + oAIAttackVars_Damage, folded.r0);
+    r3Now = folded.r3;
+
+    call_battle_orChipCrossNaviFlag_8012C4A_result cross =
+        call_battle_orChipCrossNaviFlag_8012C4A(
+            LD16(vars + oAIAttackVars_ChipID), LD16(vars + oAIAttackVars_Damage), battle);
+    ST16(vars + oAIAttackVars_Damage, cross.r0);
+    chipRec = cross.r4;
+
+    /* Stage 8: spout-cross heal. Certain navi types get a heal bonus from the chip. */
+    u32 healBonus = 0;
+    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_useChipRelated_80127C0 navStat =
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_useChipRelated_80127C0(0x2C, battle);
+    if ((navStat.r0 == 6 || navStat.r0 == 0x12) &&
+        LD8(chipRec + 4) == 2 && (LD8(chipRec + 9) & 1) == 0) {
+        u32 healStat = call_GetBattleNaviStatsHword_AllianceFromBattleObject(0x3E, battle).r0;
+        u32 quotient = bios_div(healStat + 0x13, 0x14);
+        u32 magnitude = quotient;
+        if ((s32)quotient < 0)
+            magnitude = 0u - quotient;
+        healBonus = quotient;
+        r3Now = magnitude;   /* the BIOS Div leaves |quotient| in r3 */
+    }
+
+    /* Stage 9: apply the heal (if any) plus the slot's HP value to the battle object. */
+    call_GetBattleNaviStatsHword_AllianceFromBattleObject_result slot =
+        call_GetBattleNaviStatsHword_AllianceFromBattleObject(0x50, battle);
+    u32 hpDelta = slot.r0 + healBonus;
+    r2Now = healBonus;
+    r6Now = slot.r6;
+    if (hpDelta != 0) {
+        call_battleObject_applyHPAndHandleSpecial_800E2FC_result hp =
+            call_battleObject_applyHPAndHandleSpecial_800E2FC(hpDelta, 0, chipRec, battle);
+        r2Now = hp.r2;
+        r3Now = hp.r3;
+        r6Now = hp.r6;
+        chipRec = hp.r4;
+        battle = hp.r5;
+        vars = hp.r7;
+    }
+
+    /* Stage 10: a table bonus for the battle object's alliance. */
+    if ((LD8(chipRec + 9) & 4) != 0) {
+        call_tableAddSaturatedByte_800AB46_result table =
+            call_tableAddSaturatedByte_800AB46(LD8(battle + oBattleObject_Alliance), 6, 1);
+        r3Now = table.r3;
+        r2Now = 1;
+    }
+
+    /* Stage 11: finish the chip. Its record byte at +0x0B is the result. */
+    call_sub_800B79A_result fin = call_sub_800B79A(
+        LD16(vars + oAIAttackVars_ChipID), r2Now, r3Now, chipRec, battle, r6Now, vars,
+        wrote.r8, wrote.r9, wrote.r11, wrote.r12);
+
+    /* r6 and r7 are returned as they were on entry. */
+    UseChipResult out;
+    out.result = LD8(fin.r4 + 0xB);
+    out.r6 = entryR6;
+    out.r7 = attackVars;
+    return out;
+}
+
+/* useChipRelated_80127C0 (0x080127C0): thin adapter. */
+Next useChipRelated_80127C0(void) {
+    u32 entryR4 = R4;
+    UseChipResult out = use_chip_related(R0, entryR4, R5, R7, R8, R9, R11, R12, R6);
+    R0 = out.result;
+    /* register form: the original pops its saved r4 on return; the callee wrappers leave
+     * their own r4 in the guest register, so the entry value is put back here. */
+    R4 = entryR4;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 

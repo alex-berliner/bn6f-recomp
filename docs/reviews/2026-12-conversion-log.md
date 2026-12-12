@@ -144,7 +144,8 @@ runs on the spare after each batch.
 | 2026-12-12 | 50 earlier results; idiomatic 7 named (unwrap blockers); unwrap 1 parts (1 wrappers, 0 end with no GUEST_CALL) | 58 | 58 | 44 | 632k | 25% / 79% -> 25% / 79% | cc-129-394: 123 of 123 | 333d7a5e1 |
 | 2026-12-12 | 50 earlier results; idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 57 | 57 | 43 | 606k | 25% / 79% -> 26% / 79% | cc-130-395: 123 of 123 | c570e778e |
 | 2026-12-12 | 50 earlier results; idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 57 | 57 | 43 | 604k | 26% / 79% -> 26% / 79% | cc-131-396: 123 of 123 | 6f12affc3 |
-| 2026-12-12 | 50 earlier results; idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 57 | 57 | 42 | 597k | 26% / 79% -> 26% / 79% | cc-132-400: 123 of 123 | PENDING-132 |
+| 2026-12-12 | 50 earlier results; idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 57 | 57 | 42 | 597k | 26% / 79% -> 26% / 79% | cc-132-400: 123 of 123 | bdad80312 |
+| 2026-12-12 | 50 earlier results; idiomatic 7 named (unwrap blockers); unwrap 0 parts (0 wrappers, 0 end with no GUEST_CALL) | 57 | 57 | 38 | 1.36M | 26% / 79% -> 0% / 79% | cc-133-414: 123 of 123 | PENDING-133 |
 Notes
 - Quota (5-hour / weekly, `tools/claude_usage.sh`): from retype batch 3 on the meter was read once per batch, at its commit; "before" is the reading at the commit of the batch run just before it (for batch 15, pilot part 2).
 - The ow_player pilot: owMapObject_handlePlayerInteract_809D9E0 passed its 40 captured calls and failed 21 routes; it was taken out.

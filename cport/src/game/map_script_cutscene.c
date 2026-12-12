@@ -2603,12 +2603,16 @@ Next CutsceneCameraCmd_simple_scroll(void) {
 }
 
 /* ── CutsceneCameraCmd_end ── */
-/* CutsceneCameraCmd_end:
- * "end" camera script command: finish the current camera command and signal
- * success by returning 0 (flags set accordingly for callers that branch on it). */
+/* CutsceneCameraCmd_end: 080370B4-080370B8 THUMB, bn6f map_script_cutscene.s:2973
+ * Command handler with no work to do: always returns 0 in r0.
+ * The original's MOVS also sets N/Z, but nz is a clobber, so callers do not rely on them. */
+static u32 cutscene_camera_cmd_end(void) {
+    return 0;
+}
+
+/* CutsceneCameraCmd_end(lr) -> r0 */
 Next CutsceneCameraCmd_end(void) {
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+    R0 = cutscene_camera_cmd_end();
     RETURN_TO_CALLER();
 }
 
@@ -2771,29 +2775,29 @@ Next CutsceneCameraCmd_auto_scroll_to_player(void) {
 }
 
 /* ── CutsceneCamera_GetAutoScrollDeltaForCoord ── */
-/* CutsceneCamera_GetAutoScrollDeltaForCoord(r3 = signed coordinate delta):
- * Computes the per-frame auto-scroll step for one axis of the camera.
- * The magnitude is divided by 16, clamped to at most 0x00100000, and if the
- * result falls below 0x800 the original (unshifted) magnitude is used instead
- * so small deltas still move by their full amount. The sign is preserved.
- * Outputs: r3 = clamped delta, r4 = 0x800 (the minimum step threshold).
- * Clobbers r0 and the flags; neither is observed by callers. */
+/* CutsceneCamera_GetAutoScrollDeltaForCoord: 08037162-08037196 THUMB, bn6f map_script_cutscene.s:3112
+ * Scales a signed camera coordinate delta into an auto-scroll step.
+ * The step is |delta| >> 4, capped at 0x100000. If that capped step is below
+ * 0x800, the raw magnitude is used instead. The sign of the input is restored
+ * on the result. */
+static s32 cutscene_auto_scroll_delta(s32 coord_delta) {
+    const u32 max_step = 0x10u << 16;      /* 0x100000 */
+    const u32 small_step = max_step >> 9;  /* 0x800 */
+    bool moving_negative = coord_delta < 0;
+    u32 distance = moving_negative ? 0u - (u32)coord_delta : (u32)coord_delta;
+    u32 step = distance >> 4;
+
+    if (step > max_step)
+        step = max_step;
+    if (step < small_step)
+        step = distance;
+
+    return moving_negative ? (s32)(0u - step) : (s32)step;
+}
+
+/* Returns the auto-scroll delta in r3 (r3 in, r3 out). */
 Next CutsceneCamera_GetAutoScrollDeltaForCoord(void) {
-    const u32 MAX_STEP = 0x00100000;    /* 0x10 << 16: 1.0 in 12.20 fixed point */
-    const u32 MIN_STEP = MAX_STEP >> 9; /* 0x800 */
-
-    u32 delta = R3;
-    u32 negative = (s32)delta < 0;
-    u32 magnitude = negative ? 0 - delta : delta;
-
-    u32 step = magnitude >> 4;
-    if ((s32)step > (s32)MAX_STEP)
-        step = MAX_STEP;
-    if ((s32)step < (s32)MIN_STEP)
-        step = magnitude; /* below the floor: fall back to the raw magnitude */
-
-    R3 = negative ? 0 - step : step;
-    R4 = MIN_STEP;
+    R3 = (u32)cutscene_auto_scroll_delta((s32)R3);
     RETURN_TO_CALLER();
 }
 
@@ -3236,39 +3240,60 @@ Next CutsceneCmd_pause(void) {
 }
 
 /* ── CutsceneCmd_wait_chatbox ── */
-/* CutsceneCmd_wait_chatbox (08037790):
- * Cutscene script command "wait for the chatbox". Reads one flag-byte operand
- * out of the map script (r6 = 1 tells ReadMapScriptByte to fetch a byte
- * operand, delivered in r4), then tests the chatbox state:
- *   - the script keeps waiting only while the 0x80-mask check is satisfied
- *     (nonzero) AND the 0x38-mask check is not (zero).
- * While still waiting it returns r0 = 0 without consuming the command byte,
- * so the command runs again on the next update; once the wait is over it
- * advances the script pointer (r7 += 2, like ADDS) and returns r0 = 1. */
-Next CutsceneCmd_wait_chatbox(void) {
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptByte);          /* -> R4 = flag byte operand */
-    u32 flagOperand = R4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox call_ReadMapScriptByte_CutsceneCmd_wait_chatbox(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox){ R4, R7 };
+}
 
-    R0 = flagOperand & 0x80;
-    GUEST_CALL(chatbox_mask_eFlags2009F38); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        R0 = flagOperand & 0x38;
-        GUEST_CALL(chatbox_mask_eFlags2009F38); /* answers in Z; the original branches on it */
-        if (ZERO_FLAG()) {
-            /* Condition still pending: wait, don't consume the command. */
-            R0 = 0;
-            SET_FLAGS_NZ(R0);
-            RETURN_TO_CALLER();
-        }
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Script command: hold the cutscene while the chatbox is busy.
+ * Flag bits 0x80 and 0x38 of the script byte decide whether the script moves past
+ * this command. Returns whether it advanced, plus the script position afterward. */
+typedef struct {
+    u32 advanced;    /* 1 if the command finished, 0 if it keeps waiting */
+    u32 script_pos;  /* script position after the command */
+} WaitChatboxResult;
+
+static WaitChatboxResult wait_chatbox_step(u32 script_pos) {
+    WaitChatboxResult out;
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_chatbox read = call_ReadMapScriptByte_CutsceneCmd_wait_chatbox(1, script_pos);
+    bool advance;
+
+    if (call_chatbox_mask_eFlags2009F38(read.r4 & 0x80).z) {
+        /* Bit 0x80 clear: nothing to wait for, so move past the command. */
+        advance = true;
+    } else {
+        /* Bit 0x80 set: move past the command only if a 0x38 bit is also set. */
+        advance = !call_chatbox_mask_eFlags2009F38(read.r4 & 0x38).z;
     }
 
-    /* Wait is over: consume the command byte and let the scene continue.
-     * (ADDS r7, #2 - its carry/overflow flags are observable by callers.) */
-    SET_FLAGS_ADD(R7, 2);
-    R7 = R7 + 2;
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    if (advance) {
+        out.advanced = 1;
+        out.script_pos = read.r7 + 2;
+    } else {
+        out.advanced = 0;
+        out.script_pos = read.r7;
+    }
+    return out;
+}
+
+/* CutsceneCmd_wait_chatbox: r7 = script position; returns nz from the advance result. */
+Next CutsceneCmd_wait_chatbox(void) {
+    WaitChatboxResult r = wait_chatbox_step(R7);
+    R7 = r.script_pos;
+    SET_FLAGS_NZ(r.advanced);
     RETURN_TO_CALLER();
 }
 
@@ -3303,32 +3328,40 @@ Next CutsceneCmd_wait_if_player_sprite_cur_frame_not_equal_maybe(void) {
 }
 
 /* ── CutsceneCmd_nop_80377d0 ── */
-/* CutsceneCmd_nop_80377d0: "nop" cutscene command.
- *
- * Calls returnZero_809E228 (which always yields 0) and, as long as it does,
- * advances the cutscene script pointer (r7) past this no-op command and
- * reports "keep running" (r0 = 1). If the call ever returned nonzero, the
- * script would be halted instead (r0 = 0) without advancing. */
-Next CutsceneCmd_nop_80377d0(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: returnZero_809E228 has no typed C interface yet */
+static inline u32 call_returnZero_809E228(void) {
     GUEST_CALL(returnZero_809E228);
+    return R0;
+}
 
-    /* cmp r0, #0 — sets the flags the bne tests (and its C/V survive on
-     * the halt path, since movs r0,#0 only rewrites N/Z). */
-    SET_FLAGS_CMP(R0, 0);
+/* CutsceneCmd_nop_80377d0: advance the script cursor unless the zero-check halts it.
+ * Returns r0 = 1 and r7 + 1 when the check passes, or r0 = 0 and r7 unchanged when it
+ * halts the script. The flags follow r0, as the original's final MOV sets them. */
+typedef struct {
+    u32 r0;
+    u32 r7;
+} CutsceneNopResult;
 
-    if (R0 == 0) {
-        /* adds r7, #1 — this sets C (and V), and those flags are what
-         * the caller sees, since the following movs only rewrites N/Z. */
-        SET_FLAGS_ADD(R7, 1);
-        R7 = R7 + 1;          /* skip past this no-op command */
+static CutsceneNopResult cutscene_nop(u32 r7) {
+    CutsceneNopResult result;
+    u32 check = call_returnZero_809E228();   /* always zero, so the script continues */
 
-        R0 = 1;               /* continue the script */
-        SET_FLAGS_NZ(R0);
-    } else {
-        R0 = 0;               /* halt the script */
-        SET_FLAGS_NZ(R0);
+    if (check != 0) {                         /* .haltScript */
+        result.r0 = 0;
+        result.r7 = r7;
+        return result;
     }
+    result.r0 = 1;
+    result.r7 = r7 + 1;
+    return result;
+}
 
+Next CutsceneCmd_nop_80377d0(void) {
+    CutsceneNopResult result = cutscene_nop(R7);
+    R0 = result.r0;
+    R7 = result.r7;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3381,28 +3414,33 @@ Next CutsceneCmd_wait_screen_fade(void) {
 }
 
 /* ── CutsceneCmd_wait_camera_script ── */
-/* CutsceneCmd_wait_camera_script (cutscene command handler):
- * Blocks the cutscene script until the camera script that is running in
- * parallel with it has finished. While the camera script is still active,
- * returns r0 = 0 without advancing the command counter. Once the camera
- * script is done, advances the interpreter's command counter in r7 and
- * returns r0 = 1 so the cutscene continues with the next command.
- * Flags: nz comes from the r0 result; on the "done" path c/v come from
- * the counter increment (as the original's ADDS leaves them). */
-Next CutsceneCmd_wait_camera_script(void) {
-    u8 cameraScriptActive = LD8(R5 + oCutsceneState_CutsceneCameraScriptActive);
+/* Result of the camera-script wait check: the updated wait counter (r7), and the
+ * value the original leaves in r0 (1 = still waiting, 0 = script finished). */
+typedef struct {
+    u32 wait_counter;
+    u32 flag_value;
+} CameraScriptWaitResult;
 
-    if (cameraScriptActive != 0) {
-        /* Camera script still running: report "not done" yet. */
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
-    } else {
-        /* Camera script finished: consume this wait command. */
-        SET_FLAGS_ADD(R7, 1);
-        R7 = R7 + 1;
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+/* While the camera script runs, the cutscene does not advance and the wait
+ * counter is left alone. Once it has finished, the counter is incremented. */
+static CameraScriptWaitResult wait_for_camera_script(u32 cutscene, u32 wait_counter) {
+    CameraScriptWaitResult result;
+    if (LD8(cutscene + oCutsceneState_CutsceneCameraScriptActive) != 0) {
+        result.wait_counter = wait_counter;
+        result.flag_value = 0;
+        return result;
     }
+    result.wait_counter = wait_counter + 1;
+    result.flag_value = 1;
+    return result;
+}
+
+/* CutsceneCmd_wait_camera_script (0x080377F6): r5 = cutscene state, r7 = wait counter.
+ * Outputs: r7 = updated counter, N/Z from the value left in r0 (r0 itself is clobbered). */
+Next CutsceneCmd_wait_camera_script(void) {
+    CameraScriptWaitResult result = wait_for_camera_script(R5, R7);
+    R7 = result.wait_counter;
+    SET_FLAGS_NZ(result.flag_value);
     RETURN_TO_CALLER();
 }
 
@@ -3455,36 +3493,49 @@ Next CutsceneCmd_wait_var_equal(void) {
 }
 
 /* ── CutsceneCmd_wait_cutscene_process ── */
-/* CutsceneCmd_wait_cutscene_process (0x08037826):
- * Poll the map script to see whether it has reached its end.
- *
- * Reads one byte from the current script through ReadMapScriptByte (called
- * with r6 = 1; it also advances the script read position in r4). The byte
- * fetched is the opcode at the script's current data pointer ([r5 + r4] -> byte).
- *
- * If it is the end-of-script opcode (0x11), the cutscene command pointer in
- * r7 is advanced past this 2-byte command and r0 = 1 ("script finished");
- * otherwise r0 = 0. Flags end up reflecting r0 (with C/V as left by the
- * last flag-setting instruction on each path, as in the original). */
-Next CutsceneCmd_wait_cutscene_process(void) {
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_wait_cutscene_process;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_wait_cutscene_process call_ReadMapScriptByte_CutsceneCmd_wait_cutscene_process(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_wait_cutscene_process){ R4, R7 };
+}
 
-    u32 opcode = LD8(LD32(R5 + R4));
-    SET_FLAGS_CMP(opcode, 0x11);
+/* Cutscene opcode that ends a wait. */
+#define SCRIPT_OP_END_CUTSCENE 0x11
 
-    if (opcode == 0x11) {
-        /* End of script: skip the rest of this cutscene command. */
-        SET_FLAGS_ADD(R7, 2);
-        R7 += 2;
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+typedef struct {
+    u32 done;    /* 1 when the end opcode was reached, else 0 */
+    u32 cursor;  /* script cursor (r7) after this step */
+} CutsceneWaitResult;
+
+static CutsceneWaitResult cutscene_wait_step(u32 script_base, u32 cursor) {
+    /* ReadMapScriptByte(r6 = 1, r7 = cursor) leaves the opcode pointer offset in r4
+     * and the cursor it settled on in r7. */
+    call_ReadMapScriptByte_result_CutsceneCmd_wait_cutscene_process scan = call_ReadMapScriptByte_CutsceneCmd_wait_cutscene_process(1, cursor);
+    u32 opcode_ptr = LD32(script_base + scan.r4);
+    u32 opcode = LD8(opcode_ptr);
+
+    CutsceneWaitResult out;
+    if (opcode == SCRIPT_OP_END_CUTSCENE) {
+        /* Step past the 2-byte opcode and report the wait as finished. */
+        out.done = 1;
+        out.cursor = scan.r7 + 2;
     } else {
-        /* Script still running: report "not finished". */
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
+        out.done = 0;
+        out.cursor = scan.r7;
     }
+    return out;
+}
 
+/* CutsceneCmd_wait_cutscene_process(r5 = script base, r7 = cursor)
+ * Returns r0 = 1 (cursor advanced) when the end opcode is reached, else 0. */
+Next CutsceneCmd_wait_cutscene_process(void) {
+    CutsceneWaitResult w = cutscene_wait_step(R5, R7);
+    R7 = w.cursor;
+    SET_FLAGS_NZ(w.done);
     RETURN_TO_CALLER();
 }
 
@@ -3531,59 +3582,89 @@ Next CutsceneCmd_wait_if_in_pet_menu(void) {
 }
 
 /* ── CutsceneCmd_cutscene_end ── */
-/* CutsceneCmd_cutscene_end: script command that terminates the running
- * cutscene. Always "fails" (R0 = 0) so the script engine stops executing
- * further commands; flags are set from that zero result as callers expect. */
+/* CutsceneCmd_cutscene_end: the cutscene-end command does nothing but return 0.
+ * Returns r0 = 0; the adapter sets N/Z from that value. */
+static u32 cutscene_end_result(void) {
+    return 0;
+}
+
+/* CutsceneCmd_cutscene_end: 080378BE-080378C2 THUMB */
 Next CutsceneCmd_cutscene_end(void) {
-    R0 = 0;
+    R0 = cutscene_end_result();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCmd_spawn_cutscene_process ── */
-/* Cutscene flag ids, one per script slot: slots 0-3 are the "script paused"
- * flags, slots 4-7 the "script paused long" ones (hence the +0/+4 pairing). */
-#define CUTSCENE_FLAG_SCRIPT_1_PAUSED      0u
-#define CUTSCENE_FLAG_SCRIPT_1_PAUSED_LONG 4u
-
-/* CutsceneCmd_spawn_cutscene_process (080378C2)
- * Map script command "spawn cutscene process": the command word gives the
- * offset of one of the cutscene state's script-position fields, and the
- * following byte is the value to write into it. Writing the field (re)starts
- * that cutscene script slot, so both pause flags belonging to that slot are
- * cleared. Afterwards the script pointer is advanced past the 6-byte command
- * and r0 = 1 reports that the script should keep running. */
-Next CutsceneCmd_spawn_cutscene_process(void) {
-    /* Fetch the word parameter: offset of the target field within the cutscene state. */
-    R6 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process call_ReadMapScriptWord_CutsceneCmd_spawn_cutscene_process(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process){ R4, R7 };
+}
 
-    /* Fetch the byte parameter and store it into cutsceneState->field[offset]. */
-    R0 = R4;
-    R6 = 1;
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_spawn_cutscene_process;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_spawn_cutscene_process call_ReadMapScriptByte_CutsceneCmd_spawn_cutscene_process(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    ST32(R5 + R4, R0);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_spawn_cutscene_process){ R4, R7 };
+}
 
-    /* Turn the field offset into an index over the script-position slots. */
-    R4 = (R4 - oCutsceneState_CutsceneScriptPos) >> 2;
-
-    /* Clear both pause flags for this slot so the spawned process can run.
-     * leftover unused: ReadMapScriptByte's c, ClearCutsceneFlag's c. The
-     * original enters both calls with c = 0 (from its add). ClearCutsceneFlag
-     * passes c on only when its shift is 0 (slot 0's first flag), and the
-     * second call's shift (4-7) sets it, so the c passed here reaches nothing. */
-    R0 = R4 + CUTSCENE_FLAG_SCRIPT_1_PAUSED;
+typedef struct { u32 r1; } call_ClearCutsceneFlag_result_CutsceneCmd_spawn_cutscene_process;
+/* register form: generated wrapper: ClearCutsceneFlag has no typed C interface yet */
+static inline call_ClearCutsceneFlag_result_CutsceneCmd_spawn_cutscene_process call_ClearCutsceneFlag_CutsceneCmd_spawn_cutscene_process(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(ClearCutsceneFlag);
-    R0 = R4 + CUTSCENE_FLAG_SCRIPT_1_PAUSED_LONG;
-    GUEST_CALL(ClearCutsceneFlag);
+    return (call_ClearCutsceneFlag_result_CutsceneCmd_spawn_cutscene_process){ R1 };
+}
 
-    /* Advance past the 6-byte command (C/V come from this add). */
-    SET_FLAGS_ADD(R7, 6);
-    R7 = R7 + 6;
+/* CutsceneCmd_spawn_cutscene_process: 080378C2-080378EE THUMB, bn6f map_script_cutscene.s:4393
+ *
+ * Reads the script's start word and the process offset that follows it, stores the word
+ * into the cutscene state at that offset, clears the two pause flags for this script,
+ * and advances the script cursor past the 6-byte command.
+ * Returns the script index in r4 and the advanced cursor in r7. Sets NZ from r0 = 1. */
 
-    /* r0 = 1 means "continue the script" (the MOV sets N and Z). */
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+typedef struct {
+    u32 script_index;   /* r4 */
+    u32 cursor;         /* r7 */
+} SpawnCutsceneResult;
+
+static SpawnCutsceneResult spawn_cutscene_process(u32 state_base, u32 script_cursor) {
+    /* Read the cutscene script pointer word. */
+    call_ReadMapScriptWord_result_CutsceneCmd_spawn_cutscene_process script_word_read = call_ReadMapScriptWord_CutsceneCmd_spawn_cutscene_process(2, script_cursor);
+    u32 script_word = script_word_read.r4;
+
+    /* Read the process offset byte; the script word is stored at state_base + offset. */
+    call_ReadMapScriptByte_result_CutsceneCmd_spawn_cutscene_process offset_read = call_ReadMapScriptByte_CutsceneCmd_spawn_cutscene_process(1, script_word_read.r7);
+    ST32(state_base + offset_read.r4, script_word);
+
+    /* Index of this script within the cutscene state. */
+    u32 script_index = (offset_read.r4 - oCutsceneState_CutsceneScriptPos) >> 2;
+
+    /* Clear the timer flags for this script. */
+    call_ClearCutsceneFlag_CutsceneCmd_spawn_cutscene_process(script_index + CUTSCENE_FLAG_SCRIPT_1_PAUSED, state_base);
+    call_ClearCutsceneFlag_CutsceneCmd_spawn_cutscene_process(script_index + CUTSCENE_FLAG_SCRIPT_1_PAUSED_LONG, state_base);
+
+    /* Advance to the next command (6 bytes). */
+    SpawnCutsceneResult result;
+    result.script_index = script_index;
+    result.cursor = offset_read.r7 + 6;
+    return result;
+}
+
+/* CutsceneCmd_spawn_cutscene_process(r5 = cutscene state base, r7 = script cursor) -> r4, r7 */
+Next CutsceneCmd_spawn_cutscene_process(void) {
+    SpawnCutsceneResult result = spawn_cutscene_process(R5, R7);
+    R4 = result.script_index;
+    R7 = result.cursor;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -3638,67 +3719,108 @@ Next CutsceneCmd_kill_cutscene_process(void) {
 }
 
 /* ── CutsceneCmd_set_cutscene_skip_script ── */
-/* CutsceneCmd_set_cutscene_skip_script: cutscene VM command that arms the
- * "skip cutscene" behavior. It reads the 32-bit operand following the command
- * from the script (ReadMapScriptWord, which fetches via r5/r7 and leaves the
- * word in r4), stores it as the script to run once the cutscene is skipped,
- * then advances the script cursor past the command (opcode + 4-byte operand
- * = 5 bytes) and reports success.
- *
- * inputs:  r0 = command id, r5 = cutscene state, r7 = script cursor
- * outputs: r0 = 1, r4 = operand word, r6 = 1, r7 = cursor + 5, nz/c/v,
- *          lr unchanged */
-Next CutsceneCmd_set_cutscene_skip_script(void) {
-    u32 cursor;
-
-    R6 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script call_ReadMapScriptWord_CutsceneCmd_set_cutscene_skip_script(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script){ R4, R6, R7 };
+}
 
-    ST32(R5 + oCutsceneState_CutsceneScriptAfterCutsceneSkip, R4);
+/* CutsceneCmd_set_cutscene_skip_script (08037904): sets the script to run after a cutscene skip.
+ * Reads a script word with ReadMapScriptWord(1, script pointer), stores it in the cutscene
+ * state, and advances the script pointer past the 5-byte command. */
+typedef struct {
+    u32 r4;   /* script word read */
+    u32 r7;   /* script pointer after the command */
+} CutsceneSkipScriptResult;
 
-    cursor = R7 + 5;
-    SET_FLAGS_ADD(R7, 5);
-    R7 = cursor;
+static CutsceneSkipScriptResult set_cutscene_skip_script(u32 cutscene_state, u32 script_ptr) {
+    call_ReadMapScriptWord_result_CutsceneCmd_set_cutscene_skip_script script_read = call_ReadMapScriptWord_CutsceneCmd_set_cutscene_skip_script(1, script_ptr);
 
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
+    ST32(cutscene_state + oCutsceneState_CutsceneScriptAfterCutsceneSkip, script_read.r4);
 
+    CutsceneSkipScriptResult result;
+    result.r4 = script_read.r4;
+    result.r7 = script_read.r7 + 5;
+    return result;
+}
+
+/* Thin adapter: r5 = cutscene state, r7 = script pointer. Returns r4 and r7; flags from r0 = 1. */
+Next CutsceneCmd_set_cutscene_skip_script(void) {
+    CutsceneSkipScriptResult result = set_cutscene_skip_script(R5, R7);
+    R4 = result.r4;
+    R7 = result.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCmd_jump_if_var_equal ── */
-/* CutsceneCmd_jump_if_var_equal: 08037914-0803793A THUMB
- * Cutscene command "jump if variable equals value":
- *   - step 1: read the variable id byte from the script
- *   - step 2: read the comparison byte
- *   - if the two match, step 3 reads a word giving the new script offset
- *     and execution continues there (r7 = r4);
- *   - otherwise the whole 7-byte command is skipped (r7 += 7).
- * Inputs:  r5 = script base pointer, r7 = current script offset.
- * Outputs: r0 = 1, r4/r6/r7 updated by the reader helpers, flags from the
- *          final flag-setting instructions (movs r0,#1 / the adds that
- *          update r7). */
-Next CutsceneCmd_jump_if_var_equal(void) {
-    R6 = 1;                          /* reader step 1: variable id */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    R0 = LD8(R5 + R4);               /* the byte the reader just consumed */
+    return (call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal){ R4, R7 };
+}
 
-    R6 = 2;                          /* reader step 2: value to compare against */
-    GUEST_CALL(ReadMapScriptByte);
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_CutsceneCmd_jump_if_var_equal;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_jump_if_var_equal call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_jump_if_var_equal){ R4, R6 };
+}
 
-    if (R0 == R4) {
-        R6 = 3;                      /* reader step 3: jump destination */
-        GUEST_CALL(ReadMapScriptWord);
-        R7 = R4;                     /* jump: continue at the new offset */
-        SET_FLAGS_ADD(R4, 0);        /* "mov r7, r4" is adds r7, r4, #0 */
-        R0 = 1;
-        SET_FLAGS_NZ(R0);            /* movs r0, #1 */
-    } else {
-        R7 += 7;                     /* no jump: step past the command */
-        SET_FLAGS_ADD(R7, 7);        /* adds r7, r7, #7 */
-        R0 = 1;
-        SET_FLAGS_NZ(R0);            /* movs r0, #1 */
+/* CutsceneCmd_jump_if_var_equal (0x08037914): compare a map variable with a byte.
+ * Operands at the cursor: byte var index, byte compare value, word jump target.
+ * The target word is read only when the values match. On a match the cursor
+ * moves to the target; otherwise it skips the 7-byte operand block.
+ * Returns the compare byte in r4 and the new cursor in r7. */
+typedef struct {
+    u32 r4;
+    u32 r7;
+} CutsceneJumpResult_CutsceneCmd_jump_if_var_equal;
+
+static CutsceneJumpResult_CutsceneCmd_jump_if_var_equal cutscene_jump_if_var_equal(u32 var_table, u32 script_pos) {
+    CutsceneJumpResult_CutsceneCmd_jump_if_var_equal result;
+
+    /* Read the variable index, then the value to compare against. */
+    call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal index_read = call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(1, script_pos);
+    u32 var_index = index_read.r4;
+    script_pos = index_read.r7;
+
+    call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal value_read = call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(2, script_pos);
+    u32 expected = value_read.r4;
+    script_pos = value_read.r7;
+
+    u32 current = LD8(var_table + var_index);
+
+    if (current != expected) {
+        /* Not equal: skip the whole operand block. */
+        result.r4 = expected;
+        result.r7 = script_pos + 7;
+        return result;
     }
+
+    /* Equal: the cursor jumps to the target word. */
+    u32 target = call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(3, script_pos).r4;
+    result.r4 = target;
+    result.r7 = target;
+    return result;
+}
+
+/* Thin adapter: r5 = variable table, r7 = script cursor. Sets nz from r0 = 1. */
+Next CutsceneCmd_jump_if_var_equal(void) {
+    CutsceneJumpResult_CutsceneCmd_jump_if_var_equal result = cutscene_jump_if_var_equal(R5, R7);
+    R4 = result.r4;
+    R7 = result.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
@@ -3908,94 +4030,119 @@ Next MapScriptCutsceneCmd_jump_if_current_navi_not_equal(void) {
 }
 
 /* ── CutsceneCmd_set_var ── */
-/* CutsceneCmd_set_var — "set variable" cutscene script command (0x08037A2A).
- *
- * Reads two operands from the script stream via ReadMapScriptByte: the first
- * fetch (r6 = 2) yields the destination slot offset in r4, the second
- * (r6 = 1) the value byte in r0. The value is stored into the cutscene
- * variable area at (r5 + slot). The command is three bytes long, so the
- * script pointer r7 is advanced past it, and the handler reports success to
- * the dispatcher by returning r0 = 1. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_set_var;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_set_var call_ReadMapScriptByte_CutsceneCmd_set_var(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_set_var){ R4, R7 };
+}
+
+/* CutsceneCmd_set_var (08037A2A): reads two script bytes. The first (read with
+ * mode 2) is the value to store. The second (read with mode 1) is the offset
+ * from the map-data base (r5). The stored byte lands at base + offset.
+ * Then the script cursor advances by 3 and the flags are set from r0 = 1. */
+typedef struct {
+    u32 offset;      /* r4 on exit: the second script byte */
+    u32 script_pos;  /* r7 on exit: script cursor after the command */
+} set_var_result;
+
+static set_var_result cutscene_set_var(u32 map_base, u32 script_pos) {
+    call_ReadMapScriptByte_result_CutsceneCmd_set_var value_read = call_ReadMapScriptByte_CutsceneCmd_set_var(2, script_pos);
+    call_ReadMapScriptByte_result_CutsceneCmd_set_var offset_read = call_ReadMapScriptByte_CutsceneCmd_set_var(1, value_read.r7);
+
+    ST8(map_base + offset_read.r4, (u8)value_read.r4);
+
+    set_var_result result;
+    result.offset = offset_read.r4;
+    result.script_pos = offset_read.r7 + 3;
+    return result;
+}
+
+/* CutsceneCmd_set_var(r5 = map base, r7 = script position) -> r4, r7; nz from r0 = 1 */
 Next CutsceneCmd_set_var(void) {
-    R6 = 2;                       /* first operand: variable slot */
-    GUEST_CALL(ReadMapScriptByte);
-    R0 = R4;                      /* slot offset comes back in r4 */
-
-    R6 = 1;                       /* second operand: value byte */
-    GUEST_CALL(ReadMapScriptByte);
-
-    ST8(R5 + R4, R0);             /* vars[slot] = value */
-
-    /* Advance the script pointer past the whole command. */
-    u32 ptr = R7;
-    R7 = ptr + 3;
-    SET_FLAGS_ADD(ptr, 3);
-
-    R0 = 1;                       /* tell the dispatcher the command ran */
-    SET_FLAGS_NZ(R0);
+    set_var_result result = cutscene_set_var(R5, R7);
+    R4 = result.offset;
+    R7 = result.script_pos;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCmd_run_text_script ── */
-/* CutsceneCmd_run_text_script: "run text script" command of the map cutscene
- * interpreter (r5 = cutscene state, r7 = cursor into the command stream,
- * r10 = map script base, used by ReadMapScriptByte).
- *
- * Command encoding in the stream:
- *   <opcode> <slot>         -> script index is byte <slot> of the cutscene state
- *   <opcode> 0xFF <idx:16>  -> script index is given inline as two bytes
- *
- * Runs the indexed script from the state's text archive in the chatbox,
- * advances the cursor past the command and returns r0 = 1 (keep running the
- * cutscene). */
-Next CutsceneCmd_run_text_script(void) {
-    /* Read the first operand byte of the command. */
-    R6 = 1;                             /* ask ReadMapScriptByte for one byte */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_run_text_script;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_run_text_script call_ReadMapScriptByte_CutsceneCmd_run_text_script(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptByte);
-    u32 operand = R4;
+    return (call_ReadMapScriptByte_result_CutsceneCmd_run_text_script){ R4, R7 };
+}
 
-    u32 bytesConsumed;
-    if (operand == 0xFF) {
-        /* 0xFF marker: the script index follows inline as two bytes. */
-        R6 = 2;
-        GUEST_CALL(ReadMapScriptByte);
-        R1 = R4;
-        R0 = LD32(R5 + oCutsceneState_TextArchivePtr);
-        GUEST_CALL(chatbox_runScript);
-        bytesConsumed = 3;              /* opcode + marker + 2 index bytes */
-    } else {
-        /* The operand is a slot in the cutscene state whose byte value is
-         * the actual script index. */
-        R1 = LD8(R5 + operand);
-        R0 = LD32(R5 + oCutsceneState_TextArchivePtr);
-        GUEST_CALL(chatbox_runScript);
-        bytesConsumed = 2;              /* opcode + slot byte */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* CutsceneCmd_run_text_script (0x08037A42, bn6f map_script_cutscene.s:4697)
+ *
+ * Reads one operand from the cutscene script. If it is not the indirect marker,
+ * it is an offset into the cutscene's data where the text script index is stored
+ * (2-byte command). If it is the marker, the next operand is the script index
+ * itself (3-byte command). Runs the text script from the cutscene's text archive
+ * and returns the advanced script position. */
+#define TEXT_SCRIPT_OPERAND_INDIRECT 0xFF
+
+static u32 cutscene_run_text_script(u32 cutscene, u32 script_pos) {
+    call_ReadMapScriptByte_result_CutsceneCmd_run_text_script first = call_ReadMapScriptByte_CutsceneCmd_run_text_script(1, script_pos);
+
+    if (first.r4 != TEXT_SCRIPT_OPERAND_INDIRECT) {
+        u32 archive = LD32(cutscene + oCutsceneState_TextArchivePtr);
+        u8 script_idx = LD8(cutscene + first.r4);
+        call_chatbox_runScript_result run = call_chatbox_runScript(archive, script_idx);
+        return run.r7 + 2;
     }
 
-    /* Advance the command cursor past this command. The ADDS updates the
-     * flags; the following MOVS r0,#1 then overwrites only n/z. */
-    u32 oldCursor = R7;
-    R7 = oldCursor + bytesConsumed;
-    SET_FLAGS_ADD(oldCursor, bytesConsumed);
+    call_ReadMapScriptByte_result_CutsceneCmd_run_text_script second = call_ReadMapScriptByte_CutsceneCmd_run_text_script(2, first.r7);
+    u32 archive = LD32(cutscene + oCutsceneState_TextArchivePtr);
+    call_chatbox_runScript_result run = call_chatbox_runScript(archive, second.r4);
+    return run.r7 + 3;
+}
 
-    R0 = 1;                             /* tell the interpreter to continue */
-    SET_FLAGS_NZ(R0);
+/* r5 = cutscene state, r7 = script position -> r7 advanced; N/Z set to 1 (result of mov r0, #1) */
+Next CutsceneCmd_run_text_script(void) {
+    R7 = cutscene_run_text_script(R5, R7);
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCmd_chatbox_cmd_8037a70 ── */
-/* CutsceneCmd_chatbox_cmd_8037a70: chatbox cutscene command.
- * Opens/shows the chatbox, advances the cutscene script cursor (r7) by one
- * entry, and returns 1 to signal that the command was handled. */
-Next CutsceneCmd_chatbox_cmd_8037a70(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r5; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
     GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R1, R2, R5 };
+}
 
-    R7 = R7 + 1;
-    SET_FLAGS_ADD(R7, 1); /* c/v come from the pointer increment */
+/* Calls the chatbox routine (its r1, r2 and r5 results are left in place by the wrapper)
+ * and then advances the cutscene command counter (r7). */
+static u32 cutscene_chatbox_advance(u32 counter) {
+    call_chatbox_8040818();
+    return counter + 1;
+}
 
+/* CutsceneCmd_chatbox_cmd_8037a70: returns 1 in r0, Z and N as for MOV r0, #1. */
+Next CutsceneCmd_chatbox_cmd_8037a70(void) {
+    R7 = cutscene_chatbox_advance(R7);
     R0 = 1;
-    SET_FLAGS_NZ(R0); /* nz come from the final MOV r0, #1 */
-
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4064,66 +4211,87 @@ Next CutsceneCmd_set_or_clear_chatbox_flags(void) {
 }
 
 /* ── CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 ── */
-/* CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 (0x08037AA0):
- * Cutscene "switch" command keyed on the chatbox flag word. Reads the
- * current chatbox state, builds the matching case-table offset from it
- * (flags * 4 + 1), reads the corresponding word out of the map script,
- * and hands that word to the script interpreter in r7. Returns r0 = 1.
- *
- * inputs:  r1 = script context, r7 = script pointer
- * outputs: r0 = 1, r4/r6 as left by ReadMapScriptWord, r7 = case word,
- *          flags N=0 Z=0 C=0 V=0 (see below), r1 preserved */
-Next CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(void) {
-    u32 chatboxFlags;
-
-    /* Bits 0-2 of the chatbox flags select which case to branch to. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_chatbox_GetState_8045F4C_result;
+/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
+static inline call_chatbox_GetState_8045F4C_result call_chatbox_GetState_8045F4C(void) {
     GUEST_CALL(chatbox_GetState_8045F4C);
-    chatboxFlags = R0;
+    return (call_chatbox_GetState_8045F4C_result){ R0, R1 };
+}
 
-    /* Case table entries are 4 bytes apart, offset by one. Note that r0
-     * still holds the flag word here; ReadMapScriptWord reads it as well. */
-    R6 = (chatboxFlags << 2) + 1;
+typedef struct { u32 r4, r6; } call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 call_ReadMapScriptWord_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2){ R4, R6 };
+}
 
-    /* ReadMapScriptWord returns the case word in r4 (r6 = advanced script
-     * pointer). "mov r7, r4" assembles as "adds r7, r4, #0", which is why
-     * it clears C and V; the following "movs r0, #1" then sets N and Z. */
-    R7 = R4;
-    SET_FLAGS_ADD(R4, 0);
+/* CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2 (0x08037AA0):
+ * Reads the chatbox state, builds a case index as (state << 2) + 1, and
+ * looks up the map script word for it. Returns that word, which becomes r7.
+ * r1 and r4 are left by the callees and are not written here. */
+static u32 chatbox_flag_case_word(u32 script_arg) {
+    u32 chatbox_state = call_chatbox_GetState_8045F4C().r0;
+    u32 case_index = (chatbox_state << 2) + 1;
+    return call_ReadMapScriptWord_CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(case_index, script_arg).r4;
+}
 
+/* Thin adapter: r7 = lookup result; r0 = 1 and flags set from that 1. */
+Next CutsceneCmd_switch_case_from_chatbox_flags_bit0_to_2(void) {
+    R7 = chatbox_flag_case_word(R7);
     R0 = 1;
-    SET_FLAGS_NZ(1);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── CutsceneCmd_decomp_text_archive ── */
-/* CutsceneCmd_decomp_text_archive (08037AB6):
- * Cutscene script command "load text archive". Reads a 32-bit value from the
- * script stream; a negative value means the archive is compressed, in which
- * case it is decompressed first. The resulting TextScriptArchive pointer is
- * stored into the cutscene state, the script cursor is advanced past the
- * 4-byte operand (+1 for the command byte), and the command reports "1".
- * Flags on return: n/z from the final `mov r0, #1`, c/v from the cursor add. */
-Next CutsceneCmd_decomp_text_archive(void) {
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptWord);      /* fetched script word ends up in R4 */
-    u32 word = R4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive call_ReadMapScriptWord_CutsceneCmd_decomp_text_archive(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive){ R4, R6, R7 };
+}
 
-    if ((s32)word < 0) {                /* negative: compressed text archive */
-        R0 = word;
-        GUEST_CALL(DecompressTextArchiveForCutscene);   /* returns pointer in R0 */
-        word = R0;
+typedef struct { u32 r0, r1, r2, r3; } call_DecompressTextArchiveForCutscene_result;
+/* register form: generated wrapper: DecompressTextArchiveForCutscene has no typed C interface yet */
+static inline call_DecompressTextArchiveForCutscene_result call_DecompressTextArchiveForCutscene(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(DecompressTextArchiveForCutscene);
+    return (call_DecompressTextArchiveForCutscene_result){ R0, R1, R2, R3 };
+}
+
+/* Load the text archive for a cutscene text command and advance the script past its operand.
+ * cutscene_state: pointer to the cutscene state (r5). script_ptr: current script position (r7).
+ * Stores the archive pointer in the cutscene state and returns the advanced script position. */
+static u32 load_cutscene_text_archive(u32 cutscene_state, u32 script_ptr) {
+    call_ReadMapScriptWord_result_CutsceneCmd_decomp_text_archive word = call_ReadMapScriptWord_CutsceneCmd_decomp_text_archive(1, script_ptr);
+
+    /* A non-negative word is already an uncompressed archive pointer; a negative one must be decompressed. */
+    u32 archive;
+    if ((s32)word.r4 >= 0) {
+        archive = word.r4;
+    } else {
+        archive = call_DecompressTextArchiveForCutscene(word.r4).r0;
     }
 
-    ST32(R5 + oCutsceneState_TextArchivePtr, word);
+    ST32(cutscene_state + oCutsceneState_TextArchivePtr, archive);
+    return word.r7 + 5;
+}
 
-    u32 oldCursor = R7;
-    R7 = oldCursor + 5;
-    SET_FLAGS_ADD(oldCursor, 5);
-
+/* CutsceneCmd_decomp_text_archive: 08037AB6-08037AD0 THUMB, bn6f map_script_cutscene.s:4798
+ *   inputs:  r5 r7 lr
+ *   outputs: nz r1 r2 r3 r4 r7
+ *   clobbers (unused by callers): c v r0 r6 lr
+ *   preserved: - */
+Next CutsceneCmd_decomp_text_archive(void) {
+    R7 = load_cutscene_text_archive(R5, R7);
     R0 = 1;
     SET_FLAGS_NZ(R0);
-
     RETURN_TO_CALLER();
 }
 
@@ -5546,47 +5714,88 @@ Next MapScriptCutsceneCmd_give_or_take_item(void) {
 }
 
 /* ── CutsceneCmd_run_or_stop_cutscene_camera_script ── */
-/* CutsceneCmd_run_or_stop_cutscene_camera_script (0x0803816A): map-script
- * command handler for starting/stopping a cutscene camera script.
- *
- * r5 = cutscene state block, r7 = current read position in the map script.
- *
- * Command layout: a flag byte, followed -- only when the flag is 0 -- by a
- * word selecting the camera script to play:
- *   flag == 0: run the camera script named by the following word
- *   flag != 0: stop the running camera script and recenter on the player
- *
- * Always returns r0 = 1 (keep the script interpreter running) and advances
- * r7 past the consumed operands. */
-Next CutsceneCmd_run_or_stop_cutscene_camera_script(void) {
-    R6 = 1;                            /* operand size 1: flag byte */
-    GUEST_CALL(ReadMapScriptByte);     /* flag byte -> R4 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptByte_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ R4, R7 };
+}
 
-    if (R4 == 0) {
-        /* Run: the next word is the camera script to play. */
-        R6 = 2;                        /* operand size 2: script word */
-        GUEST_CALL(ReadMapScriptWord); /* script word -> R4 */
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script){ R4, R6, R7 };
+}
 
-        ST32(R5 + oCutsceneState_CutsceneCameraScriptPtr, R4);
-        R0 = R4;
-        GUEST_CALL(SetCutsceneCameraScript);
-        ST8(R5 + oCutsceneState_CutsceneCameraScriptActive, 1);
+typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result;
+/* register form: generated wrapper: SetCutsceneCameraScript has no typed C interface yet */
+static inline call_SetCutsceneCameraScript_result call_SetCutsceneCameraScript(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetCutsceneCameraScript);
+    return (call_SetCutsceneCameraScript_result){ R1, R2 };
+}
 
-        R7 += 6;                       /* skip flag byte + script word */
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
-    } else {
-        /* Stop: drop the active camera script and recenter the camera. */
-        R0 = 0;
-        ST32(R5 + oCutsceneState_CutsceneCameraScriptPtr, R0);
-        GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
-        ST8(R5 + oCutsceneState_CutsceneCameraScriptActive, 0);
+typedef struct { u32 r1, r2; } call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result;
+/* register form: generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa has no typed C interface yet */
+static inline call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
+    GUEST_CALL(cutsceneCamera_focusCameraOnPlayerMaybe_8036faa);
+    return (call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result){ R1, R2 };
+}
 
-        R7 += 2;                       /* skip flag byte */
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
+/* Result registers: r1/r2 from the camera call, r4 and r7 as the script left them. */
+typedef struct {
+    u32 r1, r2, r4, r7;
+} CutsceneCameraCmdResult;
+
+/* Runs one camera-script command. A nonzero command byte stops the script and
+ * refocuses the camera on the player. A zero byte reads a script pointer,
+ * stores it, starts the camera script, and advances the script position. */
+static CutsceneCameraCmdResult run_or_stop_cutscene_camera(u32 cutscene, u32 script_pos) {
+    CutsceneCameraCmdResult out;
+    call_ReadMapScriptByte_result_CutsceneCmd_run_or_stop_cutscene_camera_script byte = call_ReadMapScriptByte_CutsceneCmd_run_or_stop_cutscene_camera_script(1, script_pos);
+
+    if (byte.r4 != 0) {
+        /* Stop: clear the script pointer, refocus the camera, mark the script inactive */
+        ST32(cutscene + oCutsceneState_CutsceneCameraScriptPtr, NULL);
+        call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_result focus =
+            call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa();
+        ST8(cutscene + oCutsceneState_CutsceneCameraScriptActive, FALSE);
+
+        out.r1 = focus.r1;
+        out.r2 = focus.r2;
+        out.r4 = byte.r4;
+        out.r7 = byte.r7 + 2;
+        return out;
     }
 
+    /* Start: read the script pointer, store it, and run the camera script */
+    call_ReadMapScriptWord_result_CutsceneCmd_run_or_stop_cutscene_camera_script word = call_ReadMapScriptWord_CutsceneCmd_run_or_stop_cutscene_camera_script(2, byte.r7);
+    ST32(cutscene + oCutsceneState_CutsceneCameraScriptPtr, word.r4);
+    call_SetCutsceneCameraScript_result setup = call_SetCutsceneCameraScript(word.r4);
+    ST8(cutscene + oCutsceneState_CutsceneCameraScriptActive, TRUE);
+
+    out.r1 = setup.r1;
+    out.r2 = setup.r2;
+    out.r4 = word.r4;
+    out.r7 = word.r7 + 6;
+    return out;
+}
+
+/* CutsceneCmd_run_or_stop_cutscene_camera_script(r5 = cutscene state, r7 = script position)
+ * -> r1, r2, r4, r7; flags set from the final MOV r0, #1 */
+Next CutsceneCmd_run_or_stop_cutscene_camera_script(void) {
+    CutsceneCameraCmdResult res = run_or_stop_cutscene_camera(R5, R7);
+    R1 = res.r1;
+    R2 = res.r2;
+    R4 = res.r4;
+    R7 = res.r7;
+    SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
 

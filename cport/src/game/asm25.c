@@ -8,6 +8,336 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── weatherComp_putPlayerBack_808F810 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 has no typed C interface yet */
+static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
+    GUEST_CALL(reqBBS_setFlag_e17b0f7_8140A00);
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_thunk_tailLoc808FA90_r0eq0_808FA7C_result;
+/* register form: generated wrapper: thunk_tailLoc808FA90_r0eq0_808FA7C has no typed C interface yet */
+static inline call_thunk_tailLoc808FA90_r0eq0_808FA7C_result call_thunk_tailLoc808FA90_r0eq0_808FA7C(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(thunk_tailLoc808FA90_r0eq0_808FA7C);
+    return (call_thunk_tailLoc808FA90_r0eq0_808FA7C_result){ R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: owPlayer_disableWallCollision_809e254 has no typed C interface yet */
+static inline void call_owPlayer_disableWallCollision_809e254_weatherComp_putPlayerBack_808F810(void) {
+    GUEST_CALL(owPlayer_disableWallCollision_809e254);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n; } call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810;
+/* register form: generated wrapper: owPlayer_stepTowardTarget has no typed C interface yet */
+static inline call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810(void) {
+    GUEST_CALL(owPlayer_stepTowardTarget);
+    return (call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: owPlayer_enableWallCollision_809e248 has no typed C interface yet */
+static inline void call_owPlayer_enableWallCollision_809e248_weatherComp_putPlayerBack_808F810(void) {
+    GUEST_CALL(owPlayer_enableWallCollision_809e248);
+}
+
+typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810;
+/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
+static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810 call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
+    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810){ R7 };
+}
+
+typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_weatherComp_putPlayerBack_808F810;
+/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
+static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_weatherComp_putPlayerBack_808F810 call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
+    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_weatherComp_putPlayerBack_808F810){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
+static inline void call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerFacingDirection);
+}
+
+typedef struct { u32 r2; } call_weatherComp_spawnPlayerAfterReset_808F8AC_result;
+/* register form: generated wrapper: weatherComp_spawnPlayerAfterReset_808F8AC has no typed C interface yet */
+static inline call_weatherComp_spawnPlayerAfterReset_808F8AC_result call_weatherComp_spawnPlayerAfterReset_808F8AC(void) {
+    GUEST_CALL(weatherComp_spawnPlayerAfterReset_808F8AC);
+    return (call_weatherComp_spawnPlayerAfterReset_808F8AC_result){ R2 };
+}
+
+typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_808F810;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_808F810 call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_808F810){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA8C_result;
+/* register form: generated wrapper: sub_808FA8C has no typed C interface yet */
+static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u32 r7) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_808FA8C);
+    return (call_sub_808FA8C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3; } call_weather_requestMapParams_808FD64_result;
+/* register form: generated wrapper: weather_requestMapParams_808FD64 has no typed C interface yet */
+static inline call_weather_requestMapParams_808FD64_result call_weather_requestMapParams_808FD64(void) {
+    GUEST_CALL(weather_requestMapParams_808FD64);
+    return (call_weather_requestMapParams_808FD64_result){ R1, R2, R3 };
+}
+
+/* Weather-component state block, reached through the pointer stored at A_owPlayerStatePtr_808F5D4. */
+#define PUTBACK_PHASE      (A_byte_2000312 - 0x2000310)   /* step counter of the put-back sequence */
+#define PUTBACK_MARKER     (A_byte_2000321 - 0x2000310)   /* set to 0xFF when the sequence starts */
+#define PUTBACK_TARGET_X   (A_word_2000322 - 0x2000310)   /* saved target X (16-bit, shown in 16.16) */
+#define PUTBACK_TARGET_Y   (A_dword_2000324 - 0x2000310)  /* saved target Y (16-bit, shown in 16.16) */
+#define PUTBACK_ANIM       (A_byte_200031F - 0x2000310)   /* fixed animation index */
+#define PUTBACK_FACING     (A_byte_2000320 - 0x2000310)   /* facing direction for the player */
+
+/* The original pops r4, r5 and r7 on exit, so they return to their entry values. */
+typedef struct {
+    u32 result;       /* becomes r0: 0 = finished, 1 = still running */
+    u32 r4, r5, r7;   /* entry values, restored on exit */
+} PutBackExit;
+
+/* Move the player onto the saved target, then set its animation and facing. */
+static void weatherComp_putPlayerBack_placeOnTarget(u32 state) {
+    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_putPlayerBack_808F810(
+        (u32)LD16(state + PUTBACK_TARGET_X) << 16,
+        (u32)LD16(state + PUTBACK_TARGET_Y) << 16,
+        0x40u << 16);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_ANIM));
+    call_SetOWPlayerFacingDirection_weatherComp_putPlayerBack_808F810(LD8(state + PUTBACK_FACING));
+}
+
+/* One frame of the put-back sequence. Returns 0 when finished, 1 while still running. */
+static u32 weatherComp_putPlayerBack_run(u32 aux6, u32 aux7) {
+    u32 state = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 phase;
+
+    call_reqBBS_setFlag_e17b0f7_8140A00();
+    phase = LD8(state + PUTBACK_PHASE);
+
+    /* Phase 0: mark the sequence, run the thunk, release wall collision, advance. */
+    if ((s32)phase <= 0) {
+        call_thunk_tailLoc808FA90_r0eq0_808FA7C_result thunk;
+        ST8(state + PUTBACK_MARKER, 0xFF);
+        R0 = 0xFF;  /* register form: the original passes r0 = 0xFF to the thunk, and the wrapper has no r0 parameter */
+        thunk = call_thunk_tailLoc808FA90_r0eq0_808FA7C(phase, state, aux6, aux7);
+        phase = thunk.r4;
+        state = thunk.r5;
+        aux6 = thunk.r6;
+        aux7 = thunk.r7;
+        call_owPlayer_disableWallCollision_809e254_weatherComp_putPlayerBack_808F810();
+        phase += 1;
+        ST8(state + PUTBACK_PHASE, phase);
+    }
+
+    /* Phase 1: wait until the player has stepped to the target, then place it. */
+    if ((s32)phase <= 1) {
+        call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 step;
+        R4 = phase;  /* register form: stepTowardTarget reads r4 (phase) and r5 (state) as the original left them */
+        R5 = state;
+        step = call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810();
+        phase = step.r4;
+        state = step.r5;
+        aux6 = step.r6;
+        aux7 = step.r7;
+        if (!step.z)
+            return 1;
+        call_owPlayer_enableWallCollision_809e248_weatherComp_putPlayerBack_808F810();
+        phase += 1;
+        ST8(state + PUTBACK_PHASE, phase);
+        weatherComp_putPlayerBack_placeOnTarget(state);
+        call_weatherComp_spawnPlayerAfterReset_808F8AC();
+        call_SetEventFlagFromImmediate_weatherComp_putPlayerBack_808F810(0xB, 0xE4);   /* movflag EVENT_BE4 */
+        return 1;
+    }
+
+    /* Phase 2: run the helper once and advance. */
+    if ((s32)phase <= 2) {
+        call_sub_808FA8C_result sub;
+        sub = call_sub_808FA8C(phase, state, aux6, aux7);
+        phase = sub.r4;
+        state = sub.r5;
+        aux6 = sub.r6;
+        aux7 = sub.r7;
+        phase += 1;
+        ST8(state + PUTBACK_PHASE, phase);
+    }
+
+    /* Phase 3: wait for the step to finish, then place the player and request map params. */
+    {
+        call_owPlayer_stepTowardTarget_result_weatherComp_putPlayerBack_808F810 step;
+        R4 = phase;  /* register form: see the note on the phase 1 call */
+        R5 = state;
+        step = call_owPlayer_stepTowardTarget_weatherComp_putPlayerBack_808F810();
+        state = step.r5;
+        aux6 = step.r6;
+        aux7 = step.r7;
+        if (!step.z)
+            return 1;
+    }
+    ST8(state + PUTBACK_PHASE, 0);
+    weatherComp_putPlayerBack_placeOnTarget(state);
+    call_weather_requestMapParams_808FD64();
+    return 0;
+}
+
+/* Typed entry: r4, r5 and r7 are passed in and returned unchanged, as the original pops them. */
+static PutBackExit weatherComp_putPlayerBack(u32 entry_r4, u32 entry_r5, u32 aux6, u32 aux7) {
+    PutBackExit out;
+    out.r7 = aux7;
+    out.result = weatherComp_putPlayerBack_run(aux6, aux7);
+    out.r4 = entry_r4;
+    out.r5 = entry_r5;
+    return out;
+}
+
+/* weatherComp_putPlayerBack_808F810: r6 r7 r10 lr -> r0 (nz) r1 r2 r3 r4 r5 r7 */
+Next weatherComp_putPlayerBack_808F810(void) {
+    PutBackExit out = weatherComp_putPlayerBack(R4, R5, R6, R7);
+    R0 = out.result;
+    R4 = out.r4;
+    R5 = out.r5;
+    R7 = out.r7;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── weatherComp_spawnPlayerAfterReset_808F8AC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: owPlayer_setS2000AA0Param0x4_809e314 has no typed C interface yet */
+static inline void call_owPlayer_setS2000AA0Param0x4_809e314(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(owPlayer_setS2000AA0Param0x4_809e314);
+}
+
+typedef struct { u32 r4, r5; } call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_weatherComp_spawnPlayerAfterReset_808F8AC;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2, r4, r5; bool z, n, c, v; } call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R2, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline void call_SetOWPlayerNaviPaletteIndex_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerNaviPaletteIndex);
+}
+
+typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_weatherComp_spawnPlayerAfterReset_808F8AC;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_weatherComp_spawnPlayerAfterReset_808F8AC call_ReadOWPlayerObjectCoords_weatherComp_spawnPlayerAfterReset_808F8AC(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R0, R1 };
+}
+
+typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_spawnPlayerAfterReset_808F8AC;
+/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
+static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_spawnPlayerAfterReset_808F8AC call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
+    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R7 };
+}
+
+/* register form: generated wrapper: owPlayer_clearInteractionLocked_809e23c has no typed C interface yet */
+static inline void call_owPlayer_clearInteractionLocked_809e23c(void) {
+    GUEST_CALL(owPlayer_clearInteractionLocked_809e23c);
+}
+
+/* loc_809E306 is an alternate entry with no generated wrapper; it takes its value in r0. */
+static void set_ow_player_param_809E306(u32 value) { /* register form: calls loc_809E306, which has no typed C interface yet (noted by the tool) */
+    R0 = value;
+    GUEST_CALL(loc_809E306);
+}
+
+/* Set the overworld player back up after a reset: reload its sprite, restore the
+ * navi palette, re-apply its position and unlock interaction. */
+static void spawn_player_after_reset(u32 toolkit) {
+    call_owPlayer_setS2000AA0Param0x4_809e314(3);
+
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+
+    /* reload the player's sprite and restart its current animation, without a shadow */
+    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, player);
+    call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(LD8(player + 0x14), player);
+    call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC(player);
+    call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC(player);
+    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC(player);
+
+    u32 palette_source = LD32(A_owPlayerStatePtr_808F5D4);
+    call_SetOWPlayerNaviPaletteIndex_weatherComp_spawnPlayerAfterReset_808F8AC(LD8(palette_source + 0x1C));
+
+    /* write the player's current coordinates back, with 0x400000 as the third argument */
+    call_ReadOWPlayerObjectCoords_result_weatherComp_spawnPlayerAfterReset_808F8AC coords = call_ReadOWPlayerObjectCoords_weatherComp_spawnPlayerAfterReset_808F8AC();
+    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_weatherComp_spawnPlayerAfterReset_808F8AC(
+        coords.r0, coords.r1, 0x40 << 16);
+
+    call_owPlayer_clearInteractionLocked_809e23c();
+    set_ow_player_param_809E306(4);
+}
+
+/* weatherComp_spawnPlayerAfterReset_808F8AC(r10 = toolkit); r2 is left as the callees leave it.
+ * The sprite calls take the player object in r5, so the caller's r5 is restored afterwards. */
+Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
+    u32 caller_r5 = R5;
+    spawn_player_after_reset(R10);
+    R5 = caller_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── busStation_runBusMoveSequence_controller_808F900 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
@@ -1005,6 +1335,160 @@ Next weather_requestMapParams_808FD64(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── weatherComp_init_808FDC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_init_808FDC0;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_weatherComp_init_808FDC0 call_TestEventFlagFromImmediate_weatherComp_init_808FDC0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_weatherComp_init_808FDC0){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord_weatherComp_init_808FDC0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R2, R3 };
+}
+
+/* register form: generated wrapper: clearWorkArea_808FE64 has no typed C interface yet */
+static inline void call_clearWorkArea_808FE64(void) {
+    GUEST_CALL(clearWorkArea_808FE64);
+}
+
+typedef struct { u32 r2, r4, r5; } call_ClearEventFlagRangeFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagRangeFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagRangeFromImmediate_result call_ClearEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ClearEventFlagRangeFromImmediate);
+    return (call_ClearEventFlagRangeFromImmediate_result){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline void call_ClearEventFlagFromImmediate_weatherComp_init_808FDC0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+}
+
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R3 };
+}
+
+typedef struct { u32 r5, r7; } call_spawnOverworldMapObjects1aLoop_result;
+/* register form: generated wrapper: spawnOverworldMapObjects1aLoop has no typed C interface yet */
+static inline call_spawnOverworldMapObjects1aLoop_result call_spawnOverworldMapObjects1aLoop(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(spawnOverworldMapObjects1aLoop);
+    return (call_spawnOverworldMapObjects1aLoop_result){ R5, R7 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0;
+/* register form: generated wrapper: ow_spawnMapObject1b has no typed C interface yet */
+static inline call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0 call_ow_spawnMapObject1b_weatherComp_init_808FDC0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_spawnMapObject1b);
+    return (call_ow_spawnMapObject1b_result_weatherComp_init_808FDC0){ R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r7; } call_battle_initAIChipQueueSlot_result;
+/* register form: generated wrapper: battle_initAIChipQueueSlot has no typed C interface yet */
+static inline call_battle_initAIChipQueueSlot_result call_battle_initAIChipQueueSlot(void) {
+    GUEST_CALL(battle_initAIChipQueueSlot);
+    return (call_battle_initAIChipQueueSlot_result){ R7 };
+}
+
+typedef struct { u32 r2; } call_spawnSevenOverworldMapObjects_result;
+/* register form: generated wrapper: spawnSevenOverworldMapObjects has no typed C interface yet */
+static inline call_spawnSevenOverworldMapObjects_result call_spawnSevenOverworldMapObjects(void) {
+    GUEST_CALL(spawnSevenOverworldMapObjects);
+    return (call_spawnSevenOverworldMapObjects_result){ R2 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_initScenarioEffect_8003914_result;
+/* register form: generated wrapper: initScenarioEffect_8003914 has no typed C interface yet */
+static inline call_initScenarioEffect_8003914_result call_initScenarioEffect_8003914(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(initScenarioEffect_8003914);
+    return (call_initScenarioEffect_8003914_result){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r3, r4; } call_bbs_requestOnEventBE4_809003C_result_weatherComp_init_808FDC0;
+/* register form: generated wrapper: bbs_requestOnEventBE4_809003C has no typed C interface yet */
+static inline call_bbs_requestOnEventBE4_809003C_result_weatherComp_init_808FDC0 call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0(void) {
+    GUEST_CALL(bbs_requestOnEventBE4_809003C);
+    return (call_bbs_requestOnEventBE4_809003C_result_weatherComp_init_808FDC0){ R1, R3, R4 };
+}
+
+/* Event flags, as (group, index) pairs for the *EventFlagFromImmediate functions */
+#define WEATHER_FLAG_GROUP        0x0B
+#define FLAG_BE0                  0xE0
+#define FLAG_BE9                  0xE9    /* first of 6 flags cleared on reset */
+#define FLAG_BF2                  0xF2
+#define FLAG_BF4                  0xF4    /* first of 7 flags cleared on reset */
+#define FLAG_STATE_INITIALIZED    0xFB    /* when set, the saved state is kept */
+
+/* Fields of the 0x60-byte work area pointed to by off_808FDB8 */
+#define WORK_SIZE                 0x60
+#define oWork_Byte04              (A_byte_2000314 - 0x2000310)
+#define oWork_Byte08              (A_byte_2000318 - 0x2000310)
+#define oWork_Byte16              (A_dword_2000324 + 2 - 0x2000310)
+#define oWork_Word20              (A_dword_2000330 - 0x2000310)
+
+/* Put the persistent work area and its event flags back to their starting values */
+static void reset_weather_state(u32 work) {
+    call_ZeroFillByWord_weatherComp_init_808FDC0(LD32(A_off_808FDB8), WORK_SIZE);
+    call_clearWorkArea_808FE64();
+
+    ST8(work + oWork_Byte04, 0xFF);
+    ST32(work + oWork_Word20, 0xFF);
+    ST8(work + oWork_Byte08, 1);
+    ST8(work + oWork_Byte16, 3);
+
+    call_ClearEventFlagRangeFromImmediate(WEATHER_FLAG_GROUP, FLAG_BF4, 7);
+    call_ClearEventFlagRangeFromImmediate(WEATHER_FLAG_GROUP, FLAG_BE9, 6);
+    call_ClearEventFlagFromImmediate_weatherComp_init_808FDC0(WEATHER_FLAG_GROUP, FLAG_BF2);
+    call_SetEventFlagFromImmediate(WEATHER_FLAG_GROUP, FLAG_BE0);
+}
+
+/* Initialize the weather component: reset its state if needed, then spawn its
+ * overworld objects and effects. r4 is handed on to the first spawn loop. */
+static void init_weather_comp(u32 r4) {
+    u32 work = LD32(A_off_808FDB8);
+
+    /* Z clear means the flag is set */
+    if (call_TestEventFlagFromImmediate_weatherComp_init_808FDC0(WEATHER_FLAG_GROUP, FLAG_STATE_INITIALIZED).z)
+        reset_weather_state(work);
+
+    call_clearWorkArea_808FE64();
+    u32 spawn_r5 = call_spawnOverworldMapObjects1aLoop(r4, work).r5;
+    call_ow_spawnMapObject1b_weatherComp_init_808FDC0(spawn_r5);
+    call_battle_initAIChipQueueSlot();
+    call_spawnSevenOverworldMapObjects();
+    call_initScenarioEffect_8003914(1);
+    call_bbs_requestOnEventBE4_809003C_weatherComp_init_808FDC0();
+}
+
+/* weatherComp_init_808FDC0(r4) -> r1 r2 r3 r7 as left by the callees; r5 is kept */
+Next weatherComp_init_808FDC0(void) {
+    u32 caller_r5 = R5;
+    init_weather_comp(R4);
+    R5 = caller_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_initBus ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result;
@@ -1805,6 +2289,210 @@ Next weatherComp_layOrbTrail_809005C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── weatherComp_spawnObject1DNearPlayer_80900C8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8){ R0, R1, R2 };
+}
+
+typedef struct { u32 r2, r4, r6; } call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8 call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8){ R2, R4, R6 };
+}
+
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_weatherComp_spawnObject1DNearPlayer_80900C8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+}
+
+enum {
+    NEARBY_OBJECT_TYPE = 0x1D,     /* overworld map object spawned by this routine */
+    NEARBY_OBJECT_OFFSET = 0x20,   /* distance from the player on each axis */
+    OFFSET_SPAWN_COUNT = 6         /* u16 in the weather component: objects spawned so far */
+};
+
+static void set_event_flag(u32 flag) {
+    call_SetEventFlagFromImmediate_weatherComp_spawnObject1DNearPlayer_80900C8(flag >> 8, flag & 0xFF);
+}
+
+/* Spawn one map object next to the player, count it in the weather component,
+ * then set the three related event flags (including "PET disabled"). */
+static void spawn_object_near_player(u32 weather) {
+    call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 player = call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8();
+    u32 x = player.r0 + NEARBY_OBJECT_OFFSET;
+    u32 y = player.r1 - NEARBY_OBJECT_OFFSET;
+    u32 z = player.r2 - NEARBY_OBJECT_OFFSET;
+    u32 spawn_count = LD16(weather + OFFSET_SPAWN_COUNT);
+
+    /* The count is passed in r4, and the increment applies to the r4 handed back. */
+    call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8 spawned =
+        call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(NEARBY_OBJECT_TYPE, x, y, z, spawn_count);
+    ST16(weather + OFFSET_SPAWN_COUNT, spawned.r4 + 1);
+
+    set_event_flag(EVENT_BE5);
+    set_event_flag(EVENT_PET_DISABLED);
+    set_event_flag(EVENT_1739);
+}
+
+/* weatherComp_spawnObject1DNearPlayer_80900C8(r5 = weather component) -> r5 (unchanged) */
+Next weatherComp_spawnObject1DNearPlayer_80900C8(void) {
+    u32 weather = R5;
+    spawn_object_near_player(weather);
+    R5 = weather;
+    RETURN_TO_CALLER();
+}
+
+/* ── weatherComp_pickScript_8090104 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool z, n; } call_weatherComp_checkTrigger70_8090004_result;
+/* register form: generated wrapper: weatherComp_checkTrigger70_8090004 has no typed C interface yet */
+static inline call_weatherComp_checkTrigger70_8090004_result call_weatherComp_checkTrigger70_8090004(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(weatherComp_checkTrigger70_8090004);
+    return (call_weatherComp_checkTrigger70_8090004_result){ R1, R2, R3, R4, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool z, n; } call_weatherComp_checkTrigger60_8090020_result;
+/* register form: generated wrapper: weatherComp_checkTrigger60_8090020 has no typed C interface yet */
+static inline call_weatherComp_checkTrigger60_8090020_result call_weatherComp_checkTrigger60_8090020(u32 r4, u32 r5) {
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(weatherComp_checkTrigger60_8090020);
+    return (call_weatherComp_checkTrigger60_8090020_result){ R1, R2, R3, R4, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3, r4, r5; bool z, n; } call_checkCurrentMapEventFlag_80902DC_result;
+/* register form: generated wrapper: checkCurrentMapEventFlag_80902DC has no typed C interface yet */
+static inline call_checkCurrentMapEventFlag_80902DC_result call_checkCurrentMapEventFlag_80902DC(void) {
+    GUEST_CALL(checkCurrentMapEventFlag_80902DC);
+    return (call_checkCurrentMapEventFlag_80902DC_result){ R1, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_checkObjectField20Zero_808FF8C_result;
+/* register form: generated wrapper: checkObjectField20Zero_808FF8C has no typed C interface yet */
+static inline call_checkObjectField20Zero_808FF8C_result call_checkObjectField20Zero_808FF8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(checkObjectField20Zero_808FF8C);
+    return (call_checkObjectField20Zero_808FF8C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3; } call_SetOWPlayerNaviPaletteIndex_result;
+/* register form: generated wrapper: SetOWPlayerNaviPaletteIndex has no typed C interface yet */
+static inline call_SetOWPlayerNaviPaletteIndex_result call_SetOWPlayerNaviPaletteIndex(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetOWPlayerNaviPaletteIndex);
+    return (call_SetOWPlayerNaviPaletteIndex_result){ R3 };
+}
+
+typedef struct { u32 r1, r3, r4; bool z, n; } call_weatherComp_findRingCapture_80901EC_result;
+/* register form: generated wrapper: weatherComp_findRingCapture_80901EC has no typed C interface yet */
+static inline call_weatherComp_findRingCapture_80901EC_result call_weatherComp_findRingCapture_80901EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(weatherComp_findRingCapture_80901EC);
+    return (call_weatherComp_findRingCapture_80901EC_result){ R1, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* weatherComp_pickScript_8090104: choose the weather-component script for the object in r5.
+ * Returns the script address in r0. Each callee's returned r4/r5 is carried forward,
+ * as the original does through those registers. */
+
+static u32 pick_script(u32 obj) {
+    /* Gate 1: trigger 70. Z set means "go on to trigger 60". */
+    call_weatherComp_checkTrigger70_8090004_result t70 = call_weatherComp_checkTrigger70_8090004(obj);
+    u32 r4 = t70.r4;
+    obj = t70.r5;
+    if (!t70.z)
+        return A_byte_808F668;
+
+    /* Gate 2: trigger 60. */
+    call_weatherComp_checkTrigger60_8090020_result t60 = call_weatherComp_checkTrigger60_8090020(r4, obj);
+    r4 = t60.r4;
+    obj = t60.r5;
+    if (!t60.z)
+        return A_byte_808F67C;
+
+    /* Gate 3: a set map event flag ends the pick with the current r4. */
+    call_checkCurrentMapEventFlag_80902DC_result map = call_checkCurrentMapEventFlag_80902DC();
+    r4 = map.r4;
+    obj = map.r5;
+    if (!map.z)
+        return r4;
+
+    /* Object field 0x20 non-zero: EVENT_BF2 must be set, else use the BF2 script. */
+    call_checkObjectField20Zero_808FF8C_result field = call_checkObjectField20Zero_808FF8C(obj);
+    if (!field.z) {
+        /* movflag EVENT_BF2 -> r0 = 0x0B, r1 = 0xF2 */
+        call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 bf2 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xF2);
+        if (bf2.z)
+            return A_byte_808F728;
+    }
+
+    /* EVENT_BE6 set: count down the navi-palette timer at obj+0x16. */
+    /* movflag EVENT_BE6 -> r0 = 0x0B, r1 = 0xE6 */
+    call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 be6 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xE6);
+    if (!be6.z) {
+        u32 timer = (u32)LD8(obj + 0x16) - 1;
+        ST8(obj + 0x16, timer);
+        if (timer == 0) {
+            /* Timer finished: reset the state byte at +0x0E and reload the timer. */
+            ST8(obj + 0x0E, 0);
+            ST8(obj + 0x16, 3);
+            return A_byte_808F690;
+        }
+        /* Palette index counts down from 3 as the timer runs down. */
+        u32 palette = 3 - timer;
+        ST8(obj + 0x1C, palette);
+        call_SetOWPlayerNaviPaletteIndex(palette);
+        return A_weatherCompBeastOutScript_808F6EC;
+    }
+
+    /* Ring capture check. */
+    call_weatherComp_findRingCapture_80901EC_result ring = call_weatherComp_findRingCapture_80901EC(obj);
+    r4 = ring.r4;
+    if (!ring.z)
+        return A_byte_808F748;
+
+    /* Mark the ring as pending (0xFF at +0x0B) only if it is currently clear. */
+    if (LD8(obj + 0x0B) != 0)
+        return r4;
+    ST8(obj + 0x0B, 0xFF);
+    return A_byte_808F788;
+}
+
+/* sub_8090104 entry: r5 = object pointer -> r0 = script address.
+ * The original starts with r4 = 0 and restores r4/r5 on return (push/pop),
+ * so r4 is zeroed for the first callee and both are restored afterwards. */
+Next weatherComp_pickScript_8090104(void) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R4 = 0;
+    R0 = pick_script(saved_r5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── weatherComp_checkRingCapture_809019C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_weatherComp_checkRingCapture_809019C;
@@ -1947,6 +2635,63 @@ Next weatherComp_findRingCapture_80901EC(void) {
     R1 = res.last_r1;
     R3 = res.last_r3;
     SET_FLAGS_NZ(res.found);
+    RETURN_TO_CALLER();
+}
+
+/* ── weatherComp_isTornadoInRing_809022C ── */
+#define TORNADO_RING_MAX_POINTS 0x19
+#define TORNADO_RING_Y_TABLE    0x3C  /* offset of the y coordinates after the x coordinates */
+
+/* Is tracked position `slot` of the weather object inside the tornado ring?
+ * Ray cast towards +x: count the ring edges that cross the position's y, using each
+ * edge's start point for the x test. An odd count means inside.
+ * The object holds the ring's point count at +6, the crossing counter at +9,
+ * x positions at +0x40 and y positions at +0x46. All coordinates are signed. */
+static bool is_position_in_tornado_ring(u32 object, u32 slot) {
+    u32 ring = LD32(A_off_808FDB8 + (A_dword_808FDBC - 0x808FDB8));
+    s32 i = 0;
+    s32 point_count;
+
+    ST8(object + 9, 0);
+
+    do {
+        s32 x = (s32)LDS16(object + (slot << 1) + 0x40) - 0x14;
+        s32 start_x = (s32)LDS16(ring + (u32)i * 2);
+
+        if (x <= start_x) {
+            s32 y = (s32)LDS16(object + (slot << 1) + 0x46);
+            s32 start_y = (s32)LDS16(ring + TORNADO_RING_Y_TABLE + (u32)i * 2);
+            bool above_start = y > start_y;
+
+            /* The edge ends at the next point, wrapping back to the first one. */
+            s32 next = i + 1;
+            s32 last = TORNADO_RING_MAX_POINTS - 1;
+            s32 count = (s32)LD16(object + 6);
+            if (count < TORNADO_RING_MAX_POINTS)
+                last = count - 1;
+            if (i >= last)
+                next = 0;
+
+            s32 end_y = (s32)LDS16(ring + TORNADO_RING_Y_TABLE + (u32)next * 2);
+            bool above_end = y > end_y;
+
+            if (above_start != above_end)
+                ST8(object + 9, LD8(object + 9) + 1);
+        }
+
+        point_count = (s32)LD16(object + 6);
+        if (point_count >= TORNADO_RING_MAX_POINTS)
+            point_count = TORNADO_RING_MAX_POINTS;
+        i++;
+    } while (i < point_count);
+
+    return (LD8(object + 9) & 1) != 0;
+}
+
+/* weatherComp_isTornadoInRing_809022C(r0 = position slot, r5 = weather object) -> Z clear if inside */
+Next weatherComp_isTornadoInRing_809022C(void) {
+    bool inside = is_position_in_tornado_ring(R5, R0);
+    SET_FLAGS_NZ((u32)inside);
     RETURN_TO_CALLER();
 }
 

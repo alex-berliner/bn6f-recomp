@@ -3642,6 +3642,46 @@ Next textbox_sumCursorEntryHeader_80317C2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── table_GetCurrentEntryColumnCount_80317FA ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; } call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA;
+/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
+static inline call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA call_table_GetCurrentEntryHeader_8031760_table_GetCurrentEntryColumnCount_80317FA(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
+    return (call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA){ R0, R1, R2, R3, R5 };
+}
+
+/* Sum of the two fields returned by table_GetCurrentEntryHeader_8031760, with the
+ * operands kept so the adapter can set the C and V flags from the add. */
+typedef struct {
+    u32 sum;
+    u32 first;
+    u32 second;
+} ColumnCountSum;
+
+static ColumnCountSum column_count_sum(void) {
+    call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA header =
+        call_table_GetCurrentEntryHeader_8031760_table_GetCurrentEntryColumnCount_80317FA(1);
+    ColumnCountSum result;
+    result.first = header.r0;
+    result.second = header.r1;
+    result.sum = result.first + result.second;
+    return result;
+}
+
+/* table_GetCurrentEntryColumnCount_80317FA: returns the column count for the current
+ * entry header (header field 0 plus field 1). r1 is always left as 0. The final flags
+ * are N/Z from r1 = 0 (Z set, N clear); C and V are those of the add. */
+Next table_GetCurrentEntryColumnCount_80317FA(void) {
+    ColumnCountSum s = column_count_sum();
+    R0 = s.sum;
+    R1 = 0;
+    SET_FLAGS_ADD(s.first, s.second);
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_calcPanelDistance_803182A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r6, r7; } call_battle_calcRelPosToTarget_803172E_result_battle_calcPanelDistance_803182A;

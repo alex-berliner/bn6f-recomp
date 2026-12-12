@@ -4083,6 +4083,32 @@ Next ai_attackSpawnTimedTempObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── tornadoAiAttack_80ED454 ── */
+/* Call one attack phase handler through its code address. The handler is
+ * entered with the phase offset in r0 and its own address in r1, as the
+ * original leaves them; whatever it returns stays in the registers. */
+static void run_tornado_phase(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = phase;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Tornado attack AI: dispatch to the current phase of the attack
+ * (0 = strike the two front panels, 4 = release). The phase is the byte at
+ * oAIAttackVars_HitElement, used directly as a byte offset into the table. */
+static void tornado_ai_attack(u32 attack_vars) {
+    u32 phase = LD8(attack_vars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_off_80ED468 + phase);
+
+    run_tornado_phase(phase, handler);
+}
+
+/* tornadoAiAttack_80ED454(r7 = AI attack vars) */
+Next tornadoAiAttack_80ED454(void) {
+    tornado_ai_attack(R7);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80ED55C ── */
 /* Run one attack step handler through its code address. The handler receives the step's
  * table offset in r0 and its own address in r1, and leaves its results in the registers

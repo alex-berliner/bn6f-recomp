@@ -620,6 +620,81 @@ Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── updateChipSlotGfx_8033C68 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68;
+/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68 call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueWordAlignedGFXTransfer);
+    return (call_QueueWordAlignedGFXTransfer_result_updateChipSlotGfx_8033C68){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r5; } call_gfxTransfer_8033DA0_result;
+/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
+static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(gfxTransfer_8033DA0);
+    return (call_gfxTransfer_8033DA0_result){ R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68 call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_updateChipSlotGfx_8033C68){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_updateChipSlotGfx_8033C68;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_updateChipSlotGfx_8033C68 call_PlaySoundEffect_updateChipSlotGfx_8033C68(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_updateChipSlotGfx_8033C68){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chip slot animation step. obj+6 is the animation frame (0..0x11, wrapping to 0).
+ * obj+7 is a countdown; when it runs out, the slot plays its sound and resets to 0x60. */
+static void update_chip_slot_gfx(u32 obj) {
+    u32 frame = LD8(obj + 6);
+    u32 src = LD32(A_off_8033D2C + (frame << 2));
+    call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(src, 0x6017400, 0x100);
+
+    frame = LD8(obj + 6);
+    call_gfxTransfer_8033DA0(LD8(A_byte_8033CC4 + frame));
+
+    /* Advance to the next frame, wrapping after 18 frames. */
+    frame = LD8(obj + 6) + 1;
+    if ((s32)frame >= 0x12)
+        frame = 0;
+    ST8(obj + 6, frame);
+
+    call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(0x801740FD, 0xC7A0, 1, 0);
+    call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(0xA017400D, 0xC7A0, 1, 0);
+
+    /* Tick the countdown. At zero or below, play the sound and restart it.
+     * r2 = 1 is still the value set for the second sprite call. */
+    s32 timer = (s32)LD8(obj + 7) - 1;
+    if (timer > 0) {
+        ST8(obj + 7, timer);
+    } else {
+        call_PlaySoundEffect_updateChipSlotGfx_8033C68(0x9A, 1);
+        ST8(obj + 7, 0x60);
+    }
+}
+
+Next updateChipSlotGfx_8033C68(void) {
+    update_chip_slot_gfx(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── internet_tickAlertSoundTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;

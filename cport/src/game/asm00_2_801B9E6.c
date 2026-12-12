@@ -1266,38 +1266,53 @@ Next battleObject_spawnPanelEffects_801BD3C(void) {
 }
 
 /* ── AddRandomVarianceToTwoCoords ── */
-/* AddRandomVarianceToTwoCoords(r0 = variance mask, r1 = coord A, r3 = coord B):
- * Jitter two coordinates by a centered random offset applied in the
- * fixed-point high half:
- *     coord += ((rng & mask) - mask/2) << 16
- * Coord A uses the low 16 bits of the RNG roll, coord B the high 16 bits.
- * r2/r4/r6/r7 must come out untouched; since GetRNG may trash registers,
- * the original saves r0-r3 around the call (and r4/r6/r7 at entry), so we
- * keep everything we have to preserve in locals across the call. */
-Next AddRandomVarianceToTwoCoords(void) {
-    u32 mask = R0;
-    u32 coordA = R1;
-    u32 coordB = R3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetRNG_result;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result call_GetRNG(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result){ R0 };
+}
+
+/* Jitter two coordinates by a random amount whose range is set by mask.
+ * The RNG value is ANDed with mask (low half for x, high half for y), and
+ * half of mask is subtracted, so each offset lies in [-(mask>>1), mask-(mask>>1)].
+ * Each offset is shifted into the high 16 bits before it is added.
+ * r2, r4, r6 and r7 are preserved: they are passed in and returned unchanged,
+ * because the GetRNG call may leave them modified. */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 r2;
+    u32 r4;
+    u32 r6;
+    u32 r7;
+} VarianceResult;
+
+static VarianceResult add_random_variance_to_two_coords(u32 x, u32 y, u32 mask,
+                                                        u32 r2, u32 r4, u32 r6, u32 r7) {
+    u32 rng = call_GetRNG().r0;
     u32 half = mask >> 1;
 
-    /* Values the caller expects back unchanged; GetRNG is free to clobber
-     * caller-saved registers, so snapshot them before the call. */
-    u32 savedR2 = R2;
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
+    VarianceResult out;
+    out.x = x + ((((rng & mask) - half)) << 16);
+    out.y = y + ((((((rng >> 16) & mask) - half)) << 16));
+    out.r2 = r2;
+    out.r4 = r4;
+    out.r6 = r6;
+    out.r7 = r7;
+    return out;
+}
 
-    GUEST_CALL(GetRNG);
-    u32 rng = R0;
-
-    R1 = coordA + (((rng & mask) - half) << 16);
-    R3 = coordB + ((((rng >> 16) & mask) - half) << 16);
-
-    R2 = savedR2;
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
-
+/* AddRandomVarianceToTwoCoords: r0 = mask, r1 = x, r3 = y -> r1 = x', r3 = y' */
+Next AddRandomVarianceToTwoCoords(void) {
+    VarianceResult v = add_random_variance_to_two_coords(R1, R3, R0, R2, R4, R6, R7);
+    R1 = v.x;
+    R2 = v.r2;
+    R3 = v.y;
+    R4 = v.r4;
+    R6 = v.r6;
+    R7 = v.r7;
     RETURN_TO_CALLER();
 }
 

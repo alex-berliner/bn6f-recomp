@@ -1433,6 +1433,36 @@ Next battleObject_loadKindTableValues_80842D8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── uses_svc_8084308 ── */
+/* Field offsets used by this routine (no names in the disassembly). */
+#define OFS_SOURCE_VALUE   0x0B
+#define OFS_RESULT_A       0x0D
+#define OFS_RESULT_B       0x10
+
+/* BIOS Div (svc 6): returns numerator / denominator.
+ * The BIOS also leaves the remainder in r1 and |quotient| in r3; callers
+ * read r3, which this call leaves in place. */
+static u32 bios_div_uses_svc_8084308(s32 numerator, s32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = (u32)numerator;
+    R1 = (u32)denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Divide the byte at +0x0B by 5 and store the quotient in both
+ * the +0x10 and +0x0D bytes of the object. */
+static void store_value_div5(u32 object) {
+    u32 quotient = bios_div_uses_svc_8084308((s32)LD8(object + OFS_SOURCE_VALUE), 5);
+    ST8(object + OFS_RESULT_B, quotient);
+    ST8(object + OFS_RESULT_A, quotient);
+}
+
+/* uses_svc_8084308(r5 = object) -> r2, r3 as left by the BIOS division */
+Next uses_svc_8084308(void) {
+    store_value_div5(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── initBattleFieldTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result;

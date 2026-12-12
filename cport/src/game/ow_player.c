@@ -2410,17 +2410,25 @@ Next SetPlayerCanMoveEventFlag(void) {
 }
 
 /* ── ClearPlayerCanMoveEventFlag ── */
-/* ClearPlayerCanMoveEventFlag: clear the "player can move" event flag
- * (flag word 0x17, bit 0x14 of the event flag work area at 0x2001c88,
- * i.e. the bit at 0x2001f6a). Delegates to the generic flag-clearing
- * helper, which leaves r0/r1/r3 and the nz/c/v flags as its callers
- * expect. */
-Next ClearPlayerCanMoveEventFlag(void) {
-    R0 = 0x17; /* EVENT_PLAYER_CAN_MOVE: flag word index */
-    R1 = 0x14; /* bit index within that word */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_ClearPlayerCanMoveEventFlag){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Clear the EVENT_PLAYER_CAN_MOVE event flag (flag id 0x17, arg 0x14 per movflag).
+ * The callee's results (r1, r3, c, v) are left in registers by the wrapper call. */
+static void clear_player_can_move_event_flag(void) {
+    call_ClearEventFlagFromImmediate_ClearPlayerCanMoveEventFlag(0x17, 0x14);
+}
+
+/* ClearPlayerCanMoveEventFlag: 0809E0A4-0809E0B0 THUMB */
+Next ClearPlayerCanMoveEventFlag(void) {
+    clear_player_can_move_event_flag();
     RETURN_TO_CALLER();
 }
 

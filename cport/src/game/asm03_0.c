@@ -2943,6 +2943,107 @@ Next battleObject_enterState4_8027618(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_waitThenFadeScreen ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5; } call_SetScreenFade_result_t4_waitThenFadeScreen;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_t4_waitThenFadeScreen call_SetScreenFade_t4_waitThenFadeScreen(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_t4_waitThenFadeScreen){ R3, R5 };
+}
+
+typedef struct { u32 r2; } call_cameraSetShake_result;
+/* register form: generated wrapper: cameraSetShake has no typed C interface yet */
+static inline call_cameraSetShake_result call_cameraSetShake(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(cameraSetShake);
+    return (call_cameraSetShake_result){ R2 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_t4_waitThenFadeScreen;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_t4_waitThenFadeScreen call_PlaySoundEffect_t4_waitThenFadeScreen(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_t4_waitThenFadeScreen){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+enum {
+    FADE_WAIT_FRAMES   = 0x10,
+    FADE_MODE          = 0x64,
+    FADE_SPEED_t4_waitThenFadeScreen         = 8,
+    SHAKE_INTENSITY    = 1,
+    SHAKE_FRAMES       = 0x28,
+    SOUND_FADE_FIRST   = 0x94 + 0xFF,
+    SOUND_FADE_SECOND  = 0xBC,
+    NEXT_STATE         = 8,
+
+    OFS_STATE          = 0x02,
+    OFS_WAIT_TIMER     = 0x40
+};
+
+typedef struct {
+    u32 r0;           /* timer while waiting, else the new state */
+    u32 nz_value;     /* result that sets N and Z */
+    u32 cmp_a, cmp_b; /* a compare that yields the final C and V */
+} WaitFadeResult;
+
+/* Operands of a compare (a - b) that produces the given carry and overflow. */
+static void compare_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
+    if (overflow) {
+        *a = carry ? 0x80000000u : 0x7FFFFFFFu;
+        *b = carry ? 1u : 0xFFFFFFFFu;
+    } else {
+        *a = carry ? 1u : 0u;
+        *b = carry ? 0u : 1u;
+    }
+}
+
+/* Wait 16 frames, then start the screen fade with a camera shake and two
+ * sound effects, and move the object on to its next state. */
+static WaitFadeResult wait_then_fade_screen(u32 obj) {
+    WaitFadeResult result;
+    u32 timer = LD32(obj + OFS_WAIT_TIMER) + 1;
+
+    ST32(obj + OFS_WAIT_TIMER, timer);
+    if ((s32)timer < FADE_WAIT_FRAMES) {
+        result.r0 = timer;
+        result.nz_value = timer - FADE_WAIT_FRAMES;
+        result.cmp_a = timer;
+        result.cmp_b = FADE_WAIT_FRAMES;
+        return result;
+    }
+
+    ST32(obj + OFS_WAIT_TIMER, 0);
+    call_SetScreenFade_t4_waitThenFadeScreen(FADE_MODE, FADE_SPEED_t4_waitThenFadeScreen);
+
+    /* r2 is handed on from each call to the next sound effect */
+    u32 r2 = call_cameraSetShake(SHAKE_INTENSITY, SHAKE_FRAMES).r2;
+    r2 = call_PlaySoundEffect_t4_waitThenFadeScreen(SOUND_FADE_FIRST, r2).r2;
+    call_PlaySoundEffect_result_t4_waitThenFadeScreen sound = call_PlaySoundEffect_t4_waitThenFadeScreen(SOUND_FADE_SECOND, r2);
+
+    ST16(obj + OFS_STATE, NEXT_STATE);
+
+    result.r0 = NEXT_STATE;
+    result.nz_value = NEXT_STATE;
+    /* C and V are still those left by the last sound effect */
+    compare_operands_for_cv(sound.c, sound.v, &result.cmp_a, &result.cmp_b);
+    return result;
+}
+
+/* t4_waitThenFadeScreen(r5 = object) -> r0, flags */
+Next t4_waitThenFadeScreen(void) {
+    WaitFadeResult result = wait_then_fade_screen(R5);
+    R0 = result.r0;
+    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
+    SET_FLAGS_NZ(result.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── objectWaitFramesThenSetStateC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC;

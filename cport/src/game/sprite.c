@@ -360,6 +360,76 @@ Next initUncompSpriteState_80028d4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── uncompSprite_8002906 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit_uncompSprite_8002906(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R3 };
+}
+
+/* Queue-table layout at the base of A_byte_200DCA0 (the sprite load queue). */
+#define SPRITE_VRAM_LIMIT        0x2040000u /* a load may not end at or past this address */
+#define LOAD_QUEUE_MAX           12         /* the queue holds at most 12 loads */
+#define LOAD_QUEUE_COUNT         0x00       /* byte: number of queued loads */
+#define LOAD_QUEUE_KEYS          0x04       /* halfword per entry: (type << 8) | index */
+#define LOAD_QUEUE_DESTS         0x1C       /* word per entry: destination + 4 */
+#define LOAD_QUEUE_NEXT_DEST     0x4C       /* word: next free destination in VRAM */
+
+/* Decompresses every sprite in the list into VRAM and records it in the load queue.
+ * Stops at the 0xFF terminator (returns TRUE), or returns FALSE without decompressing
+ * the entry that would overflow VRAM or the queue. */
+static u32 uncomp_sprite_list(u32 sprite_load) {
+    u32 queue = A_byte_200DCA0;
+    u32 sprite_table = A_SpritePointersList;
+    u32 dest = LD32(queue + LOAD_QUEUE_NEXT_DEST);
+    u32 p = sprite_load;
+
+    for (;;) {
+        u32 type = LD8(p + oSpriteLoadData_SpriteTypeOffset);
+        if (type == 0xFF)
+            return TRUE;
+
+        u32 index = LD8(p + oSpriteLoadData_SpriteIndex);
+
+        /* Look up the compressed sprite and clear its SPRITE_IS_COMPRESSED flag. */
+        u32 src = LD32(LD32(sprite_table + type) + index * 4);
+        src &= 0x7FFFFFFF;
+
+        /* The LZ77 header holds the decompressed size in its upper 24 bits. */
+        u32 size = LD32(src) >> 8;
+        u32 key = (type << 8) | index;
+
+        if ((s32)(dest + size) >= (s32)SPRITE_VRAM_LIMIT)
+            return FALSE;
+        if (LD8(queue + LOAD_QUEUE_COUNT) >= LOAD_QUEUE_MAX)
+            return FALSE;
+
+        /* Record the load in the queue. */
+        u32 count = LD8(queue + LOAD_QUEUE_COUNT);
+        ST16(queue + LOAD_QUEUE_KEYS + count * 2, key);
+        ST32(queue + LOAD_QUEUE_DESTS + count * 4, dest + 4);
+        ST8(queue + LOAD_QUEUE_COUNT, count + 1);
+
+        /* Decompress the sprite into VRAM and advance the destination. */
+        call_SWI_LZ77UnCompReadNormalWrite8bit_uncompSprite_8002906(src, dest);
+        dest += size;
+        ST32(queue + LOAD_QUEUE_NEXT_DEST, dest);
+
+        p += oSpriteLoadData_Size;
+    }
+}
+
+/* uncompSprite_8002906(r0 = sprite_load_data) -> r0 = TRUE/FALSE; r2 = r9 on exit */
+Next uncompSprite_8002906(void) {
+    R0 = uncomp_sprite_list(R0);
+    R2 = R9;
+    RETURN_TO_CALLER();
+}
+
 /* ── lookupValueForIdInTableAt_200DCA0_8002986 ── */
 /* Table at byte_200DCA0: 12 entries, each with a u16 id at +4 + 2*i and a u32 value at +0x1C + 4*i.
  * Returns the value of the first entry whose id matches, or 0 if none does. */

@@ -2133,6 +2133,33 @@ Next ow_computeCircleWindowSpan_8006B3A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── win_buildDiagonalEdgeTable ── */
+/* Fill a window edge table backwards from its end, two words at a time, so that the
+ * window edge forms a diagonal: each step the left/right bounds both drop by one pixel.
+ * `size` is the table size in bytes and `edge` the left bound of the last entry.
+ * Returns the final (negative) byte offset, from which the exit flags follow. */
+static s32 build_diagonal_edge_table(u32 table, u32 size, u32 edge) {
+    u32 bounds = (edge << 8) | (edge + 1) | 0xFFFF0000;  /* left << 8 | right */
+    u32 offset = size - 4;
+
+    do {
+        ST32(table + offset, bounds);
+        offset -= 4;
+        ST32(table + offset, 0xFFFFFF00);
+        bounds -= 0x101;                                  /* move both bounds left */
+        offset -= 4;
+    } while ((s32)offset >= 0);
+
+    return (s32)offset;
+}
+
+/* win_buildDiagonalEdgeTable(r0 = table, r1 = size in bytes, r2 = edge) -> v */
+Next win_buildDiagonalEdgeTable(void) {
+    s32 end = build_diagonal_edge_table(R0, R1, R2);
+    SET_FLAGS_CMP((u32)end + 4, 4);   /* the loop's last `sub r1, #4` */
+    RETURN_TO_CALLER();
+}
+
 /* ── SetPrimaryToolkitPointers ── */
 /* CopyWords helper — the game's word-copy routine has no typed C interface yet. */
 /* register form: calls CopyWords outside this file, which has no typed C interface yet */
@@ -2715,6 +2742,59 @@ Next pack_hasChipOfCode_8006EA4(void) {
     restore_r1_to_r7(saved);
     R0 = result;
     SET_FLAGS_NZ(result);
+    RETURN_TO_CALLER();
+}
+
+/* ── validateChipCode_8006EE8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_encryption_testPack_8006e84_result_validateChipCode_8006EE8;
+/* register form: generated wrapper: encryption_testPack_8006e84 has no typed C interface yet */
+static inline call_encryption_testPack_8006e84_result_validateChipCode_8006EE8 call_encryption_testPack_8006e84_validateChipCode_8006EE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(encryption_testPack_8006e84);
+    return (call_encryption_testPack_8006e84_result_validateChipCode_8006EE8){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0; } call_getChip8021DA8_result_validateChipCode_8006EE8;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result_validateChipCode_8006EE8 call_getChip8021DA8_validateChipCode_8006EE8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result_validateChipCode_8006EE8){ R0 };
+}
+
+/* Returns 1 if the chip at this index can't use this code, 0 if it can.
+ * The code is accepted when the chip passes the pack test and the code is
+ * not 0xFF and not one of the chip's four code bytes. */
+static u32 validate_chip_code(u32 chipIndex, u32 code) {
+    /* Pack test failed: nothing to check against. */
+    if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex).z)
+        return 1;
+
+    /* 0xFF is the empty slot marker and is always valid. */
+    if (code == 0xFF)
+        return 0;
+
+    /* A code matching any of the chip's four code bytes is valid. */
+    u32 chipData = call_getChip8021DA8_validateChipCode_8006EE8(chipIndex).r0;
+    for (u32 offset = 0; offset < 4; offset++) {
+        if (LD8(chipData + offset) == code)
+            return 0;
+    }
+    return 1;
+}
+
+/* validateChipCode_8006EE8(r0 = chip index, r1 = code) -> r0 (0 valid, 1 invalid).
+ * The original pops r1-r7 back to their entry values, so r1 and r2 are restored here. */
+Next validateChipCode_8006EE8(void) {
+    u32 code = R1;
+    u32 entryR2 = R2;
+    R0 = validate_chip_code(R0, code);
+    /* register form: the callees may change r1 and r2; the original's pop restores
+     * them to their entry values, which C cannot express through the wrappers. */
+    R1 = code;
+    R2 = entryR2;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

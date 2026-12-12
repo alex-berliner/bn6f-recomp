@@ -11465,6 +11465,46 @@ Next t4_setCycleFrameIndex(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── t4_loadScreenBackgroundTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool v; } call_CopyBackgroundTiles_result_t4_loadScreenBackgroundTiles;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_t4_loadScreenBackgroundTiles call_CopyBackgroundTiles_t4_loadScreenBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_t4_loadScreenBackgroundTiles){ R2, R3, OVERFLOW_FLAG() };
+}
+
+/* Enable the 0x800 bit in the render-info control word, clear the two
+ * scroll registers at +0x18 and +0x1A, then fill the 30x20 tile block of
+ * background layer 3 from beastSpBackgroundTilemap_86A39D0. Returns saved_r5 unchanged. */
+static u32 load_screen_background_tiles(u32 toolkit, u32 saved_r5) {
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u16 control = LD16(render_info);
+
+    ST16(render_info, control | 0x800);
+    ST16(render_info + 0x1A, 0);
+    ST16(render_info + 0x18, 0);
+
+    call_CopyBackgroundTiles_t4_loadScreenBackgroundTiles(0, 0, 3, A_beastSpBackgroundTilemap_86A39D0, 0x1E, 0x14);
+    return saved_r5;
+}
+
+/* t4_loadScreenBackgroundTiles(r10 = toolkit) -> r2 r5
+ * r2 is left by the callee; r5 is passed through unchanged; r4 is preserved. */
+Next t4_loadScreenBackgroundTiles(void) {
+    /* register form: the CopyBackgroundTiles wrapper overwrites r4 with its j_size argument, so keep the caller's r4 and restore it afterwards */
+    u32 caller_r4 = R4;
+    R5 = load_screen_background_tiles(R10, R5);
+    R4 = caller_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_804CD3C ── */
 #define DISPCNT_BG3_ENABLE 0x800  /* BG3 on/off bit of the display control value */
 #define BG_CONTROL_VALUE   0x1F0B /* stored at RenderInfo + 0xA */
