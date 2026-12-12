@@ -16277,11 +16277,10 @@ static inline call_pickBattleSettingsEntry_80AA5F4_result call_pickBattleSetting
     return (call_pickBattleSettingsEntry_80AA5F4_result){ R0, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: GetBattleSettingsUnk01FromBattleSettings has no typed C interface yet */
-static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleSettingsUnk01FromBattleSettings);
-    return R0;
+u32 get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings);
+/* generated wrapper: GetBattleSettingsUnk01FromBattleSettings calls its typed function get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings directly (C values, no guest registers) */
+static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings) {
+    return get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(battle_settings);
 }
 
 typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result;

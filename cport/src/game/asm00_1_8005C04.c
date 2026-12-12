@@ -4489,10 +4489,10 @@ Next battle_state_finishBattlePhase_80079d0(void) {
 
 /* ── battle_RevealFieldColumnsStep_80079F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+u32 get_battle_panel_column_pattern(u32 toolkit);
+/* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    GUEST_CALL(GetBattlePanelColumnPattern);
-    return R0;
+    return get_battle_panel_column_pattern(A_eToolkit);
 }
 
 typedef struct { u32 r5, r6, r7; } call_sub_800BF88_result;

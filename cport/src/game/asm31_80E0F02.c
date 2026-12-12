@@ -16167,10 +16167,10 @@ static inline call_object_updateCollisionPanels_result_battleObject_slashBeastWa
     return (call_object_updateCollisionPanels_result_battleObject_slashBeastWaveUpdate_80EAE28){ R1, R2, R3, R4, R6 };
 }
 
-/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+u32 get_battle_panel_column_pattern(u32 toolkit);
+/* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUpdate_80EAE28(void) {
-    GUEST_CALL(GetBattlePanelColumnPattern);
-    return R0;
+    return get_battle_panel_column_pattern(A_eToolkit);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_800F2FC_result_battleObject_slashBeastWaveUpdate_80EAE28;
@@ -17046,10 +17046,10 @@ static inline call_object_updateCollisionPanels_result call_object_updateCollisi
     return (call_object_updateCollisionPanels_result){ R1, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+u32 get_battle_panel_column_pattern(u32 toolkit);
+/* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    GUEST_CALL(GetBattlePanelColumnPattern);
-    return R0;
+    return get_battle_panel_column_pattern(A_eToolkit);
 }
 
 typedef struct {

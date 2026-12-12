@@ -8399,7 +8399,7 @@ Next GetBattleEffects(void) {
 /* ── GetBattleEffectsFromBattleSettings ── */
 /* Returns the unknown option-settings word stored in a battle settings struct.
  * settings: pointer to the battle settings struct (guest address). */
-static u32 get_battle_effects_from_settings(u32 settings) {
+u32 get_battle_effects_from_settings(u32 settings) {
     return LD32(settings + oBattleSettings_UnkOptSettings);
 }
 
@@ -8436,7 +8436,7 @@ Next GetBattleSettingsUnk01(void) {
 /* ── GetBattleSettingsUnk01FromBattleSettings ── */
 /* Reads the byte at offset 1 of a battle settings block (the "unk01" field).
  * Returns the byte zero-extended, as ldrb does. */
-static u32 get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings) {
+u32 get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(u32 battle_settings) {
     return LD8(battle_settings + 1);
 }
 
@@ -8458,7 +8458,7 @@ static inline u32 call_GetBattlePanelColumnPatternFromBattleSettings(u32 r0) {
 /* Returns the column pattern for the current battle's panel layout.
  * Reads the battle state through the toolkit pointer (r10) and passes its
  * battle settings to the panel-pattern routine. */
-static u32 get_battle_panel_column_pattern(u32 toolkit) {
+u32 get_battle_panel_column_pattern(u32 toolkit) {
     u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
     u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
     return call_GetBattlePanelColumnPatternFromBattleSettings(battle_settings);

@@ -3686,10 +3686,10 @@ Next SetBeastOutCounterTo3(void) {
 
 /* ── battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattlePanelColumnPattern has no typed C interface yet */
+u32 get_battle_panel_column_pattern(u32 toolkit);
+/* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    GUEST_CALL(GetBattlePanelColumnPattern);
-    return R0;
+    return get_battle_panel_column_pattern(A_eToolkit);
 }
 
 /* register form: generated wrapper: GetBattleMode has no typed C interface yet */

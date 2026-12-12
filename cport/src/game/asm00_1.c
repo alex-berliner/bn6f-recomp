@@ -6951,11 +6951,10 @@ Next nullsub_8005B6A(void) {
 
 /* ── StartBattle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffectsFromBattleSettings has no typed C interface yet */
-static inline u32 call_GetBattleEffectsFromBattleSettings(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetBattleEffectsFromBattleSettings);
-    return R0;
+u32 get_battle_effects_from_settings(u32 settings);
+/* generated wrapper: GetBattleEffectsFromBattleSettings calls its typed function get_battle_effects_from_settings directly (C values, no guest registers) */
+static inline u32 call_GetBattleEffectsFromBattleSettings(u32 settings) {
+    return get_battle_effects_from_settings(settings);
 }
 
 void copy_overworld_player_to_game_state(void);
