@@ -54215,10 +54215,10 @@ static inline call_e_spawnElementalCollisionRegion_result call_e_spawnElementalC
     return (call_e_spawnElementalCollisionRegion_result){ R5 };
 }
 
-/* register form: generated wrapper: e_clearExtraVarsSelfRef has no typed C interface yet */
-static inline void call_e_clearExtraVarsSelfRef(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_clearExtraVarsSelfRef);
+u32 clear_extra_vars_self_ref(u32 object_addr);
+/* generated wrapper: e_clearExtraVarsSelfRef calls its typed function clear_extra_vars_self_ref directly (C values, no guest registers) */
+static inline void call_e_clearExtraVarsSelfRef(u32 object_addr) {
+    clear_extra_vars_self_ref(object_addr);
 }
 
 typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, object; bool z, n, c, v; } call_object_freeMemory_result_e_initSidewaysMover;
@@ -54662,7 +54662,7 @@ Next e_spawnElementalCollisionRegion(void) {
 /* ── e_clearExtraVarsSelfRef ── */
 /* If the first word of the object's extra vars still refers back to the object
  * itself, clear that reference. Returns the extra vars address (left in r1). */
-static u32 clear_extra_vars_self_ref(u32 object_addr) {
+u32 clear_extra_vars_self_ref(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 extra_vars = LD32(object_addr + oBattleObject_ExtraVars);
 

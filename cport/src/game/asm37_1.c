@@ -1629,10 +1629,10 @@ static inline call_ZeroFillByWord_result_clearSoulWeaponsMapState call_ZeroFillB
     return (call_ZeroFillByWord_result_clearSoulWeaponsMapState){ R1, R2, R3, OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: getSoulWeaponId has no typed C interface yet */
+u32 current_soul_weapon_id(void);
+/* generated wrapper: getSoulWeaponId calls its typed function current_soul_weapon_id directly (C values, no guest registers) */
 static inline u32 call_getSoulWeaponId(void) {
-    GUEST_CALL(getSoulWeaponId);
-    return R0;
+    return current_soul_weapon_id();
 }
 
 typedef struct { u32 r1, r3; bool z, n, v; } call_TestEventFlag_result_clearSoulWeaponsMapState;
@@ -1760,7 +1760,7 @@ static u32 soul_weapon_id_from_map_index(u32 map_index) {
 }
 
 /* Soul weapon ID for the current map: find the map's list position, then look up its ID. */
-static u32 current_soul_weapon_id(void) {
+u32 current_soul_weapon_id(void) {
     u32 map_index = get_soul_weapons_map_index(A_eToolkit);
     return soul_weapon_id_from_map_index(map_index);
 }

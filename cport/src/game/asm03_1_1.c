@@ -486,7 +486,7 @@ Next sub_803A85C(void) {
 /* Marks a battle object's turn as completed: sets its AI type to 1,
  * clears its contact offset Y, and sets its type to 4.
  * Returns 4, the value the original leaves in r0 (and sets NZ from). */
-static u32 mark_turn_completed(u32 object_addr) {
+u32 mark_turn_completed(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     object->AIType = 1;
     object->ContactOffsetY = 0;
@@ -1068,12 +1068,10 @@ static inline call_sub_803BF70_result call_sub_803BF70(u32 r0, u32 r1, u32 r5) {
     return (call_sub_803BF70_result){ R5 };
 }
 
-typedef struct { u32 turn_value; bool z, n; } call_sub_803A878_result;
-/* register form: generated wrapper: battle_markTurnCompleted_803A878 has no typed C interface yet */
-static inline call_sub_803A878_result call_sub_803A878(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_markTurnCompleted_803A878);
-    return (call_sub_803A878_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 mark_turn_completed(u32 object_addr);
+/* generated wrapper: battle_markTurnCompleted_803A878 calls its typed function mark_turn_completed directly (C values, no guest registers) */
+static inline void call_sub_803A878(u32 object_addr) {
+    mark_turn_completed(object_addr);
 }
 
 typedef struct { u32 scratch0, scratch1, aux, scratch3, toolkit; bool z, n, c, v; } call_menuClearElementSelection_result;
