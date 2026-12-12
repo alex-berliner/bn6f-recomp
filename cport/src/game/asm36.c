@@ -1878,14 +1878,15 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submen
  *  B pressed: play exit sound, choose script (0x1B if submenu is open, else 0x0A),
  *  run the chatbox script, clear state+3 (u8) and state+0x68 (u32).
  */
-static void submenu_confirm_or_exit(u32 r5, u32 r10) {
+static void submenu_confirm_or_exit(u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
     /* bne after chatbox_mask: Z clear means flag present -> return */
     if (!call_chatbox_mask_eFlags2009F38_submenu_handleConfirmOrExitInput(0x80).z)
         return;
 
     /* Read the low-sensitivity held-button mask from the toolkit's joypad struct */
-    u32 joypad = LD32(r10 + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad + oJoypad_LowSensitivityHeld);
+    Joypad *joypad = r10->JoypadPtr;
+    u32 held = joypad->LowSensitivityHeld;
 
     /* Let the menu adjuster process held keys against this submenu */
     call_menu_adjustCursorOrValue_811F7F8_result_submenu_handleConfirmOrExitInput cursor =

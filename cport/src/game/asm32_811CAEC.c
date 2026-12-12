@@ -2333,7 +2333,7 @@ void init_pet_menu_pet_initMenu_811EC10(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 menu = A_ePETMenuData;
 
-    call_ZeroFillByWord_pet_initMenu_811EC10((u32)(uintptr_t)toolkit->SubmenuPtr, 0x80);
+    call_ZeroFillByWord_pet_initMenu_811EC10((uintptr_t)toolkit->SubmenuPtr, 0x80);
     call_ZeroFillByWord_pet_initMenu_811EC10(menu, 0x18);
     call_SetPETMenuDataFlag(1);
 
@@ -4132,7 +4132,7 @@ Next next_exitToMap_811F728(void) {
 
 /* ── battle_resetAndInitScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_mainState_resetGameAndGoto28_8005524_result;
+typedef struct { u32 scratch_a, scratch_b, scene_arg, scratch_c, scratch_d, toolkit_ptr, scratch_e, scratch_f; } call_mainState_resetGameAndGoto28_8005524_result;
 /* register form: generated wrapper: mainState_resetGameAndGoto28_8005524 has no typed C interface yet */
 static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_resetGameAndGoto28_8005524(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -4146,7 +4146,7 @@ static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_re
     return (call_mainState_resetGameAndGoto28_8005524_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_initScene_8129248_result;
+typedef struct { u32 init_result_a, init_value, init_result_c, init_result_d; bool z, n, c, v; } call_battle_initScene_8129248_result;
 /* register form: generated wrapper: battle_initScene_8129248 has no typed C interface yet */
 static inline call_battle_initScene_8129248_result call_battle_initScene_8129248(u32 r5) {
     R5 = r5;
@@ -4154,26 +4154,35 @@ static inline call_battle_initScene_8129248_result call_battle_initScene_8129248
     return (call_battle_initScene_8129248_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Reset the game state, then point the submenu state byte at 0x18 and run the scene init.
- * The original's push/pop of lr is handled by RETURN_TO_CALLER(). The results of
- * battle_initScene (r0, r1, nz, c, v) are left in place by its wrapper call. */
-void reset_and_init_scene(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    /* mainState_resetGameAndGoto28_8005524 may change r10 (the toolkit pointer) and r5. */
+enum {
+    SUBMENU_STATE_BATTLE_SCENE_START = 0x18
+};
+
+/* Reset the game state, then point the submenu state byte at its new state and run
+ * the scene init. Returns the second result value of the scene init, which the
+ * entry hands back to its caller. */
+static u32 reset_and_init_scene_value(u32 saved_a, u32 scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
+    /* The reset may change the scene argument it hands on. */
     call_mainState_resetGameAndGoto28_8005524_result after_reset =
-        call_mainState_resetGameAndGoto28_8005524(r4, r5, r6, r7, r9, r11, r12);
+        call_mainState_resetGameAndGoto28_8005524(saved_a, scene_arg_in, saved_c, saved_d, saved_e, saved_f, saved_g);
 
-    /* Set the submenu state byte of the toolkit to 0x18. */
-    u32 toolkit = after_reset.r10;
-    SubMenu *submenu_ptr = G(SubMenu, G(Toolkit, toolkit)->SubmenuPtr);
-    submenu_ptr->idx_00 = 0x18;
+    /* Set the submenu state byte of the toolkit. */
+    SubMenu *submenu = eToolkit.SubmenuPtr;
+    submenu->idx_00 = SUBMENU_STATE_BATTLE_SCENE_START;
 
-    /* Initialise the battle scene with the r5 value the reset left behind. */
-    call_battle_initScene_8129248(after_reset.r5);
+    /* Initialise the battle scene with the value the reset left behind. */
+    call_battle_initScene_8129248_result scene = call_battle_initScene_8129248(after_reset.scene_arg);
+    return scene.init_value;
 }
 
-/* battle_resetAndInitScene: r4 r5 r6 r7 r9 r10 r11 r12 lr in -> r0 r1 nz c v out */
+void reset_and_init_scene(u32 saved_a, u32 scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
+    reset_and_init_scene_value(saved_a, scene_arg_in, saved_c, saved_d, saved_e, saved_f, saved_g);
+}
+
+/* battle_resetAndInitScene: r4 r5 r6 r7 r9 r11 r12 lr in -> r0 r1 nz c v out */
 Next battle_resetAndInitScene(void) {
-    reset_and_init_scene(R4, R5, R6, R7, R9, R11, R12);
+    u32 scene_value = reset_and_init_scene_value(R4, R5, R6, R7, R9, R11, R12);
+    R1 = scene_value;
     RETURN_TO_CALLER();
 }
 

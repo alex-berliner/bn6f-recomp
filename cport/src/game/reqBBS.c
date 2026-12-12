@@ -580,16 +580,17 @@ typedef struct {
 /* Per-frame update of the request BBS menu. Steps the animation timer down,
  * mirrors it into a second byte, copies two HUD positions, then runs the menu
  * sub-updates. Returns the r10/r11 left by the last sub-update. */
-static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, u32 toolkit) {
-    u32 anim = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *anim = G(S2009740, toolkit->Unk2009740_Ptr);
 
     /* Count the timer down by 8 while it is non-zero. Byte stores keep the
      * low 8 bits, as strb does. */
-    u8 timer = LD8(anim + 6);
+    u8 timer = anim->Unk_06;
     if (timer != 0) {
         u32 next = timer - 8;
-        ST8(anim + 6, next);
-        ST8(anim + 4, next >> 4);
+        anim->Unk_06 = next;
+        anim->Unk_04 = next >> 4;
     }
 
     /* Copy the two 16-bit HUD positions from the menu record. */
@@ -658,8 +659,7 @@ typedef struct {
     u32 r11;
 } ExitReqBBSOutput;
 
-static ExitReqBBSOutput exit_req_bbs_menu(u32 r5, u32 r10_addr) {
-    Toolkit *r10 = G(Toolkit, r10_addr);
+static ExitReqBBSOutput exit_req_bbs_menu(u32 r5, Toolkit *r10) {
     /* Set the render-info fade timer to 0x1F40 (5000 ticks). */
     RenderInfo *render_info = G(RenderInfo, r10->RenderInfoPtr);
     render_info->LCDControl = 0x1F40;
@@ -711,7 +711,7 @@ static ExitReqBBSOutput exit_req_bbs_menu(u32 r5, u32 r10_addr) {
 
 /* ExitReqBBSMenu813F590(r5, r10) -> r10, r11 */
 Next ExitReqBBSMenu813F590(void) {
-    ExitReqBBSOutput out = exit_req_bbs_menu(R5, R10);
+    ExitReqBBSOutput out = exit_req_bbs_menu(R5, G(Toolkit, R10));
     R10 = out.r10;
     R11 = out.r11;
     RETURN_TO_CALLER();
@@ -2466,7 +2466,7 @@ static void reqBBS_8140358_impl(u32 input_r2, u32 input_r5, u32 input_r10_addr) 
     if (held & 0x3C0) {
         call_sub_811F7F8(held, 8, 0, 0, input_r5);
         /* The original uses r7 (the joypad pointer) for the byte value. */
-        ST8(input_r5 + 0x0B, (u32)(uintptr_t)joypad);
+        ST8(input_r5 + 0x0B, joypad);
     }
 }
 

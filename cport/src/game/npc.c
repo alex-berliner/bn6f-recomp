@@ -723,18 +723,17 @@ static inline call_npc_disableScript0x19_809f51e_result call_npc_disableScript0x
  * placeholder sprite (0x80, 0x1C, 0xA0) with its animation data, free the
  * overworld NPC slot, then disable the NPC's script.
  * r2 and r5 end as the callees leave them; r5 stays the object pointer. */
-static void npc_free_and_end(u32 npc_addr) {
-    ObjectHeader *npc = G(ObjectHeader, npc_addr);
+static void npc_free_and_end(ObjectHeader *npc) {
     npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, npc_addr);
-    call_sprite_loadAnimationData(npc_addr);
-    call_FreeOverworldNPCObject(npc_addr);
-    call_npc_disableScript0x19_809f51e(npc_addr);
+    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, (u32)(uintptr_t)npc);
+    call_sprite_loadAnimationData((u32)(uintptr_t)npc);
+    call_FreeOverworldNPCObject((u32)(uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e((u32)(uintptr_t)npc);
 }
 
 /* NPCCommand_free_and_end(r5 = NPC object) */
 Next NPCCommand_free_and_end(void) {
-    npc_free_and_end(R5);
+    npc_free_and_end(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1529,23 +1528,23 @@ static void disable_npc_script_0x19(void) {
  * unchanged when the data was already collected. r2 (the position pointer
  * the lookup leaves behind, or whatever the despawn calls leave) and r5 are
  * never written here, so they end exactly as in the original. */
-static u32 setup_mystery_data_npc(u32 npc, u32 script) {
+static u32 setup_mystery_data_npc(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     /* Give the NPC a chatbox and make it face the player when talked to. */
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         LD32(npc + oOverworldNPCObject_UnkFlags_60)
+    npc->UnkFlags_60 = npc->UnkFlags_60
              | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400
              | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x800
-             | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED);
+             | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED;
 
     /* Halfword argument after the opcode = this mystery data's id, kept in Chatbox_90. */
     u16 mystery_data_id = read_npc_script_halfword_NPCCommand_init_mystery_data(script + 1);
-    ST32(npc + oOverworldNPCObject_Chatbox_90, mystery_data_id);
+    npc->Chatbox_90 = mystery_data_id;
 
     MysteryDataLookup md = lookup_mystery_data(mystery_data_id);
 
     if (md.variant == 0) {
         /* Already collected: retire this NPC instead of spawning an orb. */
-        ST8(npc + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
+        npc->Flags = OBJECT_FLAG_ACTIVE;
         load_sprite(0x80, 0x1C, 0xA0);
         load_sprite_animation_data();
         free_overworld_npc_object();
@@ -1556,23 +1555,22 @@ static u32 setup_mystery_data_npc(u32 npc, u32 script) {
     /* Pick the orb's palette from the variant (table byte_809F0E4 =
      * { 0xFF, 0, 0, 2, 2, 1, 3, 0xFF }) and fold in the flag bit the lookup
      * scales; reload the flags word since the calls above may have touched it. */
-    ST8(npc + oOverworldNPCObject_PaletteIndex, LD8(A_byte_809F0E4 + md.variant));
-    ST32(npc + oOverworldNPCObject_UnkFlags_60,
-         LD32(npc + oOverworldNPCObject_UnkFlags_60) | OW_NPC_UNK_FLAGS_60_0x40 * md.flag_scale);
+    npc->PaletteIndex = LD8(A_byte_809F0E4 + md.variant);
+    npc->UnkFlags_60 = npc->UnkFlags_60 | OW_NPC_UNK_FLAGS_60_0x40 * md.flag_scale;
 
     /* All mystery data share one text script; the id picks the message. */
-    ST8(npc + oOverworldNPCObject_TextScriptIndex, 0xFF);
-    ST32(npc + oOverworldNPCObject_TextScriptPtr, A_text_873D108);
+    npc->TextScriptIndex = 0xFF;
+    npc->TextScriptPtr = A_text_873D108;
 
     /* 16.16 fixed-point spawn coordinates from the three s16s at md.position. */
-    ST32(npc + oOverworldNPCObject_X, LDS16(md.position + 0) << 16);
-    ST32(npc + oOverworldNPCObject_Y, LDS16(md.position + 2) << 16);
-    ST32(npc + oOverworldNPCObject_Z, LDS16(md.position + 4) << 16);
+    ST32(npc_addr + oOverworldNPCObject_X, LDS16(md.position + 0) << 16);
+    ST32(npc_addr + oOverworldNPCObject_Y, LDS16(md.position + 2) << 16);
+    ST32(npc_addr + oOverworldNPCObject_Z, LDS16(md.position + 4) << 16);
 
     /* A small orb: tight collision circle with its center at (+2, -2). */
-    ST8(npc + oOverworldNPCObject_CollisionRadius, 4);
-    ST8(npc + oOverworldNPCObject_CenterOffsetX, 2);
-    ST8(npc + oOverworldNPCObject_CenterOffsetY, -2);
+    npc->CollisionRadius = 4;
+    npc->CenterOffsetX = 2;
+    npc->CenterOffsetY = -2;
 
     return script + 3; /* skip the opcode byte and the halfword argument */
 }
@@ -2439,7 +2437,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * Returns the script pointer advanced past this one-byte command. */
 static u32 npc_command_jack_out(OverworldNPCObject *npc) {
     /* The jack-out animations (palette fades to clear) come in 8 facing directions. */
-    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out((u32)(uintptr_t)npc).r2 & 7;
+    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out((uintptr_t)npc).r2 & 7;
     u32 animation = facing + 0x21;
 
     npc->AnimationSelect = animation;
@@ -2452,9 +2450,9 @@ static u32 npc_command_jack_out(OverworldNPCObject *npc) {
 
     call_SpawnOverworldMapObject_result effect = call_SpawnOverworldMapObject(
         0,
-        LD32((u32)(uintptr_t)npc + oOverworldNPCObject_X),
-        LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Y),
-        LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z),
+        LD32((uintptr_t)npc + oOverworldNPCObject_X),
+        LD32((uintptr_t)npc + oOverworldNPCObject_Y),
+        LD32((uintptr_t)npc + oOverworldNPCObject_Z),
         1);
 
     /* PlaySoundEffect also takes r2, as left by the spawn call. */

@@ -1743,7 +1743,8 @@ static inline call_sub_8090308_result call_sub_8090308(void) {
  *   1  = trail fully completed (all decrements used up)
  *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
  */
-static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit) {
+static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Must have the BE4 "trail ready" event flag set */
     if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF).z)
         return 0;
@@ -1759,7 +1760,7 @@ static u32 orb_trail_logic(u32 battle_ptr, u32 toolkit) {
      * pressed, take the "reset / start trail" path.
      */
     if (timer >= 0xFA ||
-        !(LD16(LD32(toolkit + oToolkit_JoypadPtr)) & 1)) {
+        !(toolkit->JoypadPtr->Held & 1)) {
         ST8(battle_ptr + 8, 1);          /* trail active */
 
         if (LD16(battle_ptr + 6) == 0)   /* nothing to reset */
@@ -2020,8 +2021,8 @@ typedef struct {
 static PlayerCoordsCheck check_player_coords_differ(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_ReadOWPlayerObjectCoords_result_sub_8090308 coords = call_ReadOWPlayerObjectCoords_sub_8090308();
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     PlayerCoordsCheck check;
 
     check.storedX = player->NextX;

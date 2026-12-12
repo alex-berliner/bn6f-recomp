@@ -2294,7 +2294,8 @@ static inline call_sub_81244EC_result call_sub_81244EC(u32 r5) {
  *
  * Handles Start/B (exit), A (jack-in), and Up/Down (cursor movement). */
 static void submenu_subchip_handle(u32 state, u32 r2_in, u32 r4_in,
-                                   u32 r6_in, u32 r7_in, u32 toolkit) {
+                                   u32 r6_in, u32 r7_in, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Start or B → confirm exit and fade out */
     if (!call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_START | JOYPAD_B).z) {
         call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0 fade =
@@ -2323,8 +2324,8 @@ static void submenu_subchip_handle(u32 state, u32 r2_in, u32 r4_in,
     }
 
     /* Up/Down cursor movement: needs joypad state and more than 1 option */
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u16 held   = LD16(joypad + oJoypad_LowSensitivityHeld);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u16 held   = joypad->LowSensitivityHeld;
     u32 count  = LD8(state + 0xC);
 
     if (count > 1) {

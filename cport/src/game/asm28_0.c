@@ -1565,17 +1565,18 @@ static inline call_decompAndCopyData_result_sub_809A8E4 call_decompAndCopyData_s
 /* Set up the screen: hand the two pending values from eS200AC80 to the chatbox
  * and the state object, pick the first step, reset effects and load graphics.
  * Always returns 0. */
-static u32 init_from_pending_request(u32 effect_arg, u32 state, u32 toolkit) {
+static u32 init_from_pending_request(u32 effect_arg, u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_doPETEffect_8033fc0_sub_809A8E4(0, effect_arg);
 
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+    Chatbox *chatbox = toolkit->ChatboxPtr;
 
     u32 value_a = LD16(A_eS200AC80 + S200AC80_VALUE_A);
-    ST32(chatbox + CHATBOX_VALUE_A, value_a);
+    chatbox->TextParam1 = value_a;
     ST32(state + STATE_VALUE_A, value_a);
 
     u32 value_b = LD16(A_eS200AC80 + S200AC80_VALUE_B);
-    ST32(chatbox + CHATBOX_VALUE_B, value_b);
+    chatbox->TextParam2 = value_b;
     ST32(state + STATE_VALUE_B, value_b);
 
     /* mode 3 starts at step 3, every other mode at step 9 */

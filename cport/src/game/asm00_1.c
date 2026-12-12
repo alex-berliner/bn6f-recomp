@@ -95,12 +95,12 @@ void run_battle_object_logic(u32 toolkit_addr) {
 
     BattleObject *node = G(BattleObject, LD32(A_eBattleObjectsLinkedListStart + oBattleObject_LinkedList_Next));
     for (;;) {
-        if ((u32)(uintptr_t)node == A_eBattleObjectsLinkedListSentinel_Prev)
+        if (node == A_eBattleObjectsLinkedListSentinel_Prev)
             break;
 
-        eUnkBattleObjectLinkedList.Prev = (u32)(uintptr_t)node;
+        eUnkBattleObjectLinkedList.Prev = (uintptr_t)node;
 
-        BattleObject *objectCore = G(BattleObject, (u32)(uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
+        BattleObject *objectCore = G(BattleObject, (uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
         u8 flags = objectCore->Flags;
         GameState *gameState = G(GameState, toolkit->GameStatePtr);
         bool paused = gameState->BattlePaused != 0;
@@ -120,15 +120,15 @@ void run_battle_object_logic(u32 toolkit_addr) {
                 /* the original uses index*4 in the second LDR, and reads index directly with
                  * LSL #2; reusing index*4 here keeps the dispatch identical */
                 call_object_update_routine(updateRoutine, index * 4,
-                                           flags, (u32)(uintptr_t)objectCore, (u32)(uintptr_t)gameState, (u32)(uintptr_t)node);
+                                           flags, (uintptr_t)objectCore, (uintptr_t)gameState, (uintptr_t)node);
             }
         }
 
-        run_object_post_update((u32)(uintptr_t)objectCore);
+        run_object_post_update((uintptr_t)objectCore);
 
         /* advance the walk: read the current node's `next` again, matching the original's
          * `ldr r7, [r7, #oBattleObject_LinkedList_Next]` at the top of the loop body */
-        node = G(BattleObject, LD32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next));
+        node = G(BattleObject, LD32((uintptr_t)node + oBattleObject_LinkedList_Next));
     }
 
     eUnkBattleObjectLinkedList.Prev = 0;
@@ -4933,7 +4933,7 @@ u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
 
     /* Write the next main state through the toolkit's jumptable index pointer. */
     u32 toolkit = reloaded.r10;
-    u32 jumptable_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 jumptable_index_ptr = G(Toolkit, toolkit)->MainJumptableIndexPtr;
     ST8(jumptable_index_ptr, MAIN_STATE_AFTER_RESET);
 
     return MAIN_STATE_AFTER_RESET;
@@ -6991,15 +6991,15 @@ static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_pl
     S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
     call_PlaySoundEffect_result sfx;
 
-    ST32((u32)(uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);
+    ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);
 
     /* Flag 0x4000 from the battle settings: also remember the battle data
      * in the S2001c04 block. */
     if (call_GetBattleEffectsFromBattleSettings(battle_data) & 0x4000)
-        s2001c04->Unk_1c = (u32)(uintptr_t)game_state->CurBattleDataPtr;
+        s2001c04->Unk_1c = (uintptr_t)game_state->CurBattleDataPtr;
 
-    ST16((u32)(uintptr_t)game_state + oGameState_LastMapGroup,
-         LD16((u32)(uintptr_t)game_state + oGameState_MapGroup));
+    ST16((uintptr_t)game_state + oGameState_LastMapGroup,
+         LD16((uintptr_t)game_state + oGameState_MapGroup));
 
     if (update_player_state != 0)
         call_updatePlayerGameState_800107A();

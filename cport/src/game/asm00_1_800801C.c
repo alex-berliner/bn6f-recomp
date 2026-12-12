@@ -608,18 +608,17 @@ static inline u32 call_GetBattleMode_battle_objAdvanceStateTimer_8008492(void) {
     return R0;
 }
 
-typedef struct { u32 r1; bool z, n; } call_TestBattleFlag_0x40_result;
+typedef struct { u32 masked_flags; bool z, n; } call_TestBattleFlag_0x40_result;
 /* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
 static inline call_TestBattleFlag_0x40_result call_TestBattleFlag_0x40(void) {
     GUEST_CALL(TestBattleFlag_0x40);
     return (call_TestBattleFlag_0x40_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runControllerStep_801483C_result_battle_objAdvanceStateTimer_8008492;
-/* register form: generated wrapper: battle_runControllerStep_801483C has no typed C interface yet */
-static inline call_battle_runControllerStep_801483C_result_battle_objAdvanceStateTimer_8008492 call_battle_runControllerStep_801483C_battle_objAdvanceStateTimer_8008492(void) {
+/* register form: the controller step has no linkable typed function; only its result value is used */
+static inline u32 call_runControllerStep(void) {
     GUEST_CALL(battle_runControllerStep_801483C);
-    return (call_battle_runControllerStep_801483C_result_battle_objAdvanceStateTimer_8008492){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return R0;
 }
 
 void timer_reset_and_start(void);
@@ -628,44 +627,40 @@ static inline void call_timer_resetAndStart_801482C_battle_objAdvanceStateTimer_
     timer_reset_and_start();
 }
 
-/* Byte offsets inside the battle object used by this routine. */
-#define OBJ_PHASE_OFFSET 2        /* 0 until the state timer has been started */
-#define OBJ_NEXT_STATE_OFFSET 4   /* state the object moves to when this step ends */
-
 #define BATTLE_MODE_CHECK 5
 #define STATE_TIMING_DONE 6
 #define STATE_TIMER_STARTED 4
 
-/* Advances the object's state timer. Returns the value the original leaves in r0. */
-static u32 battle_advanceStateTimer(u32 obj) {
+/* Advances the object's state timer. Returns the value the original leaves in the result register. */
+static u32 battle_advanceStateTimer(BattleObject *obj) {
     /* Outside battle mode 5, a set battle flag sends the object straight to state 6. */
     if (call_GetBattleMode_battle_objAdvanceStateTimer_8008492() != BATTLE_MODE_CHECK) {
         if (!call_TestBattleFlag_0x40().z) {
-            ST8(obj + OBJ_NEXT_STATE_OFFSET, STATE_TIMING_DONE);
+            obj->Param1 = STATE_TIMING_DONE;
             return STATE_TIMING_DONE;
         }
     }
 
     /* Let the battle controller run one step; a nonzero result ends this call early. */
-    u32 step_result = call_battle_runControllerStep_801483C_battle_objAdvanceStateTimer_8008492().r0;
+    u32 step_result = call_runControllerStep();
     if (step_result != 0)
         return step_result;
 
     /* If the timer was already started, move on to state 6. */
-    if (LD8(obj + OBJ_PHASE_OFFSET) != 0) {
-        ST8(obj + OBJ_NEXT_STATE_OFFSET, STATE_TIMING_DONE);
+    if (obj->Type != 0) {
+        obj->Param1 = STATE_TIMING_DONE;
         return STATE_TIMING_DONE;
     }
 
     /* Otherwise start the timer and mark the object as timing. */
     call_timer_resetAndStart_801482C_battle_objAdvanceStateTimer_8008492();
-    ST8(obj + OBJ_PHASE_OFFSET, STATE_TIMER_STARTED);
+    obj->Type = STATE_TIMER_STARTED;
     return STATE_TIMER_STARTED;
 }
 
-/* battle_objAdvanceStateTimer_8008492(r5 = battle object) */
+/* battle_objAdvanceStateTimer_8008492(battle object) */
 Next battle_objAdvanceStateTimer_8008492(void) {
-    R0 = battle_advanceStateTimer(R5);
+    R0 = battle_advanceStateTimer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1561,11 +1556,11 @@ typedef struct {
  * music. Later frames wait for the intro state, then pick the next battle index.
  * Callee results (r2 r3 r5 r8..r12) are left in the registers by the wrappers. */
 static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, u32 battle) {
-    if (LD8(battle + oBattleState_SubPhaseInitFlag) != 0) {
+    if (G(BattleState, battle)->SubPhaseInitFlag != 0) {
         /* Later frames: wait for the intro state, then move on. */
-        if (LD8(battle + oBattleState_StatePhase) == 0) {
+        if (G(BattleState, battle)->StatePhase == 0) {
             battle = call_task484_RunFrame_800927C().r5;
-            ST8(battle + oBattleState_StatePhase, BATTLE_INTRO_PHASE_DONE);
+            G(BattleState, battle)->StatePhase = BATTLE_INTRO_PHASE_DONE;
         }
 
         u32 state_unk5c = call_battle_getStateUnk5c_800139A_battle_runBattleIntroSpawnStep_80091F0();
@@ -1581,8 +1576,8 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, u3
         if (!call_TestEventFlagFromImmediate_battle_runBattleIntroSpawnStep_80091F0(0x17, 0x35).z)
             next_index = BATTLE_INTRO_INDEX_EVENT;
 
-        ST8(battle + oBattleState_Index_01, next_index);
-        ST16(battle + oBattleState_StatePhaseAndInitFlag, 0);
+        G(BattleState, battle)->Index_01 = next_index;
+        G(BattleState, battle)->StatePhaseAndInitFlag = 0;
         return;
     }
 
@@ -1591,11 +1586,11 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, u3
     u32 spawn_type_arg;   /* r1 handed to the spawn call */
 
     if (effects & BATTLE_EFFECT_BIT_400) {
-        spawn_type_arg = LD8(battle + oBattleState_State4EventCount) + 1;
-        ST8(battle + oBattleState_State4EventCount, spawn_type_arg);
+        spawn_type_arg = (u32)G(BattleState, battle)->State4EventCount + 1;
+        G(BattleState, battle)->State4EventCount = spawn_type_arg;
     } else {
-        spawn_type_arg = LD8(LD32(battle + oBattleState_BattleSettings) + 5);
-        ST8(battle + oBattleState_State4EventCount, spawn_type_arg);
+        spawn_type_arg = LD8(G(BattleState, battle)->BattleSettings + 5);
+        G(BattleState, battle)->State4EventCount = spawn_type_arg;
     }
 
     call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_runBattleIntroSpawnStep_80091F0 spawned =
@@ -1613,12 +1608,12 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, u3
     if (effects_after & BATTLE_EFFECT_BIT_8)
         song = SONG_BATTLE_INTRO;
     else
-        song = LD8(LD32(battle + oBattleState_BattleSettings) + 2);
+        song = LD8(G(BattleState, battle)->BattleSettings + 2);
 
     if (song != SONG_NO_MUSIC)
         battle = call_PlayMusic_battle_runBattleIntroSpawnStep_80091F0(song, enemies.r2).r5;
 
-    ST8(battle + oBattleState_SubPhaseInitFlag, BATTLE_INTRO_PHASE_DONE);
+    G(BattleState, battle)->SubPhaseInitFlag = BATTLE_INTRO_PHASE_DONE;
 }
 
 /* Passes the preserved registers through unchanged; the adapter restores them. */
@@ -1903,20 +1898,21 @@ static inline call_battle_findPlayer_result_sub_8009338 call_battle_findPlayer_s
 static void lock_beast_out(u32 alliance) {
     u32 player = call_battle_findPlayer_sub_8009338(alliance).r0;
     if (player != 0) {
-        u32 aiData = LD32(player + oBattleObject_AIDataPtr);
-        ST8(aiData + oAIData_BeastOutLockoutTimer, 1);
+        AIData *aiData = G(AIData, G(BattleObject, player)->AIDataPtr);
+        aiData->BeastOutLockoutTimer = 1;
     }
 }
 
 /* r2, r4, r6, r7 are the values the sub-phase update reads from the caller. */
-static void battle_sub_phase_step(u32 state, u32 r2, u32 r4, u32 r6, u32 r7) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+static void battle_sub_phase_step(u32 state_addr, u32 r2, u32 r4, u32 r6, u32 r7) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0) {
         call_setBattleStateUnk11Flag_800A9CA(4);
-        ST8(state + oBattleState_SubPhaseInitFlag, 1);
+        state->SubPhaseInitFlag = 1;
 
         /* The custom screen init leaves new values in these registers, which the update reads next. */
         call_battle_initCustomScreen_8026840_result init =
-            call_battle_initCustomScreen_8026840(r4, state, r6, r7);
+            call_battle_initCustomScreen_8026840(r4, state_addr, r6, r7);
         r2 = init.r2;
         r4 = init.r4;
         r6 = init.r6;
@@ -1933,8 +1929,8 @@ static void battle_sub_phase_step(u32 state, u32 r2, u32 r4, u32 r6, u32 r7) {
 
     lock_beast_out(0);
     lock_beast_out(1);
-    ST8(state + oBattleState_Index_01, 0xC);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    state->Index_01 = 0xC;
+    state->StatePhaseAndInitFlag = 0;
 }
 
 /* battle_endSequenceTickAndAdvance_8009338: r5 = battle state; r2 r4 r6 r7 passed through to the sub-phase update. */
@@ -2354,8 +2350,9 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initFadeToBattle
  *
  * Several callees also return r5, and the original reads r5 after each call,
  * so the stores below use the r5 each callee left behind. */
-static void battle_initFadeToBattleResult_logic(u32 battle_state, u32 r2_in) {
-    if (LD8(battle_state + oBattleState_SubPhaseInitFlag) == 0) {
+static void battle_initFadeToBattleResult_logic(u32 battle_state_addr, u32 r2_in) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    if (battle_state->SubPhaseInitFlag == 0) {
         call_battle_countOpponentActorsWithNameIdInRange_800A7A6_result matches;
         call_battle_getStateByteNibbles_800A832_result nibbles;
         call_SetScreenFade_result_battle_initFadeToBattleResult_80094DA fade;
@@ -3956,12 +3953,12 @@ static void set_up_battle(u32 state, u32 r2, u32 r3, u32 r4) {
     u32 eventCount;
 
     if (call_GetBattleEffects_battle_initBattlePhase() & EFFECT_KEEPS_EVENT_COUNT) {
-        eventCount = LD8(state + oBattleState_State4EventCount) + 1;
+        eventCount = (u32)G(BattleState, state)->State4EventCount + 1;
     } else {
-        u32 settings = LD32(state + oBattleState_BattleSettings);
+        u32 settings = G(BattleState, state)->BattleSettings;
         eventCount = LD8(settings + SETTINGS_EVENT_COUNT);
     }
-    ST8(state + oBattleState_State4EventCount, eventCount);
+    G(BattleState, state)->State4EventCount = eventCount;
 
     call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_initBattlePhase spawner =
         call_battle_spawnType4ObjectWithActiveFlag_80E06F8_battle_initBattlePhase(eventCount, r2, r3, r4);
@@ -3976,20 +3973,20 @@ static void set_up_battle(u32 state, u32 r2, u32 r3, u32 r4) {
     if (call_GetBattleEffects_battle_initBattlePhase() & EFFECT_FIXED_SONG) {
         song = FIXED_BATTLE_SONG;
     } else {
-        u32 settings = LD32(state + oBattleState_BattleSettings);
+        u32 settings = G(BattleState, state)->BattleSettings;
         song = LD8(settings + SETTINGS_SONG);
     }
     if (song != NO_SONG_CHANGE)
         state = call_PlayMusic_battle_initBattlePhase(song, enemies.r2).r5;
 
-    ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+    G(BattleState, state)->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
 }
 
 /* Later frames: run the screen transition, then move on to the next battle state. */
 static void run_battle_transition(u32 state) {
-    if (LD8(state + oBattleState_StatePhase) == 0) {
+    if (G(BattleState, state)->StatePhase == 0) {
         state = call_battle_transitionFrameStep().r5;
-        ST8(state + oBattleState_StatePhase, 4);
+        G(BattleState, state)->StatePhase = 4;
     }
 
     /* wait until bit 1 of the state's wait flags is set */
@@ -4002,15 +3999,16 @@ static void run_battle_transition(u32 state) {
     u32 nextIndex = 4;
     if (!call_TestEventFlagFromImmediate_battle_initBattlePhase(0x17, 0x35).z)   /* EVENT_1735 is set */
         nextIndex = 0x24;
-    ST8(state + oBattleState_Index_01, nextIndex);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    G(BattleState, state)->Index_01 = nextIndex;
+    G(BattleState, state)->StatePhaseAndInitFlag = 0;
 }
 
-static void init_battle_phase(u32 state, u32 r2, u32 r3, u32 r4) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0)
-        set_up_battle(state, r2, r3, r4);
+static void init_battle_phase(u32 state_addr, u32 r2, u32 r3, u32 r4) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0)
+        set_up_battle(state_addr, r2, r3, r4);
     else
-        run_battle_transition(state);
+        run_battle_transition(state_addr);
 }
 
 /* battle_initBattlePhase(r5 = battle state; r2, r3, r4 passed to the spawner); r4, r6, r7 preserved */
@@ -4946,7 +4944,8 @@ static inline void call_shuffleFolder_800A570(u32 folder_ptr, u32 reg_flag, u32 
 #define FOLDER_BYTES   0x3C
 #define NAVI_STAT_ARG  0x2D
 
-static void populate_battle_folder(u32 toolkit) {
+static void populate_battle_folder(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* The effect word and the source pointer survive every call below unchanged, so they
      * stay as locals. The callees' returned r4/r6 are not used. */
     u32 effects = call_GetBattleEffects_battle_populateBattleFolder_800A3E4();
@@ -4966,12 +4965,12 @@ static void populate_battle_folder(u32 toolkit) {
     } else {
         src = LD32(A_battleModeFolderPtrs + (call_GetBattleMode_battle_populateBattleFolder_800A3E4() << 2));
         if (src == 0)
-            src = LD32(toolkit + oToolkit_S_Chip_2002178_Ptr);
+            src = toolkit->S_Chip_2002178_Ptr;
     }
 
     /* Default source: offset the folder by the navi's stat byte. */
     base = src;
-    if (src == LD32(toolkit + oToolkit_S_Chip_2002178_Ptr)) {
+    if (src == toolkit->S_Chip_2002178_Ptr) {
         u32 navi = call_GetCurPETNavi().r0;
         u32 naviStat = call_battle_getNaviStatsByte_800A540(navi, NAVI_STAT_ARG).r0;
         base = src + FOLDER_BYTES * naviStat;
@@ -4983,7 +4982,7 @@ static void populate_battle_folder(u32 toolkit) {
         u32 chain = call_pet_getCurNaviChainedLookup_800A4E0().r0;
         if (chain != NO_SLOT) {
             chainSlot = chain * 2;
-            ST8(LD32(toolkit + oToolkit_BattleStatePtr) + oBattleState_BeastOutFlag, 1);
+            G(BattleState, toolkit->BattleStatePtr)->BeastOutFlag = 1;
         }
 
         {
@@ -4992,7 +4991,7 @@ static void populate_battle_folder(u32 toolkit) {
             if (pair.r0 != NO_SLOT) {
                 statusSlotA = pair.r0 * 2;
                 statusSlotB = pair.r1 * 2;
-                ST8(LD32(toolkit + oToolkit_BattleStatePtr) + 0x44, 1);
+                G(BattleState, toolkit->BattleStatePtr)->Unk_44 = 1;
             }
         }
     }
@@ -5022,10 +5021,10 @@ static void populate_battle_folder(u32 toolkit) {
 
     /* Effect bit 0x80: shuffle the folder using the two battle-state bytes. */
     if (effects & 0x80) {
-        u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+        BattleState *state = G(BattleState, toolkit->BattleStatePtr);
         call_shuffleFolder_800A570(A_eBattleFolder,
-                                   LD8(state + 0x17),
-                                   LD8(state + 0x44));
+                                   state->BeastOutFlag,
+                                   state->Unk_44);
     }
 }
 
@@ -5252,7 +5251,8 @@ static void shuffle_hword_list(u32 list_ptr, u32 count) {
     call_ShuffleHwordList_SecondaryRNG(count);
 }
 
-void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
+void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 non_giga_count = 0;
     u32 giga_count = 0;
 
@@ -5321,8 +5321,8 @@ void shuffle_folder(u32 folder_ptr, u32 reg_flag, u32 tag_flag, u32 toolkit) {
         u32 pair_index = remainder + 1;
 
         /* Record the chosen index in the battle state */
-        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-        ST8(battle_state + BATTLESTATE_IDX_OFF, pair_index);
+        BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+        battle_state->Unk_45 = pair_index;
 
         u32 byte_off = pair_index * 2;
 
@@ -6936,7 +6936,8 @@ typedef struct {
  * Z set: usable. Chips of limit type 1 or 2 are blocked when the navi's
  * stat byte (0xA + type) is below the limit in dword_20367E0[type]. Chips
  * with an id below 0x19B also need to be in the pack. */
-static CanUseChipResult can_use_chip(u32 chip, u32 toolkit) {
+static CanUseChipResult can_use_chip(u32 chip, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     CanUseChipResult result;
     u32 effect_bits = 0;
 
@@ -6952,8 +6953,8 @@ static CanUseChipResult can_use_chip(u32 chip, u32 toolkit) {
         u32 chip_data = call_getChip8021DA8_battle_canUseChip_800AFBA(chip_id).r0;
         u32 limit_type = LD8(chip_data + 7);
         if (limit_type == 1 || limit_type == 2) {
-            u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-            u32 side = LD8(battle_state + oBattleState_PlayerSide);
+            BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+            u32 side = battle_state->PlayerSide;
             u32 stat = call_GetBattleNaviStatsByte_battle_canUseChip_800AFBA(side, 0xA + limit_type).r0;
             u32 limit = LD8(A_dword_20367E0 + limit_type);
             if ((s32)limit > (s32)stat) {
@@ -7049,12 +7050,13 @@ static u32 get_battle_navi_stats_byte(u32 naviId, u32 offset) {
 /* Inspect the hand slot the hand's leading byte points at; blank it with the
  * placeholder chip when it fails validation. */
 static CallerRegs validate_hand_chip(u32 r0In, u32 r1In, u32 r2In,
-                                     u32 savedR8, u32 savedR9, u32 toolkit) {
+                                     u32 savedR8, u32 savedR9, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (test_battle_flag_0x40(savedR8, savedR9))
         return (CallerRegs){ r0In, r1In, r2In };     /* flag 0x40: hand untouched */
 
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 naviId = LD8(battleState + oBattleState_PlayerSide);
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    u32 naviId = battleState->PlayerSide;
 
     /* Hand layout: one leading byte, then 2-byte chip entries from offset 2;
      * the leading byte selects the entry under scrutiny. */
@@ -7382,17 +7384,17 @@ static void store_side_word(u32 table, u32 side, u32 value) {
  * auxiliary battle data: RNG seed, 40-byte arrays, counter and result pairs. */
 static void copy_battle_structs(void) {
     /* Copy working stats into the four active navi slots */
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        (u32)sizeof(NaviStats));
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, (u32)sizeof(NaviStats));
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, (u32)sizeof(NaviStats));
-    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, (u32)sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats0,        sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203CB10, sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats2034A60, sizeof(NaviStats));
+    call_CopyWords(A_eBattleNaviStats203F4AC, A_eBattleNaviStats203C9E4, sizeof(NaviStats));
 
     /* If battle-effect bit 3 is set, also propagate the secondary stats buffer */
     if (call_GetBattleEffects_battle_copyStructsIncludingBattleStats_800b2d8() & 8) {
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats1,       (u32)sizeof(NaviStats));
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203CB74, (u32)sizeof(NaviStats));
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats2034AC4, (u32)sizeof(NaviStats));
-        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203C980, (u32)sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats1,       sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203CB74, sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats2034AC4, sizeof(NaviStats));
+        call_CopyWords(A_byte_203F5AC, A_eBattleNaviStats203C980, sizeof(NaviStats));
     }
 
     /* Snapshot the RNG seed from the working copy */

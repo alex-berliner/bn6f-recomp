@@ -592,7 +592,8 @@ struct updateSprite_out {
 
 /* Tick one battle object's sprite: reload its animation if it changed, then
  * advance it, unless the battle state forbids updates this frame. */
-static struct updateSprite_out update_object_sprite(u32 obj) {
+static struct updateSprite_out update_object_sprite(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     struct updateSprite_out out;
 
     call_battle_isPaused_result paused = call_battle_isPaused();
@@ -603,7 +604,7 @@ static struct updateSprite_out update_object_sprite(u32 obj) {
         return out;
     }
 
-    u32 flags = LD8(obj + oObjectHeader_Flags);
+    u32 flags = obj->Flags;
 
     if ((flags & OBJFLAG_UPDATE_ENABLE) == 0) {      /* tst flags,#1 / beq */
         out.r0 = flags;
@@ -635,8 +636,8 @@ static struct updateSprite_out update_object_sprite(u32 obj) {
     }
 
     /* With collision data linked, a nonzero PreventAnim byte blocks the reload. */
-    if (LD32(obj + oBattleObject_CollisionDataPtr) != 0) {
-        u32 preventAnim = LD8(obj + oBattleObject_PreventAnim);
+    if (obj->CollisionDataPtr != 0) {
+        u32 preventAnim = obj->PreventAnim;
         if (preventAnim != 0) {                      /* tst preventAnim / bne */
             out.r0 = preventAnim;
             out.r1 = tailValue;
@@ -646,15 +647,15 @@ static struct updateSprite_out update_object_sprite(u32 obj) {
     }
 
     /* Restart the animation only when the loaded one is not the current one. */
-    u32 curAnim = LD8(obj + oBattleObject_CurAnim);
-    if (curAnim != LD8(obj + oBattleObject_CurAnimCopy)) {
-        call_sprite_setAnimation(curAnim, obj);
-        call_sprite_loadAnimationData(obj);
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+    u32 curAnim = obj->CurAnim;
+    if (curAnim != obj->CurAnimCopy) {
+        call_sprite_setAnimation(curAnim, obj_addr);
+        call_sprite_loadAnimationData(obj_addr);
+        obj->CurAnimCopy = obj->CurAnim;
     }
 
     /* Advance the sprite; the callee defines r0-r5 and all four flags. */
-    call_sprite_update_result_object_updateSprite tick = call_sprite_update_object_updateSprite(obj);
+    call_sprite_update_result_object_updateSprite tick = call_sprite_update_object_updateSprite(obj_addr);
     out.r0 = tick.r0;
     out.r1 = tick.r1;
     out.zn_operand = zn_operand(tick.z, tick.n);
@@ -764,7 +765,8 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
 #define OBJ_FLAG_HIDDEN            0x08  /* hidden objects are not animated */
 #define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* skips the time-stop check */
 
-static void battle_object_tick_sprite_anim(u32 obj) {
+static void battle_object_tick_sprite_anim(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     u8 flags;
     u8 curAnim;
     u8 lastAnim;
@@ -773,7 +775,7 @@ static void battle_object_tick_sprite_anim(u32 obj) {
     if (!call_battle_isPaused_battleObject_tickSpriteAnim_801BC24().z)
         return;
 
-    flags = LD8(obj + oObjectHeader_Flags);
+    flags = obj->Flags;
     if (!(flags & OBJ_FLAG_ACTIVE) || (flags & OBJ_FLAG_HIDDEN))
         return;
 
@@ -783,16 +785,16 @@ static void battle_object_tick_sprite_anim(u32 obj) {
             return;
     }
 
-    curAnim = LD8(obj + oBattleObject_CurAnim);
-    lastAnim = LD8(obj + oBattleObject_CurAnimCopy);
+    curAnim = obj->CurAnim;
+    lastAnim = obj->CurAnimCopy;
     if (curAnim != lastAnim) {
         /* Animation changed: load the new one and remember it as current. */
-        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, obj);
-        call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj);
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, obj_addr);
+        call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj_addr);
+        obj->CurAnimCopy = obj->CurAnim;
     } else {
         /* Same animation: just advance it. */
-        call_sprite_update(obj);
+        call_sprite_update(obj_addr);
     }
 }
 
@@ -1095,33 +1097,34 @@ static void update_sprite_sub_801BCF4(void) {
  * for objects without an animated sprite or with updates frozen, and for
  * collidable objects whose current animation is locked.
  * Returns obj unchanged, as the original preserves r5. */
-static u32 battle_object_update_sprite(u32 obj) {
+static u32 battle_object_update_sprite(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (battle_is_paused())
-        return obj;
+        return obj_addr;
 
-    u8 flags = LD8(obj + oObjectHeader_Flags);
+    u8 flags = obj->Flags;
     if (!(flags & OBJF_HAS_SPRITE))
-        return obj;
+        return obj_addr;
     if (flags & OBJF_FROZEN)
-        return obj;
+        return obj_addr;
     if (!(flags & OBJF_IGNORE_TIMESTOP) && time_is_stopped())
-        return obj;
+        return obj_addr;
 
     /* Only objects with collision data can lock their animation. */
-    if (LD32(obj + oBattleObject_CollisionDataPtr) != 0
-        && LD8(obj + oBattleObject_PreventAnim) != 0)
-        return obj;
+    if (obj->CollisionDataPtr != 0
+        && obj->PreventAnim != 0)
+        return obj_addr;
 
-    u8 anim = LD8(obj + oBattleObject_CurAnim);
-    if (anim != LD8(obj + oBattleObject_CurAnimCopy)) {
+    u8 anim = obj->CurAnim;
+    if (anim != obj->CurAnimCopy) {
         sprite_set_animation_sub_801BCF4(anim);
         sprite_load_animation_data_sub_801BCF4();
         /* Re-read CurAnim: the sprite calls may have touched it. */
-        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        obj->CurAnimCopy = obj->CurAnim;
     }
 
     update_sprite_sub_801BCF4();
-    return obj;
+    return obj_addr;
 }
 
 /* battleObject_animationAndSpriteUpdate_801BCF4(r5 = battle object) -> r5 (unchanged) */
@@ -5530,8 +5533,19 @@ Next battle_setFlagBits200_801E144(void) {
 }
 
 /* ── battle_playBeastOutSequence_801E15C ── */
+/* battle_playBeastOutSequence_801E15C: 0801E15C-0801E1A4 THUMB.
+ * Takes no arguments; returns to LR.
+ *
+ * Not applied from the register-free request:
+ * - The callees have no typed C interface yet, so their call wrappers stay. A
+ *   wrapper is the only call form that reaches them without a register note.
+ * - flags_clearBits' result is not written to the output register. The later
+ *   PlaySoundEffect call sets the flags and the output register that the entry
+ *   leaves, so writing flags_clearBits' value there would change the results.
+ */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result;
+typedef struct { u32 Result1, Result2; } call_flags_clearBits_eStruct2035280_801BED6_result;
 /* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
 static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clearBits_eStruct2035280_801BED6(u32 r0) {
     R0 = r0;
@@ -5539,7 +5553,7 @@ static inline call_flags_clearBits_eStruct2035280_801BED6_result call_flags_clea
     return (call_flags_clearBits_eStruct2035280_801BED6_result){ R1, R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C;
+typedef struct { u32 Result1, Result2, Result3, Result4, Result5, Result6, Result7, Result8, Result9, Result10, Result11, Result12; } call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C;
 /* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
 static inline call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(u32 r0) {
     R0 = r0;
@@ -5547,7 +5561,7 @@ static inline call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C c
     return (call_dispatch_801DACC_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C;
+typedef struct { u32 Result1, Result2, Result3, Result4, Result5, Result6, Result7; } call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C;
 /* register form: generated wrapper: QueueGFXTransfersInList has no typed C interface yet */
 static inline call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(u32 r0) {
     R0 = r0;
@@ -5555,7 +5569,7 @@ static inline call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_80
     return (call_QueueGFXTransfersInList_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C;
+typedef struct { u32 Result1, Result2, Result3, Result4, Result5, Result6, Result7, Result8, Result9, Result10, Result11, Result12; } call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C;
 /* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
 static inline call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C call_dispatch_801DA48_battle_playBeastOutSequence_801E15C(u32 r0) {
     R0 = r0;
@@ -5563,7 +5577,7 @@ static inline call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C c
     return (call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C;
+typedef struct { u32 Result1, Result2, Result3, Result4, Result5, Result6, Result7, Result8; bool Zero, Negative, Carry, Overflow; } call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_battle_playBeastOutSequence_801E15C call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(u32 r0, u32 r2) {
     R0 = r0;
@@ -5582,14 +5596,13 @@ static void play_beast_out_sequence(void) {
     call_dispatch_801DACC_battle_playBeastOutSequence_801E15C(1u << 16);
     call_QueueGFXTransfersInList_battle_playBeastOutSequence_801E15C(A_off_801E188);
 
-    /* The sound call takes r2 as an argument, so pass on the r2 that the
-     * previous dispatch left behind. */
+    /* The sound call's second argument is the second result of the dispatch
+     * that runs just before it. */
     call_dispatch_801DA48_result_battle_playBeastOutSequence_801E15C dispatch = call_dispatch_801DA48_battle_playBeastOutSequence_801E15C(1u << 9);
-    call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(SOUND_BEAST_OUT, dispatch.r2);
+    call_PlaySoundEffect_battle_playBeastOutSequence_801E15C(SOUND_BEAST_OUT, dispatch.Result2);
 }
 
-/* battle_playBeastOutSequence_801E15C: 0801E15C-0801E1A4 THUMB.
- * Takes no arguments; returns to LR. */
+/* battle_playBeastOutSequence_801E15C adapter: takes no arguments; returns to LR. */
 Next battle_playBeastOutSequence_801E15C(void) {
     play_beast_out_sequence();
     RETURN_TO_CALLER();
@@ -6235,13 +6248,12 @@ static u32 mode_forces_plain_path(u32 mode) {
 
 /* Reset the battle state block and start the battle scene. */
 static void init_battle_scene(void) {
-    u32 scene = A_eStruct2035280;
 
-    ST8(scene + 0x12, 0x00);          /* byte_2035292 */
-    ST8(scene + 0x13, 0xFF);          /* byte_2035293 */
-    ST8(scene + 0x17, 0xFF);          /* eStruct2035280_NaviStatusGfxIdx17 */
-    ST8(scene + 0x15, 0xFF);          /* byte_2035295 */
-    ST16(scene + 0x38, 0x78);         /* word_20352B8 */
+    ST8(A_eStruct2035280 + 0x12, 0x00);          /* byte_2035292 */
+    ST8(A_eStruct2035280 + 0x13, 0xFF);          /* byte_2035293 */
+    eStruct2035280.NaviStatusGfxIdx = 0xFF;          /* eStruct2035280_NaviStatusGfxIdx17 */
+    ST8(A_eStruct2035280 + 0x15, 0xFF);          /* byte_2035295 */
+    ST16(A_eStruct2035280 + 0x38, 0x78);         /* word_20352B8 */
 
     /* byte_203529E becomes 1 only when none of the "plain battle" conditions
      * hold: the effects bit being set, a special battle mode, or the
@@ -6256,7 +6268,7 @@ static void init_battle_scene(void) {
                 special_rule = 1;
         }
     }
-    ST8(scene + 0x1E, special_rule);  /* byte_203529E */
+    ST8(A_eStruct2035280 + 0x1E, special_rule);  /* byte_203529E */
 
     set_request_bits(SCENE_REQUEST_BIT);
     dispatch_request(SCENE_REQUEST_BIT);

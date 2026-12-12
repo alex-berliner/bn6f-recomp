@@ -144,7 +144,7 @@ void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
 static play_music_result play_music(u32 song, u32 callee_arg, u32 preserved_1,
                                     u32 preserved_2, u32 preserved_3) {
     play_music_result out;
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 current = game_state->BGMusicIndicator;
     bool carry, overflow;
 

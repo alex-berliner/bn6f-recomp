@@ -1446,19 +1446,19 @@ static u32 dispatch_advance_substate(u32 object_addr) {
     /* The table is indexed by the raw byte value, not scaled by 4. */
     u32 sub_state = object->ActionSubState;
     u32 handler = LD32(A_off_809D91C + sub_state);
-    object = G(OWPlayerObject, call_substate_handler(handler, sub_state, (u32)(uintptr_t)object));
+    object = G(OWPlayerObject, call_substate_handler(handler, sub_state, (uintptr_t)object));
 
     call_owPlayer_isJumptableIndex09At0x10_0809DF28_result check =
-        call_owPlayer_isJumptableIndex09At0x10_0809DF28((u32)(uintptr_t)object);
+        call_owPlayer_isJumptableIndex09At0x10_0809DF28((uintptr_t)object);
     if (check.r0 == 0)
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
     /* check.r7 is the state pointer returned by the check. */
     ST8(check.r7 + 1, 0);
     call_ClearEventFlagFromImmediate(EVENT_1717_PLAYER_ADVANCE_FORWARD,
                                      EVENT_1717_PLAYER_ADVANCE_FORWARD);
-    call_owPlayer_setJumptableIndex09AndOthers_809e004(0x10, (u32)(uintptr_t)object);
-    return (u32)(uintptr_t)object;
+    call_owPlayer_setJumptableIndex09AndOthers_809e004(0x10, (uintptr_t)object);
+    return (uintptr_t)object;
 }
 
 /* owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4(r5 = object) -> r5 */

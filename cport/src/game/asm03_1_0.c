@@ -348,40 +348,24 @@ Next callback_noop_8033A7C(void) {
 }
 
 /* ── battle_initBattleStartOverlay_8033A80 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result;
+/* Typed callees of the battle-start overlay setup (defined elsewhere). */
 void apply_offset_and_tick(u32 index, u32 state_ptr);
-/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 runs its typed function apply_offset_and_tick directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sprite_queueOamByFrameIndex_8033B80_result call_sprite_queueOamByFrameIndex_8033B80(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    apply_offset_and_tick(R0, R5);
-    return (call_sprite_queueOamByFrameIndex_8033B80_result){ R4, R5, R6, R7 };
-}
-
 void draw_battle_start_overlay(u32 table_index);
-/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
-static inline void call_battle_drawBattleStartOverlay_8033F80(u32 table_index) {
-    draw_battle_start_overlay(table_index);
-}
-
 void queue_navi_gfx(u32 base_offset);
-/* generated wrapper: gfxTransfer_8033DA0 calls its typed function queue_navi_gfx directly (C values, no guest registers) */
-static inline void call_gfxTransfer_8033DA0(u32 base_offset) {
-    queue_navi_gfx(base_offset);
-}
 
 /* Set up the battle-start overlay: queue its OAM frame (frame index 0),
- * draw the overlay (index 0), then transfer its graphics (index 0). */
-static void init_battle_start_overlay(u32 oam_r5) {
-    call_sprite_queueOamByFrameIndex_8033B80(0, oam_r5);
-    call_battle_drawBattleStartOverlay_8033F80(0);
-    call_gfxTransfer_8033DA0(0);
+ * draw the overlay (index 0), then transfer its graphics (index 0).
+ * None of the calls changes the state pointer, so it is returned unchanged. */
+static u32 init_battle_start_overlay(u32 state_ptr) {
+    apply_offset_and_tick(0, state_ptr);
+    draw_battle_start_overlay(0);
+    queue_navi_gfx(0);
+    return state_ptr;
 }
 
-/* battle_initBattleStartOverlay_8033A80(r5 = caller's r5) -> () */
+/* battle_initBattleStartOverlay_8033A80(state pointer in R5) -> state pointer in R5 */
 Next battle_initBattleStartOverlay_8033A80(void) {
-    init_battle_start_overlay(R5);
+    R5 = init_battle_start_overlay(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3066,7 +3050,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit_addr) {
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
      * Each call's Z flag is clear when the condition is false (the flag is set, or
      * a script is present), so we continue when Z is set. */
-    bool may_start = map_changed_since_last((u32)(uintptr_t)game_state)
+    bool may_start = map_changed_since_last((uintptr_t)game_state)
                   && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3).z        /* EVENT_1703 */
                   && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8().z;
 
@@ -3779,7 +3763,7 @@ static void set_event_flag_immediate(u32 flag) {
 void apply_autoinc_event_28(u32 tool_addr) {
     Toolkit *tool = G(Toolkit, tool_addr);
     GameState *game_state = G(GameState, tool->GameStatePtr);
-    u16 map_group = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
 
     clear_event_flag_immediate(0x28);
 

@@ -2674,8 +2674,9 @@ static u32 closing_glyph(void) {
 }
 
 /* Draws the three PET stat lines and the closing line of the intro chatbox. */
-static void draw_pet_intro(u32 toolkit, ChatboxRegs_petNaviIntro_812741C regs) {
-    regs.r6 = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+static void draw_pet_intro(u32 toolkit_addr, ChatboxRegs_petNaviIntro_812741C regs) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    regs.r6 = (u32)(uintptr_t)toolkit->Unk200a220_Ptr;
 
     regs = draw_stat_line(regs, 1, 5, 0x000);
     regs = draw_stat_line(regs, 2, 6, 0x3E0);
@@ -7013,9 +7014,10 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 
 /* Handle cursor movement and A/B button presses on a menu sub-page.
  * menu: sub-page descriptor, toolkit: global toolkit pointer. */
-static void submenu_cursor_and_buttons(u32 menu, u32 r6, u32 r7, u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 pressed = LD16(joypad + oJoypad_Pressed);
+static void submenu_cursor_and_buttons(u32 menu, u32 r6, u32 r7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 pressed = joypad->Pressed;
     u32 cursor = LD8(menu + 0xE);
 
     call_menu_moveCursorUpDown_811FA22_result_sub_81296D8 mv =
@@ -8279,7 +8281,8 @@ typedef struct {
 /* One frame of the battle submenu: up/down moves the cursor, A confirms,
  * B cancels. r4 is passed through because the fade-wait exit leaves it
  * unchanged. Returns the guest r4, r5, r6 the original leaves behind. */
-static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 toolkit) {
+static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     SubmenuRegs regs;
     regs.r4 = r4;
     regs.r5 = r5;
@@ -8290,7 +8293,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, u32 r5, u32 r6, u32 r7, u32 tool
         return regs;
 
     /* Read the pressed-button mask and the current cursor, then run the cursor logic. */
-    u32 pressed = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_Pressed);
+    u32 pressed = toolkit->JoypadPtr->Pressed;
     u32 cursor = LD8(r5 + 0x12);
     call_menu_moveCursorUpDown_811FA22_result menu =
         call_menu_moveCursorUpDown_811FA22(pressed, 2, 1, cursor, cursor, r5, r6, r7);
@@ -8678,9 +8681,10 @@ typedef struct {
     u32 r4, r5, r6, r10;
 } sub_8129D00_result;
 
-static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10) {
+static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
     /* Read the joypad pressed-this-frame bitmask via the toolkit pointer. */
-    u32 joypad = LD16(LD32(r10 + oToolkit_JoypadPtr) + oJoypad_Pressed);
+    u32 joypad = r10->JoypadPtr->Pressed;
     /* List item count at byte offset 0x20; current cursor at byte offset 0x13. */
     u32 count  = LD8(r5 + 0x20);
     u32 cursor = LD8(r5 + 0x13);
@@ -8690,7 +8694,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
         call_menu_moveCursorUpDown_811FA22_sub_8129D00(joypad, count, 1, cursor, cursor, r5, r6, r7);
     u32 new_cursor = mc.r0;
 
-    sub_8129D00_result res = { cursor, r5, r6, r10 };
+    sub_8129D00_result res = { cursor, r5, r6, r10_addr };
 
     if (cursor != new_cursor) {
         /* Cursor moved: store new index and refresh whatever depends on it. */
@@ -8699,7 +8703,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
         res.r4 = s.r4;
         res.r5 = s.r5;
         res.r6 = r6;      /* preserved – callee may have touched it */
-        res.r10 = r10;    /* preserved */
+        res.r10 = r10_addr;    /* preserved */
     } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_A).z) {
         /* Confirm: play select sound then let the target-chooser take over. */
         call_PlaySoundEffect_sub_8129D00(SOUND_MENU_SELECT, mc.r2);
@@ -8707,7 +8711,7 @@ static sub_8129D00_result menu_handle_list_input(u32 r5, u32 r6, u32 r7, u32 r10
         res.r4 = s.r4;
         res.r5 = s.r5;
         res.r6 = r6;
-        res.r10 = r10;
+        res.r10 = r10_addr;
     } else if (!call_IsButtonPressed_sub_8129D00(JOYPAD_B).z) {
         /* Back out: play exit sound, mark list as closing (offset 3 ← 0x0C),
          * clear two sub-fields at 0x1C/0x1E, and set bit-0 of the flag byte at 0x1B. */

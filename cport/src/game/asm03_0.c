@@ -3977,18 +3977,19 @@ static inline call_customScreen_ExitSequence_8028E32_result_battle_customScreen_
 
 /* One frame of clearing the custom screen's chip selection: run the screen's
  * animations, redraw all five selection slots, then run the exit sequence. */
-static void clear_chip_selection(u32 screen) {
-    call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(screen);
-    call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen);
-    call_battle_endingBgUpdate_8029D34(screen);
+static void clear_chip_selection(u32 screen_addr) {
+    S20364C0 *screen = G(S20364C0, screen_addr);
+    call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(screen_addr);
+    call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen_addr);
+    call_battle_endingBgUpdate_8029D34(screen_addr);
 
     for (s32 slot = LAST_SELECTION_SLOT; slot >= 0; slot--) {
         /* slots below the selected count hold a chip */
-        u32 occupied = slot < (s32)LD8(screen + CUSTOM_SCREEN_SELECTED_COUNT);
+        u32 occupied = slot < (s32)screen->NumChipsSelected;
         call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(slot, occupied, 0);
     }
 
-    call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen);
+    call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(screen_addr);
 }
 
 /* battle_customScreen_clearSelection_80279C8(r5 = custom screen state) */
@@ -6729,8 +6730,9 @@ static void chip_select_choose(u32 menu, u32 cursor, u32 sound_arg) {
 }
 
 /* Button handling when no cursor movement or selection is pending: B, the 0x8 and 0x100 buttons. */
-static void chip_select_secondary(u32 menu, u32 pad, u32 sound_arg) {
-    u32 pressed = LD16(pad + 2);
+static void chip_select_secondary(u32 menu, u32 pad_addr, u32 sound_arg) {
+    Joypad *pad = G(Joypad, pad_addr);
+    u32 pressed = pad->Pressed;
 
     if (pressed & 2) {
         /* B: run the tutorial check; only leave the menu if it passes */
@@ -6767,8 +6769,9 @@ static void chip_select_secondary(u32 menu, u32 pad, u32 sound_arg) {
 }
 
 /* One frame of cursor movement, selection and button input. */
-static void chip_select_update(u32 menu, u32 pad, u32 sound_arg) {
-    u32 held = LD16(pad + 4);
+static void chip_select_update(u32 menu, u32 pad_addr, u32 sound_arg) {
+    Joypad *pad = G(Joypad, pad_addr);
+    u32 held = pad->LowSensitivityHeld;
     /* The cursor as it was on entry. Read it before any call: the original
      * keeps it in a register across the custMenu call, and the wrapper does
      * not supply that register, so the memory value is the one to use. */
@@ -6778,7 +6781,7 @@ static void chip_select_update(u32 menu, u32 pad, u32 sound_arg) {
 
     if (LD8(menu + 0x19) != 0) {
         /* A choice is already in progress */
-        chip_select_secondary(menu, pad, sound_arg);
+        chip_select_secondary(menu, pad_addr, sound_arg);
         return;
     }
     if (held & 0x40) {
@@ -6792,8 +6795,8 @@ static void chip_select_update(u32 menu, u32 pad, u32 sound_arg) {
         if ((s32)cursor > last_index)
             cursor = 0;
     } else {
-        if (!(LD16(pad + 2) & 1)) {
-            chip_select_secondary(menu, pad, sound_arg);
+        if (!(pad->Pressed & 1)) {
+            chip_select_secondary(menu, pad_addr, sound_arg);
             return;
         }
         /* A: confirm the menu page; the callee may change the sound arg */

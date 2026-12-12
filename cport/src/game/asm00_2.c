@@ -1047,7 +1047,7 @@ Next setFieldBattleObject_800F614(void) {
  * outputs and condition flags exactly as the original does. */
 static void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut)
 {
-    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
+    u32 slot = eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
     u32 count = 0;
     u32 entry = 0;
 
@@ -2867,8 +2867,9 @@ Next battle_pickPaletteIndexForNavi_801002C(void) {
 }
 
 /* ── battle_refreshNaviSpritePaletteFromForm_80100EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py).
+ * They stay until the callees have typed C interfaces; only the result field names are changed here. */
+typedef struct { u32 value, extra1, extra6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_refreshNaviSpritePaletteFromForm_80100EC(u32 r1, u32 r5) {
     R1 = r1;
@@ -2877,7 +2878,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_refreshNaviSpritePaletteFromForm_80100EC){ R0, R1, R6 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4; bool z, n, c, v; } call_battle_applyFormColorCyclingShader_result;
+typedef struct { u32 shader_value, extra1, extra2, extra3, extra4; bool z, n, c, v; } call_battle_applyFormColorCyclingShader_result;
 /* register form: generated wrapper: battle_applyFormColorCyclingShader has no typed C interface yet */
 static inline call_battle_applyFormColorCyclingShader_result call_battle_applyFormColorCyclingShader(u32 r0, u32 r5) {
     R0 = r0;
@@ -2886,7 +2887,7 @@ static inline call_battle_applyFormColorCyclingShader_result call_battle_applyFo
     return (call_battle_applyFormColorCyclingShader_result){ R0, R1, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_battle_pickPaletteIndexForNavi_801002C_result;
+typedef struct { u32 palette_index, extra1, extra2, extra4, battle_object, extra6, extra7; } call_battle_pickPaletteIndexForNavi_801002C_result;
 /* register form: generated wrapper: battle_pickPaletteIndexForNavi_801002C has no typed C interface yet */
 static inline call_battle_pickPaletteIndexForNavi_801002C_result call_battle_pickPaletteIndexForNavi_801002C(u32 r5) {
     R5 = r5;
@@ -2894,7 +2895,7 @@ static inline call_battle_pickPaletteIndexForNavi_801002C_result call_battle_pic
     return (call_battle_pickPaletteIndexForNavi_801002C_result){ R0, R1, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setPalette_result;
+typedef struct { u32 extra3; bool z, n, c, v; } call_sprite_setPalette_result;
 /* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
 static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r5) {
     R0 = r0;
@@ -2906,29 +2907,32 @@ static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r
 /* battle_refreshNaviSpritePaletteFromForm_80100EC: 080100EC-0801010C THUMB, bn6f asm00_2.s:3038
  *
  * Looks up the navi's alliance byte. If it is 0x17 or 0x18 (a form), applies the
- * form color-cycling shader. Otherwise picks a palette index and sets the sprite palette.
- * The flags and output registers are those of the last callee, as in the original. */
+ * form color-cycling shader and returns its value. Otherwise picks a palette index,
+ * sets the sprite palette to it, and returns that index (sprite_setPalette leaves its
+ * palette argument unchanged). The flags and other output registers are those of the
+ * last callee, as in the original. */
 
-#define NAVI_ALLIANCE_FIELD_ARG 0x2C   /* r1 argument for GetBattleNaviStatsByte_AllianceFromBattleObject */
+#define NAVI_ALLIANCE_FIELD_ARG 0x2C   /* field argument for GetBattleNaviStatsByte_AllianceFromBattleObject */
 #define FORM_ALLIANCE_MIN       0x17
 #define FORM_ALLIANCE_MAX       0x18
 
-static void refresh_navi_sprite_palette(u32 battle_object) {
-    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_refreshNaviSpritePaletteFromForm_80100EC(NAVI_ALLIANCE_FIELD_ARG, battle_object).r0;
+/* Returns the value left by the last step: the shader value for a form,
+ * otherwise the palette index that was set. */
+static u32 refresh_navi_sprite_palette(u32 battle_object) {
+    u32 alliance = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_refreshNaviSpritePaletteFromForm_80100EC(NAVI_ALLIANCE_FIELD_ARG, battle_object).value;
 
-    if (alliance >= FORM_ALLIANCE_MIN && alliance <= FORM_ALLIANCE_MAX) {
-        call_battle_applyFormColorCyclingShader(alliance, battle_object);
-        return;
-    }
+    if (alliance >= FORM_ALLIANCE_MIN && alliance <= FORM_ALLIANCE_MAX)
+        return call_battle_applyFormColorCyclingShader(alliance, battle_object).shader_value;
 
     call_battle_pickPaletteIndexForNavi_801002C_result pick =
         call_battle_pickPaletteIndexForNavi_801002C(battle_object);
-    call_sprite_setPalette(pick.r0, pick.r5);
+    call_sprite_setPalette(pick.palette_index, pick.battle_object);
+    return pick.palette_index;
 }
 
-/* Thin adapter: r5 = battle object. */
+/* Thin adapter: the battle object comes in as an argument register; the result goes out. */
 Next battle_refreshNaviSpritePaletteFromForm_80100EC(void) {
-    refresh_navi_sprite_palette(R5);
+    R0 = refresh_navi_sprite_palette(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3951,9 +3955,10 @@ typedef struct {
 #define NAVI_STAT_NO_VALUE      0xFFu   /* navi stat lookup returned nothing */
 #define LOW_HP_TILE_EFFECT_ID   0x17Bu  /* effect id queued for the panel */
 
-static LowHPTileResult trigger_low_hp_tile(u32 battleObj, u32 savedR4, u32 savedR6, u32 savedR7) {
+static LowHPTileResult trigger_low_hp_tile(u32 battleObj_addr, u32 savedR4, u32 savedR6, u32 savedR7) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
     /* Default exit: r0 = 0, r5 = battle object, saved registers restored. */
-    LowHPTileResult res = { 0, 0, savedR4, battleObj, savedR6, savedR7 };
+    LowHPTileResult res = { 0, 0, savedR4, battleObj_addr, savedR6, savedR7 };
 
     /* The effect bit must be set. */
     u32 effects = call_GetBattleEffects_battle_lowHPTileTrigger_8010660();
@@ -3964,7 +3969,7 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj, u32 savedR4, u32 saved
 
     /* The navi stat must exist and have its trigger flag armed. */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 navi =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj_addr);
     if (navi.r0 == NAVI_STAT_NO_VALUE || (navi.r0 & NAVI_STAT_TRIGGER_FLAG) == 0) {
         res.r1 = navi.r1;
         return res;
@@ -3972,8 +3977,8 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj, u32 savedR4, u32 saved
 
     /* Only fire when HP is at or below a quarter of max HP.
      * The original leaves HP in r1 on this exit. */
-    u32 quarterMaxHP = LD16(battleObj + oBattleObject_MaxHP) >> 2;
-    u32 hp = LD16(battleObj + oBattleObject_HP);
+    u32 quarterMaxHP = battleObj->MaxHP >> 2;
+    u32 hp = battleObj->HP;
     if (quarterMaxHP < hp) {
         res.r1 = hp;
         return res;
@@ -3981,16 +3986,16 @@ static LowHPTileResult trigger_low_hp_tile(u32 battleObj, u32 savedR4, u32 saved
 
     /* Disarm the trigger flag so it fires only once. */
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660 navi2 =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_lowHPTileTrigger_8010660(NAVI_STAT_BYTE_INDEX, battleObj_addr);
     u32 newNaviStat = navi2.r0 & ~NAVI_STAT_TRIGGER_FLAG;
-    call_SetBattleNaviStatsByte_AllianceFromBattleObject(NAVI_STAT_BYTE_INDEX, newNaviStat, battleObj);
+    call_SetBattleNaviStatsByte_AllianceFromBattleObject(NAVI_STAT_BYTE_INDEX, newNaviStat, battleObj_addr);
 
     /* Queue the tile effect at the object's panel. The effect call returns the
      * registers that the queue call uses next (r2, r4, r5). */
-    u32 panelX = LD8(battleObj + oBattleObject_PanelX);
-    u32 panelY = LD8(battleObj + oBattleObject_PanelY);
+    u32 panelX = battleObj->PanelX;
+    u32 panelY = battleObj->PanelY;
     call_sub_80E90FE_result effect =
-        call_sub_80E90FE(panelX, panelY, 0, 0, 2, battleObj, 0, LOW_HP_TILE_EFFECT_ID);
+        call_sub_80E90FE(panelX, panelY, 0, 0, 2, battleObj_addr, 0, LOW_HP_TILE_EFFECT_ID);
     u32 alliance = LD8(effect.r5 + oBattleObject_Alliance);
     call_battle_queueEffectRequest_result queued =
         call_battle_queueEffectRequest(alliance, 1, effect.r0, effect.r4, effect.r5);
@@ -5505,7 +5510,7 @@ Next sub_80111CA(void) {
 
 /* ── battle_releaseRelatedObject2_80111DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_sub_80C4204_result;
+typedef struct { u32 setPhaseResult; } call_sub_80C4204_result;
 u32 set_action_phase_8(u32 battle_object, u32 passed_value);
 /* register form: generated wrapper: battle_setActionPhase8 runs its typed function set_action_phase_8 directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_80C4204_result call_sub_80C4204(u32 r0) {
@@ -5514,28 +5519,25 @@ static inline call_sub_80C4204_result call_sub_80C4204(u32 r0) {
     return (call_sub_80C4204_result){ R1 };
 }
 
-/* Release the battle object's "related object 2": run its cleanup routine
- * (battle_setActionPhase8) and clear the pointer, but only if one is actually linked.
- * The pointer lives at oBattleObject_RelatedObject2Ptr in the battle object
- * that the caller passes in r5. */
-static void clear_related_object(u32 battleObject_addr)
+/* Release the battle object's related object 2: run its cleanup routine
+ * (battle_setActionPhase8) and clear the link, but only if one is linked.
+ * The second argument of battle_setActionPhase8 is not set inside this part
+ * (it comes from the code that calls us), so the call keeps its wrapper. */
+static void clear_related_object(BattleObject *battleObject)
 {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    BattleObject *related = G(BattleObject, battleObject->RelatedObject2Ptr);
+    u32 relatedObject2Addr = battleObject->RelatedObject2Ptr;
 
-    if (related != 0) {
-        /* battle_setActionPhase8 returns its result in r1; running it through the
-         * wrapper leaves that value in R1 exactly as the original does. */
-        (void)call_sub_80C4204((uintptr_t)related);
+    if (relatedObject2Addr != 0) {
+        (void)call_sub_80C4204(relatedObject2Addr);
         battleObject->RelatedObject2Ptr = 0;
     }
 }
 
-/* battle_releaseRelatedObject2_80111DC(r5 = battle object) -> r1 (left by battle_setActionPhase8 on the call path,
- * untouched otherwise); flags and r0 are clobbered and unused by callers. */
+/* Adapter: the battle object comes in as the caller's object pointer.
+ * Its result is whatever battle_setActionPhase8 left on the call path. */
 Next battle_releaseRelatedObject2_80111DC(void)
 {
-    clear_related_object(R5);
+    clear_related_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6482,8 +6484,8 @@ static DamageOutcome basic_handle_battle_object_damage(u32 kind, u32 spawnArg2, 
     damage = call_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(object).r0;
 
     if (kind != 1) {
-        u32 hp = LD16(object + oBattleObject_HP);
-        ST16(object + oBattleObject_HP, hp - damage);
+        u32 hp = G(BattleObject, object)->HP;
+        G(BattleObject, object)->HP = hp - damage;
         /* Original branches on the signed compare of the subtraction: HP still above damage */
         if ((s32)hp <= (s32)damage) {
             /* HP ran out: report -1, with C and V clear (from 0 - 1) */
@@ -6969,12 +6971,12 @@ static ChargeShotInit set_up_charge_shot(u32 object, u32 attack_vars) {
         damage = cap.r0;
         object = cap.r5;
     }
-    ST16(attack_vars + oAIAttackVars_Damage, damage);
-    ST8(attack_vars + oAIAttackVars_InitFlag, 0);
-    ST8(attack_vars + oAIAttackVars_ChargeReadyFlag, 0);
-    ST16(attack_vars + oAIAttackVars_AttackBoost, 0);
-    ST16(attack_vars + oAIAttackVars_ExtraDamage, 0);
-    ST8(attack_vars + oAIAttackVars_ChipUseDelay, 0);
+    G(AIAttackVars, attack_vars)->Damage = damage;
+    G(AIAttackVars, attack_vars)->InitFlag = 0;
+    G(AIAttackVars, attack_vars)->ChargeReadyFlag = 0;
+    G(AIAttackVars, attack_vars)->AttackBoost = 0;
+    G(AIAttackVars, attack_vars)->ExtraDamage = 0;
+    G(AIAttackVars, attack_vars)->ChipUseDelay = 0;
 
     boost = call_GetBattleNaviStatsByte_AllianceFromBattleObject_megamanChargeShotBPwrAtk_init_8011A26(NAVI_STAT_CHANCE_BOOST, object).r0;
     result.cmp_lhs = boost;
@@ -6989,8 +6991,8 @@ static ChargeShotInit set_up_charge_shot(u32 object, u32 attack_vars) {
         if ((rng.r0 & mask) != 0)
             boost = 0;
     }
-    ST8(attack_vars + oAIAttackVars_AttackBoost2, boost);
-    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 0);
+    G(AIAttackVars, attack_vars)->AttackBoost2 = boost;
+    G(AIAttackVars, attack_vars)->AiDifficultyTier = 0;
 
     result.r0 = CHARGE_SHOT_INIT_RESULT;
     return result;
@@ -8611,8 +8613,9 @@ typedef struct {
 /* Classify a chip for the battle AI. If the chip's data marks it as
  * classifiable, the owner's emotion and several chip checks pick a category;
  * when one matches, bit 0x8000 is set in the flags word. */
-static ChipCategoryResult classify_chip_category(u32 battleObject, u32 chipId,
+static ChipCategoryResult classify_chip_category(u32 battleObject_addr, u32 chipId,
                                                  u32 flags, u32 extra) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     ChipCategoryResult res = { flags, AI_CHIP_CAT_NONE, 0 };
     u32 chipData = call_getChip8021DA8_battle_aiClassifyChipCategory_8012A38(chipId).r0;
 
@@ -8622,7 +8625,7 @@ static ChipCategoryResult classify_chip_category(u32 battleObject, u32 chipId,
     }
 
     call_callPossiblyGetBattleEmotion_8015B54_result_battle_aiClassifyChipCategory_8012A38 emo =
-        call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(LD8(battleObject + oBattleObject_Alliance));
+        call_callPossiblyGetBattleEmotion_8015B54_battle_aiClassifyChipCategory_8012A38(battleObject->Alliance);
     res.r2 = emo.r2;
 
     if (emo.r0 == EMOTION_FULL_SYNCHRO) {
@@ -8630,25 +8633,25 @@ static ChipCategoryResult classify_chip_category(u32 battleObject, u32 chipId,
     } else if (emo.r0 == EMOTION_ANGRY) {
         res.category = AI_CHIP_CAT_ANGRY;
     } else {
-        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, battleObject);
+        call_sub_8012AFA_result a = call_sub_8012AFA(chipId, extra, battleObject_addr);
         res.r2 = a.r2;
         if (a.r0 != 0) {
             res.category = AI_CHIP_CAT_SPECIAL;
         } else {
             call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E_result b =
-                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, battleObject);
+                call_battle_chipMatchesHpFullRestoreAiBranch_8012B4E(chipId, extra, battleObject_addr);
             res.r2 = b.r2;
             if (b.r0 != 0) {
                 res.category = AI_CHIP_CAT_POWER;
             } else {
                 call_ai_decidePowerAttack_8012BA2_result c =
-                    call_ai_decidePowerAttack_8012BA2(chipId, extra, battleObject);
+                    call_ai_decidePowerAttack_8012BA2(chipId, extra, battleObject_addr);
                 res.r2 = c.r2;
                 if (c.r0 != 0) {
                     res.category = AI_CHIP_CAT_POWER;
                 } else {
                     call_battle_isChipSpecialDarkInvisQualifying_8012ABC_result d =
-                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, battleObject);
+                        call_battle_isChipSpecialDarkInvisQualifying_8012ABC(chipId, battleObject_addr);
                     res.r2 = d.r2;
                     if (d.r0 == 0)
                         return res;               /* no category: flags unchanged */

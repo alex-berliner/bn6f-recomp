@@ -1258,14 +1258,14 @@ static u32 update_battle_panels(u32 r6) {
             r6 = call_panelObject_update_800C380(col, row, r6, panel).r6;
 
             u32 params = 0;
-            if (LD8(panel + oPanelData_Type) == PANEL_TYPE_PARAMETERIZED)
+            if (G(PanelData, panel)->Type == PANEL_TYPE_PARAMETERIZED)
                 params = call_object_getPanelParameters_panel_800BFC4(col, row).r0;
-            ST32(panel + oPanelData_PanelParameters, params);
+            G(PanelData, panel)->PanelParameters = params;
 
-            panel += oPanelData_Size;
+            panel += (u32)sizeof(PanelData);
         }
         /* skip the two hidden border columns between rows */
-        panel += oPanelData_Size * 2;
+        panel += (u32)sizeof(PanelData) * 2;
     }
     return r6;
 }
@@ -4618,38 +4618,39 @@ static inline void call_battle_clearImpactSlot_battle_applyHPRecovery(u32 r0) {
  * If `can_be_countered` and the opposing side has AntiRecovery set, the heal is
  * turned into an attack on the healer instead. Returns true if it was countered.
  * `r4` is the caller's r4, which is handed on to the attack. */
-static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 object) {
+static bool apply_hp_recovery(u32 amount, u32 can_be_countered, u32 r4, u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
     if (can_be_countered != 0) {
-        u32 opponent = LD8(object + oBattleObject_Alliance) ^ 1;
+        u32 opponent = object->Alliance ^ 1;
         call_getTable2036720EntryFields_802CE78_result_battle_applyHPRecovery trap =
             call_getTable2036720EntryFields_802CE78_battle_applyHPRecovery(opponent);
 
         if (trap.r0 == ANTI_RECOVERY_ID) {
             /* spawn the counter-attack on the healer's panel */
             call_sub_80E37D2_result_battle_applyHPRecovery attack = call_sub_80E37D2_battle_applyHPRecovery(
-                LD8(object + oBattleObject_PanelX),
-                LD8(object + oBattleObject_PanelY),
+                object->PanelX,
+                object->PanelY,
                 0,
                 trap.r3,
                 r4,
-                object,
+                object_addr,
                 amount + ANTI_RECOVERY_FLAGS,
                 trap.r0);
 
-            call_battle_queueEffectRequest_battle_applyHPRecovery(LD8(object + oBattleObject_Alliance), 1,
+            call_battle_queueEffectRequest_battle_applyHPRecovery(object->Alliance, 1,
                                            attack.r0, attack.r4, attack.r5);
-            call_sub_800ABC6_battle_applyHPRecovery(LD8(object + oBattleObject_PanelX),
-                             LD8(object + oBattleObject_PanelY));
-            call_battle_clearImpactSlot_battle_applyHPRecovery(LD8(object + oBattleObject_Alliance) ^ 1);
+            call_sub_800ABC6_battle_applyHPRecovery(object->PanelX,
+                             object->PanelY);
+            call_battle_clearImpactSlot_battle_applyHPRecovery(object->Alliance ^ 1);
             return true;
         }
     }
 
     /* normal recovery: add the HP and show the effect at the object's position */
-    call_object_addHP_battle_applyHPRecovery(amount, object);
-    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32(object + OBJECT_POSITION),
-                                   LD32(object + OBJECT_POSITION + 4),
-                                   LD32(object + OBJECT_POSITION + 8),
+    call_object_addHP_battle_applyHPRecovery(amount, object_addr);
+    call_spawn_t1_0x0_EffectObject_battle_applyHPRecovery(LD32(object_addr + OBJECT_POSITION),
+                                   LD32(object_addr + OBJECT_POSITION + 4),
+                                   LD32(object_addr + OBJECT_POSITION + 8),
                                    RECOVERY_EFFECT_ID);
     return false;
 }
@@ -5335,7 +5336,7 @@ static u32 check_enemy_or_ally_panel(u32 x, u32 y, u32 obj_addr) {
         base = 0;
     }
 
-    u32 entry = A_byte_800E6C8 + base + ((u32)obj->Alliance << 3);
+    u32 entry = A_byte_800E6C8 + base + (obj->Alliance << 3);
     u32 kind = LD32(entry);
     u32 attrs = LD32(entry + 4);
 

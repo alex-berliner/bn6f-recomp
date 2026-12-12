@@ -797,14 +797,14 @@ static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 r
     u32 excludedId = excludedIndex + 1;
     u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
 
-    s32 left = (s32)(centerX - GRID_HALF);
-    s32 y = (s32)(centerY - GRID_HALF);
-    u32 gridRow = toolkit->Unk200414c_Ptr + (u32)y * GRID_SIZE + (u32)left;
+    s32 left = centerX - GRID_HALF;
+    s32 y = centerY - GRID_HALF;
+    u32 gridRow = toolkit->Unk200414c_Ptr + y * GRID_SIZE + left;
 
     for (s32 row = 0; row < GRID_SIZE; row++) {
         if (y >= 0 && y < GRID_SIZE) {
             for (s32 column = 0; column < GRID_SIZE; column++) {
-                s32 x = (s32)((u32)left + (u32)column);
+                s32 x = left + column;
                 if (x < 0 || x >= GRID_SIZE)
                     continue;
                 if (LD8(pattern + column) == 0)
@@ -814,7 +814,7 @@ static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 r
                 if (id == 0 || id == excludedId || is_in_seen_list(id))
                     continue;
 
-                if (call_beastAi_getAttackTypeAffinity_813C624((u32)x, (u32)y).r1 == 0) {
+                if (call_beastAi_getAttackTypeAffinity_813C624(x, y).r1 == 0) {
                     ST8(out, id);
                     out++;
                 }

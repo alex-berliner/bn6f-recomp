@@ -68,7 +68,7 @@ static inline void call_ACDCTown_SpawnMapObjectsForMap(u32 r5) {
 static void acdc_town_enter_map_group(u32 gameStateAddr) {
     GameState *gameState = G(GameState, gameStateAddr);
     u32 mapNumber = gameState->MapNumber;
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data */
     warp->WarpDataPtr = G(u32, A_off_804CE68)[mapNumber];
@@ -234,7 +234,7 @@ static inline call_CentralTown_SpawnMapObjectsForMap_result call_CentralTown_Spa
  * collision/event data, camera, sprites, text and map objects. */
 static void central_town_enter_map(GameState *state) {
 
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map = state->MapNumber;
     warp->WarpDataPtr = G(u32, CENTRAL_TOWN_WARP_DATA)[warp_map];
 
@@ -400,7 +400,7 @@ static void cyber_academy_enter_map_group(u32 game_state_addr) {
     u32 map_number = game->MapNumber;
 
     /* Point the warp state at this map's warp table */
-    G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr)->WarpDataPtr = G(u32, A_asm05)[map_number];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = G(u32, A_asm05)[map_number];
 
     call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(game->MapGroup, game->MapNumber);
     call_decompressCoordEventData_8030aa4_CyberAcademy_EnterMapGroup(game->MapGroup, game->MapNumber);
@@ -562,7 +562,7 @@ static inline call_SeasideTown_SpawnMapObjectsForMap_result call_SeasideTown_Spa
 static u32 seaside_town_enter_map_group(GameState *game_state) {
 
     /* per-map warp data */
-    G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr)->WarpDataPtr = G(u32, A_asm06)[game_state->MapNumber];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = G(u32, A_asm06)[game_state->MapNumber];
 
     call_initMapTilesState_803037c_SeasideTown_EnterMapGroup(game_state->MapGroup,
                                                              game_state->MapNumber);
@@ -726,7 +726,7 @@ static u32 green_town_enter_map_group(u32 game_state_addr) {
     u32 map_number = game_state->MapNumber;
 
     /* Point the warp state at this map's warp table */
-    Warp2011bb0 *warp_state = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp_state = eToolkit.Warp2011bb0_Ptr;
     warp_state->WarpDataPtr = G(u32, A_asm07)[map_number];
 
     call_initMapTilesState_803037c_GreenTown_EnterMapGroup(game_state->MapGroup,
@@ -889,7 +889,7 @@ static inline void call_SkyTown_SpawnMapObjectsForMap(u32 object_ctx) {
  * `state_addr` is the address of the game state; it is returned unchanged. */
 static u32 sky_town_enter_map_group(u32 state_addr) {
     GameState *state = G(GameState, state_addr);
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = state->MapNumber;
 
     /* A_asm08 is off_8060184: warp data pointers, indexed by map number */
@@ -1053,7 +1053,7 @@ static void expo_site_enter_map_group(u32 game_state) {
     GameState *state = G(GameState, game_state);
 
     /* Point the warp state at this map's warp data */
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     warp->WarpDataPtr = G(u32, EXPO_WARP_DATA_TABLE)[state->MapNumber];
 
     call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(state->MapGroup, state->MapNumber);
@@ -1227,7 +1227,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_RobotCont
  * map objects, and any cutscene that starts on entering after a jack-in.
  * game_state_addr is the same game state as an address, for the object spawner. */
 static void enter_map_group(GameState *game_state, u32 game_state_addr) {
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
     /* Warp data table: a table of u32 entries at A_asm10, indexed by map number
@@ -1344,7 +1344,7 @@ void load_robot_control_comp_bg_anim(u32 toolkit_addr) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
 
     /* Per-map table of scroll callbacks and LCD control flags */
-    u32 scroll_data = A_off_80664D4 + (u32)game_state->MapNumber * 16;
+    u32 scroll_data = A_off_80664D4 + game_state->MapNumber * 16;
 
     call_SetBGScrollCallbacks_RobotControlComp_LoadBGAnim(LD32(scroll_data + oBGScrollCallbacksData_Callback0),
                               LD32(scroll_data + oBGScrollCallbacksData_Callback1),
@@ -1528,7 +1528,7 @@ static void aquarium_comp_enter_map_group(u32 game_state) {
     u32 map_number = state->MapNumber;
 
     /* Point the warp state at this map's warp data */
-    Warp2011bb0 *warp_state = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp_state = eToolkit.Warp2011bb0_Ptr;
     /* no struct: map warp-data pointer table, indexed by map number */
     u32 warp_data = G(u32, A_off_80676E8)[map_number];
     warp_state->WarpDataPtr = warp_data;
@@ -1823,7 +1823,7 @@ static void judge_tree_comp_enter_map_group(u32 gameStateAddr) {
     u32 mapNumber = gameState->MapNumber;
 
     /* Per-map warp data table */
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     warp->WarpDataPtr = G(u32, A_off_8068CCC)[mapNumber];
 
     call_JudgeTreeComp_LoadBGAnim();
@@ -2132,7 +2132,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeather
 static u32 mrweather_enter_map_group(u32 game_state_addr) {
     GameState *game_state = G(GameState, game_state_addr);
     u32 map_number = game_state->MapNumber;
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data */
     warp->WarpDataPtr = G(u32, MRWEATHER_WARP_DATA_TABLE)[map_number];
@@ -2566,8 +2566,7 @@ static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnim
 
 /* Set up the animated, scrolling background for the current Pavilion comp map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-static void load_pavilion_comp_bg_anim(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void load_pavilion_comp_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_806ABCC + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
 
@@ -2586,7 +2585,7 @@ static void load_pavilion_comp_bg_anim(u32 toolkit_addr) {
 /* PavilionComp_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData leaves them */
 Next PavilionComp_LoadBGAnim(void) {
     u32 saved_r4 = R4; /* SetBGScrollCallbacks changes r4, which this function preserves */
-    load_pavilion_comp_bg_anim(R10);
+    load_pavilion_comp_bg_anim(G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -2786,7 +2785,7 @@ static void homepages_enter_map_group(u32 game_state_addr) {
     GameState *game_state = G(GameState, game_state_addr);
 
     /* Point the warp state at this map's warp data */
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
     warp->WarpDataPtr = G(u32, HOMEPAGES_WARP_DATA_TABLE)[map_number];
 
@@ -3281,7 +3280,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps1_En
  * cutscene. Returns the game state address it was given. */
 static u32 enter_map_group_Comps1_EnterMapGroup(u32 game_state_addr) {
     GameState *game_state = G(GameState, game_state_addr);
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
 
     /* The warp data table is indexed by map number. */
@@ -3705,7 +3704,7 @@ void init_uncomp_sprite_state(u32 slot_value);
  * coordinate events, camera, sprites, text archives and map objects. */
 static void enter_map_group_Comps2_EnterMapGroup(u32 game_state_addr) {
     GameState *game_state = G(GameState, game_state_addr);
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data. */
     warp->WarpDataPtr = G(u32, A_off_806FA98)[game_state->MapNumber];
@@ -3823,7 +3822,7 @@ void load_comps2_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_806FD8C
-                     + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim;
+                     + game_state->MapNumber * SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim;
 
     call_SetBGScrollCallbacks_Comps2_LoadBGAnim(LD32(scroll_entry),
                               LD32(scroll_entry + 4),
@@ -4133,7 +4132,7 @@ static void central_area_enter_map_group(u32 game_state_addr) {
     const u32 *warp_data_table = G(u32, CENTRAL_AREA_WARP_DATA_TABLE);
     const u32 *sprite_load_table = G(u32, CENTRAL_AREA_SPRITE_LOAD_TABLE);
     u32 map_number = game_state->MapNumber;
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Select the warp data for the current map. */
     warp->WarpDataPtr = warp_data_table[map_number];
@@ -4428,7 +4427,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SeasideAr
  * background animation, map tiles, coordinate events, camera, sprites, text
  * and map objects, then start any post-jack-in cutscene. */
 static void enter_seaside_map_group(u32 game_state_addr) {
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     GameState *game_state = G(GameState, game_state_addr);
     u32 map_number = game_state->MapNumber;
 
@@ -4542,7 +4541,7 @@ enum {
 void load_seaside_area_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 setup = A_off_8075568 + (u32)game_state->MapNumber * BG_SETUP_SIZE;
+    u32 setup = A_off_8075568 + game_state->MapNumber * BG_SETUP_SIZE;
 
     call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(LD32(setup + BG_SETUP_SCROLL_ARG0_SeasideArea_LoadBGAnim),
                               LD32(setup + BG_SETUP_SCROLL_ARG1_SeasideArea_LoadBGAnim),
@@ -4857,7 +4856,7 @@ void green_area_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_setup = A_off_8077E18 +
-        (u32)game_state->MapNumber * GREEN_AREA_SCROLL_ENTRY_SIZE;
+        game_state->MapNumber * GREEN_AREA_SCROLL_ENTRY_SIZE;
 
     call_SetBGScrollCallbacks_GreenArea_LoadBGAnim(LD32(scroll_setup),
                               LD32(scroll_setup + 4),
@@ -5031,7 +5030,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Undergrou
  * animation, tiles, coordinate events, camera, sprites, text and map objects. */
 static void enter_underground_map_group(u32 gameStateAddr) {
     GameState *gameState = G(GameState, gameStateAddr);
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 mapNumber = gameState->MapNumber;
 
     /* Warp data table, indexed by map number */
@@ -5143,8 +5142,7 @@ enum {
 
 /* Set up the background of the current Underground map: install its scroll
  * callbacks, enable its LCD control bits and load its BG tile animation. */
-static void load_underground_bg_anim(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void load_underground_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 bg_entry = A_off_8079420
                  + (u32)game_state->MapNumber * UNDERGROUND_BG_ENTRY_SIZE;
@@ -5162,7 +5160,7 @@ Next Underground_LoadBGAnim(void) {
     /* SetBGScrollCallbacks changes r4, which this function must preserve.
      * r0-r3 and the flags are left as LoadBGAnimData returns them. */
     u32 saved_r4 = R4;
-    load_underground_bg_anim(R10);
+    load_underground_bg_anim(G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -5325,7 +5323,7 @@ static u32 sky_acdc_area_enter_map_group(u32 gameStateAddr) {
 
     /* Point the warp state at this map's warp data */
     u32 warpMapNumber = gameState->MapNumber;
-    G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr)->WarpDataPtr = G(u32, A_off_8079F74)[warpMapNumber];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = G(u32, A_off_8079F74)[warpMapNumber];
 
     call_SkyACDCArea_LoadBGAnim();
 
@@ -5627,7 +5625,7 @@ static u32 undernet_enter_map_group(u32 gameStateAddr) {
     GameState *gameState = G(GameState, gameStateAddr);
 
     /* point the warp state at this map's warp data */
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     const u32 *warpDataByMap = G(u32, A_off_807C82C);
     u32 warpData = warpDataByMap[gameState->MapNumber];
     warp->WarpDataPtr = warpData;
@@ -5739,8 +5737,7 @@ static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData
 
 /* Set up the animated background of the current Undernet map: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animations. */
-static void load_undernet_bg_anim(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void load_undernet_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_807CF5C
                      + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
@@ -5759,7 +5756,7 @@ static void load_undernet_bg_anim(u32 toolkit_addr) {
 
 Next Undernet_LoadBGAnim(void) {
     u32 saved_r4 = R4;              /* SetBGScrollCallbacks overwrites r4 */
-    load_undernet_bg_anim(R10);     /* r0-r3 and flags are LoadBGAnimData's */
+    load_undernet_bg_anim(G(Toolkit, R10));     /* r0-r3 and flags are LoadBGAnimData's */
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -5939,7 +5936,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Graveyard
  * text archives, map objects, and any cutscene that starts on entry. */
 static void enter_graveyard_immortal_area(u32 game_state_addr) {
     GameState *game_state = G(GameState, game_state_addr);
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* per-map warp data table */
     warp->WarpDataPtr = G(u32, A_off_807EA6C)[game_state->MapNumber];
@@ -6044,8 +6041,7 @@ static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_L
 
 /* Set up the animated background of the current Graveyard / Immortal Area map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-static void load_graveyard_bg_anim(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void load_graveyard_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_807EE0C + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
 
@@ -6063,7 +6059,7 @@ static void load_graveyard_bg_anim(u32 toolkit_addr) {
  * r0-r3 and the flags are left as LoadBGAnimData returns them. */
 Next GraveyardImmortalArea_LoadBGAnim(void) {
     u32 caller_r4 = R4; /* SetBGScrollCallbacks changes r4; the original restores it */
-    load_graveyard_bg_anim(R10);
+    load_graveyard_bg_anim(G(Toolkit, R10));
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }

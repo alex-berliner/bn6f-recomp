@@ -2280,8 +2280,7 @@ static void call_post_item_hook(void) {
 
 /* Add quantity of a key item to inventory, clamping to per-item maximum.
  * Returns: 0 = normal add, 1 = already at max (no change), 2 = capped at max. */
-static u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 give_item_GiveItem(u32 item_id, u32 quantity, Toolkit *toolkit) {
     /* Copy/decrypt item data into toolkit working buffer (side-effect; R0/R1 restored after) */
     call_encryption_copy(item_id, quantity);
 
@@ -2329,7 +2328,7 @@ static u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 toolkit_addr) {
 
 /* GiveItem(r0 = item_id, r1 = quantity, r10 = toolkit_ptr) -> r0 = result_code */
 Next GiveItem(void) {
-    R0 = give_item_GiveItem(R0, R1, R10);
+    R0 = give_item_GiveItem(R0, R1, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3865,7 +3864,7 @@ static LinkUpdateResult update_link_state(u32 r4, u32 r5, u32 r8, u32 r9, u32 r1
 
     if (status == 4) {
         /* status stays 4 whatever the byte at +5 holds; it is still read into r1 */
-        result.r1 = LD8(A_eLinkState + 5);
+        result.r1 = eLinkState.Unk_05;
     }
 
     result.status = status;

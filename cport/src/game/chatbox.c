@@ -580,74 +580,75 @@ static void copy_by_eight_words(u32 src, u32 dest, u32 size) {
 
 /* Reset the chatbox, load a script entry from a TextScriptArchive, configure display defaults,
  * queue tilemap transfer, and copy tile/font data into work buffers. */
-static void chatbox_runScript_impl(u32 toolkit, u32 archive, u32 script_idx) {
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+static void chatbox_runScript_impl(u32 toolkit_addr, u32 archive, u32 script_idx) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Chatbox *chatbox = toolkit->ChatboxPtr;
 
     /* Preserve four fields across the zero-fill that resets the rest of the struct. */
-    u32 saved_4C = LD32(chatbox + oChatbox_TextParam1);
-    u32 saved_50 = LD32(chatbox + oChatbox_TextParam2);
-    u32 saved_54 = LD32(chatbox + oChatbox_ParamC);
-    u32 saved_58 = LD32(chatbox + oChatbox_TextParam4);
+    u32 saved_4C = chatbox->TextParam1;
+    u32 saved_50 = chatbox->TextParam2;
+    u32 saved_54 = chatbox->ParamC;
+    u32 saved_58 = chatbox->TextParam4;
 
-    zero_fill(chatbox, CHATBOX_SIZE);
+    zero_fill((u32)(uintptr_t)chatbox, CHATBOX_SIZE);
 
-    ST32(chatbox + oChatbox_TextParam1, saved_4C);
-    ST32(chatbox + oChatbox_TextParam2, saved_50);
-    ST32(chatbox + oChatbox_ParamC, saved_54);
-    ST32(chatbox + oChatbox_TextParam4, saved_58);
+    chatbox->TextParam1 = saved_4C;
+    chatbox->TextParam2 = saved_50;
+    chatbox->ParamC = saved_54;
+    chatbox->TextParam4 = saved_58;
 
     /* Store the script archive pointer and selected index. */
-    ST32(chatbox + oChatbox_TextScriptPtr, archive);
-    ST8(chatbox + 1, script_idx);
-    ST8(chatbox + CHATBOX_PAGE_STATE_IDX, script_idx);
+    chatbox->TextScriptPtr = archive;
+    chatbox->TextScriptIdx = script_idx;
+    chatbox->Unk_9c = script_idx;
 
     /* Resolve the per-script byte offset from the archive's u16 index table. */
     u32 cursor = archive + LD16(archive + (script_idx << 1));
-    ST32(chatbox + oChatbox_TextScriptCursorPtr, cursor);
-    ST32(chatbox + oChatbox_CurrTextScriptPtr, cursor);
+    chatbox->TextScriptCursorPtr = cursor;
+    chatbox->CurrTextScriptPtr = cursor;
 
     /* Configure initial display parameters. */
-    ST8(chatbox, 1);
-    ST8(chatbox + 8, 2);
-    ST32(chatbox + oChatbox_TextScriptSourcePtr, A_unk_200B2B0);
-    ST8(chatbox + oChatbox_BoxYX, 1);
-    ST32(chatbox + oChatbox_ScriptFlags, 1);
-    ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
-    ST32(chatbox + oChatbox_PrintDelay, 4);
+    chatbox->Visible = 1;
+    chatbox->TextScriptPrintSpeed = 2;
+    chatbox->TextScriptSourcePtr = A_unk_200B2B0;
+    ST8((u32)(uintptr_t)chatbox + oChatbox_BoxYX, 1);
+    chatbox->ScriptFlags = 1;
+    chatbox->JumpTableOffset_11 = 1;
+    chatbox->PrintDelay = 4;
 
     /* Copy the tile-geometry constants (8 halfwords from ROM) into the chatbox. */
-    copy_halfwords(A_byte_8040494, chatbox + CHATBOX_TILE_GEOM_OFFSET, 8);
+    copy_halfwords(A_byte_8040494, (u32)(uintptr_t)chatbox + CHATBOX_TILE_GEOM_OFFSET, 8);
 
     /* Tile coordinate and cursor defaults. */
-    ST8(chatbox + oChatbox_CurTileYBlockPos, 0xC);
-    ST8(chatbox + oChatbox_CurTileWidth16, 0x1E);
-    ST8(chatbox + oChatbox_CurTileHeight16, 8);
-    ST8(chatbox + oChatbox_CursorIdx, 0xE2);
-    ST8(chatbox + oChatbox_CursorX, 0x8D);
-    ST8(chatbox + oChatbox_TextScriptCharIdx, 0x33);
-    ST8(chatbox + oChatbox_CursorY, 0x6C);
+    chatbox->CurTileYBlockPos = 0xC;
+    chatbox->CurTileWidth16 = 0x1E;
+    chatbox->CurTileHeight16 = 8;
+    chatbox->CursorIdx = 0xE2;
+    chatbox->CursorX = 0x8D;
+    chatbox->TextScriptCharIdx = 0x33;
+    chatbox->CursorY = 0x6C;
 
     /* Additional per-script state slots. */
-    ST32(chatbox + 0x84, 0x19);
-    ST32(chatbox + 0x88, 0x80);
+    chatbox->Unk_84 = 0x19;
+    chatbox->Unk_88 = 0x80;
 
     /* Script-phase state bytes (idle pair values at 0x1F0..0x1F5). */
-    ST8(chatbox + 0x1F0, 2);
-    ST8(chatbox + 0x1F1, 2);
-    ST8(chatbox + 0x1F2, 0);
-    ST8(chatbox + 0x1F3, 0);
-    ST8(chatbox + 0x1F4, 3);
-    ST8(chatbox + 0x1F5, 3);
+    ST8((u32)(uintptr_t)chatbox + 0x1F0, 2);
+    ST8((u32)(uintptr_t)chatbox + 0x1F1, 2);
+    ST8((u32)(uintptr_t)chatbox + 0x1F2, 0);
+    ST8((u32)(uintptr_t)chatbox + 0x1F3, 0);
+    ST8((u32)(uintptr_t)chatbox + 0x1F4, 3);
+    ST8((u32)(uintptr_t)chatbox + 0x1F5, 3);
 
     /* Clear the text-event flag word, mark it dirty, then reset buffers. */
     ST32(A_eFlags2009F38, 0);
     set_eflags_2009f38(0x80, A_eFlags2009F38, 0x1E);
-    reset_and_clear_buffers(chatbox, 8);
+    reset_and_clear_buffers((u32)(uintptr_t)chatbox, 8);
     set_flags_3e(FLAGS_3E_HIDE_CHATBOX_chatbox_runScript);
 
     /* Mirror the character index and set the page-transfer counter. */
-    ST8(chatbox + CHATBOX_COPY_CHAR_OFFSET, LD8(chatbox + oChatbox_TextScriptCharIdx));
-    ST32(chatbox + oChatbox_InitialUnk_90, 0xD);
+    chatbox->Unk_94 = chatbox->TextScriptCharIdx;
+    chatbox->InitialUnk_90 = 0xD;
 
     /* Queue the tilemap BG transfer and copy tile/font data. */
     queue_gfx_transfer(A_chatboxWindowTiles_86BEB20, 0x600DC80, GFX_TRANSFER_SIZE);
@@ -730,63 +731,64 @@ static inline call_CopyByEightWords_result call_CopyByEightWords(u32 r0, u32 r1,
 /* Open the chatbox in its BBS layout and start script `script_index` of `script_array`.
  * `row_tiles` is copied into the chatbox's tile row scratch buffer.
  * Returns caller_r5, which the original saves and restores. */
-static u32 chatbox_request_bbs(u32 toolkit, u32 script_array, u32 script_index,
+static u32 chatbox_request_bbs(u32 toolkit_addr, u32 script_array, u32 script_index,
                                u32 row_tiles, u32 caller_r5) {
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Chatbox *chatbox = toolkit->ChatboxPtr;
 
     /* Clear the chatbox state, keeping the four words at 0x4C-0x58 */
-    u32 kept_4c = LD32(chatbox + 0x4C);
-    u32 kept_50 = LD32(chatbox + 0x50);
-    u32 kept_54 = LD32(chatbox + 0x54);
-    u32 kept_58 = LD32(chatbox + 0x58);
-    call_ZeroFillByWord_chatbox_reqBBS_80404C0(LD32(toolkit + oToolkit_ChatboxPtr), CHATBOX_STRUCT_SIZE);
-    ST32(chatbox + 0x4C, kept_4c);
-    ST32(chatbox + 0x50, kept_50);
-    ST32(chatbox + 0x54, kept_54);
-    ST32(chatbox + 0x58, kept_58);
+    u32 kept_4c = chatbox->TextParam1;
+    u32 kept_50 = chatbox->TextParam2;
+    u32 kept_54 = chatbox->ParamC;
+    u32 kept_58 = chatbox->TextParam4;
+    call_ZeroFillByWord_chatbox_reqBBS_80404C0((u32)(uintptr_t)toolkit->ChatboxPtr, CHATBOX_STRUCT_SIZE);
+    chatbox->TextParam1 = kept_4c;
+    chatbox->TextParam2 = kept_50;
+    chatbox->ParamC = kept_54;
+    chatbox->TextParam4 = kept_58;
 
     /* Point at the requested script (the array starts with 16-bit offsets) */
-    ST32(chatbox + 0x30, script_array);                 /* pScriptArray */
-    ST8(chatbox + 1, script_index);
-    ST8(chatbox + 0x9C, script_index);
+    chatbox->TextScriptPtr = script_array;                 /* pScriptArray */
+    chatbox->TextScriptIdx = script_index;
+    chatbox->Unk_9c = script_index;
     u32 script = script_array + LD16(script_array + (script_index << 1));
-    ST32(chatbox + 0x2C, script);                       /* pScriptCursor */
-    ST32(chatbox + 0x34, script);                       /* pCurrScript */
+    chatbox->TextScriptCursorPtr = script;                       /* pScriptCursor */
+    chatbox->CurrTextScriptPtr = script;                       /* pCurrScript */
 
-    ST8(chatbox + 0, 1);
-    ST8(chatbox + 8, 2);
-    ST32(chatbox + 0x38, A_unk_200B2B0);
-    ST8(chatbox + 0xC, 1);
-    ST32(chatbox + oChatbox_ScriptFlags, 1);
-    ST8(chatbox + 0x11, 1);
-    ST32(chatbox + 0x78, 4);
-    call_CopyHalfwords_chatbox_reqBBS_80404C0(A_byte_80405CC, chatbox + 0x68, 8);
+    chatbox->Visible = 1;
+    chatbox->TextScriptPrintSpeed = 2;
+    chatbox->TextScriptSourcePtr = A_unk_200B2B0;
+    chatbox->BoxY = 1;
+    chatbox->ScriptFlags = 1;
+    chatbox->JumpTableOffset_11 = 1;
+    chatbox->PrintDelay = 4;
+    call_CopyHalfwords_chatbox_reqBBS_80404C0(A_byte_80405CC, (u32)(uintptr_t)chatbox + 0x68, 8);
 
     /* BBS window geometry */
-    ST8(chatbox + oChatbox_CurTileYBlockPos, 12);
-    ST8(chatbox + oChatbox_CurTileWidth16, 30);
-    ST8(chatbox + oChatbox_CurTileHeight16, 8);
-    ST8(chatbox + 0x1A, 0xE2);                          /* cursor coordinates */
-    ST8(chatbox + 0x1B, 0x8D);
-    ST8(chatbox + 0x18, 0x33);                          /* text coordinates */
-    ST8(chatbox + 0x19, 0x6C);
-    ST32(chatbox + 0x84, 0x19);
-    ST32(chatbox + 0x88, 0x80);
-    ST8(chatbox + 0x1F0, 2);
-    ST8(chatbox + 0x1F1, 2);
-    ST8(chatbox + 0x1F2, 0);
-    ST8(chatbox + 0x1F3, 0);
-    ST8(chatbox + 0x1F4, 3);
-    ST8(chatbox + 0x1F5, 3);
+    chatbox->CurTileYBlockPos = 12;
+    chatbox->CurTileWidth16 = 30;
+    chatbox->CurTileHeight16 = 8;
+    chatbox->CursorIdx = 0xE2;                          /* cursor coordinates */
+    chatbox->CursorX = 0x8D;
+    chatbox->TextScriptCharIdx = 0x33;                          /* text coordinates */
+    chatbox->CursorY = 0x6C;
+    chatbox->Unk_84 = 0x19;
+    chatbox->Unk_88 = 0x80;
+    ST8((u32)(uintptr_t)chatbox + 0x1F0, 2);
+    ST8((u32)(uintptr_t)chatbox + 0x1F1, 2);
+    ST8((u32)(uintptr_t)chatbox + 0x1F2, 0);
+    ST8((u32)(uintptr_t)chatbox + 0x1F3, 0);
+    ST8((u32)(uintptr_t)chatbox + 0x1F4, 3);
+    ST8((u32)(uintptr_t)chatbox + 0x1F5, 3);
 
     /* Reset flags and buffers; the chatbox starts hidden */
     ST32(A_eFlags2009F38, 0);
     call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(0x80);
-    call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0(chatbox);
-    call_chatbox_setflags_3e_chatbox_reqBBS_80404C0(FLAGS_3E_HIDE_CHATBOX, chatbox);
+    call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0((u32)(uintptr_t)chatbox);
+    call_chatbox_setflags_3e_chatbox_reqBBS_80404C0(FLAGS_3E_HIDE_CHATBOX, (u32)(uintptr_t)chatbox);
 
-    ST8(chatbox + 0x94, LD8(chatbox + oChatbox_TextScriptCharIdx));
-    ST32(chatbox + oChatbox_InitialUnk_90, 0xD);
+    chatbox->Unk_94 = chatbox->TextScriptCharIdx;
+    chatbox->InitialUnk_90 = 0xD;
 
     /* Load the BBS graphics */
     call_QueueEightWordAlignedGFXTransfer_chatbox_reqBBS_80404C0(A_chatboxWindowTiles_86BEB20, 0x600DC80, 0x160);
@@ -4895,10 +4897,11 @@ static inline call_SetScreenFade_result_chatbox_804247C call_SetScreenFade_chatb
 /* Text script command: start the battle named by the 16-bit settings index at script bytes 2-3.
  * State 0 launches the battle and moves to state 1; any other state does nothing.
  * Always returns 0. */
-static u32 chatbox_start_battle_command(u32 r2, u32 script, u32 chatbox) {
-    call_chatbox_setflags_3e_chatbox_804247C(FLAGS_3E_UNK_0001, chatbox);
+static u32 chatbox_start_battle_command(u32 r2, u32 script, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_804247C(FLAGS_3E_UNK_0001, chatbox_addr);
 
-    if (LD8(chatbox + oChatbox_TextScriptState_04) == 0) {
+    if (chatbox->TextScriptState_04 == 0) {
         u32 settingsIndex = LD8(script + 2) | (LD8(script + 3) << 8);
         u32 battleSettings = call_getBattleSettingsFromList0(settingsIndex);
 
@@ -4906,7 +4909,7 @@ static u32 chatbox_start_battle_command(u32 r2, u32 script, u32 chatbox) {
         call_handleDriveOutEvents_803522E(settingsIndex);
         call_SetScreenFade_chatbox_804247C(0x2C, 0x10);
 
-        ST8(chatbox + oChatbox_TextScriptState_04, 1);
+        chatbox->TextScriptState_04 = 1;
     }
     return 0;
 }
@@ -6122,7 +6125,7 @@ static chatbox_cmd_result chatbox_run_command(u32 script, u32 chatbox,
     if (kind == 10) {
         u32 item_id = LD8(script + 2);
         if (item_id == 0xFF)
-            item_id = LD32(chatbox + oChatbox_ParamC);  /* item id from chatbox state */
+            item_id = G(Chatbox, chatbox)->ParamC;  /* item id from chatbox state */
 
         call_GiveItem_result give =
             call_GiveItem(item_id, LD8(script + 3), chatbox, r7, r9, r11, r12);
@@ -6262,11 +6265,12 @@ static ChatboxRegs_chatbox_8042B38 finish_entry(u32 next_byte, u32 r2, u32 r3, u
 }
 
 /* Opcode 0x0E: give zenny. A stored amount of 0xFFFFFFFF means "reuse the last one". */
-static ChatboxRegs_chatbox_8042B38 give_zenny_command(u32 script, u32 chatbox) {
+static ChatboxRegs_chatbox_8042B38 give_zenny_command(u32 script, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     u32 value = read_u32_at(script + 2);
     if (value == 0xFFFFFFFF)
-        value = LD32(chatbox + oChatbox_ParamC);
-    ST32(chatbox + oChatbox_ParamC, value);
+        value = chatbox->ParamC;
+    chatbox->ParamC = value;
 
     call_GiveZenny_result give = call_GiveZenny(value);
     /* PlaySoundEffect leaves r4 changed, and the next byte is read relative to it. */
@@ -6428,15 +6432,16 @@ static ChatboxStepResult_chatbox_8042C18 finish_entry_chatbox_8042C18(u32 script
     return out;
 }
 
-static ChatboxStepResult_chatbox_8042C18 chatbox_step_chatbox_8042C18(u32 script, u32 chatbox) {
+static ChatboxStepResult_chatbox_8042C18 chatbox_step_chatbox_8042C18(u32 script, u32 chatbox_addr) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     u32 kind = LD8(script + 1) - 0x12;
     u32 operand = read_entry_operand(script);
 
     if (kind == 0) {
         /* Give bugfrags. The operand 0xFFFFFFFF means "use the stored counter". */
         if (operand == 0xFFFFFFFF)
-            operand = LD32(chatbox + oChatbox_ParamC);
-        ST32(chatbox + oChatbox_ParamC, operand);
+            operand = chatbox->ParamC;
+        chatbox->ParamC = operand;
         call_GiveBugfrags_result given = call_GiveBugfrags(operand);
         call_PlaySoundEffect_result_chatbox_8042C18 snd = call_PlaySoundEffect_chatbox_8042C18(SOUND_UNK_73, given.r2);
         return finish_entry_chatbox_8042C18(snd.r4, snd.r5, snd.r2, snd.r3, LD8(snd.r4 + given.r0 + 6));
@@ -6445,7 +6450,7 @@ static ChatboxStepResult_chatbox_8042C18 chatbox_step_chatbox_8042C18(u32 script
     if (kind == 1) {
         /* Take bugfrags. The follow-up byte is at the returned offset. */
         call_TakeBugfrags_result taken = call_TakeBugfrags(operand);
-        return finish_entry_chatbox_8042C18(script, chatbox, taken.r2, taken.r3, LD8(script + taken.r0 + 6));
+        return finish_entry_chatbox_8042C18(script, chatbox_addr, taken.r2, taken.r3, LD8(script + taken.r0 + 6));
     }
 
     if (kind == 2) {
@@ -7256,8 +7261,9 @@ typedef struct {
     u32 r2;       /* r2 as left by the last call or branch index */
 } NaviCustCmdResult;
 
-static NaviCustCmdResult run_navi_cust_command(u32 script, u32 chatbox, u32 entry_r2,
+static NaviCustCmdResult run_navi_cust_command(u32 script, u32 chatbox_addr, u32 entry_r2,
                                                u32 r7, u32 r9, u32 r11, u32 r12) {
+    Chatbox *chatbox = G(Chatbox, chatbox_addr);
     NaviCustCmdResult res;
     u32 command = LD8(script + 1) - 0x1B;
 
@@ -7266,13 +7272,13 @@ static NaviCustCmdResult run_navi_cust_command(u32 script, u32 chatbox, u32 entr
         call_PlaySoundEffect_result_chatbox_8043A5C snd = call_PlaySoundEffect_chatbox_8043A5C(SOUND_UNK_73, entry_r2);
         u32 item = LD8(script + 2);
         if (item == 0xFF)
-            item = LD32(chatbox + oChatbox_ParamC) - NAVI_CUST_ITEM_BASE;
+            item = chatbox->ParamC - NAVI_CUST_ITEM_BASE;
         u32 color_or_count = LD8(script + 4);
         if (color_or_count == 0xFF)
-            color_or_count = LD32(chatbox + oChatbox_TextParam4);
+            color_or_count = chatbox->TextParam4;
         u32 amount = LD8(script + 3);
         call_GiveNaviCustPrograms_result give = call_GiveNaviCustPrograms(
-            item + NAVI_CUST_ITEM_BASE, color_or_count, amount, chatbox, snd.r7, r9, r11, r12);
+            item + NAVI_CUST_ITEM_BASE, color_or_count, amount, chatbox_addr, snd.r7, r9, r11, r12);
         res.script = script + 5;
         res.r2 = give.r2;
         return res;
@@ -7294,7 +7300,7 @@ static NaviCustCmdResult run_navi_cust_command(u32 script, u32 chatbox, u32 entr
         u32 param = LD8(script + 4);
         u32 amount = LD8(script + 3);
         call_sub_803D118_result r = call_sub_803D118(
-            item, param, amount, chatbox, snd.r7, r9, r11, r12);
+            item, param, amount, chatbox_addr, snd.r7, r9, r11, r12);
         res.script = script + 5;
         res.r2 = r.r2;
         return res;
@@ -7321,7 +7327,7 @@ static NaviCustCmdResult run_navi_cust_command(u32 script, u32 chatbox, u32 entr
             res.r2 = index;
             return res;
         }
-        call_chatbox_config_80408D0_result_chatbox_8043A5C jmp = call_chatbox_config_80408D0_chatbox_8043A5C(target, chatbox);
+        call_chatbox_config_80408D0_result_chatbox_8043A5C jmp = call_chatbox_config_80408D0_chatbox_8043A5C(target, chatbox_addr);
         res.script = jmp.r4;
         res.r2 = jmp.r2;
         return res;

@@ -163,19 +163,20 @@ static inline void call_clear_e200AD04(void) {
  * soft-reset cooldown (byte 4 after the main jump table index). Once it has run out,
  * holding A+B+Select+Start with at least one of them newly pressed reinitialises the
  * game and restarts the cooldown. */
-static void check_soft_reset(u32 toolkit, u32 r8, u32 r9, u32 r11) {
+static void check_soft_reset(u32 toolkit_addr, u32 r8, u32 r9, u32 r11) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (call_IsScreenFadeActive().z)
         return;
     if (!call_test0x200bc50_0x5_813D60C().z)
         return;
 
-    u32 main_index_ptr = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
+    u32 main_index_ptr = toolkit->MainJumptableIndexPtr;
     if (LD8(main_index_ptr) == MAIN_STATE_NO_RESET)
         return;
 
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 pressed = LD16(joypad + oJoypad_Pressed);
-    u32 held = LD16(joypad + oJoypad_Held);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 pressed = joypad->Pressed;
+    u32 held = joypad->Held;
 
     u32 cooldown_ptr = main_index_ptr + 4;
     s32 cooldown = LD8(cooldown_ptr) - 1;

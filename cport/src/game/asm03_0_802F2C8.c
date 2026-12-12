@@ -321,16 +321,16 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
     /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
     u32 mode = camera->ShakeEffectIndex;
     u32 unk14 = camera->PositionSrcPtr;
-    zero_fill_by_word_camera_init_802FF4C((u32)(uintptr_t)camera, 0x4C);
+    zero_fill_by_word_camera_init_802FF4C((uintptr_t)camera, 0x4C);
     camera->ShakeEffectIndex = mode;
     camera->PositionSrcPtr = unk14;
 
     /* Movement limits from the map dimensions, in 1/4-tile fixed point (<< 18):
      * Unk_1c/Unk_20 hold the maxima, Unk_18/Unk_24 the negated minima. */
-    u32 x_limit = ((u32)eMapTilesState200be70.MapWidth - 0x1E) << 18;
+    u32 x_limit = (eMapTilesState200be70.MapWidth - 0x1E) << 18;
     camera->MaxScrollX = x_limit;
     camera->MinX16_16 = 0 - x_limit;
-    u32 y_limit = ((u32)eMapTilesState200be70.MapHeight - 0x14) << 18;
+    u32 y_limit = (eMapTilesState200be70.MapHeight - 0x14) << 18;
     camera->CameraMinZ = y_limit;
     camera->MinY = 0 - y_limit;
 
@@ -364,7 +364,7 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
     }
     camera->Mode = shake;
 
-    camera_do_shake_effect((u32)(uintptr_t)camera, saved.r9, saved.r12);
+    camera_do_shake_effect((uintptr_t)camera, saved.r9, saved.r12);
     camera_dispatch_update();
     run_camera_post_update();
     camera_save_position();
@@ -1273,8 +1273,8 @@ static void redraw_tilemap_at_camera(u32 toolkit_addr) {
     s32 camera_x = (s16)camera->ScrollX;
     s32 camera_y = (s16)camera->CameraYInt;
 
-    call_redrawBGTileMapWholeWindow_803086C((u32)(camera_x >> 3),
-                                            (u32)(camera_y >> 3),
+    call_redrawBGTileMapWholeWindow_803086C(camera_x >> 3,
+                                            camera_y >> 3,
                                             A_eMapTilesState200be70);
 }
 

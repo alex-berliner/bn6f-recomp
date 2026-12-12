@@ -2214,13 +2214,13 @@ static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit_addr) {
     NextPhaseResult result;
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u32 actor_count = battle_state->AliveActorTurnIndex;
-    u32 list_copy = (u32)(uintptr_t)battle_state + BATTLE_ACTOR_LIST_COPY_OFFSET;
+    u32 list_copy = (uintptr_t)battle_state + BATTLE_ACTOR_LIST_COPY_OFFSET;
     u32 list_size = actor_count * 4;
 
     battle_state->AliveAllianceCount = actor_count;
 
     if (list_size != 0) {
-        call_CopyWords((u32)(uintptr_t)battle_state + BATTLE_ACTOR_LIST_OFFSET, list_copy, list_size);
+        call_CopyWords((uintptr_t)battle_state + BATTLE_ACTOR_LIST_OFFSET, list_copy, list_size);
         call_dispatch_801DA48(PHASE_HUD_FLAGS);
         call_eStruct2035280_SetRequestBits_801BECC(PHASE_HUD_FLAGS);
         call_dispatch_801DACC_result hide = call_dispatch_801DACC(PHASE_HIDE_FLAGS);
@@ -2228,7 +2228,7 @@ static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit_addr) {
         RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
         render_info->BG2ScrollX = 0;
 
-        result.r1 = (u32)(uintptr_t)render_info;
+        result.r1 = (uintptr_t)render_info;
         result.r2 = hide.r2;
         /* C and V are whatever the last call left */
         operands_for_carry_overflow_battle_runNextPhase(hide.c, hide.v, &result.flag_a, &result.flag_b);
@@ -2236,7 +2236,7 @@ static NextPhaseResult run_next_phase(u32 phase_state, u32 toolkit_addr) {
         result.r1 = list_copy;
         result.r2 = 0;
         /* C is clear and V comes from computing the list copy's address */
-        result.flag_a = (u32)(uintptr_t)battle_state;
+        result.flag_a = (uintptr_t)battle_state;
         result.flag_b = BATTLE_ACTOR_LIST_COPY_OFFSET;
     }
 
@@ -5919,7 +5919,7 @@ static HealEffectRegs update_heal_effect(u32 effect, u32 toolkit_addr, u32 r7) {
     battle_state->PlayerHPSnapshot = G(BattleObject, player)->HP;
 
     ST8(effect + HEAL_EFFECT_STATE, HEAL_EFFECT_STATE_HEALED);
-    regs.r7 = (u32)(uintptr_t)battle_state;
+    regs.r7 = (uintptr_t)battle_state;
     return regs;
 }
 
@@ -7123,7 +7123,8 @@ static void flag_operands(bool carry, bool overflow, u32 *a, u32 *b) {
 
 /* Writes the busting record at base (r0), using the toolkit (r10) for the battle state.
  * The record is always addressed through base, since the original does the same. */
-static busting_result busting_update(u32 base, u32 toolkit) {
+static busting_result busting_update(u32 base, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 value_r0, value_r1, count;
     bool carry, overflow;
     busting_result res;
@@ -7143,8 +7144,8 @@ static busting_result busting_update(u32 base, u32 toolkit) {
     /* Word 4: unk40 value. Byte 1: busting level category from the battle state. */
     ST32(base + 4, call_battle_getStateUnk40_800A704());
     {
-        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-        ST8(base + 1, LD8(battle_state + oBattleState_BustingLevelCategory));
+        u32 battle_state = toolkit->BattleStatePtr;
+        ST8(base + 1, G(BattleState, battle_state)->BustingLevelCategory);
     }
 
     if ((call_GetBattleEffects_sub_802C8FA() & 0x8) != 0) {
@@ -7160,13 +7161,13 @@ static busting_result busting_update(u32 base, u32 toolkit) {
     } else {
         /* Player object path: compute the slot pointer and call the update routine. */
         u32 player = call_battle_preUpdateAndGetPlayerObject_80103EC().r0;
-        u32 alliance = LD8(player + oBattleObject_Alliance);
+        u32 alliance = G(BattleObject, player)->Alliance;
         u32 opposing = alliance ^ 1;
-        u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+        u32 battle_state = toolkit->BattleStatePtr;
         u32 slot_base = battle_state + (opposing << 3) + 0x4C;
         u32 slot_byte = LD8(battle_state + opposing + 8);
-        u32 hp = LD16(player + oBattleObject_HP);
-        u32 max_hp = LD16(player + oBattleObject_MaxHP);
+        u32 hp = G(BattleObject, player)->HP;
+        u32 max_hp = G(BattleObject, player)->MaxHP;
         call_sub_80AA8E0_result sub =
             call_sub_80AA8E0(slot_base, slot_byte, LD8(base + 1), hp, max_hp, alliance);
         ST16(base + 8, sub.r0);
@@ -7876,16 +7877,16 @@ void hive_block(u32 object_addr) {
     u32 f48 = call_GetAIDataUnk0x48Flag(object_addr).r0;
     if ((f48 & FLAG_HIVE_UP) != 0
         && c->PanelDamage2 == 0) {
-        u32 p = (u32)(uintptr_t)c + oCollisionData_PanelDamage1;
+        u32 p = (uintptr_t)c + oCollisionData_PanelDamage1;
         u32 or_dmg = LD16(p) | LD16(p + 4) | LD16(p + 6) | LD16(p + 8);
         if (or_dmg != 0) {
             AIAttackVars *aidata = G(AIAttackVars, object->AIDataPtr + 0xA0);
-            ST32((u32)(uintptr_t)aidata + oAIAttackVars_ScratchVar, 1);
+            ST32((uintptr_t)aidata + oAIAttackVars_ScratchVar, 1);
             (void)call_PlaySoundEffect_hiveBlockHappensHere_802CEF4(0x6E, or_dmg);
-            clear_collision_damage((u32)(uintptr_t)c);
+            clear_collision_damage((uintptr_t)c);
             return;
         }
-        clear_collision_damage((u32)(uintptr_t)c);
+        clear_collision_damage((uintptr_t)c);
         return;
     }
 
@@ -7909,7 +7910,7 @@ void hive_block(u32 object_addr) {
                 return;
             u32 f44 = call_GetAIData_Unk_44_Flag(object_addr).r0;
             if ((f44 & FLAG_ANTISWORD) != 0) {
-                clear_collision_damage((u32)(uintptr_t)c);
+                clear_collision_damage((uintptr_t)c);
                 return;
             }
             u32 col_flags = c->FlagsFromCollision;
@@ -7918,7 +7919,7 @@ void hive_block(u32 object_addr) {
             if ((col_flags & FLAG_HIVE_INTACT) != 0)
                 return;
             (void)call_SetAIData_Unk_44_Flag(FLAG_ANTISWORD, object_addr);
-            clear_collision_damage((u32)(uintptr_t)c);
+            clear_collision_damage((uintptr_t)c);
             return;
         }
     }
@@ -7926,14 +7927,14 @@ void hive_block(u32 object_addr) {
     /* --- Shared hive-broken logic --- */
     u32 f44 = call_GetAIData_Unk_44_Flag(object_addr).r0;
     if ((f44 & FLAG_AI_44_DONE) != 0) {
-        clear_collision_damage((u32)(uintptr_t)c);
+        clear_collision_damage((uintptr_t)c);
         return;
     }
     u32 col_flags = c->FlagsFromCollision;
     if ((col_flags & FLAG_HIGH_OBJ_BITS) == 0)
         return;
 
-    u32 dmg_base = (u32)(uintptr_t)c + 0x82;
+    u32 dmg_base = (uintptr_t)c + 0x82;
     u32 sum = LD16(dmg_base) + LD16(dmg_base + 2) + LD16(dmg_base + 4)
             + LD16(dmg_base + 6) + LD16(dmg_base + 8);
 
@@ -7941,11 +7942,11 @@ void hive_block(u32 object_addr) {
         u32 flag = (hive_type == ALLIANCE_TYPE_HIVE_BB)
                    ? FLAG_HIVE_BROKEN : FLAG_HIVE_REBUILT;
         (void)call_SetAIData_Unk_44_Flag(flag, object_addr);
-        clear_collision_damage((u32)(uintptr_t)c);
+        clear_collision_damage((uintptr_t)c);
         return;
     }
     if (threshold == 1) {
-        clear_collision_damage((u32)(uintptr_t)c);
+        clear_collision_damage((uintptr_t)c);
         return;
     }
 }
@@ -8274,23 +8275,24 @@ typedef struct {
 /* AI step: unless the object at the target's panel is flagged as not attackable,
  * try to use the current chip. Moves to the "attack started" step on success,
  * otherwise to the "give up" step. */
-static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj, u32 r8, u32 r9,
+static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj_addr, u32 r8, u32 r9,
                                                   u32 r11, u32 r12) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     AttackStepResult result;
 
     /* The target is only checked during the first phases */
     if (LD16(aiState + AI_STEP_PHASE) <= 3) {
-        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos(obj);
-        u32 alliance = LD8(obj + oBattleObject_Alliance);
+        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos(obj_addr);
+        u32 alliance = obj->Alliance;
         call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result found =
             call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(pos.r0, pos.r1,
                                                                              alliance);
         u32 target = found.r0;
 
         if (target != 0) {
-            u32 collision = LD32(target + oBattleObject_CollisionDataPtr);
+            CollisionData *collision = G(CollisionData, G(BattleObject, target)->CollisionDataPtr);
 
-            if (LD32(collision + oCollisionData_ObjectFlags1) & TARGET_NO_ATTACK_FLAG) {
+            if (collision->ObjectFlags1 & TARGET_NO_ATTACK_FLAG) {
                 ST16(aiState + AI_STEP_ID, AI_STEP_GIVE_UP);
                 result.started = 0;
                 result.r1 = TARGET_NO_ATTACK_FLAG;
@@ -8302,16 +8304,16 @@ static AttackStepResult try_attack_chip_on_target(u32 aiState, u32 obj, u32 r8, 
         }
     }
 
-    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004(obj);
+    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004(obj_addr);
     u32 r1 = chip.r1;
 
     result.r3 = NO_CHIP;
 
     if (chip.r0 != NO_CHIP) {
-        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, obj);
+        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, obj_addr);
 
         call_playerAI_tryExecuteAttackChip_800FB54_result attack =
-            call_playerAI_tryExecuteAttackChip_800FB54(obj, r8, r9, r11, r12);
+            call_playerAI_tryExecuteAttackChip_800FB54(obj_addr, r8, r9, r11, r12);
         r1 = attack.r1;
 
         if (attack.r0 != NO_CHIP) {
@@ -9401,8 +9403,9 @@ static void post_invulnerability_update(void) {
  *                       halfword timer with 0x1E0 (480), make the object
  *                       invulnerable indefinitely, then the follow-up update.
  * Both bits are checked even if the first one already fired. */
-void handle_ai_data_flag_triggers(u32 object) {
-    u32 entry = alliance_entry_ptr(LD8(object + oBattleObject_Alliance));
+void handle_ai_data_flag_triggers(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u32 entry = alliance_entry_ptr(object->Alliance);
 
     if (ai_data_flags() & AIDATA_FLAG_TIMER) {
         clear_ai_data_flags(AIDATA_FLAG_TIMER);

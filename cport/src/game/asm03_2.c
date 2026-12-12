@@ -2086,7 +2086,7 @@ static ChatboxTickResult chatbox_tick(u32 cb) {
     call_sub_8047134_result setup = call_sub_8047134_sub_8046E84();
 
     u32 joypad_ptr = LD32(setup.r10 + oToolkit_JoypadPtr);
-    u16 pressed = LD16(joypad_ptr + oJoypad_Pressed);
+    u16 pressed = G(Joypad, joypad_ptr)->Pressed;
 
     bool run_default = false;
 
@@ -3815,10 +3815,11 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
     }
 }
 
-static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit) {
+static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     NavState s = {menu, r2};
     u32 mode;
-    u32 joypad;
+    Joypad *joypad;
     u16 pressed;
     s32 count;
 
@@ -3827,8 +3828,8 @@ static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit) {
     ST16(menu + oBattleMenu_CursorPrev, LD16(menu + oBattleMenu_Cursor));
 
     mode = LD32(LD32(menu + oBattleMenu_ModePtr));
-    joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    pressed = LD16(joypad + oJoypad_Pressed);
+    joypad = toolkit->JoypadPtr;
+    pressed = joypad->Pressed;
     count = LD16(menu + oBattleMenu_ItemCount);
 
     if (pressed & MENU_KEY_B) {
@@ -3848,7 +3849,7 @@ static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, u32 toolkit) {
         else
             s = show_chip_info(s, r3);
     } else {
-        move_selection(s.menu, mode, LD16(joypad + 4));  /* 4: held buttons */
+        move_selection(s.menu, mode, joypad->LowSensitivityHeld);  /* 4: held buttons */
     }
 
     /* If the selection moved, play the cursor sound and request a redraw. */
@@ -6017,10 +6018,10 @@ static inline call_sub_803B91C_result call_sub_803B91C(u32 r0) {
 /* Shrink the four render-info u16 fields, leaving the rest of the struct alone. */
 static void shrink_render_info(u32 render_info_addr) {
     RenderInfo *render_info = G(RenderInfo, render_info_addr);
-    render_info->BGScrollY2 = (u32)render_info->BGScrollY2 - 4;
-    render_info->BG1ScrollXAlt = (u32)render_info->BG1ScrollXAlt - 2;
-    render_info->BG3ScrollY = (u32)render_info->BG3ScrollY - 2;
-    render_info->BG2ScrollX = (u32)render_info->BG2ScrollX - 4;
+    render_info->BGScrollY2 = render_info->BGScrollY2 - 4;
+    render_info->BG1ScrollXAlt = render_info->BG1ScrollXAlt - 2;
+    render_info->BG3ScrollY = render_info->BG3ScrollY - 2;
+    render_info->BG2ScrollX = render_info->BG2ScrollX - 4;
 }
 
 /* Returns saved_r5 unchanged (the original restores it with pop). */
@@ -6034,7 +6035,7 @@ u32 copy_init_data(u32 toolkit_addr, u32 saved_r5) {
     call_decompAndCopyData(A_initRefs_8049A54);
 
     RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
-    shrink_render_info((u32)(uintptr_t)render_info);
+    shrink_render_info((uintptr_t)render_info);
 
     call_sub_803B91C(3);
     return saved_r5;
@@ -6883,7 +6884,7 @@ static void run_chip_trader_state(u32 handler, u32 state, u32 r12_copy) { /* reg
 /* One frame of the Chip Trader: state logic, then entities, sprites,
  * the folder name background, and one RNG step. */
 static void update_chip_trader(u32 r12_on_entry) {
-    u32 state = LD8(A_sSubmenu);
+    u32 state = sSubmenu.idx_00;
     u32 handler = LD32(A_off_804A33C + state);
 
     run_chip_trader_state(handler, state, r12_on_entry);

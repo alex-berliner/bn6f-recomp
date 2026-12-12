@@ -237,10 +237,14 @@ static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_b
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
+typedef struct { u32 scratch, stateObject; } call_camera_startCutsceneScript_result;
 void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
-/* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
-static inline void call_camera_startCutsceneScript(u32 cameraState, u32 mapObjectTrio) {
-    start_cutscene_script(cameraState, mapObjectTrio);
+/* register form: generated wrapper: camera_startCutsceneScript runs its typed function start_cutscene_script directly (the adapter's statements, no GUEST_CALL) */
+static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    start_cutscene_script(R5, R7);
+    return (call_camera_startCutsceneScript_result){ R2, R5 };
 }
 
 typedef struct { u32 scratch1, scratch2, scratch3, stateObject; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
@@ -252,10 +256,13 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_
     return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
 }
 
+typedef struct { u32 scratch1, scratch2, scratch3; } call_cutscene_startCameraScript_result;
 void start_cutscene_camera_script(void);
-/* generated wrapper: cutscene_startCameraScript calls its typed function start_cutscene_camera_script directly (C values, no guest registers) */
-static inline void call_cutscene_startCameraScript(u32 unused_r5) {
+/* register form: generated wrapper: cutscene_startCameraScript runs its typed function start_cutscene_camera_script directly (the adapter's statements, no GUEST_CALL) */
+static inline call_cutscene_startCameraScript_result call_cutscene_startCameraScript(u32 r5) {
+    R5 = r5;
     start_cutscene_camera_script();
+    return (call_cutscene_startCameraScript_result){ R1, R2, R3 };
 }
 
 /* battle_scenarioEffectInputStep: 080896D4-08089704 THUMB, bn6f asm23.s:949
@@ -355,9 +362,10 @@ static inline void call_e_setScenarioEffectStateB(u32 r0) {
  *
  * Returns an action code: 0 = nothing / blocked, 1 = shoulder cycled,
  * 2 = A advanced, 3 = B unselected.  The caller tests Z on the return. */
-u32 handle_scenario_effect_input(u32 toolkit, u32 r2) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u16 held   = LD16(joypad + 2);
+u32 handle_scenario_effect_input(u32 toolkit_addr, u32 r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u16 held   = joypad->Pressed;
 
     /* A button */
     if (held & 1) {
@@ -388,7 +396,7 @@ u32 handle_scenario_effect_input(u32 toolkit, u32 r2) {
     }
 
     /* Shoulder buttons (separate joypad word at offset +4) */
-    u16 shoulder = LD16(joypad + 4);
+    u16 shoulder = joypad->LowSensitivityHeld;
 
     if (shoulder & 0x40) {
         /* L: cycle backward with wrap 0→3 */
@@ -1664,7 +1672,15 @@ Next ow_freeMapObjectTrio(void) {
 
 /* ── battle_initBeastSpAIChipQueues ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r4, r5, r6, r7; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues;
+typedef struct {
+    u32 slot_result;
+    u32 preserved_first;
+    u32 preserved_second;
+    u32 preserved_third;
+    u32 preserved_fourth;
+    bool carry;
+    bool overflow;
+} call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues;
 /* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
 static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
@@ -1674,7 +1690,10 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBe
     return (call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues){ R1, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r3, r5; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues;
+typedef struct {
+    u32 clear_result;
+    u32 clear_preserved;
+} call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues;
 /* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC has no typed C interface yet */
 static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_initBeastSpAIChipQueues(u32 r0) {
     R0 = r0;
@@ -1686,33 +1705,40 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_
  *
  * Initializes two AI chip queue slots: a beast-SP slot for entry 4 and a
  * slot for entry 3, with the entry flag cleared between them.
- * Output registers: r1 is the second slot's return value, r3 is the
- * cleared entry's return value. r2 is left as the second slot's callee
- * left it. r5 is not written: the original restores it from the stack. */
+ * The clear step's result is returned to the caller; its preserved value
+ * is not kept, since the adapter restores the caller's value itself. */
+enum {
+    BEAST_SP_ENTRY_SLOT = 4,
+    FOLLOWUP_ENTRY_SLOT = 3,
+};
+
 typedef struct {
-    u32 r1;
-    u32 r3;
+    u32 slot_result;
+    u32 clear_result;
 } BeastQueueResult;
 
 static BeastQueueResult init_beast_sp_ai_chip_queues(void) {
     BeastQueueResult result;
 
-    call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(4, 1, 0);
+    call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(BEAST_SP_ENTRY_SLOT, 1, 0);
     call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_initBeastSpAIChipQueues cleared =
         call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_initBeastSpAIChipQueues(0);
     call_battleObject_initAIChipQueueSlot_80468C6_result_battle_initBeastSpAIChipQueues second =
-        call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(3, 0, 1);
+        call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(FOLLOWUP_ENTRY_SLOT, 0, 1);
 
-    result.r1 = second.r1;
-    result.r3 = cleared.r3;
+    result.slot_result = second.slot_result;
+    result.clear_result = cleared.clear_result;
     return result;
 }
 
-/* Thin adapter: r1 and r3 come from the typed function's result. */
+/* Thin adapter: the results go out in r1 and r3; r5 is restored to the
+ * value it had on entry, as the original's stack pop does. */
 Next battle_initBeastSpAIChipQueues(void) {
+    u32 caller_value = R5;
     BeastQueueResult result = init_beast_sp_ai_chip_queues();
-    R1 = result.r1;
-    R3 = result.r3;
+    R1 = result.slot_result;
+    R3 = result.clear_result;
+    R5 = caller_value;
     RETURN_TO_CALLER();
 }
 

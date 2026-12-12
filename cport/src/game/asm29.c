@@ -5622,7 +5622,7 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
  * Returns that slot's table entry, advanced by 8 bytes per row of the object. */
 static u32 lookup_map_table_entry(u32 entity_addr) {
     BattleObject *entity = G(BattleObject, entity_addr);
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 slot;
 
     if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
@@ -6321,18 +6321,18 @@ static beast_sp_init_result beast_sp_init(BattleObject *object, BattleObject *ow
 
     /* Each sprite call can update the object it was given. */
     object = (BattleObject *)(uintptr_t)call_sprite_load_battle_beastSpInit(
-        BEAST_SP_LOAD_ARG_A, BEAST_SP_LOAD_ARG_B, BEAST_SP_LOAD_ARG_C, (u32)(uintptr_t)object).object;
-    call_sprite_setAnimation_battle_beastSpInit(owner->Type, (u32)(uintptr_t)object);
-    object = (BattleObject *)(uintptr_t)call_sprite_loadAnimationData_battle_beastSpInit((u32)(uintptr_t)object).object;
-    call_sprite_noShadow_battle_beastSpInit((u32)(uintptr_t)object);
-    call_sprite_setPriority_8002E14_battle_beastSpInit(BEAST_SP_SPRITE_PRIORITY, (u32)(uintptr_t)object);
+        BEAST_SP_LOAD_ARG_A, BEAST_SP_LOAD_ARG_B, BEAST_SP_LOAD_ARG_C, (uintptr_t)object).object;
+    call_sprite_setAnimation_battle_beastSpInit(owner->Type, (uintptr_t)object);
+    object = (BattleObject *)(uintptr_t)call_sprite_loadAnimationData_battle_beastSpInit((uintptr_t)object).object;
+    call_sprite_noShadow_battle_beastSpInit((uintptr_t)object);
+    call_sprite_setPriority_8002E14_battle_beastSpInit(BEAST_SP_SPRITE_PRIORITY, (uintptr_t)object);
 
     object->HP = 0;
     object->CurState = BEAST_SP_STATE_RUNNING;
 
     call_battle_beastSpStepper_80A7912_result stepper =
-        call_battle_beastSpStepper_80A7912((u32)(uintptr_t)object, (u32)(uintptr_t)owner);
-    beast_sp_init_result result = { (u32)(uintptr_t)object, stepper.stepValue, stepper.toolkit, stepper.stepResult };
+        call_battle_beastSpStepper_80A7912((uintptr_t)object, (uintptr_t)owner);
+    beast_sp_init_result result = { (uintptr_t)object, stepper.stepValue, stepper.toolkit, stepper.stepResult };
     return result;
 }
 

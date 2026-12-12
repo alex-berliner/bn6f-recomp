@@ -405,7 +405,7 @@ static void reset_state_for_new_scene(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) 
     game_state->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result freed =
-        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, r4, (u32)(uintptr_t)game_state, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes(NEW_SCENE_FREED_OBJECT_TYPES, r4, (uintptr_t)game_state, r6, r7);
 
     call_resetAllGraphicsState_8005F40();
     call_runSetupStepAndClearWorkArea_8005F6C();
@@ -514,7 +514,7 @@ static void reset_game_state(u32 toolkit_addr, u32 r4, u32 r6, u32 r7) {
     gameState->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result_init_resetGameState freed =
-        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, r4, (u32)(uintptr_t)gameState, r6, r7);
+        call_FreeAllObjectsOfSpecifiedTypes_init_resetGameState(RESET_FREED_OBJECT_TYPES, r4, (uintptr_t)gameState, r6, r7);
 
     call_resetAllGraphicsState_8005F40_init_resetGameState();
     call_runSetupStepAndClearWorkArea_8005F6C_init_resetGameState();
@@ -3673,7 +3673,7 @@ typedef struct {
 } RemoveActorScan;
 
 static RemoveActorScan remove_alive_actor(u32 actor_id) {
-    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
+    u32 slot = eToolkit.BattleStatePtr + oBattleState_AlivePlayerActors;
     u32 last_value = 0;
 
     for (u32 i = 0; i < 8; i++, slot += 4) {   /* 8 entries, 4 bytes each */
@@ -5011,24 +5011,26 @@ static inline call_sub_801FE64_result call_sub_801FE64(void) {
 }
 
 /* Set the battle state index to 4 and clear the phase/init halfword. */
-static void enter_state4(u32 battleState) {
-    ST8(battleState + oBattleState_Index_01, 4);
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+static void enter_state4(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
+    battleState->Index_01 = 4;
+    battleState->StatePhaseAndInitFlag = 0;
 }
 
 /* Wait for the link sub-phase to finish, then move the battle state on to state 4.
  * battleState is the guest address of the battle state struct (r5 on entry). */
-static void battle_stepSubstateToState4(u32 battleState) {
+static void battle_stepSubstateToState4(u32 battleState_addr) {
+    BattleState *battleState = G(BattleState, battleState_addr);
     /* Sub-phase not finished yet: just advance to state 4. */
     if (call_battle_getSubstateFinishedFlag_801FE5E().r0 == 0) {
-        enter_state4(battleState);
+        enter_state4(battleState_addr);
         return;
     }
 
     /* First time through: start the link and mark the init as done. */
-    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+    if (battleState->SubPhaseInitFlag == 0) {
         call_initLinkState();
-        ST8(battleState + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
         return;
     }
 

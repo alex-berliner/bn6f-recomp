@@ -141,10 +141,11 @@ static void run_phase_0C(u32 phase) {
  * Whatever registers the handler leaves behind (r1, r5, r8-r12) reach our
  * caller unchanged, exactly as in the original's jump-table call; the object
  * pointer in r5 and r10 reach the handler untouched. */
-static void flash_white_then_run_phase(u32 battleObject) {
+static void flash_white_then_run_phase(u32 battleObject_addr) {
+    BattleObject *battleObject = G(BattleObject, battleObject_addr);
     force_white_palette();
 
-    u8 phase = LD8(battleObject + oBattleObject_CurPhase);
+    u8 phase = battleObject->CurPhase;
     switch (phase) {
     case PHASE_00: run_phase_00(phase); break;
     case PHASE_04: run_phase_04(phase); break;
@@ -416,20 +417,21 @@ typedef struct {
 /* Tick a battle object's appearance timer. While it ramps from 0 to 0x20, shrink the sprite
  * mosaic and fade its alpha. At 0x20 the intro finishes: clear the effects, drop the alive
  * flag, refresh the object's name, and mark the state action phase as initialized. */
-static IntroResult tick_intro(u32 object_ptr) {
-    u32 timer = LD16(object_ptr + oBattleObject_Timer) + 1;
-    ST16(object_ptr + oBattleObject_Timer, timer);
+static IntroResult tick_intro(u32 object_ptr_addr) {
+    BattleObject *object_ptr = G(BattleObject, object_ptr_addr);
+    u32 timer = (u32)object_ptr->Timer + 1;
+    object_ptr->Timer = timer;
 
     if (timer == 0x20) {
         call_sprite_clearMosaic();
         call_sprite_disableAlpha();
         call_battle_ClearAllianceTargetSlotIfSelf();
 
-        u8 flags = LD8(object_ptr + oObjectHeader_Flags);
-        ST8(object_ptr + oObjectHeader_Flags, flags & ~2);
+        u8 flags = object_ptr->Flags;
+        object_ptr->Flags = flags & ~2;
 
         call_battle_getObjectNameID();
-        ST32(object_ptr + oBattleObject_CurStateActionPhaseAndPhaseInitialized, 8);
+        object_ptr->CurStateActionPhaseAndPhaseInitialized = 8;
 
         /* Flags inherited from CMP r0,#0x20 (equal: Z=1, C=1). The trailing `mov r0,#8`
          * does not update flags, so the outgoing state matches CMP(0x20, 0x20). */
@@ -636,8 +638,8 @@ static bool jump_land_init(u32 object) {
         ST32(object + oBattleObject_Z, 0);
     }
 
-    ST8(object + oBattleObject_CurAnim, 2);
-    ST8(object + oBattleObject_CurAnimCopy, 0xFF);
+    ST8(object + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
+    ST8(object + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
     call_sprite_setFlip(call_object_getFlip(object).r0, object);
 
     ST32(object + oBattleObject_RelatedObject1Ptr, 0);
@@ -647,7 +649,7 @@ static bool jump_land_init(u32 object) {
     u32 alliance = LD8(object + oBattleObject_Alliance);
     bool overflow = call_tableAddSaturatedByte_800AB46_battleObject_jumpLandStep_8017768(alliance, 3, 1).v;
 
-    ST8(object + oBattleObject_PhaseInitialized, 4);
+    ST8(object + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
     return overflow;
 }
 
@@ -686,7 +688,7 @@ static JumpLandResult jump_land_step(u32 r4, u32 object, u32 r7, u32 r8, bool ov
     ST32(object + oBattleObject_Z, 0);
     call_PlaySoundEffect_result_battleObject_jumpLandStep_8017768 sound = call_PlaySoundEffect_battleObject_jumpLandStep_8017768(0x124, soundR2);
     ST8(object + oBattleObject_CurAnim, 0);
-    ST8(object + oBattleObject_CurAction, 8);
+    ST8(object + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
     ST16(object + oBattleObject_CurPhaseAndPhaseInitialized, 0);
     return jump_land_result(sound.r1, sound.r2, sound.c, sound.v);
 }
@@ -1086,16 +1088,16 @@ static inline call_sub_8011450_result_sub_8017A38 call_sub_8011450_sub_8017A38(u
  * next action: if flag bit 11 was set, go to action 4 and clear the flag; otherwise
  * clear the AI state, reset the animation, run sub_8011450, and go to action 8. */
 static void battle_object_tick_timer(u32 obj) {
-    s32 timer = LD16(obj + oBattleObject_Timer) - 1;
-    ST16(obj + oBattleObject_Timer, timer);
+    s32 timer = (u32)G(BattleObject, obj)->Timer - 1;
+    G(BattleObject, obj)->Timer = timer;
     if (timer >= 0)
         return;
 
     u32 flags = call_object_getFlag_sub_8017A38(obj);
     if (flags & (1u << 11)) {
         call_object_clearFlag(OBJ_CLEAR_FLAG_TIMER_EXPIRE, obj);
-        ST8(obj + oBattleObject_CurAction, CUR_ACTION_WAIT_ANIM);
-        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+        G(BattleObject, obj)->CurAction = CUR_ACTION_WAIT_ANIM;
+        G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
         return;
     }
 
@@ -1103,13 +1105,13 @@ static void battle_object_tick_timer(u32 obj) {
     call_ClearAIData_Unk_44_Flag(0x1000043F, obj);
     call_ClearAIDataUnk0x48Flag(0x200000, obj);
     call_object_clearFlag2(0x10, obj);
-    ST8(obj + oBattleObject_AIType, 0);
-    ST8(obj + oBattleObject_CurAnim, 0);
-    ST8(obj + oBattleObject_CurAnimCopy, BATTLE_OBJ_ANIM_NONE);
+    G(BattleObject, obj)->AIType = 0;
+    G(BattleObject, obj)->CurAnim = 0;
+    G(BattleObject, obj)->CurAnimCopy = BATTLE_OBJ_ANIM_NONE;
     /* sub_8011450 may hand back a different object pointer in r5. */
     obj = call_sub_8011450_sub_8017A38(obj).r5;
-    ST8(obj + oBattleObject_CurAction, CUR_ACTION_DELAY_WAIT);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    G(BattleObject, obj)->CurAction = CUR_ACTION_DELAY_WAIT;
+    G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* battleObject_tickTimer_8017A38(r5 = object) */
@@ -2532,7 +2534,7 @@ static PoisonPanelResult update_poison_panel(u32 object_addr, u32 toolkit_addr) 
     if ((object->Element & 0xF) != 4)
         return leave_r2();
 
-    battle_state = toolkit->BattleStatePtr;
+    battle_state = (uintptr_t)toolkit->BattleStatePtr;
     /* Gate on the turn counter, or on the step counter when HP is 9 or less. */
     gate = G(BattleState, battle_state)->PanelTurnCount;
     if ((u32)object->HP <= 9)
@@ -2617,33 +2619,34 @@ static bool ai_data_unk36_check(u32 object) {
  * A hit flagged 0x8000 may also set the opposing navi's stats field 0x0E to 0xFF.
  * Returns the value the original leaves in r2, which depends on the path taken;
  * `r2` is the incoming value, kept when the battle is over. */
-u32 apply_collision_mood(u32 object, u32 r2) {
+u32 apply_collision_mood(u32 object_addr, u32 r2) {
+    BattleObject *object = G(BattleObject, object_addr);
     if (call_battle_isBattleOver_battleObject_onCollision_801A200().r0 != 0)
         return r2;
 
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 hit_flags = LD16(collision + COLLISION_HIT_FLAGS_OFFSET);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
+    u32 hit_flags = collision->PanelDamageAccumulatorU16a;
 
     if (hit_flags == 0) {
         r2 = COLLISION_HIT_FLAGS_OFFSET;
     } else if (!(hit_flags & COLLISION_HIT_FLAG_8000)) {
         r2 = COLLISION_HIT_FLAG_8000;
     } else {
-        u32 opponent = LD8(object + oBattleObject_Alliance) ^ 1;
+        u32 opponent = object->Alliance ^ 1;
         u32 transformation =
             call_GetBattleNaviStatsByte(opponent, oNaviStats_Transformation).r0;
         r2 = transformation;
 
         /* only for transformations 0, 0xB and 0xC, and only if both AI data checks give Z */
         if ((transformation == 0 || transformation == 0xB || transformation == 0xC)
-                && ai_data_unk32_check(object)
-                && ai_data_unk36_check(object)) {
+                && ai_data_unk32_check(object_addr)
+                && ai_data_unk36_check(object_addr)) {
             r2 = call_battle_setPlayerNaviStatsField0E_8015BEC(opponent, 0xFF).r2;
         }
     }
 
-    u32 mood_damage = LD16(collision + COLLISION_MOOD_DAMAGE_OFFSET);
-    call_navi_DecreaseMood_8015C12(LD8(object + oBattleObject_Alliance), mood_damage);
+    u32 mood_damage = collision->PanelDamage7;
+    call_navi_DecreaseMood_8015C12(object->Alliance, mood_damage);
     return r2;
 }
 
@@ -2892,50 +2895,51 @@ static inline call_sub_801A3DA_result call_sub_801A3DA(u32 r5) {
 
 /* Ticks the ice-panel freeze on an object standing on a panel.
  * Returns nothing; each callee leaves its own results in registers. */
-void ice_panel_freeze_tick(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+void ice_panel_freeze_tick(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
     bool release = false;   /* the freeze countdown ran out this tick */
 
     /* The countdown runs only while the battle is neither paused nor time-stopped. */
     if (call_battle_isPaused().z && call_battle_isTimeStop_object_tickIcePanelFreeze_801A36A().z) {
-        u32 aiData = LD32(object + oBattleObject_AIDataPtr);
-        u16 timer = LD16(aiData + oAIData_CollisionFreezeTimer);
+        AIData *aiData = G(AIData, object->AIDataPtr);
+        u16 timer = aiData->CollisionFreezeTimer;
         if (timer != 0) {
             timer--;
-            ST16(aiData + oAIData_CollisionFreezeTimer, timer);
+            aiData->CollisionFreezeTimer = timer;
             release = (timer == 0);
         }
     }
 
     if (!release) {
         /* Not released by the timer: blocking flags end the tick. */
-        if (call_object_getFlag_object_tickIcePanelFreeze_801A36A(object) & ICE_FREEZE_BLOCK_FLAGS)
+        if (call_object_getFlag_object_tickIcePanelFreeze_801A36A(object_addr) & ICE_FREEZE_BLOCK_FLAGS)
             return;
 
         /* Player contact on the panel types in the contact range. */
-        u32 panelX = LD8(collision + oCollisionData_PanelX);
-        u32 panelY = LD8(collision + oCollisionData_PanelY);
+        u32 panelX = collision->PanelX;
+        u32 panelY = collision->PanelY;
         u32 panel = call_object_getPanelDataOffset(panelX, panelY).r0;
-        u8 panelType = LD8(panel + oPanelData_Type);
+        u8 panelType = G(PanelData, panel)->Type;
         if (panelType >= PANEL_TYPE_CONTACT_MIN && panelType <= PANEL_TYPE_CONTACT_MAX) {
-            call_battle_startPlayerContact(object);
+            call_battle_startPlayerContact(object_addr);
             return;
         }
 
         /* Otherwise the freeze only ends here if the release flag is set. */
-        if (!(call_object_getFlag_object_tickIcePanelFreeze_801A36A(object) & ICE_FREEZE_RELEASE_FLAG))
+        if (!(call_object_getFlag_object_tickIcePanelFreeze_801A36A(object_addr) & ICE_FREEZE_RELEASE_FLAG))
             return;
     }
 
     /* Release: clear the flag, then run the follow-up on an ice panel. */
-    call_object_clearFlag_object_tickIcePanelFreeze_801A36A(ICE_FREEZE_RELEASE_FLAG, object);
-    u32 panelX = LD8(collision + oCollisionData_PanelX);
-    u32 panelY = LD8(collision + oCollisionData_PanelY);
+    call_object_clearFlag_object_tickIcePanelFreeze_801A36A(ICE_FREEZE_RELEASE_FLAG, object_addr);
+    u32 panelX = collision->PanelX;
+    u32 panelY = collision->PanelY;
     u32 panel = call_object_getPanelDataOffset(panelX, panelY).r0;
     if (panel == 0)
         return;
-    if (LD8(panel + oPanelData_Type) == PANEL_TYPE_ICE)
-        call_sub_801A3DA(object);
+    if (G(PanelData, panel)->Type == PANEL_TYPE_ICE)
+        call_sub_801A3DA(object_addr);
 }
 
 Next object_tickIcePanelFreeze_801A36A(void) {
@@ -3194,32 +3198,33 @@ static void play_sound(u32 sound) {
  * tally and restart this object's counter timer. If the battle is still running,
  * fire the counter-hit event and play the select sound.
  * saved_r4/saved_r6 are the caller's register values that must survive (push {r4,r6}). */
-static counter_hit_result_t resolve_counter_hit(u32 obj, u32 saved_r4, u32 saved_r6) {
+static counter_hit_result_t resolve_counter_hit(u32 obj_addr, u32 saved_r4, u32 saved_r6) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     counter_hit_result_t result = { saved_r4, saved_r6 };
 
-    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 flags = LD32(collision + oCollisionData_FlagsFromCollision);
+    CollisionData *collision = G(CollisionData, obj->CollisionDataPtr);
+    u32 flags = collision->FlagsFromCollision;
 
     if (!(flags & COLLISION_FLAG_COUNTER_HIT)) {
         set_output_r2(0x40);        /* the original leaves r2 = 0x40 when bailing out here */
         return result;
     }
 
-    if (battle_flag_0x40_set(obj, collision, flags))
-        show_counter_hit_popup(LD8(obj + oBattleObject_Alliance) ^ 1, obj, collision, flags);
+    if (battle_flag_0x40_set(obj_addr, (u32)(uintptr_t)collision, flags))
+        show_counter_hit_popup(obj->Alliance ^ 1, obj_addr, (u32)(uintptr_t)collision, flags);
 
     /* Re-read the alliance: the popup spawn ran in between, exactly as the original does. */
-    bump_side_tally(LD8(obj + oBattleObject_Alliance) ^ 1, TALLY_COUNTER_HITS, 1,
-                    obj, collision, flags);
+    bump_side_tally(obj->Alliance ^ 1, TALLY_COUNTER_HITS, 1,
+                    obj_addr, (u32)(uintptr_t)collision, flags);
 
-    ST8(collision + oCollisionData_CounterTimer, 0);
+    collision->CounterTimer = 0;
 
     if (battle_is_over())
         return result;
 
     /* The original keeps window_updatePanelTimerAndText_801E270's r0 alive across the sound call (push/pop {r0}),
      * but r0 is a clobbered register, so it is not reproduced here. */
-    run_counter_hit_event(obj, collision, flags);
+    run_counter_hit_event(obj_addr, (u32)(uintptr_t)collision, flags);
     play_sound(SOUND_SELECT_86);
     return result;
 }
@@ -3535,7 +3540,7 @@ static inline call_object_setFlag1_result call_object_setFlag1(u32 r0, u32 r5) {
  * one per tick. Flag 0x200 is set while the timer runs, and flag 0x202 is
  * cleared once it finishes. A sound plays on the final tick if flag 2 is set. */
 static void handle_flashing_invis_tick(u32 object) {
-    u32 collision;
+    CollisionData *collision;
     u16 timer;
     u32 clear_r2;
 
@@ -3543,21 +3548,21 @@ static void handle_flashing_invis_tick(u32 object) {
     if ((call_battle_getFlags_battleObject_handleFlashingInvisTick_801A5EE() & 1) == 0)
         return;
 
-    collision = LD32(object + oBattleObject_CollisionDataPtr);
+    collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
 
     /* Start the timer when idle and the object asks for a flash */
-    if (LD16(collision + oCollisionData_FlashingInvisTimer) == 0) {
+    if (collision->FlashingInvisTimer == 0) {
         if (call_object_getFlag2(object) & 2)
-            ST16(collision + oCollisionData_FlashingInvisTimer, 0x78);
+            collision->FlashingInvisTimer = 0x78;
     }
 
     /* clearFlag2 returns r2; the sound effect below takes that value */
     clear_r2 = call_object_clearFlag2_battleObject_handleFlashingInvisTick_801A5EE(2, object).r2;
 
-    timer = LD16(collision + oCollisionData_FlashingInvisTimer);
+    timer = collision->FlashingInvisTimer;
     if (timer != 0) {
         timer = timer - 1;
-        ST16(collision + oCollisionData_FlashingInvisTimer, timer);
+        collision->FlashingInvisTimer = timer;
 
         /* Still counting: keep the invisibility flag and stop here */
         if (timer != 0) {
