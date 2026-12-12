@@ -886,7 +886,7 @@ static inline call_battle_initEStructArr_804657C_result call_battle_initEStructA
 /* Reset the battle entity records: clear every entity's sprite scale,
  * then re-initialize the entity struct array. The callees leave their
  * results in r1-r3 and the flags, which the adapter passes through. */
-static void reset_entity_records(void) {
+void reset_entity_records(void) {
     call_e_clearAllEntitySpriteScales();
     call_battle_initEStructArr_804657C();
 }
@@ -7119,11 +7119,10 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result_sub_804A360 call_t
     return (call_toolkit_applyOverlayPalette_80015FC_result_sub_804A360){ R3 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_sub_804A360;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_sub_804A360 call_battle_resetEStructRecords_8046664_sub_804A360(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_sub_804A360){ R2, R3, R4, R5, R6, R7 };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_sub_804A360(void) {
+    reset_entity_records();
 }
 
 typedef struct { u32 r3; } call_ZeroFillByWord_result_sub_804A360;
@@ -7459,11 +7458,10 @@ static inline call_IsScreenFadeActive_result_e_giveChipStep call_IsScreenFadeAct
     return (call_IsScreenFadeActive_result_e_giveChipStep){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_e_giveChipStep;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_e_giveChipStep call_battle_resetEStructRecords_8046664_e_giveChipStep(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_e_giveChipStep){ R2, R4, R5, R6, R7 };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_e_giveChipStep(void) {
+    reset_entity_records();
 }
 
 /* register form: generated wrapper: owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 has no typed C interface yet */

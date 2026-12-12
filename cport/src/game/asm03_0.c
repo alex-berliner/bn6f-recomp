@@ -1527,9 +1527,10 @@ static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBot
     return (call_battle_doBothTrackedIdsMatch_800B46C_result){ R0, R1, R2, R3, OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_resetLinkSyncFlags_800B460 has no typed C interface yet */
+void battle_resetLinkSyncFlags(void);
+/* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
 static inline void call_battle_resetLinkSyncFlags_800B460(void) {
-    GUEST_CALL(battle_resetLinkSyncFlags_800B460);
+    battle_resetLinkSyncFlags();
 }
 
 void transfer_battle_hand_navi_stats(void);
@@ -1704,49 +1705,54 @@ Next battleObject_chipSelectTick(void) {
 }
 
 /* ── battle_updateObjectByKind_8026E98 ── */
-/* battle_updateObjectByKind_8026E98(self = R5): one update step for a battle object.
- *
- * Reads the global battle effect flags and passes 4 in R4 if the 0x200000
- * effect is active, 0 otherwise. It then dispatches through the handler
- * table at off_8026EBC, indexed by the kind byte at self+2, calling the
- * selected handler with the kind in R0, its own thumb pointer in R1,
- * self in R5 and the effect flag in R4. Finally it runs battleObject_chipSelectAnimTick_8029C08 on
- * the same object.
- *
- * R4 is only the effect flag for the duration of the calls; the caller's
- * value is restored on return (push/pop {r4} in the original).
- *
- * Flags before the calls mirror the original's TST/MOV pair:
- *   - effect present: N/Z from "movs r4, #4"
- *   - effect absent:  N/Z from "tst r0, #0x200000" (Z set)
- * C/V are untouched by both. The flags on return are whatever
- * battleObject_chipSelectAnimTick_8029C08 leaves. */
-Next battle_updateObjectByKind_8026E98(void) {
-    u32 self = R5;
-    u32 saved_r4 = R4;
-
-    R4 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_updateObjectByKind_8026E98(void) {
     GUEST_CALL(GetBattleEffects);
-    u32 effects = R0;
+    return R0;
+}
 
-    if (effects & 0x200000) {
-        R4 = 4;
-        SET_FLAGS_NZ(4);
-    } else {
-        SET_FLAGS_NZ(effects & 0x200000);
-    }
-
-    u32 kind = LD8(self + 2);
-    R0 = kind;
-    R1 = LD32(A_off_8026EBC + kind); /* thumb handler pointer from the ROM table */
-    switch (kind) {
-    case 0: GUEST_CALL(runBattleDialog_8026EC8); break;
-    case 4: GUEST_CALL(battle_custMenuTickPlayerChipCursor_8026F1A); break;
-    case 8: GUEST_CALL(chip_advanceStateIfChatFlagClear); break;
-    }
-
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98;
+/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
+static inline call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98 call_battleObject_chipSelectAnimTick_8029C08_battle_updateObjectByKind_8026E98(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+    return (call_battleObject_chipSelectAnimTick_8029C08_result_battle_updateObjectByKind_8026E98){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Runs the battle handler at handler_addr for one object kind. The handler takes its
+ * kind in r0, the menu flag in r4 and the object in r5, and returns the object in r5. */
+/* register form: the handler also reads r4 and r5 as inputs. The original restores r4
+ * from the stack after the call, so r4 is saved and restored here. */
+static u32 run_battle_handler(u32 handler_addr, u32 kind, u32 menu_flag, u32 self) {
+    u32 saved_r4 = R4;
+    R0 = kind;
+    R4 = menu_flag;
+    R5 = self;
+    GUEST_CALL_ADDR(handler_addr);
+    u32 self_after = R5;
     R4 = saved_r4;
+    return self_after;
+}
+
+/* Runs the handler for this object's kind, then ticks its chip-select animation.
+ * The wrapper leaves r2, r3, r5 and r6 as the original does, so nothing is returned. */
+static void battle_updateObjectByKind(u32 self) {
+    /* Bit 21 of the battle effects selects menu flag 4; otherwise the flag is 0. */
+    u32 menu_flag = 0;
+    if (call_GetBattleEffects_battle_updateObjectByKind_8026E98() & 0x200000)
+        menu_flag = 4;
+
+    /* The object's kind byte (offset 2) indexes the handler table, as the original does. */
+    u32 kind = LD8(self + 2);
+    u32 handler_addr = LD32(A_off_8026EBC + kind);
+
+    self = run_battle_handler(handler_addr, kind, menu_flag, self);
+    call_battleObject_chipSelectAnimTick_8029C08_battle_updateObjectByKind_8026E98(self);
+}
+
+Next battle_updateObjectByKind_8026E98(void) {
+    battle_updateObjectByKind(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5213,36 +5219,44 @@ Next selectChipTableEntryIntoActiveSlot9_80280A2(void) {
 }
 
 /* ── battle_spawnMirrorFacingHelper_80280E0 ── */
-/* battle_spawnMirrorFacingHelper_80280E0: set up a helper object entry (at R4+0x60) once R5's object
- * signals that it is ready.  Reads R5's state byte (+0x10) and facing byte
- * (+0x16); writes kind/hit-table/behaviour bytes into the new entry.
- * R2 ends up holding R5's facing byte when the setup path runs. */
-Next battle_spawnMirrorFacingHelper_80280E0(void) {
-    /* Nothing to do if the object is already active/finished. */
-    if (LD8(R5 + 0x10) != 0)
-        RETURN_TO_CALLER();
-
-    /* Ask battle_checkActiveSlot8NaviStatReady_802A5DA whether the trigger condition holds; bail out if not. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4; } call_battle_checkActiveSlot8NaviStatReady_802A5DA_result;
+/* register form: generated wrapper: battle_checkActiveSlot8NaviStatReady_802A5DA has no typed C interface yet */
+static inline call_battle_checkActiveSlot8NaviStatReady_802A5DA_result call_battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
     GUEST_CALL(battle_checkActiveSlot8NaviStatReady_802A5DA);
-    if (R0 == 0)
-        RETURN_TO_CALLER();
+    return (call_battle_checkActiveSlot8NaviStatReady_802A5DA_result){ R0, R4 };
+}
 
-    u32 entry = R4 + 0x60;
+/* Set up the mirror facing helper record when the owner is idle and the
+ * active slot-8 Navi is ready. The helper record lives at 0x60 + slot.
+ * Returns the slot value that the caller sees in r4 (the callee may change it). */
+static u32 spawn_mirror_facing_helper(u32 slot, u32 owner) {
+    if (LD8(owner + 0x10) != 0)
+        return slot;
 
-    ST8(entry,       4);              /* object kind */
-    ST8(entry + 0xC, 5);              /* ... */
-    ST8(entry + 3,   0xB);            /* behaviour/table id */
-    ST8(entry + 0xE, 7);              /* ... */
+    call_battle_checkActiveSlot8NaviStatReady_802A5DA_result ready =
+        call_battle_checkActiveSlot8NaviStatReady_802A5DA();
+    slot = ready.r4;
+    if (ready.r0 == 0)
+        return slot;
 
-    /* Mirror the source object's facing (+0x16): entry+4 = 1 - facing. */
-    R2 = LD8(R5 + 0x16);
-    u32 dir = (1u - R2) & 0xFF;
-    ST8(entry + 4, dir);
+    u32 record = 0x60 + slot;
+    ST8(record, 4);
+    ST8(record + 0xC, 5);
 
-    /* When facing is 1 (dir == 0), also flag the entry at +7. */
-    if (dir == 0)
-        ST8(entry + 7, 1);
+    /* Facing is 1 for the normal orientation and 0 when the owner's flag at +0x16 is set. */
+    u32 facing = 1u - (u32)LD8(owner + 0x16);
+    ST8(record + 4, (u8)facing);
+    if (facing == 0)
+        ST8(record + 7, 1);
 
+    ST8(record + 3, 0xB);
+    ST8(record + 0xE, 7);
+    return slot;
+}
+
+Next battle_spawnMirrorFacingHelper_80280E0(void) {
+    R4 = spawn_mirror_facing_helper(R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -5793,30 +5807,51 @@ Next battle_queueIndexedGfxChunk(void) {
 }
 
 /* ── bg_ReloadTileBlock3Screen_80283B0 ── */
-/* bg_ReloadTileBlock3Screen_80283B0: reinitialize whatever recolorActiveChipIcons_80283C8 tracks, then load a full
- * background screen into 32x32 tile block 3 from the tile map at
- * unk_2035186 (15 tiles wide, 6 tiles tall).
- *
- * Register contract: takes r4/r5/r10 from the caller and restores r4/r5
- * on return; r0-r3 and the flags on exit are whatever CopyBackgroundTiles
- * leaves behind. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: recolorActiveChipIcons_80283C8 has no typed C interface yet */
+static inline void call_recolorActiveChipIcons_80283C8(void) {
+    GUEST_CALL(recolorActiveChipIcons_80283C8);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Reload the tile block for the third background screen: clear the earlier
+ * pass (recolorActiveChipIcons_80283C8), then copy a 15x6 block of tile ids starting at
+ * tile block 3 into the background layer at (0, 13). The callee leaves r1-r3
+ * and the C/V flags in place, so nothing is written back here. */
+static void reload_tile_block3_screen(void) {
+    enum {
+        TILE_BLOCK_ROW = 0,
+        TILE_BLOCK_COL = 0xD,
+        TILE_BLOCK_32X32 = 3,
+        TILE_BLOCK_ROWS = 0xF,
+        TILE_BLOCK_COLS = 6,
+    };
+
+    call_recolorActiveChipIcons_80283C8();
+    call_CopyBackgroundTiles(TILE_BLOCK_ROW, TILE_BLOCK_COL, TILE_BLOCK_32X32,
+                             A_unk_2035186, TILE_BLOCK_ROWS, TILE_BLOCK_COLS);
+}
+
+/* bg_ReloadTileBlock3Screen_80283B0 (080283B0): no arguments. The original
+ * pushes r4/r5 and pops them before returning, so the callee's use of r4/r5
+ * as its size arguments must not leak out: save them on entry and restore
+ * them before RETURN_TO_CALLER. r1-r3 and C/V are left by the callees. */
 Next bg_ReloadTileBlock3Screen_80283B0(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-
-    /* Run the companion setup routine first. */
-    GUEST_CALL(recolorActiveChipIcons_80283C8);
-
-    /* CopyBackgroundTiles(j, i, which_tile_block_32x32, tile_ids, j_size, i_size) */
-    R0 = 0;               /* j = 0 */
-    R1 = 0xD;             /* i = 13 */
-    R2 = 3;               /* tileBlock32x32 = 3 */
-    R3 = A_unk_2035186;   /* tileIds */
-    R4 = 0xF;             /* j_size = 15 */
-    R5 = 6;               /* i_size = 6 */
-    GUEST_CALL(CopyBackgroundTiles);
-
-    /* Restore the caller's r4/r5 (the original saves them across both calls). */
+    reload_tile_block3_screen();
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -6306,31 +6341,34 @@ Next battle_loadGfxChunkBySelectorWithRows_802868C(void) {
 }
 
 /* ── beastout_LoadSelectionScreenSpriteSheets_802869E ── */
-/* beastout_LoadSelectionScreenSpriteSheets_802869E: load the three sprite sheets of the Beast Out selection screen
- * into VRAM by calling battle_loadGfxChunkBySelectorWithRows_802868C once per sheet.
- *   r0 = graphics source data, r1 = VRAM destination, r3 = sheet slot.
- * r2 is an extra argument for battle_loadGfxChunkBySelectorWithRows_802868C that this function passes through
- * untouched (it is listed as preserved), so each call sees the caller's value.
- * On return r1 = 0x6009B60 and r3 = 3 from the last setup, matching the original. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E;
+/* register form: generated wrapper: battle_loadGfxChunkBySelectorWithRows_802868C has no typed C interface yet */
+static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(u32 r0, u32 r1, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
+    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
+    return (call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout_LoadSelectionScreenSpriteSheets_802869E){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Sprite-sheet VRAM destinations for the battle selection screen. */
+#define SELECTION_SHEET_VRAM_1 0x6009AA0
+#define SELECTION_SHEET_VRAM_2 0x6009AE0
+#define SELECTION_SHEET_VRAM_3 0x6009B60
+
+/* Load the three selection-screen sprite sheets, each with its own selector row count.
+ * The wrapper leaves the callee's final r2..r7 in the guest registers, so nothing is returned. */
+static void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
+    (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_1, 1);
+    (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A680, SELECTION_SHEET_VRAM_2, 2);
+    (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_3, 3);
+}
+
+/* beastout_LoadSelectionScreenSpriteSheets_802869E: 0802869E-080286D4 THUMB, bn6f asm03_0.s:5059
+ * inputs: lr; outputs: r2 r3 r4 r5 r6 r7; preserved: r2 r4 r5 r6 r7 */
 Next beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
-    /* Sheet 1: byte_802A6C0 graphics -> 0x6009AA0, slot 1 */
-    R0 = A_byte_802A6C0;
-    R1 = 0x6009AA0;
-    R3 = 1;
-    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
-
-    /* Sheet 2: byte_802A680 graphics -> 0x6009AE0, slot 2 */
-    R0 = A_byte_802A680;
-    R1 = 0x6009AE0;
-    R3 = 2;
-    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
-
-    /* Sheet 3: byte_802A6C0 graphics again -> 0x6009B60, slot 3 */
-    R0 = A_byte_802A6C0;
-    R1 = 0x6009B60;
-    R3 = 3;
-    GUEST_CALL(battle_loadGfxChunkBySelectorWithRows_802868C);
-
+    load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
     RETURN_TO_CALLER();
 }
 
@@ -7631,87 +7669,87 @@ Next updateCustomScreen_WhenUnselectingChip_8028EC8(void) {
 }
 
 /* ── battle_updateActiveChipSlotB_state_8028F48 ── */
-/* battle_updateActiveChipSlotB_state_8028F48(r4..r7, r10, lr = caller context; r5 = battle object):
- * Bookkeeping for slot 11 of the active-chip list (the chip currently being
- * handled on the custom screen).  getLocOfActiveChips_8027E1C returns that
- * slot's record.  If the record is in state 2 and its byte at +7 has not yet
- * been set to 2, this decides the byte at +7:
- *   - cleared to 0 when the battle object's byte at +8 is below 5, the helper
- *     battle_checkEmotionAllowsAction_802A57E reports non-zero, and the object's byte at +0x19 is zero;
- *   - set to 1 in every other case.
- * The early-exit paths leave the record untouched.  r4-r7 are preserved and
- * r2/r3 pass through unchanged. */
-Next battle_updateActiveChipSlotB_state_8028F48(void) {
-    R0 = 0xB;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotB_state_8028F48;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotB_state_8028F48 call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotB_state_8028F48(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getLocOfActiveChips_8027E1C);
-    u32 chip = R0;
+    return (call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotB_state_8028F48){ R0 };
+}
 
-    if (LD8(chip) != 2)
-        RETURN_TO_CALLER();
-    if (LD8(chip + 7) == 2)
-        RETURN_TO_CALLER();
+typedef struct { u32 r0, r3, r4, r5; } call_battle_checkEmotionAllowsAction_802A57E_result;
+/* register form: generated wrapper: battle_checkEmotionAllowsAction_802A57E has no typed C interface yet */
+static inline call_battle_checkEmotionAllowsAction_802A57E_result call_battle_checkEmotionAllowsAction_802A57E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_checkEmotionAllowsAction_802A57E);
+    return (call_battle_checkEmotionAllowsAction_802A57E_result){ R0, R3, R4, R5 };
+}
 
-    u32 flag;
-    if ((s32)LD8(R5 + 8) >= 5) {
-        flag = 1;
-    } else {
-        /* battle_checkEmotionAllowsAction_802A57E is queried with the object's byte at +8 in r0, as in
-         * the original call site; it reports non-zero when the chip may be
-         * unmarked. */
-        R0 = LD8(R5 + 8);
-        GUEST_CALL(battle_checkEmotionAllowsAction_802A57E);
-        u32 allowed = R0;
-        flag = (allowed != 0 && LD8(R5 + 0x19) == 0) ? 0 : 1;
+/* Chip slot B: when its chip is in state 2 (and not already marked 2), clear
+ * the slot's flag to 0 if the battle object allows the action, else set it to 1. */
+static void update_chip_slot_b_state(u32 battle) {
+    u32 slot = call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotB_state_8028F48(0xB).r0;
+    u8 allowed = 0;
+    call_battle_checkEmotionAllowsAction_802A57E_result emotion;
+
+    /* Chip must be in state 2 and not already flagged as 2 (offset 7). */
+    if (LD8(slot) != 2 || LD8(slot + 7) == 2)
+        return;
+
+    /* Low emotion levels (< 5) are checked against the emotion rules. */
+    if ((s32)LD8(battle + 8) < 5) {
+        emotion = call_battle_checkEmotionAllowsAction_802A57E(battle);
+        /* Use the battle object pointer as the callee left it. */
+        if (emotion.r0 != 0 && LD8(emotion.r5 + 0x19) == 0)
+            allowed = 1;
     }
-    ST8(chip + 7, flag);
 
+    ST8(slot + 7, allowed ? 0 : 1);
+}
+
+/* battle_updateActiveChipSlotB_state_8028F48: input r5 = battle object pointer. */
+Next battle_updateActiveChipSlotB_state_8028F48(void) {
+    update_chip_slot_b_state(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_updateExtraSlotChipKeepFlag_8028F84 ── */
-/* battle_updateExtraSlotChipKeepFlag_8028F84: update the "this chip is still on the field" flag (offset 7) of
- * active chip slot 8.
- *
- * getLocOfActiveChips_8027E1C(n) returns a pointer to active-chip slot record n.
- * The flag is cleared only when a chip is in slot 8, its flag is neither 2 nor 3,
- * the chip folder selection at R5 names another chip (byte +8 != 0), and that
- * other chip no longer has an active slot (its record's state byte is 0).
- * In every other reachable case the flag is set to 1; when slot 8 is empty or
- * its flag is 2 nothing is written. */
-Next battle_updateExtraSlotChipKeepFlag_8028F84(void) {
-    R0 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChipKeepFlag_8028F84;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChipKeepFlag_8028F84 call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getLocOfActiveChips_8027E1C);
-    u32 slot = R0;
+    return (call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChipKeepFlag_8028F84){ R0 };
+}
 
-    /* No chip occupying slot 8: nothing to do. */
+/* Sets the keep flag (byte +7) of the active chip slot record to 1 or 0.
+ * The record is found via getLocOfActiveChips(8). Its flag becomes 0 only when
+ * the record is in state 8 and not already 2 or 3, the battle state's byte +8
+ * is nonzero, and the chip it names has a zero first byte. Otherwise it becomes 1. */
+static void update_extra_slot_chip_keep_flag(u32 battle_base) {
+    u32 slot = call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(8).r0;
     if (LD8(slot) != 8)
-        RETURN_TO_CALLER();
+        return;
+    u8 slot_state = LD8(slot + 7);
+    if (slot_state == 2)
+        return;
 
-    u8 state = LD8(slot + 7);
-
-    /* Flag 2 means another handler already took care of this slot. */
-    if (state == 2)
-        RETURN_TO_CALLER();
-
-    u8 keep;
-    if (state == 3) {
-        keep = 1;
-    } else {
-        /* R5 holds the chip-selection state: byte +8 is the currently
-         * selected chip's index (0 = none), and the table at +0x47 maps
-         * that index to the partner chip's slot number. */
-        u32 sel = LD8(R5 + 8);
-        if (sel == 0) {
-            keep = 1;
-        } else {
-            R0 = LD8(R5 + sel + 0x47);
-            GUEST_CALL(getLocOfActiveChips_8027E1C);
-            /* The partner's slot record is empty -> the chip is gone. */
-            keep = (LD8(R0) != 0);
-        }
+    u8 keep_flag = 1;
+    if (slot_state != 3 && LD8(battle_base + 8) != 0) {
+        u32 chip_offset = LD8(battle_base + 8) + 0x47;
+        u32 chip_record = call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(LD8(battle_base + chip_offset)).r0;
+        if (LD8(chip_record) == 0)
+            keep_flag = 0;
     }
+    ST8(slot + 7, keep_flag);
+}
 
-    ST8(slot + 7, keep);
+/* battle_updateExtraSlotChipKeepFlag_8028F84: r5 = battle state base; r4, r6, r7 are
+ * restored by the original's pop, so they are left untouched. */
+Next battle_updateExtraSlotChipKeepFlag_8028F84(void) {
+    update_extra_slot_chip_keep_flag(R5);
     RETURN_TO_CALLER();
 }
 

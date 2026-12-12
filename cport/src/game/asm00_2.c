@@ -1770,24 +1770,33 @@ Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
 }
 
 /* ── battle_snapshotPlayerHP_800FAE0 ── */
-/* battle_snapshotPlayerHP_800FAE0: snapshot the player's current HP into the battle state
- * (oBattleState_PlayerHPSnapshot), used to track HP changes over the course of a turn.
- *
- * inputs:  r4 r5 r6 r10 (r10 = toolkit) lr
- * outputs: r2 r4 r5 r6 (r4/r5/r6 preserved; r2 as left by battle_findPlayer)
- * clobbers: nz c v r0 r1 lr
- */
-Next battle_snapshotPlayerHP_800FAE0(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-
-    /* Look up the player object (argument: which alliance to search). */
-    R0 = LD8(battle + oBattleState_PlayerSide);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6; } call_battle_findPlayer_result_battle_snapshotPlayerHP_800FAE0;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_snapshotPlayerHP_800FAE0 call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_snapshotPlayerHP_800FAE0){ R0, R2, R4, R5, R6 };
+}
 
-    /* If a player exists, remember its HP. */
-    if (R0 != 0)
-        ST16(battle + oBattleState_PlayerHPSnapshot, LD16(R0 + oBattleObject_HP));
+/* Copy the player's current HP into the battle state's snapshot slot.
+ * Returns entry_r4 unchanged (the original restores r4 from the stack). */
+static u32 snapshot_player_hp(u32 entry_r4, u32 battle_obj_base) {
+    u32 battle_state = LD32(battle_obj_base + oToolkit_BattleStatePtr);
+    u32 alliance = LD8(battle_state + oBattleState_PlayerSide);
+    u32 player = call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(alliance).r0;
 
+    if (player != 0) {
+        u16 hp = LD16(player + oBattleObject_HP);
+        ST16(battle_state + oBattleState_PlayerHPSnapshot, hp);
+    }
+    return entry_r4;
+}
+
+/* battle_snapshotPlayerHP_800FAE0: r4 is preserved, r10 is the toolkit pointer.
+ * r5 and r6 come from the battle_findPlayer call and are not set here. */
+Next battle_snapshotPlayerHP_800FAE0(void) {
+    R4 = snapshot_player_hp(R4, R10);
     RETURN_TO_CALLER();
 }
 

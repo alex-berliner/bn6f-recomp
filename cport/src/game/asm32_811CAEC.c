@@ -2398,11 +2398,10 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMe
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_pet_initMenu_811EC10){ R0, R1, R2, R3 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r6, r7; bool c, v; } call_battle_resetEStructRecords_8046664_result;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result){ R1, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664(void) {
+    reset_entity_records();
 }
 
 /* pet_initMenu_811EC10: clears the PET submenu buffer and the PET menu data,

@@ -80,36 +80,63 @@ Next sub_80E0F28(void) {
 }
 
 /* ── battle_setExtraAnimState_80E0F2E ── */
-/* battle_setExtraAnimState_80E0F2E(r0 = selector, r5 = battle object):
- * Reset an object's extra-var timer to 0x15 (r0 == 1) or 8 (otherwise).
- * If the timer actually changed, reload the object's sprite animation
- * (sprite 0x80, animation 0x14), drop any queued animation, and clear
- * the "shadowless" flag (bit 3) in the object header.
- * Leaves r3 = value sprite_noShadow leaves behind, or the old timer
- * value when the early-exit path is taken; r4/r5 preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sprite_load_result_battle_setExtraAnimState_80E0F2E;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battle_setExtraAnimState_80E0F2E call_sprite_load_battle_setExtraAnimState_80E0F2E(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battle_setExtraAnimState_80E0F2E){ R4, R5 };
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battle_setExtraAnimState_80E0F2E;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battle_setExtraAnimState_80E0F2E call_sprite_loadAnimationData_battle_setExtraAnimState_80E0F2E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battle_setExtraAnimState_80E0F2E){ R2, R4, R5 };
+}
+
+typedef struct { u32 r3; } call_sprite_noShadow_result_battle_setExtraAnimState_80E0F2E;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_battle_setExtraAnimState_80E0F2E call_sprite_noShadow_battle_setExtraAnimState_80E0F2E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_battle_setExtraAnimState_80E0F2E){ R3 };
+}
+
+/* battle_setExtraAnimState_80E0F2E: 080E0F2E-080E0F5E THUMB, bn6f asm31.s:92650
+ *
+ * Sets the object's extra animation state to 0x15 (when the requested state is 1)
+ * or 0x08 (otherwise). If the state changes, reloads the sprite and animation data,
+ * clears the cached animation index, and clears the 0x08 flag bit in the header.
+ */
+static void battle_set_extra_anim_state(u32 requested_state, u32 obj) {
+    u32 new_state = (requested_state == 1) ? 0x15 : 0x08;
+    u32 old_state = LD32(obj + oBattleObject_ExtraVars + 0xC);
+    u8 header_flags;
+
+    ST32(obj + oBattleObject_ExtraVars + 0xC, new_state);
+    if (old_state == new_state)
+        return;
+
+    /* Each sprite call hands back the object pointer it was given. */
+    obj = call_sprite_load_battle_setExtraAnimState_80E0F2E(0x80, 0x14, new_state, obj).r5;
+    obj = call_sprite_loadAnimationData_battle_setExtraAnimState_80E0F2E(obj).r5;
+    call_sprite_noShadow_battle_setExtraAnimState_80E0F2E(obj);
+
+    ST8(obj + oBattleObject_CurAnimCopy, 0xFF);
+
+    header_flags = LD8(obj + oObjectHeader_Flags);
+    ST8(obj + oObjectHeader_Flags, (u8)(header_flags & ~0x08u));
+}
+
+/* battle_setExtraAnimState_80E0F2E(r0 = requested state, r5 = object) -> r4 r5 */
 Next battle_setExtraAnimState_80E0F2E(void) {
-    u32 animId = (R0 == 1) ? 0x15 : 8;
-    u32 oldTimer = LD32(R5 + oBattleObject_ExtraVars + 0xC);
-
-    ST32(R5 + oBattleObject_ExtraVars + 0xC, animId);
-
-    if (oldTimer != animId) {
-        R0 = 0x80;
-        R1 = 0x14;
-        R2 = animId;
-        GUEST_CALL(sprite_load);
-        GUEST_CALL(sprite_loadAnimationData);
-        GUEST_CALL(sprite_noShadow);
-
-        ST8(R5 + oBattleObject_CurAnimCopy, 0xFF);
-
-        /* oObjectHeader_Flags is at offset 0 of the object header */
-        ST8(R5, LD8(R5) & ~8u);
-    } else {
-        /* early exit: original leaves the old timer value in r3 */
-        R3 = oldTimer;
-    }
-
+    battle_set_extra_anim_state(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2537,31 +2564,37 @@ Next battle_object_freeWithPhaseReset_80E1A5E(void) {
 }
 
 /* ── battle_spawnLinkedObject_80E1A6A ── */
-/* battle_spawnLinkedObject_80E1A6A(r5 = battle object, r7 = extra vars holder):
- * Spawns a type-0x11 battle object, then, if the object pointer in r5 is
- * non-NULL, wires the object and the holder together:
- *   object->relatedObject1 = object, *holder = object, object->extraVars = holder.
- * Leaves C/V cleared and Z from the object pointer (the flag-setting
- * "mov r0, r5" is really adds r0, r5, #0). */
-Next battle_spawnLinkedObject_80E1A6A(void) {
-    u32 savedObject = R5;
-
-    R0 = 0x11;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_object_spawnType4_result_battle_spawnLinkedObject_80E1A6A;
+/* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
+static inline call_object_spawnType4_result_battle_spawnLinkedObject_80E1A6A call_object_spawnType4_battle_spawnLinkedObject_80E1A6A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(object_spawnType4);
+    return (call_object_spawnType4_result_battle_spawnLinkedObject_80E1A6A){ R1, R2, R3, R4, R5, R6, R7 };
+}
 
-    /* r0 = r5; the spawn normally leaves r5 untouched, but the original
-     * saves/restores it around the call, so keep the caller's value. */
-    R0 = R5;
-    SET_FLAGS_ADD(R5, 0);
-    R5 = savedObject;
+/* battle_spawnLinkedObject_80E1A6A: spawn object type 0x11 and link it to a parent object.
+ * The new object's RelatedObject1Ptr is the parent. If a slot was given, the new object
+ * pointer is written there. ExtraVars receives the slot value. Returns the parent, which
+ * the original gets back from the stack, so the caller's r5 is unchanged. */
+static u32 spawn_linked_object_battle_spawnLinkedObject_80E1A6A(u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 parent, u32 slot) {
+    u32 spawned = call_object_spawnType4_battle_spawnLinkedObject_80E1A6A(0x11, arg1, arg2, arg3, arg4).r5;
+    if (spawned == 0)
+        return parent;
+    ST32(spawned + oBattleObject_RelatedObject1Ptr, parent);
+    if (slot != 0)
+        ST32(slot, spawned);
+    ST32(spawned + oBattleObject_ExtraVars, slot);
+    return parent;
+}
 
-    if (R0 != 0) {
-        ST32(R0 + oBattleObject_RelatedObject1Ptr, R5);
-        if (R7 != 0)
-            ST32(R7, R0);
-        ST32(R0 + oBattleObject_ExtraVars, R7);
-    }
-
+/* battle_spawnLinkedObject_80E1A6A(r1..r4 = spawn args, r5 = parent, r7 = slot) */
+Next battle_spawnLinkedObject_80E1A6A(void) {
+    R5 = spawn_linked_object_battle_spawnLinkedObject_80E1A6A(R1, R2, R3, R4, R5, R7);
     RETURN_TO_CALLER();
 }
 

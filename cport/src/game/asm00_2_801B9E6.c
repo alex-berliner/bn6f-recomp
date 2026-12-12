@@ -1379,28 +1379,27 @@ Next AddRandomVarianceToTwoCoords(void) {
 }
 
 /* ── calc8DirBitmaskTowardsPoint_801BE04 ── */
-/* calc8DirBitmaskTowardsPoint_801BE04(r0 = x_a, r1 = y_a, r2 = x_b, r3 = y_b):
- * Compute the 8-way direction from point B toward point A as a small bitmask:
- * the y difference contributes 1 (A above B) or 2 (A below B), the x
- * difference contributes 4 (A left of B) or 8 (A right of B), and equal
- * coordinates contribute 0. E.g. A up-and-right of B yields 8 | 2 = 0xA.
- *
- * The comparisons must be exact signed comparisons of the operands (as the
- * original's subs + bgt/blt sequence achieves via the overflow flag), so
- * they are done directly rather than by subtracting, which could overflow.
- * Leaves c/v reflecting the final subtraction r1 - r3, like the original. */
+/* Direction helper: compares one axis and returns the bit for "greater",
+ * the bit for "less", or 0 when equal. Signed, like the original's bgt/blt. */
+static u32 axis_direction_bits(s32 from, s32 to, u32 greaterBit, u32 lessBit) {
+    if (from > to)
+        return greaterBit;
+    if (from < to)
+        return lessBit;
+    return 0;
+}
+
+/* Returns an 8-direction bitmask pointing from (fromX, fromY) toward (toX, toY):
+ * 0x08 = +X, 0x04 = -X, 0x02 = +Y, 0x01 = -Y. Bits combine for diagonals. */
+static u32 calc8DirBitmaskTowardsPoint(s32 fromX, s32 fromY, s32 toX, s32 toY) {
+    u32 horizontalBits = axis_direction_bits(fromX, toX, 0x08, 0x04);
+    u32 verticalBits = axis_direction_bits(fromY, toY, 0x02, 0x01);
+    return horizontalBits | verticalBits;
+}
+
+/* calc8DirBitmaskTowardsPoint_801BE04(r0 = fromX, r1 = fromY, r2 = toX, r3 = toY) -> r0 */
 Next calc8DirBitmaskTowardsPoint_801BE04(void) {
-    u32 step_x = (s32)R0 > (s32)R2 ? 8
-               : (s32)R0 < (s32)R2 ? 4
-               :                     0;
-    u32 step_y = (s32)R1 > (s32)R3 ? 2
-               : (s32)R1 < (s32)R3 ? 1
-               :                     0;
-
-    R0 = step_x | step_y;
-
-    /* Last flag-setting instruction of the original is SUBS r1, r1, r3. */
-    SET_FLAGS_CMP(R1, R3);
+    R0 = calc8DirBitmaskTowardsPoint((s32)R0, (s32)R1, (s32)R2, (s32)R3);
     RETURN_TO_CALLER();
 }
 
@@ -4003,7 +4002,7 @@ static inline call_battle_preUpdateAndGetPlayerObject_80103EC_result_battle_scen
 
 /* Set the battle scene's display control bits, queue its GFX transfers, and
  * store the player object pointer in the battle struct for later frames. */
-static void battle_setupSceneFrame(u32 toolkit) {
+void battle_setupSceneFrame(u32 toolkit) {
     u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
     ST16(renderInfo + oRenderInfo_DisplayControlBits, 0x1F09);
 
@@ -4129,16 +4128,24 @@ Next flags_clearBitMaskOne_801DB54(void) {
 }
 
 /* ── battle_setUnkFlagBit0_eStruct2035280_801DB60 ── */
-/* battle_setUnkFlagBit0_eStruct2035280_801DB60: invoke some game action with argument 1.
- * Sets R0 = 1 and tail-calls flagSetBits_eStruct2035280_801BEB8; all outputs (r0-r2, flags)
- * come from that callee. */
-Next battle_setUnkFlagBit0_eStruct2035280_801DB60(void) {
-    /* mov r0, #1; lsl r0, r0, #0 (identity shift, value stays 1) */
-    R0 = 1;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlagBit0_eStruct2035280_801DB60;
+/* register form: generated wrapper: flagSetBits_eStruct2035280_801BEB8 has no typed C interface yet */
+static inline call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlagBit0_eStruct2035280_801DB60 call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlagBit0_eStruct2035280_801DB60(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
+    return (call_flagSetBits_eStruct2035280_801BEB8_result_battle_setUnkFlagBit0_eStruct2035280_801DB60){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* pop {pc}: return to the caller with the callee's results intact */
+/* Set bit 0 (mask 0x1) of the eStruct2035280 flag word by calling flagSetBits.
+ * The callee's r1, r2 and flags are left in the registers by the wrapper call. */
+static void set_unk_flag_bit0_eStruct2035280(void) {
+    call_flagSetBits_eStruct2035280_801BEB8_battle_setUnkFlagBit0_eStruct2035280_801DB60(1u);
+}
+
+/* battle_setUnkFlagBit0_eStruct2035280_801DB60: lr -> r0 r1 r2 lr */
+Next battle_setUnkFlagBit0_eStruct2035280_801DB60(void) {
+    set_unk_flag_bit0_eStruct2035280();
     RETURN_TO_CALLER();
 }
 

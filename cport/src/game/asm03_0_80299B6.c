@@ -1268,18 +1268,17 @@ Next battle_getNaviStatWithBonusSaturated(void) {
 }
 
 /* ── battle_setUnk20349A5Flag_802A210 ── */
-/* battle_setUnk20349A5Flag_802A210(r5 = battle state):
- * If state->Unk_15 is nonzero, store 0xFF to the byte at dword_20349A0+5
- * (byte_20349A5) and leave that address in r3. The flags left behind are
- * those of the CMP of Unk_15 against 0 (the function's only flag-setting op). */
-Next battle_setUnk20349A5Flag_802A210(void) {
-    u32 unk15 = LD8(R5 + oBattleState_PendingFieldChange);
+/* Sets the byte at 0x20349A5 to 0xFF when the battle state has a pending field change.
+ * The original leaves r0 and r3 as scratch values, so nothing is returned. */
+static void flag_field_change_if_pending(u32 battleState) {
+    if (LD8(battleState + oBattleState_PendingFieldChange) == 0)
+        return;
+    ST8(A_byte_20349A5, 0xFF);
+}
 
-    SET_FLAGS_CMP(unk15, 0);
-    if (unk15 != 0) {
-        R3 = A_dword_20349A0;
-        ST8(R3 + 5, 0xFF);
-    }
+/* battle_setUnk20349A5Flag_802A210(r5 = battle state), returns to lr */
+Next battle_setUnk20349A5Flag_802A210(void) {
+    flag_field_change_if_pending(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5832,12 +5831,10 @@ Next object_countdownTick_802BEFC(void) {
 
 /* ── battle_pickObjectAnimState_802BF0C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_battle_drawChipSelectRowTilemapBlock_802C810_result;
-/* register form: generated wrapper: battle_drawChipSelectRowTilemapBlock_802C810 has no typed C interface yet */
-static inline call_battle_drawChipSelectRowTilemapBlock_802C810_result call_battle_drawChipSelectRowTilemapBlock_802C810(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawChipSelectRowTilemapBlock_802C810);
-    return (call_battle_drawChipSelectRowTilemapBlock_802C810_result){ R5, R6, R7 };
+void battle_drawChipSelectRowTilemapBlock(u32 row);
+/* generated wrapper: battle_drawChipSelectRowTilemapBlock_802C810 calls its typed function battle_drawChipSelectRowTilemapBlock directly (C values, no guest registers) */
+static inline void call_battle_drawChipSelectRowTilemapBlock_802C810(u32 row) {
+    battle_drawChipSelectRowTilemapBlock(row);
 }
 
 /* battle_pickObjectAnimState_802BF0C: if either status halfword has bit 0 set, store an
@@ -6816,35 +6813,41 @@ Next battle_chipSelect_handleUpDownInput_802C460(void) {
 }
 
 /* ── blitTileBlockToRowBuffer_802C4B6 ── */
-/* blitTileBlockToRowBuffer_802C4B6(r0 = x, r1 = y, r2 = source data, r3 = width, r4 = height):
- * Blit a width×height block of halfwords into the 24-halfword-wide buffer at
- * unk_2034B30, at offset (x + y*24) halfwords. Source rows are consecutive;
- * destination rows advance by 0x30 bytes (24 halfwords) each time.
- * Leaves r0 = width, r1 = height, r2 = one-past-the-end of the source data;
- * flags reflect the final `cmp r1, r4` (i.e. last row counter == height).
- * r5-r7 are pushed/popped by the original, so they end unchanged. */
-Next blitTileBlockToRowBuffer_802C4B6(void) {
-    u32 src = R2;
-    u32 dst = A_unk_2034B30 + (R0 + R1 * 0x18) * 2;
+/* Copies 16-bit tile entries from the source into the row buffer, one row at a time.
+ * The buffer holds 24 entries (0x30 bytes) per row. The start address comes from the
+ * column and row. The original pops r5-r7 on return, so they are never written here.
+ * Only the source cursor (r2) is an output. */
 
-    u32 row = 0;
+#define ROW_BUFFER_WIDTH   0x18                      /* entries per buffer row */
+#define ROW_BUFFER_STRIDE  (ROW_BUFFER_WIDTH * 2)    /* bytes per buffer row (0x30) */
+
+/* Returns the source cursor after the copy (r2). Each loop runs at least once,
+ * as in the original do-while loops. */
+static u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height) {
+    u32 rowStart = A_unk_2034B30 + (column + row * ROW_BUFFER_WIDTH) * 2;
+    u32 rowIndex = 0;
+
     do {
-        u32 dstRow = dst;
-        u32 col = 0;
+        u32 dst = rowStart;
+        u32 i = 0;
         do {
-            ST16(dstRow, LD16(src));
+            u32 entry = LD16(src);
+            ST16(dst, entry);
+            dst += 2;
             src += 2;
-            dstRow += 2;
-            col++;
-        } while (col != R3);
-        dst += 0x30; /* stride to the next buffer row */
-        row++;
-    } while (row != R4);
+            i++;
+        } while (i != width);
 
-    R0 = R3; /* column counter as the original leaves it */
-    R1 = R4; /* row counter as the original leaves it */
-    R2 = src;
-    SET_FLAGS_CMP(R1, R4);
+        rowStart += ROW_BUFFER_STRIDE;
+        rowIndex++;
+    } while (rowIndex != height);
+
+    return src;
+}
+
+/* blitTileBlockToRowBuffer_802C4B6(r0 = column, r1 = row, r2 = src, r3 = width, r4 = height) -> r2 */
+Next blitTileBlockToRowBuffer_802C4B6(void) {
+    R2 = copy_tile_block_rows(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -7403,7 +7406,7 @@ static inline call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelect
 #define CHIP_SELECT_BLIT_MODE      1
 
 /* Draw the tile block for one chip-select row into the row buffer. */
-static void battle_drawChipSelectRowTilemapBlock(u32 row) {
+void battle_drawChipSelectRowTilemapBlock(u32 row) {
     u32 tile_strip = LD32(A_off_802C82C + (row << 2));
     call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(CHIP_SELECT_BLIT_ORIGIN_X,
                                           CHIP_SELECT_BLIT_ORIGIN_Y,
@@ -7732,93 +7735,151 @@ Next battle_checkTimerWindowSubstate_802C97E(void) {
 }
 
 /* ── battle_updateSlotBestRecords_802C9B8 ── */
-/* battle_updateSlotBestRecords_802C9B8: update the per-slot record tables with this battle's value.
- *
- * Reads the u32 at battle state +0x40 (the value to record), then asks
- * battle_findSpecificBossOnOpposingSide_802CA1E which table slot the state's byte at +0x0D selects (0xFF =
- * nothing to record).  unk_20018C0 tracks the best (lowest) value seen per
- * slot and battleBestTimes the running value:
- *   - value below the recorded one: overwrite both tables
- *   - otherwise: lower the battleBestTimes entry if the value is below it
- * Returns with the flags left as the original's last comparison set them
- * (the v flag is an output; nz/c are free). */
-Next battle_updateSlotBestRecords_802C9B8(void) {
-    u32 savedR4 = R4;
-
-    /* R0 = value to record; the byte getter receives it in R0 as the
-     * original leaves it there between the two calls. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+static inline u32 call_battle_getStateUnk40_800A704_battle_updateSlotBestRecords_802C9B8(void) {
     GUEST_CALL(battle_getStateUnk40_800A704);
-    u32 value = R0;
+    return R0;
+}
 
+/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+static inline u32 call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecords_802C9B8(void) {
     GUEST_CALL(battle_getStateByte0d_800A7E2);
+    return R0;
+}
 
-    /* battle_findSpecificBossOnOpposingSide_802CA1E gets the state byte in r0 and the recorded value in r4. */
-    R4 = value;
+typedef struct { u32 r0, r4, r5; } call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8;
+/* register form: generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E has no typed C interface yet */
+static inline call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8 call_battle_findSpecificBossOnOpposingSide_802CA1E_battle_updateSlotBestRecords_802C9B8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_findSpecificBossOnOpposingSide_802CA1E);
-    u32 slot = R0;
-    R4 = savedR4;
+    return (call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8){ R0, R4, R5 };
+}
 
-    if (slot == 0xFF) {
-        SET_FLAGS_CMP(R0, 0xFF);
-        RETURN_TO_CALLER();
+/* battle_updateSlotBestRecords_802C9B8: 0802C9B8-0802C9EA THUMB, bn6f asm03_0.s:14281
+ * Looks up the boss slot on the opposing side for the current battle state. If a slot is
+ * found, updates the halfword best-time records for that slot (indexed by slot * 2).
+ * The current record is replaced when the new time is smaller. If it is not, the stored
+ * best time is replaced only when the new time is smaller still. */
+static void update_slot_best_records(void) {
+    /* Time and state are read before the boss lookup, as the original keeps the time in r4. */
+    u32 time = call_battle_getStateUnk40_800A704_battle_updateSlotBestRecords_802C9B8();
+    u32 stateByte0d = call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecords_802C9B8();
+    u32 slot = call_battle_findSpecificBossOnOpposingSide_802CA1E_battle_updateSlotBestRecords_802C9B8(stateByte0d).r0;
+    if (slot == 0xFF)
+        return;
+
+    u32 offset = slot + slot;   /* byte offset of this slot's halfword */
+
+    u32 currentRecord = LD16(A_unk_20018C0 + offset);
+    if ((s32)time < (s32)currentRecord) {
+        ST16(A_unk_20018C0 + offset, time);
+        ST16(A_battleBestTimes + offset, time);
+        return;
     }
 
-    u32 offset = slot * 2;
-    u16 recorded = LD16(A_unk_20018C0 + offset);
-    u16 current = LD16(A_battleBestTimes + offset);
+    u32 bestTime = LD16(A_battleBestTimes + offset);
+    if ((s32)time < (s32)bestTime)
+        ST16(A_battleBestTimes + offset, time);
+}
 
-    if ((s32)value < (s32)recorded) {
-        /* new best value: record it in both tables */
-        ST16(A_unk_20018C0 + offset, value);
-        ST16(A_battleBestTimes + offset, value);
-        SET_FLAGS_CMP(value, recorded);
-    } else if ((s32)value < (s32)current) {
-        /* below the running value: only lower that one */
-        ST16(A_battleBestTimes + offset, value);
-        SET_FLAGS_CMP(value, current);
-    } else {
-        SET_FLAGS_CMP(value, current);
-    }
+/* Thin adapter: no register arguments, no register results, the function ends the routine. */
+Next battle_updateSlotBestRecords_802C9B8(void) {
+    update_slot_best_records();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_syncEffectSlotBetweenBuffers_802C9EA ── */
-/* battle_syncEffectSlotBetweenBuffers_802C9EA: keep the halfword at +8 of the two effect buffers
- * (unk_2035260 / unk_203526C) in sync. Which buffer is source and which is
- * destination depends on oBattleState_LoserSide in the current battle state.
- * If the value read from the source is 0xFFFF, it is replaced by the result
- * of sub_80AABA4(byte at dst+1) before being written back. The whole thing
- * only runs when GetBattleEffects() reports effect bit 3. */
-Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
-    /* () -> effect bitmask in R0 (R10 = toolkit pointer) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
     GUEST_CALL(GetBattleEffects);
+    return R0;
+}
 
-    R1 = 8;
-    if ((R0 & R1) != 0) {
-        /* Default direction: unk_203526C -> unk_2035260. */
-        R6 = A_unk_203526C;
-        R7 = A_unk_2035260;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_80AABA4_result;
+/* register form: generated wrapper: sub_80AABA4 has no typed C interface yet */
+static inline call_sub_80AABA4_result call_sub_80AABA4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_80AABA4);
+    return (call_sub_80AABA4_result){ R0, R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-        u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-        if (LD8(battleState + oBattleState_LoserSide) != 0) {
-            /* Swapped direction: unk_2035260 -> unk_203526C. */
-            R6 = A_unk_2035260;
-            R7 = A_unk_203526C;
-        }
+/* Operands for SET_FLAGS_CMP (CMP a, b computes a - b) that give carry c and overflow v. */
+static void carry_overflow_operands(bool c, bool v, u32 *a, u32 *b) {
+    if (c && !v)      { *a = 1u;          *b = 0u; }
+    else if (c)       { *a = 0x80000000u; *b = 1u; }
+    else if (!v)      { *a = 0u;          *b = 1u; }
+    else              { *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu; }
+}
 
-        /* Copy the word over, then inspect the halfword copy. */
-        ST32(R7 + 8, LD32(R6 + 8));
-        u32 word = LD16(R6 + 8);
+/* Registers the adapter writes back, plus the CMP operands that set C and V. */
+typedef struct {
+    u32 r1, r6, r7;
+    u32 flags_a, flags_b;
+} SyncResult;
 
-        R1 = 0xFFFF;
-        SET_FLAGS_CMP(word, 0xFFFF);
-        if (word == 0xFFFF) {
-            /* Slot is empty: compute the value from the destination's byte. */
-            R0 = LD8(R7 + 1);
-            GUEST_CALL(sub_80AABA4);
-            ST16(R7 + 8, R0);
-        }
+/* If the battle effect bit is set, copy the slot from the source buffer to the
+ * destination buffer. If the source slot is empty (0xFFFF), refill the destination
+ * slot from sub_80AABA4. Buffers swap by loser side.
+ * Early-return caveat: the original keeps the C/V that GetBattleEffects left.
+ * The typed wrapper does not return those, so C/V are approximated as (0, 0). */
+static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, u32 battle_obj) {
+    SyncResult out;
+
+    u32 effects = call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA();   /* uses the battle object in r10 */
+    out.r1 = 8;
+    out.r6 = r6_in;
+    out.r7 = r7_in;
+    carry_overflow_operands(false, false, &out.flags_a, &out.flags_b);
+
+    if ((effects & 8) == 0)
+        return out;
+
+    /* Buffers are swapped when the loser side is nonzero. */
+    u32 src = A_unk_203526C;
+    u32 dst = A_unk_2035260;
+    u32 battle_state = LD32(battle_obj + oToolkit_BattleStatePtr);
+    u32 loser_side = LD8(battle_state + oBattleState_LoserSide);
+    if (loser_side != 0) {
+        src = A_unk_2035260;
+        dst = A_unk_203526C;
     }
+    out.r6 = src;
+    out.r7 = dst;
+
+    /* Copy the whole 32-bit slot word from source to destination. */
+    u32 slot_word = LD32(src + 8);
+    ST32(dst + 8, slot_word);
+
+    /* Compare the source slot id with "empty" (0xFFFF). */
+    u16 slot_id = LD16(src + 8);
+    out.r1 = 0xFFFF;
+    if (slot_id != 0xFFFF) {
+        out.flags_a = slot_id;      /* CMP slot_id, 0xFFFF */
+        out.flags_b = 0xFFFF;
+        return out;
+    }
+
+    /* Empty: ask sub_80AABA4 for a replacement. Its leftover r1, r6, r7 and C/V
+     * are the final state. The store goes to the callee-left r7, as in the original. */
+    call_sub_80AABA4_result refill = call_sub_80AABA4(LD8(dst + 1));
+    out.r1 = refill.r1;
+    out.r6 = refill.r6;
+    out.r7 = refill.r7;
+    carry_overflow_operands(refill.c, refill.v, &out.flags_a, &out.flags_b);
+    ST16(refill.r7 + 8, refill.r0);
+    return out;
+}
+
+/* battle_syncEffectSlotBetweenBuffers_802C9EA: r10 (battle object), r6, r7 -> r1 r6 r7, flags c v.
+ * lr and r2-r5 are left as the wrapper calls left them. */
+Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
+    SyncResult res = sync_effect_slot(R6, R7, R10);
+    R1 = res.r1;
+    R6 = res.r6;
+    R7 = res.r7;
+    SET_FLAGS_CMP(res.flags_a, res.flags_b);
     RETURN_TO_CALLER();
 }
 
@@ -9595,36 +9656,71 @@ Next battleObject_runAIScript_802DE5C(void) {
 }
 
 /* ── battle_setupAllianceEntryKind3_802DFC8 ── */
-/* battle_setupAllianceEntryKind3_802DFC8(r5 = battle object):
- * Allocate (and zero-fill) a fresh entry in the shared entry pool for this
- * object's alliance, then — if battle flag 0x40 is set — initialize it as an
- * entry of kind 3 anchored at the object's panel x position, and notify
- * battle_initAllianceEntryDefaults about the alliance.
- * The entry pointer is also left in r4 for callers that inspect it. */
-Next battle_setupAllianceEntryKind3_802DFC8(void) {
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
-
-    R0 = alliance;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getEntryPtr_2036120_1D0_802E070_result_battle_setupAllianceEntryKind3_802DFC8;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_setupAllianceEntryKind3_802DFC8 call_getEntryPtr_2036120_1D0_802E070_battle_setupAllianceEntryKind3_802DFC8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    u32 entry = R0;
+    return (call_getEntryPtr_2036120_1D0_802E070_result_battle_setupAllianceEntryKind3_802DFC8){ R0 };
+}
 
-    /* Clear the whole 0x1D0-byte entry. */
-    R0 = entry;
-    R1 = 0xE8 + 0xE8; /* 0x1D0 bytes */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_battle_setupAllianceEntryKind3_802DFC8;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_battle_setupAllianceEntryKind3_802DFC8 call_ZeroFillByWord_battle_setupAllianceEntryKind3_802DFC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_battle_setupAllianceEntryKind3_802DFC8){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    GUEST_CALL(battle_testFlag0x40_800A8F8); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) {
-        ST8(entry + 0x00, 1);            /* active */
-        ST8(entry + 0x0B, 0xFF);
-        ST8(entry + 0x10, 1);
-        ST8(entry + 0x11, LD8(R5 + oBattleObject_PanelX)); /* panel x */
-        ST8(entry + 0x0E, 3);            /* kind */
+typedef struct { u32 r4; bool z, n; } call_battle_testFlag0x40_800A8F8_result_battle_setupAllianceEntryKind3_802DFC8;
+/* register form: generated wrapper: battle_testFlag0x40_800A8F8 has no typed C interface yet */
+static inline call_battle_testFlag0x40_800A8F8_result_battle_setupAllianceEntryKind3_802DFC8 call_battle_testFlag0x40_800A8F8_battle_setupAllianceEntryKind3_802DFC8(void) {
+    GUEST_CALL(battle_testFlag0x40_800A8F8);
+    return (call_battle_testFlag0x40_800A8F8_result_battle_setupAllianceEntryKind3_802DFC8){ R4, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-        R0 = LD8(R5 + oBattleObject_Alliance);
-        GUEST_CALL(battle_initAllianceEntryDefaults);
-    }
+typedef struct { u32 r2; } call_battle_initAllianceEntryDefaults_result;
+/* register form: generated wrapper: battle_initAllianceEntryDefaults has no typed C interface yet */
+static inline call_battle_initAllianceEntryDefaults_result call_battle_initAllianceEntryDefaults(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_initAllianceEntryDefaults);
+    return (call_battle_initAllianceEntryDefaults_result){ R2 };
+}
 
+/* Alliance entry object offsets, used by setup_alliance_entry_kind3 */
+#define ALLIANCE_ENTRY_ACTIVE      0x00   /* set to 1 when the entry is set up */
+#define ALLIANCE_ENTRY_KIND        0x0E   /* set to 3 for kind-3 entries */
+#define ALLIANCE_ENTRY_TARGET      0x0B   /* set to 0xFF (no target) */
+#define ALLIANCE_ENTRY_READY       0x10   /* set to 1 */
+#define ALLIANCE_ENTRY_PANEL_X     0x11   /* copied from the battle object's panel X */
+#define ALLIANCE_ENTRY_SIZE_BYTES  0x1D0  /* 0xE8 words, zero-filled on setup */
+
+/* Set up a kind-3 alliance entry for the battle object at `battle`.
+ * Clears the entry, then fills it in only if battle_testFlag0x40 reports
+ * the flag is set (Z clear). */
+static void setup_alliance_entry_kind3(u32 battle) {
+    u8 alliance = LD8(battle + oBattleObject_Alliance);
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_setupAllianceEntryKind3_802DFC8(alliance).r0;
+
+    call_ZeroFillByWord_battle_setupAllianceEntryKind3_802DFC8(entry, ALLIANCE_ENTRY_SIZE_BYTES);
+
+    if (call_battle_testFlag0x40_800A8F8_battle_setupAllianceEntryKind3_802DFC8().z)
+        return;
+
+    ST8(entry + ALLIANCE_ENTRY_ACTIVE, 1);
+    ST8(entry + ALLIANCE_ENTRY_TARGET, 0xFF);
+    ST8(entry + ALLIANCE_ENTRY_READY, 1);
+    ST8(entry + ALLIANCE_ENTRY_PANEL_X, LD8(battle + oBattleObject_PanelX));
+    ST8(entry + ALLIANCE_ENTRY_KIND, 3);
+
+    call_battle_initAllianceEntryDefaults(LD8(battle + oBattleObject_Alliance));
+}
+
+/* battle_setupAllianceEntryKind3_802DFC8: r5 = battle object -> (none) */
+Next battle_setupAllianceEntryKind3_802DFC8(void) {
+    setup_alliance_entry_kind3(R5);
     RETURN_TO_CALLER();
 }
 

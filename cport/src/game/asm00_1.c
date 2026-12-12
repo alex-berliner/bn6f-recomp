@@ -4702,11 +4702,10 @@ static inline call_TerminateGFXAnim_result call_TerminateGFXAnim(u32 r0) {
     return (call_TerminateGFXAnim_result){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetEStructRecords_8046664_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_pet_menuUpdateAndHandleExit_8005462 call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHandleExit_8005462(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_pet_menuUpdateAndHandleExit_8005462){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHandleExit_8005462(void) {
+    reset_entity_records();
 }
 
 typedef struct { u32 r0, r1, r2, r5; bool z, n; } call_chatbox_8040818_result_pet_menuUpdateAndHandleExit_8005462;

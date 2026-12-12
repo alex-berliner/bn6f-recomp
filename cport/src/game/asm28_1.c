@@ -1000,15 +1000,18 @@ Next rollInternetMysteryData_809FDE0(void) {
 }
 
 /* ── bumpCounterIfMatchesWord2000210_6_809FE36 ── */
-/* bumpCounterIfMatchesWord2000210_6_809FE36(r0 = counter, r4 = value to match):
- * If r4 matches the halfword at byte_2000210+6 (some selection/index field),
- * increment r0. r0 is returned unchanged otherwise. */
+/* Bump a counter when the id matches the halfword at byte_2000210 + 6.
+ * Returns count + 1 if id equals that halfword, else count unchanged. */
+static u32 bump_if_matches_slot(u32 count, u32 id) {
+    u32 slot_id = LD16(A_byte_2000210 + 6);
+    if (id != slot_id)
+        return count;
+    return count + 1;
+}
+
+/* bumpCounterIfMatchesWord2000210_6_809FE36(r0 = count, r4 = id) -> r0. Flags are clobbered, so none are set. */
 Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
-    u16 match = LD16(A_byte_2000210 + 6);
-
-    if ((s32)R4 == (s32)match)
-        R0 = R0 + 1;
-
+    R0 = bump_if_matches_slot(R0, R4);
     RETURN_TO_CALLER();
 }
 

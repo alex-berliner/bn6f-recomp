@@ -3804,32 +3804,57 @@ Next battle_setupChipSelectEStructs(void) {
 }
 
 /* ── battle_spawnChipSelectHeaderEntries_81340DC ── */
-/* battle_spawnChipSelectHeaderEntries_81340DC: run the update routine for the data at byte_813314C, then, if
- * battle struct slot 3 currently exists, reposition its sprite to (0xC0, 3)
- * (with the caller's r2/r3 and the struct pointer passed through to
- * sprite_setCoordinates). Preserves r4-r7 like the original's push/pop. */
-Next battle_spawnChipSelectHeaderEntries_81340DC(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    R0 = A_byte_813314C;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC;
+/* register form: generated wrapper: battle_spawnEStructRecordsFromTable_80465A0 has no typed C interface yet */
+static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnChipSelectHeaderEntries_81340DC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_spawnEStructRecordsFromTable_80465A0);
+    return (call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spawnChipSelectHeaderEntries_81340DC){ R4, R5, R6, R7 };
+}
 
-    R0 = 3;
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC call_getStructFrom2008450_battle_spawnChipSelectHeaderEntries_81340DC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* getStructFrom2008450 returns the struct in r1 and null when slot 3 is
-     * empty (that is what the original's beq tests); skip the move then. */
-    if (R1 != 0) {
-        R5 = R1;
-        R0 = 0xC0;
-        R1 = 3;
-        GUEST_CALL(sprite_setCoordinates);
-    }
+typedef struct { u32 r3; } call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntries_81340DC;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntries_81340DC call_sprite_setCoordinates_battle_spawnChipSelectHeaderEntries_81340DC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_battle_spawnChipSelectHeaderEntries_81340DC){ R3 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Spawn the chip-select header entries: load the record table, then place the
+ * header sprite at (0xC0, 3) if getStructFrom2008450(3) returns a struct.
+ * The callees clobber R4-R7 and LR, so the adapter restores them as the original's pop does. */
+static void spawn_chip_select_header_entries(void) {
+    call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnChipSelectHeaderEntries_81340DC(A_byte_813314C);
+
+    call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC header = call_getStructFrom2008450_battle_spawnChipSelectHeaderEntries_81340DC(3);
+    if (header.z)
+        return;
+
+    call_sprite_setCoordinates_battle_spawnChipSelectHeaderEntries_81340DC(0xC0, 3, header.r1);
+}
+
+/* battle_spawnChipSelectHeaderEntries_81340DC: inputs lr; outputs r5 r7 (restored to entry values) */
+Next battle_spawnChipSelectHeaderEntries_81340DC(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, return_addr = LR;
+
+    spawn_chip_select_header_entries();
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -4625,28 +4650,57 @@ Next battleObject_runActionShieldOrStatusEffect_81345D4(void) {
 }
 
 /* ── battle_spawnFixedArgEffect_wrapper_81345E8 ── */
-/* battle_spawnFixedArgEffect_wrapper_81345E8: spawn/queue helper that forwards a fixed argument set to
- * battleObject_updateShieldOrStatusEffect_813468C. The original pushes r4-r7 and pops them afterwards, so this
- * wrapper preserves r4-r7 even though the callee may clobber them; only
- * r1-r3 (the callee's results) escape to the caller. */
-Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
-    u32 in_r4 = R4, in_r5 = R5, in_r6 = R6, in_r7 = R7;
-
-    R0 = 0xF0;                       /* x position: 240 */
-    R1 = 0x20;                       /* y position: 32 */
-    R2 = 0x2A;                       /* width/param: 42 */
-    R3 = 0x13;                       /* height/param: 19 */
-    R4 = A_byte_81331F4;             /* data table used by the callee */
-    R6 = 0x40000000;                 /* literal-pool constant */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_battleObject_updateShieldOrStatusEffect_813468C_result;
+/* register form: generated wrapper: battleObject_updateShieldOrStatusEffect_813468C has no typed C interface yet */
+static inline call_battleObject_updateShieldOrStatusEffect_813468C_result call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battleObject_updateShieldOrStatusEffect_813468C);
+    return (call_battleObject_updateShieldOrStatusEffect_813468C_result){ R1, R2, R3 };
+}
 
-    /* pop {r4-r7}: undo whatever the callee left in these registers */
-    R4 = in_r4;
-    R5 = in_r5;
-    R6 = in_r6;
-    R7 = in_r7;
+/* Result of battle_spawnFixedArgEffect_wrapper_81345E8: the callee's r1-r3, plus the
+ * caller's r4-r6, which the original restores from its stack pop. */
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r6;
+} spawn_fixed_arg_result;
 
+/* Spawn the fixed-argument battle effect. Calls the shield/status-effect updater with
+ * fixed position and effect parameters, the effect table byte_81331F4, the caller's r5,
+ * and the flag word 0x40000000. The caller's r4, r5 and r6 are restored by the original's
+ * pop, so they are passed in and returned unchanged; only the callee's r1-r3 are results.
+ * Note: the disassembly comment on the r6 literal reads =0x0, but the translation uses
+ * 0x40000000. Kept as before; verify against the ROM. */
+static spawn_fixed_arg_result battle_spawnFixedArgEffect_wrapper(u32 r4_entry, u32 r5_entry, u32 r6_entry) {
+    call_battleObject_updateShieldOrStatusEffect_813468C_result fx =
+        call_battleObject_updateShieldOrStatusEffect_813468C_battle_spawnFixedArgEffect_wrapper_81345E8(
+            0xF0, 0x20, 0x2A, 0x13, A_byte_81331F4, r5_entry, 0x40000000);
+
+    spawn_fixed_arg_result out;
+    out.r1 = fx.r1;
+    out.r2 = fx.r2;
+    out.r3 = fx.r3;
+    out.r4 = r4_entry;
+    out.r5 = r5_entry;
+    out.r6 = r6_entry;
+    return out;
+}
+
+/* battle_spawnFixedArgEffect_wrapper_81345E8: r5 r10 lr -> r1 r2 r3 (r4-r7 preserved) */
+Next battle_spawnFixedArgEffect_wrapper_81345E8(void) {
+    spawn_fixed_arg_result res = battle_spawnFixedArgEffect_wrapper(R4, R5, R6);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
     RETURN_TO_CALLER();
 }
 

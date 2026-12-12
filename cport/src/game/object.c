@@ -59,7 +59,7 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battle_resetObjAnimSt
 
 /* Clears the animation state of the entry returned by getEntryPtr:
  * the byte at offset +1 and the word at offset +8. */
-static void reset_obj_anim_state(u32 key) {
+void reset_obj_anim_state(u32 key) {
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battle_resetObjAnimState_800B89C(key).r0;
     ST8(entry + 1, 0);
     ST32(entry + 8, 0);
@@ -976,10 +976,10 @@ static inline call_byte_203CF00_getEntryPtr_800BF5C_result call_byte_203CF00_get
     return (call_byte_203CF00_getEntryPtr_800BF5C_result){ R0 };
 }
 
-/* register form: generated wrapper: battle_resetObjAnimState_800B89C has no typed C interface yet */
-static inline void call_battle_resetObjAnimState_800B89C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_resetObjAnimState_800B89C);
+void reset_obj_anim_state(u32 key);
+/* generated wrapper: battle_resetObjAnimState_800B89C calls its typed function reset_obj_anim_state directly (C values, no guest registers) */
+static inline void call_battle_resetObjAnimState_800B89C(u32 key) {
+    reset_obj_anim_state(key);
 }
 
 u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
@@ -1145,20 +1145,21 @@ Next battleObject_tryStartAttackSetup_800BDD0(void) {
 }
 
 /* ── byte_203CF00_getEntryPtr_800BF5C ── */
-/* byte_203CF00_getEntryPtr_800BF5C(r0 = index):
- * Convert a slot index into an address within the byte_203CF00 array,
- * which has 0x50 (80) bytes per entry.
- * Returns: r0 = byte_203CF00 + index * 0x50, r1 = byte_203CF00,
- * flags set by the final address computation (ADDS). */
+/* Each entry in the byte_203CF00 table is 0x50 bytes long. */
+#define BYTE_203CF00_ENTRY_SIZE 0x50
+
+/* Byte offset of entry `index` within the table. */
+static u32 byte_203CF00_entry_offset(u32 index) {
+    return index * BYTE_203CF00_ENTRY_SIZE;
+}
+
+/* byte_203CF00_getEntryPtr_800BF5C(r0 = entry index) -> r0 = table base + entry offset.
+ * Sets C and V from the final add (ADDS r0, r0, r1). r1 holds the table base on return. */
 Next byte_203CF00_getEntryPtr_800BF5C(void) {
-    u32 base = A_byte_203CF00;
-
-    u32 result = R0 * 0x50 + base;
-
-    SET_FLAGS_ADD(R0 * 0x50, base);
-
-    R0 = result;
-    R1 = base;
+    u32 offset = byte_203CF00_entry_offset(R0);
+    R1 = A_byte_203CF00;
+    R0 = offset + R1;
+    SET_FLAGS_ADD(offset, R1);
     RETURN_TO_CALLER();
 }
 
@@ -4726,26 +4727,43 @@ Next battle_applyHPRecovery(void) {
 }
 
 /* ── calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE ── */
-/* calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_800E3BE(r4 = preserved, r5 = battle object):
- * Sums the five PanelDamage entries in the object's collision data, writes the sum to
- * FinalDamage, and returns:
- *   r0 = final damage (the PanelDamage1..5 sum)
- *   r1 = PanelDamage6
- *   r3 = the collision data pointer
- */
-Next calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(void) {
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    u32 panelDamage1 = collision + oCollisionData_PanelDamage1;
+/* Final damage is the sum of the five PanelDamage1..5 halfwords of the
+ * battle object's collision data. The sum is stored as FinalDamage, and the
+ * PanelDamage6 halfword is returned alongside it. */
+typedef struct {
+    u32 finalDamage;     /* r0: 32-bit sum of PanelDamage1..5 (stored as 16 bits) */
+    u32 panel6Damage;    /* r1: halfword PanelDamage6 read after the store */
+    u32 collisionData;   /* r3: the battle object's collision data pointer */
+} FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE;
 
+static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(u32 battleObject) {
+    FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res;
+    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    u32 panelAddr = collisionData + oCollisionData_PanelDamage1;
     u32 sum = 0;
-    for (u32 i = 0; i < 5; i++)
-        sum += LD16(panelDamage1 + 2 * i);
 
-    ST16(collision + oCollisionData_FinalDamage, sum);
+    /* Add the five panel damage values, one halfword at a time. */
+    for (u32 i = 0; i < 5; i++) {
+        sum += LD16(panelAddr);
+        panelAddr += 2;
+    }
 
-    R0 = sum;
-    R1 = LD16(collision + oCollisionData_PanelDamage6);
-    R3 = collision;
+    /* Store the total as FinalDamage, then read PanelDamage6. */
+    ST16(collisionData + oCollisionData_FinalDamage, sum);
+    res.finalDamage = sum;
+    res.panel6Damage = LD16(collisionData + oCollisionData_PanelDamage6);
+    res.collisionData = collisionData;
+    return res;
+}
+
+/* calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE
+ * (r5 = battle object) -> r0 = final damage, r1 = PanelDamage6, r3 = collision data.
+ * r4 is preserved by the original and is not written here. */
+Next calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(void) {
+    FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res = calc_final_damage_from_panel_damage(R5);
+    R0 = res.finalDamage;
+    R1 = res.panel6Damage;
+    R3 = res.collisionData;
     RETURN_TO_CALLER();
 }
 

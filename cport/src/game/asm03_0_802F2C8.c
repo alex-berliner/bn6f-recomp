@@ -3121,42 +3121,70 @@ Next battleObject_applyFullscreenShakeAndCameraBump_8031388(void) {
 }
 
 /* ── battle_setupMessageWindow_80313B0 ── */
-/* battle_setupMessageWindow_80313B0: three-step battle-message/textbox setup.
- *
- * Runs the prepare, layout and finalize passes in sequence, then marks the
- * request as handled by setting bit 0 of the r12 flag word.  The caller's
- * r0, r1, r2 and r5 are preserved across the whole sequence; flags on exit
- * reflect (r12 | 1), as set by the final ORR in the original. */
-Next battle_setupMessageWindow_80313B0(void) {
-    u32 savedR0 = R0;
-    u32 savedR1 = R1;
-    u32 savedR2 = R2;
-    u32 savedR5 = R5;
-
-    /* step 1: prepare state (reads r0-r2 and the r12 flag word) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
+static inline u32 call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_scrollAccumulateStep_8031176);
+    return R0;
+}
 
-    /* step 2: lay out into a 32x32 region with blank origin and one style */
-    R2 = 0x20;
-    R4 = 0;
-    R3 = 0x20;
-    R5 = 0x20;
-    R6 = 1;
+typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0;
+/* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
+static inline call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0 call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(camera_computeScrollDelta_8030E8C);
+    return (call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0){ R0, R4, R6, R7, R8, R9 };
+}
 
-    /* step 3: finalize pass with r1 = 0 */
-    R1 = 0;
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0 call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_battle_setupMessageWindow_80313B0){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* mark the request as handled in the caller's r12 flag word */
-    R12 = R12 | 1;
+/* Result registers of battle_setupMessageWindow_80313B0. */
+typedef struct {
+    u32 r0, r1, r2, r5, r12;
+} MessageWindowRegs;
 
-    /* restore the caller's saved registers (the original's push/pop) */
-    R0 = savedR0;
-    R1 = savedR1;
-    R2 = savedR2;
-    R5 = savedR5;
-    SET_FLAGS_NZ(R12);
+/* Start the message window's camera scroll: accumulate a scroll step, compute the
+ * scroll delta for a 0x20 window at speed 1, move the camera by that delta, and set
+ * bit 0 of the caller's r12. r0, r1, r2 and r5 are restored to their entry values. */
+static MessageWindowRegs battle_setupMessageWindow(u32 entry_r0, u32 entry_r1, u32 entry_r2,
+                                                   u32 entry_r5, u32 entry_r12) {
+    MessageWindowRegs out;
+
+    u32 scroll_step = call_battle_scrollAccumulateStep_8031176_battle_setupMessageWindow_80313B0(entry_r0, entry_r5);
+    call_camera_computeScrollDelta_8030E8C_result_battle_setupMessageWindow_80313B0 delta =
+        call_camera_computeScrollDelta_8030E8C_battle_setupMessageWindow_80313B0(scroll_step, 0x20, 0x20, 0, 0x20, 1);
+    call_camera_moveByDelta_80310B0_battle_setupMessageWindow_80313B0(delta.r0, 0);
+
+    /* The original restores r0-r2 and r5 from the stack, so they return unchanged. */
+    out.r0 = entry_r0;
+    out.r1 = entry_r1;
+    out.r2 = entry_r2;
+    out.r5 = entry_r5;
+    out.r12 = entry_r12 | 1;
+    return out;
+}
+
+Next battle_setupMessageWindow_80313B0(void) {
+    MessageWindowRegs out = battle_setupMessageWindow(R0, R1, R2, R5, R12);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R5 = out.r5;
+    R12 = out.r12;  /* R3 is left as camera_moveByDelta leaves it; flags are clobbered */
     RETURN_TO_CALLER();
 }
 

@@ -1877,11 +1877,10 @@ static inline void call_ZeroFillGFX30025c0(void) {
     zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
-typedef struct { u32 r3, r4, r6, r7; } call_sub_8046664_result;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_sub_8046664_result call_sub_8046664(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_sub_8046664_result){ R3, R4, R6, R7 };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_sub_8046664(void) {
+    reset_entity_records();
 }
 
 /* reqBBS_813FDA8 — BBS request-handler init (0813FDA8).

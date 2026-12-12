@@ -12844,27 +12844,29 @@ Next petMenu_updateSpriteVisibility_8116DB4(void) {
 }
 
 /* ── battle_stepForwardAnimWait_8116DEC ── */
-/* battle_stepForwardAnimWait_8116DEC(r5 = object state):
- * Runs sprite_addCoordinates for the "step forward" animation (pose 0x16,
- * parameter 0). The call returns the number of frames the animation has
- * run; once that reaches 0x11A the object's state byte at [r5+8] is set
- * to 8 to signal that the movement finished.
- * Flags: as the final CMP (elapsed vs 0x11A), except on the fall-through
- * path where the trailing "mov r0,#8" overwrites only n/z. */
-Next battle_stepForwardAnimWait_8116DEC(void) {
-    R0 = 0x16;
-    R1 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_addCoordinates has no typed C interface yet */
+static inline u32 call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
     GUEST_CALL(sprite_addCoordinates);
+    return R0;
+}
 
-    u32 elapsed = R0;
-    u32 limit = 0x11A;
-    R2 = limit;
-    SET_FLAGS_CMP(elapsed, limit);
-    if ((s32)elapsed >= (s32)limit) {
-        R0 = 8;
-        SET_FLAGS_NZ(8);
-        ST8(R5 + 8, 8);
-    }
+/* Step the sprite forward until its coordinate reaches 0x11A.
+ * Calls sprite_addCoordinates(0x16, 0, obj); once the returned value is
+ * signed >= 0x11A, marks the object's byte at +8 with 8. */
+static void battle_stepForwardAnimWait(u32 spriteObj) {
+    u32 coord = call_sprite_addCoordinates_battle_stepForwardAnimWait_8116DEC(0x16, 0, spriteObj);
+    if ((s32)coord < 0x11A)
+        return;
+    ST8(spriteObj + 8, 8);
+}
+
+/* battle_stepForwardAnimWait_8116DEC: r5 = sprite object; no register outputs. */
+Next battle_stepForwardAnimWait_8116DEC(void) {
+    battle_stepForwardAnimWait(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13189,10 +13191,10 @@ Next object_refreshSpriteAnim(void) {
 
 /* ── battle_objectUpdateWithFieldC_8116F8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setPaletteUnlessFieldsEqual_81170AC has no typed C interface yet */
-static inline void call_sprite_setPaletteUnlessFieldsEqual_81170AC_battle_objectUpdateWithFieldC_8116F8C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_setPaletteUnlessFieldsEqual_81170AC);
+void set_palette_unless_fields_equal(u32 sprite);
+/* generated wrapper: sprite_setPaletteUnlessFieldsEqual_81170AC calls its typed function set_palette_unless_fields_equal directly (C values, no guest registers) */
+static inline void call_sprite_setPaletteUnlessFieldsEqual_81170AC_battle_objectUpdateWithFieldC_8116F8C(u32 sprite) {
+    set_palette_unless_fields_equal(sprite);
 }
 
 typedef struct { u32 r5; } call_sprite_setRandomMask_81170C0_result;

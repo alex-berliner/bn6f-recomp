@@ -2934,26 +2934,39 @@ Next battleObject_clearChipSelectionOnAirShoe_801A2CC(void) {
 }
 
 /* ── battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 ── */
-/* battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 (r5 = battle object):
- * Flip the object's alliance (player <-> enemy), fetch the AI data block for
- * the new side via battle_getPlayerAIData_8010022, then add the collision halfword at
- * CollisionData+0x92 into the AI's byte at oAIData_CounterHealDamage.
- * Preserves r4/r5/r6; returns nothing. */
-Next battle_toggleAllianceAndAccumulateCollisionToAiData_801A308(void) {
-    u32 savedR4 = R4;
-    u32 object = R5;
-
-    /* Toggle the alliance field and get the matching AI data pointer. */
-    R0 = LD8(object + oBattleObject_Alliance) ^ 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5, r6; } call_battle_getPlayerAIData_8010022_result;
+/* register form: generated wrapper: battle_getPlayerAIData_8010022 has no typed C interface yet */
+static inline call_battle_getPlayerAIData_8010022_result call_battle_getPlayerAIData_8010022(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_getPlayerAIData_8010022);
-    u32 aiData = R0;
+    return (call_battle_getPlayerAIData_8010022_result){ R0, R5, R6 };
+}
 
-    /* Accumulate the collision value into the AI data byte. */
-    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
-    u32 collisionValue = LD16(collisionData + 0x92);
-    ST8(aiData + oAIData_CounterHealDamage, LD8(aiData + oAIData_CounterHealDamage) + collisionValue);
+/* Offset of the collision accumulator halfword inside the collision data block. */
+#define COLLISION_ACCUMULATE_OFFSET 0x92
 
-    R4 = savedR4;
+/* Flip the object's alliance bit, fetch the opposing side's AI data, and add
+ * the collision accumulator into that AI data's counter-heal-damage byte. */
+static void toggle_alliance_and_accumulate_collision(u32 battle_object) {
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 opposing_side = alliance ^ 1;
+
+    call_battle_getPlayerAIData_8010022_result ai =
+        call_battle_getPlayerAIData_8010022(opposing_side);
+    u32 ai_data = ai.r0;
+
+    /* The callee may change the object pointer, so read it from the returned r5. */
+    u32 collision_data = LD32(ai.r5 + oBattleObject_CollisionDataPtr);
+    u32 accumulated = LD16(collision_data + COLLISION_ACCUMULATE_OFFSET);
+
+    u32 heal_damage = LD8(ai_data + oAIData_CounterHealDamage);
+    ST8(ai_data + oAIData_CounterHealDamage, heal_damage + accumulated);
+}
+
+/* Thin adapter: r5 = battle object. Outputs r5/r6 are left by the callee's wrapper call. */
+Next battle_toggleAllianceAndAccumulateCollisionToAiData_801A308(void) {
+    toggle_alliance_and_accumulate_collision(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3197,37 +3210,74 @@ Next battleObject_tickCounterTimer_801A420(void) {
 }
 
 /* ── battle_spawnHitEffectAtArm_801A42E ── */
-/* battle_spawnHitEffectAtArm_801A42E(r5 = battle object):
- * While the object is in a hit/collision state (collision timer byte at
- * +0x74 and hit-flash counter at +0x80 of its collision data are both
- * non-zero), compute the object's arm position and call battle_spawnObject6B_linkRelated_80E8124 to
- * spawn/draw the associated effect there.
- * Preserves r4-r7; r3 on return is whatever battle_spawnObject6B_linkRelated_80E8124 left (or the
- * incoming r3 when it returns early). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r5, r6; } call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E call_getBattleArmPositionMaybe_8018810_battle_spawnHitEffectAtArm_801A42E(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E){ R0, R1, R5, R6 };
+}
+
+typedef struct { u32 r3, r5, r6, r7; } call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E;
+/* register form: generated wrapper: battle_spawnObject6B_linkRelated_80E8124 has no typed C interface yet */
+static inline call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E call_battle_spawnObject6B_linkRelated_80E8124_battle_spawnHitEffectAtArm_801A42E(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
+    return (call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E){ R3, R5, R6, R7 };
+}
+
+/* Offsets into the collision data block of a battle object. */
+#define COLLISION_ACTIVE_BYTE_OFFSET 0x74 /* u8: nonzero when the arm hit effect is enabled */
+#define COLLISION_EFFECT_HALF_OFFSET 0x80 /* u16: nonzero when the effect has a sprite set */
+
+/* The four registers this routine hands back to its caller. */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} HitEffectRegs;
+
+/* Spawns a hit effect at the object's arm if its collision data enables one.
+ * regs.r5 is the battle object. Returns regs unchanged when nothing is spawned. */
+static HitEffectRegs spawn_hit_effect_at_arm(HitEffectRegs regs) {
+    u32 object = regs.r5;
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+
+    if (LD8(collision + COLLISION_ACTIVE_BYTE_OFFSET) == 0)
+        return regs;
+    if (LD16(collision + COLLISION_EFFECT_HALF_OFFSET) == 0)
+        return regs;
+
+    /* Work out where the arm is, using the object's name, alliance and facing. */
+    call_getBattleArmPositionMaybe_8018810_result_battle_spawnHitEffectAtArm_801A42E arm =
+        call_getBattleArmPositionMaybe_8018810_battle_spawnHitEffectAtArm_801A42E(
+            LD16(object + oBattleObject_NameID),
+            5,
+            LD8(object + oBattleObject_Alliance),
+            LD8(object + oBattleObject_DirectionFlip));
+
+    /* Spawn the effect at that position (x and y in the upper halves). */
+    call_battle_spawnObject6B_linkRelated_80E8124_result_battle_spawnHitEffectAtArm_801A42E spawned =
+        call_battle_spawnObject6B_linkRelated_80E8124_battle_spawnHitEffectAtArm_801A42E(
+            arm.r0 << 16, 0, arm.r1 << 16, 0, arm.r5);
+
+    /* r4 is restored from the stack in the original, so it keeps its entry value. */
+    return (HitEffectRegs){ regs.r4, spawned.r5, spawned.r6, spawned.r7 };
+}
+
+/* battle_spawnHitEffectAtArm_801A42E: 0801A42E-0801A45C THUMB */
 Next battle_spawnHitEffectAtArm_801A42E(void) {
-    u32 savedR4 = R4;
-
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    if (LD8(collisionData + 0x74) != 0 && LD16(collisionData + 0x80) != 0) {
-        R0 = LD16(R5 + oBattleObject_NameID);
-        R1 = 5;
-        R2 = LD8(R5 + oBattleObject_Alliance);
-        R3 = LD8(R5 + oBattleObject_DirectionFlip);
-        GUEST_CALL(getBattleArmPositionMaybe_8018810);
-
-        u32 posX = R0;
-        u32 posY = R1;
-
-        R0 = posX;
-        R1 = posX << 16;
-        R2 = 0;
-        R3 = posY << 16;
-        R4 = 0;
-        GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
-    }
-
-    R4 = savedR4;
+    HitEffectRegs out = spawn_hit_effect_at_arm((HitEffectRegs){ R4, R5, R6, R7 });
+    R4 = out.r4;
+    R5 = out.r5;
+    R6 = out.r6;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 
@@ -3365,41 +3415,72 @@ Next battle_handleCollisionCrouchSlideReset_801A45C(void) {
 }
 
 /* ── battle_spawnArmHitEffect_801A4A6 ── */
-/* battle_spawnArmHitEffect_801A4A6(r5 = battle object):
- * Checks the object's collision data byte at offset 0xA4; when it reports
- * hit type 0xF4 or 0xF7, looks up where the arm attack connects for this
- * object and hands the result to the battle-effect helper battle_spawnObject6B_linkRelated_80E8124.
- * Returns with r3 and the c/v flags as left by battle_spawnObject6B_linkRelated_80E8124; r4-r7 preserved. */
-Next battle_spawnArmHitEffect_801A4A6(void) {
-    u32 savedR4 = R4;
-
-    u32 hitType = LD8(LD32(R5 + oBattleObject_CollisionDataPtr) + 0xA4);
-    if (hitType != 0xF4 && hitType != 0xF7) {
-        /* No arm contact: leave with the flags of the original's last CMP. */
-        SET_FLAGS_CMP(hitType, 0xF7);
-        RETURN_TO_CALLER();
-    }
-
-    /* Ask where the arm position lands for this object's name/alliance/facing. */
-    R0 = LD16(R5 + oBattleObject_NameID);
-    R1 = 5;
-    R2 = LD8(R5 + oBattleObject_Alliance);
-    R3 = LD8(R5 + oBattleObject_DirectionFlip);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r5, r6; } call_getBattleArmPositionMaybe_8018810_result;
+/* register form: generated wrapper: getBattleArmPositionMaybe_8018810 has no typed C interface yet */
+static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPositionMaybe_8018810(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(getBattleArmPositionMaybe_8018810);
+    return (call_getBattleArmPositionMaybe_8018810_result){ R0, R1, R5, R6 };
+}
 
-    /* Pass the position on: r0 stays as returned, r1 = position << 16,
-     * r3 = other result << 16, r2 = 0, r4 = 3. */
-    {
-        u32 position = R0;
-        u32 other = R1;
-        R1 = position << 16;
-        R2 = 0;
-        R3 = other << 16;
-        R4 = 3;
-        GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124); /* updates r3 and the c/v flags */
-    }
+typedef struct { u32 r3, r5, r6, r7; } call_battle_spawnObject6B_linkRelated_80E8124_result;
+/* register form: generated wrapper: battle_spawnObject6B_linkRelated_80E8124 has no typed C interface yet */
+static inline call_battle_spawnObject6B_linkRelated_80E8124_result call_battle_spawnObject6B_linkRelated_80E8124(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(battle_spawnObject6B_linkRelated_80E8124);
+    return (call_battle_spawnObject6B_linkRelated_80E8124_result){ R3, R5, R6, R7 };
+}
 
-    R4 = savedR4;
+/* Arm hit effect: when the attacking object's collision type is 0xF4 or 0xF7, spawn the
+ * arm hit effect. Returns the registers the caller sees: r4 is always restored,
+ * r5-r7 come from the spawn call when it runs, otherwise they pass through unchanged. */
+typedef struct { u32 r4, r5, r6, r7; } ArmHitEffectRegs;
+
+#define COLLISION_TYPE_OFFSET   0xA4    /* byte offset of the type inside collision data */
+#define COLLISION_TYPE_A        0xF4
+#define COLLISION_TYPE_B        0xF7
+#define ARM_POSITION_KIND       5       /* r1 argument to getBattleArmPositionMaybe */
+#define HIT_EFFECT_KIND         3       /* r4 argument to the effect spawner */
+
+static ArmHitEffectRegs battle_spawnArmHitEffect(u32 r4, u32 r5, u32 r6, u32 r7) {
+    ArmHitEffectRegs out = { r4, r5, r6, r7 };
+    u32 collisionData = LD32(r5 + oBattleObject_CollisionDataPtr);
+    u8 collisionType = LD8(collisionData + COLLISION_TYPE_OFFSET);
+
+    if (collisionType != COLLISION_TYPE_A && collisionType != COLLISION_TYPE_B)
+        return out;
+
+    u16 nameId = LD16(r5 + oBattleObject_NameID);
+    u8 alliance = LD8(r5 + oBattleObject_Alliance);
+    u8 directionFlip = LD8(r5 + oBattleObject_DirectionFlip);
+
+    call_getBattleArmPositionMaybe_8018810_result pos =
+        call_getBattleArmPositionMaybe_8018810(nameId, ARM_POSITION_KIND, alliance, directionFlip);
+
+    call_battle_spawnObject6B_linkRelated_80E8124_result spawned =
+        call_battle_spawnObject6B_linkRelated_80E8124(pos.r0 << 16, 0, pos.r1 << 16,
+                                                      HIT_EFFECT_KIND, pos.r5);
+    out.r5 = spawned.r5;
+    out.r6 = spawned.r6;
+    out.r7 = spawned.r7;
+    return out;
+}
+
+/* battle_spawnArmHitEffect_801A4A6: inputs r5 lr; outputs r4 r5 r6 r7 */
+Next battle_spawnArmHitEffect_801A4A6(void) {
+    ArmHitEffectRegs res = battle_spawnArmHitEffect(R4, R5, R6, R7);
+    R4 = res.r4;
+    R5 = res.r5;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 

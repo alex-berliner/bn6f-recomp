@@ -1658,11 +1658,10 @@ static inline call_battle_initSceneStart_801E5F8_result call_battle_initSceneSta
     return (call_battle_initSceneStart_801E5F8_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_battle_sceneFrameSetup_801DA24_result_task484_RunFrame_800927C;
-/* register form: generated wrapper: battle_sceneFrameSetup_801DA24 has no typed C interface yet */
-static inline call_battle_sceneFrameSetup_801DA24_result_task484_RunFrame_800927C call_battle_sceneFrameSetup_801DA24_task484_RunFrame_800927C(void) {
-    GUEST_CALL(battle_sceneFrameSetup_801DA24);
-    return (call_battle_sceneFrameSetup_801DA24_result_task484_RunFrame_800927C){ R5 };
+void battle_setupSceneFrame(u32 toolkit);
+/* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
+static inline void call_battle_sceneFrameSetup_801DA24_task484_RunFrame_800927C(void) {
+    battle_setupSceneFrame(A_eToolkit);
 }
 
 void post_battle_event(u32 event_kind, u32 event_arg);
@@ -2182,16 +2181,16 @@ static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBot
     return (call_battle_doBothTrackedIdsMatch_800B46C_result){ R0, R1, R2, R3, OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_resetLinkSyncFlags_800B460 has no typed C interface yet */
+void battle_resetLinkSyncFlags(void);
+/* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
 static inline void call_battle_resetLinkSyncFlags_800B460(void) {
-    GUEST_CALL(battle_resetLinkSyncFlags_800B460);
+    battle_resetLinkSyncFlags();
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_800B444_result;
-/* register form: generated wrapper: battle_restoreLinkResultRecords_800B444 has no typed C interface yet */
-static inline call_sub_800B444_result call_sub_800B444(void) {
-    GUEST_CALL(battle_restoreLinkResultRecords_800B444);
-    return (call_sub_800B444_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void copy_link_packets_and_sync_effects(void);
+/* generated wrapper: battle_restoreLinkResultRecords_800B444 calls its typed function copy_link_packets_and_sync_effects directly (C values, no guest registers) */
+static inline void call_sub_800B444(void) {
+    copy_link_packets_and_sync_effects();
 }
 
 /* Battle link-sync wait step. The first pass prepares the sync and resets the
@@ -2877,11 +2876,10 @@ static inline call_dispatch_801DA48_result_battle_stateBattleStart call_dispatch
     return (call_dispatch_801DA48_result_battle_stateBattleStart){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r3, r5; } call_battle_sceneFrameSetup_801DA24_result_battle_stateBattleStart;
-/* register form: generated wrapper: battle_sceneFrameSetup_801DA24 has no typed C interface yet */
-static inline call_battle_sceneFrameSetup_801DA24_result_battle_stateBattleStart call_battle_sceneFrameSetup_801DA24_battle_stateBattleStart(void) {
-    GUEST_CALL(battle_sceneFrameSetup_801DA24);
-    return (call_battle_sceneFrameSetup_801DA24_result_battle_stateBattleStart){ R3, R5 };
+void battle_setupSceneFrame(u32 toolkit);
+/* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
+static inline void call_battle_sceneFrameSetup_801DA24_battle_stateBattleStart(void) {
+    battle_setupSceneFrame(A_eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_customGaugeResetForNewTurn_result;
@@ -4046,11 +4044,10 @@ static inline call_dispatch_801DA48_result_battle_transitionFrameStep call_dispa
     return (call_dispatch_801DA48_result_battle_transitionFrameStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep;
-/* register form: generated wrapper: battle_sceneFrameSetup_801DA24 has no typed C interface yet */
-static inline call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep(void) {
-    GUEST_CALL(battle_sceneFrameSetup_801DA24);
-    return (call_battle_sceneFrameSetup_801DA24_result_battle_transitionFrameStep){ R5 };
+void battle_setupSceneFrame(u32 toolkit);
+/* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
+static inline void call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep(void) {
+    battle_setupSceneFrame(A_eToolkit);
 }
 
 void post_battle_event(u32 event_kind, u32 event_arg);
@@ -4967,19 +4964,27 @@ Next battle_isCustGaugeFull_800A21C(void) {
 }
 
 /* ── battle_setFlags ── */
-/* battle_setFlags(r0 = flag bits):
- * Sets the given bits in the battle state's flags halfword
- * (BattleState + oBattleState_BattleStateFlags), where the battle state is
- * taken from the toolkit (r10).
- * Leaves r1 = battle state pointer, r2 = new flags value. */
+/* Battle-state flags are kept in the battle state struct, which the toolkit points to.
+ * Returns the battle state pointer (r1) and the new flags value (r2). The flags are
+ * OR-ed with the full 32-bit argument, and only the low 16 bits are stored. */
+typedef struct {
+    u32 battleState;
+    u32 flags;
+} BattleFlagsResult;
+
+static BattleFlagsResult set_battle_flags(u32 toolkit, u32 flagBits) {
+    BattleFlagsResult result;
+    result.battleState = LD32(toolkit + oToolkit_BattleStatePtr);
+    result.flags = LD16(result.battleState + oBattleState_BattleStateFlags) | flagBits;
+    ST16(result.battleState + oBattleState_BattleStateFlags, result.flags);
+    return result;
+}
+
+/* battle_setFlags(r0 = flag bits, r10 = toolkit) -> r1 = battle state, r2 = new flags */
 Next battle_setFlags(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-
-    u32 flags = LD16(battle + oBattleState_BattleStateFlags) | R0;
-    ST16(battle + oBattleState_BattleStateFlags, flags);
-
-    R1 = battle;
-    R2 = flags;
+    BattleFlagsResult result = set_battle_flags(R10, R0);
+    R1 = result.battleState;
+    R2 = result.flags;
     RETURN_TO_CALLER();
 }
 
@@ -5947,23 +5952,56 @@ Next sub_800A86E(void) {
 }
 
 /* ── battle_tickCustomScreenEffect_800A892 ── */
-/* battle_tickCustomScreenEffect_800A892:
- * Custom battle effect tick: if the active battle effects include the "custom
- * style" effect (0x100) but not the one at bit 3, and battle_getStateByteNibbles_800A832 reports
- * state 2, run the effect's main handler battle_initFullSetup_8005DBE. */
-Next battle_tickCustomScreenEffect_800A892(void) {
-    u32 effects = 0;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_tickCustomScreenEffect_800A892(void) {
     GUEST_CALL(GetBattleEffects);
-    effects = R0;
+    return R0;
+}
 
-    if ((effects & 0x100) != 0 && (effects & 8) == 0) {
-        GUEST_CALL(battle_getStateByteNibbles_800A832);
-        if (R0 == 2) {
-            GUEST_CALL(battle_initFullSetup_8005DBE);
-        }
-    }
+typedef struct { u32 r0; } call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892 call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result_battle_tickCustomScreenEffect_800A892){ R0 };
+}
 
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battle_initFullSetup_8005DBE_result;
+/* register form: generated wrapper: battle_initFullSetup_8005DBE has no typed C interface yet */
+static inline call_battle_initFullSetup_8005DBE_result call_battle_initFullSetup_8005DBE(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_initFullSetup_8005DBE);
+    return (call_battle_initFullSetup_8005DBE_result){ R5, R8, R9, R10, R11, R12 };
+}
+
+/* Custom screen-effect tick: if battle effect bit 0x100 is set and bit 0x8 is clear,
+ * and the battle state nibble check returns 2, run the full battle setup.
+ * Nothing is returned in registers; the wrapped callees already leave their outputs in place. */
+#define BATTLE_EFFECT_SCREEN_BIT   0x100   /* literal pool value at off_800A94C */
+#define BATTLE_EFFECT_SKIP_BIT     0x8
+#define BATTLE_STATE_TRIGGER       2
+
+static void tick_custom_screen_effect(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    u32 effects = call_GetBattleEffects_battle_tickCustomScreenEffect_800A892();
+
+    if ((effects & BATTLE_EFFECT_SCREEN_BIT) == 0)
+        return;
+    if ((effects & BATTLE_EFFECT_SKIP_BIT) != 0)
+        return;
+    if (call_battle_getStateByteNibbles_800A832_battle_tickCustomScreenEffect_800A892().r0 != BATTLE_STATE_TRIGGER)
+        return;
+
+    call_battle_initFullSetup_8005DBE(r4, r6, r7, r9, r11, r12);
+}
+
+/* battle_tickCustomScreenEffect_800A892: no results; the callee wrappers leave r5 r8 r9-r12 set. */
+Next battle_tickCustomScreenEffect_800A892(void) {
+    tick_custom_screen_effect(R4, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -6001,18 +6039,26 @@ Next battle_getLoserEffectTimer(void) {
 }
 
 /* ── battle_testFlag0x40_800A8F8 ── */
-/* battle_testFlag0x40_800A8F8: test battle flag 0x40 and return the result.
- * r0 = 1 if the flag is set, 0 if not; nz/c/v reflect the final `mov r0, r4`
- * (encoded as adds r0, r4, #0, so C and V are cleared). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_TestBattleFlag_0x40_result_battle_testFlag0x40_800A8F8;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result_battle_testFlag0x40_800A8F8 call_TestBattleFlag_0x40_battle_testFlag0x40_800A8F8(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result_battle_testFlag0x40_800A8F8){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Returns 1 if battle flag 0x40 is set, else 0. */
+static u32 is_battle_flag_0x40_set(void) {
+    /* TestBattleFlag_0x40 leaves Z set when the flag is clear */
+    if (call_TestBattleFlag_0x40_battle_testFlag0x40_800A8F8().z)
+        return 0;
+    return 1;
+}
+
+/* battle_testFlag0x40_800A8F8() -> r0 = 0 or 1, with flags set from r0 */
 Next battle_testFlag0x40_800A8F8(void) {
-    u32 result;
-
-    GUEST_CALL(TestBattleFlag_0x40); /* answers in Z; the original branches on it */
-
-    result = ZERO_FLAG() ? 0 : 1;
-    R0 = result;
-    SET_FLAGS_ADD(result, 0);
-
+    R0 = is_battle_flag_0x40_set();
+    SET_FLAGS_ADD(R0, 0);   /* Thumb `mov r0, r4` is `adds r0, r4, #0`: C and V clear */
     RETURN_TO_CALLER();
 }
 
@@ -6397,7 +6443,7 @@ static inline call_getNextEntryAddress_800AAAE_result_battle_countAliveNextEntri
 /* battle_countAliveNextEntries_800AA92 helper: counts the non-zero words in the
  * 8-word (0x20-byte) entry block that getNextEntryAddress_800AAAE returns.
  * The original passes its r0 straight through to getNextEntryAddress. */
-static u32 count_alive_next_entries(u32 arg) {
+u32 count_alive_next_entries(u32 arg) {
     u32 entry_block = call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(arg).r0;
     u32 alive_count = 0;
 
@@ -6428,23 +6474,34 @@ Next getNextEntryAddress_800AAAE(void) {
 }
 
 /* ── battle_stateGotoPhase14_800AABC ── */
-/* battle_stateGotoPhase14_800AABC: advance the battle state into phase 0x14.
- * Runs setTwoStructs_800A840(4), then sets the battle state's phase index
- * to 0x14 and zeroes its halfword at offset 2. r5 is preserved (the original
- * pushes/pops it); r0 = battle state pointer, r1 = 0, flags as by `mov r1, #0`. */
-Next battle_stateGotoPhase14_800AABC(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-
-    R0 = 4;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: setTwoStructs_800A840 has no typed C interface yet */
+static inline void call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(setTwoStructs_800A840);
+}
 
-    battle = LD32(R10 + oToolkit_BattleStatePtr);
-    ST8(battle + 1, 0x14);   /* oBattleState_Index_01 */
-    ST16(battle + 2, 0);     /* oBattleState_StatePhaseAndInitFlag */
+/* battle_stateGotoPhase14_800AABC: 0800AABC-0800AAD6 THUMB, bn6f asm00_1.s:17853
+ * Sets the battle state to phase 14 and clears its phase/init flags.
+ * Returns the battle state block so the adapter can return it in r0.
+ * The original's r5 load and save/restore are dead and omitted; r5 is left as it was. */
 
-    R0 = battle;
+#define BATTLE_STATE_PHASE14 0x14
+
+static u32 battle_state_goto_phase14(u32 toolkit) {
+    call_setTwoStructs_800A840_battle_stateGotoPhase14_800AABC(4);
+
+    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+    ST8(state + oBattleState_Index_01, BATTLE_STATE_PHASE14);
+    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    return state;
+}
+
+/* battle_stateGotoPhase14_800AABC(r10 = toolkit) -> r0 = battle state, r1 = 0, flags from r1 */
+Next battle_stateGotoPhase14_800AABC(void) {
+    R0 = battle_state_goto_phase14(R10);
     R1 = 0;
-    SET_FLAGS_NZ(0);
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -6830,49 +6887,56 @@ Next battle_computeBustingLevelScore_800AC20(void) {
 }
 
 /* ── battle_updatePhaseState_800AE0C ── */
-/* battle_updatePhaseState_800AE0C: advance the battle's phase state machine.
- *
- * - If the current phase (Unk_1c) has moved past the previously recorded one
- *   (Unk_1b), record the new phase and, once it reaches 2 or more, kick off
- *   the setup routine for that phase (eStruct2035280_DrawMessageMode_801E228) unless the current battle
- *   mode is 6, which handles its own setup.
- * - Then count the phase timer (Unk_1d) down; when it expires, reset the
- *   phase back to 0.
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_battle_updatePhaseState_800AE0C(void) {
+    GUEST_CALL(GetBattleMode);
+    return R0;
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_eStruct2035280_DrawMessageMode_801E228_result;
+/* register form: generated wrapper: eStruct2035280_DrawMessageMode_801E228 has no typed C interface yet */
+static inline call_eStruct2035280_DrawMessageMode_801E228_result call_eStruct2035280_DrawMessageMode_801E228(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(eStruct2035280_DrawMessageMode_801E228);
+    return (call_eStruct2035280_DrawMessageMode_801E228_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Battle phase message pacing, run once per frame on the battle state.
+ * r4 is saved on entry and returned unchanged, as the original's push/pop does.
+ * The battle state pointer is only used locally, and the DrawMessageMode call
+ * may leave a different r4, so the timer uses the pointer it returns. */
+static u32 update_phase_state(u32 toolkit, u32 saved_r4) {
+    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u8 delay_counter = LD8(state + oBattleState_PhaseMessageDelayCounter);
+    u8 panel_selected = LD8(state + oBattleState_PanelSelectedCount);
+
+    /* A longer phase message delay raises the selected-panel count. */
+    if (delay_counter > panel_selected) {
+        ST8(state + oBattleState_PanelSelectedCount, delay_counter);
+
+        /* Show the phase message only for delays of 2 or more, outside battle mode 6. */
+        if (delay_counter >= 2 && call_GetBattleMode_battle_updatePhaseState_800AE0C() != 6) {
+            call_eStruct2035280_DrawMessageMode_801E228_result drawn =
+                call_eStruct2035280_DrawMessageMode_801E228((u32)(delay_counter - 2));
+            state = drawn.r4;
+        }
+    }
+
+    /* Count down the message timer, or clear the delay counter when it has expired. */
+    u8 message_timer = LD8(state + oBattleState_MessageTimer);
+    if (message_timer != 0) {
+        ST8(state + oBattleState_MessageTimer, (u8)(message_timer - 1));
+    } else {
+        ST8(state + oBattleState_PhaseMessageDelayCounter, 0);
+    }
+
+    return saved_r4;
+}
+
+/* battle_updatePhaseState_800AE0C: r10 = toolkit, r4 preserved -> r4 unchanged */
 Next battle_updatePhaseState_800AE0C(void) {
-    u32 savedR4 = R4;
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    u32 phase = LD8(battle + oBattleState_PhaseMessageDelayCounter);
-    u32 prevPhase = LD8(battle + oBattleState_PanelSelectedCount);
-
-    SET_FLAGS_CMP(phase, prevPhase);
-    if ((s32)phase > (s32)prevPhase) {
-        ST8(battle + oBattleState_PanelSelectedCount, phase);
-        SET_FLAGS_CMP(phase, 2);
-        if ((s32)phase >= 2) {
-            GUEST_CALL(GetBattleMode);
-            SET_FLAGS_CMP(R0, 6);
-            if (R0 != 6) {
-                /* hand the new phase to the setup routine; it expects the
-                 * battle state in r4 */
-                R0 = phase - 2;
-                R4 = battle;
-                GUEST_CALL(eStruct2035280_DrawMessageMode_801E228);
-                R4 = savedR4;
-            }
-        }
-    }
-
-    {
-        u32 phaseTimer = LD8(battle + oBattleState_MessageTimer);
-        SET_FLAGS_NZ(phaseTimer);
-        if (phaseTimer != 0) {
-            ST8(battle + oBattleState_MessageTimer, phaseTimer - 1);
-        } else {
-            ST8(battle + oBattleState_PhaseMessageDelayCounter, 0);
-        }
-    }
-
+    R4 = update_phase_state(R10, R4);
     RETURN_TO_CALLER();
 }
 
@@ -7904,7 +7968,7 @@ static inline call_battle_syncEffectSlotBetweenBuffers_802C9EA_result call_battl
 
 /* Copies the two link-packet staging buffers into their send slots, then syncs
  * the effect slots between buffers. The sync call supplies r1-r7 and c/v. */
-static void copy_link_packets_and_sync_effects(void) {
+void copy_link_packets_and_sync_effects(void) {
     call_CopyWords_battle_restoreLinkResultRecords_800B444(A_byte_203F4A4, A_unk_2035260, 0xC);
     call_CopyWords_battle_restoreLinkResultRecords_800B444(A_eBattleLinkPacketEnemy, A_unk_203526C, 0xC);
     call_battle_syncEffectSlotBetweenBuffers_802C9EA();
@@ -7918,7 +7982,7 @@ Next battle_restoreLinkResultRecords_800B444(void) {
 
 /* ── battle_resetLinkSyncFlags_800B460 ── */
 /* Clear the two link-sync words: the transfer buffer head and dword_203F5A0. */
-static void battle_resetLinkSyncFlags(void) {
+void battle_resetLinkSyncFlags(void) {
     ST32(A_battleLinkTransferBuffer, 0);
     ST32(A_dword_203F5A0, 0);
 }

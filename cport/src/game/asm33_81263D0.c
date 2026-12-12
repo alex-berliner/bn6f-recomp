@@ -1368,11 +1368,10 @@ static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_petNaviDisp
     return (call_entity_runAllUpdateHandlers_80465BC_result_battle_petNaviDisplayUpdate_8126CC0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: battle_petNaviDisplayGetEntryAddr_81278D8 has no typed C interface yet */
-static inline u32 call_sub_81278D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_petNaviDisplayGetEntryAddr_81278D8);
-    return R0;
+u32 calc_entry_address(u32 obj);
+/* generated wrapper: battle_petNaviDisplayGetEntryAddr_81278D8 calls its typed function calc_entry_address directly (C values, no guest registers) */
+static inline u32 call_sub_81278D8(u32 obj) {
+    return calc_entry_address(obj);
 }
 
 typedef struct { u32 r5; } call_object_setSpritePosition_8119BE8_result;
@@ -2920,30 +2919,40 @@ Next battle_renderChipSlots_81275C8(void) {
 }
 
 /* ── bg_copyTileBlockFromStructOffset_8127618 ── */
-/* bg_copyTileBlockFromStructOffset_8127618(r5 = source struct): redraw a 3x3 block of background tiles.
- * The tile column offset is taken from the signed byte at [r5+0xD] and
- * biased by the base tile 0x23; the tile ids come from byte_81269E0.
- * r2/r3 are whatever CopyBackgroundTiles leaves behind; r4-r7 are restored. */
-Next bg_copyTileBlockFromStructOffset_8127618(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    /* first tile index: header byte + base tile 0x23 */
-    u32 first_tile = (u32)((s8)LD8(R5 + 0xD)) + 0x23;
-
-    R0 = first_tile;            /* j: starting tile index */
-    R1 = 3;                     /* i: starting row */
-    R2 = 3;                     /* which_tile_block_32x32 */
-    R3 = A_byte_81269E0;        /* tileIds */
-    R4 = 0xB;                   /* j_size */
-    R5 = 6;                     /* i_size */
-    R7 = saved_r5;              /* CopyBackgroundTiles also reads the source struct from r7 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618 call_CopyBackgroundTiles_bg_copyTileBlockFromStructOffset_8127618(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_copyTileBlockFromStructOffset_8127618){ R2, R3 };
+}
 
-    /* the caller's r4-r7 are preserved (the original pops them from the stack) */
+/* bg_copyTileBlockFromStructOffset_8127618 (0x08127618)
+ * Reads the signed byte at +0x0D of the struct pointed to by r5, adds 0x23 to get the
+ * column, and copies a tile block from A_byte_81269E0 into tile block 3, row 3,
+ * 0xB wide and 6 high. The callee's results in r2/r3 are never read. */
+static void copy_tile_block_from_struct(u32 struct_ptr) {
+    u32 column = (u32)(LDS8(struct_ptr + 0xD) + 0x23);
+    call_CopyBackgroundTiles_bg_copyTileBlockFromStructOffset_8127618(column, 3, 3, A_byte_81269E0, 0xB, 6);
+}
+
+/* Inputs: r5 (struct pointer), r10 (kept by the wrapper). Outputs: r5 and r7, which the
+ * original restores from its push/pop, so they end equal to their entry values. */
+Next bg_copyTileBlockFromStructOffset_8127618(void) {
+    /* register form: CopyBackgroundTiles takes its sizes in r4 and r5, and the original
+     * restores r4 and r5 from its push/pop. The wrapper call overwrites both, so they are
+     * saved here and written back after the call. */
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    copy_tile_block_from_struct(R5);
     R4 = saved_r4;
     R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3142,39 +3151,44 @@ Next chatbox_printPendingChars_8127718(void) {
 }
 
 /* ── bg_Draw8x8TileBlock3FromTable_81277E0 ── */
-/* bg_Draw8x8TileBlock3FromTable_81277E0: redraw an 8x8 block of background tiles.
- *
- * r5 points to an object whose signed byte at offset 0x0D holds a tile index;
- * adding 0x31 turns it into the index of the first entry in the tile-id table
- * byte_8126A90. Those tile ids are copied into tile block 3 of the 32x32
- * background, starting at tile coordinate (j, 3) and spanning 8x8 tiles.
- *
- * r4-r7 are caller inputs that must come back unchanged, so they are saved
- * around the call (the original pushes/pops them). CopyBackgroundTiles
- * receives the block coordinates in r0-r5 and leaves r2 = 3 as observed by
- * callers. */
-Next bg_Draw8x8TileBlock3FromTable_81277E0(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    /* j: first tile to draw, from the object's tile index at offset 0x0D. */
-    u32 firstTile = (u32)((s8)LD8(R5 + 0xD) + 0x31);
-
-    R0 = firstTile;        /* j: starting tile index */
-    R1 = 3;                /* i: starting tile row/column */
-    R2 = 3;                /* which 32x32 tile block of the background */
-    R3 = A_byte_8126A90;   /* tileIds: tile number table */
-    R4 = 8;                /* j_size */
-    R5 = 8;                /* i_size */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0 call_CopyBackgroundTiles_bg_Draw8x8TileBlock3FromTable_81277E0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_Draw8x8TileBlock3FromTable_81277E0){ R2 };
+}
 
-    /* Restore the caller's r4-r7 (the original pop {r4-r7,pc}). */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* bg_Draw8x8TileBlock3FromTable_81277E0 (081277E0): draws 32x32 tile block 3 from the
+ * byte table. The row is the signed byte at +0xD of the struct in r5, plus 0x31.
+ * Results: none. r5 and r7 are outputs, but they keep their entry values. */
+
+#define ROW_INDEX_OFFSET   0xD    /* signed byte in the caller's struct */
+#define ROW_BASE           0x31   /* added to the row index */
+#define BLOCK_TILE_SIZE    8      /* 8 x 8 tiles */
+#define BLOCK_TILE_BLOCK   3      /* which 32x32 tile block */
+#define BLOCK_COLUMN       3      /* column (i) of the block */
+
+static void draw_tile_block3_from_table(u32 struct_ptr) {
+    s32 row_index = LDS8(struct_ptr + ROW_INDEX_OFFSET);
+    u32 row = (u32)(row_index + ROW_BASE);
+    call_CopyBackgroundTiles_bg_Draw8x8TileBlock3FromTable_81277E0(row, BLOCK_COLUMN, BLOCK_TILE_BLOCK,
+                             A_byte_8126A90, BLOCK_TILE_SIZE, BLOCK_TILE_SIZE);
+}
+
+Next bg_Draw8x8TileBlock3FromTable_81277E0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    draw_tile_block3_from_table(R5);
+    /* register form: the CopyBackgroundTiles wrapper overwrites guest r4-r7 with its
+     * loop bounds. The original pops them back from its stack save, so the entry
+     * values are restored here. */
+    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3226,7 +3240,7 @@ Next checkStoryFlagPair_8127800(void) {
 /* ── battle_petNaviDisplayGetEntryAddr_81278D8 ── */
 /* Scaled, signed index at +0x0D from a base pointer, plus the pointer stored at +0x40.
  * Result = (s8)[obj + 0x0D] * 8 + [obj + 0x40]. Flags are not set. */
-static u32 calc_entry_address(u32 obj) {
+u32 calc_entry_address(u32 obj) {
     s32 index = (s32)LDS8(obj + 0x0D);   /* signed byte */
     u32 base = LD32(obj + 0x40);         /* pointer */
     return base + (u32)(index * 8);
@@ -4402,35 +4416,44 @@ Next npc_checkEntryEventFlagOrHidden_812818C(void) {
 }
 
 /* ── bg_ReloadBackgroundRegion_5_3_81281C0 ── */
-/* bg_ReloadBackgroundRegion_5_3_81281C0(r4..r7, r10 = context):
- * If the halfword at [r5+0x1E] is nonzero, redraw one background region:
- * copy the 0x17x8 tile block of map layer j=5, i=3 from tile block 2,
- * using the tile id table at unk_2026700. Otherwise do nothing.
- * Flags, r0-r3 and r4-r7 are passed through to the caller as the original
- * leaves them (r4-r7 preserved across the call, r0-r3 come back from
- * CopyBackgroundTiles on the call path, r0 keeps the tested halfword on the
- * skip path). */
-Next bg_ReloadBackgroundRegion_5_3_81281C0(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_bg_ReloadBackgroundRegion_5_3_81281C0;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_ReloadBackgroundRegion_5_3_81281C0 call_CopyBackgroundTiles_bg_ReloadBackgroundRegion_5_3_81281C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_ReloadBackgroundRegion_5_3_81281C0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    u32 enable = LD16(R5 + 0x1E);
-    if (enable != 0) {
-        R0 = 5;             /* j */
-        R1 = 3;             /* i */
-        R2 = 2;             /* tileBlock32x32 */
-        R3 = A_unk_2026700; /* tileIds */
-        R4 = 0x17;          /* j_size */
-        R5 = 8;             /* i_size */
-        GUEST_CALL(CopyBackgroundTiles);
-        /* CopyBackgroundTiles clobbers r4/r5; the original push/pop restores them. */
-        R4 = saved_r4;
-        R5 = saved_r5;
-    } else {
-        /* tst r0, r0 was the last flag-setting instruction on this path. */
-        R0 = enable;
-        SET_FLAGS_NZ(enable);
-    }
+/* bg_ReloadBackgroundRegion_5_3_81281C0: reloads one 32x32 tile block region (5, 3)
+ * from the tile-id table at 0x02026700, but only when the halfword at +0x1E of the
+ * object passed in r5 is non-zero. The original pops r4-r5 back on both paths. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} BgRegionRegs;
+
+static BgRegionRegs reload_bg_region(u32 object, u32 entry_r4, u32 entry_r5) {
+    BgRegionRegs kept = { entry_r4, entry_r5 };
+
+    if (LD16(object + 0x1E) == 0)   /* nothing to reload */
+        return kept;
+
+    /* CopyBackgroundTiles(j = 5, i = 3, block = 2, tile_ids, j_size = 0x17, i_size = 8) */
+    call_CopyBackgroundTiles_bg_ReloadBackgroundRegion_5_3_81281C0(5, 3, 2, A_unk_2026700, 0x17, 8);
+    return kept;                    /* r4 and r5 are restored to their entry values */
+}
+
+/* sub_81281C0(r5 = object) -> r2 r4 r5 r6 r7 */
+Next bg_ReloadBackgroundRegion_5_3_81281C0(void) {
+    BgRegionRegs kept = reload_bg_region(R5, R4, R5);
+    R4 = kept.r4;
+    R5 = kept.r5;
     RETURN_TO_CALLER();
 }
 
@@ -9783,33 +9806,48 @@ Next sprite_decompressInitRefAssets_812AFA4(void) {
 }
 
 /* ── bg_LoadFullScreenTilesAndSetup_812AFB0 ── */
-/* bg_LoadFullScreenTilesAndSetup_812AFB0:
- * Fill a 30x20-tile screen area with tile IDs taken from the table at
- * unk_201FDA0, using tile block 1, then run the follow-up setup in
- * battle_submenuOpenTextWindows_812B4AC. The results battle_submenuOpenTextWindows_812B4AC leaves in r1-r3 (and the flags it
- * leaves behind) are passed on to the caller; r4-r7 are preserved. */
-Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
-    /* CopyBackgroundTiles may clobber r4/r5 (it receives 0x1E and 0x14 there),
-     * and battle_submenuOpenTextWindows_812B4AC sees whatever it left behind — but this function's
-     * callers expect the original r4-r7 back, so keep them aside. */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    /* CopyBackgroundTiles(j = 0, i = 0, tileBlock32x32 = 1,
-     *                     tileIds = unk_201FDA0, j_size = 30, i_size = 20) */
-    R0 = 0;
-    R1 = 0;
-    R2 = 1;
-    R3 = A_unk_201FDA0;
-    R4 = 0x1E;
-    R5 = 0x14;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_CopyBackgroundTiles_result_bg_LoadFullScreenTilesAndSetup_812AFB0;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_bg_LoadFullScreenTilesAndSetup_812AFB0 call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_bg_LoadFullScreenTilesAndSetup_812AFB0){ R4, R5, R6, R7 };
+}
 
+/* register form: generated wrapper: battle_submenuOpenTextWindows_812B4AC has no typed C interface yet */
+static inline void call_battle_submenuOpenTextWindows_812B4AC(void) {
     GUEST_CALL(battle_submenuOpenTextWindows_812B4AC);
+}
 
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* bg_LoadFullScreenTilesAndSetup_812AFB0: copies the full 30x20 screen of
+ * tile IDs into the 32x32 background block 1, then runs the setup routine.
+ * r4, r5 and r6 are restored to their entry values, so they are passed in
+ * and returned unchanged. */
+typedef struct {
+    u32 r4, r5, r6;
+} BgLoadRegs;
+
+static BgLoadRegs bg_LoadFullScreenTilesAndSetup(u32 r4, u32 r5, u32 r6) {
+    /* Copy a 30x20 tile region starting at (0,0) from the tile ID buffer */
+    call_CopyBackgroundTiles_bg_LoadFullScreenTilesAndSetup_812AFB0(0, 0, 1, A_unk_201FDA0, 0x1E, 0x14);
+    call_battle_submenuOpenTextWindows_812B4AC();
+
+    BgLoadRegs out = { r4, r5, r6 };
+    return out;
+}
+
+/* bg_LoadFullScreenTilesAndSetup_812AFB0: no arguments; r4-r6 are preserved */
+Next bg_LoadFullScreenTilesAndSetup_812AFB0(void) {
+    BgLoadRegs regs = bg_LoadFullScreenTilesAndSetup(R4, R5, R6);
+    R4 = regs.r4;
+    R5 = regs.r5;
+    R6 = regs.r6;
     RETURN_TO_CALLER();
 }
 

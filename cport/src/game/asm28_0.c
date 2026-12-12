@@ -1151,11 +1151,10 @@ static inline void call_loadTwoCompressedAssets(void) {
     load_two_compressed_assets();
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_sub_809A138;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_sub_809A138 call_battle_resetEStructRecords_8046664_sub_809A138(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_sub_809A138){ R1, R2, R3, R4, R5, R6, R7 };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_sub_809A138(void) {
+    reset_entity_records();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battle_spawnEStructRecordsFromTable_80465A0_result_sub_809A138;
@@ -1575,11 +1574,10 @@ static inline call_e_setFlag2001010Bit7_result_sub_809A8E4 call_e_setFlag2001010
     return (call_e_setFlag2001010Bit7_result_sub_809A8E4){ R5 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battle_resetEStructRecords_8046664_result_sub_809A8E4;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result_sub_809A8E4 call_battle_resetEStructRecords_8046664_sub_809A8E4(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result_sub_809A8E4){ R1, R2, R3, R4, R5, R6, R7 };
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_sub_809A8E4(void) {
+    reset_entity_records();
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A8E4;

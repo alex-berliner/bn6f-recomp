@@ -4430,9 +4430,10 @@ static inline call_battle_doBothTrackedIdsMatch_800B46C_result call_battle_doBot
     return (call_battle_doBothTrackedIdsMatch_800B46C_result){ R0, R1, R2, R3, OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: battle_resetLinkSyncFlags_800B460 has no typed C interface yet */
+void battle_resetLinkSyncFlags(void);
+/* generated wrapper: battle_resetLinkSyncFlags_800B460 calls its typed function battle_resetLinkSyncFlags directly (C values, no guest registers) */
 static inline void call_battle_resetLinkSyncFlags_800B460(void) {
-    GUEST_CALL(battle_resetLinkSyncFlags_800B460);
+    battle_resetLinkSyncFlags();
 }
 
 typedef struct { u32 r5, r6, r7; } call_battle_copyStructsIncludingBattleStats_800b2d8_result;

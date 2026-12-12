@@ -2504,7 +2504,7 @@ Next math_getThrowSpeeds(void) {
 /* ── battle_orStateFlags5c_8001382 ── */
 /* Set bits in the battle state's alliance permission flags.
  * bits: flag bits to OR in. */
-static void or_alliance_permission_flags(u32 bits) {
+void or_alliance_permission_flags(u32 bits) {
     BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
     u32 flags_addr = (uintptr_t)battle_state + oBattleState_AlliancePermissionFlags;
     u32 flags = LD32(flags_addr);
