@@ -6583,10 +6583,10 @@ Next battle_stateGotoPhase14_800AABC(void) {
 
 /* ── initNewGame_clearFirstEntryPair_800AAF2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: clearIndexEntryPair_800AAFC has no typed C interface yet */
-static inline void call_clearIndexEntryPair_800AAFC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearIndexEntryPair_800AAFC);
+void clear_index_entry_pair(u32 index);
+/* generated wrapper: clearIndexEntryPair_800AAFC calls its typed function clear_index_entry_pair directly (C values, no guest registers) */
+static inline void call_clearIndexEntryPair_800AAFC(u32 index) {
+    clear_index_entry_pair(index);
 }
 
 /* Clears the index entry pair 0 (the original passes r0 = 0 and tail-returns). */
@@ -6620,7 +6620,7 @@ static inline call_WordFill_result call_WordFill(u32 r0, u32 r1, u32 r2) {
 
 /* Clear both records for one slot: its index entry and its best-times entry.
  * Each record is INDEX_ENTRY_SIZE bytes, filled with 0xFFFFFFFF words. */
-static void clear_index_entry_pair(u32 index) {
+void clear_index_entry_pair(u32 index) {
     u32 entry_offset = index * INDEX_ENTRY_SIZE;
     call_WordFill(A_unk_20018C0 + entry_offset, INDEX_ENTRY_SIZE, FILL_EMPTY);
     call_WordFill(A_battleBestTimes + entry_offset, INDEX_ENTRY_SIZE, FILL_EMPTY);

@@ -27229,8 +27229,14 @@ Next enemy_applyVersionChange_81095D0(void) {
 }
 
 /* ── nullsub_13 ── */
-/* nullsub_13: does nothing; kept as a placeholder for an empty hook point. */
+/* nullsub_13 (0810962A): a no-op stub. The original is just `mov pc, lr`,
+ * so it changes no registers or flags and returns straight to the caller. */
+static void nullsub_13_body(void) {
+}
+
+/* nullsub_13(lr) -> (none) */
 Next nullsub_13(void) {
+    nullsub_13_body();
     RETURN_TO_CALLER();
 }
 

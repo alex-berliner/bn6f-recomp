@@ -39,25 +39,35 @@ Next sprite_clearMosaic(void) {
 }
 
 /* ── obj_getSpriteFlag10AndRenderInfoHigh_8002F3E ── */
-/* obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(r0 = object header, r10 = toolkit):
- *   r0 = high byte of the render info halfword at renderInfo+2
- *        (low 8 bits masked off, then shifted down),
- *   r2 = bit 4 (0x10) of the sprite's Unk_11 flag byte. */
+/* Results of obj_getSpriteFlag10AndRenderInfoHigh_8002F3E. */
+typedef struct {
+    u32 mosaic_high;    /* r0: high byte of the render info's mosaic size */
+    u32 sprite_flag10;  /* r2: sprite flag 0x10 (0 or 0x10) */
+} SpriteFlagMosaic;
+
+/* Finds the sprite that belongs to this object (its sprite offset is stored
+ * in the high nibble of the header byte), reads its flag 0x10, and returns
+ * the high byte of the toolkit's render info mosaic size. */
+static SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(u32 object, u32 toolkit) {
+    SpriteFlagMosaic result;
+
+    /* The sprite offset is the header's high nibble, in bytes. */
+    u32 sprite_offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
+    u32 sprite = object + sprite_offset;
+    result.sprite_flag10 = LD8(sprite + oObjectSprite_SpriteFlags) & 0x10;
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    u32 mosaic_size = LD16(render_info + oRenderInfo_MosaicSize);
+    result.mosaic_high = (mosaic_size >> 8) & 0xFF;
+
+    return result;
+}
+
+/* obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(r0 = object, r10 = toolkit) -> r0, r2 */
 Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
-    u32 object = R0;
-
-    /* The sprite struct for this object lives at object + (spriteOffset & 0xF0):
-     * the header byte at +2 holds its index in the low nibble and its page in bits 4-7. */
-    u32 spriteOffset = LD8(object + 2); /* oObjectHeader_SpriteOffset */
-    u32 sprite = object + (spriteOffset & 0xF0);
-
-    u32 flag = LD8(sprite + 0x11) & 0x10; /* oObjectSprite_SpriteFlags */
-
-    u32 renderInfo = LD32(R10 + 8); /* oToolkit_RenderInfoPtr */
-    u32 value = LD16(renderInfo + 2) & ~0xFFu; /* oRenderInfo_MosaicSize */
-
-    R0 = value >> 8;
-    R2 = flag;
+    SpriteFlagMosaic result = read_sprite_flag10_and_mosaic_high(R0, R10);
+    R0 = result.mosaic_high;
+    R2 = result.sprite_flag10;
     RETURN_TO_CALLER();
 }
 

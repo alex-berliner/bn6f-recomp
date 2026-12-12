@@ -274,11 +274,10 @@ Next mysteryData_rollPlacementAndContents_809FA68(void) {
 
 /* ── mysteryData_writeFlagPairAtOffset_809FACE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: mysteryData_getFlagEntryAddr_809FADE has no typed C interface yet */
-static inline u32 call_sub_809FADE_sub_809FACE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
-    return R0;
+u32 table_entry_address(u32 index, u32 toolkit);
+/* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
+static inline u32 call_sub_809FADE_sub_809FACE(u32 index) {
+    return table_entry_address(index, A_eToolkit);
 }
 
 /* Look up the record that mysteryData_getFlagEntryAddr_809FADE selects for `key` (it also reads r10,
@@ -305,7 +304,7 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
 /* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
  * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
-static u32 table_entry_address(u32 index, u32 toolkit) {
+u32 table_entry_address(u32 index, u32 toolkit) {
     u32 table_base = LD32(toolkit + oToolkit_Unk2004348_Ptr);
     u32 entry_offset = (index - 0x1400) * 2;
     return table_base + entry_offset;
@@ -456,11 +455,10 @@ static inline call_TestEventFlag_result_getMysteryDataRewards call_TestEventFlag
     return (call_TestEventFlag_result_getMysteryDataRewards){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: mysteryData_getFlagEntryAddr_809FADE has no typed C interface yet */
-static inline u32 call_sub_809FADE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
-    return R0;
+u32 table_entry_address(u32 index, u32 toolkit);
+/* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
+static inline u32 call_sub_809FADE(u32 index) {
+    return table_entry_address(index, A_eToolkit);
 }
 
 /* Count entries in a reward list (8 bytes each, terminated by a zero first byte). */
@@ -549,11 +547,10 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
 
 /* ── mysteryData_registerNpcVisit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: mysteryData_getFlagEntryAddr_809FADE has no typed C interface yet */
-static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(mysteryData_getFlagEntryAddr_809FADE);
-    return R0;
+u32 table_entry_address(u32 index, u32 toolkit);
+/* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
+static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
+    return table_entry_address(index, A_eToolkit);
 }
 
 typedef struct { u32 r0, r5, r6, r7; } call_mysteryData_resolveMapGroupEntry_809FBF2_result;

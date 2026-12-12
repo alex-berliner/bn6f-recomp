@@ -518,17 +518,54 @@ Next sub_811974C(void) {
 }
 
 /* ── npc_stepChainSetState0x10_811975C ── */
-/* npc_stepChainSetState0x10_811975C: advance the state machine on the object in r5.
- * Runs chipPanel_renderChipGfxAndText_8119438's step, marks the object's state byte as 0x10
- * (state done/waiting to advance), then runs sprite_stepZoomShrinkOut_811976C's step.
- * r4-r9 are preserved; r0 and the flags come back from sprite_stepZoomShrinkOut_811976C. */
-Next npc_stepChainSetState0x10_811975C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10, r11; } call_chipPanel_renderChipGfxAndText_8119438_result;
+/* register form: generated wrapper: chipPanel_renderChipGfxAndText_8119438 has no typed C interface yet */
+static inline call_chipPanel_renderChipGfxAndText_8119438_result call_chipPanel_renderChipGfxAndText_8119438(u32 r5) {
+    R5 = r5;
     GUEST_CALL(chipPanel_renderChipGfxAndText_8119438);
+    return (call_chipPanel_renderChipGfxAndText_8119438_result){ R5, R10, R11 };
+}
 
-    ST8(R5 + 9, 0x10);
-
+typedef struct { u32 r5; } call_sprite_stepZoomShrinkOut_811976C_result;
+/* register form: generated wrapper: sprite_stepZoomShrinkOut_811976C has no typed C interface yet */
+static inline call_sprite_stepZoomShrinkOut_811976C_result call_sprite_stepZoomShrinkOut_811976C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_stepZoomShrinkOut_811976C);
+    return (call_sprite_stepZoomShrinkOut_811976C_result){ R5 };
+}
 
+/* Results of the chain step: the object pointer (r5), plus r10 and r11
+ * as the chip-panel render left them. */
+typedef struct {
+    u32 obj;
+    u32 aux10;
+    u32 aux11;
+} npc_chain_step_result;
+
+/* Render the chip panel, mark the object as being in state 0x10 (byte at
+ * offset 9), then advance its zoom-shrink animation. */
+static npc_chain_step_result npc_stepChainSetState0x10(u32 obj) {
+    npc_chain_step_result res;
+    call_chipPanel_renderChipGfxAndText_8119438_result panel =
+        call_chipPanel_renderChipGfxAndText_8119438(obj);
+
+    res.obj = panel.r5;
+    res.aux10 = panel.r10;
+    res.aux11 = panel.r11;
+
+    ST8(res.obj + 9, 0x10);
+
+    res.obj = call_sprite_stepZoomShrinkOut_811976C(res.obj).r5;
+    return res;
+}
+
+/* npc_stepChainSetState0x10_811975C: r5 r10 -> r5 r10 r11 */
+Next npc_stepChainSetState0x10_811975C(void) {
+    npc_chain_step_result res = npc_stepChainSetState0x10(R5);
+    R5 = res.obj;
+    R10 = res.aux10;
+    R11 = res.aux11;
     RETURN_TO_CALLER();
 }
 
@@ -573,27 +610,37 @@ Next sprite_stepZoomShrinkOut_811976C(void) {
 }
 
 /* ── npc_dispatchStateHandler_811979C ── */
-/* npc_dispatchStateHandler_811979C(r5 = object):
- * Dispatch helper: looks up a handler in the jump table at off_81197B0,
- * indexed by the object's state byte at offset +9, and calls it with
- * r0 = handler address (thumb) and r1 = state index. The table currently
- * has a single entry, submenu_updateChipPalette_81197B4+1. When the handler returns, its
- * results (registers and flags) go straight back to our caller, so this
- * behaves as a tail call. */
+/* Calls the state handler whose address is in the handler table at
+ * off_81197B0. Entered with R0 = handler address, R1 = state index;
+ * the handler sees R5 (the object) unchanged. */
+static void call_state_handler_npc_dispatchStateHandler_811979C(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Dispatches the object to the handler for its current state.
+ * The state byte is at object + 9; each table entry is a Thumb code address. */
+static void npc_dispatch_state_handler(u32 object) {
+    u32 state = LD8(object + 9);
+    u32 handler = LD32(A_off_81197B0 + state);
+    call_state_handler_npc_dispatchStateHandler_811979C(handler, state);
+}
+
+/* npc_dispatchStateHandler_811979C: inputs r5, no results of its own.
+ * The handler may change r5, r10 and r11; those are left as the handler set them. */
 Next npc_dispatchStateHandler_811979C(void) {
-    u32 state = LD8(R5 + 9);
-
-    R0 = LD32(A_off_81197B0 + state);   /* handler address from the jump table */
-    R1 = state;                         /* index passed along to the handler */
-
-    GUEST_CALL(submenu_updateChipPalette_81197B4);
+    npc_dispatch_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── nullStub_8119800 ── */
-/* nullStub_8119800: plain return (push {lr}; pop {pc} — equivalent to bx lr,
- * leaves all registers untouched). */
+/* nullStub_8119800 (0x08119800): does nothing. The original pushes LR and pops it
+ * straight into PC, which is just a return to the caller with the stack balanced. */
+static void null_stub_8119800(void) {
+}
+
+/* nullStub_8119800: no inputs, no outputs; returns to the caller. */
 Next nullStub_8119800(void) {
+    null_stub_8119800();
     RETURN_TO_CALLER();
 }
 

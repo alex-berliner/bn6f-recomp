@@ -579,8 +579,14 @@ Next camera_SavePosition_803011A(void) {
 }
 
 /* ── nullsub_7 ── */
-/* nullsub_7: a no-op stub (called for features not present in this build). */
+/* nullsub_7 (0x08030124): a no-op stub. The original is just `mov pc, lr`,
+ * so it does nothing and returns to its caller. */
+static void nullsub_7_body(void) {
+}
+
+/* nullsub_7: no inputs, no outputs, no flags. */
 Next nullsub_7(void) {
+    nullsub_7_body();
     RETURN_TO_CALLER();
 }
 
@@ -1015,7 +1021,7 @@ Next initMapTilesState_803037c(void) {
  * in the MapTiles state to the default size of 0x20 tiles. */
 #define DEFAULT_MAP_DIMENSION 0x20
 
-static void map_tiles_reset_dimensions_to_default(void) {
+void map_tiles_reset_dimensions_to_default(void) {
     u32 state = A_eMapTilesState200be70;
     ST8(state + oMapTilesState200be70_MapWidth, DEFAULT_MAP_DIMENSION);
     ST8(state + oMapTilesState200be70_MapHeight, DEFAULT_MAP_DIMENSION);
@@ -1430,101 +1436,135 @@ Next LoadGFXAnimsForMapGroup(void) {
 }
 
 /* ── npc_freeAllObjectsThenSpawnObjectsFromList ── */
-/* npc_freeAllObjectsThenSpawnObjectsFromList(r0 = pointer to an array of NPC
- * script pointers, terminated by a 0xFF entry):
- * Switch the overworld to a new NPC spawn list. If the game state already
- * points at this list, nothing happens. Otherwise the list pointer is stored
- * in the game state, every existing overworld NPC object is freed, and the
- * list is walked spawning one object per entry until the 0xFF terminator.
- * On return: r0 points at the terminator entry, r1 = number of objects
- * spawned (or the unchanged current list pointer on the early-exit path),
- * r2 = 0xFF; flags come from the last compare (list vs. current on early
- * exit, terminator vs. 0xFF otherwise). r4-r6 are preserved. */
-Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
-    /* The original spills r4-r6 and pops them back at the end, so they are
-     * preserved no matter what the callees do. */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R3, R4, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 list = R0;
+typedef struct { u32 r0, r1, r3, r4; } call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result;
+/* register form: generated wrapper: npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c has no typed C interface yet */
+static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c);
+    return (call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result){ R0, R1, R3, R4 };
+}
 
-    /* Already showing this list: nothing to do. The original loads the
-     * current pointer into r1 before comparing, so r1 carries it (and the
-     * compare result carries into the flags) on the early-exit path. */
-    u32 current = LD32(gameState + oGameState_Ptr_20);
-    R1 = current;
-    SET_FLAGS_CMP(list, current);
+#define NPC_LIST_END 0xFF
 
-    if (list != current) {
-        ST32(gameState + oGameState_Ptr_20, list);
+/* Final values of r0-r2: the list cursor, the NPC index (or the current list
+ * pointer if nothing was done) and the last list entry read. */
+typedef struct {
+    u32 cursor;
+    u32 index;
+    u32 script;
+} NpcListResult;
 
-        /* Clear out all currently spawned overworld NPCs (object type 4). */
-        R4 = gameState;
-        R0 = 4; /* OVERWORLD_NPC_OBJECT_F */
-        GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+/* Switch the overworld to a new NPC script list: free every NPC object, then
+ * spawn one for each script in the 0xFF-terminated list. Does nothing if the
+ * list is already the current one. r5-r7 are only forwarded to the object
+ * freeing routine; entry_script is returned unchanged when nothing is done. */
+static NpcListResult load_npc_list(u32 list, u32 entry_script, u32 toolkit,
+                                   u32 r5, u32 r6, u32 r7) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 current_list = LD32(game_state + oGameState_Ptr_20);
+    NpcListResult result;
 
-        /* Spawn one object per list entry; the 0xFF entry ends the list.
-         * r1 counts the objects spawned, r0 walks the entry array and r2
-         * holds the current entry's script pointer. */
-        u32 index = 0;
-        R1 = 0;
-        for (;;) {
-            u32 script = LD32(list);
-            R2 = script;
-            SET_FLAGS_CMP(script, 0xFF);
-            if (script == 0xFF)
-                break;
+    if (list == current_list) {
+        result.cursor = list;
+        result.index = current_list;
+        result.script = entry_script;
+        return result;
+    }
+    ST32(game_state + oGameState_Ptr_20, list);
 
-            R4 = gameState;
-            R0 = list;
-            GUEST_CALL(npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c);
+    call_FreeAllObjectsOfSpecifiedTypes_result freed =
+        call_FreeAllObjectsOfSpecifiedTypes(OVERWORLD_NPC_OBJECT_F, game_state, r5, r6, r7);
 
-            index++;
-            R1 = index;
-            list += 4;
-            R0 = list;
-        }
+    u32 r3 = freed.r3;
+    u32 r4 = freed.r4;
+    u32 cursor = list;
+    u32 index = 0;
+    u32 script;
+    while ((script = LD32(cursor)) != NPC_LIST_END) {
+        call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result spawned =
+            call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(index, script, r3, r4);
+        r3 = spawned.r3;
+        r4 = spawned.r4;
+        index = spawned.r1 + 1;
+        cursor += 4;
     }
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
+    result.cursor = cursor;
+    result.index = index;
+    result.script = script;
+    return result;
+}
+
+/* npc_freeAllObjectsThenSpawnObjectsFromList(r0 = NPC script list) */
+Next npc_freeAllObjectsThenSpawnObjectsFromList(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    NpcListResult result = load_npc_list(R0, R2, R10, R5, R6, R7);
+    R0 = result.cursor;
+    R1 = result.index;
+    R2 = result.script;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
+    SET_FLAGS_CMP(0, 0);    /* both exits follow a compare of equal values */
     RETURN_TO_CALLER();
 }
 
 /* ── npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c ── */
-/* npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c
- *     (r0 = ?, r1 = which NPC script, r2 = animation script ptr, r3, r4 = spawn args):
- * spawn an overworld NPC object (with the "initial script" argument forced to 0),
- * then store the script selector and the temp animation script pointer into the
- * new object. Leaves the new object pointer in r5 (0 if the spawn failed);
- * r0-r2 and the caller's other registers are restored. */
-Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
-    /* Keep the arguments across the spawn call, which clobbers r0-r2 and r5. */
-    u32 savedR0 = R0;
-    u32 whichScript = R1;
-    u32 animScriptPtr = R2;
-
-    /* Spawn the object. Passing 0 here writes placeholder values into its
-     * position and unk_04 fields, but the NPC script overwrites those anyway. */
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5; } call_SpawnOverworldNPCObject_result;
+/* register form: generated wrapper: SpawnOverworldNPCObject has no typed C interface yet */
+static inline call_SpawnOverworldNPCObject_result call_SpawnOverworldNPCObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(SpawnOverworldNPCObject);
+    return (call_SpawnOverworldNPCObject_result){ R3, R4, R5 };
+}
 
-    /* r5 = spawned object, or 0 if the spawn failed. */
-    u32 npc = R5;
-    if (npc != 0) {
-        ST8(npc + oOverworldNPCObject_WhichNPCScript, whichScript);
+/* Spawn an overworld NPC object, then record which NPC script it runs and
+ * stash the animation script pointer in its UnkFlags_60 field (temp storage,
+ * overwritten later by npc_init_809E590). Nothing is written if the spawn failed.
+ * Returns the caller's r0, r1 and r2, which the original restores from the stack. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+} npc_spawn_saved_regs;
 
-        /* UnkFlags_60 is normally a flags word, but npc_init_809E590
-         * repurposes it as temp storage for the animation script pointer. */
-        ST32(npc + oOverworldNPCObject_UnkFlags_60, animScriptPtr);
+static npc_spawn_saved_regs spawn_npc_with_anim_script(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    npc_spawn_saved_regs saved = { r0, r1, r2 };
+    call_SpawnOverworldNPCObject_result spawn = call_SpawnOverworldNPCObject(0, r1, r2, r3, r4);
+    u32 object = spawn.r5;
+
+    if (object != 0) {
+        ST8(object + oOverworldNPCObject_WhichNPCScript, (u8)r1);
+        ST32(object + oOverworldNPCObject_UnkFlags_60, r2);
     }
+    return saved;
+}
 
-    /* Restore the arguments exactly as the original's push/pop pair did. */
-    R0 = savedR0;
-    R1 = whichScript;
-    R2 = animScriptPtr;
-
+/* sub_8030A8C(r1 = which script, r2 = animation script, r3, r4 passed through) */
+Next npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c(void) {
+    npc_spawn_saved_regs saved = spawn_npc_with_anim_script(R0, R1, R2, R3, R4);
+    R0 = saved.r0;
+    R1 = saved.r1;
+    R2 = saved.r2;
     RETURN_TO_CALLER();
 }
 

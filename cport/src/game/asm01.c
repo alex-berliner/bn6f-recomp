@@ -295,10 +295,10 @@ static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F7
     return (call_link_getSlotState_803F740_result){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: net_isLinkConnected_803EA2C has no typed C interface yet */
+u32 link_is_connected(void);
+/* generated wrapper: net_isLinkConnected_803EA2C calls its typed function link_is_connected directly (C values, no guest registers) */
 static inline u32 call_net_isLinkConnected_803EA2C(void) {
-    GUEST_CALL(net_isLinkConnected_803EA2C);
-    return R0;
+    return link_is_connected();
 }
 
 /* Battle-link per-frame exchange: when the mode is 2, handle both players'

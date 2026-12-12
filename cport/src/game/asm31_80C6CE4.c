@@ -17802,11 +17802,24 @@ Next battleObject_throwProjectile_80CAFC8(void) {
 }
 
 /* ── object_destroyWrapper_80CB078 ── */
-/* object_destroyWrapper_80CB078: thin wrapper that destroys the object pointed to by R0
- * via the generic object destructor; all results and flags come straight
- * from object_genericDestroy. */
-Next object_destroyWrapper_80CB078(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r6, r7; bool z, n, c, v; } call_object_genericDestroy_result_object_destroyWrapper_80CB078;
+/* register form: generated wrapper: object_genericDestroy has no typed C interface yet */
+static inline call_object_genericDestroy_result_object_destroyWrapper_80CB078 call_object_genericDestroy_object_destroyWrapper_80CB078(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_genericDestroy);
+    return (call_object_genericDestroy_result_object_destroyWrapper_80CB078){ R0, R1, R2, R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Destroy the object in r5 by delegating to object_genericDestroy.
+ * r5 holds the object on entry and is left as object_genericDestroy leaves it. */
+static void destroy_object_object_destroyWrapper_80CB078(u32 object) {
+    call_object_genericDestroy_object_destroyWrapper_80CB078(object);
+}
+
+/* object_destroyWrapper_80CB078: r5 = object -> r5 (set by object_genericDestroy) */
+Next object_destroyWrapper_80CB078(void) {
+    destroy_object_object_destroyWrapper_80CB078(R5);
     RETURN_TO_CALLER();
 }
 

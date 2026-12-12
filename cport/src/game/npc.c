@@ -373,33 +373,64 @@ Next npc_waitMysteryDataTaken_809eaa0(void) {
 }
 
 /* ── npc_inChatbox_809EADA ── */
-/* npc_inChatbox_809EADA(self: r5 = OverworldNPCObject):
- * Overworld NPC state handler for an NPC standing in a chatbox. Runs the
- * action handler picked by CurAction (field at offset 9) out of the table
- * at off_809EAFC (its only entry is npc_inChatbox_curAction_809EB04), then
- * refreshes the NPC's sprite and interaction areas. If bit 0x40 of
- * UnkFlags_60 is set, recordCapsule_809F922 runs afterwards as well. */
-Next npc_inChatbox_809EADA(void) {
-    /* oOverworldNPCObject_CurAction is at offset 9 */
-    u32 action = LD8(R5 + 9);
-
-    /* dispatch to the CurAction handler; r0 carries the action index and
-     * r7 the table entry, as in the original */
-    R0 = action;
-    R7 = LD32(A_off_809EAFC + action);
-    GUEST_CALL(npc_inChatbox_curAction_809EB04);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_update_result;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result call_sprite_update(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
-    GUEST_CALL(npc_createInteractionAreas_809F526);
+    return (call_sprite_update_result){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = LD32(R5 + oOverworldNPCObject_UnkFlags_60);
-    R1 = OW_NPC_UNK_FLAGS_60_0x40;
-    if (R0 & R1) {
-        GUEST_CALL(recordCapsule_809F922);
-    } else {
-        /* leave NZ as the TST r0, r1 left them (C/V untouched) */
-        SET_FLAGS_NZ(R0 & R1);
-    }
+typedef struct { u32 r2, r3, r5, r10, r11; } call_npc_createInteractionAreas_809F526_result;
+/* register form: generated wrapper: npc_createInteractionAreas_809F526 has no typed C interface yet */
+static inline call_npc_createInteractionAreas_809F526_result call_npc_createInteractionAreas_809F526(u32 r3, u32 r5) {
+    R3 = r3;
+    R5 = r5;
+    GUEST_CALL(npc_createInteractionAreas_809F526);
+    return (call_npc_createInteractionAreas_809F526_result){ R2, R3, R5, R10, R11 };
+}
+
+typedef struct { u32 r3; } call_recordCapsule_809F922_result;
+/* register form: generated wrapper: recordCapsule_809F922 has no typed C interface yet */
+static inline call_recordCapsule_809F922_result call_recordCapsule_809F922(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(recordCapsule_809F922);
+    return (call_recordCapsule_809F922_result){ R3 };
+}
+
+/* Chatbox NPC per-frame update: runs the handler for the current action,
+ * refreshes the sprite and interaction areas, and records a capsule when
+ * the object's flag 0x40 is set. */
+
+/* Calls the action handler whose code address comes from the table at
+ * A_off_809EAFC (the original's mov lr, pc; bx r7). The handler is expected
+ * to leave the NPC object in r5 unchanged. */
+static void call_chatbox_action(u32 handler, u32 action_index, u32 npc) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = action_index;
+    R5 = npc;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void npc_inChatbox_update(u32 npc) {
+    u32 action_index = LD8(npc + oOverworldNPCObject_CurAction);
+    u32 handler = LD32(A_off_809EAFC + action_index);
+    call_chatbox_action(handler, action_index, npc);
+
+    /* sprite_update leaves its r3/r5 results in registers the next call needs. */
+    call_sprite_update_result sprite = call_sprite_update(npc);
+    call_npc_createInteractionAreas_809F526_result areas =
+        call_npc_createInteractionAreas_809F526(sprite.r3, sprite.r5);
+
+    /* Record a capsule only when flag 0x40 is set in UnkFlags_60. */
+    u32 obj = areas.r5;
+    if (LD32(obj + oOverworldNPCObject_UnkFlags_60) & OW_NPC_UNK_FLAGS_60_0x40)
+        call_recordCapsule_809F922(obj);
+}
+
+/* npc_inChatbox_809EADA(r5 = OverworldNPCObject) */
+Next npc_inChatbox_809EADA(void) {
+    npc_inChatbox_update(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2688,56 +2719,79 @@ Next npc_beginChatboxState_809F5FC(void) {
 }
 
 /* ── npc_resetToStandardState_809F612 ── */
-/* Field offsets / constants used here that the shared headers don't define
- * (from the bn6f disassembly of the overworld NPC object). */
-#define oOverworldNPCObject_CurState      8
-#define oOverworldNPCObject_CurAction_sub_809F612     9
-#define NPC_CUR_STATE_STANDARD            4
-#define OW_NPC_UNK_FLAGS_60_0x1000        0x1000
-#define OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED_sub_809F612 0x0002
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
 
-/* npc_resetToStandardState_809F612(r5 = overworld NPC object):
- * Put an NPC back into its standard state: restore the current action and
- * movement flag stashed in its object, reselect its animation (unless the
- * object's UnkFlags_60 bits say to skip that), and clear the chat-triggered
- * flag. Ends with r0 = 0 and the flags left by `mov r0, #0`. */
-Next npc_resetToStandardState_809F612(void) {
-    u32 returnAddr = LR;
+typedef struct { u32 r1, r2, r3, r4, r5; bool c, v; } call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612 call_sprite_loadAnimationData_npc_resetToStandardState_809F612(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612){ R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    ST8(R5 + oOverworldNPCObject_CurState, NPC_CUR_STATE_STANDARD);
-    ST8(R5 + oOverworldNPCObject_CurAction_sub_809F612,
-        LD8(R5 + oOverworldNPCObject_CurActionBackup));
-    ST8(R5 + oOverworldNPCObject_MovementFlag_0a,
-        LD8(R5 + oOverworldNPCObject_MovementFlagBackup));
+/* Reset an overworld NPC to its standard state: restore the backed-up action and
+ * movement flag, restart its idle animation unless it is flagged to face the
+ * player when interacted with, and clear the chat-triggered flag. */
+static void reset_npc_standard_state(u32 npc) {
+    ST8(npc + oOverworldNPCObject_CurState, NPC_CUR_STATE_STANDARD);
+    ST8(npc + oOverworldNPCObject_CurAction,
+        LD8(npc + oOverworldNPCObject_CurActionBackup));
+    ST8(npc + oOverworldNPCObject_MovementFlag_0a,
+        LD8(npc + oOverworldNPCObject_MovementFlagBackup));
 
-    R1 = OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED_sub_809F612;
-    if ((LD32(R5 + oOverworldNPCObject_UnkFlags_60) & R1) == 0) {
-        R0 = LD8(R5 + oOverworldNPCObject_AnimationSelect);
-        GUEST_CALL(sprite_setAnimation);
-        GUEST_CALL(sprite_loadAnimationData);
+    /* Skip the animation reset for NPCs that turn to face the player. */
+    if ((LD32(npc + oOverworldNPCObject_UnkFlags_60) &
+         (OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) == 0) {
+        call_sprite_setAnimation(LD8(npc + oOverworldNPCObject_AnimationSelect), npc);
+        call_sprite_loadAnimationData_npc_resetToStandardState_809F612(npc);
     }
 
-    R0 = 0;
-    SET_FLAGS_NZ(0);
-    ST8(R5 + oOverworldNPCObject_ChatTriggered, 0);
+    ST8(npc + oOverworldNPCObject_ChatTriggered, 0);
+}
 
-    /* the original returns via pop {pc}, so LR keeps its entry value */
-    LR = returnAddr;
+/* npc_resetToStandardState_809F612: r5 = NPC object pointer, preserved except
+ * where the animation reload leaves it (set by the wrapper). */
+Next npc_resetToStandardState_809F612(void) {
+    reset_npc_standard_state(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── npc_overworld_CheckStateFlags50000_809F638 ── */
-/* npc_overworld_CheckStateFlags50000_809F638(r5 = NPC object):
- * Checks the NPC's state flags for bits 0x50000 (some movement/animation state
- * marker) and returns 1 in r0 if any of them is set, 0 otherwise.
- * Also leaves the flag word in r1 and the mask 0x50000 in r2, as the original does. */
+/* Mask of interaction-area state bits (0x50000) tested by this NPC check. */
+#define INTERACTION_STATE_MASK_50000 0x50000u
+
+/* Result of the state-flag test: result is 1 if any masked bit is set, else 0.
+ * mask is the bit mask that was tested, returned because the original leaves r2 holding it. */
+typedef struct {
+    u32 result;
+    u32 mask;
+} StateFlagCheck;
+
+/* Returns 1 if the NPC's interaction-area pointer has any state bit from 0x50000 set, else 0. */
+static StateFlagCheck npc_check_interaction_state_50000(u32 npc) {
+    StateFlagCheck check;
+    u32 interaction_area_ptr = LD32(npc + oOverworldNPCObject_InteractionAreaPtr);
+
+    check.mask = INTERACTION_STATE_MASK_50000;
+    if ((interaction_area_ptr & check.mask) != 0)
+        check.result = 1;
+    else
+        check.result = 0;
+    return check;
+}
+
+/* Entry point. Inputs: r5 = NPC object. Outputs: r0 = 0 or 1, r2 = 0x50000.
+ * The original's tst sets flags, but callers don't read them (nz is clobbered), so no flags are set. */
 Next npc_overworld_CheckStateFlags50000_809F638(void) {
-    u32 flags = LD32(R5 + oOverworldNPCObject_InteractionAreaPtr);
-
-    R1 = flags;
-    R2 = 0x50000;
-    R0 = (flags & 0x50000) != 0;
-
+    StateFlagCheck check = npc_check_interaction_state_50000(R5);
+    R0 = check.result;
+    R2 = check.mask;
     RETURN_TO_CALLER();
 }
 

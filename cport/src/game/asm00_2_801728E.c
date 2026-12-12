@@ -1850,63 +1850,70 @@ Next collision_resetAllHitData_801986C(void) {
 }
 
 /* ── object_createCollisionData ── */
-/* object_createCollisionData: 08019892-080198CE THUMB
- *
- * Allocates a collision-data slot for the battle object at r5. Scans
- * eActiveCollisionDataBitfield from bit 31 down for the first free slot,
- * claims it, zeroes the slot, marks it active and stores its address in
- * the object.
- *
- * inputs:  r5 = battle object, r10 = toolkit (r4 preserved, unused)
- * outputs: r0 = slot address (0 if all 32 slots are taken), r1, r2, r3,
- *          c, v; r4/r5/r10 preserved.
- */
-Next object_createCollisionData(void) {
-    u32 slotBase = LD32(R10 + oToolkit_CollisionDataPtr);
-    u32 bitfieldAddr = A_eActiveCollisionDataBitfield;
-    u32 used = LD32(bitfieldAddr);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_object_createCollisionData;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_object_createCollisionData call_ZeroFillByWord_object_createCollisionData(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_object_createCollisionData){ R2, R3 };
+}
 
-    /* find the first free slot; each slot is 0xA8 bytes */
-    u32 mask = 1u << 31;
-    while (used & mask) {
-        slotBase += 0xA8;
-        mask >>= 1;
-        if (mask == 0) {
-            /* no free slot: return 0. Flags are those left by the last
-             * `lsr r1, r1, #1` (result 0, carry out of the final bit):
-             * Z=1, C=1, N=0, V=0. */
-            R0 = 0;
-            R1 = 0;
-            R2 = used;
-            R3 = bitfieldAddr;
-            SET_FLAGS_CMP(0, 0);
-            RETURN_TO_CALLER();
+#define COLLISION_DATA_SIZE        0xA8
+#define COLLISION_FIRST_SLOT_BIT   0x80000000u  /* slot 0 is the top bit of the bitfield */
+#define COLLISION_HEAD_SIZE        0x44
+#define COLLISION_TAIL_OFFSET      0x48
+#define COLLISION_TAIL_SIZE        0x60
+
+typedef struct {
+    u32 data;               /* new collision data, or 0 if every slot is taken */
+    u32 r1;                 /* value the original leaves in r1 */
+    u32 active;             /* active-slot bitfield, left in r2 */
+    u32 bitfield_addr;      /* address of that bitfield, left in r3 */
+    u32 cmp_lhs, cmp_rhs;   /* comparison giving the final C and V flags */
+} CollisionAlloc;
+
+/* Claim a free collision data slot, clear it, mark it active and attach it
+ * to the battle object. */
+static CollisionAlloc create_collision_data(u32 object, u32 toolkit) {
+    u32 data = LD32(toolkit + oToolkit_CollisionDataPtr);
+    u32 active = LD32(A_eActiveCollisionDataBitfield);
+    u32 slot_bit = COLLISION_FIRST_SLOT_BIT;
+
+    while (active & slot_bit) {
+        data += COLLISION_DATA_SIZE;
+        slot_bit >>= 1;
+        if (slot_bit == 0) {
+            /* All 32 slots are in use: ends with C set and V clear */
+            CollisionAlloc full = { 0, 0, active, A_eActiveCollisionDataBitfield, 0, 0 };
+            return full;
         }
     }
 
-    /* claim the slot */
-    used |= mask;
-    ST32(bitfieldAddr, used);
-    R2 = used;
-    R3 = bitfieldAddr;
+    active |= slot_bit;
+    ST32(A_eActiveCollisionDataBitfield, active);
 
-    /* clear the fixed part and the per-hit part of the slot */
-    R0 = slotBase;
-    R1 = 0x44;
-    GUEST_CALL(ZeroFillByWord);
+    /* Clear the slot, leaving the word at 0x44 untouched */
+    call_ZeroFillByWord_object_createCollisionData(data, COLLISION_HEAD_SIZE);
+    call_ZeroFillByWord_object_createCollisionData(data + COLLISION_TAIL_OFFSET, COLLISION_TAIL_SIZE);
 
-    R0 = slotBase + 0x48;
-    R1 = 0x60;
-    GUEST_CALL(ZeroFillByWord);
+    ST8(data, 1);
+    ST32(object + oBattleObject_CollisionDataPtr, data);
 
-    /* mark the slot active and link it to the object */
-    ST8(slotBase, 1);
-    ST32(R5 + oBattleObject_CollisionDataPtr, slotBase);
+    /* Success ends with C and V both clear */
+    CollisionAlloc created = { data, 1, active, A_eActiveCollisionDataBitfield, 0, 1 };
+    return created;
+}
 
-    R0 = slotBase;
-    R1 = 1;
-    /* the original ends with `adds r0, r4, #0` before the two stores */
-    SET_FLAGS_ADD(slotBase, 0);
+/* object_createCollisionData(r5 = battle object, r10 = toolkit) -> r0 = collision data or 0 */
+Next object_createCollisionData(void) {
+    CollisionAlloc result = create_collision_data(R5, R10);
+    R0 = result.data;
+    R1 = result.r1;
+    R2 = result.active;
+    R3 = result.bitfield_addr;
+    SET_FLAGS_CMP(result.cmp_lhs, result.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -2345,17 +2352,19 @@ Next object_setCollisionPanelsToCurrent(void) {
 }
 
 /* ── object_clearCollisionRegion ── */
-/* object_clearCollisionRegion(r5 = battle object):
- * Zero the object's collision region byte (offset 1 in its collision data),
- * leaving the collision data pointer in r0 and 0 in r1
- * (flags set as by "mov r1, #0"). */
+/* Clear the collision region of a battle object.
+ * Returns the object's collision data pointer in r0 and 0 in r1.
+ * The original sets N/Z from r1 (= 0), so Z ends up set. */
+static u32 clear_collision_region(u32 battle_object) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_Region, 0);
+    return collision_data;
+}
+
+/* object_clearCollisionRegion(r5 = battle object) -> r0 = collision data, r1 = 0, flags nz */
 Next object_clearCollisionRegion(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    R0 = collisionData;
+    R0 = clear_collision_region(R5);
     R1 = 0;
-    ST8(collisionData + 1, R1); /* oCollisionData_Region == 1 */
-
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
@@ -2513,27 +2522,41 @@ Next object_setFlag1(void) {
 }
 
 /* ── object_clearFlag ── */
-/* object_clearFlag(r0 = flag mask, r5 = battle object):
- * clear the given bits of the object's ObjectFlags1 in its collision data.
- * Returns r1 = collision data pointer, r2 = updated flags; NZ set on the flags value. */
+/* Clear the bits in clear_mask from the object's ObjectFlags1 word.
+ * Returns the object's collision data pointer (r1) and the new flags (r2). */
+typedef struct {
+    u32 collision_data;
+    u32 flags;
+} ObjectFlagsResult;
+
+static ObjectFlagsResult clear_object_flags(u32 clear_mask, u32 object) {
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 flags = LD32(collision_data + oCollisionData_ObjectFlags1) & ~clear_mask;
+    ST32(collision_data + oCollisionData_ObjectFlags1, flags);
+    return (ObjectFlagsResult){ collision_data, flags };
+}
+
+/* object_clearFlag(r0 = clear mask, r5 = object) -> r1 = collision data, r2 = new flags, N/Z from r2 */
 Next object_clearFlag(void) {
-    u32 flagsMask = R0;
-
-    R1 = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R2 = LD32(R1 + oCollisionData_ObjectFlags1);
-    R2 &= ~flagsMask;
+    ObjectFlagsResult result = clear_object_flags(R0, R5);
+    R1 = result.collision_data;
+    R2 = result.flags;
     SET_FLAGS_NZ(R2);
-    ST32(R1 + oCollisionData_ObjectFlags1, R2);
-
     RETURN_TO_CALLER();
 }
 
 /* ── object_getFlag ── */
-/* object_getFlag(r5 = battle object):
- * returns the object's first collision flag word from its collision data. */
+/* object_getFlag: 0801A166-0801A16C THUMB, bn6f asm00_2.s:23426
+ * Reads the object's collision data pointer, then returns that collision
+ * data's first object flags word. Returns the flags in r0; r1 is scratch. */
+static u32 object_read_flags(u32 object) {
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+    return LD32(collision_data + oCollisionData_ObjectFlags1);
+}
+
+/* object_getFlag(r5 = object) -> r0 = ObjectFlags1 */
 Next object_getFlag(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R0 = LD32(collisionData + oCollisionData_ObjectFlags1);
+    R0 = object_read_flags(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2553,28 +2576,43 @@ Next object_setFlag2(void) {
 }
 
 /* ── object_clearFlag2 ── */
-/* object_clearFlag2(r0 = flag bits to clear, r5 = battle object):
- * Clears the given bits in the object's ObjectFlags2 field.
- * Leaves r1 = collision data pointer, r2 = new flags value, NZ from that value. */
-Next object_clearFlag2(void) {
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    u32 flags = LD32(collision + oCollisionData_ObjectFlags2) & ~R0;
+/* object_clearFlag2: clears the bits in r0 from the object's ObjectFlags2 word.
+ * Returns the collision data pointer (r1) and the new flags (r2). Flags are set from the new flags. */
+typedef struct {
+    u32 collisionData;
+    u32 flags;
+} FlagUpdate;
 
+static FlagUpdate clear_object_flags2(u32 clearMask, u32 object) {
+    FlagUpdate result;
+    /* Clear the bits in the object's collision-data flag word and write it back */
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 flags = LD32(collision + oCollisionData_ObjectFlags2);
+    flags &= ~clearMask;
     ST32(collision + oCollisionData_ObjectFlags2, flags);
+    result.collisionData = collision;
+    result.flags = flags;
+    return result;
+}
 
-    R1 = collision;
-    R2 = flags;
-    SET_FLAGS_NZ(flags);
+Next object_clearFlag2(void) {
+    FlagUpdate update = clear_object_flags2(R0, R5);
+    R1 = update.collisionData;
+    R2 = update.flags;
+    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
 /* ── object_getFlag2 ── */
-/* object_getFlag2: read the ObjectFlags2 field of the object's collision data.
- * Inputs:  r5 = battle object
- * Outputs: r0 = ObjectFlags2 */
+/* Returns the ObjectFlags2 word of the collision data attached to a battle object. */
+static u32 get_object_flags2(u32 object) {
+    u32 collision_data = LD32(object + oBattleObject_CollisionDataPtr);
+    return LD32(collision_data + oCollisionData_ObjectFlags2);
+}
+
+/* object_getFlag2(r5 = object) -> r0 */
 Next object_getFlag2(void) {
-    u32 collision = LD32(R5 + oBattleObject_CollisionDataPtr);
-    R0 = LD32(collision + oCollisionData_ObjectFlags2);
+    R0 = get_object_flags2(R5);
     RETURN_TO_CALLER();
 }
 

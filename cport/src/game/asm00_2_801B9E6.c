@@ -1404,8 +1404,15 @@ Next calc8DirBitmaskTowardsPoint_801BE04(void) {
 }
 
 /* ── nullsub_10 ── */
-/* nullsub_10: does nothing; kept as a placeholder so call sites stay addressable. */
+/* nullsub_10 (0801BE28): empty routine. The original is just "mov pc, lr",
+ * so it leaves every register and flag unchanged and returns to the caller. */
+static void nullsub_10_body(void) {
+    /* Nothing to do. */
+}
+
+/* nullsub_10: no inputs, no outputs. */
 Next nullsub_10(void) {
+    nullsub_10_body();
     RETURN_TO_CALLER();
 }
 
@@ -1627,8 +1634,13 @@ Next runFlaggedCallbacks_801BF64(void) {
 }
 
 /* ── nullsub_58 ── */
-/* nullsub_58: empty stub at 0x0801BFEC — does nothing. */
+/* nullsub_58 (0801BFEC): empty stub. Does nothing; callers rely on it returning. */
+static void nullsub_58_body(void) {
+}
+
+/* nullsub_58(lr) -> nothing. Just returns to the caller. */
 Next nullsub_58(void) {
+    nullsub_58_body();
     RETURN_TO_CALLER();
 }
 
@@ -2788,33 +2800,49 @@ Next sprite_queueOamPair(void) {
 }
 
 /* ── object_countdownTimer_801CA0C ── */
-/* object_countdownTimer_801CA0C: tick the 8-bit countdown timer at [R5+0x0B]. Each call decrements
- * it by one; once it reaches zero it is left at 0xFF... no — once the decrement
- * yields zero, event/flag value 0x100 is reported through flags_clearBits_eStruct2035280_801BED6 and then
- * handed to the dispatcher dispatch_801DACC.
- *
- * Register contract: R5 is an object pointer (preserved). On the "timer not yet
- * expired" path the flags are those of the decrement (SUBS timer, #1) and R0
- * holds the new timer value; on the "expired" path R0-R3 and the flags are
- * whatever the two callees leave behind. */
-Next object_countdownTimer_801CA0C(void) {
-    u32 old = LD8(R5 + 0xB);
-    u32 timer = old - 1;
-
-    ST8(R5 + 0xB, timer);
-    SET_FLAGS_CMP(old, 1);      /* flags of SUBS old, #1 */
-    R0 = timer;
-
-    if (timer != 0)
-        RETURN_TO_CALLER();     /* still counting down */
-
-    /* Timer expired: signal event 0x100. */
-    R0 = 0x100;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C;
+/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
+static inline call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C call_flags_clearBits_eStruct2035280_801BED6_object_countdownTimer_801CA0C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
+    return (call_flags_clearBits_eStruct2035280_801BED6_result_object_countdownTimer_801CA0C){ R1, R2 };
+}
 
-    R0 = 0x100;
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DACC_result_object_countdownTimer_801CA0C;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_object_countdownTimer_801CA0C call_dispatch_801DACC_object_countdownTimer_801CA0C(u32 r0) {
+    R0 = r0;
     GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_object_countdownTimer_801CA0C){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* object_countdownTimer_801CA0C: 0801CA0C-0801CA28 THUMB, bn6f asm00_2.s:29337
+ *
+ * Counts down the byte at +0x0B of the object in r5. While it is still
+ * above zero, nothing else happens. When it reaches zero, clears bit 8 of
+ * the flags word and dispatches with that same bit.
+ *
+ * Register contract: r5 is the object pointer and is preserved; the rest of
+ * the outputs (r4-r12) come from the callees, so the adapter writes nothing. */
+#define OBJ_COUNTDOWN_OFFSET 0x0B
+#define COUNTDOWN_FLAG_BIT   0x100
+
+static void tick_countdown_timer(u32 object) {
+    u32 counter_addr = object + OBJ_COUNTDOWN_OFFSET;
+    u8 remaining = (u8)(LD8(counter_addr) - 1);
+
+    ST8(counter_addr, remaining);
+    if (remaining != 0)
+        return;
+
+    call_flags_clearBits_eStruct2035280_801BED6_object_countdownTimer_801CA0C(COUNTDOWN_FLAG_BIT);
+    call_dispatch_801DACC_object_countdownTimer_801CA0C(COUNTDOWN_FLAG_BIT);
+}
+
+/* object_countdownTimer_801CA0C: r5 = object -> (see contract above) */
+Next object_countdownTimer_801CA0C(void) {
+    tick_countdown_timer(R5);
     RETURN_TO_CALLER();
 }
 

@@ -4470,33 +4470,60 @@ Next buildNpcEntryEventTable_81280DC(void) {
 }
 
 /* ── npc_checkEntryEventFlagOrHidden_812818C ── */
-/* npc_checkEntryEventFlagOrHidden_812818C(r2 = default result, r3 = addend for the table index, r5 = object ptr):
- * Reads the halfword at object+0x24, adds r3, and uses the sum as an index into
- * the 0x20-byte-stride table at dword_2027590.  The upper halfword of the entry's
- * word at +0x18, plus 0x1D20, forms an event flag id.  If that event flag is set,
- * r2 keeps its incoming value; if it is clear, r2 = 0x8000.
- * r0, r1, r3, r4, r5, r10 and lr are left unchanged (r0/r1/r3/r4 via the
- * original's push/pop, the rest because they are simply never written). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_TestEventFlag_result_npc_checkEntryEventFlagOrHidden_812818C;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_npc_checkEntryEventFlagOrHidden_812818C call_TestEventFlag_npc_checkEntryEventFlagOrHidden_812818C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_npc_checkEntryEventFlagOrHidden_812818C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* npc_checkEntryEventFlagOrHidden_812818C: 0812818C-081281C0 THUMB (bn6f)
+ * Returns `value` if the NPC entry's event flag is set, else 0x8000 (hidden).
+ * The flag id comes from a 0x20-byte record in the table at dword_2027590,
+ * indexed by the object's +0x24 halfword plus `index`.
+ * r0, r1, r3 and r4 are restored to their entry values, as the original's pop does. */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r4;
+} EntryFlagRegs;
+
+/* Event flag id for entry `index` of an object: upper half-word of its record, plus 0x1D20. */
+static u32 npc_entry_event_flag(u32 object, u32 index) {
+    u32 slot = (u32)LD16(object + 0x24) + index;
+    u32 record = A_dword_2027590 + slot * 0x20;
+    return (LD32(record + 0x18) >> 16) + 0x1D20;
+}
+
+/* Returns 0x8000 (hidden) when the flag is clear, else `value` unchanged. */
+static u32 npc_value_if_entry_flag_set(u32 value, u32 object, u32 index) {
+    u32 flag = npc_entry_event_flag(object, index);
+    /* TestEventFlag: Z is set when the flag is clear */
+    if (call_TestEventFlag_npc_checkEntryEventFlagOrHidden_812818C(flag).z)
+        return 0x8000;
+    return value;
+}
+
+/* The flag test clobbers r0, r1 and r3, so they are handed back unchanged here. */
+static EntryFlagRegs npc_check_entry_flag_regs(u32 entry_r0, u32 entry_r1, u32 entry_r2,
+                                               u32 entry_r3, u32 entry_r4, u32 object) {
+    EntryFlagRegs out;
+    out.r0 = entry_r0;
+    out.r1 = entry_r1;
+    out.r2 = npc_value_if_entry_flag_set(entry_r2, object, entry_r3);
+    out.r3 = entry_r3;
+    out.r4 = entry_r4;
+    return out;
+}
+
 Next npc_checkEntryEventFlagOrHidden_812818C(void) {
-    u32 object = R5;
-    u32 tableEntry = A_dword_2027590 + ((u32)LD16(object + 0x24) + R3) * 0x20;
-    u32 flagId = (LD32(tableEntry + 0x18) >> 16) + 0x1D20;
-
-    /* registers live across the TestEventFlag call must survive it */
-    u32 inR0 = R0, inR1 = R1, inR3 = R3, inR4 = R4;
-    u32 result = R2;
-
-    R0 = flagId;
-    GUEST_CALL(TestEventFlag); /* result: Z set if the flag is clear (r0 is the flag's whole byte) */
-    if (cpu.nz == 0)
-        result = 0x8000;
-
-    R0 = inR0;
-    R1 = inR1;
-    R2 = result;
-    R3 = inR3;
-    R4 = inR4;
-    R5 = object;
+    EntryFlagRegs out = npc_check_entry_flag_regs(R0, R1, R2, R3, R4, R5);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R4 = out.r4;
     RETURN_TO_CALLER();
 }
 

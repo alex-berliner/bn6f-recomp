@@ -14862,8 +14862,15 @@ Next battle_spawnKind80InheritingElement(void) {
 }
 
 /* ── nullsub_12 ── */
-/* nullsub_12: empty placeholder function; does nothing. */
+/* nullsub_12 (080E956E): empty routine. The original is a bare `mov pc, lr`,
+ * so it does nothing and returns to its caller. */
+static void nullsub_12_body(void) {
+    /* Intentionally empty. */
+}
+
+/* nullsub_12: no inputs, no outputs, no flags. */
 Next nullsub_12(void) {
+    nullsub_12_body();
     RETURN_TO_CALLER();
 }
 

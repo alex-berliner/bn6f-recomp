@@ -3105,9 +3105,10 @@ Next reset_flags32_20093A4(void) {
 
 /* ── camera_resetToOrigin_8007338 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: mapTiles_ResetDimensionsToDefault_80303E8 has no typed C interface yet */
+void map_tiles_reset_dimensions_to_default(void);
+/* generated wrapper: mapTiles_ResetDimensionsToDefault_80303E8 calls its typed function map_tiles_reset_dimensions_to_default directly (C values, no guest registers) */
 static inline void call_mapTiles_ResetDimensionsToDefault_80303E8(void) {
-    GUEST_CALL(mapTiles_ResetDimensionsToDefault_80303E8);
+    map_tiles_reset_dimensions_to_default();
 }
 
 typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result;

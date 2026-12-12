@@ -558,8 +558,15 @@ Next battleObject_runEmptyNameHook_800F2AA(void) {
 }
 
 /* ── nullsub_3 ── */
-/* nullsub_3: empty placeholder function; does nothing. */
+/* nullsub_3: 0800F2B4-0800F2B6 THUMB, bn6f asm00_2.s:819
+ * A no-op hook. Callers use it as a placeholder, so it does nothing and returns. */
+static void nullsub_3_body(void) {
+}
+
+/* nullsub_3(inputs: lr) -> none
+ * Does nothing and returns to the caller. */
 Next nullsub_3(void) {
+    nullsub_3_body();
     RETURN_TO_CALLER();
 }
 

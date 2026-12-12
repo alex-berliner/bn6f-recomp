@@ -108,7 +108,7 @@ static void cpu_set_copy_16(u32 dest, u32 mode) {
  * state.  Saves/restores IME around masked IE writes, puts SIO into general-purpose
  * mode, fires a dummy transfer to reset the state machine, re-enables the SIO
  * interrupt, zeroes the data registers and software communication buffers. */
-static void init_sio_and_clear_link_state(void) {
+void init_sio_and_clear_link_state(void) {
     u32 ime = A_InterruptMasterEnableRegister;
     u32 ie  = A_InterruptEnableRegister;
 
@@ -161,11 +161,10 @@ Next link_initAndClear_8144158(void) {
 
 /* ── link_initAndReset_8144240 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_link_initAndClear_8144158_result;
-/* register form: generated wrapper: link_initAndClear_8144158 has no typed C interface yet */
-static inline call_link_initAndClear_8144158_result call_link_initAndClear_8144158(void) {
-    GUEST_CALL(link_initAndClear_8144158);
-    return (call_link_initAndClear_8144158_result){ R4, R5, R6, R7 };
+void init_sio_and_clear_link_state(void);
+/* generated wrapper: link_initAndClear_8144158 calls its typed function init_sio_and_clear_link_state directly (C values, no guest registers) */
+static inline void call_link_initAndClear_8144158(void) {
+    init_sio_and_clear_link_state();
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
@@ -492,9 +491,10 @@ static inline call_rfu_setTimerInterrupt_result call_rfu_setTimerInterrupt(u32 r
     return (call_rfu_setTimerInterrupt_result){ R2, R3, R5 };
 }
 
-/* register form: generated wrapper: link_RequestDisconnect_813D8C4 has no typed C interface yet */
+void link_request_disconnect(void);
+/* generated wrapper: link_RequestDisconnect_813D8C4 calls its typed function link_request_disconnect directly (C values, no guest registers) */
 static inline void call_link_RequestDisconnect_813D8C4(void) {
-    GUEST_CALL(link_RequestDisconnect_813D8C4);
+    link_request_disconnect();
 }
 
 typedef struct { u32 r2, r3, r5, r6, r7; bool c, v; } call_eLinkState_ResetForNewUse_803DE88_result;

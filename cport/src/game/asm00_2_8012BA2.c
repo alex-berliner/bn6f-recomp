@@ -12243,27 +12243,41 @@ Next battle_applyStatusSpriteTint_80168C8(void) {
 }
 
 /* ── object_applyTintIfFlag16_80168F0 ── */
-/* object_applyTintIfFlag16_80168F0(r0 = object):
- * If the object's state flags have bit 16 set, re-tint its sprites with the
- * palette shader whose id was loaded from this function's literal pool.
- * Note: `ldr r0, word_8016908` fetches a full 32-bit pool word, so the id
- * 0x7E94 is accompanied by the next function's `push {lr}` opcode (0xB500)
- * in the upper half; sprite_setColorShader receives that whole value. */
-Next object_applyTintIfFlag16_80168F0(void) {
-    /* bl object_getFlag — the object pointer in r0 is passed through as-is. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_applyTintIfFlag16_80168F0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFlag);
+    return R0;
+}
 
-    /* mov r1,#1; lsl r1,#16: build the flag mask. Shifting the constant 1
-     * by 16 always shifts out a zero bit, so this clears the carry flag
-     * (callers read c/v after this routine, matching the original's flags). */
-    R1 = 1 << 16;
-    cpu.c = 0;
+typedef struct { u32 r3; bool c, v; } call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0 call_sprite_setColorShader_object_applyTintIfFlag16_80168F0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result_object_applyTintIfFlag16_80168F0){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R0 & R1) {                 /* tst r0, r1 */
-        R0 = 0xB5007E94;           /* ldr r0, word_8016908 */
-        GUEST_CALL(sprite_setColorShader);
-    }
+/* object_getFlag returns a flag word; bit 16 selects the tint. */
+#define OBJECT_FLAG_TINT  (1u << 16)
 
+/* Literal-pool word holding the tint shader value (ROM address 0x08016908). */
+#define TINT_SHADER_LITERAL_ADDR  0x08016908u
+
+/* Apply the tint shader to the object if its bit-16 flag is set. */
+static void apply_tint_if_flag16(u32 object) {
+    u32 flags = call_object_getFlag_object_applyTintIfFlag16_80168F0(object);
+    if ((flags & OBJECT_FLAG_TINT) == 0)
+        return;
+    u32 shader = LD32(TINT_SHADER_LITERAL_ADDR);
+    call_sprite_setColorShader_object_applyTintIfFlag16_80168F0(shader, object);
+}
+
+/* object_applyTintIfFlag16_80168F0(r5 = object) -> no results */
+Next object_applyTintIfFlag16_80168F0(void) {
+    apply_tint_if_flag16(R5);
     RETURN_TO_CALLER();
 }
 
@@ -13170,17 +13184,44 @@ Next battleObject_destroy_8016C4E(void) {
 }
 
 /* ── object_genericDestroy ── */
-/* object_genericDestroy(r5 = object):
- * Generic battle-object destructor: release the object's reserved panel
- * tiles, its collision data, and finally the object memory itself.
- * Flags and r0-r3 are whatever object_freeMemory leaves behind. */
-Next object_genericDestroy(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r6, r7; } call_RemoveBattleObjectPanelReserves_result_object_genericDestroy;
+/* register form: generated wrapper: RemoveBattleObjectPanelReserves has no typed C interface yet */
+static inline call_RemoveBattleObjectPanelReserves_result_object_genericDestroy call_RemoveBattleObjectPanelReserves_object_genericDestroy(u32 r5) {
+    R5 = r5;
     GUEST_CALL(RemoveBattleObjectPanelReserves);
+    return (call_RemoveBattleObjectPanelReserves_result_object_genericDestroy){ R6, R7 };
+}
 
-    R0 = LD32(R5 + oBattleObject_CollisionDataPtr);
+/* register form: generated wrapper: object_freeCollisionData has no typed C interface yet */
+static inline void call_object_freeCollisionData_object_genericDestroy(u32 r0) {
+    R0 = r0;
     GUEST_CALL(object_freeCollisionData);
+}
 
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_object_genericDestroy;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_object_genericDestroy call_object_freeMemory_object_genericDestroy(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_object_genericDestroy){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_genericDestroy: free a battle object's panel reserves, collision data,
+ * and memory block, in that order.
+ * Input: r5 = battle object pointer. Results and flags are left by the last callee. */
+static void destroy_battle_object_object_genericDestroy(u32 battleObject) {
+    call_RemoveBattleObjectPanelReserves_object_genericDestroy(battleObject);
+
+    u32 collisionData = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    call_object_freeCollisionData_object_genericDestroy(collisionData);
+
+    call_object_freeMemory_object_genericDestroy(battleObject);
+}
+
+/* object_genericDestroy(r5 = battle object) -> r0..r3, r5, r6, r7, flags from the callees */
+Next object_genericDestroy(void) {
+    destroy_battle_object_object_genericDestroy(R5);
     RETURN_TO_CALLER();
 }
 

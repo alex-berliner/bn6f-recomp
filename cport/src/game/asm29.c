@@ -686,38 +686,34 @@ Next ow_freeOverworldMapObject_80A4C5C(void) {
 }
 
 /* ── npc_stateDispatchStep_80A51C4 ── */
-/* npc_stateDispatchStep_80A51C4(r5 = state struct):
- * Points r7 at a 0x10-byte record in the table at byte_80A4C64, selected by
- * the byte at r5+4, then calls one of five handlers selected by the byte at
- * r5+8, which indexes the table at off_80A51E0 bytewise (entries are 4 bytes
- * apart, so the selector holds 0x00/0x04/0x08/0x0C/0x10):
- *   +0x00 mapEntry_update_80A51F8   +0x04 mapEntry_onUpdate_80A5268   +0x08 sub_80A52E4
- *   +0x0C object_beastRoarCutsceneTick   +0x10 sub_80A5350
- * The original branches through r0, so the handler is entered with
- * r0 = handler address, r1 = raw selector byte, r7 = selected record. */
+/* Calls a state's update handler at handler_addr with the registers the handlers expect:
+ * r0 = handler address, r1 = state index, r7 = the NPC's state-table entry.
+ * The handler is looked up at run time, so it can only be reached through its address. */
+static void call_state_handler_npc_stateDispatchStep_80A51C4(u32 handler_addr, u32 state, u32 state_entry) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler_addr;
+    R1 = state;
+    R7 = state_entry;
+    GUEST_CALL_ADDR(handler_addr);
+}
+
+/* Runs the current state's update handler for one NPC.
+ * npc+4 is the NPC kind, which selects a 16-byte entry in the state table.
+ * npc+8 is the current state, used as a byte offset into the handler table. */
+static void npc_dispatch_state_step(u32 npc) {
+    u32 kind = LD8(npc + 4);
+    u32 state = LD8(npc + 8);
+    u32 state_entry = A_byte_80A4C64 + 0x10 * kind;
+    u32 handler_addr = LD32(A_off_80A51E0 + state);
+    call_state_handler_npc_stateDispatchStep_80A51C4(handler_addr, state, state_entry);
+}
+
+/* Entry point. The original pushes lr on entry and pops it as its return address,
+ * so the handler's use of lr does not matter: save the caller's lr and restore it
+ * before returning. */
 Next npc_stateDispatchStep_80A51C4(void) {
-    u32 recordBase = A_byte_80A4C64;
-    u32 recordOff  = 0x10 * (u32)LD8(R5 + 4);
-
-    R7 = recordBase + recordOff;
-    SET_FLAGS_ADD(recordBase, recordOff);
-
-    u32 sel    = (u32)LD8(R5 + 8);
-    u32 target = LD32(A_off_80A51E0 + sel);
-
-    R0 = target;
-    R1 = sel;
-
-    switch (sel) {
-    case 0x00: GUEST_CALL(mapEntry_update_80A51F8); break;
-    case 0x04: GUEST_CALL(mapEntry_onUpdate_80A5268); break;
-    case 0x08: GUEST_CALL(sub_80A52E4); break;
-    case 0x0C: GUEST_CALL(object_beastRoarCutsceneTick); break;
-    case 0x10: GUEST_CALL(sub_80A5350); break;
-    /* Selector outside the table: branch to whatever the load yielded. */
-    default:   dispatch(target);        break;
-    }
-
+    u32 return_to = LR;
+    npc_dispatch_state_step(R5);
+    LR = return_to;
     RETURN_TO_CALLER();
 }
 

@@ -5629,43 +5629,54 @@ Next object_dispatchByStep(void) {
 }
 
 /* ── objStepFinishSetState4_802BE0C ── */
-/* objStepFinishSetState4_802BE0C — finish step for the object in r5 (r10 = toolkit pointer):
- * calls call_sub_3005EBA with the fixed argument set (0, 0, 3, 0, 6, 2),
- * clears the render-info frame counter, calls battle_eStruct2035280_postEvent_801E0A0(0, 0), then
- * writes state 4 into the object's halfword field at +2.
- * Preserves the entry values of r4 and r5 for the caller; exits with
- * NZ flags from "MOV r0, #4" and r1/r2/r3/r10 as battle_eStruct2035280_postEvent_801E0A0 left them. */
-Next objStepFinishSetState4_802BE0C(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 toolkit = R10;
-
-    /* call_sub_3005EBA(0, 0, 3, 0, 6, 2) */
-    R0 = 0;
-    R1 = 0;
-    R2 = 3;
-    R3 = 0;
-    R4 = 6;
-    R5 = 2;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r6, r7; bool c, v; } call_call_sub_3005EBA_result_objStepFinishSetState4_802BE0C;
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline call_call_sub_3005EBA_result_objStepFinishSetState4_802BE0C call_call_sub_3005EBA_objStepFinishSetState4_802BE0C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(call_sub_3005EBA);
+    return (call_call_sub_3005EBA_result_objStepFinishSetState4_802BE0C){ R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* clear the render info frame counter: renderInfo = toolkit->renderInfo */
-    u32 renderInfo = LD32(toolkit + 8 /* oToolkit_RenderInfoPtr */);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, 0);
-
-    /* battle_eStruct2035280_postEvent_801E0A0(0, 0); r5 is live for the callee, so restore it first */
-    R0 = 0;
-    R1 = 0;
-    R5 = saved_r5;
+typedef struct { u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_eStruct2035280_postEvent_801E0A0_result;
+/* register form: generated wrapper: battle_eStruct2035280_postEvent_801E0A0 has no typed C interface yet */
+static inline call_battle_eStruct2035280_postEvent_801E0A0_result call_battle_eStruct2035280_postEvent_801E0A0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(battle_eStruct2035280_postEvent_801E0A0);
+    return (call_battle_eStruct2035280_postEvent_801E0A0_result){ R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
 
-    /* advance the object's state field to 4 (flags: N=0, Z=0) */
-    R0 = 4;
-    SET_FLAGS_NZ(4);
-    ST16(saved_r5 + 2, 4);
+/* Offset of the object's halfword state field, and the state entered when this step ends. */
+#define OBJECT_STATE_OFFSET 2
+#define OBJECT_STATE_FINISHED 4
 
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* Finish the object's current step: run the IWRAM routine with its fixed
+ * arguments, clear the BG2 horizontal scroll, post battle event (0, 0), and
+ * move the object to state 4. */
+static void finish_step_and_set_state4(u32 object, u32 toolkit) {
+    call_call_sub_3005EBA_objStepFinishSetState4_802BE0C(0, 0, 3, 0, 6, 2);
+
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+
+    call_battle_eStruct2035280_postEvent_801E0A0(0, 0);
+
+    ST16(object + OBJECT_STATE_OFFSET, OBJECT_STATE_FINISHED);
+}
+
+/* objStepFinishSetState4_802BE0C(r5 = object, r10 = toolkit) */
+Next objStepFinishSetState4_802BE0C(void) {
+    u32 object = R5;
+    u32 saved_r4 = R4;
+    finish_step_and_set_state4(object, R10);
+    R4 = saved_r4;   /* the first call's arguments overwrite r4 and r5 */
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -5862,25 +5873,24 @@ Next custMenu_handleInputQueuePop_802BED4(void) {
 }
 
 /* ── object_countdownTick_802BEFC ── */
-/* object_countdownTick_802BEFC(r5 = struct with a countdown byte at +0xB and a state byte at +3):
- * decrement the countdown at [r5+0xB]; when it reaches zero, set [r5+3] to 8
- * (advance to state 8). Leaves r0 = the decremented counter, or 8 if it expired,
- * with flags from the corresponding last flag-setting instruction. */
+/* Battle object fields used by the countdown (bn6f struct offsets). */
+#define OBJ_COUNTDOWN_LEFT   0xB   /* byte: ticks remaining before timeout */
+#define OBJ_TIMEOUT_STATE    0x3   /* byte: state written when the countdown expires */
+#define TIMEOUT_STATE_VALUE  8
+
+/* Count one tick down. When the counter reaches zero, switch the object to the timeout state.
+ * Matches the original: the byte is stored as (old - 1), and the state is written only when the
+ * new value is zero, which is the same as old == 1. */
+static void object_countdown_tick(u32 obj) {
+    u8 remaining = (u8)(LD8(obj + OBJ_COUNTDOWN_LEFT) - 1);
+    ST8(obj + OBJ_COUNTDOWN_LEFT, remaining);
+    if (remaining == 0)
+        ST8(obj + OBJ_TIMEOUT_STATE, TIMEOUT_STATE_VALUE);
+}
+
+/* object_countdownTick_802BEFC(r5 = object) -> nothing; r0 is clobbered by the original */
 Next object_countdownTick_802BEFC(void) {
-    u32 count = LD8(R5 + 0xB);
-    u32 next  = count - 1;
-
-    ST8(R5 + 0xB, next);
-    SET_FLAGS_CMP(count, 1); /* flags of SUBS r0, #1 */
-
-    if (next != 0) {
-        R0 = next;           /* still counting down */
-        RETURN_TO_CALLER();
-    }
-
-    R0 = 8;                  /* timer expired */
-    SET_FLAGS_NZ(8);         /* flags of MOVS r0, #8 */
-    ST8(R5 + 3, 8);
+    object_countdown_tick(R5);
     RETURN_TO_CALLER();
 }
 

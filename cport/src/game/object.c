@@ -186,49 +186,46 @@ Next object_timefreezeBegin(void) {
 }
 
 /* ── object_dimScreen ── */
-/* oBattleObject_CurAction lives at offset 9 (the assembly accesses it as
- * [r5,#9]; the shared header only names it oBattleObject_CurAnim there). */
-#define oBattleObject_CurAction 9
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5; } call_SetScreenFade_result_object_dimScreen;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_object_dimScreen call_SetScreenFade_object_dimScreen(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_object_dimScreen){ R2, R5 };
+}
 
-/* object_dimScreen(r5 = battle object):
- * Battle-scene step that dims the screen (e.g. when the round is decided).
- * On the first invocation it starts a screen fade, resets the object's timer
- * and marks the phase as initialized; on every invocation it ticks the timer
- * and, once the fade has finished, advances CurAction by 4 and clears
- * CurPhaseAndPhaseInitialized. Flags and R0-R3 are left as the original
- * leaves them: R0 is the (nonzero) IsScreenFadeActive result on the early
- * return, 0 otherwise; N/Z come from the last TST/MOV, C/V from the last
- * Thumb ADDS. */
-Next object_dimScreen(void) {
-    /* One-time setup: begin the fade to black, reset the timer. */
-    if (LD8(R5 + oBattleObject_PhaseInitialized) == 0) {
-        R0 = 0x3C;
-        R1 = 4;
-        GUEST_CALL(SetScreenFade);
-        ST16(R5 + oBattleObject_Timer, 0);
-        ST8(R5 + oBattleObject_PhaseInitialized, 4);
-    }
-
-    /* Tick the fade timer every frame. */
-    u32 timer = LD16(R5 + oBattleObject_Timer) + 1;
-    SET_FLAGS_ADD(timer, 1); /* add r0, #1 sets C/V; N/Z overwritten below */
-    ST16(R5 + oBattleObject_Timer, timer);
-
-    /* Wait until the screen fade has completed. */
+typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result_object_dimScreen;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_object_dimScreen call_IsScreenFadeActive_object_dimScreen(void) {
     GUEST_CALL(IsScreenFadeActive);
-    if (R0 != 0) {
-        SET_FLAGS_NZ(R0); /* tst r0, r0 */
-        RETURN_TO_CALLER();
+    return (call_IsScreenFadeActive_result_object_dimScreen){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* object_dimScreen: advance an object's screen-dim phase.
+ * On first entry, start the fade and reset the timer. Each call bumps the timer.
+ * When the fade finishes, advance CurAction by 4 and clear the phase counter.
+ * Returns obj unchanged (the original leaves r5 alone). */
+static u32 update_dim_screen(u32 obj) {
+    if (LD8(obj + oBattleObject_PhaseInitialized) == 0) {
+        call_SetScreenFade_object_dimScreen(0x3C, 4);
+        ST16(obj + oBattleObject_Timer, 0);
+        ST8(obj + oBattleObject_PhaseInitialized, 4);
     }
 
-    /* Fade done: move on to the next action state and reset the phase. */
-    u32 action = LD8(R5 + oBattleObject_CurAction) + 4;
-    SET_FLAGS_ADD(action, 4);
-    ST8(R5 + oBattleObject_CurAction, action);
+    ST16(obj + oBattleObject_Timer, (u16)(LD16(obj + oBattleObject_Timer) + 1));
 
-    SET_FLAGS_NZ(0); /* mov r0, #0 */
-    ST16(R5 + oBattleObject_CurPhaseAndPhaseInitialized, 0);
-    R0 = 0;
+    if (call_IsScreenFadeActive_object_dimScreen().r0 == 0) {
+        ST8(obj + oBattleObject_CurAction, (u8)(LD8(obj + oBattleObject_CurAction) + 4));
+        ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+    }
+    return obj;
+}
+
+/* object_dimScreen(r5 = object) -> r5 */
+Next object_dimScreen(void) {
+    R5 = update_dim_screen(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2363,57 +2360,75 @@ Next object_crackPanelDup1(void) {
 }
 
 /* ── object_breakPanel ── */
-/* object_breakPanel(r0 = object):
- * Breaks the panel underneath the given object, if there is one and it is
- * breakable. Panels that are already broken (flag 0x10) or belong to an
- * unbreakable kind (hole, holy panel, etc. -- mask 0x0F880080) are left
- * alone. On success the panel's state counter is bumped (after clearing the
- * old state bits), its type and animation are set to "broken", the
- * panel-break sound effect plays and r0 = 1; otherwise r0 = 0.
- * Flags: only c/v are observable, and they are simply whatever
- * object_getPanelDataOffset / PlaySoundEffect left behind (the TSTs in the
- * original don't touch them). */
-#define PANEL_FLAG_ALREADY_BROKEN 0x00000010u
-#define PANEL_FLAGS_UNBREAKABLE   0x0F880080u
-#define PANEL_FLAGS_STATE_MASK    0x00003F5Fu
-/* panel data field offsets not present in game.h */
-#define PANEL_OFF_TYPE       2
-#define PANEL_OFF_ANIMATION  6
-
-Next object_breakPanel(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_breakPanel;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_breakPanel call_object_getPanelDataOffset_object_breakPanel(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_breakPanel){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R0 == 0) { /* object isn't standing on a tracked panel */
-        R0 = 0;
-        RETURN_TO_CALLER();
-    }
-    u32 panel = R0;
-
-    R1 = LD32(panel + oPanelData_Flags);
-
-    R2 = PANEL_FLAG_ALREADY_BROKEN;
-    if ((R1 & R2) == 0) { /* panel not broken yet? */
-        R0 = 0;
-        RETURN_TO_CALLER();
-    }
-
-    R2 = PANEL_FLAGS_UNBREAKABLE;
-    if ((R1 & R2) != 0) { /* ...but it's a kind we can't break */
-        R0 = 0;
-        RETURN_TO_CALLER();
-    }
-
-    /* Break it: clear the old state, bump the counter, set type + animation. */
-    R1 = (R1 & ~PANEL_FLAGS_STATE_MASK) + 1;
-    ST32(panel + oPanelData_Flags, R1);
-    R2 = 1;
-    ST8(panel + PANEL_OFF_TYPE, R2);
-    ST8(panel + PANEL_OFF_ANIMATION, R2);
-
-    R0 = 0x97; /* sound effect: panel broken */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_breakPanel;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_breakPanel call_PlaySoundEffect_object_breakPanel(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_breakPanel){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 1;
+/* object_breakPanel(r0 = panel object, r1 = panel index) -> r0
+ * Breaks a panel if it is breakable and not locked. Returns 1 on success, 0 otherwise.
+ * r2 is returned as the original leaves it on each path. */
+
+#define PANEL_FLAG_BREAKABLE   0x10u
+#define PANEL_FLAG_BLOCK_MASK  0xF880080u   /* any of these bits blocks breaking */
+#define PANEL_FLAG_RESET_MASK  0x3F5Fu      /* state bits cleared on a break */
+#define PANEL_TYPE_BROKEN_object_breakPanel      1u
+#define SFX_PANEL_BREAK_object_breakPanel        0x97u
+
+typedef struct {
+    u32 r0;   /* value of R0 on return */
+    u32 r2;   /* value of R2 on return (differs by path) */
+} PanelBreakResult;
+
+static PanelBreakResult break_panel_object_breakPanel(u32 arg0, u32 arg1) {
+    call_object_getPanelDataOffset_result_object_breakPanel lookup = call_object_getPanelDataOffset_object_breakPanel(arg0, arg1);
+    u32 panel = lookup.r0;
+
+    /* No panel data: fail. r2 is whatever the lookup left behind. */
+    if (panel == 0)
+        return (PanelBreakResult){ 0, lookup.r2 };
+
+    u32 flags = LD32(panel + oPanelData_Flags);
+
+    /* Panel is not breakable: fail, with r2 holding the tested mask. */
+    if ((flags & PANEL_FLAG_BREAKABLE) == 0)
+        return (PanelBreakResult){ 0, PANEL_FLAG_BREAKABLE };
+
+    /* Panel is locked: fail, with r2 holding the blocking mask. */
+    if ((flags & PANEL_FLAG_BLOCK_MASK) != 0)
+        return (PanelBreakResult){ 0, PANEL_FLAG_BLOCK_MASK };
+
+    /* Clear the state bits, bump the flags value, and mark the panel as broken. */
+    flags = (flags & ~PANEL_FLAG_RESET_MASK) + 1;
+    ST32(panel + oPanelData_Flags, flags);
+    ST8(panel + oPanelData_Type, PANEL_TYPE_BROKEN_object_breakPanel);
+    ST8(panel + oPanelData_Animation, PANEL_TYPE_BROKEN_object_breakPanel);
+
+    /* Play the break sound. Its r2 is what the sound routine left behind. */
+    call_PlaySoundEffect_result_object_breakPanel sfx = call_PlaySoundEffect_object_breakPanel(SFX_PANEL_BREAK_object_breakPanel, PANEL_TYPE_BROKEN_object_breakPanel);
+    return (PanelBreakResult){ 1, sfx.r2 };
+}
+
+/* Thin adapter. The flags are not set here: nz is clobbered, and c/v are left
+ * by the last callee wrapper, as in the original. */
+Next object_breakPanel(void) {
+    PanelBreakResult result = break_panel_object_breakPanel(R0, R1);
+    R0 = result.r0;
+    R2 = result.r2;
     RETURN_TO_CALLER();
 }
 
@@ -2760,52 +2775,96 @@ Next object_isCurrentPanelValid(void) {
 }
 
 /* ── object_checkPanelParameters ── */
-/* object_checkPanelParameters(r0, r1 = panel coordinates, r2 = flag mask that
- * must all be set on the panel, r3 = flag mask that must be clear):
- * queries the panel at the given coordinates via object_getPanelParameters and
- * returns r0 = 1 if the panel exists, has none of the "must be clear" flags,
- * and has every "must be set" flag set; otherwise returns r0 = 0.
- * r4 and r5 are preserved. The masks are moved into r4/r5 before the call, as
- * the callee expects them there.
- * Flags: the exits are `mov r0, #1/#0`, which in Thumb set N/Z from the
- * immediate (N = 0, Z = result == 0). C/V on the first two failure paths are
- * still whatever object_getPanelParameters left behind; on the third check
- * (and its failure path) they come from `cmp r0, r4`. */
-Next object_checkPanelParameters(void) {
-    u32 mustBeSet = R2;
-    u32 mustBeClear = R3;
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelParameters_result_object_checkPanelParameters;
+/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
+static inline call_object_getPanelParameters_result_object_checkPanelParameters call_object_getPanelParameters_object_checkPanelParameters(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getPanelParameters);
+    return (call_object_getPanelParameters_result_object_checkPanelParameters){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = mustBeSet;
-    R5 = mustBeClear;
+/* object_checkPanelParameters: 0800CC86-0800CCA6 THUMB
+ *
+ * Does the panel at (r0, r1) pass the flag test? The panel's parameter word
+ * must be non-empty, must have none of the wanted-clear bits, and must have
+ * all of the wanted-set bits. Returns 1 if it passes, else 0.
+ *
+ * The original's final C and V flags depend on the path taken:
+ *   - pass:                   CMP of (1, 0)-like operands, so C=1 V=0
+ *   - panel word is empty or has a forbidden bit:
+ *                             C and V are left over from the callee
+ *   - a required bit is missing:
+ *                             C and V come from CMP(masked, want_set)
+ * Each path returns the operands of the CMP that yields those C and V,
+ * and the adapter applies them before setting N and Z.
+ */
 
-    GUEST_CALL(object_getPanelParameters); /* r0 = panel flags at (r0, r1) */
-    u32 panelFlags = R0;
+/* Operands of a CMP whose C and V flags equal the given values. */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CmpOperands;
 
-    u32 result;
-    if (panelFlags == 0) {
-        /* Panel doesn't exist (tst r0, r0 failed). */
-        result = 0;
-    } else if ((panelFlags & mustBeClear) != 0) {
-        /* Panel has a flag that must be clear (tst r0, r5 failed). */
-        result = 0;
+static CmpOperands cmp_operands_for_cv(bool carry, bool overflow) {
+    CmpOperands ops;
+    if (carry) {
+        if (overflow) {
+            ops.lhs = 0x80000000u; ops.rhs = 1u;            /* C=1, V=1 */
+        } else {
+            ops.lhs = 1u; ops.rhs = 0u;                      /* C=1, V=0 */
+        }
     } else {
-        /* and r0, r4; cmp r0, r4: the panel must carry every "must be set"
-         * flag. This comparison sets C/V on both the success and the failure
-         * exit of this path; since (flags & mask) <= mask, carry is set
-         * exactly when they are equal, i.e. on success. */
-        u32 setFlags = panelFlags & mustBeSet;
-        SET_FLAGS_CMP(setFlags, mustBeSet);
-        result = (setFlags == mustBeSet) ? 1 : 0;
+        if (overflow) {
+            ops.lhs = 0x7FFFFFFFu; ops.rhs = 0xFFFFFFFFu;    /* C=0, V=1 */
+        } else {
+            ops.lhs = 0u; ops.rhs = 1u;                      /* C=0, V=0 */
+        }
+    }
+    return ops;
+}
+
+typedef struct {
+    u32 result;     /* value for r0 */
+    u32 cmp_lhs;    /* CMP operands that give the final C and V */
+    u32 cmp_rhs;
+} PanelCheckResult_object_checkPanelParameters;
+
+static PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object_arg, u32 aux_arg,
+                                          u32 want_set, u32 want_clear) {
+    call_object_getPanelParameters_result_object_checkPanelParameters panel =
+        call_object_getPanelParameters_object_checkPanelParameters(object_arg, aux_arg);
+    PanelCheckResult_object_checkPanelParameters out;
+    CmpOperands ops;
+    u32 set_bits = panel.r0 & want_set;
+
+    if (panel.r0 == 0 || (panel.r0 & want_clear) != 0) {
+        /* No flags, or a forbidden flag is set: fail. C and V are the callee's. */
+        out.result = 0;
+        ops = cmp_operands_for_cv(panel.c, panel.v);
+    } else if (set_bits != want_set) {
+        /* A required flag is missing: fail. C and V come from the compare. */
+        out.result = 0;
+        ops.lhs = set_bits;
+        ops.rhs = want_set;
+    } else {
+        /* Pass: the final compare was equal, so C=1 and V=0. */
+        out.result = 1;
+        ops = cmp_operands_for_cv(true, false);
     }
 
-    /* mov r0, #0/#1 sets N and Z from the result value itself. */
-    R0 = result;
-    SET_FLAGS_NZ(R0);
+    out.cmp_lhs = ops.lhs;
+    out.cmp_rhs = ops.rhs;
+    return out;
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* object_checkPanelParameters(r0 = object, r1 = aux, r2 = wanted set, r3 = wanted clear) -> r0 */
+Next object_checkPanelParameters(void) {
+    PanelCheckResult_object_checkPanelParameters check = check_panel_flags(R0, R1, R2, R3);
+    SET_FLAGS_CMP(check.cmp_lhs, check.cmp_rhs);   /* sets C and V (and N, Z) */
+    SET_FLAGS_NZ(check.result);                    /* overrides N and Z only */
+    R0 = check.result;
     RETURN_TO_CALLER();
 }
 
@@ -4129,40 +4188,80 @@ Next battle_countAdjacentPanelsOfOtherAlliance_800D5F0(void) {
 }
 
 /* ── object_checkPanelTypeMatchesValue_800D618 ── */
-/* object_checkPanelTypeMatchesValue_800D618(r0 = object, r1 = passed through to object_getPanelDataOffset,
- *             r2 = value the panel must match, r4 = passed through):
- * Looks up the panel data of the panel the object stands on and returns 1
- * in r0 only when the panel's byte at offset 4 differs from the panel's
- * alliance byte (offset 3) and equals r2. Returns 0 when there is no panel
- * data or when either check fails. Flags (c/v) on the "no panel data" exit
- * are whatever object_getPanelDataOffset left behind, as in the original. */
-Next object_checkPanelTypeMatchesValue_800D618(void) {
-    u32 savedR4 = R4;                 /* r4 is preserved for the caller */
-    u32 expected = R2;
-
-    R4 = expected;                    /* object_getPanelDataOffset expects r2 there */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618;
+/* register form: generated wrapper: object_getPanelDataOffset has no typed C interface yet */
+static inline call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(object_getPanelDataOffset);
+    return (call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R0 == 0) {
-        /* No panel data: r0 stays 0, r1/r2 are as the callee left them. */
-        R4 = savedR4;
-        RETURN_TO_CALLER();
-    }
+/* object_checkPanelTypeMatchesValue_800D618
+ * Looks up the panel at the given position. Returns 1 if the panel exists, its
+ * type (StatusOrVariant) differs from its alliance, and the type equals the wanted
+ * value; otherwise 0. The flags are those of the last compare the original makes.
+ */
 
-    R1 = LD8(R0 + 4);                 /* oPanelData_StatusOrVariant */
-    R2 = LD8(R0 + 3);                 /* oPanelData_Alliance */
+typedef struct {
+    u32 r0, r1, r2;     /* values for R0..R2 */
+    u32 cmp_a, cmp_b;   /* operands of the final compare, which set C and V */
+} PanelTypeCheck;
 
-    if (R1 == R2) {
-        /* The panel byte matches the panel's alliance: not a match. */
-        R0 = 0;
-        SET_FLAGS_CMP(R1, R2);
+/* Returns compare operands whose CMP sets carry = c and overflow = v.
+ * Used on the no-panel path, where the original keeps the lookup's C and V. */
+static void operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(bool c, bool v, u32 *a, u32 *b) {
+    if (c) {
+        if (v) { *a = 0x80000000u; *b = 1; }   /* C=1, V=1 */
+        else   { *a = 0;           *b = 0; }   /* C=1, V=0 */
     } else {
-        /* Match only when the panel byte equals the requested value. */
-        R0 = (R1 == expected);
-        SET_FLAGS_CMP(R1, expected);
+        if (v) { *a = 0x7FFFFFFFu; *b = 0xFFFFFFFFu; } /* C=0, V=1 */
+        else   { *a = 0;           *b = 1; }            /* C=0, V=0 */
+    }
+}
+
+static PanelTypeCheck check_panel_type_matches_value(u32 offsetArg0, u32 offsetArg1, u32 wantedType) {
+    PanelTypeCheck out;
+    call_object_getPanelDataOffset_result_object_checkPanelTypeMatchesValue_800D618 lookup = call_object_getPanelDataOffset_object_checkPanelTypeMatchesValue_800D618(offsetArg0, offsetArg1);
+
+    out.r0 = lookup.r0;
+    out.r1 = lookup.r1;
+    out.r2 = lookup.r2;
+
+    if (lookup.r0 == 0) {
+        /* No panel: result 0, and the flags stay as the lookup left them. */
+        operands_for_carry_overflow_object_checkPanelTypeMatchesValue_800D618(lookup.c, lookup.v, &out.cmp_a, &out.cmp_b);
+        return out;
     }
 
-    R4 = savedR4;
+    u32 statusOrVariant = LD8(lookup.r0 + oPanelData_StatusOrVariant);
+    u32 alliance        = LD8(lookup.r0 + oPanelData_Alliance);
+    out.r1 = statusOrVariant;
+    out.r2 = alliance;
+    out.r0 = 0;
+
+    if (statusOrVariant == alliance) {
+        /* Type equals alliance: no match. Last compare was type vs alliance. */
+        out.cmp_a = statusOrVariant;
+        out.cmp_b = alliance;
+        return out;
+    }
+
+    /* Last compare was type vs wanted value. */
+    out.cmp_a = statusOrVariant;
+    out.cmp_b = wantedType;
+    if (statusOrVariant == wantedType)
+        out.r0 = 1;
+    return out;
+}
+
+Next object_checkPanelTypeMatchesValue_800D618(void) {
+    PanelTypeCheck check = check_panel_type_matches_value(R0, R1, R2);
+    R0 = check.r0;
+    R1 = check.r1;
+    R2 = check.r2;
+    SET_FLAGS_CMP(check.cmp_a, check.cmp_b);
     RETURN_TO_CALLER();
 }
 
@@ -4344,25 +4443,39 @@ Next convertXYToPanelXY_800E258(void) {
 }
 
 /* ── object_getCoordinatesForPanels ── */
-/* object_getCoordinatesForPanels(r0 = panel column, r1 = panel row):
- * Convert a battle-field panel position into on-screen pixel coordinates as
- * 16.16 fixed point: r0 = x, r1 = y. The panel grid is 40x24 pixels per cell,
- * and the field origin sits 140 px left / 20 px up (the 0xFF740000/0xFFEC0000
- * offsets are -0x8C and -0x14 carried in the high halfword).
- * Flags reflect the final ADDS used for the y coordinate. */
+/* Panel-to-screen coordinate conversion.
+ * A panel column is scaled by 40 px and a row by 24 px. Each result is a
+ * 16.16 fixed-point position offset by the screen origin (X -140 px, Y -20 px). */
+#define PANEL_STRIDE_X    0x28
+#define PANEL_STRIDE_Y    0x18
+#define PANEL_X_ORIGIN    0xFF740000u   /* -140 px, 16.16 */
+#define PANEL_Y_ORIGIN    0xFFEC0000u   /* -20 px, 16.16 */
+
+typedef struct {
+    u32 x;        /* final X in 16.16 fixed point (r0) */
+    u32 y;        /* final Y in 16.16 fixed point (r1) */
+    u32 yOffset;  /* scaled row before the origin is added; the flags come from its ADD */
+} PanelPos;
+
+static PanelPos panel_to_screen_coords(u32 column, u32 row) {
+    /* The original sign-extends the low byte of each argument. */
+    s32 col = (s8)column;
+    s32 rowIndex = (s8)row;
+    PanelPos pos;
+
+    pos.x = ((u32)(col * PANEL_STRIDE_X) << 16) + PANEL_X_ORIGIN;
+    pos.yOffset = (u32)(rowIndex * PANEL_STRIDE_Y) << 16;
+    pos.y = pos.yOffset + PANEL_Y_ORIGIN;
+    return pos;
+}
+
+/* object_getCoordinatesForPanels(r0 = column, r1 = row) -> r0 = x, r1 = y, r2 = Y origin */
 Next object_getCoordinatesForPanels(void) {
-    s32 col = (s8)R0;
-    s32 row = (s8)R1;
-
-    u32 x = (u32)(col * 40) << 16; /* 40 pixels per panel column */
-    u32 y = (u32)(row * 24) << 16; /* 24 pixels per panel row   */
-
-    R0 = x + 0xFF740000u;
-
-    R2 = 0xFFEC0000u;
-    R1 = y + R2;
-    SET_FLAGS_ADD(y, R2);
-
+    PanelPos pos = panel_to_screen_coords(R0, R1);
+    R0 = pos.x;
+    R1 = pos.y;
+    R2 = PANEL_Y_ORIGIN;
+    SET_FLAGS_ADD(pos.yOffset, PANEL_Y_ORIGIN);   /* the final ADDS sets nz, c, v */
     RETURN_TO_CALLER();
 }
 
@@ -4407,31 +4520,43 @@ Next object_setPanelsFromCoordinates(void) {
 }
 
 /* ── object_getEnemyDirection ── */
-/* object_getEnemyDirection(r5 = battle object):
- * Returns the object's facing step in R0: +1 for alliance 0 (player side),
- * -1 for alliance 1 (enemy side), as a two's-complement u32. Flags are left
- * as the final NEG (rsbs) of object_getAllianceDirection sets them. */
+/* object_getEnemyDirection (0800E2C0): returns +1 for the player side and -1 for the enemy side.
+ * Computes 1 - 2*alliance. The original's final NEG is an RSBS from 0, so N/Z/C/V come from
+ * 0 - operand, where operand = 2*alliance - 1 and the result is its negation. */
+typedef struct {
+    u32 direction;  /* value left in r0 */
+    u32 operand;    /* value the flags are computed from (0 - operand) */
+} DirectionResult;
+
+static DirectionResult get_alliance_direction(u32 object) {
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 operand = (alliance << 1) - 1;
+    DirectionResult result;
+    result.direction = (u32)0 - operand;
+    result.operand = operand;
+    return result;
+}
+
+/* object_getEnemyDirection(r5 = object) -> r0 = direction; sets C and V as the final NEG does */
 Next object_getEnemyDirection(void) {
-    u32 alliance = LD8(R5 + oBattleObject_Alliance);
-
-    /* body of object_getAllianceDirection: lsl r0,#1; sub r0,#1; neg r0,r0 */
-    u32 step = 2 * alliance - 1;
-    SET_FLAGS_CMP(0, step);
-    R0 = 0 - step;
-
+    DirectionResult d = get_alliance_direction(R5);
+    R0 = d.direction;
+    SET_FLAGS_CMP((u32)0, d.operand);
     RETURN_TO_CALLER();
 }
 
 /* ── object_getAllianceDirection ── */
-/* object_getAllianceDirection(r0 = alliance id):
- * Maps an alliance id to a facing multiplier: 0 (player side) -> +1,
- * 1 (enemy side) -> -1, i.e. 1 - 2*alliance. The final NEG (rsbs) is the
- * last flag-setting instruction, so N/Z/C/V must come from 0 - flipped. */
+/* Returns 2*alliance - 1. The original negates this value to get the direction. */
+static u32 alliance_direction_offset(u32 alliance) {
+    return (alliance << 1) - 1;
+}
+
+/* object_getAllianceDirection(r0 = alliance) -> r0 = -(2*alliance - 1).
+ * Flags come from the final NEG, which is the same as CMP 0, offset. */
 Next object_getAllianceDirection(void) {
-    u32 doubled = R0 << 1;          /* lsl r0, r0, #1 */
-    u32 flipped = doubled - 1;      /* sub r0, #1   -> 2*alliance - 1 */
-    SET_FLAGS_CMP(0, flipped);      /* neg r0, r0 = rsbs r0, r0, #0: flags of 0 - flipped */
-    R0 = 0 - flipped;               /* ...and the negated result itself */
+    u32 offset = alliance_direction_offset(R0);
+    R0 = 0u - offset;
+    SET_FLAGS_CMP(0u, offset);
     RETURN_TO_CALLER();
 }
 
@@ -4452,16 +4577,21 @@ Next object_getFrontDirection(void) {
 }
 
 /* ── object_getFlipDirection ── */
-/* object_getFlipDirection(r0 = direction A, r1 = direction B):
- * returns -1 if the two direction flags differ (sprite must be flipped
- * horizontally) or +1 if they match. r0 = result; flags come from the
- * final NEG (RSBS 0, r0) in the original, i.e. from 0 - preNeg value. */
-Next object_getFlipDirection(void) {
-    u32 differ = (R0 ^ R1) << 1;    /* 2 if directions differ, 0 if equal */
-    u32 preNeg = differ - 1;        /* 1 if differing, -1 (0xFFFFFFFF) if equal */
+/* object_getFlipDirection: returns 1 - 2 * (a ^ b) in 32-bit arithmetic.
+ * This is +1 when the two flip values agree and -1 when they differ,
+ * for values that are 0 or 1 (the only inputs the callers use). */
+static u32 flip_direction(u32 a, u32 b) {
+    u32 differs = a ^ b;
+    u32 doubled = differs << 1;    /* 2 * (a ^ b)   */
+    u32 minus_one = doubled - 1;   /* 2 * (a ^ b) - 1 */
+    return 0u - minus_one;         /* negate: 1 - 2 * (a ^ b) */
+}
 
-    R0 = 0 - preNeg;                /* -1 or 1 */
-    SET_FLAGS_CMP(0, preNeg);       /* NEG sets NZCV on the pre-neg value */
+/* object_getFlipDirection(r0 = a, r1 = b) -> r0; flags as set by the final NEG (0 - x). */
+Next object_getFlipDirection(void) {
+    R0 = flip_direction(R0, R1);
+    /* NEG sets flags from 0 - x, where x = 0 - R0 is the pre-negation value. */
+    SET_FLAGS_CMP(0, 0u - R0);
     RETURN_TO_CALLER();
 }
 
@@ -4931,14 +5061,27 @@ Next object_calculateFinalDamage2(void) {
 }
 
 /* ── object_getFlip ── */
-/* object_getFlip(r5 = battle object):
- * Returns the object's horizontal orientation: its alliance bit (player/enemy
- * side) XORed with its DirectionFlip override. r0 receives the combined flip
- * flag, r1 the raw DirectionFlip byte (both are live outputs for callers). */
+/* Flip state of a battle object: the alliance byte XOR the direction-flip byte.
+ * Returns the XOR (r0) and the raw direction flip (r1). */
+typedef struct {
+    u32 flipped;   /* alliance ^ direction flip */
+    u32 direction; /* raw DirectionFlip byte */
+} ObjectFlip;
+
+static ObjectFlip read_object_flip(u32 object) {
+    ObjectFlip result;
+    u32 alliance = LD8(object + oBattleObject_Alliance);
+    u32 direction = LD8(object + oBattleObject_DirectionFlip);
+    result.flipped = alliance ^ direction;
+    result.direction = direction;
+    return result;
+}
+
+/* object_getFlip(r5 = object) -> r0 = alliance ^ direction, r1 = direction */
 Next object_getFlip(void) {
-    u32 flip = LD8(R5 + oBattleObject_DirectionFlip);
-    R0 = LD8(R5 + oBattleObject_Alliance) ^ flip;
-    R1 = flip;
+    ObjectFlip flip = read_object_flip(R5);
+    R0 = flip.flipped;
+    R1 = flip.direction;
     RETURN_TO_CALLER();
 }
 
@@ -5308,39 +5451,28 @@ Next battle_objectCheckPanelByAlliance_800E5AC(void) {
 }
 
 /* ── object_canMove ── */
-/* object_canMove (0800E5E2): asks whether the current object is allowed to move.
- *
- * Calls object_getFlag (which reads the object pointer from r4) and tests the
- * returned flag word against the "action blocked" mask 0x5040. Returns
- * r0 = 1 when nothing blocks the object, r0 = 0 when one of the blocking bits
- * is set. r4 is pushed/popped around the call, so it comes out unchanged;
- * r1 is left holding the mask, and the NZ flags reflect the returned boolean. */
-Next object_canMove(void) {
-    /* push {r4,lr}: the object pointer in r4 must survive the call */
-    u32 savedR4 = R4;
-
-    /* r0 = the object's flag word */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_object_canMove(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFlag);
+    return R0;
+}
 
-    /* mov r4, r0 assembles to the flag-setting adds r4, r0, #0 form
-     * (clears C and V); the TST that follows doesn't touch them. */
-    SET_FLAGS_ADD(R0, 0);
-    R4 = R0;
+/* Object status flags that stop an object from moving. */
+#define OBJECT_IMMOBILE_FLAGS 0x5040
 
-    /* flag bits that forbid the object from moving/acting */
-    R1 = 0x5040;
-    u32 blocked = R4 & R1;
+/* True if none of the object's status flags prevent it from moving. */
+static bool object_can_move(u32 object) {
+    u32 flags = call_object_getFlag_object_canMove(object);
+    return (flags & OBJECT_IMMOBILE_FLAGS) == 0;
+}
 
-    /* pop {r4,pc}: restores the caller's r4 */
-    R4 = savedR4;
-
-    if (blocked != 0) {
-        R0 = 0; /* a blocking flag is set: the object cannot move */
-    } else {
-        R0 = 1; /* nothing blocks it: free to move */
-    }
-    SET_FLAGS_NZ(R0);
-
+/* object_canMove(r5 = object) -> r0 = 1 if it can move, else 0; r1 = the mask tested */
+Next object_canMove(void) {
+    R0 = object_can_move(R5);
+    R1 = OBJECT_IMMOBILE_FLAGS;
+    SET_FLAGS_ADD(R0, 0);   /* N/Z follow the result; C and V end up clear */
     RETURN_TO_CALLER();
 }
 
@@ -6109,17 +6241,27 @@ Next object_setInvulnerableTime(void) {
 }
 
 /* ── object_clearInvulnerableTime ── */
-/* object_clearInvulnerableTime(r5 = battle object):
- * Reset the object's post-hit invulnerability counter in its collision data
- * and clear the invulnerability flag (bit 8) via object_clearFlag.
- * Leaves r1/r2 as object_clearFlag left them (callers expect that). */
-Next object_clearInvulnerableTime(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST16(collisionData + oCollisionData_InvulnerabilityTimer, 0);
-
-    R0 = 8;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_object_clearFlag_result_object_clearInvulnerableTime;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result_object_clearInvulnerableTime call_object_clearFlag_object_clearInvulnerableTime(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result_object_clearInvulnerableTime){ R1, R2 };
+}
 
+/* object_clearInvulnerableTime: zero the invulnerability timer in the object's
+ * collision data, then clear flag 8 on the object. */
+static void clear_invulnerable_time(u32 object) {
+    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+    ST16(collision + oCollisionData_InvulnerabilityTimer, 0);
+    call_object_clearFlag_object_clearInvulnerableTime(8, object);
+}
+
+/* object_clearInvulnerableTime(r5 = object) */
+Next object_clearInvulnerableTime(void) {
+    clear_invulnerable_time(R5);
     RETURN_TO_CALLER();
 }
 

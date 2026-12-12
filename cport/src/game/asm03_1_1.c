@@ -4466,7 +4466,7 @@ Next runPendingWorkIfFlagged_803EA1C(void) {
 
 /* ── net_isLinkConnected_803EA2C ── */
 /* eLinkState == 0x0C means the link is up. Returns 1 if connected, else 0. */
-static u32 link_is_connected(void) {
+u32 link_is_connected(void) {
     u8 link_state = LD8(A_eLinkState);
     if (link_state == 0x0C)
         return 1;

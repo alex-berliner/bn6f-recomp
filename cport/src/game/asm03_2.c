@@ -2767,10 +2767,10 @@ static inline call_sub_8047B88_result call_sub_8047B88(u32 r0, u32 r5) {
     return (call_sub_8047B88_result){ R0, R5 };
 }
 
-/* register form: generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 has no typed C interface yet */
-static inline void call_menu_clampListScrollAfterCountChange_8047CB6(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(menu_clampListScrollAfterCountChange_8047CB6);
+void clamp_list_scroll_after_count_change(u32 list);
+/* generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 calls its typed function clamp_list_scroll_after_count_change directly (C values, no guest registers) */
+static inline void call_menu_clampListScrollAfterCountChange_8047CB6(u32 list) {
+    clamp_list_scroll_after_count_change(list);
 }
 
 void copy_table_to_work_buffer(void);
@@ -2795,12 +2795,10 @@ static inline void call_ow_runEventStepFromStateTable(u32 object) {
     run_event_step(object);
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_mail_redrawSelectedEntry_804758C_result;
-/* register form: generated wrapper: mail_redrawSelectedEntry_804758C has no typed C interface yet */
-static inline call_mail_redrawSelectedEntry_804758C_result call_mail_redrawSelectedEntry_804758C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(mail_redrawSelectedEntry_804758C);
-    return (call_mail_redrawSelectedEntry_804758C_result){ R5, R8, R9, R10, R11, R12 };
+void redraw_selected_entry(u32 entry_index);
+/* generated wrapper: mail_redrawSelectedEntry_804758C calls its typed function redraw_selected_entry directly (C values, no guest registers) */
+static inline void call_mail_redrawSelectedEntry_804758C(u32 entry_index) {
+    redraw_selected_entry(entry_index);
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_background_LoadAreaTiles_8047800_result;
@@ -3482,7 +3480,7 @@ static inline call_mail_drawSelectedEntry_80478D4_result call_mail_drawSelectedE
 
 /* Redraw the currently selected mail entry. The callee draws it and leaves
  * its results in r8-r12, which this function passes through unchanged. */
-static void redraw_selected_entry(u32 entry_index) {
+void redraw_selected_entry(u32 entry_index) {
     call_mail_drawSelectedEntry_80478D4(entry_index);
 }
 
@@ -4469,7 +4467,7 @@ Next sub_8047CB0(void) {
  *   u16 +0x14  scroll offset used when the list is short (<= 4 items)
  *   u16 +0x18  page offset used when the list is long (> 4 items)
  */
-static void clamp_list_scroll_after_count_change(u32 list) {
+void clamp_list_scroll_after_count_change(u32 list) {
     s32 count = (s32)LD16(list + 0x12);
 
     if (count > 4) {

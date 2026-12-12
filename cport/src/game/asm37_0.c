@@ -4264,7 +4264,7 @@ Next sub_813D62C(void) {
 /* ── link_RequestDisconnect_813D8C4 ── */
 /* Request a link disconnect by storing 4 into the eLinkState request word.
  * The original leaves r0 and r1 as scratch values, which the contract lists as clobbered. */
-static void link_request_disconnect(void) {
+void link_request_disconnect(void) {
     ST32(A_eLinkState + (A_dword_2009A28 - 0x20099D0), 4);
 }
 

@@ -5941,8 +5941,13 @@ Next chipSelect_QueueEntryIconGfx_8028284(void) {
 }
 
 /* ── nullsub_14 ── */
-/* nullsub_14: 080282AC THUMB — empty stub; does nothing. */
+/* nullsub_14 (080282AC): does nothing. Callers use it as an empty hook. */
+static void null_hook(void) {
+}
+
+/* nullsub_14(lr) -> (none). Returns straight to the caller. */
 Next nullsub_14(void) {
+    null_hook();
     RETURN_TO_CALLER();
 }
 

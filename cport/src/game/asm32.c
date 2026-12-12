@@ -11947,39 +11947,58 @@ Next petMenu_updateObject_81169B0(void) {
 }
 
 /* ── npc_tickDisappearTimer_81169D8 ── */
-/* npc_tickDisappearTimer_81169D8: run one step of an object's exit/disappear sequence.
- * While the signed 16-bit flag at r7+0x10 is set, do nothing. Otherwise
- * count the byte timer at r5+0xC down; when it reaches zero, put the
- * object into state 4 with animation id 0x23 and reload its sprite
- * (animation 1, no shadow).
- *
- * r4/r5 are preserved; r2/r3 are never touched. r0/r1 keep the values
- * the original leaves behind on the early-exit paths. */
-Next npc_tickDisappearTimer_81169D8(void) {
-    /* Nothing to do while the +0x10 flag is set. (r0 holds the 0x10
-     * offset the original computes before the load.) */
-    R0 = 0x10;
-    s32 flag = LDS16(R7 + 0x10);
-    R1 = (u32)flag;
-    SET_FLAGS_NZ(flag);
-    if (flag != 0)
-        RETURN_TO_CALLER();
-
-    /* Tick the timer down; still busy until it hits zero. */
-    u32 timer = LD8(R5 + 0xC);
-    R0 = timer - 1;
-    ST8(R5 + 0xC, timer - 1);
-    SET_FLAGS_CMP(timer, 1);
-    if (timer != 1)
-        RETURN_TO_CALLER();
-
-    /* Timer expired: switch to the exit state and reset the sprite. */
-    ST8(R5 + 9, 4);
-    ST8(R5 + 0, 0x23);
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_npc_tickDisappearTimer_81169D8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_npc_tickDisappearTimer_81169D8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_npc_tickDisappearTimer_81169D8 call_sprite_loadAnimationData_npc_tickDisappearTimer_81169D8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_npc_tickDisappearTimer_81169D8){ R2, R4, R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_sprite_noShadow_result_npc_tickDisappearTimer_81169D8;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_npc_tickDisappearTimer_81169D8 call_sprite_noShadow_npc_tickDisappearTimer_81169D8(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_npc_tickDisappearTimer_81169D8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* npc_tickDisappearTimer_81169D8 (0x081169D8).
+ * Counts down the disappear timer at npc+0xC while the controller's delay at
+ * ctrl+0x10 is zero. When the timer reaches zero, the NPC switches to its
+ * vanish animation and hides its shadow. */
+static void npc_tick_disappear_timer(u32 npc, u32 ctrl) {
+    u8 timer;
+
+    /* Wait while the controller's delay is still running. */
+    if (LDS16(ctrl + 0x10) != 0)
+        return;
+
+    /* Count the disappear timer down by one. */
+    timer = (u8)(LD8(npc + 0xC) - 1);
+    ST8(npc + 0xC, timer);
+    if (timer != 0)
+        return;
+
+    /* Timer expired: set the vanish state and play its animation. */
+    ST8(npc + 9, 4);
+    ST8(npc, 0x23);
+    call_sprite_setAnimation_npc_tickDisappearTimer_81169D8(1, npc);
+    call_sprite_loadAnimationData_npc_tickDisappearTimer_81169D8(npc);
+    call_sprite_noShadow_npc_tickDisappearTimer_81169D8(npc);
+}
+
+/* npc_tickDisappearTimer_81169D8: inputs r5 (npc), r7 (controller); outputs r5. */
+Next npc_tickDisappearTimer_81169D8(void) {
+    npc_tick_disappear_timer(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -14111,49 +14130,31 @@ Next sub_811788C(void) {
 }
 
 /* ── object_dispatchModeHandler_81178D8 ── */
-/* object_dispatchModeHandler_81178D8: behaviour dispatcher for the object whose pointer is in R5.
- *
- * The byte at [R5+8] is the object's mode, stored already scaled as a byte
- * offset into the handler pointer table at off_81178EC (the game only uses
- * 0, 4 or 8, which select sprite_slotInitKind23_81178FC / sprite_refreshAnimationAndPosition_811794C / sub_8117990). The word
- * read from the table is the handler's Thumb entry address (odd). That word
- * is the call target and is also passed to the handler itself in R0, along
- * with the mode byte in R1 and the shared work-area address in R7; R2-R6 and
- * R8-R12 pass through untouched. Whatever the handler leaves in R0/R1 and
- * the flags is what the caller of this dispatcher sees.
- *
- * Note the mode byte is added to the table base *directly* (ldr r0, [r0,r1]),
- * so it must not be re-scaled here -- the loaded word, not mode/4, decides
- * which handler runs.
- */
+/* Handler address for an object's mode. The byte at +8 is used as a raw byte
+ * offset into a table of three handler addresses at A_off_81178EC. */
+static u32 mode_handler_address(u32 object) {
+    u32 mode = LD8(object + 8);
+    return LD32(A_off_81178EC + mode);
+}
 
-#define HANDLER_SUB_81178FC 0x081178FDu /* = sprite_slotInitKind23_81178FC + 1 (Thumb) */
-#define HANDLER_SUB_811794C 0x0811794Du /* = sprite_refreshAnimationAndPosition_811794C + 1 (Thumb) */
-#define HANDLER_SUB_8117990 0x08117991u /* = sub_8117990 + 1 (Thumb) */
-
-Next object_dispatchModeHandler_81178D8(void) {
-    u32 mode = (u8)LD8(R5 + 8);
-
+/* Calls a mode handler through its address with r7 = byte_2011C10
+ * (the original's mov lr, pc; bx r0). */
+static void call_mode_handler_object_dispatchModeHandler_81178D8(u32 handler_addr) { /* register form: calls through a guest code address (noted by the tool) */
     R7 = A_byte_2011C10;
-    R1 = mode;
+    GUEST_CALL_ADDR(handler_addr);
+}
 
-    /* Fetch the handler pointer exactly as the original does: the mode byte
-     * is added straight to the table base, and the loaded word is both the
-     * branch target and the value handed to the callee in R0. */
-    u32 handler = LD32(A_off_81178EC + mode);
-    R0 = handler;
+/* Looks up the object's mode handler and runs it. */
+static void dispatch_mode_handler(u32 object) {
+    call_mode_handler_object_dispatchModeHandler_81178D8(mode_handler_address(object));
+}
 
-    if (handler == HANDLER_SUB_81178FC) {
-        GUEST_CALL(sprite_slotInitKind23_81178FC);
-    } else if (handler == HANDLER_SUB_811794C) {
-        GUEST_CALL(sprite_refreshAnimationAndPosition_811794C);
-    } else if (handler == HANDLER_SUB_8117990) {
-        GUEST_CALL(sub_8117990);
-    }
-    /* Any other word can only result from reading past the three-entry table
-     * (mode >= 12, which real game states never produce). In that case the
-     * loaded pointer simply remains in R0 and nothing else is disturbed. */
-
+/* object_dispatchModeHandler_81178D8: r5 = object. Runs the handler for the
+ * object's mode, then returns to the original caller. */
+Next object_dispatchModeHandler_81178D8(void) {
+    u32 return_addr = LR;
+    dispatch_mode_handler(R5);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -15114,41 +15115,33 @@ Next entity_setLookupEntryStateFromFlag_8117D10(void) {
 }
 
 /* ── objectStateDispatcher_8117D2C ── */
-/* objectStateDispatcher_8117D2C: state-machine dispatcher for the object in r5.
- * The byte at [r5,#8] is the object's current state, stored as a *byte
- * offset* into the jump table at off_8117D40 (0, 4 or 8) - the original's
- * `ldr r0, [r0, r1]` uses an unscaled register offset, so the value is not
- * a word index. The selected handler is then called with
- * r0 = its own table entry (thumb address, so the handler can find the
- * data/entries that follow it in the table) and r1 = the state byte.
- * All other registers and the condition flags pass straight through to the
- * handler, and whatever the handler leaves becomes this function's result. */
+/* Call the handler the object's state byte selects. The table holds Thumb
+ * code addresses, indexed by a byte offset (0, 4, 8). The handler runs with
+ * r5 = object and returns to the caller of this routine. */
 
+/* Call a guest code address (Thumb, bit 0 set). Sets lr to the return point in
+ * this helper and clobbers the caller's LR, so the caller restores it.
+ * register form: a call through a code address needs mov lr, pc; bx rN. */
+static void call_guest_handler(u32 handler_addr) {
+    GUEST_CALL_ADDR(handler_addr);
+}
 
+/* Pick and run the state handler for this object. */
+static void run_object_state_handler(u32 object) {
+    u32 state_offset = LD8(object + 8);                        /* state index byte */
+    u32 handler_addr = LD32(A_off_8117D40 + state_offset);     /* table entry */
+    call_guest_handler(handler_addr);
+}
 
+/* objectStateDispatcher_8117D2C: 08117D2C-08117D4C THUMB
+ *   inputs:  r5 lr
+ *   outputs: r2 r3 r5 r10 r11 (left by the handler)
+ *   clobbers: nz c v r0 r1 r4 r6 r7 r8 r9 r12 lr
+ *   preserved: - */
 Next objectStateDispatcher_8117D2C(void) {
-    u32 state = LD8(R5 + 8); /* byte offset into the jump table: 0, 4 or 8 */
-    u32 handler = LD32(A_off_8117D40 + state);
-
-    R0 = handler; /* callee receives its own table entry, not the caller's r0 */
-    R1 = state;
-
-    switch (state) {
-    case 0:
-        GUEST_CALL(battleObject_initDmgNumberCounter_8117D4C);
-        break;
-    case 4:
-        GUEST_CALL(battleObject_dispatchModeHandler_8117DC8);
-        break;
-    case 8:
-        GUEST_CALL(sub_8117EC0);
-        break;
-    default:
-        /* Unreachable in practice: the state byte is always 0, 4 or 8. The
-           original would jump through whatever word sits at table+state. */
-        break;
-    }
-
+    u32 caller_return = LR;     /* the handler's call overwrites LR */
+    run_object_state_handler(R5);
+    LR = caller_return;         /* restore the return address for the caller */
     RETURN_TO_CALLER();
 }
 
@@ -18448,9 +18441,19 @@ Next sprite_dispatchUpdate_8118FC0(void) {
 }
 
 /* ── nullsub_8118FE0 ── */
-/* nullsub_8118FE0: empty stub — pushes and immediately pops LR, doing nothing.
- * Present in the original ROM only to occupy a slot in a function table. */
+/* nullsub_8118FE0: a do-nothing routine. Its only job is to return to the caller
+ * (the original pushes LR and pops it straight back into PC). Nothing is read,
+ * written, or changed, so there is no state to pass in or out. */
+static void nullsub_8118FE0_body(void) {
+}
+
+/* nullsub_8118FE0: 08118FE0-08118FE4 THUMB, bn6f asm32.s:23515
+ *   inputs:  lr
+ *   outputs: -
+ *   clobbers: -
+ *   preserved: - */
 Next nullsub_8118FE0(void) {
+    nullsub_8118FE0_body();
     RETURN_TO_CALLER();
 }
 

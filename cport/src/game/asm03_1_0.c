@@ -1698,11 +1698,10 @@ static inline call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C call_z
     return (call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C){ R2, R3 };
 }
 
-typedef struct { u32 r2, r3; } call_ZeroFillGFX30025c0_result;
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
-static inline call_ZeroFillGFX30025c0_result call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-    return (call_ZeroFillGFX30025c0_result){ R2, R3 };
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(void) {
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 /* register form: generated wrapper: sub_8006910 has no typed C interface yet */
@@ -1978,9 +1977,10 @@ static inline call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC call
     return (call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC){ R2, R3 };
 }
 
-/* register form: generated wrapper: ZeroFillGFX30025c0 has no typed C interface yet */
+void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
+    zero_fill_bg_tile_id_blocks(A_eToolkit);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_map_triggerEnterMapOnWarp_8005C04_result;
