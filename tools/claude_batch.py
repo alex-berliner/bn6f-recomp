@@ -161,6 +161,12 @@ def res(name: str) -> dict[str, Any]:
     return json.loads(rfile(name).read_text())
 
 
+def sres(step: str, name: str) -> dict[str, Any]:
+    """A mechanical step's own result, read from its directory: res() routes by the step sets, and a part picked
+    by an earlier step or batch (IDIOM, UNWRAP, ...) would be read from that step's result instead."""
+    return json.loads((OUT / step / name / "result.json").read_text())
+
+
 def put(name: str, **kw: Any) -> None:
     r = res(name)
     r.update(kw)
@@ -1039,7 +1045,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["convert_ptrs"] = picked
         PTRS.update(picked)
         p["names"] += picked
-        p["parts"].append(f"ptr-pass {len(picked)} parts ({sum(sum(res(n)['converted'].values()) for n in picked)} edits)")
+        p["parts"].append(f"ptr-pass {len(picked)} parts ({sum(sum(sres('_ptrs', n)['converted'].values()) for n in picked)} edits)")
     if getattr(a, "structs", 0):
         import struct_pass
         skip = set()
@@ -1055,8 +1061,8 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         p["convert_structs"] = picked
         STRUCTS.update(picked)
         p["names"] += picked
-        p["parts"].append(f"structs {len(picked)} parts ({sum(sum(res(n)['converted'].values()) for n in picked)} accesses converted, "
-                          f"{sum(sum(res(n)['left'].values()) for n in picked)} left)")
+        p["parts"].append(f"structs {len(picked)} parts ({sum(sum(sres('_structs', n)['converted'].values()) for n in picked)} accesses converted, "
+                          f"{sum(sum(sres('_structs', n)['left'].values()) for n in picked)} left)")
     if getattr(a, "struct_sig", 0):
         import struct_sig
         skip = set()
