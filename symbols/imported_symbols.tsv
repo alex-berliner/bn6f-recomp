@@ -12715,7 +12715,7 @@
 0x081376E8	thumb	clearToolkitUnk2002230RecordFields_81376E8
 0x08137700	thumb	timer_setNoTimeout_8137700
 0x08137718	thumb	GiveFolder
-0x08137790	thumb	sub_8137790
+0x08137790	thumb	chipCycle_rotateSChipSlotsAndReapply_8137790
 0x081377EC	thumb	isFolderSlotInUse_81377EC
 0x08137808	thumb	clearChipGiftRecordAndTakeChipsSlot0_8137808
 0x0813781C	thumb	takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C
