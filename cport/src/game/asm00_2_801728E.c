@@ -1898,13 +1898,16 @@ Next object_applySelfCollision_8019F44(void) {
 }
 
 /* ── battle_SetObjectHitModifier_8019F86 ── */
-/* battle_SetObjectHitModifier_8019F86(r0 = hit modifier value, r5 = battle object):
- * store the object's hit modifier into its collision data.
- * Returns (r1) the pointer to the collision data that was written. */
+/* Store the low byte of hit_modifier into the collision data of a battle object. */
+static void set_object_hit_modifier(u32 hit_modifier, u32 battle_object) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST8(collision_data + oCollisionData_HitModifierBase, (u8)hit_modifier);
+}
+
+/* battle_SetObjectHitModifier_8019F86(r0 = hit modifier, r5 = battle object) -> nothing
+ * r1 is scratch (used only to hold the collision data pointer). */
 Next battle_SetObjectHitModifier_8019F86(void) {
-    u32 *collisionData = (u32 *)LD32(R5 + oBattleObject_CollisionDataPtr);
-    ST8((u32)collisionData + oCollisionData_HitModifierBase, R0);
-    R1 = (u32)collisionData;
+    set_object_hit_modifier(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2767,28 +2770,40 @@ Next battleObject_clearHitFlags_801A29A(void) {
 }
 
 /* ── battleObject_resetCollisionState_801A2B0 ── */
-/* battleObject_resetCollisionState_801A2B0(r5 = battle object):
- * Reset an object's collision state: clear its status flag bits, zero the
- * collision timer, and restore its Z coordinate from its AI data block.
- * Leaves r0 = restored Z value, r3 = collision data pointer. */
-Next battleObject_resetCollisionState_801A2B0(void) {
-    /* Clear the object's main and secondary status flags. */
-    R0 = 0x80000000;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_battleObject_resetCollisionState_801A2B0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(object_clearFlag);
-    R0 = 0x20000;
-    GUEST_CALL(object_clearFlag2);
+}
 
-    /* Zero the collision data timer at offset 0x2c. */
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
+typedef struct { u32 r1, r2; } call_object_clearFlag2_result_battleObject_resetCollisionState_801A2B0;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_battleObject_resetCollisionState_801A2B0 call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_battleObject_resetCollisionState_801A2B0){ R1, R2 };
+}
+
+/* Clear the object's collision state: its hit-stun timer, and its Z position
+ * restored from the saved value in its AI data. */
+static void battleObject_resetCollisionState(u32 object) {
+    call_object_clearFlag_battleObject_resetCollisionState_801A2B0(0x80000000, object);
+    call_object_clearFlag2_battleObject_resetCollisionState_801A2B0(0x20000, object);
+
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
     ST16(collisionData + oCollisionData_HitStunTimer, 0);
 
-    /* Restore the object's Z position from the AI data block. */
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 z = LD16(aiData + oAIData_SavedZ16);
-    ST16(R5 + oBattleObject_Z16, z);
+    u32 aiData = LD32(object + oBattleObject_AIDataPtr);
+    ST16(object + oBattleObject_Z16, LD16(aiData + oAIData_SavedZ16));
+}
 
-    R3 = collisionData;
-    R0 = z;
+/* battleObject_resetCollisionState_801A2B0: r5 = object.
+ * r2 is left by the object_clearFlag2 call, so this adapter writes no output itself. */
+Next battleObject_resetCollisionState_801A2B0(void) {
+    battleObject_resetCollisionState(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3505,15 +3520,17 @@ Next battle_applyStatusEffectFamily1(void) {
 }
 
 /* ── battle_ClearObjectCollisionResult_801A5E2 ── */
-/* battle_ClearObjectCollisionResult_801A5E2(r5 = battle object):
- * Reset the object's collision result: clear the collision data fields at
- * offsets 0x48 and 0x4C (the field at 0x4C directly follows the one at 0x48). */
+/* Zero the last-hit object pointer and the word at offset 0x4C of the
+ * battle object's collision data. */
+static void clear_object_collision_result(u32 battle_object) {
+    u32 collision_data = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    ST32(collision_data + oCollisionData_LastHitObjectPtr, 0);
+    ST32(collision_data + 0x4C, 0);
+}
+
+/* battle_ClearObjectCollisionResult_801A5E2(r5 = battle object) -> no outputs */
 Next battle_ClearObjectCollisionResult_801A5E2(void) {
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-
-    ST32(collisionData + oCollisionData_LastHitObjectPtr, 0);
-    ST32(collisionData + oCollisionData_LastHitObjectPtr + 4, 0); /* offset 0x4C */
-
+    clear_object_collision_result(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3826,32 +3843,39 @@ Next battle_buffTwoStatsPlus2OnEventF6_801A720(void) {
 }
 
 /* ── battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A ── */
-/* battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(r2 = column index, r4 = caller value (preserved), r5 = battle object):
- * When the object's collision data says it is standing on a specific kind of panel
- * (byte at +0xA4 equal to 0xF6), aim the AI's Unk_12 marker two columns ahead,
- * saturating at 7, and run battle_applyPanelEventF6Status with the AI data / collision data / object
- * pointers. Otherwise just fall through, leaving the compare flags behind for the
- * caller. r2 (and c/v when the callee runs) come back from battle_applyPanelEventF6Status. */
-Next battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(void) {
-    u32 saved_r4 = R4;
-    u32 collisionData = LD32(R5 + oBattleObject_CollisionDataPtr);
-    u32 collisionByte = LD8(collisionData + 0xA4);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_applyPanelEventF6Status has no typed C interface yet */
+static inline void call_battle_applyPanelEventF6Status(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_applyPanelEventF6Status);
+}
 
-    if (collisionByte == 0xF6) {
-        u32 target;
-        R3 = LD32(R5 + oBattleObject_AIDataPtr);
-        /* The original reads the old Unk_12 value, but it is dead: r0 is
-         * immediately overwritten by the add below. */
-        target = R2 + 2;
-        if ((s32)target > 7)
-            target = 7;
-        ST8(R3 + oAIData_CounterHitChain, target);
-        R4 = collisionData;      /* battle_applyPanelEventF6Status expects the collision data pointer in r4 */
-        GUEST_CALL(battle_applyPanelEventF6Status);
-        R4 = saved_r4;           /* restore the caller's r4, as the original's pop does */
-    } else {
-        SET_FLAGS_CMP(collisionByte, 0xF6);
-    }
+/* Panel type that triggers the special-panel AI response. */
+#define COLLISION_PANEL_TYPE_OFFSET 0xA4
+#define PANEL_TYPE_F6               0xF6
+#define COUNTER_HIT_CHAIN_MAX       7
+
+/* If the battle object stands on an F6 panel, set its counter-hit chain to
+ * front_column + 2 (capped at 7) and fire the F6 panel event. */
+static void aim_two_columns_ahead_on_special_panel(u32 battle_object, u32 front_column) {
+    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    u8 panel_type = LD8(collision + COLLISION_PANEL_TYPE_OFFSET);
+    if (panel_type != PANEL_TYPE_F6)
+        return;
+
+    u32 ai = LD32(battle_object + oBattleObject_AIDataPtr);
+    s32 chain = (s32)(front_column + 2);
+    if (chain > COUNTER_HIT_CHAIN_MAX)
+        chain = COUNTER_HIT_CHAIN_MAX;
+    ST8(ai + oAIData_CounterHitChain, (u8)chain);
+
+    call_battle_applyPanelEventF6Status(battle_object);
+}
+
+/* Entry point (r2 = front column, r5 = battle object). The original pops r4 on
+ * return, so r4 ends as it started and the adapter does not write it. */
+Next battle_aiAimTwoColumnsAheadOnSpecialPanel_801A75A(void) {
+    aim_two_columns_ahead_on_special_panel(R5, R2);
     RETURN_TO_CALLER();
 }
 

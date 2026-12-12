@@ -4579,37 +4579,48 @@ Next battleObject_runBeastStatusEffect_81345B0(void) {
 }
 
 /* ── battleObject_runActionShieldOrStatusEffect_81345D4 ── */
-/* battleObject_runActionShieldOrStatusEffect_81345D4:
- * Fixed-parameter wrapper around battleObject_updateShieldOrStatusEffect_813468C — everything this routine does
- * is fill in one hard-coded argument set and delegate:
- *   r0 = 0x5A (90), r1 = 0x20 (32), r2 = 0x20 (32), r3 = 0x12 (18)
- *   r4 = pointer to the data table at byte_81331F4
- *   r5 = passed through untouched from the caller
- *   r6 = 0x40000000 (literal pool word at byte_81346FC)
- *   r7 = passed through untouched from the caller
- * All caller-saved state (r4-r7) is preserved across the call, exactly as the
- * original's push/pop pair does; only r0-r3/lr and the flags are clobbered. */
-Next battleObject_runActionShieldOrStatusEffect_81345D4(void) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    R0 = 0x5A;
-    R1 = 0x20;
-    R2 = 0x20;
-    R3 = 0x12;
-    R4 = A_byte_81331F4;
-    /* R5: forwarded unchanged to the callee */
-    R6 = 0x40000000;
-    /* R7: forwarded unchanged to the callee */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_updateShieldOrStatusEffect_813468C has no typed C interface yet */
+static inline void call_battleObject_updateShieldOrStatusEffect_813468C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battleObject_updateShieldOrStatusEffect_813468C);
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Parameters this action passes to the shared shield/status-effect update */
+#define SHIELD_EFFECT_ARG0   0x5A
+#define SHIELD_EFFECT_ARG1   0x20
+#define SHIELD_EFFECT_ARG2   0x20
+#define SHIELD_EFFECT_ARG3   0x12
+#define SHIELD_EFFECT_FLAGS  0x40000000
+
+/* Run the shield/status-effect action of a battle object, using this variant's
+ * parameters and data table. */
+static void run_shield_or_status_effect_action(u32 object) {
+    call_battleObject_updateShieldOrStatusEffect_813468C(
+        SHIELD_EFFECT_ARG0,
+        SHIELD_EFFECT_ARG1,
+        SHIELD_EFFECT_ARG2,
+        SHIELD_EFFECT_ARG3,
+        A_byte_81331F4,
+        object,
+        SHIELD_EFFECT_FLAGS);
+}
+
+/* battleObject_runActionShieldOrStatusEffect_81345D4(r5 = battle object)
+ * r4-r7 are preserved for the caller. */
+Next battleObject_runActionShieldOrStatusEffect_81345D4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    run_shield_or_status_effect_action(saved_r5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -6987,29 +6998,38 @@ Next battleObject_alignRowOffsetCheckSN3_81353DC(void) {
 }
 
 /* ── battle_aiRunTurnHandler_81353F0 ── */
-/* battle_aiRunTurnHandler_81353F0: tail-call wrapper around battle_aiCheckPanelRangeAndDoAttack_8134930.
- * Calls it with the fixed parameters (0x24, 0xA5, 0x28) and chip/flag
- * argument 6, forwarding the caller's r1 in r3 and the caller's r0 in r7
- * (where battle_aiCheckPanelRangeAndDoAttack_8134930 expects them). r4-r7 are preserved for the caller;
- * r0-r3 and the condition flags are whatever battle_aiCheckPanelRangeAndDoAttack_8134930 left behind. */
-Next battle_aiRunTurnHandler_81353F0(void) {
-    u32 r3_arg = R1;        /* caller's r1 becomes battle_aiCheckPanelRangeAndDoAttack_8134930's r3 */
-    u32 r7_arg = R0;        /* caller's r0 becomes battle_aiCheckPanelRangeAndDoAttack_8134930's r7 */
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-
-    R0 = 0x24;
-    R1 = 0xA5;
-    R2 = 0x28;
-    R3 = r3_arg;
-    R4 = 6;
-    R7 = r7_arg;            /* r5/r6 pass through unchanged */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0;
+/* register form: generated wrapper: battle_aiCheckPanelRangeAndDoAttack_8134930 has no typed C interface yet */
+static inline call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0 call_battle_aiCheckPanelRangeAndDoAttack_8134930_battle_aiRunTurnHandler_81353F0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R7 = r7;
     GUEST_CALL(battle_aiCheckPanelRangeAndDoAttack_8134930);
+    return (call_battle_aiCheckPanelRangeAndDoAttack_8134930_result_battle_aiRunTurnHandler_81353F0){ R2 };
+}
 
-    /* restore the callee-saved registers the original pops back */
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+/* Forwards the turn to the panel-range attack routine with fixed parameters
+ * (0x24, 0xA5, 0x28, count 6). Returns the routine's r2. */
+static u32 battle_ai_run_turn(u32 panel_context, u32 arg_r1, u32 arg_r5) {
+    return call_battle_aiCheckPanelRangeAndDoAttack_8134930_battle_aiRunTurnHandler_81353F0(
+        0x24, 0xA5, 0x28, arg_r1, 6, arg_r5, panel_context).r2;
+}
+
+/* battle_aiRunTurnHandler_81353F0 (r0 = panel context, r1 = arg, r5 = arg) -> r2.
+ * r5 and r6 come back from the callee unchanged, so they need no handling here. */
+Next battle_aiRunTurnHandler_81353F0(void) {
+    /* register form: the callee wrapper overwrites r4 and r7 with its own arguments,
+     * but the original restores them with pop, so the entry values are kept and written back. */
+    u32 entry_r4 = R4;
+    u32 entry_r7 = R7;
+    R2 = battle_ai_run_turn(R0, R1, R5);
+    R4 = entry_r4;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

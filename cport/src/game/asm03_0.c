@@ -2533,12 +2533,14 @@ Next battle_object_SelectHandlerByMode_80273CC(void) {
 }
 
 /* ── battleObject_setStateByteTo8_80273E4 ── */
-/* battleObject_setStateByteTo8_80273E4(r5 = pointer to a byte):
- * store 8 into the byte at r5; r0 = 8. */
+/* Store 8 into the byte at addr. Called with addr in r5 (the original leaves r0 clobbered). */
+static void store_byte_eight(u32 addr) {
+    ST8(addr, 8);
+}
+
+/* battleObject_setStateByteTo8_80273E4(r5 = address) -> no results */
 Next battleObject_setStateByteTo8_80273E4(void) {
-    R0 = 8;
-    SET_FLAGS_NZ(R0);
-    ST8(R5, R0);
+    store_byte_eight(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4858,35 +4860,36 @@ Next resetBattleRecordSlots_8027E90(void) {
 }
 
 /* ── battle_BuildFolderEntryRecords_8027EE8 ── */
-/* battle_BuildFolderEntryRecords_8027EE8(r4 = destination records, r5 = source header struct, r6 = slot limit):
- * Fill battle folder entries into 12-byte records. The record count is the
- * byte at [r5,#5], clamped to the limit in r6; each record gets a zero byte
- * at +0 and a pointer to its entry inside eBattleFolder (2 bytes per entry)
- * at +8. r4 and r6 are preserved by the original (push/pop), so the record
- * walk happens in a local pointer. r2 and r3 both end at 0 after filling;
- * when nothing is written, r3 holds the count byte that was read. */
+/* Fill up to `limit` folder-entry records at `records` (12 bytes each) from the
+ * count stored at source+5. Each record gets a zeroed flag byte at offset 0 and
+ * a pointer to eBattleFolder (advancing by 2 per record) at offset 8. Does
+ * nothing if the count or limit is zero. */
+static void build_folder_entry_records(u32 records, u32 source, u32 limit) {
+    u32 count = LD8(source + 5);
+
+    if (count == 0 || limit == 0)
+        return;
+
+    /* Signed minimum of count and limit. */
+    if ((s32)count >= (s32)limit)
+        count = limit;
+
+    u32 record = records;
+    u32 folder_entry = A_eBattleFolder;
+
+    /* count is nonzero here, so a do-while matches the original loop. */
+    do {
+        ST8(record, 0);
+        ST32(record + 8, folder_entry);
+        record += 12;
+        folder_entry += 2;
+    } while (--count != 0);
+}
+
+/* battle_BuildFolderEntryRecords_8027EE8(r4 = records, r5 = source, r6 = limit).
+ * r4 is returned unchanged (the original restores it from the stack). */
 Next battle_BuildFolderEntryRecords_8027EE8(void) {
-    u32 count = LD8(R5 + 5);
-
-    if (count == 0 || R6 == 0) {
-        R3 = count;             /* r3 keeps the ldrb result on this path */
-        RETURN_TO_CALLER();
-    }
-
-    u32 slots = ((s32)count < (s32)R6) ? count : R6;
-    u32 dst = R4;               /* local walk pointer; r4 itself is restored */
-    u32 entry = A_eBattleFolder;/* &eBattleFolder[0], 2 bytes per entry */
-
-    /* The byte at +0 is always 0, not the record index. */
-    for (u32 i = slots; i != 0; i--) {
-        ST8(dst, 0);
-        ST32(dst + 8, entry);
-        dst += 0xC;
-        entry += 2;
-    }
-
-    R2 = 0;
-    R3 = 0;
+    build_folder_entry_records(R4, R5, R6);
     RETURN_TO_CALLER();
 }
 

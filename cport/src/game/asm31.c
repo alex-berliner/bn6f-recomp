@@ -51301,24 +51301,37 @@ Next battle_spawnOwnedObject54(void) {
 }
 
 /* ── battle_ResetObjectTimerTo8_80C4072 ── */
-/* battle_ResetObjectTimerTo8_80C4072(r0 = object pointer):
- * If the object exists, reset the field at offset +8 to 8 (likely a wait/counter).
- * Leaves r1 untouched when the pointer is null. */
+/* Timer field offset within the battle object. */
+#define OBJ_TIMER_OFFSET 8
+
+/* Sets the object's timer to 8 unless the object pointer is null.
+ * Returns the r1 value the original leaves behind: 8 if the timer was set,
+ * otherwise the input unchanged. */
+static u32 reset_object_timer_to_8(u32 object, u32 unchanged_r1) {
+    if (object == 0)
+        return unchanged_r1;
+    ST32(object + OBJ_TIMER_OFFSET, 8);
+    return 8;
+}
+
+/* battle_ResetObjectTimerTo8_80C4072(r0 = object) -> r1 */
 Next battle_ResetObjectTimerTo8_80C4072(void) {
-    if (R0 != 0) {
-        R1 = 8;
-        ST32(R0 + 8, R1);
-    }
+    R1 = reset_object_timer_to_8(R0, R1);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_SetObjectExtraFlag14_80C4086 ── */
-/* battle_SetObjectExtraFlag14_80C4086(r0 = battle object):
- * Mark the object's "extra vars" flag at ExtraVars+0x14 (e.g. an on-field
- * status trigger); does nothing when passed a null object pointer. */
+/* Mark a battle object's ExtraVars+0x14 flag as set.
+ * A null object pointer is ignored. */
+static void set_object_extra_flag14(u32 object) {
+    if (object == 0)
+        return;
+    ST32(object + oBattleObject_ExtraVars + 0x14, 1);
+}
+
+/* battle_SetObjectExtraFlag14_80C4086(r0 = object) */
 Next battle_SetObjectExtraFlag14_80C4086(void) {
-    if (R0 != 0)
-        ST32(R0 + oBattleObject_ExtraVars + 0x14, 1);
+    set_object_extra_flag14(R0);
     RETURN_TO_CALLER();
 }
 
@@ -54738,41 +54751,75 @@ Next battle_object_collisionPhase_80C4F02(void) {
 }
 
 /* ── battle_SpawnAndInitObjectType3_80C4FFE ── */
-/* battle_SpawnAndInitObjectType3_80C4FFE(r0-r2 = init arguments, r1-r3 also passed to the spawner):
- * Spawns a type-3 battle object via object_spawnType3 (called with r0 = 0;
- * the other arguments pass straight through). The new object comes back in
- * r5; if it is non-NULL, BasicBattleObjectInitialize is run on it with this
- * thunk's original r0-r2 shifted down into its r1-r3. The stack shuffling in
- * the original (push {r0-r2,r5,r6} / pop {r1-r3,r5,r6}) just preserves the
- * incoming arguments across the calls and slides r0-r2 into r1-r3.
- * Flags on the "nothing spawned" path: the "mov r0, r5" is really
- * "adds r0, r5, #0", so N/Z come from the object pointer and C/V are 0
- * (adding zero never carries or overflows). */
-Next battle_SpawnAndInitObjectType3_80C4FFE(void) {
-    u32 arg0 = R0, arg1 = R1, arg2 = R2;
-    u32 savedR5 = R5, savedR6 = R6;
-
-    /* Spawn with type = 0; r1-r3 are still the caller's values here. */
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r7; } call_object_spawnType3_result_battle_SpawnAndInitObjectType3_80C4FFE;
+/* register form: generated wrapper: object_spawnType3 has no typed C interface yet */
+static inline call_object_spawnType3_result_battle_SpawnAndInitObjectType3_80C4FFE call_object_spawnType3_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(object_spawnType3);
+    return (call_object_spawnType3_result_battle_SpawnAndInitObjectType3_80C4FFE){ R4, R5, R7 };
+}
 
-    u32 object = R5;
+typedef struct { u32 r1; } call_BasicBattleObjectInitialize_result_battle_SpawnAndInitObjectType3_80C4FFE;
+/* register form: generated wrapper: BasicBattleObjectInitialize has no typed C interface yet */
+static inline call_BasicBattleObjectInitialize_result_battle_SpawnAndInitObjectType3_80C4FFE call_BasicBattleObjectInitialize_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(BasicBattleObjectInitialize);
+    return (call_BasicBattleObjectInitialize_result_battle_SpawnAndInitObjectType3_80C4FFE){ R1 };
+}
 
-    /* adds r0, object, #0: N/Z from the pointer, C = V = 0. */
-    SET_FLAGS_ADD(object, 0);
+/* battle_SpawnAndInitObjectType3_80C4FFE: spawn a type-3 battle object, and if the
+ * spawn returned a non-zero object, run BasicBattleObjectInitialize on it.
+ *
+ * Known gap: BasicBattleObjectInitialize's wrapper returns only r1, so the r0, r2 and
+ * r3 values and the flags it leaves behind are not visible here. The adapter below
+ * therefore does not write r0, r2 or r3. The skip path (object == 0) needs r2 = entry
+ * r1 and r3 = entry r2, which this port does not set. Flags are set as the original's
+ * `mov r0, r5` (ADDS r5, 0) would set them, which is exact only for the skip path.
+ */
 
-    /* Restore the incoming arguments for the initializer:
-     * init(object, arg0, arg1, arg2). */
-    R0 = object;
-    R1 = arg0;
-    R2 = arg1;
-    R3 = arg2;
-    R5 = savedR5;
-    R6 = savedR6;
+typedef struct {
+    u32 r1;       /* init result, or the entry r0 when initialization is skipped */
+    u32 spawned;  /* object_spawnType3's result (r5) */
+} SpawnInitResult;
 
-    if (object != 0)
-        GUEST_CALL(BasicBattleObjectInitialize);
+static SpawnInitResult spawn_and_init_type3(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2,
+                                            u32 spawn_arg3, u32 spawn_arg4,
+                                            u32 saved_r5, u32 saved_r6) {
+    SpawnInitResult res;
+    call_object_spawnType3_result_battle_SpawnAndInitObjectType3_80C4FFE spawn =
+        call_object_spawnType3_battle_SpawnAndInitObjectType3_80C4FFE(0, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4);
 
+    res.spawned = spawn.r5;
+    if (spawn.r5 == 0) {
+        /* Nothing spawned: the original's pop leaves r1 = entry r0 */
+        res.r1 = init_arg0;
+        return res;
+    }
+
+    /* Initialize the new object with (object, entry r0, entry r1, entry r2, entry r5, entry r6) */
+    res.r1 = call_BasicBattleObjectInitialize_battle_SpawnAndInitObjectType3_80C4FFE(spawn.r5, init_arg0, spawn_arg1, spawn_arg2,
+                                              saved_r5, saved_r6).r1;
+    return res;
+}
+
+/* Thin adapter: r0..r4 are the spawn arguments; r5 and r6 are restored from their entry values */
+Next battle_SpawnAndInitObjectType3_80C4FFE(void) {
+    u32 saved_r5 = R5, saved_r6 = R6;
+    SpawnInitResult res = spawn_and_init_type3(R0, R1, R2, R3, R4, saved_r5, saved_r6);
+    R1 = res.r1;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    SET_FLAGS_ADD(res.spawned, 0);
     RETURN_TO_CALLER();
 }
 
@@ -61645,45 +61692,50 @@ Next battleObject_kind0x16SnakearmStep_80C6C6A(void) {
 }
 
 /* ── battleObject_dyingTickDespawn_80C6CBA ── */
-/* Field offsets/state constants used here that game.h spells differently
- * (the assembler listing calls them oBattleObject_Param1 /
- * oBattleObject_CurStateActionPhaseAndPhaseInitialized / CUR_STATE_DESTROY):
- *   +0x04: Param1            (u8, per-object behaviour parameter)
- *   +0x08: current state word (CUR_STATE_DESTROY = 8 marks the object dead) */
-#define oBattleObject_Param1 4
-#define oBattleObject_CurStateActionPhaseAndPhaseInitialized 8
-#define CUR_STATE_DESTROY 8
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA;
+/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
+static inline call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA call_sprite_getFrameParameters_battleObject_dyingTickDespawn_80C6CBA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_getFrameParameters);
+    return (call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-/* battleObject_dyingTickDespawn_80C6CBA(r5 = battle object):
- * Death tick. Objects with Param1 < 12 vanish as soon as their sprite
- * animation reports the end-of-animation bit (0x80); objects with
- * Param1 >= 12 linger for Timer2 more ticks first. Once the trigger fires,
- * the object is parked offscreen (X = 0xF0), its collision region is
- * cleared, and it is marked destroyed. Flags: nz from the last test/mov,
- * c/v carried over from the getFrameParameters call or the timer subtract. */
-Next battleObject_dyingTickDespawn_80C6CBA(void) {
-    if (LD8(R5 + oBattleObject_Param1) < 0xC) {
-        /* Ask the current sprite whether its animation has finished. */
-        GUEST_CALL(sprite_getFrameParameters);
-        R1 = 0x80;
-        SET_FLAGS_NZ(R0 & R1);
-        if ((R0 & 0x80) == 0)
-            RETURN_TO_CALLER();          /* still animating, keep the object */
+typedef struct { u32 r1; } call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA;
+/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
+static inline call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA call_object_clearCollisionRegion_battleObject_dyingTickDespawn_80C6CBA(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearCollisionRegion);
+    return (call_object_clearCollisionRegion_result_battleObject_dyingTickDespawn_80C6CBA){ R1 };
+}
+
+/* battleObject_dyingTickDespawn_80C6CBA: dying-state tick. Returns the new r1.
+ * Path 1 (Param1 < 0xC): if the sprite frame flag 0x80 is clear, return 0x80 and stop;
+ *   otherwise fall through to the despawn.
+ * Path 2 (Param1 >= 0xC): count Timer2 down; keep waiting while it is nonzero (r1 unchanged).
+ * Despawn: park X at 0xF0, clear the collision region, and switch to CUR_STATE_DESTROY. */
+static u32 dying_tick_despawn(u32 object, u32 r1_in) {
+    u32 param1 = LD8(object + oBattleObject_Param1);
+
+    if (param1 < 0xC) {
+        call_sprite_getFrameParameters_result_battleObject_dyingTickDespawn_80C6CBA frame = call_sprite_getFrameParameters_battleObject_dyingTickDespawn_80C6CBA(object);
+        if ((frame.r0 & 0x80) == 0)
+            return 0x80;
     } else {
-        /* Linger phase: count Timer2 down to zero before vanishing. */
-        u32 timer = LD16(R5 + oBattleObject_Timer2);
-        SET_FLAGS_CMP(timer, 1);
-        R0 = timer - 1;
-        ST16(R5 + oBattleObject_Timer2, R0);
-        if (R0 != 0)
-            RETURN_TO_CALLER();          /* time not up yet */
+        u16 timer = (u16)(LD16(object + oBattleObject_Timer2) - 1);
+        ST16(object + oBattleObject_Timer2, timer);
+        if (timer != 0)
+            return r1_in;
     }
 
-    /* Vanish: park offscreen, drop the hitbox, mark the object destroyed. */
-    ST16(R5 + oBattleObject_X16, 0xF0);
-    GUEST_CALL(object_clearCollisionRegion);
-    R0 = CUR_STATE_DESTROY;
-    SET_FLAGS_NZ(R0);
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, R0);
+    ST16(object + oBattleObject_X16, 0xF0);
+    u32 r1_out = call_object_clearCollisionRegion_battleObject_dyingTickDespawn_80C6CBA(object).r1;
+    ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    return r1_out;
+}
+
+/* battleObject_dyingTickDespawn_80C6CBA: r5 = object, r1 passed through on unchanged paths -> r1 */
+Next battleObject_dyingTickDespawn_80C6CBA(void) {
+    R1 = dying_tick_despawn(R5, R1);
     RETURN_TO_CALLER();
 }

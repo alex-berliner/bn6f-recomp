@@ -1180,45 +1180,52 @@ Next battle_loadPlayerEmotionStatusGfx_802A088(void) {
 }
 
 /* ── battle_ClearPendingEventFlag_802A0EC ── */
-/* battle_ClearPendingEventFlag_802A0EC: clear the byte flag at byte_20352CC (the battle-related flag in
- * the eStruct2035280 work area), signalling that the pending event is done.
- * Returns r1 = 0, r2 = 0x4C, and flags set from the MOV r2, #0x4C. */
+/* Clear the pending-event byte at eStruct2035280 + 0x4C (byte_20352CC).
+ * Returns 0x4C, the offset the original leaves in r2. */
+static u32 clear_pending_event_flag(void) {
+    ST8(A_eStruct2035280 + 0x4C, 0);
+    return 0x4C;
+}
+
+/* battle_ClearPendingEventFlag_802A0EC(lr) -> r2 */
 Next battle_ClearPendingEventFlag_802A0EC(void) {
-    R0 = A_eStruct2035280;
-    R1 = 0;
-    R2 = 0x4C; /* byte_20352CC - 0x2035280 */
-    SET_FLAGS_NZ(R2);
-    ST8(R0 + R2, R1);
+    R2 = clear_pending_event_flag();
     RETURN_TO_CALLER();
 }
 
 /* ── battle_DispatchPendingEvent_802A0F8 ── */
-/* battle_DispatchPendingEvent_802A0F8: check for a pending battle event and dispatch it.
- *
- * Reads the pending-event byte at byte_20352CC (field 0x4C of eStruct2035280).
- * If an event is pending, dispatches event flags 0x4000; afterwards the
- * pending-event state is always cleared via battle_ClearPendingEventFlag. */
-Next battle_DispatchPendingEvent_802A0F8(void) {
-    R0 = A_eStruct2035280;
-    R1 = 0;
-    R2 = 0x4C;                      /* byte_20352CC - eStruct2035280 */
-    R1 = LD8(R0 + R2);              /* pending event byte */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DACC_result_battle_DispatchPendingEvent_802A0F8;
+/* register form: generated wrapper: dispatch_801DACC has no typed C interface yet */
+static inline call_dispatch_801DACC_result_battle_DispatchPendingEvent_802A0F8 call_dispatch_801DACC_battle_DispatchPendingEvent_802A0F8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(dispatch_801DACC);
+    return (call_dispatch_801DACC_result_battle_DispatchPendingEvent_802A0F8){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    if (R1 != 0) {
-        /* Event pending: dispatch it. Flags afterwards are whatever the
-         * dispatch routine leaves. */
-        R0 = 0x4000;
-        GUEST_CALL(dispatch_801DACC);
-    } else {
-        /* No event: nothing to dispatch. Leave the flags as the original's
-         * "tst r1, r1" (with r1 == 0) did. */
-        SET_FLAGS_NZ(R1);
-    }
-
-    /* Clear the pending-event state before returning. On the dispatch path
-     * R1/R2 hold whatever dispatch_801DACC left, exactly as in the original. */
+typedef struct { u32 r2; } call_battle_ClearPendingEventFlag_802A0EC_result;
+/* register form: generated wrapper: battle_ClearPendingEventFlag_802A0EC has no typed C interface yet */
+static inline call_battle_ClearPendingEventFlag_802A0EC_result call_battle_ClearPendingEventFlag_802A0EC(void) {
     GUEST_CALL(battle_ClearPendingEventFlag_802A0EC);
+    return (call_battle_ClearPendingEventFlag_802A0EC_result){ R2 };
+}
 
+/* battle_DispatchPendingEvent_802A0F8: 0802A0F8-0802A11C THUMB.
+ * If the pending-event byte in eStruct2035280 (byte_20352CC) is nonzero,
+ * dispatch event 0x4000. Then always clear the pending-event flag.
+ * Callee-produced registers (r2..r12) are left by the wrapper calls. */
+static void dispatch_pending_event(void) {
+    u8 pending = LD8(A_eStruct2035280 + 0x4C);
+
+    if (pending != 0)
+        call_dispatch_801DACC_battle_DispatchPendingEvent_802A0F8(0x4000);
+
+    call_battle_ClearPendingEventFlag_802A0EC();
+}
+
+/* battle_DispatchPendingEvent_802A0F8(void) -> (registers left by the callees) */
+Next battle_DispatchPendingEvent_802A0F8(void) {
+    dispatch_pending_event();
     RETURN_TO_CALLER();
 }
 
@@ -7851,23 +7858,19 @@ Next battle_applyRewardByType_802CAA6(void) {
 }
 
 /* ── battle_ClearAllianceTargetSlotIfSelf_802CDD0 ── */
-/* battle_ClearAllianceTargetSlotIfSelf_802CDD0(r5 = battle object):
- * Clear this object's entry in the current-target slot of its alliance's
- * table (dword_203CFB0: two 0xC-byte alliance records, target pointer at +8).
- * Objects in the second alliance use the second record. Leaves the previous
- * slot value in r1 (0 if it was cleared, i.e. if it pointed at this object). */
+/* Clears the alliance's target slot if it points at this battle object.
+ * Alliance 0 uses the base slot; any other alliance uses the slot 0xC bytes later. */
+static void clear_alliance_target_slot_if_self(u32 battle_object) {
+    u32 target_slot = A_dword_203CFB0;
+    if (LD8(battle_object + oBattleObject_Alliance) != 0)
+        target_slot += 0xC;
+    if (LD32(target_slot + 8) == battle_object)
+        ST32(target_slot + 8, 0);
+}
+
+/* battle_ClearAllianceTargetSlotIfSelf_802CDD0(r5 = battle object) */
 Next battle_ClearAllianceTargetSlotIfSelf_802CDD0(void) {
-    u32 table = A_dword_203CFB0;
-
-    if (LD8(R5 + oBattleObject_Alliance) != 0)
-        table += 0xC;
-
-    R1 = LD32(table + 8);
-    if (R1 == R5) {
-        R1 = 0;
-        ST32(table + 8, R1);
-    }
-
+    clear_alliance_target_slot_if_self(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9072,18 +9075,20 @@ Next memBlock_ClearWorkArea_802D638(void) {
 }
 
 /* ── battleObject_incrementCollisionRegion_802D644 ── */
-/* battleObject_incrementCollisionRegion_802D644(r0 = index into byte_2000070):
- * Increment the counter byte at byte_2000070[index], clamped at 0xFF
- * (0xFF stays 0xFF instead of wrapping). r2 = incremented (possibly
- * clamped) value; flags reflect the comparison against 0xFF. */
+/* Increment the collision-region counter at byte_2000070[index], saturating at 0xFF.
+ * The stored byte is updated only when the new value fits in a byte, so a counter
+ * already at 0xFF stays there. Returns the incremented value (up to 0x100). */
+static u32 increment_collision_region(u32 index) {
+    u32 region_addr = A_byte_2000070 + index;
+    u32 count = LD8(region_addr) + 1;
+    if (count <= 0xFF)
+        ST8(region_addr, count);
+    return count;
+}
+
+/* battleObject_incrementCollisionRegion_802D644(r0 = index) -> r2 */
 Next battleObject_incrementCollisionRegion_802D644(void) {
-    u32 value = (u32)LD8(A_byte_2000070 + R0) + 1;
-
-    SET_FLAGS_CMP(value, 0xFF);
-    if ((s32)value <= 0xFF)
-        ST8(A_byte_2000070 + R0, value);
-
-    R2 = value;
+    R2 = increment_collision_region(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9388,16 +9393,35 @@ Next ai_checkUnk48FlagSet_802DD4A(void) {
 }
 
 /* ── battleObject_runAIScript_802DE5C ── */
-/* battleObject_runAIScript_802DE5C: if test battle flag 0x40 is set, run battle_processSelectedChip for
- * indices 0 and 1. Otherwise do nothing. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_TestBattleFlag_0x40_result_battleObject_runAIScript_802DE5C;
+/* register form: generated wrapper: TestBattleFlag_0x40 has no typed C interface yet */
+static inline call_TestBattleFlag_0x40_result_battleObject_runAIScript_802DE5C call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C(void) {
+    GUEST_CALL(TestBattleFlag_0x40);
+    return (call_TestBattleFlag_0x40_result_battleObject_runAIScript_802DE5C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_processSelectedChip_result;
+/* register form: generated wrapper: battle_processSelectedChip has no typed C interface yet */
+static inline call_battle_processSelectedChip_result call_battle_processSelectedChip(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_processSelectedChip);
+    return (call_battle_processSelectedChip_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* battleObject_runAIScript_802DE5C: 0802DE5C-0802DE74 THUMB, bn6f asm03_0.s:17233.
+ * If TestBattleFlag_0x40 reports the flag set (Z clear), run the AI script
+ * for chip slot 0 and then chip slot 1. Otherwise do nothing. */
+static void run_ai_script_if_flagged(void) {
+    if (call_TestBattleFlag_0x40_battleObject_runAIScript_802DE5C().z)      /* Z set: flag not set, nothing to do */
+        return;
+    call_battle_processSelectedChip(0);
+    call_battle_processSelectedChip(1);
+}
+
+/* inputs: r10 lr; outputs: r2-r12 (as left by the callee); clobbers: nz c v r0 r1 lr */
 Next battleObject_runAIScript_802DE5C(void) {
-    GUEST_CALL(TestBattleFlag_0x40); /* answers in Z; the original branches on it */
-    if (!ZERO_FLAG()) { /* the flag is set */
-        R0 = 0;
-        GUEST_CALL(battle_processSelectedChip);
-        R0 = 1;
-        GUEST_CALL(battle_processSelectedChip);
-    }
+    run_ai_script_if_flagged();
     RETURN_TO_CALLER();
 }
 
@@ -9636,19 +9660,32 @@ Next battle_updateCustGaugeFromAI_802E156(void) {
 }
 
 /* ── battle_DecrementAllianceTimer_802E1D8 ── */
-/* battle_DecrementAllianceTimer_802E1D8: tick down the timer field (+0x30) of the record that
- * getEntryPtr_2036120_1D0_802E070 returns for the alliance of the battle object in r5.
- * r1 = the timer's value after the update (0 if it was already 0). */
-Next battle_DecrementAllianceTimer_802E1D8(void) {
-    R0 = LD8(R5 + oBattleObject_Alliance);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getEntryPtr_2036120_1D0_802E070_result_battle_DecrementAllianceTimer_802E1D8;
+/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
+static inline call_getEntryPtr_2036120_1D0_802E070_result_battle_DecrementAllianceTimer_802E1D8 call_getEntryPtr_2036120_1D0_802E070_battle_DecrementAllianceTimer_802E1D8(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
+    return (call_getEntryPtr_2036120_1D0_802E070_result_battle_DecrementAllianceTimer_802E1D8){ R0 };
+}
 
-    u32 timer = LD16(R0 + 0x30);
-    if (timer != 0) {
-        timer--;
-        ST16(R0 + 0x30, timer);
-    }
-    R1 = timer;
+/* Timer field of the alliance entry returned by getEntryPtr_2036120_1D0_802E070. */
+#define ALLIANCE_ENTRY_TIMER 0x30
+
+/* Count down the alliance entry's timer by one tick, stopping at zero.
+ * The entry is looked up from the object's alliance byte. */
+static void decrement_alliance_timer(u32 battle_object) {
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
+    u32 entry = call_getEntryPtr_2036120_1D0_802E070_battle_DecrementAllianceTimer_802E1D8(alliance).r0;
+    u16 timer = LD16(entry + ALLIANCE_ENTRY_TIMER);
+
+    if (timer != 0)
+        ST16(entry + ALLIANCE_ENTRY_TIMER, timer - 1);
+}
+
+/* battle_DecrementAllianceTimer_802E1D8(r5 = battle object); returns to lr */
+Next battle_DecrementAllianceTimer_802E1D8(void) {
+    decrement_alliance_timer(R5);
     RETURN_TO_CALLER();
 }
 

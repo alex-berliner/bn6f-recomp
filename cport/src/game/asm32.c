@@ -12003,14 +12003,26 @@ Next battle_reloadObjectSprite_8116A04(void) {
 }
 
 /* ── battleObject_setCurStateAndQueueOamForShadow_8116A28 ── */
-/* battleObject_setCurStateAndQueueOamForShadow_8116A28: conditionally fix up a state byte, then continue into battle_queueOamEntriesForBattleObjectStateShadow_8116A44.
- * If the counter byte pointed to by r7 has reached 8, the byte at r5+8 is also
- * set to 8 (both are kept in sync). Flags/results come from battle_queueOamEntriesForBattleObjectStateShadow_8116A44. */
-Next battleObject_setCurStateAndQueueOamForShadow_8116A28(void) {
-    if (LD8(R7) == 8)
-        ST8(R5 + 8, 8);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result;
+/* register form: generated wrapper: battle_queueOamEntriesForBattleObjectStateShadow_8116A44 has no typed C interface yet */
+static inline call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44(void) {
     GUEST_CALL(battle_queueOamEntriesForBattleObjectStateShadow_8116A44);
+    return (call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44_result){ R5 };
+}
+
+/* Store state 8 into the object's byte at +8 when the byte at statePtr is 8,
+ * then queue the shadow's OAM entries. Returns r5 as the queueing call leaves it. */
+static u32 set_cur_state_and_queue_shadow_oam(u32 battleObject, u32 statePtr) {
+    if (LD8(statePtr) == 8)
+        ST8(battleObject + 8, 8);
+    return call_battle_queueOamEntriesForBattleObjectStateShadow_8116A44().r5;
+}
+
+/* battleObject_setCurStateAndQueueOamForShadow_8116A28 (08116A28):
+ * inputs r5 = battle object, r7 = pointer to its state byte; output r5. */
+Next battleObject_setCurStateAndQueueOamForShadow_8116A28(void) {
+    R5 = set_cur_state_and_queue_shadow_oam(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -12308,23 +12320,43 @@ Next sprite_fallingObjectStepDown_8116BC0(void) {
 }
 
 /* ── battleObject_sprOutWindTick_8116BFC ── */
-/* battleObject_sprOutWindTick_8116BFC(r4, r5 = state object, r6, r7 = state byte ptr):
- * Runs the two phase-update helpers (record_adjustNthSubRecordFieldC_8116C40, sprite_tickMatchPaletteAnim_8116C78), then checks
- * the byte at [r7]; if it has reached 8, store 8 into [r5+9] as well.
- * Leaves r0 = the loaded byte (or 8 on the store path) and the flags from
- * the final CMP/MOV for the caller to branch on. */
-Next battleObject_sprOutWindTick_8116BFC(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_record_adjustNthSubRecordFieldC_8116C40_result;
+/* register form: generated wrapper: record_adjustNthSubRecordFieldC_8116C40 has no typed C interface yet */
+static inline call_record_adjustNthSubRecordFieldC_8116C40_result call_record_adjustNthSubRecordFieldC_8116C40(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
     GUEST_CALL(record_adjustNthSubRecordFieldC_8116C40);
-    GUEST_CALL(sprite_tickMatchPaletteAnim_8116C78);
+    return (call_record_adjustNthSubRecordFieldC_8116C40_result){ R5 };
+}
 
-    u32 counter = LD8(R7);
-    R0 = counter;
-    SET_FLAGS_CMP(counter, 8);
-    if (counter == 8) {
-        R0 = 8;             /* mov r0,#8 sets NZ only; C/V stay from the CMP */
-        SET_FLAGS_NZ(R0);
-        ST8(R5 + 9, 8);
-    }
+typedef struct { u32 r5; } call_sprite_tickMatchPaletteAnim_8116C78_result;
+/* register form: generated wrapper: sprite_tickMatchPaletteAnim_8116C78 has no typed C interface yet */
+static inline call_sprite_tickMatchPaletteAnim_8116C78_result call_sprite_tickMatchPaletteAnim_8116C78(u32 r5, u32 r7) {
+    R5 = r5;
+    R7 = r7;
+    GUEST_CALL(sprite_tickMatchPaletteAnim_8116C78);
+    return (call_sprite_tickMatchPaletteAnim_8116C78_result){ R5 };
+}
+
+/* Advance the sprite-out wind effect of a battle object by one tick.
+ * Both sub-steps run first and may pass back a changed object pointer in r5.
+ * If the byte at r7 is 8 (the wind-out animation has finished), the object's
+ * byte at +9 is set to 8. Returns the object pointer, unchanged unless a
+ * sub-step changed it. */
+static u32 battleObject_sprOutWindTick(u32 object, u32 animStatePtr) {
+    object = call_record_adjustNthSubRecordFieldC_8116C40(object, animStatePtr).r5;
+    object = call_sprite_tickMatchPaletteAnim_8116C78(object, animStatePtr).r5;
+
+    if (LD8(animStatePtr) == 8)
+        ST8(object + 9, 8);
+
+    return object;
+}
+
+/* battleObject_sprOutWindTick_8116BFC(r5 = object, r7 = animStatePtr) -> r5 */
+Next battleObject_sprOutWindTick_8116BFC(void) {
+    R5 = battleObject_sprOutWindTick(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -13703,9 +13735,30 @@ Next sub_81176B0(void) {
 }
 
 /* ── battleObject_runTripleSoundDispatch_81176C0 ── */
-/* battleObject_runTripleSoundDispatch_81176C0: tail-call wrapper for battle_playObjectTripleSound_81176D0. */
-Next battleObject_runTripleSoundDispatch_81176C0(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r10, r11; } call_battle_playObjectTripleSound_81176D0_result;
+/* register form: generated wrapper: battle_playObjectTripleSound_81176D0 has no typed C interface yet */
+static inline call_battle_playObjectTripleSound_81176D0_result call_battle_playObjectTripleSound_81176D0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battle_playObjectTripleSound_81176D0);
+    return (call_battle_playObjectTripleSound_81176D0_result){ R2, R3, R5, R10, R11 };
+}
+
+/* battleObject_runTripleSoundDispatch_81176C0 (0x081176C0): plays the object's triple sound.
+ * Passes the object pointer (r5) to battle_playObjectTripleSound_81176D0 and returns its
+ * results unchanged. r10 is carried through as the callee leaves it. */
+static call_battle_playObjectTripleSound_81176D0_result play_object_triple_sound(u32 object) {
+    return call_battle_playObjectTripleSound_81176D0(object);
+}
+
+/* r5 = object, r10 -> r2 r3 r5 r10 r11 (no flags). */
+Next battleObject_runTripleSoundDispatch_81176C0(void) {
+    call_battle_playObjectTripleSound_81176D0_result r = play_object_triple_sound(R5);
+    R2 = r.r2;
+    R3 = r.r3;
+    R5 = r.r5;
+    R10 = r.r10;
+    R11 = r.r11;
     RETURN_TO_CALLER();
 }
 

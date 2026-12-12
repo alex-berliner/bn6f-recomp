@@ -1598,12 +1598,29 @@ Next battle_loadChipPreviewGfxDefault_801BFF8(void) {
 }
 
 /* ── battle_RequestEndBattle_801C06E ── */
-/* battle_RequestEndBattle_801C06E: turn the "end battle" flag on.
- * Sets the argument to 1 and tail-calls battle_drawChipCountsOAM_801C082 (the shared
- * flag-setting routine), which returns straight to this function's caller. */
-Next battle_RequestEndBattle_801C06E(void) {
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_drawChipCountsOAM_801C082_result;
+/* register form: generated wrapper: battle_drawChipCountsOAM_801C082 has no typed C interface yet */
+static inline call_battle_drawChipCountsOAM_801C082_result call_battle_drawChipCountsOAM_801C082(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
     GUEST_CALL(battle_drawChipCountsOAM_801C082);
+    return (call_battle_drawChipCountsOAM_801C082_result){ R3, R4, R5, R6, R7 };
+}
+
+/* Request the end of battle: the original calls battle_drawChipCountsOAM_801C082
+ * with r0 = 1 and passes r4-r7 through. That callee leaves its results in
+ * r3-r7, which this function does not change. */
+static void request_end_battle(u32 r4, u32 r5, u32 r6, u32 r7) {
+    call_battle_drawChipCountsOAM_801C082(1, r4, r5, r6, r7);
+}
+
+/* battle_RequestEndBattle_801C06E: no own results; r3-r7 come from the callee. */
+Next battle_RequestEndBattle_801C06E(void) {
+    request_end_battle(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

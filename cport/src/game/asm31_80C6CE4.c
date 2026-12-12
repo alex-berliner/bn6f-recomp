@@ -94006,25 +94006,25 @@ Next sub_80E060E(void) {
 }
 
 /* ── battle_MirrorRelatedObjectFlag1_80E0616 ── */
-/* battle_MirrorRelatedObjectFlag1_80E0616(r5 = battle object): copy the "related object 1" bit of the
- * flag byte. Clears our flag bit 1, then sets it again iff the related
- * object has it set; does nothing if the object has no extra vars.
- * Flags (c/v) reflect `extra == 0`, as the original's CMP leaves them. */
+/* Copy the "mirror" flag (bit 1 of the object header flags) from the object's
+ * first related object. Does nothing when the object has no ExtraVars block. */
+static void mirror_related_object_flag1(u32 object) {
+    u32 extra_vars = LD32(object + oBattleObject_ExtraVars);
+    if (extra_vars == 0)
+        return;
+
+    u32 own_flags = LD8(object + oObjectHeader_Flags);
+    u32 related_object = LD32(object + oBattleObject_RelatedObject1Ptr);
+    u32 related_flags = LD8(related_object + oObjectHeader_Flags);
+
+    /* Replace bit 1 of our flags with bit 1 of the related object's flags. */
+    own_flags = (own_flags & ~0x02u) | (related_flags & 0x02u);
+    ST8(object + oObjectHeader_Flags, own_flags);
+}
+
+/* battle_MirrorRelatedObjectFlag1_80E0616(r5 = object) */
 Next battle_MirrorRelatedObjectFlag1_80E0616(void) {
-    u32 extra = LD32(R5 + oBattleObject_ExtraVars);
-
-    SET_FLAGS_CMP(extra, 0);
-    if (extra != 0) {
-        u32 related = LD32(R5 + oBattleObject_RelatedObject1Ptr);
-
-        /* The object header flag byte sits at offset 0 of the object. */
-        u32 flags = LD8(R5) & ~2u;
-
-        R2 = 2;
-        R1 = LD8(related) & R2;
-        ST8(R5, flags | R1);
-    }
-
+    mirror_related_object_flag1(R5);
     RETURN_TO_CALLER();
 }
 

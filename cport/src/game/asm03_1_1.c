@@ -2642,7 +2642,7 @@ static inline call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44 call
 /* Skipped unless the map group is below 0x80. Recomputes the max HP of PET navi 0 from the
  * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
  * the active navi's max HP and current HP. */
-static void sync_active_navi_max_hp(u32 toolkit_addr) {
+void sync_active_navi_max_hp(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     GameState *gameState = G(GameState, toolkit->GameStatePtr);
     u8 mapGroup = gameState->MapGroup;

@@ -1679,11 +1679,10 @@ static inline call_pet_processPETNaviStatSlots_813CBCC_result call_pet_processPE
     return (call_pet_processPETNaviStatSlots_813CBCC_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r5, r6, r7; } call_pet_syncNaviActiveNaviMaxHP_803CE44_result;
-/* register form: generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 has no typed C interface yet */
-static inline call_pet_syncNaviActiveNaviMaxHP_803CE44_result call_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
-    GUEST_CALL(pet_syncNaviActiveNaviMaxHP_803CE44);
-    return (call_pet_syncNaviActiveNaviMaxHP_803CE44_result){ R2, R5, R6, R7 };
+void sync_active_navi_max_hp(u32 toolkit_addr);
+/* generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 calls its typed function sync_active_navi_max_hp directly (C values, no guest registers) */
+static inline void call_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
+    sync_active_navi_max_hp(A_eToolkit);
 }
 
 /* Re-apply the Navi stats for the current battle. The Navi index read at the start

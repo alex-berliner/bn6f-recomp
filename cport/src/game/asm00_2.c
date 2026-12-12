@@ -289,59 +289,96 @@ Next battle_getNaviCustStyleStatBoostFromChip_800F09E(void) {
 }
 
 /* ── battle_addBarrierHitAdjust_800F1DC ── */
-/* battle_addBarrierHitAdjust_800F1DC(r0 = value, r2 = incoming hit/event type, r5 = battle object):
- * Certain incoming types (0x5F..0x61, and the special value 0x150) interact
- * with the target's barrier: if an active barrier is present, add 0x32 (50)
- * to r0. r3 returns the collision data pointer (or 0x150 when the type check
- * fails early); r2 ends up holding the barrier/Unk_16 byte on barrier paths.
- * Flags reflect the original's last comparison/addition on each exit path.
- * r1, r6, r7 and LR are untouched. */
+/* battle_addBarrierHitAdjust_800F1DC: 0800F1DC-0800F214 THUMB, bn6f asm00_2.s:637 */
+
+#define ADJUST_EXEMPT_HIT_ID   0x150  /* hit ID that skips the range check */
+#define ADJUST_HIT_ID_MIN      0x5F   /* adjusted hit IDs: 0x5F..0x61 */
+#define ADJUST_HIT_ID_MAX      0x61
+#define BARRIER_HP_GATED_TYPE  0x08   /* barrier type that also needs BarrierHP > 0 */
+#define BARRIER_TYPE_LIMIT     0x10   /* barrier values at or above this are not barriers */
+#define BARRIER_DAMAGE_BONUS   0x32
+
+typedef struct {
+    u32 r0;       /* damage, adjusted or unchanged */
+    u32 r2;       /* hit ID or barrier byte, as the original leaves it */
+    u32 r3;       /* exempt-ID constant or collision data pointer, as the original leaves it */
+    u32 cmpLhs;   /* the last compare the original made: flags are those of cmpLhs - cmpRhs */
+    u32 cmpRhs;
+} BarrierHitAdjustResult;
+
+/* Adds BARRIER_DAMAGE_BONUS to damage when the hit ID is in the adjusted set and the
+ * target has an active barrier. Otherwise damage is unchanged. */
+static BarrierHitAdjustResult barrier_hit_adjust(u32 damage, u32 hitId, u32 battleObject) {
+    BarrierHitAdjustResult res;
+    u32 collision;
+    u32 barrier;
+    u32 barrierHp;
+
+    res.r0 = damage;
+    res.r2 = hitId;
+    res.r3 = ADJUST_EXEMPT_HIT_ID;
+
+    /* Hit IDs outside the adjusted range are rejected, unless they are the exempt ID. */
+    if (hitId != ADJUST_EXEMPT_HIT_ID) {
+        if ((s32)hitId < ADJUST_HIT_ID_MIN) {
+            res.cmpLhs = hitId;
+            res.cmpRhs = ADJUST_HIT_ID_MIN;
+            return res;
+        }
+        if ((s32)hitId > ADJUST_HIT_ID_MAX) {
+            res.cmpLhs = hitId;
+            res.cmpRhs = ADJUST_HIT_ID_MAX;
+            return res;
+        }
+    }
+
+    /* Read the target's barrier state. */
+    collision = LD32(battleObject + oBattleObject_CollisionDataPtr);
+    barrier = LD8(collision + oCollisionData_Barrier);
+    res.r2 = barrier;
+    res.r3 = collision;
+
+    /* No barrier: no adjustment. */
+    if (barrier == 0) {
+        res.cmpLhs = barrier;
+        res.cmpRhs = 0;
+        return res;
+    }
+
+    /* Barrier value at or above the limit: no adjustment. */
+    if (barrier >= BARRIER_TYPE_LIMIT) {
+        res.cmpLhs = barrier;
+        res.cmpRhs = BARRIER_TYPE_LIMIT;
+        return res;
+    }
+
+    /* The HP-gated barrier type only counts while its HP is above zero. */
+    if (barrier == BARRIER_HP_GATED_TYPE) {
+        barrierHp = LD8(collision + oCollisionData_BarrierHP);
+        res.r2 = barrierHp;
+        if (barrierHp == 0) {
+            res.cmpLhs = barrierHp;
+            res.cmpRhs = 0;
+            return res;
+        }
+    }
+
+    /* Apply the bonus. ADDS r0, #0x32 sets NZCV exactly as CMP r0, #-0x32 does,
+     * so the adapter can set the flags with the same compare form as the other paths. */
+    res.r0 = damage + BARRIER_DAMAGE_BONUS;
+    res.cmpLhs = damage;
+    res.cmpRhs = (u32)-BARRIER_DAMAGE_BONUS;
+    return res;
+}
+
+/* Thin adapter: r0 = damage, r2 = hit ID, r5 = battle object -> r0 adjusted, r2, r3, NZCV. */
 Next battle_addBarrierHitAdjust_800F1DC(void) {
-    u32 hitType = R2;
-
-    R3 = 0x150;
-    if (hitType != 0x150 && ((s32)hitType < 0x5F || (s32)hitType > 0x61)) {
-        /* Not a barrier-relevant type: leave r0 alone. */
-        if ((s32)hitType < 0x5F)
-            SET_FLAGS_CMP(hitType, 0x5F);
-        else
-            SET_FLAGS_CMP(hitType, 0x61);
-        RETURN_TO_CALLER();
-    }
-
-    {
-        u32 coll = LD32(R5 + oBattleObject_CollisionDataPtr);
-        u32 barrier = LD8(coll + 6); /* oCollisionData_Barrier */
-
-        R3 = coll;
-        R2 = barrier;
-
-        if (barrier == 0) {
-            /* No barrier active. */
-            SET_FLAGS_CMP(barrier, 0);
-            RETURN_TO_CALLER();
-        }
-        if ((s32)barrier >= 0x10) {
-            /* Barrier value out of the "active" range. */
-            SET_FLAGS_CMP(barrier, 0x10);
-            RETURN_TO_CALLER();
-        }
-        if (barrier == 8) {
-            u32 unk16 = LD8(coll + oCollisionData_BarrierHP);
-
-            R2 = unk16;
-            if (unk16 == 0) {
-                /* Variant 8 with no charge left: no adjustment. */
-                SET_FLAGS_CMP(unk16, 0);
-                RETURN_TO_CALLER();
-            }
-        }
-
-        /* Active barrier: add 50 to the value in r0. */
-        R0 += 0x32;
-        SET_FLAGS_ADD(R0, 0x32);
-        RETURN_TO_CALLER();
-    }
+    BarrierHitAdjustResult res = barrier_hit_adjust(R0, R2, R5);
+    R0 = res.r0;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.cmpLhs, res.cmpRhs);
+    RETURN_TO_CALLER();
 }
 
 /* ── enemy_getStruct1 ── */
@@ -619,15 +656,21 @@ Next battleObject_faceTargetObject_800F2FC(void) {
 }
 
 /* ── battle_SetObjectAIDataField78_800F318 ── */
-/* battle_SetObjectAIDataField78_800F318(r0 = value, r5 = battle object):
- * Store r0 into the object's AI data at offset oAIData_BattleObjectPtr, if it has any. */
+/* battle_SetObjectAIDataField78_800F318: if the battle object has an AI data block,
+ * store the given value into that block's battle-object field. Otherwise do nothing.
+ * Leaves r1 clobbered, as the original does, and sets no flags for callers. */
+static void store_battle_object_in_ai_data(u32 battle_object_ptr, u32 battle_object) {
+    u32 ai_data_ptr = LD32(battle_object + oBattleObject_AIDataPtr);
+
+    if (ai_data_ptr == 0)
+        return;
+
+    ST32(ai_data_ptr + oAIData_BattleObjectPtr, battle_object_ptr);
+}
+
+/* battle_SetObjectAIDataField78_800F318(r0 = battle object ptr, r5 = battle object) */
 Next battle_SetObjectAIDataField78_800F318(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-
-    if (aiData != 0)
-        ST32(aiData + oAIData_BattleObjectPtr, R0);
-
-    R1 = aiData;
+    store_battle_object_in_ai_data(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1531,58 +1574,92 @@ Next playerObject_checkDirectionButtons_800FA54(void) {
 }
 
 /* ── battle_SpawnObjectOnFrontPanel_800FAAC ── */
-/* battle_SpawnObjectOnFrontPanel_800FAAC(r0, r1, r2, r3 = effect parameters, r5 = battle object):
- * Spawns a type-3 battle object on the panel in front of the given object
- * and finishes its setup using the object's alliance stats byte.
- * Returns scanFrontPanels_800FAF6's results in r0-r3; preserves r4-r7. */
-Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
-    u32 savedR0 = R0, savedR1 = R1, savedR3 = R3;
-    u32 savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    u32 object = R5;
-
-    /* The original stashes r0/r1/r3 in the scratch registers r4/r6/r7
-     * (they are restored from the stack before returning). */
-
-    /* Work out which panel the object is facing. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_object_getFrontDirection_result;
+/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
+static inline call_object_getFrontDirection_result call_object_getFrontDirection(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFrontDirection);
-    u32 spawnX = R0 + (u32)LD8(object + oBattleObject_PanelX);
-    u32 spawnY = (u32)LD8(object + oBattleObject_PanelY);
+    return (call_object_getFrontDirection_result){ R0 };
+}
 
-    /* Spawn and initialise the type-3 object at that panel.
-     * r2 passes through unchanged; r3/r5 carry the caller's values. */
-    R0 = spawnX;
-    R1 = spawnY;
-    R4 = savedR0;
-    R6 = savedR1;
-    R7 = savedR3;
+typedef struct { u32 r2, r3, r5, r6, r7; } call_battle_SpawnAndInitObjectType3_80C4FFE_result;
+/* register form: generated wrapper: battle_SpawnAndInitObjectType3_80C4FFE has no typed C interface yet */
+static inline call_battle_SpawnAndInitObjectType3_80C4FFE_result call_battle_SpawnAndInitObjectType3_80C4FFE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_SpawnAndInitObjectType3_80C4FFE);
-    u32 spawnR2 = R2, spawnR3 = R3;
+    return (call_battle_SpawnAndInitObjectType3_80C4FFE_result){ R2, R3, R5, R6, R7 };
+}
 
-    /* Read byte 2 of the object's alliance's battle navi stats. */
-    R0 = (u32)LD8(object + oBattleObject_Alliance);
-    R1 = 2;
-    R2 = spawnR2;
-    R3 = spawnR3;
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC;
+/* register form: generated wrapper: GetBattleNaviStatsByte has no typed C interface yet */
+static inline call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetBattleNaviStatsByte);
-    u32 statsByte = R0;
+    return (call_GetBattleNaviStatsByte_result_battle_SpawnObjectOnFrontPanel_800FAAC){ R0, R6 };
+}
 
-    /* Complete the new object's setup with the panel position and the
-     * alliance-dependent stats byte. */
-    R0 = spawnX;
-    R1 = spawnY;
-    R2 = statsByte;
-    R3 = spawnR3;
-    R4 = savedR0;
-    R5 = object;
-    R6 = savedR1;
-    R7 = savedR3;
+typedef struct { u32 r0, r1, r2, r3; } call_scanFrontPanels_800FAF6_result;
+/* register form: generated wrapper: scanFrontPanels_800FAF6 has no typed C interface yet */
+static inline call_scanFrontPanels_800FAF6_result call_scanFrontPanels_800FAF6(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(scanFrontPanels_800FAF6);
+    return (call_scanFrontPanels_800FAF6_result){ R0, R1, R2, R3 };
+}
 
-    /* r0-r3 hold scanFrontPanels_800FAF6's results; restore the scratch registers,
-     * as the original's pop {r4,r6,r7,pc} does. */
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Results of the typed body: the registers scanFrontPanels_800FAF6 leaves, plus the
+ * object pointer returned by battle_SpawnAndInitObjectType3_80C4FFE (r5). */
+typedef struct {
+    u32 ret0, ret1, ret2, ret3, obj;
+} SpawnFrontPanelResult;
+
+/* Spawn an object at the front-panel position of obj, then scan the front panels
+ * using the spawned object's alliance. arg0..arg3 are the caller's r0..r3. */
+static SpawnFrontPanelResult spawn_object_on_front_panel(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 obj) {
+    SpawnFrontPanelResult out;
+
+    /* Panel position = facing offset + panel X, and panel Y. */
+    u32 front_dir = call_object_getFrontDirection(obj).r0;
+    u32 panel_x = LD8(obj + oBattleObject_PanelX);
+    u32 spawn_x = front_dir + panel_x;
+    u32 panel_y = LD8(obj + oBattleObject_PanelY);
+
+    /* Spawn the object. The callee returns the object pointer in r5. The original
+     * passes the entry r0 as r4 and the entry r1 as r6. */
+    call_battle_SpawnAndInitObjectType3_80C4FFE_result spawned =
+        call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, panel_y, arg2, arg3, arg0, obj, arg1);
+
+    /* Scan the front panels for the spawned object's alliance. */
+    u32 alliance = LD8(spawned.r5 + oBattleObject_Alliance);
+    u32 navi_byte = call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(alliance, 2).r0;
+    call_scanFrontPanels_800FAF6_result scan =
+        call_scanFrontPanels_800FAF6(spawn_x, panel_y, navi_byte, spawned.r5);
+
+    out.ret0 = scan.r0;
+    out.ret1 = scan.r1;
+    out.ret2 = scan.r2;
+    out.ret3 = scan.r3;
+    out.obj = spawned.r5;
+    return out;
+}
+
+/* Entry point. The original saves r4, r6 and r7 on entry and restores them on return,
+ * so the wrappers' writes to these registers are undone here. Read the entry values
+ * before the typed call. */
+Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    SpawnFrontPanelResult res = spawn_object_on_front_panel(R0, R1, R2, R3, R5);
+    R0 = res.ret0, R1 = res.ret1, R2 = res.ret2, R3 = res.ret3, R4 = saved_r4, R5 = res.obj, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2339,27 +2416,40 @@ Next setChipsForPlayerObject_800FDEA(void) {
 }
 
 /* ── battle_aiGetVersionedTableEntry_800FE12 ── */
-/* battle_aiGetVersionedTableEntry_800FE12(r0 = table base, r5 = battle object):
- * Reads one entry from the AI table at r0. For AI version 4 the table entry at
- * offset 8 is used and scaled by the byte at oAIData_AiDifficultyTier; any other version
- * indexes the table with version * 2.
- * Returns r0 = value, r1 = AI data pointer, r2 = version * 2 / multiplier. */
-Next battle_aiGetVersionedTableEntry_800FE12(void) {
-    u32 table = R0;
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-    u32 version = LD8(aiData + oAIData_Version_16);
+/* Versioned AI table lookup.
+ * Reads the AI data block from the battle object. Version 4 uses the
+ * difficulty tier to scale an entry at table+8. Other versions index the
+ * table by version * 2. */
+typedef struct {
+    u32 r0;   /* looked-up value */
+    u32 r1;   /* AI data pointer (unchanged) */
+    u32 r2;   /* version * 2, or difficulty tier for version 4 */
+} TableEntryResult;
 
-    R1 = aiData;
+static TableEntryResult lookup_versioned_table_entry(u32 table, u32 battle_object) {
+    TableEntryResult res;
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    u32 version = LD8(ai_data + oAIData_Version_16);
 
-    if (version == 4) {
-        u32 mult = LD8(aiData + oAIData_AiDifficultyTier);
-        R0 = LD16(table + 8) * mult;
-        R2 = mult;
+    res.r1 = ai_data;
+    if (version != 4) {
+        u32 offset = version + version;
+        res.r0 = LD16(table + offset);
+        res.r2 = offset;
     } else {
-        R0 = LD16(table + version * 2);
-        R2 = version * 2;
+        u32 tier = LD8(ai_data + oAIData_AiDifficultyTier);
+        res.r0 = (u32)LD16(table + 8) * tier;
+        res.r2 = tier;
     }
+    return res;
+}
 
+/* battle_aiGetVersionedTableEntry_800FE12(r0 = table, r5 = battle object) -> r0, r1, r2 */
+Next battle_aiGetVersionedTableEntry_800FE12(void) {
+    TableEntryResult res = lookup_versioned_table_entry(R0, R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 

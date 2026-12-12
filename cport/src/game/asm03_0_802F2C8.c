@@ -3925,19 +3925,22 @@ Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
 }
 
 /* ── battle_aiIndexToActorCount_8031980 ── */
-/* battle_aiIndexToActorCount_8031980(r0 = selector):
- * Loads the address of dword_2013940 into r5 and returns a small mode id
- * in r0: 3 when the selector is 1, otherwise 2. The caller can also branch
- * on the flags left behind: n/z come from the returned value, c/v from the
- * comparison against 1. */
+/* battle_aiIndexToActorCount_8031980: maps an AI index to an actor count.
+ * Returns 3 when the index is 1, otherwise 2. */
+static u32 actor_count_for_ai_index(u32 aiIndex) {
+    if (aiIndex == 1)
+        return 3;
+    return 2;
+}
+
+/* battle_aiIndexToActorCount_8031980(r0 = aiIndex) -> r0 = actor count, r5 = &dword_2013940.
+ * Flags: C and V come from cmp r0, #1; N and Z come from the final MOV of the result. */
 Next battle_aiIndexToActorCount_8031980(void) {
+    u32 aiIndex = R0;
+    R0 = actor_count_for_ai_index(aiIndex);
+    SET_FLAGS_CMP(aiIndex, 1);   /* the cmp r0, #1 sets C and V (its N/Z are overwritten below) */
+    SET_FLAGS_NZ(R0);            /* the MOV of the result sets N and Z only */
     R5 = A_dword_2013940;
-
-    SET_FLAGS_CMP(R0, 1);
-    R0 = (R0 == 1) ? 3 : 2;
-    /* the final MOVS only rewrites n/z; c/v stay from the CMP above */
-    SET_FLAGS_NZ(R0);
-
     RETURN_TO_CALLER();
 }
 
@@ -4096,12 +4099,25 @@ Next battle_aiTargetInRangeActorCount(void) {
 }
 
 /* ── battleObject_getChipLockColourOne_8031A5E ── */
-/* battleObject_getChipLockColourOne_8031A5E: trivial wrapper that calls battle_aiIndexToActorCount_8031980 with r0 = 1.
- * Everything the callee leaves behind (r0, r5, flags, lr at the return
- * address) is passed straight through to our caller. */
-Next battleObject_getChipLockColourOne_8031A5E(void) {
-    R0 = 1;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r5; bool z, n, c, v; } call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E;
+/* register form: generated wrapper: battle_aiIndexToActorCount_8031980 has no typed C interface yet */
+static inline call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E call_battle_aiIndexToActorCount_8031980_battleObject_getChipLockColourOne_8031A5E(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_aiIndexToActorCount_8031980);
+    return (call_battle_aiIndexToActorCount_8031980_result_battleObject_getChipLockColourOne_8031A5E){ R0, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battleObject_getChipLockColourOne_8031A5E: asks the AI index lookup for
+ * entry 1 and returns its result unchanged (the original tail-returns the
+ * callee's r0). */
+static u32 battleObject_getChipLockColourOne(void) {
+    return call_battle_aiIndexToActorCount_8031980_battleObject_getChipLockColourOne_8031A5E(1).r0;
+}
+
+/* battleObject_getChipLockColourOne_8031A5E(lr) -> r0 */
+Next battleObject_getChipLockColourOne_8031A5E(void) {
+    R0 = battleObject_getChipLockColourOne();
     RETURN_TO_CALLER();
 }
 
@@ -4680,22 +4696,69 @@ Next chatbox_renderBattleCursorStep_8031C7C(void) {
 }
 
 /* ── battle_aiStorySub3_8031C94 ── */
-/* battle_aiStorySub3_8031C94: run a three-step sequence on the object passed in r0/r5.
- * Calls battle_calcRelPosToTarget_803172E first, then textbox_computeCursorBlinkAdvance_80315B8 with a fixed parameter set
- * (r2=0, r3=0x10, r4=2, r5=2), then chatbox_getCursorBlinkState_8031B7C, which picks up whatever
- * r2/r5 textbox_computeCursorBlinkAdvance_80315B8 left behind. r3/r4 must survive the final call.
- * Everything (registers and flags) is simply passed through to the caller. */
-Next battle_aiStorySub3_8031C94(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_battle_aiStorySub3_8031C94){ R0 };
+}
 
-    R2 = 0;
-    R4 = 2;
-    R3 = 0x10;
-    R5 = 2;
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94;
+/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
+static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94 call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
+    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_battle_aiStorySub3_8031C94){ R0, R2, R3, R4, R6, R7 };
+}
 
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94){ R0, R5 };
+}
 
+/* battle_aiStorySub3_8031C94: runs the relative-position calculation, advances the
+ * textbox cursor blink with fixed parameters (mode 0, step 0x10, rate 2, count 2),
+ * then reads the chatbox cursor blink state. The result is the chatbox's r0 and r5. */
+typedef struct {
+    u32 r0;
+    u32 r5;
+} StoryBlinkResult;
+
+static StoryBlinkResult ai_story_sub3_cursor_update(u32 target, u32 rel_arg) {
+    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(target, rel_arg).r0;
+
+    /* Fixed blink parameters passed to the textbox routine. */
+    const u32 blink_mode = 0;
+    const u32 blink_step = 0x10;
+    const u32 blink_rate = 2;
+    const u32 blink_count = 2;
+    u32 advanced = call_textbox_computeCursorBlinkAdvance_80315B8_battle_aiStorySub3_8031C94(
+        rel_pos, blink_mode, blink_step, blink_rate, blink_count).r0;
+
+    struct_placeholder_unused:;
+    {
+        call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiStorySub3_8031C94 state =
+            call_chatbox_getCursorBlinkState_8031B7C_battle_aiStorySub3_8031C94(advanced);
+        StoryBlinkResult result = { state.r0, state.r5 };
+        return result;
+    }
+}
+
+/* battle_aiStorySub3_8031C94(r0 = target, r5 = rel_arg) -> r0, r5 */
+Next battle_aiStorySub3_8031C94(void) {
+    StoryBlinkResult result = ai_story_sub3_cursor_update(R0, R5);
+    R0 = result.r0;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 

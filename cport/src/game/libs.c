@@ -1204,10 +1204,10 @@ Next STWI_init_timer(void) {
 
 /* ── STWI_init_Callback_M ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: STWI_set_Callback_M has no typed C interface yet */
-static inline void call_STWI_set_Callback_M(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(STWI_set_Callback_M);
+void stwi_set_callback(u32 callback);
+/* generated wrapper: STWI_set_Callback_M calls its typed function stwi_set_callback directly (C values, no guest registers) */
+static inline void call_STWI_set_Callback_M(u32 callback) {
+    stwi_set_callback(callback);
 }
 
 /* STWI_init_Callback_M: reset the STWI callback to none (0), then return to the caller.
@@ -1250,7 +1250,7 @@ Next STWI_init_Callback_S(void) {
  * Field offset 0x18 holds the callback; r0 is the callback value. */
 #define oSTWIWork_Callback 0x18
 
-static void stwi_set_callback(u32 callback) {
+void stwi_set_callback(u32 callback) {
     u32 work = LD32(A_pSTWIWork);
     ST32(work + oSTWIWork_Callback, callback);
 }

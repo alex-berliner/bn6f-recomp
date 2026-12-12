@@ -2626,70 +2626,128 @@ Next t4_0x12_80E1A90(void) {
 }
 
 /* ── battleObject_initSpriteOnActionEnter_80E1AB4 ── */
-#define oBattleObject_CurStateActionPhaseAndPhaseInitialized_sub_80E1AB4 0x8u
-#define CUR_STATE_UPDATE_sub_80E1AB4 0x4u
-/* battleObject_initSpriteOnActionEnter_80E1AB4: Initialize a battle object sprite when it enters its action state.
- * Inputs:  r5 = battle object pointer, lr = return address
- * Outputs: r5 = battle object pointer (preserved)
- * Clobbers: nz c v r0 r1 r2 r3 lr
- */
-Next battleObject_initSpriteOnActionEnter_80E1AB4(void) {
-    /* Position object using its panel coordinates. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
+static inline void call_object_setCoordinatesFromPanels_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_setCoordinatesFromPanels);
+}
 
-    /* Reset the 16-bit Z coordinate to 0. */
-    ST16(R5 + oBattleObject_Z16, 0);
-
-    /* Load sprite tile 0x80, with sub-tile info 8 / 0xC. */
-    R0 = 0x80;
-    R1 = 8;
-    R2 = 0xC;
+typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_initSpriteOnActionEnter_80E1AB4;
+/* register form: generated wrapper: sprite_load has no typed C interface yet */
+static inline call_sprite_load_result_battleObject_initSpriteOnActionEnter_80E1AB4 call_sprite_load_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r0, u32 r1, u32 r2, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
     GUEST_CALL(sprite_load);
+    return (call_sprite_load_result_battleObject_initSpriteOnActionEnter_80E1AB4){ R4, R5 };
+}
 
-    /* Load the sprite's animation data and disable its shadow. */
+typedef struct { u32 r1, r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initSpriteOnActionEnter_80E1AB4;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_battleObject_initSpriteOnActionEnter_80E1AB4 call_sprite_loadAnimationData_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_battleObject_initSpriteOnActionEnter_80E1AB4){ R1, R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_noShadow);
+}
 
-    /* Set the "flag 2" bit on the object's header. */
-    u8 Flags0 = LD8(R5);
-    ST8(R5, Flags0 | 2);
-
-    /* Set current animation to 0x0E (both the live copy and the saved copy). */
-    R0 = 0x0E;
-    ST8(R5 + oBattleObject_CurAnim, R0);
-    ST8(R5 + oBattleObject_CurAnimCopy, R0);
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setAnimation);
-    GUEST_CALL(sprite_loadAnimationData);
+}
 
-    /* Use palette 0 and sync flip state with the object's facing. */
-    R0 = 0;
+typedef struct { u32 r3; bool c, v; } call_sprite_setPalette_result_battleObject_initSpriteOnActionEnter_80E1AB4;
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline call_sprite_setPalette_result_battleObject_initSpriteOnActionEnter_80E1AB4 call_sprite_setPalette_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setPalette);
+    return (call_sprite_setPalette_result_battleObject_initSpriteOnActionEnter_80E1AB4){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0; } call_object_getFlip_result_battleObject_initSpriteOnActionEnter_80E1AB4;
+/* register form: generated wrapper: object_getFlip has no typed C interface yet */
+static inline call_object_getFlip_result_battleObject_initSpriteOnActionEnter_80E1AB4 call_object_getFlip_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(object_getFlip);
+    return (call_object_getFlip_result_battleObject_initSpriteOnActionEnter_80E1AB4){ R0 };
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_setFlip_result_battleObject_initSpriteOnActionEnter_80E1AB4;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result_battleObject_initSpriteOnActionEnter_80E1AB4 call_sprite_setFlip_battleObject_initSpriteOnActionEnter_80E1AB4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result_battleObject_initSpriteOnActionEnter_80E1AB4){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Mark the object's state action phase as "update". */
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized_sub_80E1AB4, CUR_STATE_UPDATE_sub_80E1AB4);
+/* Set up a battle object's sprite: place it, load its sprite and animation data,
+ * draw it without a shadow, flag it, start the idle animation (0xE) and palette 0,
+ * apply the object's flip, and switch the object to its update state.
+ * Returns the object pointer, which the sprite calls may hand back. */
+static u32 setup_object_sprite(u32 object) {
+    u32 obj = object;
 
+    call_object_setCoordinatesFromPanels_battleObject_initSpriteOnActionEnter_80E1AB4(obj);
+    ST16(obj + oBattleObject_Z16, 0);
+
+    obj = call_sprite_load_battleObject_initSpriteOnActionEnter_80E1AB4(0x80, 8, 0xC, obj).r5;
+    obj = call_sprite_loadAnimationData_battleObject_initSpriteOnActionEnter_80E1AB4(obj).r5;
+    call_sprite_noShadow_battleObject_initSpriteOnActionEnter_80E1AB4(obj);
+
+    ST8(obj + oObjectHeader_Flags, LD8(obj + oObjectHeader_Flags) | 2);
+
+    ST8(obj + oBattleObject_CurAnim, 0xE);
+    ST8(obj + oBattleObject_CurAnimCopy, 0xE);
+    call_sprite_setAnimation_battleObject_initSpriteOnActionEnter_80E1AB4(0xE, obj);
+
+    obj = call_sprite_loadAnimationData_battleObject_initSpriteOnActionEnter_80E1AB4(obj).r5;
+    call_sprite_setPalette_battleObject_initSpriteOnActionEnter_80E1AB4(0, obj);
+
+    call_sprite_setFlip_battleObject_initSpriteOnActionEnter_80E1AB4(call_object_getFlip_battleObject_initSpriteOnActionEnter_80E1AB4(obj).r0, obj);
+
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    return obj;
+}
+
+/* battleObject_initSpriteOnActionEnter_80E1AB4(r5 = object) -> r5 */
+Next battleObject_initSpriteOnActionEnter_80E1AB4(void) {
+    R5 = setup_object_sprite(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_markDestroyWhenBattleOver_80E1AFA ── */
-#define oBattleObject_CurStateActionPhaseAndPhaseInitialized_sub_80E1AFA 0x8u
-/* battleObject_markDestroyWhenBattleOver_80E1AFA(r5 = BattleObject*, r10, lr):
- * If the battle is over, set the battle object's state action phase to CUR_STATE_DESTROY.
- *
- *   inputs:  r5 r10 lr
- *   outputs: -
- *   clobbers: nz r0 r1 r3 lr
- *   preserved: -
- */
-Next battleObject_markDestroyWhenBattleOver_80E1AFA(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA;
+/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
+static inline call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA call_battle_isBattleOver_battleObject_markDestroyWhenBattleOver_80E1AFA(void) {
     GUEST_CALL(battle_isBattleOver);
-    if (R0 == 0) {
-        RETURN_TO_CALLER();
-    }
+    return (call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA){ R0, R1, R3 };
+}
 
-    ST32(R5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized_sub_80E1AFA, CUR_STATE_DESTROY);
+/* battleObject_markDestroyWhenBattleOver_80E1AFA: if the battle is over, set this object's state to CUR_STATE_DESTROY.
+ * The original only tests r0 from battle_isBattleOver, so a nonzero result is enough. */
+static void destroy_object_if_battle_over(u32 battle_object) {
+    call_battle_isBattleOver_result_battleObject_markDestroyWhenBattleOver_80E1AFA over = call_battle_isBattleOver_battleObject_markDestroyWhenBattleOver_80E1AFA();
+    if (over.r0 == 0)
+        return;
+    ST32(battle_object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+         CUR_STATE_DESTROY);
+}
+
+/* battleObject_markDestroyWhenBattleOver_80E1AFA(r5 = battle object) */
+Next battleObject_markDestroyWhenBattleOver_80E1AFA(void) {
+    destroy_object_if_battle_over(R5);
     RETURN_TO_CALLER();
 }
 
@@ -17496,28 +17554,36 @@ Next ai_attackStepRunDecrement_80EB1C4(void) {
 }
 
 /* ── battle_aiAttackDispatch_80EB436 ── */
-/* battle_aiAttackDispatch_80EB436: AI attack dispatcher.
+/* battle_aiAttackDispatch_80EB436: 080EB436-080EB450 THUMB, bn6f asm31.s:116288
  *
- * The byte at the head of the AI attack-vars block (R7) selects one of the
- * attack routines in the jump table at jt_80EB448. The original tail-calls
- * the selected handler (LR holds the address of the following `pop {pc}`,
- * so the handler's return goes straight back to our caller), which the
- * GUEST_CALL/RETURN_TO_CALLER pair reproduces: the handler's registers and
- * condition flags pass through to the caller untouched.
- *
- * On entry to the handler: R0 = selector byte, R1 = the raw table entry
- * (handler address | Thumb bit), exactly as the original leaves them. */
+ * Looks up the attack handler for the current AI attack's hit element and calls it.
+ * The original indexes the jump table with the raw element byte (no scaling), so the
+ * lookup does the same. The handler returns to this routine, which then returns to
+ * the original caller.
+ */
+
+/* Calls the handler at `handler` with r0 = hit element and r1 = handler address.
+ * Equivalent to: mov lr, pc; bx r1 */
+static void call_attack_handler(u32 hitElement, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = hitElement;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Reads the hit element from the attack vars at `attackVars` (r7) and calls the
+ * matching handler from the jump table. */
+static void ai_attack_dispatch(u32 attackVars) {
+    u8 hitElement = LD8(attackVars + oAIAttackVars_HitElement);
+    u32 handler = LD32(A_jt_80EB448 + hitElement);
+    call_attack_handler(hitElement, handler);
+}
+
+/* Entry point. The original's push {lr} / pop {pc} pair is replaced by the
+ * return at the end. Note: the handler call overwrites LR, so the return
+ * relies on the call helper restoring the caller's LR. Verify this against the
+ * test harness. */
 Next battle_aiAttackDispatch_80EB436(void) {
-    u32 slot = LD8(R7);                     /* selector at offset 0 of the block */
-
-    R0 = slot;                              /* handler receives the selector */
-    R1 = LD32(A_jt_80EB448 + 4 * slot);     /* table entry (Thumb | 1) */
-
-    if (slot == 0)
-        GUEST_CALL(aiAttack_busterFireStep_80EB450);
-    else
-        GUEST_CALL(aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502);
-
+    ai_attack_dispatch(R7);
     RETURN_TO_CALLER();
 }
 

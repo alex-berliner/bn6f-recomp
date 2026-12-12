@@ -4565,24 +4565,23 @@ Next input_recordStateChangeForEntry_800A0D6(void) {
 }
 
 /* ── battle_DecrementAllianceCounterSlot4_800A104 ── */
-/* battle_DecrementAllianceCounterSlot4_800A104(r5 = battle object, r10 = toolkit):
- * Count down one of the alliance counters in the battle state (the slot
- * selected by this object's alliance + 4), but only while the AI data's
- * byte at offset oAIData_DisableCounterDecrement is zero. The decremented value is left
- * in r2; if the early-out is taken, r2 is left untouched. */
+/* Decrement the slot-4 alliance counter in the battle state, unless the
+ * object's AI data disables counter decrement. Matches the original's
+ * byte-wide store, so a count of 0 wraps to 0xFF. */
+static void decrement_alliance_counter_slot4(u32 battle_object, u32 toolkit) {
+    u32 ai_data = LD32(battle_object + oBattleObject_AIDataPtr);
+    if (LD8(ai_data + oAIData_DisableCounterDecrement) != 0)
+        return;
+
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 slot_addr = battle_state + LD8(battle_object + oBattleObject_Alliance) + 4;
+    u8 count = LD8(slot_addr);
+    ST8(slot_addr, count - 1);
+}
+
+/* battle_DecrementAllianceCounterSlot4_800A104(r5 = battle object, r10 = toolkit) */
 Next battle_DecrementAllianceCounterSlot4_800A104(void) {
-    u32 aiData = LD32(R5 + oBattleObject_AIDataPtr);
-
-    if (LD8(aiData + 2 /* oAIData_DisableCounterDecrement */) == 0) {
-        u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-        u32 slot = LD8(R5 + oBattleObject_Alliance) + 4;
-
-        u32 count = LD8(battleState + slot) - 1;
-        ST8(battleState + slot, count);
-
-        R2 = count;
-    }
-
+    decrement_alliance_counter_slot4(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -5891,34 +5890,56 @@ Next initIdListStruct_800A964(void) {
 }
 
 /* ── battle_IsBattleEnding_800A97A ── */
-/* battle_IsBattleEnding_800A97A: check whether the battle is ending.
- * Returns 1 when GetBattleEffects reports the bit-3 effect *and* the battle
- * state's phase counter (byte 7) has reached 15; otherwise returns 0.
- * Flags on exit match the original's last comparison on each path. */
-Next battle_IsBattleEnding_800A97A(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_IsBattleEnding_800A97A(void) {
     GUEST_CALL(GetBattleEffects);
-    u32 effects = R0;
+    return R0;
+}
 
-    R1 = 8;
-    if (effects & 8) {
-        /* Effect bit is set: consult the battle state's phase counter. */
-        u32 battleState = LD32(R10 + oToolkit_BattleStatePtr);
-        R3 = battleState;
-        u32 phase = LD8(battleState + 7);
-        R1 = phase;
+/* Battle-ending check. Returns 1 when effect flag 0x8 is set and the battle
+ * phase is 0xF or higher, else 0. The original also leaves r1 and r3 holding
+ * intermediate values, which callers never read but which are reproduced here. */
+#define BATTLE_EFFECT_FLAG_8_battle_IsBattleEnding_800A97A   0x8u
+#define BATTLE_PHASE_ENDING    0xFu
 
-        SET_FLAGS_CMP(phase, 0xF);
-        if ((s32)phase >= 0xF) {
-            R0 = 1;
-            RETURN_TO_CALLER();
-        }
-        R0 = 0;
-        RETURN_TO_CALLER();
+typedef struct {
+    u32 r0;   /* result: 1 if the battle is ending, else 0 */
+    u32 r1;   /* 8 on the early exit, else the battle phase byte */
+    u32 r3;   /* the entry r3 on the early exit, else the battle state pointer */
+} BattleEndingResult;
+
+static BattleEndingResult check_battle_ending(u32 toolkit, u32 entry_r3) {
+    BattleEndingResult out;
+    u32 effects = call_GetBattleEffects_battle_IsBattleEnding_800A97A();
+
+    /* Effect flag 0x8 not set: the battle is not ending. */
+    if ((effects & BATTLE_EFFECT_FLAG_8_battle_IsBattleEnding_800A97A) == 0) {
+        out.r0 = 0;
+        out.r1 = BATTLE_EFFECT_FLAG_8_battle_IsBattleEnding_800A97A;
+        out.r3 = entry_r3;
+        return out;
     }
 
-    /* Effect bit clear: phase counter is never consulted. */
-    SET_FLAGS_NZ(effects & 8);
-    R0 = 0;
+    /* Otherwise check the battle phase from the toolkit's battle state. */
+    u32 state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 phase = LD8(state + oBattleState_BattlePhase);
+    out.r1 = phase;
+    out.r3 = state;
+    if (phase < BATTLE_PHASE_ENDING) {
+        out.r0 = 0;
+    } else {
+        out.r0 = 1;
+    }
+    return out;
+}
+
+/* battle_IsBattleEnding_800A97A(r10 = toolkit) -> r0 (r1, r3 as left by the original) */
+Next battle_IsBattleEnding_800A97A(void) {
+    BattleEndingResult res = check_battle_ending(R10, R3);
+    R0 = res.r0;
+    R1 = res.r1;
+    R3 = res.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5983,15 +6004,27 @@ Next clearBattleStateUnk11Flag_800A9D6(void) {
 }
 
 /* ── battle_GetObjectByteAt14_800A9E2 ── */
-/* battle_GetObjectByteAt14_800A9E2(r0 = battle object index, r10 = toolkit):
- * returns the byte at battleState + 0x14 + r0 (an object stat the caller
- * wants to inspect); r3 = battle state pointer, flags from the index add. */
+/* Battle state byte at offset 0x14 from the object's battle state.
+ * Returns the byte and the battle state pointer (the original leaves it in r3). */
+typedef struct {
+    u32 value;
+    u32 state_ptr;
+} BattleByteResult;
+
+static BattleByteResult get_battle_byte_at_14(u32 index, u32 object) {
+    BattleByteResult result;
+    result.state_ptr = LD32(object + oToolkit_BattleStatePtr);
+    result.value = LD8(result.state_ptr + index + 0x14);
+    return result;
+}
+
+/* battle_GetObjectByteAt14_800A9E2(r0 = index, r10 = object) -> r0 = byte, r3 = state pointer
+ * Flags C and V come from the original's last flag-setting instruction, ADDS r0, #0x14. */
 Next battle_GetObjectByteAt14_800A9E2(void) {
-    u32 battle = LD32(R10 + oToolkit_BattleStatePtr);
-    R3 = battle;
-    R0 += 0x14;
+    BattleByteResult res = get_battle_byte_at_14(R0, R10);
     SET_FLAGS_ADD(R0, 0x14);
-    R0 = LD8(battle + R0);
+    R0 = res.value;
+    R3 = res.state_ptr;
     RETURN_TO_CALLER();
 }
 
@@ -6027,20 +6060,31 @@ Next battle_clearEnemyFadeinList(void) {
 }
 
 /* ── battleObject_isCurrentTurnBattleObject_800AA06 ── */
-/* battleObject_isCurrentTurnBattleObject_800AA06(r0 = handle passed through to getNextEntryAddress_800AAAE, r5 = expected id):
- * Asks getNextEntryAddress_800AAAE (called with r0 unchanged) for a pointer, then checks
- * whether the id field at that pointer matches r5. Returns r0 = 1 on match,
- * 0 otherwise (also left in r2, with flags from the move). */
-Next battleObject_isCurrentTurnBattleObject_800AA06(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_getNextEntryAddress_800AAAE_result;
+/* register form: generated wrapper: getNextEntryAddress_800AAAE has no typed C interface yet */
+static inline call_getNextEntryAddress_800AAAE_result call_getNextEntryAddress_800AAAE(u32 r0) {
+    R0 = r0;
     GUEST_CALL(getNextEntryAddress_800AAAE);
+    return (call_getNextEntryAddress_800AAAE_result){ R0, R1 };
+}
 
-    u32 match = 0;
-    if (LD32(R0) == R5)
-        match = 1;
+/* Returns 1 if the battle object at the given handle has an entry ID equal to
+ * turn_id (the object whose turn it is), else 0. */
+static u32 is_current_turn_battle_object(u32 object_handle, u32 turn_id) {
+    u32 entry_addr = call_getNextEntryAddress_800AAAE(object_handle).r0;
+    u32 entry_id = LD32(entry_addr);
+    if (entry_id == turn_id)
+        return 1;
+    return 0;
+}
 
-    R2 = match;
-    R0 = match;
-    SET_FLAGS_ADD(match, 0);
+/* battleObject_isCurrentTurnBattleObject_800AA06(r0 = object handle, r5 = turn id) -> r0, r2 = 0/1.
+ * r1 is left as the lookup call returned it. */
+Next battleObject_isCurrentTurnBattleObject_800AA06(void) {
+    u32 is_current = is_current_turn_battle_object(R0, R5);
+    R0 = is_current;
+    R2 = is_current;
     RETURN_TO_CALLER();
 }
 

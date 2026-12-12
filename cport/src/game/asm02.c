@@ -718,11 +718,28 @@ Next battle_countValidChipSlots_8021CA8(void) {
 }
 
 /* ── battle_ClearWorkBuffer_8021D08 ── */
-/* battle_ClearWorkBuffer_8021D08: clear the work buffer at unk_203A0A0 (0x2E0 halfwords). */
-Next battle_ClearWorkBuffer_8021D08(void) {
-    R0 = A_unk_203A0A0;
-    R1 = 0x2E0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_ZeroFillByHalfword_result;
+/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
+static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByHalfword);
+    return (call_ZeroFillByHalfword_result){ R2 };
+}
+
+/* Clears the battle work buffer at unk_203A0A0 (0x2E0 bytes) by zero-filling it
+ * halfword by halfword. Returns r2 as left by the fill routine. */
+#define BATTLE_WORK_BUFFER_ADDR  A_unk_203A0A0
+#define BATTLE_WORK_BUFFER_SIZE  0x2E0
+
+static u32 clear_battle_work_buffer(void) {
+    return call_ZeroFillByHalfword(BATTLE_WORK_BUFFER_ADDR, BATTLE_WORK_BUFFER_SIZE).r2;
+}
+
+/* battle_ClearWorkBuffer_8021D08(lr = return address) -> r2 */
+Next battle_ClearWorkBuffer_8021D08(void) {
+    R2 = clear_battle_work_buffer();
     RETURN_TO_CALLER();
 }
 

@@ -25,11 +25,25 @@ Next object_setBattleEffectParam2_800B884(void) {
 }
 
 /* ── battleObject_getIndex_800B892 ── */
-/* battleObject_getIndex_800B892(r0 = object pointer): return the byte at offset 1 of
- * whatever byte_203CF00_getEntryPtr_800BF5C resolves the object to (its type/flag field). */
-Next battleObject_getIndex_800B892(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_getIndex_800B892;
+/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
+static inline call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_getIndex_800B892 call_byte_203CF00_getEntryPtr_800BF5C_battleObject_getIndex_800B892(u32 r0) {
+    R0 = r0;
     GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
-    R0 = LD8(R0 + 1);
+    return (call_byte_203CF00_getEntryPtr_800BF5C_result_battleObject_getIndex_800B892){ R0, R1 };
+}
+
+/* Returns the byte at offset 1 of the entry pointer that byte_203CF00_getEntryPtr_800BF5C
+ * yields for the given object. */
+static u32 battleObject_getIndex(u32 object) {
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_getIndex_800B892(object).r0;
+    return LD8(entry + 1);
+}
+
+/* battleObject_getIndex_800B892: r0 -> r0 */
+Next battleObject_getIndex_800B892(void) {
+    R0 = battleObject_getIndex(R0);
     RETURN_TO_CALLER();
 }
 

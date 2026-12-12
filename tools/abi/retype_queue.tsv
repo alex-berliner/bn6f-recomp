@@ -58,5 +58,3 @@ chatbox_event163Progress_81273B4	chatbox_event163Progress_81273B4	6505961c4798	o
 paintMapEventTileBlock_81273F0	paintMapEventTileBlock_81273F0	6505961c4798	opencode/glm-5.3-flash+old	convert-20261012-122117	8012da8414	register form, old prompt; queued for retype
 battle_main_8007800	battle_main_8007800	6505961c4798	hyper/qwen3.8-flash+old	convert-20261012-122106	abdf9f114f	register form, old prompt; queued for retype
 pet_processPETNaviStatSlots_813CBCC	pet_processPETNaviStatSlots_813CBCC	6505961c4798	hyper/qwen3.8-flash+old	convert-20261012-122106	abdf9f114f	register form, old prompt; queued for retype
-battleObject_initSpriteOnActionEnter_80E1AB4	battleObject_initSpriteOnActionEnter_80E1AB4	6505961c4798	minimax/MiniMax-M3+old	convert-20261012-162936	9e6cdc17b5	register form, old prompt; queued for retype
-battleObject_markDestroyWhenBattleOver_80E1AFA	battleObject_markDestroyWhenBattleOver_80E1AFA	6505961c4798	minimax/MiniMax-M3+old	convert-20261012-162936	9e6cdc17b5	register form, old prompt; queued for retype
