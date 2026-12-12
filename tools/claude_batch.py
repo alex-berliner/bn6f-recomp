@@ -49,6 +49,7 @@ on the spare and on `kill -0` of a PID it was given.
 from __future__ import annotations
 
 import fcntl
+import datetime
 import dataclasses
 import functools
 import json
@@ -122,6 +123,25 @@ STRUCTS: set[str] = set()   # this batch's struct rewrites (tools/struct_pass.py
 SIGS: set[str] = set()      # this batch's struct signatures (tools/struct_sig.py): results in OUT/_structsig/NAME, no model
 CASTS: set[str] = set()     # this batch's cast clean-ups (tools/cast_pass.py): results in OUT/_casts/NAME, no model
 CONSTS: set[str] = set()    # this batch's named constants (tools/constants_pass.py): results in OUT/_constants/NAME, no model
+
+
+IDIOM_RULES_AT = datetime.datetime(2026, 12, 11, 16, 33).timestamp()   # db0f14c1a: the last change of the idiomatic prompt (e7ca60b8d) and check (G ban)
+
+
+def idiom_failed(name: str) -> bool:
+    """True if NAME's idiomatic rewrite failed under the current prompt and checks: it is not tried again, and it no
+    longer holds a place in the --idiomatic-names window (60 failed names kept the queue at 2 runs a batch). A
+    failure older than IDIOM_RULES_AT is set aside (result.json -> result.old.json) so the part is tried once more."""
+    f = OUT / "_idiomatic" / name / "result.json"
+    if not f.exists():
+        return False
+    r = json.loads(f.read_text())
+    if r.get("passed") or r.get("installed") or r.get("winner"):
+        return False
+    if f.stat().st_mtime < IDIOM_RULES_AT:
+        f.rename(f.with_name("result.old.json"))
+        return False
+    return True
 
 
 def rfile(name: str) -> Path:
@@ -910,7 +930,7 @@ def plan(a: Any, st: dict[str, Any]) -> dict[str, Any]:
         done = {n for n in (x.parent.name for x in (OUT / "_idiomatic").glob("*/result.json"))
                 if json.loads((OUT / "_idiomatic" / n / "result.json").read_text()).get("installed")}
         wanted = [l.split()[0] for l in Path(a.idiomatic_names).read_text().splitlines() if l.strip() and not l.startswith("#")]
-        wanted = [n for n in wanted if n not in done and n not in p["names"]][:a.idiomatic]
+        wanted = [n for n in wanted if n not in done and n not in p["names"] and not idiom_failed(n)][:a.idiomatic]
         p["convert_idiomatic"] = wanted
         IDIOM.update(wanted)
         p["names"] += wanted

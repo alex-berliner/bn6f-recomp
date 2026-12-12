@@ -84,9 +84,9 @@ class Callee:
 
 
 def stub(name: str) -> None:
-    """The result record the batch looks for before it installs NAME (installed by apply()). A part unwrapped in
-    the older register form (no `register_free` in its record) is opened again, so the batch installs the
-    register-free rewrite; its old_part.c is then the register form, which a take-out puts back."""
+    """The result record the batch looks for before it installs NAME (installed by apply()). A part that was
+    unwrapped before and has wrappers left to unwrap (plans() lists it) is opened again, so the batch installs the
+    new rewrite; its old_part.c is then the text before this round, which a take-out puts back."""
     (OUT / name).mkdir(parents=True, exist_ok=True)
     f = OUT / name / "result.json"
     rec = {"name": name, "passed": True, "winner": True, "installed": False, "unwrap": True, "attempts": [], "tokens": 0}
@@ -94,8 +94,12 @@ def stub(name: str) -> None:
         f.write_text(json.dumps(rec, indent=1) + "\n")
         return
     old = json.loads(f.read_text())
-    if not old.get("register_free") and not old.get("taken_out"):
-        f.write_text(json.dumps(rec | {"reopened": True}, indent=1) + "\n")
+    if old.get("taken_out"):
+        return
+    # A part that plans() still lists has wrappers that can go now (a callee became typed since the last unwrap,
+    # or the part was unwrapped in the register form). Its result said installed, so the batch never ran apply()
+    # on it again: the same 42 parts were planned every batch from 115 on and none changed.
+    f.write_text(json.dumps(rec | {"reopened": True}, indent=1) + "\n")
 
 
 def parts_by_file(game: Path):
