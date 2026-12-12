@@ -560,12 +560,10 @@ static inline call_mysteryData_resolveMapGroupEntry_809FBF2_result call_mysteryD
     return (call_mysteryData_resolveMapGroupEntry_809FBF2_result){ R0, R5, R6, R7 };
 }
 
-/* register form: generated wrapper: bumpCounterIfMatchesWord2000210_6_809FE36 has no typed C interface yet */
-static inline u32 call_sub_809FE36(u32 r0, u32 r4) {
-    R0 = r0;
-    R4 = r4;
-    GUEST_CALL(bumpCounterIfMatchesWord2000210_6_809FE36);
-    return R0;
+u32 bump_if_matches_slot(u32 count, u32 id);
+/* generated wrapper: bumpCounterIfMatchesWord2000210_6_809FE36 calls its typed function bump_if_matches_slot directly (C values, no guest registers) */
+static inline u32 call_sub_809FE36(u32 count, u32 id) {
+    return bump_if_matches_slot(count, id);
 }
 
 /* Result of registering an NPC visit: r0 from the visit handler, plus the
@@ -1002,7 +1000,7 @@ Next rollInternetMysteryData_809FDE0(void) {
 /* ── bumpCounterIfMatchesWord2000210_6_809FE36 ── */
 /* Bump a counter when the id matches the halfword at byte_2000210 + 6.
  * Returns count + 1 if id equals that halfword, else count unchanged. */
-static u32 bump_if_matches_slot(u32 count, u32 id) {
+u32 bump_if_matches_slot(u32 count, u32 id) {
     u32 slot_id = LD16(A_byte_2000210 + 6);
     if (id != slot_id)
         return count;

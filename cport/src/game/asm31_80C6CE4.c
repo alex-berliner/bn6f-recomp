@@ -95914,60 +95914,51 @@ Next sub_80E0DD0(void) {
 }
 
 /* ── chargeShotChargeObject_80E0DF0 ── */
-/*
- * chargeShotChargeObject_80E0DF0 -- state dispatcher for the charge-shot
- * charge-up battle object.
- *
- * r5 holds the object. Its current-state byte is used directly as a byte
- * offset into the three-entry handler table at off_80E0E04, i.e. the object
- * stores its state pre-multiplied by four:
- *   state 0 -> chargeShotChargeObject_init   (first tick after spawn)
- *   state 4 -> chargeShotChargeObject_update (per-frame behaviour)
- *   state 8 -> object_freeMemory             (object is being removed)
- *
- * The handler is invoked with the state byte in r0 and its own table entry
- * (its own address) in r1; every other register passes through untouched.
- * The original performs the call with "mov lr, pc; bx r1" and follows it
- * with a pop {pc}, so after the handler returns this function simply
- * returns to its own caller.
- */
-Next chargeShotChargeObject_80E0DF0(void) {
-    /* ldrb r0, [r5, #oBattleObject_CurState] (offset 8 in the object) */
-    u32 state = LD8(R5 + 8);
+/* Calls the handler for the battle object's current state. The handler table at
+ * off_80E0E04 holds three words (init, update, freeMemory), indexed by the state byte
+ * used as a byte offset. Handlers receive the battle object in r5. */
 
+/* register form: the handler reads the battle object from r5, and no typed argument
+ * can carry it, so r5 is set here before the call. r0 carries the state byte. */
+static void call_state_handler_chargeShotChargeObject_80E0DF0(u32 object, u32 state, u32 handler) {
+    R5 = object;
     R0 = state;
-    R1 = LD32(A_off_80E0E04 + state); /* handler address from the method table */
+    GUEST_CALL_ADDR(handler);
+}
 
-    switch (state) {
-    case 0: /* table slot 0: spawn/initialisation */
-        GUEST_CALL(chargeShotChargeObject_init_80E0E10);
-        break;
-    case 4: /* table slot 1: per-frame update */
-        GUEST_CALL(chargeShotChargeObject_update_80E0E20);
-        break;
-    default: /* table slot 2 (state 8): release the object's memory */
-        GUEST_CALL(object_freeMemory);
-        break;
-    }
+static void dispatch_charge_shot_state(u32 object) {
+    u32 state = LD8(object + oBattleObject_CurState);
+    u32 handler = LD32(A_off_80E0E04 + state);
+    call_state_handler_chargeShotChargeObject_80E0DF0(object, state, handler);
+}
 
+Next chargeShotChargeObject_80E0DF0(void) {
+    dispatch_charge_shot_state(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── chargeShotChargeObject_init_80E0E10 ── */
-/* chargeShotChargeObject_init_80E0E10(r5 = charge shot battle object):
- * State initializer for the charge-shot charge object: set its extra var to
- * active, advance it to the UPDATE phase, then immediately run its update step
- * (the update's final flag-setting instruction provides our nz/c/v outputs). */
-
-
-Next chargeShotChargeObject_init_80E0E10(void) {
-    ST32(R5 + oBattleObject_ExtraVars + 4, 1);
-
-    R0 = CUR_STATE_UPDATE;
-    ST32(R5 + oBattleObject_CurPhaseAndPhaseInitialized, R0);
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10; } call_chargeShotChargeObject_update_80E0E20_result;
+/* register form: generated wrapper: chargeShotChargeObject_update_80E0E20 has no typed C interface yet */
+static inline call_chargeShotChargeObject_update_80E0E20_result call_chargeShotChargeObject_update_80E0E20(u32 r5) {
+    R5 = r5;
     GUEST_CALL(chargeShotChargeObject_update_80E0E20);
+    return (call_chargeShotChargeObject_update_80E0E20_result){ R5, R10 };
+}
 
+/* chargeShotChargeObject_init_80E0E10 (080E0E10): mark the object as initialized,
+ * set its state to UPDATE, then run the first update step. The update step
+ * leaves r5 and r10 as its own results, so this function does not return them. */
+static void charge_shot_charge_object_init(u32 obj) {
+    ST32(obj + oBattleObject_ExtraVars + 4, 1);
+    ST32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_UPDATE);
+    call_chargeShotChargeObject_update_80E0E20(obj);
+}
+
+/* r5 = battle object; r5 and r10 come back from the update step. */
+Next chargeShotChargeObject_init_80E0E10(void) {
+    charge_shot_charge_object_init(R5);
     RETURN_TO_CALLER();
 }
 

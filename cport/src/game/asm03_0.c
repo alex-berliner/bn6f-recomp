@@ -821,16 +821,31 @@ Next battle_checkAnyAdjacentTile(void) {
 }
 
 /* ── camera_isObjectInFrontOfCamera_80269D0 ── */
-/* camera_isObjectInFrontOfCamera_80269D0: ask battle_GetObjectByteAt14_800A9E2 for a status value and reduce it to a boolean:
- * r0 = 1 if any of bits 0/2 (mask 5) is set, otherwise r0 = 0.
- * The call's carry/overflow flags pass through unchanged to the caller. */
-Next camera_isObjectInFrontOfCamera_80269D0(void) {
-    R0 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_battle_GetObjectByteAt14_800A9E2_result;
+/* register form: generated wrapper: battle_GetObjectByteAt14_800A9E2 has no typed C interface yet */
+static inline call_battle_GetObjectByteAt14_800A9E2_result call_battle_GetObjectByteAt14_800A9E2(u32 r0) {
+    R0 = r0;
     GUEST_CALL(battle_GetObjectByteAt14_800A9E2);
+    return (call_battle_GetObjectByteAt14_800A9E2_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R1 = 5;
-    R0 = (R0 & R1) != 0 ? 1 : 0;
+/* Mask for the object-byte test: bits 0 and 2 mark an object in front of the camera. */
+enum { OBJECT_IN_FRONT_MASK = 5 };
 
+/* Returns 1 if the object byte (queried for slot 0) has any in-front bit set, else 0. */
+static u32 object_isInFrontOfCamera(void) {
+    u32 objectByte = call_battle_GetObjectByteAt14_800A9E2(0).r0;
+
+    if ((objectByte & OBJECT_IN_FRONT_MASK) == 0)
+        return 0;
+    return 1;
+}
+
+/* camera_isObjectInFrontOfCamera_80269D0: r0 = 1 if in front of camera, else 0; r1 = 5 */
+Next camera_isObjectInFrontOfCamera_80269D0(void) {
+    R0 = object_isInFrontOfCamera();
+    R1 = OBJECT_IN_FRONT_MASK;
     RETURN_TO_CALLER();
 }
 
@@ -2547,19 +2562,42 @@ Next battleObject_setStateByteTo8_80273E4(void) {
 }
 
 /* ── chatbox_resetTextStateIfHidden_80273EC ── */
-/* chatbox_resetTextStateIfHidden_80273EC(r5 = textbox object S20364C0):
- * Unless the chatbox "shown" flag (0x80 of eFlags2009F38) is set, reset the
- * textbox state: copy the stored line count/character at +0xD into the active
- * slot at +1 and clear the halfword at +2 (character timer/index).
- * Then update the textbox via battleObject_chipSelectAnimTick_8029C08. */
-Next chatbox_resetTextStateIfHidden_80273EC(void) {
-    R0 = 0x80;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_chatbox_mask_eFlags2009F38_result_chatbox_resetTextStateIfHidden_80273EC;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_resetTextStateIfHidden_80273EC call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(chatbox_mask_eFlags2009F38);
-    if (R0 == 0) {
-        ST8(R5 + 1, LD8(R5 + 0xD));
-        ST16(R5 + 2, 0);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_resetTextStateIfHidden_80273EC){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_resetTextStateIfHidden_80273EC;
+/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
+static inline call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_resetTextStateIfHidden_80273EC call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
+    return (call_battleObject_chipSelectAnimTick_8029C08_result_chatbox_resetTextStateIfHidden_80273EC){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Flag passed to the chatbox mask test: set while the chatbox is hidden. */
+#define CHATBOX_HIDDEN_FLAG 0x80
+
+/* Resets the chatbox text state unless the chatbox is hidden, then ticks its
+ * chip-select animation. The hidden check uses the mask-flag result, and the
+ * animation tick runs on every path. */
+static void reset_text_state_if_hidden(u32 chatbox) {
+    if (call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(CHATBOX_HIDDEN_FLAG).r0 == 0) {
+        /* Copy the stored text-state byte into the active slot, then clear the counter. */
+        ST8(chatbox + 1, LD8(chatbox + 0xD));
+        ST16(chatbox + 2, 0);
     }
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08); /* self stays in r5 */
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC(chatbox);
+}
+
+/* chatbox_resetTextStateIfHidden_80273EC: r5 = chatbox. No results of its own;
+ * r2-r6 are left by the animation tick. */
+Next chatbox_resetTextStateIfHidden_80273EC(void) {
+    reset_text_state_if_hidden(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6359,7 +6397,7 @@ static inline call_battle_loadGfxChunkBySelectorWithRows_802868C_result_beastout
 
 /* Load the three selection-screen sprite sheets, each with its own selector row count.
  * The wrapper leaves the callee's final r2..r7 in the guest registers, so nothing is returned. */
-static void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
+void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
     (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_1, 1);
     (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A680, SELECTION_SHEET_VRAM_2, 2);
     (void)call_battle_loadGfxChunkBySelectorWithRows_802868C_beastout_LoadSelectionScreenSpriteSheets_802869E(A_byte_802A6C0, SELECTION_SHEET_VRAM_3, 3);
@@ -6502,11 +6540,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseG
     return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadChipUseGfx){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadChipUseGfx;
-/* register form: generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E has no typed C interface yet */
-static inline call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadChipUseGfx call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadChipUseGfx(void) {
-    GUEST_CALL(beastout_LoadSelectionScreenSpriteSheets_802869E);
-    return (call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beastout_loadChipUseGfx){ R2, R3, R4, R5, R6, R7 };
+void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
+/* generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E calls its typed function load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E directly (C values, no guest registers) */
+static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadChipUseGfx(void) {
+    load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
 }
 
 #define CHIP_PREVIEW_VRAM       0x6009560  /* object VRAM slot for the chip preview tiles */

@@ -341,9 +341,15 @@ Next dispatch_80339CC(void) {
 }
 
 /* ── callback_noop_8033A7C ── */
-/* callback_noop_8033A7C: does nothing; exists only as a callable placeholder
- * (its callers treat it as an empty callback). */
+/* callback_noop_8033A7C: 08033A7C-08033A80 THUMB, bn6f asm03_1_0.s:364
+ * Empty callback. The original pushes LR and pops it straight back into PC,
+ * so it does nothing except return to the caller. SP and memory are unchanged. */
+static void callback_noop(void) {
+}
+
+/* inputs: lr; outputs: none */
 Next callback_noop_8033A7C(void) {
+    callback_noop();
     RETURN_TO_CALLER();
 }
 

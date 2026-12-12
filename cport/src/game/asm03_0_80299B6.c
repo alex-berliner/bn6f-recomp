@@ -6823,7 +6823,7 @@ Next battle_chipSelect_handleUpDownInput_802C460(void) {
 
 /* Returns the source cursor after the copy (r2). Each loop runs at least once,
  * as in the original do-while loops. */
-static u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height) {
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height) {
     u32 rowStart = A_unk_2034B30 + (column + row * ROW_BUFFER_WIDTH) * 2;
     u32 rowIndex = 0;
 
@@ -7387,16 +7387,10 @@ Next drawChipNameTileRow(void) {
 
 /* ── battle_drawChipSelectRowTilemapBlock_802C810 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810 call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_battle_drawChipSelectRowTilemapBlock_802C810){ R2, R6, R7 };
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
+static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_drawChipSelectRowTilemapBlock_802C810(u32 column, u32 row, u32 src, u32 width, u32 height) {
+    copy_tile_block_rows(column, row, src, width, height);
 }
 
 /* Each row index selects one of two 10-byte tile strips (A_off_802C82C table). */
@@ -7424,16 +7418,10 @@ Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
 
 /* ── battle_chipSelectDrawMeterBlocks_802C85C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectDrawMeterBlocks_802C85C;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectDrawMeterBlocks_802C85C call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_battle_chipSelectDrawMeterBlocks_802C85C){ R5, R6, R7 };
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
+/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
+static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 column, u32 row, u32 src, u32 width, u32 height) {
+    copy_tile_block_rows(column, row, src, width, height);
 }
 
 /* battle_chipSelectDrawMeterBlocks_802C85C: 0802C85C-0802C8B0 THUMB, bn6f asm03_0.s:14067 */
@@ -7736,16 +7724,16 @@ Next battle_checkTimerWindowSubstate_802C97E(void) {
 
 /* ── battle_updateSlotBestRecords_802C9B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
+u32 battle_get_chip_use_frame_counter(u32 toolkit);
+/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_updateSlotBestRecords_802C9B8(void) {
-    GUEST_CALL(battle_getStateUnk40_800A704);
-    return R0;
+    return battle_get_chip_use_frame_counter(A_eToolkit);
 }
 
-/* register form: generated wrapper: battle_getStateByte0d_800A7E2 has no typed C interface yet */
+u32 battle_player_side(u32 toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
 static inline u32 call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecords_802C9B8(void) {
-    GUEST_CALL(battle_getStateByte0d_800A7E2);
-    return R0;
+    return battle_player_side(A_eToolkit);
 }
 
 typedef struct { u32 r0, r4, r5; } call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_updateSlotBestRecords_802C9B8;
@@ -7761,7 +7749,7 @@ static inline call_battle_findSpecificBossOnOpposingSide_802CA1E_result_battle_u
  * found, updates the halfword best-time records for that slot (indexed by slot * 2).
  * The current record is replaced when the new time is smaller. If it is not, the stored
  * best time is replaced only when the new time is smaller still. */
-static void update_slot_best_records(void) {
+void update_slot_best_records(void) {
     /* Time and state are read before the boss lookup, as the original keeps the time in r4. */
     u32 time = call_battle_getStateUnk40_800A704_battle_updateSlotBestRecords_802C9B8();
     u32 stateByte0d = call_battle_getStateByte0d_800A7E2_battle_updateSlotBestRecords_802C9B8();

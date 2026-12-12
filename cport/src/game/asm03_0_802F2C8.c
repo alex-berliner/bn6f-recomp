@@ -471,93 +471,99 @@ Next camera_802FFF4(void) {
 }
 
 /* ── camera_dispatchUpdate_8030054 ── */
-/* camera_dispatchUpdate_8030054: camera mode dispatcher.
- *
- * r5 points at the camera object. The byte at offset 2 selects which
- * handler to run; it acts as a byte offset into the handler table at
- * off_8030068, whose entries are:
- *   0x00, 0x04, 0x10 -> camera_updateDerivedOffsets_803007C (default/idle camera update)
- *   0x08             -> battle_clampCameraToBounds_80300AC
- *   0x0C             -> camera_applyNextPosToScroll
- *
- * The original clobbers r0/r1 before jumping: it loads the selected handler
- * address (Thumb bit set) into r0 and the selector byte into r1, and the
- * handlers are entered seeing those values. All other registers and the
- * condition flags pass through to the handler untouched, and whatever the
- * handler leaves in them is handed back to our caller.
- */
+/* Run the camera update routine for the camera's current mode.
+ * oCamera_Mode is a byte offset into the handler table at off_8030068. */
+
+/* Call a mode handler through its code address. The handler works on the camera
+ * still in r5; r0 and r1 hold the handler address and mode, as in the original.
+ * Its registers and flags are passed straight back to our caller. */
+static void call_camera_mode_handler(u32 handler, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = mode;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void dispatch_camera_update(u32 camera) {
+    u32 mode = LD8(camera + oCamera_Mode);
+    u32 handler = LD32(A_off_8030068 + mode);
+
+    call_camera_mode_handler(handler, mode);
+}
+
+/* camera_dispatchUpdate_8030054(r5 = camera) */
 Next camera_dispatchUpdate_8030054(void) {
-    u32 select = LD8(R5 + 2);
-
-    R1 = select;
-    R0 = LD32(A_off_8030068 + select); /* handler pointer, as the original loads it */
-
-    switch (select) {
-    case 0x00: /* default camera update */
-    case 0x04: /* default camera update */
-    case 0x10: /* default camera update */
-        GUEST_CALL(camera_updateDerivedOffsets_803007C);
-        break;
-
-    case 0x08:
-        GUEST_CALL(battle_clampCameraToBounds_80300AC);
-        break;
-
-    case 0x0C:
-        GUEST_CALL(camera_applyNextPosToScroll);
-        break;
-    }
-
+    dispatch_camera_update(R5);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_updateDerivedOffsets_803007C ── */
-/* camera_updateDerivedOffsets_803007C(r5 = camera state):
- * Recompute the camera's two 16.16 fixed-point offset fields at +4/+6
- * from the pending scroll target nextX/nextY/nextZ, negating the results.
- * Leaves r1/r2/r4/r6/r7/r8 and the flags (from the final `neg r6`) as the
- * original does, since callers inspect them. */
+/* Results of camera_updateDerivedOffsets, one field per output register,
+ * plus the value the original's final NEG compares against for the flags. */
+typedef struct {
+    u32 scroll_x;      /* r1 */
+    u32 z_from_camera; /* r2: nextZ, reloaded from the camera */
+    u32 zero;          /* r4 */
+    u32 camera_y;      /* r6 */
+    u32 neg_next_y;    /* r7 */
+    u32 neg_next_x;    /* r8 */
+    u32 cmp_operand;   /* flags come from 0 - cmp_operand */
+} CameraOffsets;
+
+/* Recompute the camera's scroll offsets from its next-position targets and
+ * store them as 16-bit values in the camera struct. */
+static CameraOffsets camera_update_derived_offsets(u32 camera) {
+    CameraOffsets out;
+
+    /* Negate the next X and Y targets. */
+    u32 neg_next_x = 0 - LD32(camera + oCamera_nextX_3c);
+    u32 neg_next_y = 0 - LD32(camera + oCamera_nextY_40);
+
+    /* ScrollX = -((neg_x + neg_y) >> 16), arithmetic shift. */
+    u32 sum = neg_next_x + neg_next_y;
+    u32 scroll_x = 0 - (u32)((s32)sum >> 16);
+    ST16(camera + oCamera_ScrollX, scroll_x);
+
+    /* CameraYInt = -((half of (neg_y - neg_x) + nextZ) >> 16). */
+    u32 half_diff = (u32)((s32)(neg_next_y - neg_next_x) >> 1);
+    u32 z = LD32(camera + oCamera_nextZ_44);
+    u32 shifted = (u32)((s32)(half_diff + z) >> 16);
+    u32 camera_y = 0 - shifted;
+    ST16(camera + oCamera_CameraYInt, camera_y);
+
+    out.scroll_x = scroll_x;
+    out.z_from_camera = z;
+    out.zero = 0;
+    out.camera_y = camera_y;
+    out.neg_next_y = neg_next_y;
+    out.neg_next_x = neg_next_x;
+    out.cmp_operand = shifted;
+    return out;
+}
+
+/* camera_updateDerivedOffsets_803007C(r5 = camera) -> r1, r2, r4, r6, r7, r8, nz, c, v */
 Next camera_updateDerivedOffsets_803007C(void) {
-    u32 cam = R5;
-
-    /* Load the pending scroll target and negate X and Y. */
-    u32 negNextX = 0 - LD32(cam + oCamera_nextX_3c);
-    u32 negNextY = 0 - LD32(cam + oCamera_nextY_40);
-    u32 nextZ    = LD32(cam + oCamera_nextZ_44);
-
-    /* Offset 04: negate the high 16 bits of (negX + negY).
-     * (The `neg r1` here also sets flags, but they are overwritten later.) */
-    R1 = 0 - (u32)((s32)(negNextX + negNextY) >> 16);
-    ST16(cam + 4, R1);
-
-    /* Offset 06: (negY - negX) / 2 plus nextZ, negate the high 16 bits.
-     * The final `neg r6, r6` is the last flag-setting instruction of the
-     * routine, so the flags must come from 0 - shifted (the negation
-     * itself), not from the already-negated result. */
-    u32 halfDiff = (u32)((s32)(negNextY - negNextX) >> 1);
-    u32 shifted  = (u32)((s32)(halfDiff + nextZ) >> 16);
-    SET_FLAGS_CMP(0, shifted);          /* flags of RSBS: 0 - shifted */
-    R6 = 0 - shifted;
-    ST16(cam + 6, R6);
-
-    /* Values callers expect to find in the registers afterwards. */
-    R2 = nextZ;
-    R4 = 0;
-    R7 = negNextY;
-    R8 = negNextX;
-
+    CameraOffsets res = camera_update_derived_offsets(R5);
+    R1 = res.scroll_x, R2 = res.z_from_camera, R4 = res.zero,
+    R6 = res.camera_y, R7 = res.neg_next_y, R8 = res.neg_next_x;
+    SET_FLAGS_CMP(0, res.cmp_operand);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_SavePosition_803011A ── */
-/* camera_SavePosition_803011A(r5 = camera struct):
- * Latch the camera's current position into its saved-position fields:
- * Unk_04 -> Unk_08 and Unk_06 -> Unk_0a. Returns r1 = the second halfword. */
+/* Copy the camera's current scroll position into its saved slots.
+ * Returns the saved Y value, which the original leaves in r1. */
+static u32 camera_save_position_camera_SavePosition_803011A(u32 camera) {
+    u16 scroll_x = LD16(camera + oCamera_ScrollX);
+    ST16(camera + oCamera_SavedScrollX, scroll_x);
+
+    u16 camera_y = LD16(camera + oCamera_CameraYInt);
+    ST16(camera + oCamera_SavedCameraYInt, camera_y);
+    return camera_y;
+}
+
+/* camera_SavePosition_803011A(r5 = camera) -> r1 */
 Next camera_SavePosition_803011A(void) {
-    R1 = LD16(R5 + 4);              /* oCamera_ScrollX: current x */
-    ST16(R5 + 8, R1);               /* oCamera_SavedScrollX: saved x */
-    R1 = LD16(R5 + 6);              /* oCamera_CameraYInt: current y */
-    ST16(R5 + oCamera_SavedCameraYInt, R1);  /* oCamera_SavedCameraYInt: saved y */
+    R1 = camera_save_position_camera_SavePosition_803011A(R5);
     RETURN_TO_CALLER();
 }
 
@@ -568,21 +574,22 @@ Next nullsub_7(void) {
 }
 
 /* ── camera_LoadPositionFromSource_8030126 ── */
-/* camera_LoadPositionFromSource_8030126: copy the camera position from the data block referenced by
- * oCamera_PositionSrcPtr into the camera's X/Y/Z fields.  Leaves r7 pointing at that
- * block and r2 holding the Z value (both are read by callers). */
+/* Copy the camera position (X, Y, Z words) from the struct that
+ * camera->PositionSrcPtr points to into the camera's own fields.
+ * The source pointer is read once, before any field is written, as the
+ * original does. */
+static void camera_load_position_from_source(u32 camera) {
+    u32 source = LD32(camera + oCamera_PositionSrcPtr);
+
+    ST32(camera + oCamera_X, LD32(source));
+    ST32(camera + oCamera_Y, LD32(source + 4));
+    ST32(camera + oCamera_Z, LD32(source + 8));
+}
+
+/* camera_LoadPositionFromSource_8030126(r5 = camera) -> no results.
+ * r2 and r7 are scratch and are not preserved. */
 Next camera_LoadPositionFromSource_8030126(void) {
-    R7 = LD32(R5 + oCamera_PositionSrcPtr);
-
-    R2 = LD32(R7 + 0);
-    ST32(R5 + oCamera_X, R2);
-
-    R2 = LD32(R7 + 4);
-    ST32(R5 + oCamera_Y, R2);
-
-    R2 = LD32(R7 + 8);
-    ST32(R5 + oCamera_Z, R2);
-
+    camera_load_position_from_source(R5);
     RETURN_TO_CALLER();
 }
 
@@ -617,83 +624,59 @@ Next camera_applyDeltaToRenderInfoScroll_8030136(void) {
 }
 
 /* ── camera_applyScrollToBgLayers_8030158 ── */
-/* camera_applyScrollToBgLayers_8030158 (r5 = camera state, r10 = toolkit):
- * Scroll the first background layer pair by the camera's movement since the
- * last frame (current camera position minus previous position), then ask
- * camera_shouldApplyBgScrollToBothLayerPairs_80269E2 -- passing it the scroll deltas on the stack -- whether the
- * second layer pair should follow; if it returns 0, scroll that pair too.
- * The original saves/restores r4-r7, so those end unchanged; r1 and r4's
- * scroll deltas are reloaded after the call like the original's pop does,
- * r2 is left holding whatever the callee leaves (the original never reloads
- * it), and the flags come from the TST of the callee's result (early exit)
- * or from the final ADDS when both layer pairs scroll. */
-Next camera_applyScrollToBgLayers_8030158(void) {
-    /* the original pushes r4-r7 on entry and pops them on exit */
-    u32 inR4 = R4, inR6 = R6, inR7 = R7;
-
-    /* camera current minus previous position:
-     * oCamera_ScrollX/06 = current X/Y, oCamera_SavedScrollX/oCamera_SavedCameraYInt = previous X/Y */
-    u32 scrollX = LD16(R5 + 4) - LD16(R5 + 8);
-    u32 scrollY = LD16(R5 + 6) - LD16(R5 + oCamera_SavedCameraYInt);
-
-    R1 = scrollX;
-    R4 = scrollY;
-    R2 = LD16(R5 + oCamera_SavedCameraYInt);
-
-    /* oToolkit_RenderInfoPtr lives at offset 8 in the toolkit struct */
-    u32 renderInfo = LD32(R10 + 8);
-
-    R6 = LD16(renderInfo + oRenderInfo_BG1ScrollXAlt) + scrollX;
-    R7 = LD16(renderInfo + oRenderInfo_BGScrollY2) + scrollY;
-    ST16(renderInfo + oRenderInfo_BG1ScrollXAlt, R6);
-    ST16(renderInfo + oRenderInfo_BGScrollY2, R7);
-
-    /* camera_shouldApplyBgScrollToBothLayerPairs_80269E2(r0 = render info, [sp] = scrollX, [sp+4] = scrollY) */
-    R0 = renderInfo;
-    SP -= 8;
-    ST32(SP, scrollX);
-    ST32(SP + 4, scrollY);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: camera_shouldApplyBgScrollToBothLayerPairs_80269E2 has no typed C interface yet */
+static inline u32 call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) {
     GUEST_CALL(camera_shouldApplyBgScrollToBothLayerPairs_80269E2);
-    SP += 8;
+    return R0;
+}
 
-    /* the callee may clobber r1/r4; the original pops its saved copies back */
-    R1 = scrollX;
-    R4 = scrollY;
+/* Scroll the BG layers by how far the camera moved since the last frame.
+ * The BG1 pair always follows the camera. The BG2/BG3 pair follows only
+ * when the camera helper says it should. */
+static void camera_applyScrollToBgLayers(u32 camera, u32 toolkit) {
+    u16 deltaX = (u16)(LD16(camera + oCamera_ScrollX) - LD16(camera + oCamera_SavedScrollX));
+    u16 deltaY = (u16)(LD16(camera + oCamera_CameraYInt) - LD16(camera + oCamera_SavedCameraYInt));
 
-    if (R0 != 0) {
-        /* non-zero: the second layer pair must not scroll */
-        SET_FLAGS_NZ(R0);
-        R4 = inR4;
-        R6 = inR6;
-        R7 = inR7;
-        RETURN_TO_CALLER();
-    }
+    /* BG1 pair always follows the camera. */
+    u32 renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo + oRenderInfo_BG1ScrollXAlt,
+         (u16)(LD16(renderInfo + oRenderInfo_BG1ScrollXAlt) + deltaX));
+    ST16(renderInfo + oRenderInfo_BGScrollY2,
+         (u16)(LD16(renderInfo + oRenderInfo_BGScrollY2) + deltaY));
 
-    R0 = LD32(R10 + 8); /* oToolkit_RenderInfoPtr, reloaded as in the original */
-    R6 = LD16(renderInfo + oRenderInfo_BG2ScrollX) + scrollX;
-    u32 baseY = LD16(renderInfo + oRenderInfo_BG3ScrollY);
-    R7 = baseY + scrollY;
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, R6);
-    ST16(renderInfo + oRenderInfo_BG3ScrollY, R7);
-    SET_FLAGS_ADD(baseY, scrollY);
+    /* BG2/BG3 pair follows only when the helper returns zero. */
+    if (call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2() != 0)
+        return;
 
-    R4 = inR4;
-    R6 = inR6;
-    R7 = inR7;
+    renderInfo = LD32(toolkit + oToolkit_RenderInfoPtr);
+    ST16(renderInfo + oRenderInfo_BG2ScrollX,
+         (u16)(LD16(renderInfo + oRenderInfo_BG2ScrollX) + deltaX));
+    ST16(renderInfo + oRenderInfo_BG3ScrollY,
+         (u16)(LD16(renderInfo + oRenderInfo_BG3ScrollY) + deltaY));
+}
+
+/* camera_applyScrollToBgLayers_8030158: r5 = camera, r10 = toolkit.
+ * r5 is unchanged on return, so the adapter does not write it. */
+Next camera_applyScrollToBgLayers_8030158(void) {
+    camera_applyScrollToBgLayers(R5, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── camera_writeUnk03_14_80301b2 ── */
-/* camera_writeUnk03_14_80301b2(r0 = byte value, r1 = word value):
- * Stores r0 into the camera struct's byte at offset 3 and r1 into its
- * Unk_14 word. R2 is left pointing at the camera struct. */
+/* Store the shake effect index and position source pointer into the
+ * camera object reached from the toolkit. Returns the camera pointer
+ * (the original leaves it in r2). */
+static u32 set_camera_shake_and_source(u32 toolkit, u8 shakeEffectIndex, u32 positionSrcPtr) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    ST8(camera + oCamera_ShakeEffectIndex, shakeEffectIndex);
+    ST32(camera + oCamera_PositionSrcPtr, positionSrcPtr);
+    return camera;
+}
+
+/* camera_writeUnk03_14_80301b2(r0 = shake effect index, r1 = position src ptr, r10 = toolkit) -> r2 = camera */
 Next camera_writeUnk03_14_80301b2(void) {
-    u32 camera = LD32(R10 + oToolkit_CameraPtr);
-
-    ST8(camera + 3, R0);
-    ST32(camera + oCamera_PositionSrcPtr, R1);
-
-    R2 = camera;
+    R2 = set_camera_shake_and_source(R10, (u8)R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -830,35 +813,45 @@ Next camera_callModeHandler(void) {
 }
 
 /* ── camera_CopyScrollToRenderLayers_80302F8 ── */
-/* camera_CopyScrollToRenderLayers_80302F8: copy the camera's current position (low 8 bits of X and Y)
- * into the render info scroll fields. Called every frame before rendering.
- * r10 = toolkit; leaves r1 = X, r2 = Y, r3 = render info, r5 = camera,
- * r7 = toolkit, r4 = 0xFF, and nz from the last AND. */
-Next camera_CopyScrollToRenderLayers_80302F8(void) {
-    u32 toolkit = R10;
+/* Mask for the 8-bit scroll offsets the render layers take. */
+#define SCROLL_OFFSET_MASK 0xFF
 
+/* Result of copying scroll: the camera pointer (r5) and the mask (r4). */
+typedef struct {
+    u32 camera;
+    u32 mask;
+} ScrollCopyResult;
+
+/* Copy the camera's scroll position into the render info block.
+ * Each scroll value is truncated to 8 bits and written to the
+ * X and Y scroll registers of the background layers. */
+static ScrollCopyResult copy_scroll_to_render_layers(u32 toolkit) {
+    ScrollCopyResult result;
     u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u32 camX = LD16(camera + 4) & 0xFF;  /* oCamera_ScrollX */
-    u32 camY = LD16(camera + 6) & 0xFF;  /* oCamera_CameraYInt */
+    u32 scroll_x = LD16(camera + oCamera_ScrollX) & SCROLL_OFFSET_MASK;
+    u32 scroll_y = LD16(camera + oCamera_CameraYInt) & SCROLL_OFFSET_MASK;
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
 
-    u32 render = LD32(toolkit + 8); /* oToolkit_RenderInfoPtr */
+    /* X scroll goes to the three horizontal background offsets. */
+    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
+    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
+    ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x);
 
-    ST16(render + oRenderInfo_BGScrollXOffset, camX);
-    ST16(render + oRenderInfo_BG1ScrollXAlt, camX);
-    ST16(render + oRenderInfo_BG2ScrollX, camX);
-    ST16(render + oRenderInfo_BGScrollY, camY);
-    ST16(render + oRenderInfo_BGScrollY2, camY);
-    ST16(render + oRenderInfo_BG3ScrollY, camY);
+    /* Y scroll goes to the three vertical background offsets. */
+    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
+    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
+    ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y);
 
-    /* Registers left as the original leaves them. */
-    R7 = toolkit;
-    R5 = camera;
-    R4 = 0xFF;
-    R3 = render;
-    R1 = camX;
-    R2 = camY;
-    SET_FLAGS_NZ(R2); /* and r2, r4 was the last flag-setting instruction */
+    result.camera = camera;
+    result.mask = SCROLL_OFFSET_MASK;
+    return result;
+}
 
+/* camera_CopyScrollToRenderLayers_80302F8(r10 = toolkit) -> r4 = mask, r5 = camera */
+Next camera_CopyScrollToRenderLayers_80302F8(void) {
+    ScrollCopyResult result = copy_scroll_to_render_layers(R10);
+    R5 = result.camera;
+    R4 = result.mask;
     RETURN_TO_CALLER();
 }
 
@@ -2374,48 +2367,64 @@ Next battle_scrollHitTestLineVsWedge_8030F7C(void) {
 }
 
 /* ── camera_moveByDelta_80310B0 ── */
-/* camera_moveByDelta_80310B0(r0, r1): shift the camera position by a delta.
- * The deltas in r0/r1 are first shifted left by 14 (coarse units to the
- * internal fixed-point scale). If both shifted deltas are zero, nothing
- * happens. Otherwise the camera position struct pointed to by
- * *dword_200F3D0 (x at +0, y at +4) gets the shifted delta plus the current
- * scroll offsets at dword_200F3F8 (x) / dword_200F3FC (y) added to it.
- *
- * Results: r3 = 1 if the position was updated, 0 if skipped; r4 = scroll
- * state base, r6 = new y. c/v come from the final y add on the update path,
- * and from the "r3 == 0" comparison on the skip path. */
-Next camera_moveByDelta_80310B0(void) {
-    u32 dx = R0 << 14;
-    u32 dy = R1 << 14;
-    u32 moved = 1;
+/* Result of camera_move_by_delta. The adapter writes r3, r4 and r6, then sets
+ * C/V as ADDS(flag_a, flag_b), the last flag-setting operation on each path. */
+typedef struct {
+    u32 r3;
+    u32 r4;
+    u32 r6;
+    u32 flag_a;
+    u32 flag_b;
+} CameraDeltaResult;
 
-    if (dx == 0 && dy == 0)
-        moved = 0;
+/* Scale the delta into camera units and add it to the camera position,
+ * plus the offsets from the limits block. r4_in and r6_in are returned
+ * unchanged when nothing moves. */
+static CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in) {
+    CameraDeltaResult res;
+    u32 dx = dx_raw << 14;
+    u32 dy = dy_raw << 14;
+    u32 camera, x, y;
 
-    R3 = moved;
-    if (moved == 0) {
-        SET_FLAGS_CMP(R3, 0);
-        RETURN_TO_CALLER();
+    res.r4 = r4_in;
+    res.r6 = r6_in;
+
+    if (dx == 0 && dy == 0) {
+        /* Nothing to move. The original's final CMP r3,#0 leaves C=1, V=0,
+         * and ADDS 0xFFFFFFFF + 1 gives the same flags. */
+        res.r3 = 0;
+        res.flag_a = 0xFFFFFFFF;
+        res.flag_b = 1;
+        return res;
     }
 
-    u32 camPos = LD32(A_dword_200F3D0); /* camera position struct */
-    u32 scroll = A_dword_200F3E0;       /* screen scroll state block */
+    res.r3 = 1;
+    res.r4 = A_dword_200F3E0;
+    camera = LD32(A_dword_200F3D0);
 
-    u32 x = LD32(camPos) + dx;
-    x = x + LD32(scroll + 0x18); /* dword_200F3F8: scroll offset x */
-    ST32(camPos, x);
+    /* X position: add the delta and the limits-block offset. */
+    x = LD32(camera) + dx;
+    x += LD32(A_dword_200F3F8);
+    ST32(camera, x);
 
-    /* The outgoing c/v flags come from the final ADD of scrollY to the
-     * delta-adjusted y (before the scroll offset is folded into the value
-     * stored). Compute the add operands separately so the flags match. */
-    u32 yBase = LD32(camPos + 4) + dy;
-    u32 scrollY = LD32(scroll + 0x1C); /* dword_200F3FC: scroll offset y */
+    /* Y position: same, using the second offset. The flags come from the
+     * final add, so keep its operands for the adapter. */
+    y = LD32(camera + 4) + dy;
+    res.flag_a = y;
+    res.flag_b = LD32(A_dword_200F3FC);
+    res.r6 = y + res.flag_b;
+    ST32(camera + 4, res.r6);
 
-    R6 = yBase + scrollY;
-    SET_FLAGS_ADD(yBase, scrollY);
-    ST32(camPos + 4, R6);
+    return res;
+}
 
-    R4 = scroll;
+/* camera_moveByDelta_80310B0: r0 = dx, r1 = dy; outputs r3, r4, r6, C, V */
+Next camera_moveByDelta_80310B0(void) {
+    CameraDeltaResult res = camera_move_by_delta(R0, R1, R4, R6);
+    R3 = res.r3;
+    R4 = res.r4;
+    R6 = res.r6;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -4038,20 +4047,22 @@ Next battle_calcDistPanelBetween_8031852(void) {
 }
 
 /* ── chatbox_loadScriptWordAndResetScroll_803189C ── */
-/* chatbox_loadScriptWordAndResetScroll_803189C(r0 = pointer): initialize the state block at dword_2013940 from a
- * pointer stored in r0. The halfword pointed to by r0 is latched into
- * word_2013944, the pointer itself is advanced by 4 and saved at
- * dword_2013940, and both byte_2013946 and byte_2013947 are reset to 0xFE. */
-Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
+/* Store the next script word into the chatbox script state and reset its scroll
+ * offsets to 0xFE. The low halfword of the word at src goes to the state's word
+ * slot, the state's pointer advances past it, and both scroll bytes are set to 0xFE. */
+static void chatbox_loadScriptWordAndResetScroll(u32 scriptPtr) {
     u32 state = A_dword_2013940;
-    u32 value = LD32(R0);
+    u32 scriptWord = LD32(scriptPtr);
 
-    ST16(state + 4, value);   /* word_2013944 = *r0 */
-    ST32(state, R0 + 4);      /* dword_2013940 = r0 + 4 */
+    ST16(state + (A_word_2013944 - 0x2013940), scriptWord);
+    ST32(state, scriptPtr + 4);
+    ST8(state + (A_byte_2013946 - 0x2013940), 0xFE);
+    ST8(state + (A_byte_2013947 - 0x2013940), 0xFE);
+}
 
-    ST8(state + 6, 0xFE);     /* byte_2013946 = 0xFE */
-    ST8(state + 7, 0xFE);     /* byte_2013947 = 0xFE */
-
+/* chatbox_loadScriptWordAndResetScroll_803189C(r0 = script pointer) */
+Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
+    chatbox_loadScriptWordAndResetScroll(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4399,27 +4410,33 @@ Next checkCoordinateTrigger_8031a7a(void) {
 }
 
 /* ── chatbox_getCursorBlinkState_8031B7C ── */
-/* chatbox_getCursorBlinkState_8031B7C(r0 = query id):
- * Fetches one byte out of the overworld map object's state. With r0 == 1 it
- * follows dword_2013920 to the object, reads its pointer at +0x14, and returns
- * the byte at +1 of that structure; any other r0 returns 0. Callers also
- * receive the intermediate pointers in r5 (object table) and r2 (structure),
- * plus the flags of the `cmp r0, #1` (and on the zero path the subsequent
- * `mov r0, #0` updates n/z on top of them). */
-Next chatbox_getCursorBlinkState_8031B7C(void) {
-    u32 mode = R0;
+/* chatbox_getCursorBlinkState_8031B7C: 08031B7C-08031B94 THUMB, bn6f asm03_0.s:26408
+ * Returns the blink state byte when mode == 1, else 0.
+ * r5 always holds the chatbox state base (dword_2013920) on return. */
+typedef struct {
+    u32 blink_state;   /* r0 */
+    u32 state_base;    /* r5 */
+} ChatboxBlinkResult;
 
-    R5 = A_dword_2013920;
-    SET_FLAGS_CMP(mode, 1);             /* cmp r0, #1 */
+static ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode) {
+    ChatboxBlinkResult result;
 
-    if (mode == 1) {
-        R2 = LD32(R5 + 0x14);           /* -> dword_2013934 */
-        R0 = LD8(R2 + 1);
-    } else {
-        R0 = 0;
-        SET_FLAGS_NZ(R0);               /* mov r0, #0 */
+    result.state_base = A_dword_2013920;
+    if (mode != 1) {
+        result.blink_state = 0;
+        return result;
     }
+    /* Follow the state pointer stored at +0x14 and read the blink byte at +1. */
+    u32 blink_state_ptr = LD32(A_dword_2013934);
+    result.blink_state = LD8(blink_state_ptr + 1);
+    return result;
+}
 
+/* chatbox_getCursorBlinkState_8031B7C(r0 = mode) -> r0, r5 */
+Next chatbox_getCursorBlinkState_8031B7C(void) {
+    ChatboxBlinkResult result = chatbox_getCursorBlinkState(R0);
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }
 
@@ -4873,23 +4890,50 @@ Next battle_getCursorBlinkIfTargetOnNegativeSide(void) {
 }
 
 /* ── chatbox_renderBattleCursorStep_8031C7C ── */
-/* chatbox_renderBattleCursorStep_8031C7C — battle helper that runs a short setup sequence:
- * 1. battle_calcRelPosToTarget_803172E with the caller's r0/r5 arguments,
- * 2. textbox_computeCursorBlinkAdvance_80315B8 with a fixed parameter set (14, 14, 0, 16),
- * 3. chatbox_getCursorBlinkState_8031B7C to finish.
- * All results (r0, r2-r7) and the NZCV flags are whatever the last
- * callee leaves behind. */
-Next chatbox_renderBattleCursorStep_8031C7C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result_chatbox_renderBattleCursorStep_8031C7C;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result_chatbox_renderBattleCursorStep_8031C7C call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result_chatbox_renderBattleCursorStep_8031C7C){ R0 };
+}
 
-    R2 = 0xE;
-    R4 = 0;
-    R3 = 0xE;
-    R5 = 0x10;
-
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_chatbox_renderBattleCursorStep_8031C7C;
+/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
+static inline call_textbox_computeCursorBlinkAdvance_80315B8_result_chatbox_renderBattleCursorStep_8031C7C call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_textbox_computeCursorBlinkAdvance_80315B8_result_chatbox_renderBattleCursorStep_8031C7C){ R0, R2, R3, R4, R6, R7 };
+}
 
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C call_chatbox_getCursorBlinkState_8031B7C_chatbox_renderBattleCursorStep_8031C7C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C){ R0, R5 };
+}
+
+/* Battle cursor step: position the cursor, advance its blink timer with fixed
+ * cursor geometry, then read back the blink state. Returns the blink state's r0 and r5. */
+static call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C chatbox_render_battle_cursor_step(u32 target, u32 cursorArg) {
+    u32 relPos = call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(target, cursorArg).r0;
+    /* Cursor geometry: 0xE, 0xE, 0x0, 0x10 */
+    u32 advanced = call_textbox_computeCursorBlinkAdvance_80315B8_chatbox_renderBattleCursorStep_8031C7C(relPos, 0xE, 0xE, 0, 0x10).r0;
+    return call_chatbox_getCursorBlinkState_8031B7C_chatbox_renderBattleCursorStep_8031C7C(advanced);
+}
+
+/* chatbox_renderBattleCursorStep_8031C7C: r0 r5 -> r0 r5 */
+Next chatbox_renderBattleCursorStep_8031C7C(void) {
+    call_chatbox_getCursorBlinkState_8031B7C_result_chatbox_renderBattleCursorStep_8031C7C blink = chatbox_render_battle_cursor_step(R0, R5);
+    R0 = blink.r0;
+    R5 = blink.r5;
     RETURN_TO_CALLER();
 }
 

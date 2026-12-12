@@ -5460,11 +5460,10 @@ static inline call_table_GetByte16Row_203EAE0_800AB3A_result call_table_GetByte1
     return (call_table_GetByte16Row_203EAE0_800AB3A_result){ R0 };
 }
 
-typedef struct { u32 r4, r5; } call_battle_updateSlotBestRecords_802C9B8_result;
-/* register form: generated wrapper: battle_updateSlotBestRecords_802C9B8 has no typed C interface yet */
-static inline call_battle_updateSlotBestRecords_802C9B8_result call_battle_updateSlotBestRecords_802C9B8(void) {
-    GUEST_CALL(battle_updateSlotBestRecords_802C9B8);
-    return (call_battle_updateSlotBestRecords_802C9B8_result){ R4, R5 };
+void update_slot_best_records(void);
+/* generated wrapper: battle_updateSlotBestRecords_802C9B8 calls its typed function update_slot_best_records directly (C values, no guest registers) */
+static inline void call_battle_updateSlotBestRecords_802C9B8(void) {
+    update_slot_best_records();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_SetCurNaviHPToFull_result;

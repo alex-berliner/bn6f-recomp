@@ -2948,7 +2948,7 @@ static inline call_battle_getPlayerAIData_8010022_result call_battle_getPlayerAI
 
 /* Flip the object's alliance bit, fetch the opposing side's AI data, and add
  * the collision accumulator into that AI data's counter-heal-damage byte. */
-static void toggle_alliance_and_accumulate_collision(u32 battle_object) {
+void toggle_alliance_and_accumulate_collision(u32 battle_object) {
     u32 alliance = LD8(battle_object + oBattleObject_Alliance);
     u32 opposing_side = alliance ^ 1;
 
@@ -4732,12 +4732,10 @@ static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleO
     clear_chip_selection_on_air_shoe(obj);
 }
 
-typedef struct { u32 toggleObject, toggleScratch; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_runPerFrameUpdate_801AA48;
-/* register form: generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 has no typed C interface yet */
-static inline call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_runPerFrameUpdate_801AA48 call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_runPerFrameUpdate_801AA48(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_toggleAllianceAndAccumulateCollisionToAiData_801A308);
-    return (call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_runPerFrameUpdate_801AA48){ R5, R6 };
+void toggle_alliance_and_accumulate_collision(u32 battle_object);
+/* generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 calls its typed function toggle_alliance_and_accumulate_collision directly (C values, no guest registers) */
+static inline void call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_runPerFrameUpdate_801AA48(u32 battle_object) {
+    toggle_alliance_and_accumulate_collision(battle_object);
 }
 
 typedef struct { u32 damageWord, damageScratch; bool c, v; } call_object_calculateFinalDamage1_result_battleObject_runPerFrameUpdate_801AA48;
@@ -5578,12 +5576,10 @@ static inline void call_battleObject_clearChipSelectionOnAirShoe_801A2CC_battleO
     clear_chip_selection_on_air_shoe(obj);
 }
 
-typedef struct { u32 aux1, aux2; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResultsForEnemy_801ABB8;
-/* register form: generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 has no typed C interface yet */
-static inline call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResultsForEnemy_801ABB8 call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResultsForEnemy_801ABB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_toggleAllianceAndAccumulateCollisionToAiData_801A308);
-    return (call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R5, R6 };
+void toggle_alliance_and_accumulate_collision(u32 battle_object);
+/* generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 calls its typed function toggle_alliance_and_accumulate_collision directly (C values, no guest registers) */
+static inline void call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResultsForEnemy_801ABB8(u32 battle_object) {
+    toggle_alliance_and_accumulate_collision(battle_object);
 }
 
 typedef struct { u32 hit_effect_arg, damage; bool carry, overflow; } call_object_calculateFinalDamage1_result_battleObject_processCollisionResultsForEnemy_801ABB8;

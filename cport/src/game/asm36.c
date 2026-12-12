@@ -9,18 +9,29 @@
 #include "runtime.h"
 
 /* ── chatbox_runScript_803FD9C_on_eTextScript201BA20 ── */
-/* chatbox_runScript_803FD9C_on_eTextScript201BA20(r0 = script index):
- * run the fixed text script eTextScript201BA20 in the chatbox, starting at
- * the given index. A thin wrapper around chatbox_runScript_803FD9C that just
- * supplies the archive pointer. */
-Next chatbox_runScript_803FD9C_on_eTextScript201BA20(void) {
-    u32 scriptIdx = R0;
-
-    R0 = A_eTextScript201BA20; /* TextScriptArchive *archive */
-    R1 = scriptIdx;            /* u8 scriptIdx */
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201BA20;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201BA20 call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201BA20(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result_chatbox_runScript_803FD9C_on_eTextScript201BA20){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Run the text script `script_idx` from the eTextScript201BA20 archive.
+ * The archive is the first argument of the game routine, the script index is the second.
+ * r4 and r5 pass through to the callee unchanged. */
+static void run_chatbox_text_script(u32 script_idx, u32 r4_arg, u32 r5_arg) {
+    call_chatbox_runScript_803FD9C_chatbox_runScript_803FD9C_on_eTextScript201BA20(A_eTextScript201BA20, script_idx, r4_arg, r5_arg);
+}
+
+/* chatbox_runScript_803FD9C_on_eTextScript201BA20: r0 = script index, r4, r5 pass through.
+ * The callee leaves r0-r7, flags and lr as it sets them. */
+Next chatbox_runScript_803FD9C_on_eTextScript201BA20(void) {
+    run_chatbox_text_script(R0, R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -6845,28 +6856,35 @@ Next tickDualTimer_8135244(void) {
 }
 
 /* ── chatbox_clampScrollToTextEnd_813525C ── */
-/* chatbox_clampScrollToTextEnd_813525C: keep the message viewer's scroll position within the last
- * screenful of text. r5 = message window object:
- *   +0x28 = total scrollable height,
- *   +0x2E = current scroll offset (lines scrolled off the top),
- *   +0x2A = text origin adjustment.
- * If scrolling would push the view more than 7 lines past the end of the
- * text, pull the scroll offset back and add the excess to the origin, so
- * the visible window stops at the bottom of the message. */
+/* chatbox struct fields (byte offsets) */
+#define CHATBOX_TEXT_LINES  0x28  /* u16: number of text lines in the box */
+#define CHATBOX_SCROLL_OFS  0x2A  /* u16: accumulated scroll offset */
+#define CHATBOX_TOP_LINE    0x2E  /* u16: first visible text line */
+#define CHATBOX_VIEW_LINES  7     /* lines shown in the chatbox window */
+
+/* Keep the view from scrolling past the last line of text. If the text is
+ * shorter than the window, or the window already ends at or past the last
+ * line, nothing changes. Otherwise move the top line back by the overshoot
+ * and add the same amount to the scroll offset. */
+static void chatbox_clamp_scroll_to_text_end(u32 chatbox) {
+    s32 lineCount = (s32)LD16(chatbox + CHATBOX_TEXT_LINES);
+    if (lineCount < CHATBOX_VIEW_LINES)
+        return;
+
+    s32 topLine = (s32)LD16(chatbox + CHATBOX_TOP_LINE);
+    s32 lastVisibleLine = topLine + CHATBOX_VIEW_LINES;
+    if (lastVisibleLine <= lineCount)
+        return;
+
+    s32 overshoot = lastVisibleLine - lineCount;
+    ST16(chatbox + CHATBOX_TOP_LINE, topLine - overshoot);
+    ST16(chatbox + CHATBOX_SCROLL_OFS,
+         LD16(chatbox + CHATBOX_SCROLL_OFS) + overshoot);
+}
+
+/* chatbox_clampScrollToTextEnd_813525C: inputs r5 (chatbox), lr; no outputs */
 Next chatbox_clampScrollToTextEnd_813525C(void) {
-    u32 textHeight = LD16(R5 + 0x28);
-
-    if ((s32)textHeight >= 7) {
-        u32 scroll = LD16(R5 + 0x2E);
-        u32 overshoot = (scroll + 7) - textHeight;
-
-        if ((s32)(scroll + 7) > (s32)textHeight) {
-            scroll -= overshoot;
-            ST16(R5 + 0x2E, scroll);
-            ST16(R5 + 0x2A, LD16(R5 + 0x2A) + overshoot);
-        }
-    }
-
+    chatbox_clamp_scroll_to_text_end(R5);
     RETURN_TO_CALLER();
 }
 
