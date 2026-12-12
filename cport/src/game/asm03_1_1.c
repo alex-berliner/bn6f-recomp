@@ -3295,11 +3295,12 @@ static void call_music_80005F2(u8 bg_music_indicator) {
 /* Initialise the logo/title screen: configure LCD control, fade in, reset graphics,
  * load logo tiles, start BGM, and advance the state machine to index 4.
  * Returns the fade mode (r4): 4 when the transition flag is set, 0xC otherwise. */
-static u32 logoScreen_init(u32 state) {
+static u32 logoScreen_init(u32 state_addr) {
+    LogoScreenState *state = G(LogoScreenState, state_addr);
     call_sub_80015FC(0xe);
 
     /* offset 5 flag selects fade mode and LCD bits */
-    u8 transition_flag = LD8(state + oLogoScreenState_State);
+    u8 transition_flag = state->State;
     u32 fade_mode = (transition_flag != 0) ? 4 : 0xC;
     u16 lcd_control = (transition_flag != 0) ? 0xC0 : 0x40;
 
@@ -3316,7 +3317,7 @@ static u32 logoScreen_init(u32 state) {
     call_music_80005F2(0x63);
 
     /* Advance state to index 4 so logoScreen_dispatch_803D1CA triggers the next step */
-    ST8(state + oLogoScreenState_Index_00, 4);
+    state->Index_00 = 4;
 
     return fade_mode;
 }
@@ -5336,20 +5337,21 @@ static void call_screen_fade(u32 speed, u32 target) {
 /* Trigger the game-over sequence: show chatbox, reset rendering, fade to black,
  * then mark the scene as game-over (index=4) and start the countdown timer.
  * Returns 0xB4 (the down-counter value, matching the final r0). */
-static u32 game_over_setup(u32 self, u32 context_r1) {
-    call_show_chatbox(context_r1, self);
+static u32 game_over_setup(u32 self_addr, u32 context_r1) {
+    S200F348 *self = G(S200F348, self_addr);
+    call_show_chatbox(context_r1, self_addr);
     call_set_display_mode(0xF);
     call_copy_tile_data();
     call_set_lcd_mode(0x1F40);
     call_render_info_a();
     call_render_info_b();
-    call_scene_teardown(self);
+    call_scene_teardown(self_addr);
     call_screen_fade(8, 0x20);
 
     /* Mark this scene as "game over" */
-    ST8(self + oS200F348_Index_00, 4);
+    self->Index_00 = 4;
     /* Start the post-game-over countdown (180 frames ≈ 3 seconds) */
-    ST16(self + oS200F348_DownCounter, 0xB4);
+    self->DownCounter = 0xB4;
 
     return 0xB4;
 }

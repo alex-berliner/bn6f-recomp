@@ -2568,7 +2568,7 @@ static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnim
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
 static void load_pavilion_comp_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_entry = A_off_806ABCC + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
+    u32 scroll_entry = A_off_806ABCC + game_state->MapNumber * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
 
     call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0_PavilionComp_LoadBGAnim),
                               LD32(scroll_entry + SCROLL_ENTRY_CALLBACK1_PavilionComp_LoadBGAnim),
@@ -5740,7 +5740,7 @@ static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData
 static void load_undernet_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
     u32 scroll_entry = A_off_807CF5C
-                     + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
+                     + game_state->MapNumber * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
 
     call_SetBGScrollCallbacks_Undernet_LoadBGAnim(LD32(scroll_entry),
                               LD32(scroll_entry + 4),
@@ -6043,7 +6043,7 @@ static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_L
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
 static void load_graveyard_bg_anim(Toolkit *toolkit) {
     GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_entry = A_off_807EE0C + (u32)game_state->MapNumber * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
+    u32 scroll_entry = A_off_807EE0C + game_state->MapNumber * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
 
     call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(LD32(scroll_entry), LD32(scroll_entry + 4), LD32(scroll_entry + 8));
 

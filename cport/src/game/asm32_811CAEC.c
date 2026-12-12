@@ -6888,8 +6888,9 @@ static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element) {
     return count > limit;
 }
 
-static u32 folder_count(u32 toolkit) {
-    return LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + S2001C04_FOLDER_COUNT);
+static u32 folder_count(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    return LD8((u32)(uintptr_t)toolkit->S2001c04_Ptr + S2001C04_FOLDER_COUNT);
 }
 
 /* Hand out the element folder and return the slot it went into (the newest one). */
@@ -7077,10 +7078,11 @@ static void flags_as_cmp(bool z, bool n, bool c, bool v, u32 *a, u32 *b) {
 }
 
 /* Final step: if the map group allows it, set the navi's current HP to stage HP. */
-static ReloadNaviResult restore_hp_if_in_map(u32 toolkit, u32 navi, u32 stage_hp,
+static ReloadNaviResult restore_hp_if_in_map(u32 toolkit_addr, u32 navi, u32 stage_hp,
                                              u32 r0, u32 r1, u32 r2) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 map_group = game_state->MapGroup;
     if ((s32)map_group >= MAP_GROUP_LIMIT)
         return make_result(map_group, r1, r2, map_group, MAP_GROUP_LIMIT);
 
@@ -7102,7 +7104,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
         u32 stat = LD32(A_byte_81210C8 + off);
         if (stat == STAT_TABLE_END)
             break;
-        u32 navi_id = LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + oS2001c04_CurPETNaviId);
+        u32 navi_id = G(S2001c04, G(Toolkit, toolkit)->S2001c04_Ptr)->CurPETNaviId;
         u32 value;
         if (stat == STAT_CUR_HP)
             value = call_GetCurPETNaviStatsHword_reloadCurNaviBaseStats_8120df0(navi_id, STAT_CUR_HP).r0;

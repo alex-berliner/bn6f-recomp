@@ -2456,11 +2456,11 @@ static void set_navi_stats_12_13(u32 obj, u32 value12, u32 value13) {
  * data to the navi stats of its side, then run the common follow-up. */
 static void apply_status_effect_on_turn_end(u32 obj, u32 r7, u32 r8, u32 r9,
                                             u32 r11, u32 r12) {
-    u32 collision = LD32(obj + oBattleObject_CollisionDataPtr);
-    u32 status = LD8(collision + COLLISION_STATUS_ID);
+    CollisionData *collision = G(CollisionData, G(BattleObject, obj)->CollisionDataPtr);
+    u32 status = LD8((u32)(uintptr_t)collision + COLLISION_STATUS_ID);
 
     if (status != STATUS_NONE) {
-        u32 amount = LD8(collision + COLLISION_STATUS_AMOUNT);
+        u32 amount = LD8((u32)(uintptr_t)collision + COLLISION_STATUS_AMOUNT);
         u32 stat = status;          /* stat written back at the end */
         u32 new_value = amount;
         bool write_stat = true;
@@ -2494,7 +2494,7 @@ static void apply_status_effect_on_turn_end(u32 obj, u32 r7, u32 r8, u32 r9,
             set_navi_stats_12_13(obj, 4, 1);
             write_stat = false;
         } else if (status == STATUS_SPAWN_EFFECT) {
-            obj = call_sub_80140EE(collision, obj, r7, r8, r9, r11, r12).r5;
+            obj = call_sub_80140EE((u32)(uintptr_t)collision, obj, r7, r8, r9, r11, r12).r5;
             u32 x = LD32(obj + 0x34);
             u32 y = LD32(obj + 0x38);
             u32 z = LD32(obj + 0x3C) + 0x100000;
@@ -2805,17 +2805,18 @@ static void ai_action_d(void) {
 
 /* AI tick for a battle navi.  Builds a 16-slot probability table from a
  * weight array, picks a new decision state via RNG, and dispatches. */
-static void ai_navi_update(u32 battle_obj) {
+static void ai_navi_update(u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     if (is_battle_paused())
         return;
 
     /* Require navis to have three stats present before acting */
-    if (!get_navi_stat(battle_obj, 0x24))
+    if (!get_navi_stat(battle_obj_addr, 0x24))
         return;
-    if (!get_navi_stat(battle_obj, 0x21))
+    if (!get_navi_stat(battle_obj_addr, 0x21))
         return;
 
-    u32 stat_2c = get_navi_stat(battle_obj, 0x2C);
+    u32 stat_2c = get_navi_stat(battle_obj_addr, 0x2C);
     if (stat_2c != 0) {
         /* All stats present and 0x2C non-zero: fire immediate action pair */
         ai_action_a(stat_2c, 0x2C);
@@ -2824,19 +2825,19 @@ static void ai_navi_update(u32 battle_obj) {
     }
 
     /* Timer-based decision: increment tick, wait for 60 frames */
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
-    u32 timer = (u16)LD16(ai_data + oAIData_ActionRerollFrameCounter) + 1;
-    ST16(ai_data + oAIData_ActionRerollFrameCounter, timer);
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
+    u32 timer = (u16)ai_data->ActionRerollFrameCounter + 1;
+    ai_data->ActionRerollFrameCounter = timer;
 
     if (timer < 0x3C)
         return;
 
     /* Timer expired – reset and run action pair before deciding */
-    ST16(ai_data + oAIData_ActionRerollFrameCounter, 0);
+    ai_data->ActionRerollFrameCounter = 0;
     ai_action_a(0, 0x2C);
     ai_action_b();
 
-    u32 current_state = LD8(ai_data + oAIData_AIScratchByte);
+    u32 current_state = ai_data->AIScratchByte;
 
     /* Build 16-entry mark table:
      *  - weight[i] == current_state && state==0 → mark 1 (stay)
@@ -2856,7 +2857,7 @@ static void ai_navi_update(u32 battle_obj) {
     u32 rng_val = get_positive_rng();
     u32 index = swi6_mod(rng_val, 16);
     u32 new_state = mark[index];
-    ST8(ai_data + oAIData_AIScratchByte, new_state);
+    ai_data->AIScratchByte = new_state;
 
     /* Dispatch based on chosen state */
     if (new_state == 2) {
@@ -2866,7 +2867,7 @@ static void ai_navi_update(u32 battle_obj) {
     } else {
         /* state 0 or 3+: set player navi field 0E from lookup table */
         u32 field_val = LD8(A_dword_8013E54 + new_state);
-        u32 alliance = LD8(battle_obj + oBattleObject_Alliance);
+        u32 alliance = battle_obj->Alliance;
         set_player_navi_field0e(alliance, field_val);
     }
 }
@@ -2962,7 +2963,8 @@ Next nullsub_45(void) {
 
 /* ── battle_applyNaviInvisibilityEffect_8013EC2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r10; bool z, n, c, v; } call_battle_startObjectInvisible_result;
+/* battle_startObjectInvisible has no typed C interface yet, so its generated wrapper stays. */
+typedef struct { u32 result, scratch1, scratch2, scratch3, object, scratch5, scratch6, toolkit; bool z, n, c, v; } call_battle_startObjectInvisible_result;
 /* register form: generated wrapper: battle_startObjectInvisible has no typed C interface yet */
 static inline call_battle_startObjectInvisible_result call_battle_startObjectInvisible(u32 r4, u32 r5) {
     R4 = r4;
@@ -2971,18 +2973,20 @@ static inline call_battle_startObjectInvisible_result call_battle_startObjectInv
     return (call_battle_startObjectInvisible_result){ R0, R1, R2, R3, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Parameter word handed in r4 to the new invisible battle object. */
+/* Parameter word handed to the new invisible battle object. */
 #define INVISIBLE_OBJECT_PARAM 0x12C
 
-/* Start an invisible battle object with a fixed parameter, on behalf of the object in r5. */
-static void start_invisible_object_12c(u32 object) {
-    call_battle_startObjectInvisible(INVISIBLE_OBJECT_PARAM, object);
+/* Start an invisible battle object with a fixed parameter, on behalf of the given object.
+ * Returns the object as battle_startObjectInvisible leaves it. */
+static u32 start_invisible_object_12c(u32 object) {
+    return call_battle_startObjectInvisible(INVISIBLE_OBJECT_PARAM, object).object;
 }
 
-/* battle_applyNaviInvisibilityEffect_8013EC2(r5 = current object) -> r5 as battle_startObjectInvisible leaves it; r4 is kept */
+/* Makes the current battle object invisible for a fixed length of time (navi battle effect).
+ * The adapter writes the returned object back to the caller and keeps the saved parameter word. */
 Next battle_applyNaviInvisibilityEffect_8013EC2(void) {
     u32 saved_r4 = R4;
-    start_invisible_object_12c(R5);
+    R5 = start_invisible_object_12c(R5);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -3058,26 +3062,32 @@ Next battle_setStatusEffectTimer_8013EE6(void) {
 }
 
 /* ── battle_spawnInvisibleObjectForOwner_8013EF0 ── */
+/* The register-free request is not applied in this part. battle_startObjectInvisible returns
+ * its results and flags only in registers (r0-r3, r5-r7, r10, nz, c, v), and the entry must
+ * leave them for its caller. A typed start_object_invisible(timer, object_addr) returns void,
+ * so the generated wrapper stays until the callee has a typed interface that returns them.
+ * Only the wrapper's field and parameter names changed. */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r7, r10; bool z, n, c, v; } call_battle_startObjectInvisible_result_sub_8013EF0;
+typedef struct { u32 value0, value1, value2, value3, value5, value6, value7, value10; bool zero, negative, carry, overflow; } call_battle_startObjectInvisible_result_sub_8013EF0;
 /* register form: generated wrapper: battle_startObjectInvisible has no typed C interface yet */
-static inline call_battle_startObjectInvisible_result_sub_8013EF0 call_battle_startObjectInvisible_sub_8013EF0(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
+static inline call_battle_startObjectInvisible_result_sub_8013EF0 call_battle_startObjectInvisible_sub_8013EF0(u32 timer, u32 object_addr) {
+    R4 = timer;
+    R5 = object_addr;
     GUEST_CALL(battle_startObjectInvisible);
     return (call_battle_startObjectInvisible_result_sub_8013EF0){ R0, R1, R2, R3, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Spawn parameter word handed to the invisible object in r4 (0x258 = 600). */
+/* Spawn parameter word handed to the invisible object: the invisibility countdown (600 frames). */
 #define INVISIBLE_OBJECT_PARAM_sub_8013EF0 0x258
 
-/* Start an invisible battle object on behalf of the object in `owner` (r5).
+/* Start an invisible battle object on behalf of the object in `owner`.
  * The result registers and flags are whatever battle_startObjectInvisible leaves. */
 static void spawn_invisible_object_600(u32 owner) {
     call_battle_startObjectInvisible_sub_8013EF0(INVISIBLE_OBJECT_PARAM_sub_8013EF0, owner);
 }
 
-/* battle_spawnInvisibleObjectForOwner_8013EF0(r5 = owner object); r4 is preserved */
+/* battle_spawnInvisibleObjectForOwner_8013EF0(owner object); the saved spawn parameter is preserved */
 Next battle_spawnInvisibleObjectForOwner_8013EF0(void) {
     u32 saved_r4 = R4;
     spawn_invisible_object_600(R5);
@@ -3954,43 +3964,44 @@ static inline call_object_clearFlag_result_battle_updatePlayerAngerState_8014326
  * Only acts when the object's actor type is 2. Emotion 1 or 5 clears the
  * anger flags. Otherwise, if the "anger" flag is set, anger counts down and
  * marks the used action when it runs out. If not, a pending flag starts anger. */
-static void update_player_anger_state(u32 battle_obj) {
+static void update_player_anger_state(u32 battle_obj_addr) {
+    BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C(
-        LD16(battle_obj + oBattleObject_NameID)).r0;
+        battle_obj->NameID).r0;
     if (actor_type != 2)
         return;
 
-    u32 ai_data = LD32(battle_obj + oBattleObject_AIDataPtr);
+    AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
     u32 emotion = call_callPossiblyGetBattleEmotion_8015B54_battle_updatePlayerAngerState_8014326(
-        LD8(battle_obj + oBattleObject_Alliance)).r0;
+        battle_obj->Alliance).r0;
     if (emotion == 5 || emotion == 1) {
-        call_object_clearFlag2(0x200, battle_obj);
-        call_object_clearFlag_battle_updatePlayerAngerState_8014326(0x200000, battle_obj);
+        call_object_clearFlag2(0x200, battle_obj_addr);
+        call_object_clearFlag_battle_updatePlayerAngerState_8014326(0x200000, battle_obj_addr);
         return;
     }
 
-    if (call_object_getFlag_battle_updatePlayerAngerState_8014326(battle_obj) & 0x200000) {
+    if (call_object_getFlag_battle_updatePlayerAngerState_8014326(battle_obj_addr) & 0x200000) {
         /* Anger flag set: drain anger; mark the action used when it hits zero. */
-        call_object_clearFlag2(0x200, battle_obj);
-        u32 anger = LD16(ai_data + oAIData_Anger);
+        call_object_clearFlag2(0x200, battle_obj_addr);
+        u32 anger = ai_data->Anger;
         if (anger != 0) {
             anger -= 1;
-            ST16(ai_data + oAIData_Anger, anger);
+            ai_data->Anger = anger;
             if (anger != 0)
                 return;
         }
-        call_battleObject_markUsedAction_80143A6_battle_updatePlayerAngerState_8014326(battle_obj);
+        call_battleObject_markUsedAction_80143A6_battle_updatePlayerAngerState_8014326(battle_obj_addr);
         return;
     }
 
     /* Anger flag clear: only start anger if the trigger flag is set. */
-    if ((call_object_getFlag2_battle_updatePlayerAngerState_8014326(battle_obj) & 0x200) == 0)
+    if ((call_object_getFlag2_battle_updatePlayerAngerState_8014326(battle_obj_addr) & 0x200) == 0)
         return;
-    call_object_clearFlag2(0x200, battle_obj);
-    call_object_setFlag1_battle_updatePlayerAngerState_8014326(0x200000, battle_obj);
-    ST16(ai_data + oAIData_Anger, 0x96 << 2);
+    call_object_clearFlag2(0x200, battle_obj_addr);
+    call_object_setFlag1_battle_updatePlayerAngerState_8014326(0x200000, battle_obj_addr);
+    ai_data->Anger = 0x96 << 2;
     call_battle_setPlayerNaviStatsField0E_8015BEC_battle_updatePlayerAngerState_8014326(
-        LD8(battle_obj + oBattleObject_Alliance), 0x80);
+        battle_obj->Alliance, 0x80);
 }
 
 /* r5 = battle object; r10 is passed through unchanged by the wrappers.
@@ -4151,16 +4162,16 @@ static inline u32 call_object_getFlag_battle_runObjectAI_80143FC(u32 r5) {
     return R0;
 }
 
-/* register form: generated wrapper: battle_incrementAIDataUnk4c_8014432 has no typed C interface yet */
-static inline void call_battle_incrementAIDataUnk4c_8014432(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_incrementAIDataUnk4c_8014432);
+void increment_ai_script_counter(u32 battle_object_addr);
+/* generated wrapper: battle_incrementAIDataUnk4c_8014432 calls its typed function increment_ai_script_counter directly (C values, no guest registers) */
+static inline void call_battle_incrementAIDataUnk4c_8014432(u32 battle_object_addr) {
+    increment_ai_script_counter(battle_object_addr);
 }
 
-/* register form: generated wrapper: battle_clearAIDataField4c_8014424 has no typed C interface yet */
-static inline void call_battle_clearAIDataField4c_8014424(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_clearAIDataField4c_8014424);
+void clear_ai_script_counter(u32 battle_object_addr);
+/* generated wrapper: battle_clearAIDataField4c_8014424 calls its typed function clear_ai_script_counter directly (C values, no guest registers) */
+static inline void call_battle_clearAIDataField4c_8014424(u32 battle_object_addr) {
+    clear_ai_script_counter(battle_object_addr);
 }
 
 /* battle_runObjectAI_80143FC (080143FC): per-object AI tick.
@@ -4198,7 +4209,7 @@ Next battle_runObjectAI_80143FC(void) {
 /* ── battle_clearAIDataField4c_8014424 ── */
 /* Reset a battle object's AI script counter to 0 (the script restarts from the top).
  * battle_object: pointer to the battle object whose AI data is cleared. */
-static void clear_ai_script_counter(u32 battle_object_addr) {
+void clear_ai_script_counter(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     ai_data->AIScriptCounter = 0;
@@ -4212,7 +4223,7 @@ Next battle_clearAIDataField4c_8014424(void) {
 
 /* ── battle_incrementAIDataUnk4c_8014432 ── */
 /* Advance the AI script counter of a battle object's AI data block. */
-static void increment_ai_script_counter(u32 battle_object_addr) {
+void increment_ai_script_counter(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     u32 script_counter = ai_data->AIScriptCounter;
@@ -6559,9 +6570,7 @@ enum {
 /* Attack step: after a delay, spawn the rise-up effect, lift the user, play the
  * sounds and shake the camera. Then count down and set up the hit.
  * (AttackElement is used here as the step's phase.) */
-static void attack_step_rise_up(u32 user_addr, u32 attack_addr, u32 sound_arg) {
-    BattleObject *user = G(BattleObject, user_addr);
-    AIAttackVars *attack = G(AIAttackVars, attack_addr);
+static void attack_step_rise_up(BattleObject *user, AIAttackVars *attack, u32 sound_arg) {
     u32 timer;
 
     if (attack->AttackElement == ATTACK_PHASE_RISE) {
@@ -6570,14 +6579,14 @@ static void attack_step_rise_up(u32 user_addr, u32 attack_addr, u32 sound_arg) {
         if (timer != 0)
             return;
 
-        call_SetAIDataUnk0x48Flag_ai_attackStepRiseUp(0x80000, user_addr);
+        call_SetAIDataUnk0x48Flag_ai_attackStepRiseUp(0x80000, (u32)(uintptr_t)user);
         call_PlaySoundEffect_ai_attackStepRiseUp(0xF7, sound_arg);
 
         /* spawn the effect at the user's position */
         u32 effect_params = RISE_EFFECT_ID | (user->Alliance << 8);
-        u32 x = LD32(user_addr + oBattleObject_X);
-        u32 y = LD32(user_addr + oBattleObject_X + 4);
-        u32 z = LD32(user_addr + oBattleObject_X + 8);
+        u32 x = LD32((u32)(uintptr_t)user + oBattleObject_X);
+        u32 y = LD32((u32)(uintptr_t)user + oBattleObject_X + 4);
+        u32 z = LD32((u32)(uintptr_t)user + oBattleObject_X + 8);
         u32 effect = call_spawn_t1_0x0_EffectObject_ai_attackStepRiseUp(x, y, z, effect_params).r0;
 
         if (effect != 0) {
@@ -6585,7 +6594,7 @@ static void attack_step_rise_up(u32 user_addr, u32 attack_addr, u32 sound_arg) {
             G(ObjectHeader, effect)->Flags = G(ObjectHeader, effect)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
 
             /* lift the user */
-            ST32(user_addr + oBattleObject_Y, LD32(user_addr + oBattleObject_Y) + RISE_HEIGHT);
+            ST32((u32)(uintptr_t)user + oBattleObject_Y, LD32((u32)(uintptr_t)user + oBattleObject_Y) + RISE_HEIGHT);
             call_setIndexedTableByte_ai_attackStepRiseUp(user->Alliance, 2, 1);
 
             u32 actor = call_battle_ai_getActorInfo_801595E_ai_attackStepRiseUp(user->Alliance).r0;
@@ -6602,14 +6611,14 @@ static void attack_step_rise_up(u32 user_addr, u32 attack_addr, u32 sound_arg) {
     timer = attack->StepTimer;
     attack->StepTimer = timer - 1;
     if (timer == 0)
-        ST16(attack_addr + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
+        ST16((u32)(uintptr_t)attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_NEXT_STEP);
 }
 
 /* ai_attackStepRiseUp(r5 = user object, r7 = attack vars, r2 = passed to the first sound call) */
 Next ai_attackStepRiseUp(void) {
     u32 saved_r4 = R4;   /* the callees' arguments overwrite r4; r4 and r6 are preserved */
     u32 saved_r6 = R6;
-    attack_step_rise_up(R5, R7, R2);
+    attack_step_rise_up(G(BattleObject, R5), G(AIAttackVars, R7), R2);
     R4 = saved_r4;
     R6 = saved_r6;
     RETURN_TO_CALLER();
@@ -7612,7 +7621,7 @@ static AttackTimeoutResult run_attack_timeout(u32 obj, u32 r6, AIAttackVars *att
     call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(0x80008600, obj);
 
     /* flags are whatever leaving the attack state produced */
-    call_object_exitAttackState_result_ai_attackStateTimeout exitState = call_object_exitAttackState_ai_attackStateTimeout(obj, r6, (u32)(uintptr_t)attackVars);
+    call_object_exitAttackState_result_ai_attackStateTimeout exitState = call_object_exitAttackState_ai_attackStateTimeout(obj, r6, (uintptr_t)attackVars);
     result.r0 = exitState.r0;
     result.cvLeft = sCompareLeft[exitState.c][exitState.v];
     result.cvRight = sCompareRight[exitState.c][exitState.v];
@@ -8144,9 +8153,7 @@ enum {
  *   obj    - the attacking battle object
  *   r6     - passed through to object_exitAttackState
  *   attack - the object's AI attack variables */
-static void finish_attack_after_delay(u32 obj_addr, u32 r6, u32 attack_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
-    AIAttackVars *attack = G(AIAttackVars, attack_addr);
+static void finish_attack_after_delay(BattleObject *obj, u32 r6, AIAttackVars *attack) {
     /* First frame: start the delay. */
     if (attack->AttackElement == 0) {
         attack->StepTimer = FINISH_STEP_FRAMES;
@@ -8159,16 +8166,16 @@ static void finish_attack_after_delay(u32 obj_addr, u32 r6, u32 attack_addr) {
         return;
 
     call_setIndexedTableByte_ai_attackTimerFinishStep(obj->Alliance, 0xB, 1);
-    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(0x80, obj_addr);
-    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(0x80000, obj_addr);
+    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(0x80, (u32)(uintptr_t)obj);
+    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(0x80000, (u32)(uintptr_t)obj);
     call_battle_clearFlags_ai_attackTimerFinishStep(0x20);
-    call_ClearAIData_Unk_44_Flag_ai_attackTimerFinishStep(0x80008600, obj_addr);
-    call_object_exitAttackState_ai_attackTimerFinishStep(obj_addr, r6, attack_addr);
+    call_ClearAIData_Unk_44_Flag_ai_attackTimerFinishStep(0x80008600, (u32)(uintptr_t)obj);
+    call_object_exitAttackState_ai_attackTimerFinishStep((u32)(uintptr_t)obj, r6, (u32)(uintptr_t)attack);
 }
 
 /* ai_attackTimerFinishStep(r5 = battle object, r6, r7 = AI attack vars) */
 Next ai_attackTimerFinishStep(void) {
-    finish_attack_after_delay(R5, R6, R7);
+    finish_attack_after_delay(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -11435,19 +11442,20 @@ static void post_teardown_hook(void) {
  * actor init based on the enemy's (version, actor_type, ai_index) record, optionally
  * signal the battle is over (when param2 < 1), then run a post-teardown hook and
  * set curPhaseAndPhaseInitialized = 4. Returns 4. */
-static u32 teardown_battle_object(u32 obj_ptr) {
+static u32 teardown_battle_object(u32 obj_ptr_addr) {
+    BattleObject *obj_ptr = G(BattleObject, obj_ptr_addr);
     clear_collision_region();
     clear_object_collision_result();
     reset_collision_state();
     release_slot_by_value();
 
-    ST8(obj_ptr + oBattleObject_ChipsHeld, 0);
-    ST16(obj_ptr + oBattleObject_Chip, 0 - 1);
-    ST32(obj_ptr + oBattleObject_RelatedObject1Ptr, 0);
+    obj_ptr->ChipsHeld = 0;
+    obj_ptr->Chip = 0 - 1;
+    obj_ptr->RelatedObject1Ptr = 0;
 
     clear_ai_data_and_barrier();
 
-    u16 name_id = LD16(obj_ptr + oBattleObject_NameID);
+    u16 name_id = obj_ptr->NameID;
     const u8 *rec = get_ver_actor_ty_and_ai_idx(name_id);
 
     u8 version = LD8(rec + 0);
@@ -11462,12 +11470,12 @@ static u32 teardown_battle_object(u32 obj_ptr) {
         }
     }
 
-    if (LD8(obj_ptr + oBattleObject_Param2) < 1) {
+    if ((u32)obj_ptr->Param2 < 1) {
         maybe_signal_battle_over();
     }
 
     post_teardown_hook();
-    ST16(obj_ptr + oBattleObject_CurPhaseAndPhaseInitialized, BATTLE_OBJ_PHASE_TEARDOWN);
+    obj_ptr->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
     return 4;
 }
 
@@ -11587,7 +11595,7 @@ static FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in,
     out.r4 = r4_in;
     out.r7 = r7_in;
 
-    if (LD8(actor + oBattleObject_PhaseInitialized) == 0) {
+    if (G(BattleObject, actor)->PhaseInitialized == 0) {
         /* First frame of the fade: wait out time stop, then start the timer. */
         call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E stop = call_battle_isTimeStop_battle_fadeOutAndDespawnSelfActor_801664E();
         if (!stop.z) {
@@ -11599,20 +11607,20 @@ static FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in,
 
         call_battle_bumpTimerAndReloadSubcount_800AE44_result bump =
             call_battle_bumpTimerAndReloadSubcount_800AE44();
-        u32 aiData = LD32(actor + oBattleObject_AIDataPtr);
+        AIData *aiData = G(AIData, G(BattleObject, actor)->AIDataPtr);
         call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E spawned =
-            call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(bump.r1, r2_in, r3_in, 0, actor, aiData + 0x74);
+            call_battle_spawnLinkedObject_80E1A6A_battle_fadeOutAndDespawnSelfActor_801664E(bump.r1, r2_in, r3_in, 0, actor, (u32)(uintptr_t)aiData + 0x74);
         out.r1 = spawned.r1;
         actor = spawned.r5;
 
-        ST16(actor + oBattleObject_Timer, BATTLE_OBJECT_TIMER_SPAWN_DELAY);        /* fade lasts 32 frames */
-        ST8(actor + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        G(BattleObject, actor)->Timer = BATTLE_OBJECT_TIMER_SPAWN_DELAY;        /* fade lasts 32 frames */
+        G(BattleObject, actor)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
     /* Count the fade timer down. Zero before this step means the fade is over. */
-    u32 timer_before = LD16(actor + oBattleObject_Timer);
+    u32 timer_before = G(BattleObject, actor)->Timer;
     u32 timer = timer_before - 1;
-    ST16(actor + oBattleObject_Timer, timer);
+    G(BattleObject, actor)->Timer = timer;
 
     if (timer_before != 0) {
         /* Still fading. Flash white on frames where bit 1 of the timer is set. */
@@ -11631,16 +11639,16 @@ static FadeOutResult fade_out_and_despawn(u32 r1_in, u32 r2_in, u32 r3_in,
 
     /* Fade is over: leave the battle and mark the actor for destruction. */
     call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_fadeOutAndDespawnSelfActor_801664E(actor);
-    call_object_removePanelReserve(LD8(actor + oBattleObject_FuturePanelX),
-                                   LD8(actor + oBattleObject_FuturePanelY),
+    call_object_removePanelReserve(G(BattleObject, actor)->FuturePanelX,
+                                   G(BattleObject, actor)->FuturePanelY,
                                    actor);
     call_RemoveGivenAliveBattleActorFromList_battle_fadeOutAndDespawnSelfActor_801664E(actor);
-    ST32(LD32(actor + oBattleObject_AIDataPtr) + oAIData_SpawnedSourceObjectPtr, 0);
+    G(AIData, G(BattleObject, actor)->AIDataPtr)->SpawnedSourceObjectPtr = 0;
 
     call_battle_getObjectNameID_8011020_result_battle_fadeOutAndDespawnSelfActor_801664E name = call_battle_getObjectNameID_8011020_battle_fadeOutAndDespawnSelfActor_801664E(actor);
     actor = name.r5;
-    ST8(actor + oObjectHeader_Flags, LD8(actor + oObjectHeader_Flags) & ~2u);
-    ST32(actor + oBattleObject_CurStateActionPhaseAndPhaseInitialized, CUR_STATE_DESTROY);
+    G(ObjectHeader, actor)->Flags = G(ObjectHeader, actor)->Flags & ~2u;
+    G(BattleObject, actor)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
     out.r0 = CUR_STATE_DESTROY;
     out.r1 = 2;
@@ -11781,8 +11789,8 @@ static void arrive_at_future_panel(u32 object_addr) {
         if (contact.r2 != 0) {
             /* Panel shift pending: the next future panel is the contact offset
              * added to the current panel. Values are not truncated before the call. */
-            u32 nextX = contact.r0 + (u32)object->PanelX;
-            u32 nextY = contact.r1 + (u32)object->PanelY;
+            u32 nextX = contact.r0 + object->PanelX;
+            u32 nextY = contact.r1 + object->PanelY;
             object->FuturePanelX = nextX;
             object->FuturePanelY = nextY;
             call_object_reservePanel(nextX, nextY, object_addr);
@@ -13120,7 +13128,7 @@ static void destroy_battle_object(u32 obj_addr) {
         return;
 
     if (ai_data != 0)
-        call_sub_800ED80((u32)(uintptr_t)ai_data);
+        call_sub_800ED80((uintptr_t)ai_data);
     call_object_freeMemory_battleObject_destroy_8016C4E(obj_addr);
 }
 
@@ -13272,14 +13280,15 @@ static void call_reserve_panel(u32 x, u32 y) {
  * resets the object to its idle phase.
  * Returns the phase-state byte that must appear in r0 at exit (4 or 8);
  * nz is derived from it by the adapter.  r1/r2 are left by the final callee. */
-static u32 battle_phase_advance(u32 obj) {
+static u32 battle_phase_advance(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* Flag this object as moving and give it a turn in the dispatcher. */
     call_set_flag1(MOVE_FLAG_BIT);
     call_dispatch_actor_turn();
 
     /* Drop ally reference; promote the future panel to the current one. */
-    ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
-    ST16(obj + oBattleObject_PanelXY, LD16(obj + oBattleObject_FuturePanelXY));
+    obj->RelatedObject1Ptr = 0;
+    obj->PanelXY = obj->FuturePanelXY;
     call_set_coords_from_panels();
     call_update_collision_panels();
 
@@ -13288,37 +13297,37 @@ static u32 battle_phase_advance(u32 obj) {
     call_reset_collision_state();
 
     /* Release the panel this object currently occupies. */
-    call_remove_panel_reserve(LD8(obj + oBattleObject_FuturePanelX),
-                              LD8(obj + oBattleObject_FuturePanelY));
+    call_remove_panel_reserve(obj->FuturePanelX,
+                              obj->FuturePanelY);
 
     /* Query the phase-transition routine for next-step data. */
     u32 dy_raw, phase_raw;
     u32 dx_raw = call_sub_800E45E(&dy_raw, &phase_raw);
 
-    ST8(obj + oBattleObject_ContactPanelOffsetX, dx_raw);
-    ST8(obj + oBattleObject_ContactOffsetY, dy_raw);
-    ST8(obj + oBattleObject_PhaseInitialized, phase_raw);
+    obj->ContactPanelOffsetX = dx_raw;
+    obj->ContactOffsetY = dy_raw;
+    obj->PhaseInitialized = phase_raw;
 
     if (phase_raw != 0) {
         /* Signed displacement determines per-step velocity and target panel. */
         s32 dx = (s8)dx_raw;
         s32 dy = (s8)dy_raw;
-        ST32(obj + oBattleObject_XVelocity, X_VEL_PER_STEP * dx);
-        ST32(obj + oBattleObject_YVelocity, Y_VEL_PER_STEP * dy);
+        obj->XVelocity = X_VEL_PER_STEP * dx;
+        obj->YVelocity = Y_VEL_PER_STEP * dy;
 
-        u32 new_fx = LD8(obj + oBattleObject_PanelX) + dx;
-        u32 new_fy = (s32)LD8(obj + oBattleObject_PanelY) + dy;
-        ST8(obj + oBattleObject_FuturePanelX, new_fx);
-        ST8(obj + oBattleObject_FuturePanelY, new_fy);
+        u32 new_fx = (u32)obj->PanelX + dx;
+        u32 new_fy = (s32)obj->PanelY + dy;
+        obj->FuturePanelX = new_fx;
+        obj->FuturePanelY = new_fy;
         call_reserve_panel(new_fx, new_fy);
 
-        ST8(obj + oBattleObject_MoveSubState, 4);
+        obj->MoveSubState = 4;
         return 4;
     }
 
     /* No pending phase step – return to idle. */
-    ST8(obj + oBattleObject_CurPhase, 0x18);
-    ST8(obj + oBattleObject_MoveSubState, 8);
+    obj->CurPhase = 0x18;
+    obj->MoveSubState = 8;
     return 8;
 }
 
@@ -13418,18 +13427,19 @@ static u32 call_object_getFlag2(void) {
 
 /* Drives one battle object's sprite animation, gated on several conditions.
  * Side effect: writes oBattleObject_CurAnimCopy, calls sprite_update. */
-static void update_battle_object_sprite(u32 obj) {
+static void update_battle_object_sprite(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     /* TST header_flags, #8  -> bne early-out (no r0/r1/flags change in adapter) */
-    u8 header_flags = LD8(obj + oObjectHeader_Flags);
+    u8 header_flags = obj->Flags;
     if (header_flags & 8)
         return;
 
     if (call_battle_isTimeStop())                 /* bne early-out */
         return;
 
-    u16 name_id = LD16(obj + oBattleObject_NameID);
+    u16 name_id = obj->NameID;
     if (name_id < BATTLE_OBJECT_NAME_ID_BLOCK_FIRST || name_id > BATTLE_OBJECT_NAME_ID_BLOCK_LAST) {
-        u16 hp = LD16(obj + oBattleObject_HP);
+        u16 hp = obj->HP;
         if (hp == 0)                              /* TST hp,hp -> beq early-out */
             return;
     }
@@ -13447,11 +13457,11 @@ static void update_battle_object_sprite(u32 obj) {
     if (call_object_getFlag2() & 8)
         return;
 
-    u8 cur_anim = LD8(obj + oBattleObject_CurAnim);
-    if (cur_anim != LD8(obj + oBattleObject_CurAnimCopy)) {
+    u8 cur_anim = obj->CurAnim;
+    if (cur_anim != obj->CurAnimCopy) {
         call_sprite_setAnimation(cur_anim);
         call_sprite_loadAnimationData();
-        ST8(obj + oBattleObject_CurAnimCopy, cur_anim);
+        obj->CurAnimCopy = cur_anim;
     }
 
     call_sprite_update();
@@ -13710,7 +13720,7 @@ typedef struct {
 static WindRecoveryRegs windRecovery_tick(u32 object, u32 entryR1, u32 entryR3,
                                           u32 entryR4, u32 entryR7) {
     WindRecoveryRegs out;
-    u32 aiData;
+    AIData *aiData;
     s32 timer;
 
     out.r1 = entryR1;
@@ -13719,7 +13729,7 @@ static WindRecoveryRegs windRecovery_tick(u32 object, u32 entryR1, u32 entryR3,
     out.r7 = entryR7;
 
     /* First frame: start the recovery and spawn its effects. */
-    if (LD8(object + oBattleObject_PhaseInitialized) == 0) {
+    if (G(BattleObject, object)->PhaseInitialized == 0) {
         call_battle_isTimeStop_result_battleObject_runWindRecoveryState_8017122 timeStop = call_battle_isTimeStop_battleObject_runWindRecoveryState_8017122();
         if (!timeStop.z) {
             /* Time is stopped: try again next frame. */
@@ -13728,15 +13738,15 @@ static WindRecoveryRegs windRecovery_tick(u32 object, u32 entryR1, u32 entryR3,
             return out;
         }
 
-        ST8(object + oBattleObject_PreventAnim, 0);
-        ST32(object + oBattleObject_RelatedObject1Ptr, 0);
-        aiData = LD32(object + oBattleObject_AIDataPtr);
-        ST32(aiData + oAIData_TempAttackObjectPtr, 0);
-        ST8(object + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
+        G(BattleObject, object)->PreventAnim = 0;
+        G(BattleObject, object)->RelatedObject1Ptr = 0;
+        aiData = G(AIData, G(BattleObject, object)->AIDataPtr);
+        aiData->TempAttackObjectPtr = 0;
+        G(BattleObject, object)->CurAnim = CUR_ANIM_SETTLE;
 
         call_battle_spawnLinkedObject_80E1A6A_result linked =
-            call_battle_spawnLinkedObject_80E1A6A(timeStop.r1, aiData, entryR3, 1,
-                                                  object, aiData + 0x74);
+            call_battle_spawnLinkedObject_80E1A6A(timeStop.r1, (u32)(uintptr_t)aiData, entryR3, 1,
+                                                  object, (u32)(uintptr_t)aiData + 0x74);
         object = linked.r5;
 
         /* Spawn the wind effect from the three words at object+0x34,
@@ -13749,34 +13759,33 @@ static WindRecoveryRegs windRecovery_tick(u32 object, u32 entryR1, u32 entryR3,
                                            3);
         ST16(effect.r0 + oBattleObject_Timer, BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY);
         object = effect.r5;
-        ST16(object + oBattleObject_Timer, BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY);
-        ST8(object + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        G(BattleObject, object)->Timer = BATTLE_OBJECT_TIMER_TIMED_DESTROY_DELAY;
+        G(BattleObject, object)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
         out.r1 = 0x5A;
         out.r3 = effect.r3;
     }
 
     /* Count the timer down. */
-    timer = LD16(object + oBattleObject_Timer) - 1;
-    ST16(object + oBattleObject_Timer, timer);
+    timer = (u32)G(BattleObject, object)->Timer - 1;
+    G(BattleObject, object)->Timer = timer;
 
     if (timer < 0) {
         /* Time is up: release the panel and alliance links, then destroy the object. */
         call_battle_ClearAllianceTargetSlotIfSelf_802CDD0(object);
-        call_object_removePanelReserve_battleObject_runWindRecoveryState_8017122(LD8(object + oBattleObject_FuturePanelX),
-                                       LD8(object + oBattleObject_FuturePanelY),
+        call_object_removePanelReserve_battleObject_runWindRecoveryState_8017122(G(BattleObject, object)->FuturePanelX,
+                                       G(BattleObject, object)->FuturePanelY,
                                        object);
 
-        aiData = LD32(object + oBattleObject_AIDataPtr);
-        call_sub_80E1A86(LD32(aiData + oAIData_SpawnedSourceObjectPtr));
+        aiData = G(AIData, G(BattleObject, object)->AIDataPtr);
+        call_sub_80E1A86(aiData->SpawnedSourceObjectPtr);
         object = call_battle_getObjectNameID_8011020(object).r5;
 
         call_RemoveGivenAliveBattleActorFromList_result removed =
             call_RemoveGivenAliveBattleActorFromList(object);
 
-        u8 flags = LD8(object + oObjectHeader_Flags);
-        ST8(object + oObjectHeader_Flags, flags & ~2u);
-        ST32(object + oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-             CUR_STATE_DESTROY);
+        u8 flags = G(ObjectHeader, object)->Flags;
+        G(ObjectHeader, object)->Flags = flags & ~2u;
+        G(BattleObject, object)->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
         out.r1 = 2;
         out.r3 = removed.r3;
@@ -13985,18 +13994,18 @@ typedef struct {
 static VanishRegs white_flash_vanish(u32 self, u32 r1, u32 r3) {
     VanishRegs regs = { r1, r3 };
 
-    if (LD8(self + oBattleObject_PhaseInitialized) == 0) {
+    if (G(BattleObject, self)->PhaseInitialized == 0) {
         call_battle_isTimeStop_result_battle_whiteFlashVanishHandler time_stop = call_battle_isTimeStop_battle_whiteFlashVanishHandler();
         regs.r1 = time_stop.r1;
         if (!time_stop.z)
             return regs;
 
-        ST8(self + oBattleObject_PreventAnim, 0);
-        ST32(self + oBattleObject_RelatedObject1Ptr, 0);
-        u32 ai_data = LD32(self + oBattleObject_AIDataPtr);
-        ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+        G(BattleObject, self)->PreventAnim = 0;
+        G(BattleObject, self)->RelatedObject1Ptr = 0;
+        u32 ai_data = G(BattleObject, self)->AIDataPtr;
+        G(AIData, ai_data)->TempAttackObjectPtr = 0;
 
-        u32 name_id = LD16(self + oBattleObject_NameID);
+        u32 name_id = G(BattleObject, self)->NameID;
         /* The last bound compared against is still in r1 for the spawn call. */
         u32 name_bound = KEEP_ANIM_NAME_FIRST;
         bool keep_anim = false;
@@ -14005,11 +14014,11 @@ static VanishRegs white_flash_vanish(u32 self, u32 r1, u32 r3) {
             keep_anim = name_id <= KEEP_ANIM_NAME_LAST;
         }
         if (!keep_anim)
-            ST8(self + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
+            G(BattleObject, self)->CurAnim = CUR_ANIM_SETTLE;
 
         call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler linked =
             call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(name_bound, ai_data, regs.r3, 1, self,
-                                                  LD32(self + oBattleObject_AIDataPtr) + 0x74);
+                                                  G(BattleObject, self)->AIDataPtr + 0x74);
         self = linked.r5;
 
         /* Effect at the object's position (three words from +0x34), with the third raised by 0x200000. */
@@ -14023,12 +14032,12 @@ static VanishRegs white_flash_vanish(u32 self, u32 r1, u32 r3) {
         regs.r3 = effect.r3;
 
         ST16(effect.r0 + oBattleObject_Timer, VANISH_FRAMES);
-        ST16(self + oBattleObject_Timer, VANISH_FRAMES);
-        ST8(self + oBattleObject_PhaseInitialized, BATTLE_OBJECT_PHASE_DESPAWN);
+        G(BattleObject, self)->Timer = VANISH_FRAMES;
+        G(BattleObject, self)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
-    s32 timer = LD16(self + oBattleObject_Timer) - 1;
-    ST16(self + oBattleObject_Timer, timer);
+    s32 timer = (u32)G(BattleObject, self)->Timer - 1;
+    G(BattleObject, self)->Timer = timer;
 
     if (timer >= 0) {
         /* White on 2 frames out of every 4. */
@@ -14042,12 +14051,12 @@ static VanishRegs white_flash_vanish(u32 self, u32 r1, u32 r3) {
 
     call_battle_ClearAllianceTargetSlotIfSelf_802CDD0_battle_whiteFlashVanishHandler(self);
 
-    u32 panel_x = LD8(self + oBattleObject_FuturePanelX);
-    u32 panel_y = LD8(self + oBattleObject_FuturePanelY);
+    u32 panel_x = G(BattleObject, self)->FuturePanelX;
+    u32 panel_y = G(BattleObject, self)->FuturePanelY;
     call_object_removePanelReserve_battle_whiteFlashVanishHandler(panel_x, panel_y, self);
 
-    u32 ai_data = LD32(self + oBattleObject_AIDataPtr);
-    call_sub_80E1A86_battle_whiteFlashVanishHandler(LD32(ai_data + oAIData_SpawnedSourceObjectPtr));
+    u32 ai_data = G(BattleObject, self)->AIDataPtr;
+    call_sub_80E1A86_battle_whiteFlashVanishHandler(G(AIData, ai_data)->SpawnedSourceObjectPtr);
 
     self = call_battle_getObjectNameID_8011020_battle_whiteFlashVanishHandler(self).r5;
     call_RemoveGivenAliveBattleActorFromList_battle_whiteFlashVanishHandler(self);
@@ -14056,7 +14065,7 @@ static VanishRegs white_flash_vanish(u32 self, u32 r1, u32 r3) {
 
     call_battle_spawnLinkedObject_80E1A6A_result_battle_whiteFlashVanishHandler linked =
         call_battle_spawnLinkedObject_80E1A6A_battle_whiteFlashVanishHandler(fade.r1, fade.r2, fade.r3, 1, self,
-                                              LD32(self + oBattleObject_AIDataPtr) + 0x74);
+                                              G(BattleObject, self)->AIDataPtr + 0x74);
     regs.r1 = linked.r1;
     regs.r3 = linked.r3;
 

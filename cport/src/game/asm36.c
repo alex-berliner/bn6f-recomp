@@ -2439,14 +2439,15 @@ static void post_step_8134548(void) { GUEST_CALL(object_resolveTableEntryWrapper
  * folder-edit handler runs with argument 3; if it returns nonzero we skip
  * saving, else we save state and switch into state 8. The post-step helpers
  * run unconditionally on every path. */
-static void folder_edit_step(u32 folder_obj, u32 toolkit) {
+static void folder_edit_step(u32 folder_obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (guard_8133BB4_passed()
         && guard_8133C0C_passed()
         && guard_8134A3C_passed()) {
         u16 locked = LD16(folder_obj + 0x28);
         if (locked) {
-            u32 joypad_ptr = LD32(toolkit + oToolkit_JoypadPtr);
-            u16 joypad_low = LD16(joypad_ptr + oJoypad_LowSensitivityHeld);
+            Joypad *joypad_ptr = toolkit->JoypadPtr;
+            u16 joypad_low = joypad_ptr->LowSensitivityHeld;
             if (folder_edit_gesture_matched(joypad_low))
                 goto post;
         }
@@ -7449,7 +7450,8 @@ static inline u32 call_navicust_getMoveDir(u32 r1, u32 r5) {
  * dispatching SELECT/START/A/B and D-pad navigation, updating the board cursor and
  * committing position snapshots at the end of each frame. */
 
-static void navicust_board_handle_input(u32 object, u32 toolkit, u32 initial_r2) {
+static void navicust_board_handle_input(u32 object, u32 toolkit_addr, u32 initial_r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Mirror current (x, y) into the "previous" slots. */
     ST16(object + 0x22, LD16(object + 0x20));
     ST16(object + 0x26, LD16(object + 0x24));
@@ -7472,10 +7474,10 @@ static void navicust_board_handle_input(u32 object, u32 toolkit, u32 initial_r2)
                 call_navicust_boardCursorUp(initial_r2, object).r5);
             need_state_check = false;
         } else {
-            u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-            if ((LD16(joypad) & 0x10) != 0) {
+            Joypad *joypad = toolkit->JoypadPtr;
+            if ((joypad->Held & 0x10) != 0) {
                 /* Code-input mode bit held – feed the board code to beast-spirit. */
-                call_beastsp_feedBoardCodeInput(LD16(joypad + 2), object);
+                call_beastsp_feedBoardCodeInput(joypad->Pressed, object);
                 need_state_check = false;
             } else {
                 /* Clear the "cancel pending" flag. */
@@ -7489,10 +7491,10 @@ static void navicust_board_handle_input(u32 object, u32 toolkit, u32 initial_r2)
                     /* A – confirm the selected cell. */
                     call_navicust_handleBoardConfirm(object);
                     need_state_check = false;
-                } else if ((LD16(joypad + oJoypad_Pressed) & 0x20) != 0) {
+                } else if ((joypad->Pressed & 0x20) != 0) {
                     /* D-pad pressed bit – select cell: play SFX, enter state 8,
                      * load cell params, redraw tilemap. */
-                    call_PlaySoundEffect_navicust_handleBoardInput(SOUND_MENU_SELECT, joypad);
+                    call_PlaySoundEffect_navicust_handleBoardInput(SOUND_MENU_SELECT, (u32)(uintptr_t)joypad);
                     ST8(object + 2, 8);
                     call_navicust_loadSelectedCellParams(object);
                     call_sub_8135F5C();
@@ -7503,7 +7505,7 @@ static void navicust_board_handle_input(u32 object, u32 toolkit, u32 initial_r2)
                     /* Low-sensitivity held D-pad: attempt cursor movement. */
                     call_menu_adjustCursorOrValue_811F7F8_result cur =
                         call_menu_adjustCursorOrValue_811F7F8(
-                            LD16(joypad + oJoypad_LowSensitivityHeld), 4, 0, 0, object);
+                            joypad->LowSensitivityHeld, 4, 0, 0, object);
                     if (cur.r0 != 0) {
                         moveFlag = cur.r1;  /* mov r4, r1: navicust_getMoveDir reads it as r1 */
                         /* Cursor moved – mark object busy and refresh program ID. */
@@ -7926,8 +7928,8 @@ static void beast_exit_or_finish_battle(void) {
     u8 state = LD8(stateAddr);
 
     /* Clear the submenu buffer (128 bytes). */
-    u32 submenuBuf = LD32(toolkit + oToolkit_SubmenuPtr);
-    call_ZeroFillByWord_result fill = call_ZeroFillByWord(submenuBuf, ZERO_FILL_SUBMENU_BUFFER);
+    SubMenu *submenuBuf = G(SubMenu, (u32)(uintptr_t)G(Toolkit, toolkit)->SubmenuPtr);
+    call_ZeroFillByWord_result fill = call_ZeroFillByWord((u32)(uintptr_t)submenuBuf, ZERO_FILL_SUBMENU_BUFFER);
 
     if (state == 0x28) {
         call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122();
@@ -8570,9 +8572,10 @@ static s32 scroll_menu_cursor(u32 cursor, u32 pos_off, s32 dir, s32 lo, s32 hi) 
 
 /* Placement-mode cursor input. r2_in is forwarded unchanged to the confirm and cancel
  * helpers. Cursor moves play the menu cursor sound. */
-static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 held = LD16(joypad + 2);
+static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 held = joypad->Pressed;
     u32 table;
     bool has_key;
 
@@ -8605,7 +8608,7 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, u32 toolkit) {
 
     /* D-pad: move within the list limits, reading the joypad state again. */
     {
-        u32 pressed = LD16(LD32(toolkit + oToolkit_JoypadPtr) + 4);
+        u32 pressed = toolkit->JoypadPtr->LowSensitivityHeld;
 
         if (pressed & 0xC0) {
             call_sub_813633C_result limits = call_sub_813633C(LD8(table + 1), cursor);

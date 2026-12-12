@@ -2743,10 +2743,11 @@ static void finish_chip_consumption(u32 screen) {
 
 /* Take the last selected chip out of its slot, record it and redraw the screen.
  * Returns the screen pointer (r5) as the callees leave it. */
-static u32 consume_chip(u32 screen, u32 chipInfo, u32 toolkit) {
+static u32 consume_chip(u32 screen, u32 chipInfo, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (LD8(chipInfo + 4) & 1) {
-        u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-        ST8(battleState + 0x17, 0);
+        BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+        battleState->BeastOutFlag = 0;
     }
 
     /* empty the chip's folder slot and append the chip to the consumed list */
@@ -3985,7 +3986,7 @@ static void clear_chip_selection(u32 screen_addr) {
 
     for (s32 slot = LAST_SELECTION_SLOT; slot >= 0; slot--) {
         /* slots below the selected count hold a chip */
-        u32 occupied = slot < (s32)screen->NumChipsSelected;
+        u32 occupied = slot < screen->NumChipsSelected;
         call_customScreen_redrawChipSlot_8029CD4_battle_customScreen_clearSelection_80279C8(slot, occupied, 0);
     }
 
@@ -4280,13 +4281,14 @@ static inline call_PlaySoundEffect_result_battle_customScreenConfirmSelectedChip
 /* Confirm the chip selection on the custom screen.
  * customScreen is the custom-screen state struct (r5 on entry).
  * Each callee takes the r2..r6 left by the previous one, as in the original. */
-static void confirm_selected_chip(u32 customScreen) {
+static void confirm_selected_chip(u32 customScreen_addr) {
+    S20364C0 *customScreen = G(S20364C0, customScreen_addr);
     /* Do nothing while a screen fade is still running. */
     if (call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip().r0 != 0)
         return;
 
     call_SetScreenFade_battle_customScreenConfirmSelectedChip(0, 0x20);
-    call_sub_802A088(LD8(customScreen + 0x1A));
+    call_sub_802A088(customScreen->EmotionSpriteVariant);
     call_initBackgroundTilemap_result_battle_customScreenConfirmSelectedChip tilemap = call_initBackgroundTilemap_battle_customScreenConfirmSelectedChip();
 
     call_battle_customScreen_clearSelection_80279C8_result_battle_customScreenConfirmSelectedChip cleared =
@@ -4620,10 +4622,11 @@ static inline void call_ClearCustGauge(void) {
  * resets the gauge counter, then picks an ending / re-initialisation path
  * depending on battle state and flag 0x40.  `toolkit` is the r10 value
  * (Toolkit pointer) that callers pass in. */
-void custom_gauge_end_turn(u32 toolkit) {
+void custom_gauge_end_turn(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Zero the pending-trigger halfword in the render-info structure. */
-    u32 render = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render + 0x18, 0);
+    RenderInfo *render = toolkit->RenderInfoPtr;
+    render->BG2ScrollX = 0;
 
     call_sub_801E71C_battle_customGauge_EndTurn_8027D78(0);            /* gauge display reset */
     call_dispatch_801DACC_battle_customGauge_EndTurn_8027D78(0x80);    /* mark end-of-turn request */
@@ -4635,8 +4638,8 @@ void custom_gauge_end_turn(u32 toolkit) {
 
     /* Abort if the battle is already ending. */
     if (!call_battle_IsBattleEnding_800A97A().r0) {
-        u32 bstate = LD32(toolkit + oToolkit_BattleStatePtr);
-        u32 state7 = LD8(bstate + 7);
+        BattleState *bstate = G(BattleState, toolkit->BattleStatePtr);
+        u32 state7 = bstate->BattlePhase;
 
         if (state7 == 1) {
             /* Normal ending path (battle-state byte 7 == 1). */
@@ -5984,8 +5987,8 @@ static chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5
 
     /* Chip data and the value that drives the digits */
     u32 chipId = chipArg & CHIP_PANEL_CHIP_ID_MASK;
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    BattleState *battleState = G(BattleState, G(Toolkit, toolkit)->BattleStatePtr);
+    u32 playerSide = battleState->PlayerSide;
     u32 effectResult = call_battle_chipEffectDispatcher_80109A4(chipId, playerSide).r0;
     u32 chip = call_getChip8021DA8(chipId).r0;
 
@@ -7758,8 +7761,10 @@ static void mark_high_chip_used(u32 chip_id) {
 /* Confirm the custom menu selection: gather the picked chips, check them for a
  * combo pattern, then copy the resulting list out for the battle.
  * Returns the buffer cursor the original leaves in r2. */
-static u32 confirm_selected_chips(u32 menu, u32 toolkit) {
-    ST8(menu + oS20364C0_CustMenuStepTimer, CONFIRM_STEP_FRAMES);
+static u32 confirm_selected_chips(u32 menu_addr, u32 toolkit_addr) {
+    S20364C0 *menu = G(S20364C0, menu_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    menu->CustMenuStepTimer = CONFIRM_STEP_FRAMES;
 
     call_ZeroFillByWord(CHIP_BUFFER, CHIP_BUFFER_SIZE);
     for (u32 i = 0; i < CHIP_SLOTS; i++) {
@@ -7767,7 +7772,7 @@ static u32 confirm_selected_chips(u32 menu, u32 toolkit) {
         ST16(SELECTED_OUTPUT + OUTPUT_FULL_CHIPS + 2 * i, 0xFFFF);
     }
 
-    u32 selected = LD8(menu + oS20364C0_NumChipsSelected);
+    u32 selected = menu->NumChipsSelected;
     if (selected != 0) {
         u32 buffer_slot = CHIP_BUFFER;
         u32 output_slot = SELECTED_OUTPUT;
@@ -7775,12 +7780,12 @@ static u32 confirm_selected_chips(u32 menu, u32 toolkit) {
         u32 remaining = selected;
 
         do {
-            u32 entry = call_getLocOfActiveChips_8027E1C_custMenu_confirmAndProcessSelectedChips_8029110(LD8(menu + menu_offset)).r0;
+            u32 entry = call_getLocOfActiveChips_8027E1C_custMenu_confirmAndProcessSelectedChips_8029110(LD8(menu_addr + menu_offset)).r0;
             u32 entry_type = LD8(entry);
 
             if (entry_type == 2) {
                 /* handled separately; takes no chip slot */
-                call_sub_8029344(menu);
+                call_sub_8029344(menu_addr);
             } else {
                 if (entry_type == 0)
                     ST16(buffer_slot + BUF_TYPE0_VALUE, LD8(entry + 4));
@@ -7794,8 +7799,8 @@ static u32 confirm_selected_chips(u32 menu, u32 toolkit) {
                 if (chip_id >= HIGH_CHIP_ID_BASE)
                     mark_high_chip_used(chip_id);
 
-                u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
-                u32 effect = call_battle_chipEffectDispatcher_80109A4_custMenu_confirmAndProcessSelectedChips_8029110(chip_id, LD8(battle_state + 0xD)).r0;
+                BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+                u32 effect = call_battle_chipEffectDispatcher_80109A4_custMenu_confirmAndProcessSelectedChips_8029110(chip_id, battle_state->PlayerSide).r0;
                 ST16(buffer_slot + BUF_EFFECT, effect);
 
                 u32 chip_data = call_getChip8021DA8_custMenu_confirmAndProcessSelectedChips_8029110(chip_id).r0;
@@ -7809,7 +7814,7 @@ static u32 confirm_selected_chips(u32 menu, u32 toolkit) {
 
         call_custMenu_matchChipComboPattern_result match =
             call_custMenu_matchChipComboPattern(SELECTED_OUTPUT + OUTPUT_FULL_CHIPS, 0,
-                                                buffer_slot, menu, menu_offset, 0);
+                                                buffer_slot, menu_addr, menu_offset, 0);
         u32 queue_arg = match.r3;
 
         if (match.r0 != 0) {
@@ -7821,17 +7826,17 @@ static u32 confirm_selected_chips(u32 menu, u32 toolkit) {
                 queue_arg = call_submenu_storeHalfwordListRecord(
                                 match.r0, match.r1 >> 1, match.r2,
                                 SELECTED_OUTPUT + OUTPUT_FULL_CHIPS,
-                                buffer_slot, menu, menu_offset, 0).r3;
-                ST8(menu + 0xB, 0x10);
+                                buffer_slot, menu_addr, menu_offset, 0).r3;
+                menu->CustMenuStepTimer = 0x10;
             }
         }
         call_processChipCommandQueue_8029224(queue_arg);
     }
 
     /* first byte: 0xFF when nothing was picked */
-    ST8(SELECTED_OUTPUT, LD8(menu + oS20364C0_NumChipsSelected) == 0 ? 0xFF : 0);
+    ST8(SELECTED_OUTPUT, menu->NumChipsSelected == 0 ? 0xFF : 0);
 
-    u32 tag = LD8(LD32(toolkit + oToolkit_BattleStatePtr) + 7) - 1;
+    u32 tag = (u32)G(BattleState, toolkit->BattleStatePtr)->BattlePhase - 1;
     u32 source = CHIP_BUFFER;
     for (u32 i = 0; i < CHIP_SLOTS; i++) {
         u32 dest = SELECTED_OUTPUT + 2 * i;

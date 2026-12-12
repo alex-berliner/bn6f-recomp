@@ -968,8 +968,9 @@ static inline call_battle_clearFlags_result call_battle_clearFlags(u32 r0) {
 }
 
 /* Alliance byte of a battle object, and the opposing side (alliance ^ 1). */
-static u32 alliance_of(u32 obj) {
-    return LD8(obj + oBattleObject_Alliance);
+static u32 alliance_of(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    return obj->Alliance;
 }
 
 static u32 opposing_side(u32 obj) {
@@ -989,26 +990,27 @@ static void clear_opposing_freeze_entry(u32 obj) {
 
 /* Ends the time freeze for battle object obj. Returns obj (the original's r5),
  * or the value returned by object_freeMemory when that path is taken. */
-static u32 end_time_freeze(u32 obj) {
-    if (LD8(obj + oBattleObject_PhaseInitialized) != 0)
-        return call_object_freeMemory(obj).r5;
+static u32 end_time_freeze(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PhaseInitialized != 0)
+        return call_object_freeMemory(obj_addr).r5;
 
-    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 5);
-    u32 index = call_battleObject_getIndex_800B892(opposing_side(obj));
+    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj_addr), 5);
+    u32 index = call_battleObject_getIndex_800B892(opposing_side(obj_addr));
     if (index != 5 && index != 0)
-        return obj;
+        return obj_addr;
 
-    if (call_sub_800B8D8(alliance_of(obj)) != 0) {
-        clear_opposing_freeze_entry(obj);
-        call_battle_resetObjAnimState_800B89C(opposing_side(obj));
+    if (call_sub_800B8D8(alliance_of(obj_addr)) != 0) {
+        clear_opposing_freeze_entry(obj_addr);
+        call_battle_resetObjAnimState_800B89C(opposing_side(obj_addr));
         call_battle_clearFlags(4);
     }
 
-    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj), 0);
-    call_battle_resetObjAnimState_800B89C(alliance_of(obj));
-    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C(alliance_of(obj)).r0;
+    call_object_setBattleEffectParam2_800B884_object_timefreezeEnd(alliance_of(obj_addr), 0);
+    call_battle_resetObjAnimState_800B89C(alliance_of(obj_addr));
+    u32 entry = call_byte_203CF00_getEntryPtr_800BF5C(alliance_of(obj_addr)).r0;
     ST32(entry + 0xC, 0);
-    return call_object_freeMemory(obj).r5;
+    return call_object_freeMemory(obj_addr).r5;
 }
 
 /* object_timefreezeEnd(r5 = battle object) -> r5 */
@@ -1262,10 +1264,10 @@ static u32 update_battle_panels(u32 r6) {
                 params = call_object_getPanelParameters_panel_800BFC4(col, row).r0;
             G(PanelData, panel)->PanelParameters = params;
 
-            panel += (u32)sizeof(PanelData);
+            panel += sizeof(PanelData);
         }
         /* skip the two hidden border columns between rows */
-        panel += (u32)sizeof(PanelData) * 2;
+        panel += sizeof(PanelData) * 2;
     }
     return r6;
 }
@@ -4493,36 +4495,37 @@ static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32
  * opponent's impact slot is cleared. Otherwise the HP is applied with a hit spark
  * and sound.
  * Returns 1 if the special path was taken, 0 if HP was applied normally. */
-static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u32 obj) {
+static u32 apply_hp_and_handle_special(u32 hp, u32 checkSpecial, u32 savedR4, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     if (checkSpecial != 0) {
-        u32 opponent = LD8(obj + oBattleObject_Alliance) ^ 1;
+        u32 opponent = obj->Alliance ^ 1;
         call_getTable2036720EntryFields_802CE78_result_battleObject_applyHPAndHandleSpecial_800E2FC entry =
             call_getTable2036720EntryFields_802CE78_battleObject_applyHPAndHandleSpecial_800E2FC(opponent);
 
         if (entry.r0 == 0xBD) {
-            u32 panelX = LD8(obj + oBattleObject_PanelX);
-            u32 panelY = LD8(obj + oBattleObject_PanelY);
+            u32 panelX = obj->PanelX;
+            u32 panelY = obj->PanelY;
             call_sub_80E37D2_result special =
-                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, obj,
+                call_sub_80E37D2(panelX, panelY, 0, entry.r3, savedR4, obj_addr,
                                  hp + (0x1E << 16), entry.r0);
 
-            call_battle_queueEffectRequest(LD8(obj + oBattleObject_Alliance), 1,
-                                           special.r0, special.r4, obj);
+            call_battle_queueEffectRequest(obj->Alliance, 1,
+                                           special.r0, special.r4, obj_addr);
 
-            call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(LD8(obj + oBattleObject_PanelX),
-                             LD8(obj + oBattleObject_PanelY));
+            call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(obj->PanelX,
+                             obj->PanelY);
 
-            call_battle_clearImpactSlot(LD8(obj + oBattleObject_Alliance) ^ 1);
+            call_battle_clearImpactSlot(obj->Alliance ^ 1);
             return 1;
         }
     }
 
     /* Normal path: apply the HP change, spawn a hit effect at the object's
      * position (three words at +0x34), and play the hit sound. */
-    call_object_addHP(hp, obj);
+    call_object_addHP(hp, obj_addr);
     call_spawn_t1_0x0_EffectObject_result spawned =
-        call_spawn_t1_0x0_EffectObject(LD32(obj + 0x34), LD32(obj + 0x38),
-                                       LD32(obj + 0x3C), 6);
+        call_spawn_t1_0x0_EffectObject(LD32(obj_addr + 0x34), LD32(obj_addr + 0x38),
+                                       LD32(obj_addr + 0x3C), 6);
     call_PlaySoundEffect_battleObject_applyHPAndHandleSpecial_800E2FC(SOUND_UNK_8A, spawned.r2);
     return 0;
 }
@@ -5497,69 +5500,70 @@ static bool count_down_timer(u32 timer_addr) {
 
 /* Interrupt the object's current state with the given action: remember the
  * current state as pending (unless one is already pending), switch action, reset phase. */
-static void enter_status_action(u32 obj, u8 action) {
-    if (LD32(obj + oBattleObject_PendingStateAction) == 0)
-        ST32(obj + oBattleObject_PendingStateAction,
-             LD32(obj + oBattleObject_CurStateActionPhaseAndPhaseInitialized));
-    ST8(obj + oBattleObject_CurAction, action);
-    ST16(obj + oBattleObject_CurPhaseAndPhaseInitialized, 0);
+static void enter_status_action(u32 obj_addr, u8 action) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    if (obj->PendingStateAction == 0)
+        obj->PendingStateAction = obj->CurStateActionPhaseAndPhaseInitialized;
+    obj->CurAction = action;
+    obj->CurPhaseAndPhaseInitialized = 0;
 }
 
 /* Tick every status-effect timer of a battle object once per frame, applying
  * newly requested effects (flags2) and clearing expired ones.
  * spawn_r3/spawn_r4 are the caller's r3/r4, handed on to the spawn helpers.
  * Returns the caller's r4 (restored on exit by the original). */
-static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, u32 obj) {
+static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
     u32 caller_r4 = spawn_r4;
-    u32 requested = call_object_getFlag2(obj);
-    u32 coll = LD32(obj + oBattleObject_CollisionDataPtr);
+    u32 requested = call_object_getFlag2(obj_addr);
+    CollisionData *coll = G(CollisionData, obj->CollisionDataPtr);
 
     if (!call_battle_isPaused_object_tickStatusEffectTimers_800E730().z)
         return caller_r4;
 
     /* --- Paralysis-type effect (flag 0x800, action 4) --- */
-    if (!count_down_timer(coll + oCollisionData_StatusEffectTimer1)) {
-        call_object_clearFlag(0x800, obj);
-        call_object_clearFlag2(8, obj);
-        ST16(coll + oCollisionData_StatusEffectTimer1, 0);
+    if (!count_down_timer((u32)(uintptr_t)coll + oCollisionData_StatusEffectTimer1)) {
+        call_object_clearFlag(0x800, obj_addr);
+        call_object_clearFlag2(8, obj_addr);
+        coll->StatusEffectTimer1 = 0;
     } else {
         if (requested & 8) {
-            call_object_clearFlag2(0x88, obj);
-            enter_status_action(obj, 4);
-            ST16(coll + oCollisionData_StatusEffectTimer, 0);
-            ST16(coll + oCollisionData_HitInvulTimer, 0);
-            ST16(coll + oCollisionData_HitStunTimer, 0);
+            call_object_clearFlag2(0x88, obj_addr);
+            enter_status_action(obj_addr, 4);
+            coll->StatusEffectTimer = 0;
+            coll->HitInvulTimer = 0;
+            coll->HitStunTimer = 0;
         }
-        call_object_clearFlag(0x80018000, obj);
-        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x800)) {
-            call_object_setFlag1(0x800, obj);
-            enter_status_action(obj, 4);
+        call_object_clearFlag(0x80018000, obj_addr);
+        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj_addr) & 0x800)) {
+            call_object_setFlag1(0x800, obj_addr);
+            enter_status_action(obj_addr, 4);
         }
     }
 
     /* --- Hit-invulnerability effect (flag 0x10000, action 6) --- */
     bool skip_hitstun_tick = false;
-    if (!count_down_timer(coll + oCollisionData_HitInvulTimer)) {
-        call_object_clearFlag(0x10000, obj);
-        ST16(coll + oCollisionData_HitInvulTimer, 0);
+    if (!count_down_timer((u32)(uintptr_t)coll + oCollisionData_HitInvulTimer)) {
+        call_object_clearFlag(0x10000, obj_addr);
+        coll->HitInvulTimer = 0;
     } else {
         if (requested & 0x10000) {
-            call_object_clearFlag2(0x30080, obj);
-            enter_status_action(obj, 6);
-            ST16(coll + oCollisionData_StatusEffectTimer, 0);
-            ST16(coll + oCollisionData_StatusEffectTimer1, 0);
-            ST16(coll + oCollisionData_HitStunTimer, 0);
+            call_object_clearFlag2(0x30080, obj_addr);
+            enter_status_action(obj_addr, 6);
+            coll->StatusEffectTimer = 0;
+            coll->StatusEffectTimer1 = 0;
+            coll->HitStunTimer = 0;
         }
-        call_object_clearFlag(0x80008000, obj);
-        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x10000)) {
-            call_object_setFlag1_result set = call_object_setFlag1(0x10000, obj);
-            enter_status_action(obj, 6);
-            if (LD32(coll + COLL_PARALYZE_OBJ_PTR) != 0) {
+        call_object_clearFlag(0x80008000, obj_addr);
+        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj_addr) & 0x10000)) {
+            call_object_setFlag1_result set = call_object_setFlag1(0x10000, obj_addr);
+            enter_status_action(obj_addr, 6);
+            if (coll->Unk_58 != 0) {
                 /* effect object already exists: skip the hit-stun countdown */
                 skip_hitstun_tick = true;
             } else {
                 call_battle_spawnLinkedType4_result sp = call_battle_spawnLinkedType4(
-                    set.r1, set.r2, spawn_r3, spawn_r4, obj, coll + COLL_PARALYZE_OBJ_PTR);
+                    set.r1, set.r2, spawn_r3, spawn_r4, obj_addr, (u32)(uintptr_t)coll + COLL_PARALYZE_OBJ_PTR);
                 spawn_r3 = sp.r3;
                 spawn_r4 = sp.r4;
             }
@@ -5568,82 +5572,82 @@ static u32 tick_status_effect_timers(u32 spawn_r3, u32 spawn_r4, u32 obj) {
 
     /* --- Hit-stun effect (flag 0x80000000, action 7) --- */
     bool skip_status_tick = false;
-    if (!skip_hitstun_tick && !count_down_timer(coll + oCollisionData_HitStunTimer)) {
-        call_object_clearFlag(0x80000000, obj);
-        ST16(coll + oCollisionData_HitStunTimer, 0);
-        ST32(coll + oCollisionData_StunSubTimer, 0);
+    if (!skip_hitstun_tick && !count_down_timer((u32)(uintptr_t)coll + oCollisionData_HitStunTimer)) {
+        call_object_clearFlag(0x80000000, obj_addr);
+        coll->HitStunTimer = 0;
+        coll->StunSubTimer = 0;
     } else {
         if (requested & 0x20000) {
-            call_object_clearFlag2(0x20080, obj);
-            enter_status_action(obj, 7);
-            ST16(coll + oCollisionData_StatusEffectTimer, 0);
-            ST16(coll + oCollisionData_StatusEffectTimer1, 0);
-            ST16(coll + oCollisionData_HitInvulTimer, 0);
+            call_object_clearFlag2(0x20080, obj_addr);
+            enter_status_action(obj_addr, 7);
+            coll->StatusEffectTimer = 0;
+            coll->StatusEffectTimer1 = 0;
+            coll->HitInvulTimer = 0;
         }
-        call_object_clearFlag(0x8000, obj);
-        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj) & 0x80000000)) {
-            call_object_setFlag1_result set = call_object_setFlag1(0x80000000, obj);
-            enter_status_action(obj, 7);
-            if (LD32(coll + COLL_FREEZE_OBJ_PTR) != 0) {
+        call_object_clearFlag(0x8000, obj_addr);
+        if (!(call_object_getFlag_object_tickStatusEffectTimers_800E730(obj_addr) & 0x80000000)) {
+            call_object_setFlag1_result set = call_object_setFlag1(0x80000000, obj_addr);
+            enter_status_action(obj_addr, 7);
+            if (coll->StunSubTimer != 0) {
                 skip_status_tick = true;
             } else {
                 call_battle_spawnLinkedObj3C_result sp = call_battle_spawnLinkedObj3C(
-                    set.r1, set.r2, spawn_r3, spawn_r4, obj, coll + COLL_FREEZE_OBJ_PTR);
+                    set.r1, set.r2, spawn_r3, spawn_r4, obj_addr, (u32)(uintptr_t)coll + COLL_FREEZE_OBJ_PTR);
                 spawn_r3 = sp.r3;
             }
         }
     }
 
     /* --- Bubble-type effect (flag 0x8000) --- */
-    if (!skip_status_tick && !count_down_timer(coll + oCollisionData_StatusEffectTimer)) {
-        call_object_clearFlag(0x8000, obj);
-        call_object_clearFlag2(0x80, obj);
-        ST16(coll + oCollisionData_StatusEffectTimer, 0);
-        ST32(coll + oCollisionData_LastHitObjectPtr, 0);
+    if (!skip_status_tick && !count_down_timer((u32)(uintptr_t)coll + oCollisionData_StatusEffectTimer)) {
+        call_object_clearFlag(0x8000, obj_addr);
+        call_object_clearFlag2(0x80, obj_addr);
+        coll->StatusEffectTimer = 0;
+        coll->LastHitObjectPtr = 0;
     } else {
         if (requested & 0x80) {
-            call_object_clearFlag2(0x30088, obj);
-            ST16(coll + oCollisionData_StatusEffectTimer1, 0);
-            ST16(coll + oCollisionData_HitInvulTimer, 0);
-            ST16(coll + oCollisionData_HitStunTimer, 0);
+            call_object_clearFlag2(0x30088, obj_addr);
+            coll->StatusEffectTimer1 = 0;
+            coll->HitInvulTimer = 0;
+            coll->HitStunTimer = 0;
         }
-        call_object_setFlag1(0x8000, obj);
-        call_object_clearFlag_result clr = call_object_clearFlag(0x80010800, obj);
-        if (LD32(coll + COLL_BUBBLE_OBJ_PTR) == 0) {
+        call_object_setFlag1(0x8000, obj_addr);
+        call_object_clearFlag_result clr = call_object_clearFlag(0x80010800, obj_addr);
+        if (coll->LastHitObjectPtr == 0) {
             call_battle_spawnParentLinkedObj6_result sp = call_battle_spawnParentLinkedObj6(
-                clr.r1, clr.r2, spawn_r3, 0, obj, coll + COLL_BUBBLE_OBJ_PTR);
+                clr.r1, clr.r2, spawn_r3, 0, obj_addr, (u32)(uintptr_t)coll + COLL_BUBBLE_OBJ_PTR);
             spawn_r3 = sp.r3;
         }
     }
 
     /* --- Effect with flag 0x4000 (request bit 0x40) --- */
-    if (!count_down_timer(coll + oCollisionData_StatusEffectTimer8)) {
-        call_object_clearFlag(0x4000, obj);
-        ST16(coll + oCollisionData_StatusEffectTimer8, 0);
+    if (!count_down_timer((u32)(uintptr_t)coll + oCollisionData_StatusEffectTimer8)) {
+        call_object_clearFlag(0x4000, obj_addr);
+        coll->StatusEffectTimer8 = 0;
     } else if (requested & 0x40) {
-        call_object_clearFlag2(0x40, obj);
-        call_object_setFlag1(0x4000, obj);
+        call_object_clearFlag2(0x40, obj_addr);
+        call_object_setFlag1(0x4000, obj_addr);
     }
 
     /* --- Blindness (flag 0x2000, request bit 0x20) --- */
-    if (!count_down_timer(coll + oCollisionData_BlindTimer)) {
-        call_object_clearFlag(0x2000, obj);
-        ST16(coll + oCollisionData_BlindTimer, 0);
-        ST32(coll + COLL_BLIND_OBJ_PTR, 0);
+    if (!count_down_timer((u32)(uintptr_t)coll + oCollisionData_BlindTimer)) {
+        call_object_clearFlag(0x2000, obj_addr);
+        coll->BlindTimer = 0;
+        ST32((u32)(uintptr_t)coll + COLL_BLIND_OBJ_PTR, 0);
     } else if (requested & 0x20) {
-        call_object_clearFlag2(0x20, obj);
-        call_object_setFlag1_result set = call_object_setFlag1(0x2000, obj);
-        if (LD32(coll + COLL_BLIND_OBJ_PTR) == 0)
-            call_battle_spawnParentLinkedObj6(set.r1, set.r2, spawn_r3, 1, obj,
-                                              coll + COLL_BLIND_OBJ_PTR);
+        call_object_clearFlag2(0x20, obj_addr);
+        call_object_setFlag1_result set = call_object_setFlag1(0x2000, obj_addr);
+        if (LD32((u32)(uintptr_t)coll + COLL_BLIND_OBJ_PTR) == 0)
+            call_battle_spawnParentLinkedObj6(set.r1, set.r2, spawn_r3, 1, obj_addr,
+                                              (u32)(uintptr_t)coll + COLL_BLIND_OBJ_PTR);
     }
 
     /* --- Invulnerability --- */
-    if (!count_down_timer(coll + oCollisionData_InvulnerabilityTimer)) {
-        call_object_clearFlag(8, obj);
-        ST16(coll + oCollisionData_InvulnerabilityTimer, 0);
+    if (!count_down_timer((u32)(uintptr_t)coll + oCollisionData_InvulnerabilityTimer)) {
+        call_object_clearFlag(8, obj_addr);
+        coll->InvulnerabilityTimer = 0;
     } else {
-        call_object_setFlag1(OBJECT_FLAGS_INVULNERABLE, obj);
+        call_object_setFlag1(OBJECT_FLAGS_INVULNERABLE, obj_addr);
     }
 
     return caller_r4;

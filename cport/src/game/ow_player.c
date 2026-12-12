@@ -505,10 +505,9 @@ static void update_player_action(u32 player) {
     player = interact.r5;
 
     /* first frame: face the current direction */
-    if (LD8(player + oOWPlayerObject_ActionSubState) == 0) {
-        ST8(player + oOWPlayerObject_AnimationSelect,
-            LD8(player + oOWPlayerObject_FacingDirection));
-        ST8(player + oOWPlayerObject_ActionSubState, 4);
+    if (G(OWPlayerObject, player)->ActionSubState == 0) {
+        G(OWPlayerObject, player)->AnimationSelect = G(OWPlayerObject, player)->FacingDirection;
+        G(OWPlayerObject, player)->ActionSubState = 4;
     }
 
     if (!call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470().z) {
@@ -638,15 +637,15 @@ static void tick_ow_player(u32 player) {
     player = interact.r5;
 
     if (interact.r0 != 0) {
-        u32 facing = LD8(player + oOWPlayerObject_FacingDirection);
-        u32 previousDirection = LD8(player + oOWPlayerObject_Unk_11);
+        u32 facing = G(OWPlayerObject, player)->FacingDirection;
+        u32 previousDirection = G(OWPlayerObject, player)->Unk_11;
 
         /* turning restarts the sub-state */
         if (facing != previousDirection)
-            ST8(player + oOWPlayerObject_ActionSubState, 0);
+            G(OWPlayerObject, player)->ActionSubState = 0;
 
         /* sub-state is a byte offset into the handler table */
-        u32 substate = LD8(player + oOWPlayerObject_ActionSubState);
+        u32 substate = G(OWPlayerObject, player)->ActionSubState;
         u32 handler = LD32(A_off_809D554 + substate);
         player = run_substate_handler(substate, previousDirection, player, handler);
     }
@@ -681,7 +680,7 @@ static void tick_ow_player(u32 player) {
     }
 
     /* the original rewrites this byte with its own value */
-    ST8(player + oOWPlayerObject_Unk_13, LD8(player + oOWPlayerObject_Unk_13));
+    G(OWPlayerObject, player)->Unk_13 = G(OWPlayerObject, player)->Unk_13;
 }
 
 /* owPlayer_tickPerFrame_809D4DC(r5 = overworld player object) */
@@ -1329,25 +1328,24 @@ static bool is_event_flag_clear(u32 flag_high, u32 flag_low) {
 /* Per-frame overworld player update: restore the working position, pick the animation,
  * resolve wall collision, then update height, map layer and sprite priority. */
 static void update_player_collision_and_pos(u32 player) {
-    u32 shared = A_eStruct200ace0;
+    S200ace0 *shared = G(S200ace0, A_eStruct200ace0);
 
     /* Stash the object's current position, then load the one kept in the shared struct. */
-    u32 old_x = LD32(player + oOWPlayerObject_X);
-    u32 old_y = LD32(player + oOWPlayerObject_Y);
-    u32 old_z = LD32(player + oOWPlayerObject_Z);
-    ST32(player + oOWPlayerObject_NextX, old_x);
-    ST32(player + oOWPlayerObject_NextY, old_y);
-    ST32(player + oOWPlayerObject_NextZ, old_z);
-    ST32(player + oOWPlayerObject_X, LD32(shared + oS200ace0_PlayerX));
-    ST32(player + oOWPlayerObject_Y, LD32(shared + oS200ace0_PlayerY));
-    ST32(player + oOWPlayerObject_Z, LD32(shared + oS200ace0_PlayerZ));
+    u32 old_x = G(OWPlayerObject, player)->X;
+    u32 old_y = G(OWPlayerObject, player)->Y;
+    u32 old_z = G(OWPlayerObject, player)->Z;
+    G(OWPlayerObject, player)->NextX = old_x;
+    G(OWPlayerObject, player)->NextY = old_y;
+    G(OWPlayerObject, player)->NextZ = old_z;
+    G(OWPlayerObject, player)->X = (u32)shared->PlayerX;
+    G(OWPlayerObject, player)->Y = (u32)shared->PlayerY;
+    G(OWPlayerObject, player)->Z = (u32)shared->PlayerZ;
 
     /* Either apply the fixed animation, or let the current substate handler run. */
-    if (LD8(shared + oS200ace0_fixOWPlayerAnim_15) == 0) {
-        ST8(player + oOWPlayerObject_AnimationSelect,
-            LD8(shared + oS200ace0_owPlayerFixedAnimationSelect_02));
+    if (shared->fixOWPlayerAnim_15 == 0) {
+        G(OWPlayerObject, player)->AnimationSelect = shared->owPlayerFixedAnimationSelect_02;
     } else {
-        u32 table_offset = LD8(player + oOWPlayerObject_Unk_0b);
+        u32 table_offset = G(OWPlayerObject, player)->Unk_0b;
         run_player_substate(LD32(A_off_809D8B0 + table_offset), table_offset, old_y, old_z);
     }
 
@@ -1360,30 +1358,30 @@ static void update_player_collision_and_pos(u32 player) {
         ST32(player + oOWPlayerObject_Unk_08, LD32(A_byte_809D89C + index * 4));
     }
 
-    if (LD8(player + oOWPlayerObject_wallCollision_0c) != 0) {
+    if (G(OWPlayerObject, player)->wallCollision_0c != 0) {
         player = call_clampPlayerPosition_809E3D6().r5;
         player = call_checkCollision_8030b6a(player + OW_PLAYER_COORDS).r5;
     }
 
     /* Save the resolved position back to the shared struct. */
-    shared = A_eStruct200ace0;
-    ST32(shared + oS200ace0_PlayerX, LD32(player + oOWPlayerObject_X));
-    ST32(shared + oS200ace0_PlayerY, LD32(player + oOWPlayerObject_Y));
-    ST32(shared + oS200ace0_PlayerZ, LD32(player + oOWPlayerObject_Z));
+    shared = G(S200ace0, A_eStruct200ace0);
+    shared->PlayerX = G(OWPlayerObject, player)->X;
+    shared->PlayerY = G(OWPlayerObject, player)->Y;
+    shared->PlayerZ = G(OWPlayerObject, player)->Z;
 
     /* Follow the map's height, except on an elevator or while event flag 0xBE4 is set. */
     if (call_owMapObject_isHoveringElevator_0809E3A2().z
-        && LD8(player + oOWPlayerObject_InteractionLocked) != 0
+        && G(OWPlayerObject, player)->InteractionLocked != 0
         && is_event_flag_clear(0xB, 0xE4)) {
         call_checkZCoordModifiers_8031612_result_ow_player_updateCollisionAndPos_809D800 height =
             call_checkZCoordModifiers_8031612_ow_player_updateCollisionAndPos_809D800(player + OW_PLAYER_COORDS);
         player = height.r5;
-        ST32(player + oOWPlayerObject_Z, height.r0 << 16);
+        G(OWPlayerObject, player)->Z = height.r0 << 16;
     }
 
     /* Apply the map layer effect unless the layer is overridden; either way the
      * value left over becomes the sprite priority argument. */
-    u32 priority = LD8(player + oOWPlayerObject_LayerIndexOverride);
+    u32 priority = G(OWPlayerObject, player)->LayerIndexOverride;
     if (priority == 0) {
         call_applyLayerEffectToOWObject_8035694_result layer =
             call_applyLayerEffectToOWObject_8035694(player + OW_PLAYER_COORDS);
@@ -2999,13 +2997,13 @@ static inline call_ClearEventFlagFromImmediate_result_ow_restorePlayerSpriteAfte
 /* ow_restorePlayerSpriteAfterBeastOut (0809E31A): clear the two beast-out state
  * bytes, reload the overworld player's sprite, then set event flag 0x68E and clear
  * 0x68F. `toolkit` is the toolkit pointer the original passes in r10. */
-static void ow_restore_player_sprite_after_beast_out(u32 toolkit) {
-    u32 state = A_eStruct2000aa0;
-    ST8(state + 0x8, 0);   /* byte_2000AA8 */
-    ST8(state + 0x4, 0);   /* byte_2000AA4 */
+static void ow_restore_player_sprite_after_beast_out(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    ST8(A_eStruct2000aa0 + 0x8, 0);   /* byte_2000AA8 */
+    eStruct2000aa0.Sprite_04 = 0;   /* byte_2000AA4 */
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 player = (u32)(uintptr_t)game_state->OverworldPlayerObjectPtr;
 
     /* Load the player's sprite; the callee returns the object pointer in r5. */
     player = call_sprite_load_ow_restorePlayerSpriteAfterBeastOut(0x80, 0x18, 0x48, player).r5;
@@ -3102,19 +3100,20 @@ static inline void call_SetEventFlagFromImmediate_ow_applyBeastOutForm(u32 r0, u
  * sprite, keep the current animation, and update the matching event flags.
  * caller_r5 is handed back unchanged: the sprite calls use r5 for the player
  * object, and the original restores the caller's value before returning. */
-static u32 apply_beast_out_form(u32 toolkit, u32 caller_r5) {
+static u32 apply_beast_out_form(u32 toolkit_addr, u32 caller_r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     ST8(A_eStruct2000aa0 + 0x8, 1);
-    ST8(A_eStruct2000aa0 + 0x4, 1);
+    eStruct2000aa0.Sprite_04 = 1;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* replace the player's sprite, resuming the animation it was playing */
-    call_sprite_load_ow_applyBeastOutForm(0x80, 0x1C, 0x54, player);
-    call_sprite_setAnimation(LD8(player + 0x14), player);
-    call_sprite_loadAnimationData(player);
-    call_sprite_noShadow_ow_applyBeastOutForm(player);
-    call_sprite_update(player);
+    call_sprite_load_ow_applyBeastOutForm(0x80, 0x1C, 0x54, (u32)(uintptr_t)player);
+    call_sprite_setAnimation(player->AnimationSelect, (u32)(uintptr_t)player);
+    call_sprite_loadAnimationData((u32)(uintptr_t)player);
+    call_sprite_noShadow_ow_applyBeastOutForm((u32)(uintptr_t)player);
+    call_sprite_update((u32)(uintptr_t)player);
 
     call_gameState_setUnk09_8001172(0x54);
 

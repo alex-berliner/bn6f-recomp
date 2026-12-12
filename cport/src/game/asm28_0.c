@@ -4184,7 +4184,8 @@ static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033F
 
 /* Reset game progress and set up the PET navi from the new-game parameter block.
  * Parameter block fields: +0x14 navi id, +0x16 flag to test, +0x18 flag to clear. */
-static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit, u32 r8, u32 r9, u32 r11, u32 r12) {
+static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit_addr, u32 r8, u32 r9, u32 r11, u32 r12) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 owner = params_owner;
     u32 params = LD32(owner + 0x34);
     u32 test_flag = LD16(params + 0x16);
@@ -4195,8 +4196,8 @@ static void reset_progress_and_pet_navi(u32 params_owner, u32 toolkit, u32 r8, u
             call_storeGameProgressToGameProgressBuffer_8035364_result stored =
                 call_storeGameProgressToGameProgressBuffer_8035364(0);
             owner = stored.r5;
-            u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-            ST8(game_state + oGameState_GameProgress, 0x80);
+            GameState *game_state = toolkit->GameStatePtr;
+            game_state->GameProgress = 0x80;
         }
     }
 
@@ -4739,15 +4740,16 @@ static void clear_interaction_flags(void) {
 
 /* Flag 1B9 is clear. If the player is on an interaction tile with a valid value,
  * remember that value and set flag 1B9. Returns the r2 the original leaves. */
-static u32 first_contact(u32 toolkit, u32 r2) {
-    u32 mapGroup = LD8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_MapGroup);
+static u32 first_contact(u32 toolkit_addr, u32 r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 mapGroup = toolkit->GameStatePtr->MapGroup;
     if (mapGroup < COORD_MAP_GROUP_MIN || cutscene_running()) {
         clear_interaction_flags();
         return r2;
     }
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 coordValue = LD8(gameState + oGameState_CoordInteractionValue);
+    GameState *gameState = toolkit->GameStatePtr;
+    u32 coordValue = gameState->CoordInteractionValue;
     if (coordValue < COORD_VALUE_MIN || coordValue > COORD_VALUE_MAX) {
         clear_interaction_flags();
         return r2;
@@ -4761,17 +4763,18 @@ static u32 first_contact(u32 toolkit, u32 r2) {
 
 /* Flags 1B9 and 1BA are both set. If the tile has a script and the key item
  * condition is met, start its cutscene; otherwise play the "can't jack in" sound. */
-static u32 second_contact(u32 toolkit, u32 r2) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_CoordInteractionValue) != 0) {
+static u32 second_contact(u32 toolkit_addr, u32 r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = toolkit->GameStatePtr;
+    if (gameState->CoordInteractionValue != 0) {
         clear_interaction_flags();
         return r2;
     }
 
     u32 objectCoord = LD8(A_eOWPlayerObject + COORD_OBJECT_FIELD);
-    gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
-    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    gameState = toolkit->GameStatePtr;
+    u32 mapGroup = gameState->MapGroup;
+    u32 mapNumber = gameState->MapNumber;
 
     /* Two-level table: by map group (offset from 0x90), then by map number. */
     u32 mapTable = LD32(A_off_809C0F0 + ((mapGroup - COORD_MAP_GROUP_BASE) << 2));

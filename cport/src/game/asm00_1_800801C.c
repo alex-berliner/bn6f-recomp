@@ -1586,7 +1586,7 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, u3
     u32 spawn_type_arg;   /* r1 handed to the spawn call */
 
     if (effects & BATTLE_EFFECT_BIT_400) {
-        spawn_type_arg = (u32)G(BattleState, battle)->State4EventCount + 1;
+        spawn_type_arg = G(BattleState, battle)->State4EventCount + 1;
         G(BattleState, battle)->State4EventCount = spawn_type_arg;
     } else {
         spawn_type_arg = LD8(G(BattleState, battle)->BattleSettings + 5);
@@ -2773,12 +2773,12 @@ static BattleIntroResult init_battle_intro(u32 battle_state, u32 r2, u32 r3, u32
     u32 event_count;
 
     if (!(call_GetBattleEffects_battle_startBattleIntro() & BATTLE_EFFECT_KEEP_COUNT)) {
-        u32 settings = LD32(battle_state + oBattleState_BattleSettings);
+        u32 settings = G(BattleState, battle_state)->BattleSettings;
         event_count = LD8(settings + 5);
     } else {
-        event_count = LD8(battle_state + oBattleState_State4EventCount) + 1;
+        event_count = (u32)G(BattleState, battle_state)->State4EventCount + 1;
     }
-    ST8(battle_state + oBattleState_State4EventCount, event_count);
+    G(BattleState, battle_state)->State4EventCount = event_count;
 
     call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result_battle_startBattleIntro type4 =
         call_battle_spawnType4ObjectWithActiveFlag_80E06F8_battle_startBattleIntro(event_count, r2, r3, r4);
@@ -2792,7 +2792,7 @@ static BattleIntroResult init_battle_intro(u32 battle_state, u32 r2, u32 r3, u32
     if (call_GetBattleEffects_battle_startBattleIntro() & BATTLE_EFFECT_FIXED_SONG) {
         song = FIXED_BATTLE_SONG_battle_startBattleIntro;
     } else {
-        u32 settings = LD32(battle_state + oBattleState_BattleSettings);
+        u32 settings = G(BattleState, battle_state)->BattleSettings;
         song = LD8(settings + 2);
     }
 
@@ -2805,18 +2805,19 @@ static BattleIntroResult init_battle_intro(u32 battle_state, u32 r2, u32 r3, u32
         overflow = music.v;
     }
 
-    ST8(battle_state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+    G(BattleState, battle_state)->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
     /* r1 ends as the effect mask tested above, whether or not music was started */
     return intro_result(4, BATTLE_EFFECT_FIXED_SONG, 4, carry, overflow);
 }
 
 /* Later frames: wait for the ready bit, then move on to the next battle state. */
-static BattleIntroResult update_battle_intro(u32 battle_state, u32 r1, bool overflow) {
-    if (LD8(battle_state + oBattleState_StatePhase) == 0) {
+static BattleIntroResult update_battle_intro(u32 battle_state_addr, u32 r1, bool overflow) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    if (battle_state->StatePhase == 0) {
         call_battle_stateBattleStart_result start = call_battle_stateBattleStart();
         r1 = start.r1;
         overflow = start.v;
-        ST8(battle_state + oBattleState_StatePhase, 4);
+        battle_state->StatePhase = 4;
     }
 
     u32 status = call_battle_getStateUnk5c_800139A_battle_startBattleIntro();
@@ -2831,16 +2832,17 @@ static BattleIntroResult update_battle_intro(u32 battle_state, u32 r1, bool over
         call_TestEventFlagFromImmediate_battle_startBattleIntro(EVENT_1735_ARG0, EVENT_1735_ARG1);
     if (!event.z)
         next_state = 0x24;
-    ST8(battle_state + oBattleState_Index_01, next_state);
-    ST16(battle_state + oBattleState_StatePhaseAndInitFlag, 0);
+    battle_state->Index_01 = next_state;
+    battle_state->StatePhaseAndInitFlag = 0;
     return intro_result(0, event.r1, 0, event.c, event.v);
 }
 
-static BattleIntroResult start_battle_intro(u32 battle_state, u32 r1, u32 r2, u32 r3, u32 r4,
+static BattleIntroResult start_battle_intro(u32 battle_state_addr, u32 r1, u32 r2, u32 r3, u32 r4,
                                             bool overflow) {
-    if (LD8(battle_state + oBattleState_SubPhaseInitFlag) == 0)
-        return init_battle_intro(battle_state, r2, r3, r4);
-    return update_battle_intro(battle_state, r1, overflow);
+    BattleState *battle_state = G(BattleState, battle_state_addr);
+    if (battle_state->SubPhaseInitFlag == 0)
+        return init_battle_intro(battle_state_addr, r2, r3, r4);
+    return update_battle_intro(battle_state_addr, r1, overflow);
 }
 
 /* battle_startBattleIntro(r5 = battle state) */
@@ -3283,13 +3285,14 @@ static WaitFinishResult wait_finish_result(u32 r0, u32 nzValue, bool c, bool v) 
 }
 
 /* Battle state: wait for the finish phase to end, then move on to the next state. */
-static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u32 battleState,
+static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u32 battleState_addr,
                                                        u32 r6, u32 r7, u32 r8, u32 r9,
                                                        u32 r11, u32 r12) {
+    BattleState *battleState = G(BattleState, battleState_addr);
     /* One-time setup on entering this sub-phase. */
-    if (LD8(battleState + oBattleState_SubPhaseInitFlag) == 0) {
+    if (battleState->SubPhaseInitFlag == 0) {
         call_setBattleStateUnk11Flag_800A9CA_battle_stateWaitFinishPhase(4);
-        ST8(battleState + oBattleState_SubPhaseInitFlag, 1);
+        battleState->SubPhaseInitFlag = 1;
         r3 = call_sub_802A866().r3;
         r2 = call_battle_setFlags(1).r2;
     }
@@ -3309,9 +3312,9 @@ static WaitFinishResult battle_state_wait_finish_phase(u32 r2, u32 r3, u32 r4, u
 
     /* Otherwise the finish phase is over: advance to state 0xC and reset its phase. */
     call_clearBattleStateUnk11Flag_800A9D6(4);
-    call_sub_8009704_result cleanup = call_sub_8009704(battleState);
-    ST8(battleState + oBattleState_Index_01, 0xC);
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    call_sub_8009704_result cleanup = call_sub_8009704(battleState_addr);
+    battleState->Index_01 = 0xC;
+    battleState->StatePhaseAndInitFlag = 0;
     return wait_finish_result(0, 0, cleanup.c, cleanup.v);
 }
 
@@ -3547,11 +3550,11 @@ static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
 
     /* Effect bit 0x400 increments the event count; otherwise it is reset from the settings. */
     if (effects & 0x400) {
-        event_count = LD8(state + oBattleState_State4EventCount) + 1;
+        event_count = (u32)G(BattleState, state)->State4EventCount + 1;
     } else {
-        event_count = LD8(LD32(state + oBattleState_BattleSettings) + 5);
+        event_count = LD8(G(BattleState, state)->BattleSettings + 5);
     }
-    ST8(state + oBattleState_State4EventCount, event_count);
+    G(BattleState, state)->State4EventCount = event_count;
 
     call_battle_spawnType4ObjectWithActiveFlag_80E06F8_result spawned =
         call_battle_spawnType4ObjectWithActiveFlag_80E06F8(event_count, in_r2, in_r3, in_r4);
@@ -3567,21 +3570,21 @@ static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
     if (call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0() & 0x8)
         song = SONG_PAUSE_INTRO;
     else
-        song = LD8(LD32(state + oBattleState_BattleSettings) + 2);
+        song = LD8(G(BattleState, state)->BattleSettings + 2);
 
     if (song != SONG_NONE) {
         call_PlayMusic_result music = call_PlayMusic(song, enemies.r2);
         state = music.r5;
     }
 
-    ST8(state + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+    G(BattleState, state)->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
 }
 
 /* Later passes: once the pause has resumed, set the next battle index. */
 static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(u32 state) {
-    if (LD8(state + oBattleState_StatePhase) == 0) {
+    if (G(BattleState, state)->StatePhase == 0) {
         state = call_battle_pauseIntroResumeStateStep().r5;
-        ST8(state + oBattleState_StatePhase, 4);
+        G(BattleState, state)->StatePhase = 4;
     }
 
     /* Bit 1 of the state value gates the rest; if it is clear, wait for the next pass. */
@@ -3597,15 +3600,16 @@ static void pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(u32 sta
     if (!call_TestEventFlagFromImmediate(0x17, 0x35).z)
         next_index = 0x24;
 
-    ST8(state + oBattleState_Index_01, next_index);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+    G(BattleState, state)->Index_01 = next_index;
+    G(BattleState, state)->StatePhaseAndInitFlag = 0;
 }
 
-static void advance_index_from_pause_intro(u32 in_r2, u32 in_r3, u32 in_r4, u32 state) {
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0)
-        pause_intro_init(in_r2, in_r3, in_r4, state);
+static void advance_index_from_pause_intro(u32 in_r2, u32 in_r3, u32 in_r4, u32 state_addr) {
+    BattleState *state = G(BattleState, state_addr);
+    if (state->SubPhaseInitFlag == 0)
+        pause_intro_init(in_r2, in_r3, in_r4, state_addr);
     else
-        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state);
+        pause_intro_resume_battle_advanceIndexFromPauseIntro_80099E0(state_addr);
 }
 
 Next battle_advanceIndexFromPauseIntro_80099E0(void) {
@@ -3953,7 +3957,7 @@ static void set_up_battle(u32 state, u32 r2, u32 r3, u32 r4) {
     u32 eventCount;
 
     if (call_GetBattleEffects_battle_initBattlePhase() & EFFECT_KEEPS_EVENT_COUNT) {
-        eventCount = (u32)G(BattleState, state)->State4EventCount + 1;
+        eventCount = G(BattleState, state)->State4EventCount + 1;
     } else {
         u32 settings = G(BattleState, state)->BattleSettings;
         eventCount = LD8(settings + SETTINGS_EVENT_COUNT);

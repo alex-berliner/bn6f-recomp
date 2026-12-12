@@ -1479,13 +1479,14 @@ typedef struct {
     u32 r11;
 } sub_80A5514_result;
 
-static sub_80A5514_result ow_obj_spawn_setup(u32 ow_obj, u32 src_obj, u32 toolkit) {
+static sub_80A5514_result ow_obj_spawn_setup(u32 ow_obj, u32 src_obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* State byte -> "spawning" (3). */
     ST8(ow_obj, 3);
 
     /* Pick sprite id: map group 0x85 gets 0x4E, all others get 0x0B. */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 map_group = game_state->MapGroup;
     u32 sprite_id = (map_group == MAP_GROUP_OVERWORLD) ? 0x4E : 0x0B;
 
     /* Load the sprite (layer 0x80, tile 0x1C). Returns updated handle in r5. */
@@ -7127,8 +7128,9 @@ static inline void call_StartCutscene(u32 r0, u32 r1) {
  *
  * All guest registers are maintained by the generated call wrappers.
  */
-static void check_beast_sp_trigger(u32 toolkit)
+static void check_beast_sp_trigger(u32 toolkit_addr)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* 1. Precondition: input allowed and battle not busy.
      *    bne → if Z is clear (not allowed / busy), return without triggering. */
     call_battle_isInputAllowedOrBattleBusy_80A7C58_result pre
@@ -7139,20 +7141,20 @@ static void check_beast_sp_trigger(u32 toolkit)
     u32 trigger = pre.r5;   /* pointer to the active trigger object */
 
     /* 2. Toolkit → GameState → OverworldPlayerObject. */
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player     = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* 3. Game-state ID must match the trigger's target ID (offset 0x14). */
-    if (LD32(trigger + 0x14) != LD32(player + 0x24))
+    if (LD32(trigger + 0x14) != player->Z)
         return;
 
     /* 4. Bounding-box check:
      *      origin = (dword_80A7C44, dword_80A7C48)    – both 0x80000
      *      half   = (dword_80A7C4C, dword_80A7C50)    – both 0x100000
      *    rel = (player_pos + origin) − trigger_pos;   need 0 ≤ rel ≤ half   */
-    s32 rel_x = (s32)(LD32(player + 0x1C) + LD32(A_dword_80A7C44))
+    s32 rel_x = (s32)(player->X + LD32(A_dword_80A7C44))
               - (s32)LD32(trigger + 0xC);
-    s32 rel_y = (s32)(LD32(player + 0x20) + LD32(A_dword_80A7C48))
+    s32 rel_y = (s32)(player->Y + LD32(A_dword_80A7C48))
               - (s32)LD32(trigger + 0x10);
     if (rel_x < 0)
         return;

@@ -318,9 +318,10 @@ typedef struct {
     cmp_operands flags;
 } seat_bus_result;
 
-static seat_bus_result seat_player_for_bus_ride(u32 toolkit, u32 entry_r5) {
+static seat_bus_result seat_player_for_bus_ride(u32 toolkit_addr, u32 entry_r5) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     seat_bus_result out;
-    u32 player;
+    OWPlayerObject *player;
     call_sprite_load_result loaded;
     call_sprite_loadAnimationData_result anim;
     call_sprite_update_result updated;
@@ -331,9 +332,9 @@ static seat_bus_result seat_player_for_bus_ride(u32 toolkit, u32 entry_r5) {
     call_owPlayer_zeroS2000AA0Param0x4_809e312();
 
     /* The overworld player object lives behind the toolkit's game state. */
-    player = LD32(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr);
+    player = G(OWPlayerObject, (u32)(uintptr_t)toolkit->GameStatePtr->OverworldPlayerObjectPtr);
 
-    loaded = call_sprite_load(0x80, 0x18, 0x37, player);
+    loaded = call_sprite_load(0x80, 0x18, 0x37, (u32)(uintptr_t)player);
     r5 = loaded.r5;
 
     /* Use the animation id stored in the player object. */

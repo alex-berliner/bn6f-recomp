@@ -4331,7 +4331,8 @@ static void call_clear_enemy_fadein_list(void) {
  * decompressor, optionally loads extra sprite data (unless bit 3 of the
  * battle-effects flags is set), empties the enemy fade-in queue, and
  * writes index 4 so the main loop advances to battle_update_8007A44. */
-static void setup_battle_entry(u32 battle_state) {
+static void setup_battle_entry(u32 battle_state_addr) {
+    BattleState *battle_state = G(BattleState, battle_state_addr);
     call_reset_all_hit_data();
     call_sub_800C8F0();
     call_clear_object_lists();
@@ -4341,14 +4342,14 @@ static void setup_battle_entry(u32 battle_state) {
     /* Skip sprite decomp when bit 3 of the battle-effects word is set */
     u32 effects = call_get_battle_effects();
     if (!(effects & 8)) {
-        u32 battle_settings = LD32(battle_state + oBattleState_BattleSettings);
+        u32 battle_settings = battle_state->BattleSettings;
         call_decomp_sprites(LD32(battle_settings + 0xC));
     }
 
     call_clear_enemy_fadein_list();
 
     /* Set the phase index to 4 → battle_main dispatches battle_update_8007A44 */
-    ST32(battle_state + oBattleState_Index_00, 4);
+    ST32(battle_state_addr + oBattleState_Index_00, 4);
 }
 
 /* battle_initEntry_8007A0C(r5 = *BattleState) -> r0 = 4, r1 from callee, nz/c/v */

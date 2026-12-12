@@ -212,7 +212,8 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * r5 is a pointer to the per-cutscene state struct; its register value is
  * preserved (only memory through r5 is written). */
 
-void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
+void beast_cutscene_transition(u32 state, u32 toolkit_addr, u32 r2_in) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* --- first invocation: state byte 1 clear --- */
     if (LD8(state + 1) == 0) {
         u32 bbs = call_reqBBS_81409F4();
@@ -274,8 +275,8 @@ void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
     /* --- subsequent invocations: state byte 1 non-zero --- */
     ST8(state + 1, 0);
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group  = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 map_group  = game_state->MapGroup;
     u32 map_number = 0;
     bool seen_already;   /* true → cleanup, false → set flag + play cutscene */
     u32 flag_bank = 0, flag_lo = 0, script_addr = 0;
@@ -286,7 +287,7 @@ void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
         flag_lo   = 0xC0;
         script_addr = A_beastBbsCutsceneScript_8086460 + 8;
     } else {
-        map_number = LD8(game_state + oGameState_MapNumber);
+        map_number = game_state->MapNumber;
         flag_bank  = 5;
         if (map_number == 0) {
             flag_lo = 0xE1;

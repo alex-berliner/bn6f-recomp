@@ -237,14 +237,10 @@ static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_b
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 scratch, stateObject; } call_camera_startCutsceneScript_result;
 void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
-/* register form: generated wrapper: camera_startCutsceneScript runs its typed function start_cutscene_script directly (the adapter's statements, no GUEST_CALL) */
-static inline call_camera_startCutsceneScript_result call_camera_startCutsceneScript(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    start_cutscene_script(R5, R7);
-    return (call_camera_startCutsceneScript_result){ R2, R5 };
+/* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
+static inline void call_camera_startCutsceneScript(u32 cameraState, u32 mapObjectTrio) {
+    start_cutscene_script(cameraState, mapObjectTrio);
 }
 
 typedef struct { u32 scratch1, scratch2, scratch3, stateObject; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
@@ -256,13 +252,10 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_
     return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 scratch1, scratch2, scratch3; } call_cutscene_startCameraScript_result;
 void start_cutscene_camera_script(void);
-/* register form: generated wrapper: cutscene_startCameraScript runs its typed function start_cutscene_camera_script directly (the adapter's statements, no GUEST_CALL) */
-static inline call_cutscene_startCameraScript_result call_cutscene_startCameraScript(u32 r5) {
-    R5 = r5;
+/* generated wrapper: cutscene_startCameraScript calls its typed function start_cutscene_camera_script directly (C values, no guest registers) */
+static inline void call_cutscene_startCameraScript(u32 unused_r5) {
     start_cutscene_camera_script();
-    return (call_cutscene_startCameraScript_result){ R1, R2, R3 };
 }
 
 /* battle_scenarioEffectInputStep: 080896D4-08089704 THUMB, bn6f asm23.s:949
@@ -991,7 +984,8 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransi
  * animations, the sound effect and the map music. Then it resets the AI data and
  * writes 0x64 to the byte at state_ptr.
  * Returns 1 (the original's r0 on exit). state_ptr is the caller's r5. */
-static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit) {
+static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Lockout still running: leave everything alone. */
     call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60 tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(state_ptr);
     if (tick.z)
@@ -1014,8 +1008,8 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit) {
     call_ClearEventFlagFromImmediate(2, EVENT_FLAG_STATE_RESET);
 
     /* Reset the saved byte in the game state. */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_SavedByte, 0);
+    GameState *gameState = toolkit->GameStatePtr;
+    gameState->SavedByte = 0;
 
     /* Unless EVENT_28 is set, start the beast effects if the soul-weapon map index is below 6. */
     call_TestEventFlagFromImmediate_result eventFlag = call_TestEventFlagFromImmediate(0, 0x28);

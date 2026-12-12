@@ -4421,8 +4421,7 @@ static u32 call_coord_handler(u32 handler, u32 x, u32 y, u32 z) {
     return R7;
 }
 
-static CoordSpecialStep coord_special_step(u32 cutscene_addr, u32 script) {
-    CutsceneState *cutscene = G(CutsceneState, cutscene_addr);
+static CoordSpecialStep coord_special_step(CutsceneState *cutscene, u32 script) {
     call_ReadMapScriptByte_result_CutsceneCmd_ow_player_coord_special byte_read;
     call_ReadMapScriptSignedHalfword_result_CutsceneCmd_ow_player_coord_special half_read;
     u32 timer_value;
@@ -4435,8 +4434,8 @@ static CoordSpecialStep coord_special_step(u32 cutscene_addr, u32 script) {
         return coord_special_result(0, script);
 
     /* First entry: set the flag and load the countdown timer */
-    if (call_TestCutsceneFlag(CUTSCENE_FLAG_8, cutscene_addr).z) {
-        call_SetCutsceneFlag(CUTSCENE_FLAG_8, cutscene_addr);
+    if (call_TestCutsceneFlag(CUTSCENE_FLAG_8, (u32)(uintptr_t)cutscene).z) {
+        call_SetCutsceneFlag(CUTSCENE_FLAG_8, (u32)(uintptr_t)cutscene);
 
         byte_read = call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(2, script);
         script = byte_read.r7;
@@ -4447,7 +4446,7 @@ static CoordSpecialStep coord_special_step(u32 cutscene_addr, u32 script) {
             timer_value = byte_read.r4;
         } else {
             /* Otherwise the byte is an offset into the cutscene state */
-            timer_value = LD8(cutscene_addr + byte_read.r4);
+            timer_value = LD8((u32)(uintptr_t)cutscene + byte_read.r4);
         }
         cutscene->OWPlayerCoordSpecialTimer = timer_value;
     }
@@ -4479,13 +4478,13 @@ static CoordSpecialStep coord_special_step(u32 cutscene_addr, u32 script) {
         return coord_special_result(0, script);
 
     /* Timer expired: clear the flag and skip past this command */
-    call_ClearCutsceneFlag(CUTSCENE_FLAG_8, cutscene_addr);
+    call_ClearCutsceneFlag(CUTSCENE_FLAG_8, (u32)(uintptr_t)cutscene);
     return coord_special_result(1, script + 0xA);
 }
 
 /* CutsceneCmd_ow_player_coord_special(r5 = cutscene state, r7 = script pointer) -> r0, r7, nz */
 Next CutsceneCmd_ow_player_coord_special(void) {
-    CoordSpecialStep step = coord_special_step(R5, R7);
+    CoordSpecialStep step = coord_special_step(G(CutsceneState, R5), R7);
     R7 = step.script;
     R0 = step.result;
     SET_FLAGS_NZ(step.result);
@@ -4573,8 +4572,7 @@ static void ow_player_add_special_coord_offset(s32 dx, s32 dy) {
  * When it runs out, clear the flag, skip the whole 5-byte command in the script
  * and report the command finished.
  */
-static MovePlayerResult move_player_in_facing_direction(u32 cutscene_addr, u32 scriptPos, u32 r4In) {
-    CutsceneState *cutscene = G(CutsceneState, cutscene_addr);
+static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene, u32 scriptPos, u32 r4In) {
     MovePlayerResult result;
     result.status = 0;       /* "waiting" unless the move completes below */
     result.r4 = r4In;        /* only overwritten once the player starts moving */
@@ -4589,17 +4587,17 @@ static MovePlayerResult move_player_in_facing_direction(u32 cutscene_addr, u32 s
     if (!cutscene_flag_is_set(CUTSCENE_FLAG_8)) {
         /* First frame of the glide: mark it active and load the duration. */
         set_cutscene_flag_CutsceneCmd_move_player_in_facing_direction(CUTSCENE_FLAG_8);
-        u32 duration = read_script_parameter_byte(cutscene_addr, 1, scriptPos);
+        u32 duration = read_script_parameter_byte((u32)(uintptr_t)cutscene, 1, scriptPos);
         if (duration == 0xff)
-            duration = read_script_parameter_byte(cutscene_addr, 2, scriptPos); /* immediate value */
+            duration = read_script_parameter_byte((u32)(uintptr_t)cutscene, 2, scriptPos); /* immediate value */
         else
-            duration = LD8(cutscene_addr + duration); /* cutscene-state variable */
+            duration = LD8((u32)(uintptr_t)cutscene + duration); /* cutscene-state variable */
         cutscene->OWPlayerCoordSpecialTimer = duration;
     }
 
     /* Parameter 3 is the per-frame speed; push the player along the facing
      * direction's step vector (the original keeps the table address in r4). */
-    u32 speed = read_script_parameter_halfword(cutscene_addr, 3, scriptPos) << 8;
+    u32 speed = read_script_parameter_halfword((u32)(uintptr_t)cutscene, 3, scriptPos) << 8;
     s32 stepX = (s8)LD8(A_byte_8037CB4 + facing * 2);
     s32 stepY = (s8)LD8(A_byte_8037CB4 + facing * 2 + 1);
     ow_player_add_special_coord_offset(speed * stepX, speed * stepY);
@@ -4622,7 +4620,7 @@ static MovePlayerResult move_player_in_facing_direction(u32 cutscene_addr, u32 s
  * cursor, r4 = value carried in) -> r0/nz, r4, r7.  r1/r2 stay whatever the last
  * guest call left behind. */
 Next CutsceneCmd_move_player_in_facing_direction(void) {
-    MovePlayerResult result = move_player_in_facing_direction(R5, R7, R4);
+    MovePlayerResult result = move_player_in_facing_direction(G(CutsceneState, R5), R7, R4);
     R0 = result.status;
     R4 = result.r4;
     R7 = result.scriptPos;
@@ -5235,8 +5233,7 @@ static void warp_to_subsystem_0x14(u32 warp_arg, u32 screen) {
 }
 
 /* Handle one "warp" cutscene command; returns how far the script cursor moves. */
-static u32 cutscene_warp_cmd(u32 cutscene_addr) {
-    CutsceneState *cutscene = G(CutsceneState, cutscene_addr);
+static u32 cutscene_warp_cmd(CutsceneState *cutscene) {
     u32 param = read_param_byte();
 
     if (param & 0x40) {
@@ -5270,7 +5267,7 @@ static u32 cutscene_warp_cmd(u32 cutscene_addr) {
 
 /* CutsceneCmd_warp_cmd_8038040(r5 = cutscene state, r7 = script cursor) -> nz c v r0-r7 */
 Next CutsceneCmd_warp_cmd_8038040(void) {
-    u32 advance = cutscene_warp_cmd(R5);
+    u32 advance = cutscene_warp_cmd(G(CutsceneState, R5));
     R0 = 1;                          /* report "keep running the script" */
     SET_FLAGS_ADD(R7, advance);      /* c/v from the cursor update `adds r7, #len` */
     R7 = R7 + advance;

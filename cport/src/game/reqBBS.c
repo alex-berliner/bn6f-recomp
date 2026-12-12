@@ -580,8 +580,7 @@ typedef struct {
 /* Per-frame update of the request BBS menu. Steps the animation timer down,
  * mirrors it into a second byte, copies two HUD positions, then runs the menu
  * sub-updates. Returns the r10/r11 left by the last sub-update. */
-static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, Toolkit *toolkit) {
     S2009740 *anim = G(S2009740, toolkit->Unk2009740_Ptr);
 
     /* Count the timer down by 8 while it is non-zero. Byte stores keep the
@@ -612,7 +611,7 @@ static ReqBBSMenuResult update_req_bbs_menu(u32 arg2, u32 menu, u32 toolkit_addr
 /* UpdateReqBBSMenu813F550: r2 r5 r10 in; r10 r11 out; r5 preserved. */
 Next UpdateReqBBSMenu813F550(void) {
     call_SetRenderInfoLCDControl(0x1F40);
-    ReqBBSMenuResult res = update_req_bbs_menu(R2, R5, R10);
+    ReqBBSMenuResult res = update_req_bbs_menu(R2, R5, G(Toolkit, R10));
     R10 = res.r10;
     R11 = res.r11;
     RETURN_TO_CALLER();
@@ -902,17 +901,18 @@ static u32 request_entry_index(u32 req) {
 /* Per-frame BBS request step.
  * req:     request struct (guest r5)
  * toolkit: toolkit pointer (guest r10) */
-static void reqbbs_step(u32 req, u32 toolkit) {
-    u32 unk = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    u8 counter = LD8(unk + 6);
+static void reqbbs_step(u32 req, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *unk = G(S2009740, toolkit->Unk2009740_Ptr);
+    u8 counter = unk->Unk_06;
 
     /* Advance the counter by 8 while it is below 0x40, mirror it into
      * unk+4 (high nibble), and set the display mode byte to 0x1B. */
     if (counter < 0x40) {
         u8 advanced = counter + 8;
-        ST8(unk + 6, advanced);
-        ST8(unk + 4, advanced >> 4);
-        ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+        unk->Unk_06 = advanced;
+        unk->Unk_04 = advanced >> 4;
+        G(S200F3A0, toolkit->Unk200f3a0_Ptr)->Unk_09 = 0x1B;
     }
 
     /* Chat box is free: handle the pending request. */
@@ -1695,16 +1695,17 @@ static void reqBBS_refresh_menu(u32 state) {
 /* One step of the BBS request state machine.
  * Advances the request timer by 8 (up to 0x40). If a reply is waiting, plays its
  * text script. Otherwise, once the menu is ready, opens it and arms the timer. */
-static void reqBBS_step(u32 state, u32 toolkit) {
-    u32 timer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
+static void reqBBS_step(u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    S2009740 *timer = G(S2009740, toolkit->Unk2009740_Ptr);
 
     /* Advance the timer while it is below 0x40 and mirror it into the display. */
-    u32 progress = LD8(timer + 6);
+    u32 progress = timer->Unk_06;
     if (progress < 0x40) {
         progress += 8;
-        ST8(timer + 6, progress);
-        ST8(timer + 4, progress >> 4);
-        ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+        timer->Unk_06 = progress;
+        timer->Unk_04 = progress >> 4;
+        G(S200F3A0, toolkit->Unk200f3a0_Ptr)->Unk_09 = 0x1B;
     }
 
     /* A reply is waiting: play its script, then go idle. */
@@ -1730,14 +1731,14 @@ static void reqBBS_step(u32 state, u32 toolkit) {
     state = call_chatbox_8040818_reqBBS_813FC8C().r5;
     state = call_reqBBS_813FE54_reqBBS_813FC8C(state).r5;
     ST8(state, 0x14);
-    ST8(LD32(toolkit + oToolkit_Unk200f3a0_Ptr) + 9, 0x1B);
+    G(S200F3A0, toolkit->Unk200f3a0_Ptr)->Unk_09 = 0x1B;
     ST8(state + 8, 6);
 
     /* Re-arm the timer block for the next request cycle. */
-    timer = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(timer, 0xF7);
-    ST8(timer + 4, 4);
-    ST8(timer + 6, 0x40);
+    timer = G(S2009740, toolkit->Unk2009740_Ptr);
+    timer->Unk_00 = 0xF7;
+    timer->Unk_04 = 4;
+    timer->Unk_06 = 0x40;
     reqBBS_refresh_menu(state);
 }
 

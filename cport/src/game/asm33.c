@@ -720,14 +720,15 @@ static inline call_battleObject_runAITurnPhase_8123C00_result call_battleObject_
 
 /* Runs when A is not pressed: moves the grid cursor, then the left/right list cursor.
  * Returns the menu pointer (r5) as the original leaves it. */
-static u32 handle_chip_use_cursor(u32 menu, u32 toolkit) {
+static u32 handle_chip_use_cursor(u32 menu, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Three timer fields are set to 0x1A. */
     ST16(menu + 0x1E, 0x1A);
     ST16(menu + 0x28, 0x1A);
     ST16(menu + 0x32, 0x1A);
 
     /* Grid cursor, moved with the held D-pad state. */
-    u32 held = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+    u32 held = toolkit->JoypadPtr->LowSensitivityHeld;
     u32 cursorRow = LD8(menu + 0xC);
     u32 gridStep = LD8(A_dword_8123640 + cursorRow);
     call_submenu_moveGridCursor_result grid =
@@ -741,9 +742,9 @@ static u32 handle_chip_use_cursor(u32 menu, u32 toolkit) {
     u32 aux6 = grid.r6;
     u32 aux7 = grid.r7;
 
-    u32 heldNow = LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
-    u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    u32 listParam = LD8(s2001c04 + 5);
+    u32 heldNow = toolkit->JoypadPtr->LowSensitivityHeld;
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    u32 listParam = LD8((u32)(uintptr_t)s2001c04 + 5);
     call_menu_moveCursorLeftRight_811FA0C_result move =
         call_menu_moveCursorLeftRight_811FA0C(heldNow, listParam, 0, LD8(menu + 0xC),
                                               aux4, menu, aux6, aux7);

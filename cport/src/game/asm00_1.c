@@ -3046,25 +3046,26 @@ static void call_shop_copy_item_table(u32 gs) {
 /* Reset game state for entering a new map location.
  * Clears the game-state struct, resets auxiliary tracking data and event flags,
  * allows player movement, and refreshes the shop item table. */
-static void reset_state_for_new_location(u32 toolkit) {
-    u32 gs = LD32(toolkit + oToolkit_GameStatePtr);
+static void reset_state_for_new_location(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gs = toolkit->GameStatePtr;
 
     /* EnterMap subsystem: clear index, set fade params, zero interaction fields */
-    ST8(gs + oGameState_SubsystemIndex,        0);
-    ST8(gs + oGameState_EnterMapFadeParam1,    8);
-    ST8(gs + oGameState_EnterMapFadeParam2,    0x10);
-    ST8(gs + oGameState_CoordInteractionValue, 0);
-    ST8(gs + 3,                                0);  /* Unk_03 */
-    ST8(gs + oGameState_SavedByte,                0);
-    ST8(gs + oGameState_BattlePaused,          0);
-    ST32(gs + oGameState_AntiTamperFlags,              0);
+    gs->SubsystemIndex = 0;
+    gs->EnterMapFadeParam1 = 8;
+    gs->EnterMapFadeParam2 = 0x10;
+    gs->CoordInteractionValue = 0;
+    gs->ChipDescDirtyFlag = 0;  /* Unk_03 */
+    gs->SavedByte = 0;
+    gs->BattlePaused = 0;
+    gs->AntiTamperFlags = 0;
 
     /* Default BGM indicator for overworld */
-    ST8(gs + oGameState_BGMusicIndicator,     0x63);
+    gs->BGMusicIndicator = 0x63;
 
     /* Clear per-map interaction flags */
-    ST8(gs + oGameState_CoordInteractionTriggered,                0);
-    ST8(gs + oGameState_OWPlayerBusyOrCutscene,                0);
+    gs->CoordInteractionTriggered = 0;
+    gs->OWPlayerBusyOrCutscene = 0;
 
     /* Map-transition tracking byte */
     ST8(0x200F410, 0);
@@ -3076,13 +3077,13 @@ static void reset_state_for_new_location(u32 toolkit) {
     ST8(0x200ACE0 + 0x1C,   0xFF);
 
     /* Allow the player to move in the new location */
-    call_set_player_can_move(gs);
+    call_set_player_can_move((u32)(uintptr_t)gs);
 
     /* Camera interaction flag and global transition byte */
     ST8(0x20099CC, 0);  /* eCamera + 0x4C */
     ST8(0x20096D0, 0);  /* eRenderDirtyFlags */
 
-    call_sub_8004702(gs);
+    call_sub_8004702((u32)(uintptr_t)gs);
 
     /* Clear navigation / interaction event flags */
     evt_clear(EVT_1703);
@@ -3091,20 +3092,20 @@ static void reset_state_for_new_location(u32 toolkit) {
     evt_clear(EVT_172D);
 
     /* Reset scenario effects, ack flag bytes, pet menu, encryption pack list */
-    call_clear_effect_active(gs);
-    call_ack_new_flag_byte(gs);
-    call_pet_clear_menu(gs);
-    call_encryption_apply_pack(gs);
+    call_clear_effect_active((u32)(uintptr_t)gs);
+    call_ack_new_flag_byte((u32)(uintptr_t)gs);
+    call_pet_clear_menu((u32)(uintptr_t)gs);
+    call_encryption_apply_pack((u32)(uintptr_t)gs);
 
     /* Clear "transition pending" (EVENT_91) */
     evt_clear(EVT_0091);
 
     /* Re-set EVENT_91 if transition-check returns non-zero (original beq skips the set) */
-    if (call_sub_803C3E0(gs) != 0)
+    if (call_sub_803C3E0((u32)(uintptr_t)gs) != 0)
         evt_set(EVT_0091);
 
     /* Refresh shop inventory from item table */
-    call_shop_copy_item_table(gs);
+    call_shop_copy_item_table((u32)(uintptr_t)gs);
 }
 
 /* scenario_prepareEnterMap_8004D48(r10 = Toolkit) — preserves r4-r7; r2/r3 from callees are free */
@@ -4252,7 +4253,8 @@ static void word_fill(u32 dst, u32 word, u32 count) {
  * entry), rebuild the battle structures/VRAM one last time, and fill the logo
  * screen state buffer with 0x2180. Leaves r0-r3 and the flags exactly as the
  * final WordFill call leaves them, matching the original. */
-static void finish_battle_and_enter_map(u32 toolkit) {
+static void finish_battle_and_enter_map(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_chatbox_8040818_sub_800531C();
     free_objects_of_type(0x21);
     call_sub_8004702_sub_800531C();
@@ -4261,12 +4263,12 @@ static void finish_battle_and_enter_map(u32 toolkit) {
     call_zero_fill_8003AB2_sub_800531C();
     call_randomize_extra_toolkit_pointers();
 
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
 
     /* queue the enter-map transition (subsystem index 0xC) */
-    ST8(gameState + oGameState_SubsystemIndex, 0xC);
+    gameState->SubsystemIndex = 0xC;
 
-    init_battle_structs_and_vram(LD32(gameState + oGameState_CurBattleDataPtr), gameState);
+    init_battle_structs_and_vram((u32)(uintptr_t)gameState->CurBattleDataPtr, (u32)(uintptr_t)gameState);
 
     word_fill(A_eLogoScreenState, 0x2180, ~0u);
 }
@@ -6216,11 +6218,12 @@ static u32 start_warp_cutscene(u32 handler, u32 warp_data, u32 data_offset, u32 
 /* Check the player's position against the map's warp triggers and start the matching warp
  * cutscene when one fires.  Returns entry_r5 unchanged; the original's push/pop keeps r5
  * intact across every path, so the adapter writes it back. */
-static u32 check_map_warp_start(u32 entry_r5, u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+static u32 check_map_warp_start(u32 entry_r5, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     /* Warp triggers are only honoured while the on-map-update gamestate is active. */
-    if (LD8(game_state + oGameState_SubsystemIndex) != SUBSYSTEM_ON_MAP_UPDATE)
+    if (game_state->SubsystemIndex != SUBSYSTEM_ON_MAP_UPDATE)
         return entry_r5;
 
     /* Bail out while anything else rules out starting a warp. */
@@ -6236,8 +6239,8 @@ static u32 check_map_warp_start(u32 entry_r5, u32 toolkit) {
         return entry_r5;
 
     /* Which warp trigger, if any, is the player standing on? */
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    s32 warp_index = check_coordinate_trigger(player + oOWPlayerObject_Coords);
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+    s32 warp_index = check_coordinate_trigger((u32)(uintptr_t)player + oOWPlayerObject_Coords);
     if (warp_index < 1 || warp_index > WARP_TRIGGER_MAX)
         return entry_r5;
 
@@ -6246,18 +6249,18 @@ static u32 check_map_warp_start(u32 entry_r5, u32 toolkit) {
         return entry_r5;
 
     /* Arm the warp in the shared warp state block. */
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
-    ST8(warp + oWarp2011bb0_WarpState, 1);
-    ST8(warp + oWarp2011bb0_WarpIndex, warp_index);
-    ST8(warp + oWarp2011bb0_MapGroupTransitionType, 0);
+    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
+    warp->WarpState = 1;
+    warp->WarpIndex = warp_index;
+    warp->MapGroupTransitionType = 0;
 
     /* Hand control to the cutscene for this warp's type, pointed at its data entry.  The
      * type byte indexes the jump table directly, one 4-byte word per type. */
     u32 data_offset = (warp_index - 1) * oWarpData_Size;
-    u32 warp_data = LD32(warp + oWarp2011bb0_WarpDataPtr) + data_offset;
+    u32 warp_data = warp->WarpDataPtr + data_offset;
     u32 warp_type = LD8(warp_data + oWarpData_warpType_02);
     u32 handler = LD32(A_JumpTable8005948 + warp_type);
-    start_warp_cutscene(handler, warp_data, data_offset, game_state);
+    start_warp_cutscene(handler, warp_data, data_offset, (u32)(uintptr_t)game_state);
     return entry_r5;
 }
 
@@ -6870,10 +6873,11 @@ static bool pet_menu_flag_is_set(u32 flag) {
 /* Opens the PET menu when Start is pressed on the overworld (subsystem 4) and nothing
  * blocks it. If the PET menu data flag is already set, only the subsystem index changes.
  * Returns nothing; r10 is preserved. */
-static void open_pet_menu_on_start(u32 toolkit) {
-    u32 gamestate = LD32(toolkit + oToolkit_GameStatePtr);
+static void open_pet_menu_on_start(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gamestate = toolkit->GameStatePtr;
 
-    if (LD8(gamestate + oGameState_SubsystemIndex) != 4)    /* not on the overworld */
+    if (gamestate->SubsystemIndex != 4)    /* not on the overworld */
         return;
     if (pet_menu_flag_is_set(EVENT_1717_PLAYER_ADVANCE_FORWARD))
         return;
@@ -6887,7 +6891,7 @@ static void open_pet_menu_on_start(u32 toolkit) {
     call_TestPETMenuDataFlag_result menu = call_TestPETMenuDataFlag(1);
     if (!menu.z) {
         /* PET menu data is already set up: go straight to the PET menu state. */
-        ST8(gamestate + oGameState_SubsystemIndex, 0x18);
+        gamestate->SubsystemIndex = 0x18;
         return;
     }
 
@@ -6912,7 +6916,7 @@ static void open_pet_menu_on_start(u32 toolkit) {
     /* The state store goes through r5 as zeroFill left it, which is not necessarily
      * the gamestate pointer. */
     u32 r5_after_init = call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4().r5;
-    ST8(r5_after_init + oGameState_SubsystemIndex, 0x18);
+    G(GameState, r5_after_init)->SubsystemIndex = 0x18;
 }
 
 /* gamestate_openPetMenuOnStartPress_8005AF4(r10 = toolkit) */

@@ -1762,9 +1762,10 @@ typedef struct {
 } CursorMenuRegs;
 
 /* Reads the low-sensitivity held buttons through the toolkit's joypad pointer. */
-static u16 joypad_held_low_sensitivity(u32 toolkit) {
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    return LD16(joypad + oJoypad_LowSensitivityHeld);
+static u16 joypad_held_low_sensitivity(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    Joypad *joypad = toolkit->JoypadPtr;
+    return joypad->LowSensitivityHeld;
 }
 
 /* Handles Start+B (leave the menu), left/right cursor moves, the
@@ -2676,7 +2677,7 @@ static u32 closing_glyph(void) {
 /* Draws the three PET stat lines and the closing line of the intro chatbox. */
 static void draw_pet_intro(u32 toolkit_addr, ChatboxRegs_petNaviIntro_812741C regs) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    regs.r6 = (u32)(uintptr_t)toolkit->Unk200a220_Ptr;
+    regs.r6 = (uintptr_t)toolkit->Unk200a220_Ptr;
 
     regs = draw_stat_line(regs, 1, 5, 0x000);
     regs = draw_stat_line(regs, 2, 6, 0x3E0);
@@ -3501,7 +3502,8 @@ static u32 call_sub_811F7F8(u32 a, u32 b, u32 c, u32 d) {
 }
 
 /* Process B/A/Start and the held-input helper for this submenu screen. */
-static void submenu_handle_input_8127B18(u32 state, u32 toolkit) {
+static void submenu_handle_input_8127B18(u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (is_button_pressed(JOYPAD_B)) {
         confirm_exit_and_fade_811FB64(8);
         return;
@@ -3532,8 +3534,8 @@ static void submenu_handle_input_8127B18(u32 state, u32 toolkit) {
         return;
     }
 
-    u32 joypad = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 low_held = LD16(joypad + oJoypad_LowSensitivityHeld);
+    Joypad *joypad = toolkit->JoypadPtr;
+    u32 low_held = joypad->LowSensitivityHeld;
     if (call_sub_811F7F8(low_held, 4, 0, 0) != 0) {
         call_sub_8128008_sub_8127B18();
         call_bg_reload_background_region_5_3_81281C0();
@@ -4852,8 +4854,9 @@ static inline call_SetScreenFade_result_sub_8128750 call_SetScreenFade_sub_81287
 /* Set up the overlay screen: clear VRAM and palettes, reset the toolkit render
  * info, load the screen assets, build the key item list, then fade in.
  * state: battle object (r5); toolkit: toolkit pointer (r10). */
-static void setup_overlay_screen(u32 state, u32 toolkit) {
-    u32 render_info;
+static void setup_overlay_screen(u32 state, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    RenderInfo *render_info;
     u32 off;
 
     call_zeroFillVRAM();
@@ -4862,10 +4865,10 @@ static void setup_overlay_screen(u32 state, u32 toolkit) {
     call_toolkit_applyOverlayPalette_80015FC(0x10);
 
     /* Reset render info: first halfword 0x1F40, then zero the six halfwords at +0x10..+0x1A. */
-    render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info, 0x1F40);
+    render_info = toolkit->RenderInfoPtr;
+    render_info->LCDControl = 0x1F40;
     for (off = 0x10; off <= 0x1A; off += 2)
-        ST16(render_info + off, 0);
+        ST16((u32)(uintptr_t)render_info + off, 0);
 
     /* Screen mode and flags on the battle object. */
     ST8(state + 1, 4);
@@ -5133,8 +5136,9 @@ static inline call_sub_8128B98_result_menu_gridCursorScreenUpdate call_sub_8128B
 /* Helpers ----------------------------------------------------------------- */
 
 /* Low-sensitivity held buttons from the toolkit's joypad state. */
-static u32 held_buttons_low(u32 toolkit) {
-    return LD16(LD32(toolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+static u32 held_buttons_low(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    return toolkit->JoypadPtr->LowSensitivityHeld;
 }
 
 /* True while any of the given buttons is pressed (Z clear from IsButtonPressed). */
@@ -7933,7 +7937,7 @@ static inline call_sub_812B414_result_sub_81299B0 call_sub_812B414_sub_81299B0(u
  * The cursor (message id) is kept in PanelX and the sub-menu state in ListIndex.
  * Returns the cursor value the handler leaves behind for its caller. */
 static u32 menu_cursor_handler(u32 object_addr, u32 work_a, u32 work_b) {
-    u32 pressed_keys = G(Joypad, eToolkit.JoypadPtr)->Pressed;
+    u32 pressed_keys = eToolkit.JoypadPtr->Pressed;
     u32 cursor_index = G(BattleObject, object_addr)->PanelX;
 
     call_menu_moveCursorUpDown_811FA22_result_sub_81299B0 moved = call_menu_moveCursorUpDown_811FA22_sub_81299B0(

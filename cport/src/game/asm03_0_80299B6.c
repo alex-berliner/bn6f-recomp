@@ -2972,9 +2972,10 @@ static void set_targeting_state(u32 menu, u32 state) {
 /* One frame of picking a panel with the cursor.
  * r2 is carried along because the sound routine takes it.
  * Returns the value left in r3: the joypad pointer, unless a callee replaced it. */
-static u32 update_panel_target_cursor(u32 menu, u32 toolkit, u32 r2) {
-    u32 r3 = LD32(toolkit + oToolkit_JoypadPtr);
-    u32 keys = LD16(r3 + oJoypad_LowSensitivityHeld);
+static u32 update_panel_target_cursor(u32 menu, u32 toolkit_addr, u32 r2) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 r3 = (u32)(uintptr_t)toolkit->JoypadPtr;
+    u32 keys = G(Joypad, r3)->LowSensitivityHeld;
 
     /* A direction that would leave the 3x3 area falls through to the next key */
     if ((keys & CURSOR_KEY_UP) && LD8(menu + TARGETING_PANEL_Y) > 1) {
@@ -6254,10 +6255,11 @@ static u32 permuted_record(u32 navi) {
  *
  *   attr_base : start of the 12-byte-per-entry navi-attribute array (caller's r0)
  *   toolkit   : pointer to the game Toolkit struct (caller's r10) */
-static void setup_navi_display(u32 attr_base, u32 toolkit) {
+static void setup_navi_display(u32 attr_base, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Select the attribute entry: slot = battle state byte +0xD */
-    u32 bstate = LD32(toolkit + oToolkit_BattleStatePtr);
-    u32 slot   = LD8(bstate + oBattleState_PlayerSide);
+    BattleState *bstate = G(BattleState, toolkit->BattleStatePtr);
+    u32 slot   = bstate->PlayerSide;
     u32 entry  = attr_base + slot * NAVI_ENTRY_SIZE;
 
     /* Clear the 32-byte display struct and copy relevant fields */

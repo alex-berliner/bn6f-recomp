@@ -545,8 +545,9 @@ static void call_sub_813C584(u32 p) {
 
 /* Initialize the toolkit's battle-related state: zero several buffers, then run the
  * sub-init routines in sequence on the pointer pulled from the toolkit struct. */
-static void init_battle_state(u32 toolkit_ptr) {
-    u32 state_ptr = LD32(toolkit_ptr + oToolkit_Unk200431c_Ptr);
+static void init_battle_state(u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+    u32 state_ptr = toolkit_ptr->Unk200431c_Ptr;
     zero_fill(state_ptr, 0x10);
     zero_fill(A_unk_2006CF8, 0x31);
     zero_fill(A_unk_2006C88, 0x31);

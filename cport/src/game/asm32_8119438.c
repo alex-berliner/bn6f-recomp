@@ -192,7 +192,7 @@ static void render_chip_gfx_and_text(u32 panel) {
             /* High power: consult submenu context for the fill value. */
             u8 power_flag = LD8(panel + oChipPanel_PowerFlag);
             if (power_flag != 0 &&
-                LD8(A_sSubmenu) == SUBMENU_PAGE_CHIPS &&
+                sSubmenu.idx_00 == SUBMENU_PAGE_CHIPS &&
                 LD8(A_sSubmenu + 1) == SUBMENU_SUB_CHIPS) {
                 fill_val = get_chip_filler_high_power(chip_id);
             } else {

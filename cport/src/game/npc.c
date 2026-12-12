@@ -69,8 +69,9 @@ static void run_secondary_script_maybe_npc_doHopMovement_809e8cc(void) {
 /* Run the movement handler selected by the NPC's movement flag, then its secondary
  * script. Returns nothing: no caller of npc_doHopMovement_809e8cc reads its r0 or
  * flags (its contract), which stay as npc_runSecondaryScriptMaybe_809ebf8 left them. */
-static void npc_doHopMovement(u32 npcObj) {
-    u32 flag = LD8(npcObj + oOverworldNPCObject_MovementFlag_0a);
+static void npc_doHopMovement(u32 npcObj_addr) {
+    OverworldNPCObject *npcObj = G(OverworldNPCObject, npcObj_addr);
+    u32 flag = npcObj->MovementFlag_0a;
 
     /* The original indexes the jump table with the raw byte and jumps to the entry;
      * the six valid entries are the hop/leap handlers below. Any other byte would send
@@ -331,20 +332,20 @@ static ScriptResult run_secondary_script_maybe(void) {
  * interaction, swap its sprite, free it, and toggle its script. Then always
  * run the secondary script pass. The final register/flag state comes from
  * npc_runSecondaryScriptMaybe. */
-static ScriptResult mystery_data_taken_logic(u32 npc) {
-    u32 mystery_id = LD32(npc + oOverworldNPCObject_MysteryDataId);
+static ScriptResult mystery_data_taken_logic(u32 npc_addr) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+    u32 mystery_id = npc->MysteryDataId;
 
     if (event_flag_set_npc_waitMysteryDataTaken_809eaa0(mystery_id)) {
         /* Mystery data collected – retire this NPC from the overworld. */
         npc_enable_script19();
 
         /* Mark interaction as disabled. */
-        u32 unk_flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-        ST32(npc + oOverworldNPCObject_UnkFlags_60,
-             unk_flags | OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION);
+        u32 unk_flags = npc->UnkFlags_60;
+        npc->UnkFlags_60 = unk_flags | OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
 
         /* Flag the object as active (needed for the sprite swap/free sequence). */
-        ST8(npc + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
+        npc->Flags = OBJECT_FLAG_ACTIVE;
 
         /* Load replacement sprite (tileset 0x80, attr 0x1C, anim 0xA0). */
         call_sprite_load(0x80, 0x1C, 0xA0);
@@ -481,17 +482,19 @@ static void call_wait_close(void) {
 /* Select the NPC's facing animation, choose which text script to run, set movement to "wait",
  * and transition into the wait-close state.  The last call (waitClose) produces the function's
  * register and flag outputs. */
-static void chatbox_cur_action_init(u32 npc_ptr, u32 toolkit_ptr, u32 r3) {
+static void chatbox_cur_action_init(u32 npc_ptr_addr, u32 toolkit_ptr_addr, u32 r3) {
+    OverworldNPCObject *npc_ptr = G(OverworldNPCObject, npc_ptr_addr);
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     /* ---- face the player if the NPC hasn't already turned ---- */
-    u32 flags = LD32(npc_ptr + oOverworldNPCObject_UnkFlags_60);
+    u32 flags = npc_ptr->UnkFlags_60;
     u32 cur_r0 = flags; /* r0 carries the flag value when we skip the face-player block */
 
     if (!(flags & OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) {
-        u32 gs = LD32(toolkit_ptr + oToolkit_GameStatePtr);
-        u32 pl = LD32(gs + oGameState_OverworldPlayerObjectPtr);
+        GameState *gs = toolkit_ptr->GameStatePtr;
+        OWPlayerObject *pl = gs->OverworldPlayerObjectPtr;
 
-        s32 dy = LD32(pl + oOWPlayerObject_Y) - LD32(npc_ptr + oOverworldNPCObject_Y);
-        s32 dx = LD32(pl + oOWPlayerObject_X) - LD32(npc_ptr + oOverworldNPCObject_X);
+        s32 dy = pl->Y - LD32(npc_ptr_addr + oOverworldNPCObject_Y);
+        s32 dx = pl->X - LD32(npc_ptr_addr + oOverworldNPCObject_X);
 
         u32 angle = call_calc_angle(dy, dx);
 
@@ -507,7 +510,7 @@ static void chatbox_cur_action_init(u32 npc_ptr, u32 toolkit_ptr, u32 r3) {
     }
 
     /* ---- choose and run the appropriate text script ---- */
-    flags = LD32(npc_ptr + oOverworldNPCObject_UnkFlags_60);
+    flags = npc_ptr->UnkFlags_60;
 
     bool run_npc_script = false;
 
@@ -516,15 +519,15 @@ static void chatbox_cur_action_init(u32 npc_ptr, u32 toolkit_ptr, u32 r3) {
 
         if (flags & OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x800) {
             /* mystery-data path: set up the chatbox and extract script info */
-            u32 chatbox_ptr = LD32(toolkit_ptr + oToolkit_ChatboxPtr);
-            u32 cb_data = LD32(npc_ptr + oOverworldNPCObject_Chatbox_90);
-            ST32(chatbox_ptr + oChatbox_TextParam1, cb_data);
+            Chatbox *chatbox_ptr = toolkit_ptr->ChatboxPtr;
+            u32 cb_data = npc_ptr->Chatbox_90;
+            chatbox_ptr->TextParam1 = cb_data;
 
             u32 mys_r0, mys_r1, mys_r2, mys_r3;
-            call_mystery_setup(cb_data, chatbox_ptr, &mys_r0, &mys_r1, &mys_r2, &mys_r3);
-            ST32(chatbox_ptr + 0x54, mys_r0);
-            ST32(chatbox_ptr + 0x58, mys_r1);
-            ST8(npc_ptr + oOverworldNPCObject_TextScriptIndex, mys_r2);
+            call_mystery_setup(cb_data, (u32)(uintptr_t)chatbox_ptr, &mys_r0, &mys_r1, &mys_r2, &mys_r3);
+            chatbox_ptr->ParamC = mys_r0;
+            chatbox_ptr->TextParam4 = mys_r1;
+            npc_ptr->TextScriptIndex = mys_r2;
             cur_r0 = mys_r0;
             r3 = mys_r3;
         }
@@ -533,24 +536,24 @@ static void chatbox_cur_action_init(u32 npc_ptr, u32 toolkit_ptr, u32 r3) {
         if (r3 == 8 && cur_r0 == 0x70) {
             u8 navi = call_get_cur_pet_navi();
             if (navi != 0) {
-                u32 archive = LD32(npc_ptr + oOverworldNPCObject_TextScriptPtr);
-                call_chatbox_run_script(archive, 0x78, npc_ptr);
+                u32 archive = npc_ptr->TextScriptPtr;
+                call_chatbox_run_script(archive, 0x78, npc_ptr_addr);
                 goto done;
             }
         }
 
         /* normal NPC chatbox script */
-        u32 archive = LD32(npc_ptr + oOverworldNPCObject_TextScriptPtr);
-        u8 idx = LD8(npc_ptr + oOverworldNPCObject_TextScriptIndex);
-        call_chatbox_run_script(archive, idx, npc_ptr);
+        u32 archive = npc_ptr->TextScriptPtr;
+        u8 idx = npc_ptr->TextScriptIndex;
+        call_chatbox_run_script(archive, idx, npc_ptr_addr);
     } else {
         /* map-loaded text script */
-        u8 sid = LD8(npc_ptr + oOverworldNPCObject_TextScriptIndex);
-        call_run_map_script(sid, npc_ptr);
+        u8 sid = npc_ptr->TextScriptIndex;
+        call_run_map_script(sid, npc_ptr_addr);
     }
 
 done:
-    ST8(npc_ptr + oOverworldNPCObject_MovementFlag_0a, 4);
+    npc_ptr->MovementFlag_0a = 4;
     call_wait_close();
 }
 
@@ -725,10 +728,10 @@ static inline call_npc_disableScript0x19_809f51e_result call_npc_disableScript0x
  * r2 and r5 end as the callees leave them; r5 stays the object pointer. */
 static void npc_free_and_end(ObjectHeader *npc) {
     npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, (u32)(uintptr_t)npc);
-    call_sprite_loadAnimationData((u32)(uintptr_t)npc);
-    call_FreeOverworldNPCObject((u32)(uintptr_t)npc);
-    call_npc_disableScript0x19_809f51e((u32)(uintptr_t)npc);
+    call_sprite_load_NPCCommand_free_and_end(0x80, 0x1C, 0xA0, (uintptr_t)npc);
+    call_sprite_loadAnimationData((uintptr_t)npc);
+    call_FreeOverworldNPCObject((uintptr_t)npc);
+    call_npc_disableScript0x19_809f51e((uintptr_t)npc);
 }
 
 /* NPCCommand_free_and_end(r5 = NPC object) */
@@ -1528,8 +1531,7 @@ static void disable_npc_script_0x19(void) {
  * unchanged when the data was already collected. r2 (the position pointer
  * the lookup leaves behind, or whatever the despawn calls leave) and r5 are
  * never written here, so they end exactly as in the original. */
-static u32 setup_mystery_data_npc(u32 npc_addr, u32 script) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
+static u32 setup_mystery_data_npc(OverworldNPCObject *npc, u32 script) {
     /* Give the NPC a chatbox and make it face the player when talked to. */
     npc->UnkFlags_60 = npc->UnkFlags_60
              | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400
@@ -1563,9 +1565,9 @@ static u32 setup_mystery_data_npc(u32 npc_addr, u32 script) {
     npc->TextScriptPtr = A_text_873D108;
 
     /* 16.16 fixed-point spawn coordinates from the three s16s at md.position. */
-    ST32(npc_addr + oOverworldNPCObject_X, LDS16(md.position + 0) << 16);
-    ST32(npc_addr + oOverworldNPCObject_Y, LDS16(md.position + 2) << 16);
-    ST32(npc_addr + oOverworldNPCObject_Z, LDS16(md.position + 4) << 16);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_X, LDS16(md.position + 0) << 16);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Y, LDS16(md.position + 2) << 16);
+    ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, LDS16(md.position + 4) << 16);
 
     /* A small orb: tight collision circle with its center at (+2, -2). */
     npc->CollisionRadius = 4;
@@ -1578,7 +1580,7 @@ static u32 setup_mystery_data_npc(u32 npc_addr, u32 script) {
 /* NPCCommand_init_mystery_data(r5 = npc object, r6 = npc script position) -> r6;
  * r2 and r5 end exactly as the original leaves them (untouched here). */
 Next NPCCommand_init_mystery_data(void) {
-    R6 = setup_mystery_data_npc(R5, R6);
+    R6 = setup_mystery_data_npc(G(OverworldNPCObject, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -2345,23 +2347,25 @@ static inline call_npc_disableScript0x19_809f51e_result_NPCCommand_init_groundma
 
 /* Remove a minigame prog that should not appear: set up a placeholder sprite,
  * then free the NPC object and disable its script. */
-static void remove_groundman_prog(u32 npc) {
-    ST8(npc + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE);
-    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, npc);
-    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog(npc);
-    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(npc);
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(npc);
+static void remove_groundman_prog(u32 npc_addr) {
+    ObjectHeader *npc = G(ObjectHeader, npc_addr);
+    npc->Flags = OBJECT_FLAG_ACTIVE;
+    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, npc_addr);
+    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog(npc_addr);
+    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(npc_addr);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(npc_addr);
 }
 
 /* NPC script command: spawn one prog of the GroundMan minigame.
  * `script` points at the command byte; the u16 after it is the prog's event flag.
  * Returns the new script position (unchanged if the prog was removed). */
-static u32 init_groundman_minigame_prog(u32 npc, u32 script) {
+static u32 init_groundman_minigame_prog(u32 npc_addr, u32 script) {
+    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
     u32 progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(script + 1);
 
     /* flag set: this prog was already picked up */
     if (!call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(progFlag).z) {
-        remove_groundman_prog(npc);
+        remove_groundman_prog(npc_addr);
         return script;
     }
 
@@ -2373,22 +2377,22 @@ static u32 init_groundman_minigame_prog(u32 npc, u32 script) {
 
     /* no grid coordinates: this prog entry does not exist */
     if (gridCoords == 0) {
-        remove_groundman_prog(npc);
+        remove_groundman_prog(npc_addr);
         return script;
     }
 
-    ST8(npc + oOverworldNPCObject_TextScriptIndex, textScriptIndex);
-    ST32(npc + oOverworldNPCObject_TextScriptPtr, A_TextScriptGroundmanMinigame);
+    npc->TextScriptIndex = textScriptIndex;
+    npc->TextScriptPtr = A_TextScriptGroundmanMinigame;
 
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result pos =
         call_ConvertGroundmanMinigameGridCoordsToMapCoords(gridCoords);
-    ST32(npc + oOverworldNPCObject_X, pos.r0);
-    ST32(npc + oOverworldNPCObject_Y, pos.r1);
-    ST32(npc + oOverworldNPCObject_Z, pos.r2);
+    ST32(npc_addr + oOverworldNPCObject_X, pos.r0);
+    ST32(npc_addr + oOverworldNPCObject_Y, pos.r1);
+    ST32(npc_addr + oOverworldNPCObject_Z, pos.r2);
 
-    u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+    u32 flags = npc->UnkFlags_60;
     flags |= OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, flags);
+    npc->UnkFlags_60 = flags;
 
     return script + 3;
 }

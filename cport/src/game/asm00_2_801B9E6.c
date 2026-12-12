@@ -5206,8 +5206,23 @@ Next background_applyFixedTilePatch_801E03E(void) {
 }
 
 /* ── battle_hudRedrawClearFlag_801E060 ── */
+/* battle_hudRedrawClearFlag_801E060 (0x0801E060)
+ * Calls call_sub_3005EBA with fixed arguments, then clears battle flag bit 23.
+ * The caller's values are handed back unchanged by the adapter. The flag result is
+ * returned as nzValue and written to the N/Z flags by the adapter.
+ * call_sub_3005EBA and flags_clearBits_20352C4_801BEC2 have no typed interface yet,
+ * so their wrappers stay in register form. */
+
+#define SUB_801E060_CLEAR_BITS (1u << 23)          /* battle flag bit 23 */
+#define SUB_801E060_OVERFLOW_ADDEND (1u << 30)     /* x + x overflows: V set, C clear */
+#define SUB_801E060_NEGATIVE_VALUE (1u << 31)      /* sign bit: N set */
+#define HUD_REDRAW_ARG_FIRST 0x18                  /* first argument of call_sub_3005EBA (meaning not yet known) */
+#define HUD_REDRAW_ARG_THIRD 3                     /* third argument of call_sub_3005EBA (meaning not yet known) */
+#define HUD_REDRAW_ARG_FIFTH 6                     /* fifth argument of call_sub_3005EBA (meaning not yet known) */
+#define HUD_REDRAW_ARG_SIXTH 2                     /* sixth argument of call_sub_3005EBA (meaning not yet known) */
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E060;
+typedef struct { u32 outputA, outputB, outputC, outputD; bool overflow; } call_call_sub_3005EBA_result_sub_801E060;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
 static inline call_call_sub_3005EBA_result_sub_801E060 call_call_sub_3005EBA_sub_801E060(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -5220,7 +5235,7 @@ static inline call_call_sub_3005EBA_result_sub_801E060 call_call_sub_3005EBA_sub
     return (call_call_sub_3005EBA_result_sub_801E060){ R4, R5, R6, R7, OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E060;
+typedef struct { u32 resultA, resultB; bool zero, negative; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E060;
 /* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
 static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 call_flags_clearBits_20352C4_801BEC2_sub_801E060(u32 r0) {
     R0 = r0;
@@ -5228,30 +5243,30 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 call_flags
     return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E060){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-#define SUB_801E060_CLEAR_BITS (1u << 23)
-
 typedef struct {
-    u32 r4, r5;       /* caller's r4/r5, handed back unchanged */
-    u32 cvAddend;     /* x + x gives C clear and V as left by the first call */
-    u32 nzValue;      /* value with the N/Z left by the flag clear */
+    u32 callerValueA;   /* the caller's first saved value, handed back unchanged */
+    u32 callerValueB;   /* the caller's second saved value, handed back unchanged */
+    u32 cvAddend;       /* x + x gives C and V as left by the first call */
+    u32 nzValue;        /* value whose N/Z match the result of the flag clear */
 } Sub801E060Result;
 
-/* Run call_sub_3005EBA with its fixed parameters, then clear flag bit 23. */
-static Sub801E060Result sub_801E060_run(u32 savedR4, u32 savedR5) {
+/* Run call_sub_3005EBA with its fixed arguments, then clear flag bit 23. */
+static Sub801E060Result sub_801E060_run(u32 callerValueA, u32 callerValueB) {
     Sub801E060Result result;
 
-    call_call_sub_3005EBA_result_sub_801E060 first = call_call_sub_3005EBA_sub_801E060(0x18, 0, 3, 0, 6, 2);
+    call_call_sub_3005EBA_result_sub_801E060 first = call_call_sub_3005EBA_sub_801E060(
+        HUD_REDRAW_ARG_FIRST, 0, HUD_REDRAW_ARG_THIRD, 0, HUD_REDRAW_ARG_FIFTH, HUD_REDRAW_ARG_SIXTH);
     call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 cleared =
         call_flags_clearBits_20352C4_801BEC2_sub_801E060(SUB_801E060_CLEAR_BITS);
 
-    result.r4 = savedR4;
-    result.r5 = savedR5;
-    result.cvAddend = first.v ? 0x40000000u : 0u;
+    result.callerValueA = callerValueA;
+    result.callerValueB = callerValueB;
+    result.cvAddend = first.overflow ? SUB_801E060_OVERFLOW_ADDEND : 0u;
 
-    if (cleared.z)
+    if (cleared.zero)
         result.nzValue = 0;
-    else if (cleared.n)
-        result.nzValue = 0x80000000u;
+    else if (cleared.negative)
+        result.nzValue = SUB_801E060_NEGATIVE_VALUE;
     else
         result.nzValue = 1;
 
@@ -5260,8 +5275,8 @@ static Sub801E060Result sub_801E060_run(u32 savedR4, u32 savedR5) {
 
 Next battle_hudRedrawClearFlag_801E060(void) {
     Sub801E060Result result = sub_801E060_run(R4, R5);
-    R4 = result.r4;
-    R5 = result.r5;
+    R4 = result.callerValueA;
+    R5 = result.callerValueB;
     SET_FLAGS_ADD(result.cvAddend, result.cvAddend);  /* C and V */
     SET_FLAGS_NZ(result.nzValue);                     /* N and Z */
     RETURN_TO_CALLER();
