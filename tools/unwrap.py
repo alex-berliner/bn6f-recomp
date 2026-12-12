@@ -454,6 +454,33 @@ def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]
     return gone
 
 
+def reexport(game: Path = GAME, store: Path = OUT) -> list[str]:
+    """Drop `static` again from every typed function an installed unwrap calls from another part (its result's
+    "exports"). apply() does this once; a later reinstall of the callee's part (a bisect puts a retype or rewrite back
+    from its own result) brings the `static` back, and the unwrapped callers no longer link (batch 167). Returns the
+    functions changed."""
+    want: dict[str, set[str]] = {}
+    for f in store.glob("*/result.json"):
+        r = json.loads(f.read_text())
+        if r.get("installed"):
+            for file, typed in r.get("exports") or []:
+                want.setdefault(file, set()).add(typed)
+    changed = []
+    for file, fns in want.items():
+        path = game / file
+        if not path.exists():
+            continue
+        text = old = path.read_text(errors="replace")
+        for fn in sorted(fns):
+            new = re.sub(rf"^static ({PRIMITIVE} \*?{re.escape(fn)}\()", r"\1", text, count=1, flags=re.M)
+            if new != text:
+                changed.append(fn)
+                text = new
+        if text != old:
+            path.write_text(text)
+    return changed
+
+
 def exports_of(part: str, game: Path = GAME) -> dict[str, str]:
     """Typed functions of PART that any other part (same file or not) names in a call or prototype: function ->
     prototype. A rewrite of PART has to keep their name, signature and non-static linkage."""

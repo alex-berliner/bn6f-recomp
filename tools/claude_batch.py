@@ -371,7 +371,18 @@ def install(names: list[str], blocked: str) -> None:
                 if line.startswith("not installed "):
                     say(line[:400])
                     refused(line)
+    reexport()
     sync_header(blocked)
+
+
+def reexport() -> None:
+    """unwrap.reexport(): the callees of installed unwraps stay non-static after any install or take-out."""
+    if PLAN_ONLY:
+        return
+    import unwrap
+    fns = unwrap.reexport()
+    if fns:
+        say(f"re-exported {len(fns)} typed functions installed unwraps call: {' '.join(fns)[:200]}")
 
 
 def file_hashes(why: str) -> dict[str, str]:
@@ -439,6 +450,7 @@ def uninstall(names: list[str], why: str, blocked: str = "") -> None:
             cc("uninstall", *flag, *group, blocked=blocked)
     for n in names:
         put(n, passed=False, installed=False, taken_out=why)
+    reexport()
     sync_header(blocked)
 
 
@@ -569,6 +581,40 @@ def route_frames(route: str) -> int:
     return 10 ** 9
 
 
+_GLOBAL_DEF = re.compile(r"^(?!static\b)(?:[A-Za-z_][\w ]*?[\s*]+)(\w+)\s*\([^;{]*\)\s*\{", re.M)
+
+
+def deps_first(pool: list[str]) -> list[str]:
+    """POOL ordered so that a part comes after every pool part whose non-static functions it uses: the bisect installs
+    prefixes, and a prefix that holds a caller without its callee does not link (batch 167: unwrapped callers of
+    set_coordinates_from_panels kept, object.c's typed function taken out; 'no DONE file', the loop stopped)."""
+    import layout
+    text: dict[str, str] = {}
+    for file, body in layout.read_game(game_dir=str(ROOT / "cport/src/game")).items():
+        if layout.PART.search(body):
+            for part in layout.parts_of(file, body)[1]:
+                if part.owner in pool:
+                    text[part.owner] = part.text
+    defs = {n: set(_GLOBAL_DEF.findall(text.get(n, ""))) for n in pool}
+    needs = {n: {m for m in pool if m != n and any(re.search(rf"\b{re.escape(f)}\s*\(", text.get(n, "")) for f in defs[m])}
+             for n in pool}
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def visit(n: str, stack: frozenset[str]) -> None:
+        if n in seen or n in stack:
+            return
+        for m in pool:              # pool order among the dependencies
+            if m in needs[n]:
+                visit(m, stack | {n})
+        seen.add(n)
+        out.append(n)
+
+    for n in pool:
+        visit(n, frozenset())
+    return out
+
+
 def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str) -> str | None:
     """Halve the installed functions that the failing routes run until one is left."""
     import coverage
@@ -585,7 +631,7 @@ def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str
         else:
             unknown = True
     inst = [n for n in batch if res(n)["installed"]]
-    pool = inst if unknown else ([n for n in inst if n in hit] or inst)
+    pool = deps_first(inst if unknown else ([n for n in inst if n in hit] or inst))
     say("bisect over", len(pool), "of", len(inst), "routes", shorts)
 
     def only_first(k: int) -> bool:
