@@ -5167,7 +5167,7 @@ Next getIndexed80hRecordPtr_8028164(void) {
 
 /* ── getPermutedRecord32_8028172 ── */
 /* getPermutedRecord32_8028172(r0 = index):
- * Selects one of the 32-byte records laid out at byte_86E56FC. The index is
+ * Selects one of the 32-byte records laid out at battlePaletteRecordTable_86E56FC. The index is
  * run through the permutation table at off_802818C (entries {3,0,4,1,5,2,6,0},
  * which remaps slot order), then scaled by the 0x20-byte record size and added
  * to the record base. Returns the record address in r0. */
@@ -5175,7 +5175,7 @@ Next getPermutedRecord32_8028172(void) {
     u32 index = R0;
 
     u32 entry = LD8(A_off_802818C + index);
-    R0 = A_byte_86E56FC + entry * 0x20;
+    R0 = A_battlePaletteRecordTable_86E56FC + entry * 0x20;
 
     RETURN_TO_CALLER();
 }
@@ -5996,7 +5996,7 @@ static chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5
     }
 
     /* Panel frame row */
-    call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(chip_panel_row(chip) * 0x20 + A_byte_86E587C,
+    call_QueueEightWordAlignedGFXTransfer_battleObject_loadChipPanelGfx_80284E2(chip_panel_row(chip) * 0x20 + A_chipPanelGfxRows_86E587C,
                                           A_iGfxTransferBuffer, 0x20);
 
     /* Tiles selected by the chip id (index 0x1C is clamped to 0x1B) */
@@ -6354,9 +6354,9 @@ static void sprite_descriptor_fill(void) {
 /* register form: calls QueueEightWordAlignedGFXTransfer outside this file,
  * which has no typed C interface yet */
 static void queue_sprite_tile_gfx(void) {
-    /* Queue a 0x20-byte tile row from ROM (byte_86E587C) into VRAM
+    /* Queue a 0x20-byte tile row from ROM (chipPanelGfxRows_86E587C) into VRAM
      * (iGfxTransferBuffer). */
-    R0 = (u32)A_byte_86E587C;
+    R0 = (u32)A_chipPanelGfxRows_86E587C;
     R1 = (u32)A_iGfxTransferBuffer;
     R2 = 0x20;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);

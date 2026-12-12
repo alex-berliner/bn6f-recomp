@@ -1,15 +1,17 @@
-name: sub_80D65FC
+name: battleObject_circGunAimAndStep_80D65FC
 address: '0x080D65FC'
 kind: function
-previous_names: []
+previous_names:
+- sub_80D65FC
 status: probable
 summary: 'Proposed name: battleObject_circGunAimAndStep_80D65FC. CircGun object step: while its angle
   is unset (0xFF), the user''s A press during the time stop or Timer2 running out sets the angle from
   Param2, then runs the current phase''s handler.'
 interface: (r5 = battle object) -> void
 details: 'DirectionAngle 0xFF: Timer2 counts down; when it goes negative, or when battle_findPlayer(Alliance)''s
-  AIData has oAIData_TimeStopMirrorHeld bit 0 (A pressed during a time stop), DirectionAngle = Param2. Then dispatches
-  off_80D668C[CurPhase] and reacts to a panel change. Reached from off_802CCB4[0x13] (CircGun, chip 0x8E).'
+  AIData has oAIData_TimeStopMirrorHeld bit 0 (A pressed during a time stop), DirectionAngle = Param2.
+  Then dispatches off_80D668C[CurPhase] and reacts to a panel change. Reached from off_802CCB4[0x13] (CircGun,
+  chip 0x8E).'
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
@@ -17,8 +19,8 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:69116
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D65FC; python3 tools/chip_inputs.py --readers
-    | grep -w sub_80D65FC
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D65FC; python3 tools/chip_inputs.py
+    --readers | grep -w sub_80D65FC
 - method: assembly-reading
   date: '2026-12-11'
   detail: While DirectionAngle is 0xFF, Timer2 counts down and the code checks the player's AIData time
@@ -48,3 +50,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename sub_80D65FC -> battleObject_circGunAimAndStep_80D65FC
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py

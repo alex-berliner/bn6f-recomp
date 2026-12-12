@@ -2,10 +2,10 @@ name: flags_clearBit14Thunk_801E5E0
 address: '0x0801E5E0'
 kind: function
 status: probable
-summary: 'Proposed name: flags_clearBit14Thunk_801E5E0. Clears bit 0x4000 (bit 14) in the flag word at
-  eStruct2035280+0x44 by calling flags_clearBits_20352C4_801BEC2, then returns to its caller.'
-interface: void sub_801E5E0(void) — tail-behaves as Next sub_801BEC2(int arg /* 0x4000 */); callers pass
-  only lr, and see through r0-r2, NZC and lr from the callee.
+summary: 'Proposed name: flags_clearBit14Thunk_801E5E0. Clears bit 0x4000 (bit 14) in the flag word at eStruct2035280+0x44
+  by calling flags_clearBits_20352C4_801BEC2, then returns to its caller.'
+interface: void sub_801E5E0(void) — tail-behaves as Next sub_801BEC2(int arg /* 0x4000 */); callers pass only lr,
+  and see through r0-r2, NZC and lr from the callee.
 details: 'Sets r0 = 1 << 14 = 0x4000 using the Thumb "mov r0,#1; lsl r0,#14" idiom, then branches to
 
   sub_801BEC2 with the return address still in lr (push {lr} / pop {pc} around a bl, so the
@@ -32,16 +32,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
-    sub_801E5E0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801E5E0
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801E5E0
 
     ./wf verify --function sub_801E5E0 --snapshots build-snapshots'
-  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,46 +61,44 @@ evidence:
   reproduce: grep -l '^0801e5e0 ' tools/traces/coverage/*.prof
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Register preservation (tools/abi/preserves.py, kind unwritten, v): The original never writes
-    the V flag (its last flag-setting instruction is an LSL, which sets N/Z/C only, and the callee leaves
-    V alone), but the readable version built the flags with SET_FLAGS_ADD, which also writes V. It now
-    sets N/Z (SET_FLAGS_NZ) and C directly with the same values, leaving V as the caller had it.'
+  detail: 'Register preservation (tools/abi/preserves.py, kind unwritten, v): The original never writes the V flag
+    (its last flag-setting instruction is an LSL, which sets N/Z/C only, and the callee leaves V alone), but the
+    readable version built the flags with SET_FLAGS_ADD, which also writes V. It now sets N/Z (SET_FLAGS_NZ) and
+    C directly with the same values, leaving V as the caller had it.'
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: 'python3 tools/abi/preserves.py --function sub_801E5E0   # reports nothing; before the fix
-    it reported v'
+  reproduce: 'python3 tools/abi/preserves.py --function sub_801E5E0   # reports nothing; before the fix it reported
+    v'
 - method: difftest
   date: '2026-12-06'
-  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's
-    captured calls.
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
   reproduce: make -C cport/host BUILD=../build-pv-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
-    -n 2000 sub_801E5E0 && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/sub_801E5E0
-    sub_801E5E0
-  result: 'random: (2000 trials, 0 failures, 0 out-of-domain); captured: (7 snapshots, 7 runs, 0 failures,
-    0 out-of-domain)'
+    -n 2000 sub_801E5E0 && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/sub_801E5E0 sub_801E5E0
+  result: 'random: (2000 trials, 0 failures, 0 out-of-domain); captured: (7 snapshots, 7 runs, 0 failures, 0 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these
-    fixes; on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
+  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
+    on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
     run against the original on every route in tools/traces/routes.tsv.
   reproduce: 'make -C cport BUILD=build-pb && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
-    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   #
-    from ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
+    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
+    ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
   result: 0 of 118 routes failed (suite tag preserves-pv2)
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads r0 with 1 << 14 and calls flags_clearBits_20352C4_801BEC2, then returns.
-    It contains no other logic.
+  detail: The function loads r0 with 1 << 14 and calls flags_clearBits_20352C4_801BEC2, then returns. It contains
+    no other logic.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its listed caller dispatch_801DACC is a flag dispatcher that also calls the slot-table function,
-    so the bit 14 clear is part of that dispatch.
+  detail: Its listed caller dispatch_801DACC is a flag dispatcher that also calls the slot-table function, so the
+    bit 14 clear is part of that dispatch.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5E0|flags_clearBit14Thunk_801E5E0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5E0|flags_clearBit14Thunk_801E5E0' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
@@ -113,14 +110,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee is confirmed to clear the bits given in r0 in the flag word at +0x44, so this function
-    clears bit 0x4000 in that word.
+  detail: The callee is confirmed to clear the bits given in r0 in the flag word at +0x44, so this function clears
+    bit 0x4000 in that word.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller listed is dispatch_801DACC, which is probable. The function is a thin wrapper
-    and the name matches what it does.
+  detail: Its only caller listed is dispatch_801DACC, which is probable. The function is a thin wrapper and the
+    name matches what it does.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 changes:
@@ -133,8 +130,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-06'
@@ -157,6 +154,10 @@ changes:
   what: rename sub_801E5E0 -> flags_clearBit14Thunk_801E5E0
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle
@@ -169,10 +170,10 @@ coverage:
 related:
 - flags_clearBits_20352C4_801BEC2
 open_questions:
-- what sub_801BEC2 does and what its r0 argument selects; 0x4000 (1<<14) could be a buffer size, a layer/flag
-  bit, or a mode id
-- whether any caller depends on C being clear on entry to sub_801BEC2 via this wrapper, or whether the
-  flag effect is incidental
+- what sub_801BEC2 does and what its r0 argument selects; 0x4000 (1<<14) could be a buffer size, a layer/flag bit,
+  or a mode id
+- whether any caller depends on C being clear on entry to sub_801BEC2 via this wrapper, or whether the flag effect
+  is incidental
 sources:
 - tools/wf run convert-20261008-231241
 signature:
@@ -189,8 +190,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x4000'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:440ea986b603286b

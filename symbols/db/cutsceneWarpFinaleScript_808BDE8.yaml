@@ -1,4 +1,4 @@
-name: byte_808BDE8
+name: cutsceneWarpFinaleScript_808BDE8
 address: '0x0808BDE8'
 kind: data
 status: probable
@@ -7,14 +7,14 @@ summary: 'Proposed name: cutsceneWarpFinaleScript_808BDE8. Common closing cutsce
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_808BE24 jumps to it after setting chatbox flags, and byte_808BE2C jumps to it after its
-    own fade, so it is the common body that ends the cutscene.
+  detail: cutscenescript_808BE24 jumps to it after setting chatbox flags, and byte_808BE2C jumps to it
+    after its own fade, so it is the common body that ends the cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808BDE8|cutsceneWarpFinaleScript_808BDE8' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808BE2C, cutscenescript_808BE24; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808BDE8|cutsceneWarpFinaleScript_808BDE8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808BE2C, cutscenescript_808BE24;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: It fades out, sets event flags, makes the overworld player visible, runs a cs_warp_cmd to unk_808BE48
@@ -22,8 +22,8 @@ evidence:
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808BDE8|cutsceneWarpFinaleScript_808BDE8)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808BDE8:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
-    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_87'
+  result: 'definition and first lines: byte_808BDE8:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_87'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Both cutscenescript_808BE24 and cutsceneSkipFadeScript_808BE2C end with cs_jump destination1=byte_808BDE8,
@@ -53,3 +53,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename byte_808BDE8 -> cutsceneWarpFinaleScript_808BDE8
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_808BDE8

@@ -2,11 +2,11 @@ name: link_dispatchModeHandler_803EAE4
 address: '0x0803EAE4'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_dispatchModeHandler_803EAE4. Dispatches based on the mode byte at the start
-  of "eStruct200BC30" to one of three handlers (mode 0/1/2 -> sub_803EB04/sub_803EB14/sub_803EB60), forwarding
-  the handler''s full register/flag result to the caller and only restoring r4-r7.'
-interface: 'void Next_sub_803EAE4(void /* r4,r5,r6,r7 caller-saved; r0,r1,r2,r3,r8,r9,r10,r11,r12,lr,N,Z,C,V
-  from caller */);
+summary: 'Proposed name: link_dispatchModeHandler_803EAE4. Dispatches based on the mode byte at the start of "eStruct200BC30"
+  to one of three handlers (mode 0/1/2 -> sub_803EB04/sub_803EB14/sub_803EB60), forwarding the handler''s full register/flag
+  result to the caller and only restoring r4-r7.'
+interface: 'void Next_sub_803EAE4(void /* r4,r5,r6,r7 caller-saved; r0,r1,r2,r3,r8,r9,r10,r11,r12,lr,N,Z,C,V from
+  caller */);
 
   // Returns whatever the selected handler returns in r0-r3, r8-r12, lr and the flags.
 
@@ -15,16 +15,15 @@ interface: 'void Next_sub_803EAE4(void /* r4,r5,r6,r7 caller-saved; r0,r1,r2,r3,
 
   '
 details: 'Reads a single byte from the start of the global struct eStruct200BC30 (off_803EBF8 -> "eStruct200BC30")
-  and uses it as a byte offset into a 3-entry Thumb-ARM target table at off_803EAF8 (entries: sub_803EB04+1,
-  sub_803EB14+1, sub_803EB60+1). The selected entry is invoked with "mov lr,pc; bx r0" — a Thumb switch
-  with LR=PC — so the handler is entered in Thumb even though this function uses ARM "bx" with Thumb bit
-  set. r1 is left holding the table base off_803EAF8 and r5 is left pointing at eStruct200BC30 for the
-  handler. No bounds check on the mode byte (a value of 3+ would read past the 12-byte table). The trailing
-  "pop {r4-r7,pc}" only restores r4-r7 from the saved set; r0-r3, r8-r12, lr and the NZCV flags flow straight
-  through from the handler, so the handler''s "return value" is literally this function''s return value.
-  Struct touched: eStruct200BC30 byte 0 (mode/state). Table offsets: off_803EAF8 (jump table), off_803EBF8
-  (eStruct200BC30 pointer). Caller/callee convention quirk: because the target was loaded with thumb bit
-  set, the +1 offsets in the table are required so bx enters ARM — i.e. sub_803EB04/sub_803EB14/sub_803EB60
+  and uses it as a byte offset into a 3-entry Thumb-ARM target table at off_803EAF8 (entries: sub_803EB04+1, sub_803EB14+1,
+  sub_803EB60+1). The selected entry is invoked with "mov lr,pc; bx r0" — a Thumb switch with LR=PC — so the handler
+  is entered in Thumb even though this function uses ARM "bx" with Thumb bit set. r1 is left holding the table base
+  off_803EAF8 and r5 is left pointing at eStruct200BC30 for the handler. No bounds check on the mode byte (a value
+  of 3+ would read past the 12-byte table). The trailing "pop {r4-r7,pc}" only restores r4-r7 from the saved set;
+  r0-r3, r8-r12, lr and the NZCV flags flow straight through from the handler, so the handler''s "return value"
+  is literally this function''s return value. Struct touched: eStruct200BC30 byte 0 (mode/state). Table offsets:
+  off_803EAF8 (jump table), off_803EBF8 (eStruct200BC30 pointer). Caller/callee convention quirk: because the target
+  was loaded with thumb bit set, the +1 offsets in the table are required so bx enters ARM — i.e. sub_803EB04/sub_803EB14/sub_803EB60
   are ARM functions despite the thumb_func_end label on this dispatcher.
 
   '
@@ -35,16 +34,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c
-    sub_803EAE4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file inbox_farm_93.c sub_803EAE4
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803EAE4
 
     ./wf verify --function sub_803EAE4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261012-115808-verify-4)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out
+    of domain (verify run convert-20261012-115808-verify-4)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -65,29 +63,28 @@ evidence:
   reproduce: grep -l '^0803eae4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-06'
-  detail: 'Modes 4 and 8 (off_803EAF8+4/+8) never reach this for a single player: of its 63 bl callers,
-    50 are excluded link, submenu_waitCancelButton runs only in mode 0 (sub_8129F04 sends 4/8 to sub_8129FE0),
-    battle_tutorialStepCheckChipSelection and the ten off_8130938 handlers are Comm states 0x10/0x1C,
-    sub_81291D8 is lobby sub-state 0x48 (never stored) and submenu_linkResultHandler hangs under sub_8131F20
-    (no reference). 10 RFU helpers excluded link.'
+  detail: 'Modes 4 and 8 (off_803EAF8+4/+8) never reach this for a single player: of its 63 bl callers, 50 are excluded
+    link, submenu_waitCancelButton runs only in mode 0 (sub_8129F04 sends 4/8 to sub_8129FE0), battle_tutorialStepCheckChipSelection
+    and the ten off_8130938 handlers are Comm states 0x10/0x1C, sub_81291D8 is lobby sub-state 0x48 (never stored)
+    and submenu_linkResultHandler hangs under sub_8131F20 (no reference). 10 RFU helpers excluded link.'
   reproduce: python3 tools/rom_refs.py 0x0803EAE4 0x08131F20
-  result: docs/reviews/never-run-roots.md "RFU session modes"; python3 tools/never_run_kill.py --reach
-    build/repro/w4p_rfu_kill.json build/repro/never.tsv
+  result: docs/reviews/never-run-roots.md "RFU session modes"; python3 tools/never_run_kill.py --reach build/repro/w4p_rfu_kill.json
+    build/repro/never.tsv
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers include link_stepCommState, chatbox_runLinkPairSceneStep and e_beastLinkGateFrameHandler,
     all of which are link or comm sequence drivers that run it once per step.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAE4|link_dispatchModeHandler_803EAE4'
-    bn6f | grep -v '// symdb:'
-  result: '66 lines in 6 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s,
-    and 2 more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EAE4|link_dispatchModeHandler_803EAE4' bn6f |
+    grep -v '// symdb:'
+  result: '66 lines in 6 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, and
+    2 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a byte from eStruct200BC30, uses it as an index into a three-entry handler table, and
-    calls the selected handler with mov lr,pc; bx r0. It then restores r4 to r7, so the handler's registers
-    and flags are the result.
+  detail: It loads a byte from eStruct200BC30, uses it as an index into a three-entry handler table, and calls the
+    selected handler with mov lr,pc; bx r0. It then restores r4 to r7, so the handler's registers and flags are
+    the result.
   refs:
   - cport/src/game/asm03_1_1.c
 changes:
@@ -107,16 +104,19 @@ changes:
   what: rename sub_803EAE4 -> link_dispatchModeHandler_803EAE4
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - menus3
 open_questions:
-- What is eStruct200BC30 and which subsystem owns it? (likely an engine/effect struct, given the generic
-  3-state handler fan-out)
+- What is eStruct200BC30 and which subsystem owns it? (likely an engine/effect struct, given the generic 3-state
+  handler fan-out)
 - What do the three handlers correspond to in game terms (idle/active/cancel, show/update/tick, etc.)?
 - Is the lack of bounds checking intentional (only modes 0-2 ever written) or a latent issue?
-- Does the "r4-r7 caller-saved" contract imply the handlers own and clobber r0-r3, r8-r12, lr and the
-  flags freely?
+- Does the "r4-r7 caller-saved" contract imply the handlers own and clobber r0-r3, r8-r12, lr and the flags freely?
 sources:
 - tools/wf run convert-20261012-115808
 - recomp a2b4e2c
@@ -170,16 +170,15 @@ signature:
   - 'r11: captures: 40 calls, int 0x0'
   - 'r12: captures: 40 calls, int 0x0'
   - 'result: captures at exit: r0 int 0x1'
-  - 'model minimax/MiniMax-M3: r3/r4/r6/r8/r9/r11/r12 are forwarded to a dispatched handler whose captured
-    call sites use them as args.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: r3/r4/r6/r8/r9/r11/r12 are forwarded to a dispatched handler whose captured call
+    sites use them as args.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:bd6c65c776b932e8
   range: 0x0803EAE4-0x0803EB04
-  contract: r3 r4 r6 r8 r9 r10 r11 r12 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers
-    -
+  contract: r3 r4 r6 r8 r9 r10 r11 r12 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers -
   callees: {}
   headers: e252fcb4e82c
   lifter: 70c8d832ffcf

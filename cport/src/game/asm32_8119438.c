@@ -164,7 +164,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     /* Copy and DMA the secondary palette set (from off_8119304). */
     u32 pal2_entry = LD32(A_off_8119304 + (u32)vis_set * 4);
     u32 pal2_dst = A_byte_3001550 + (LD8(pal2_entry) << 5);
-    copy_palette_data(A_byte_86E587C, pal2_dst, PAL_SET_BYTES);
+    copy_palette_data(A_chipPanelGfxRows_86E587C, pal2_dst, PAL_SET_BYTES);
 
     /* Copy and DMA the attribute-indexed palette (0x80 bytes). */
     u8 attr_byte = LD8(chip_data + oChipData_AttrByte);

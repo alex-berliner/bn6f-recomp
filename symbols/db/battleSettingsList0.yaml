@@ -2,8 +2,8 @@ name: battleSettingsList0
 address: '0x080AEE70'
 kind: data
 status: probable
-summary: Table of 16-byte battle settings records, indexed by a small integer. Each record holds a few
-  byte and halfword parameters and a word pointer to a data block at offset 12.
+summary: Table of 16-byte battle settings records, indexed by a small integer. Each record holds a few byte and
+  halfword parameters and a word pointer to a data block at offset 12.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -39,15 +39,14 @@ evidence:
   result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/BattleSettings.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: getBattleSettingsFromList0 returns the base plus index times 16 as a pointer to one entry. This
-    matches the first function, so two separate confirmed routines agree on the stride.
+  detail: getBattleSettingsFromList0 returns the base plus index times 16 as a pointer to one entry. This matches
+    the first function, so two separate confirmed routines agree on the stride.
   refs:
   - bn6f/data/BattleSettings.s
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The definition is consistent with 16-byte records. Each record is 1 byte, 11 bytes of fields,
-    then a word pointer at offset 12 to a block such as byte_80AFF44 or byte_80AFF4D, and one more byte
-    of padding.
+  detail: The definition is consistent with 16-byte records. Each record is 1 byte, 11 bytes of fields, then a word
+    pointer at offset 12 to a block such as byte_80AFF44 or byte_80AFF4D, and one more byte of padding.
   refs:
   - bn6f/data/BattleSettings.s
 open_questions:
@@ -63,7 +62,11 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-11'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py

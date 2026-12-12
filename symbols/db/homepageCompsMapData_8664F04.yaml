@@ -1,4 +1,4 @@
-name: dword_8664F04
+name: homepageCompsMapData_8664F04
 address: '0x08664F04'
 kind: data
 status: probable
@@ -7,22 +7,23 @@ summary: 'Proposed name: homepageCompsMapData_8664F04. LZ77 compressed map data 
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8033684 (homepage list), off_80336A0 and off_80336E0 (comps lists) all reference dword_8664F04 in
-    their LZ77Compressed entries, so it is used by both the homepage and comps map sets.
+  detail: off_8033684 (homepage list), off_80336A0 and off_80336E0 (comps lists) all reference dword_8664F04
+    in their LZ77Compressed entries, so it is used by both the homepage and comps map sets.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8664F04|homepageCompsMapData_8664F04' bn6f | grep
-    -v '// symdb:'
-  result: '11 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_8033684,
-    off_80336A0, off_80336E0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8664F04|homepageCompsMapData_8664F04'
+    bn6f | grep -v '// symdb:'
+  result: '11 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from
+    off_8033684, off_80336A0, off_80336E0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The start is a run of small offset-like words (0x4CC, 0x4D0, 0x4D4), followed by packed byte data. This
-    suggests a compressed block with an index at its start.
+  detail: The start is a run of small offset-like words (0x4CC, 0x4D0, 0x4D4), followed by packed byte
+    data. This suggests a compressed block with an index at its start.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8664F04|homepageCompsMapData_8664F04)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8664F04:: / .word 0x0 / .word 0x4CC / .word 0x4D0 / .word 0x4D4'
+  result: 'definition and first lines: dword_8664F04:: / .word 0x0 / .word 0x4CC / .word 0x4D0 / .word
+    0x4D4'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Three different map pointer tables store dword_8664F04 as an entry, in several slots each (HomePages
@@ -53,3 +54,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185020)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename dword_8664F04 -> homepageCompsMapData_8664F04
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_8664F04

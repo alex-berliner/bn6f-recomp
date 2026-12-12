@@ -74,6 +74,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c862a66
   tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 stamp:
   rom: rom:6c745d107b83123a
   range: 0x081333A0-0x08133400

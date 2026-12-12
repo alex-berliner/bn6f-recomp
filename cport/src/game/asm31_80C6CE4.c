@@ -59278,7 +59278,7 @@ static u32 call_action_handler_object_runCurActionUpdate(u32 action, u32 handler
 
 /* Run this frame's update for the battle object's current action.
  * CurAction is a byte offset into the handler table:
- *   0: sub_80D65FC
+ *   0: battleObject_circGunAimAndStep_80D65FC
  *   4: battle_objectWaitClearRelatedAndDestroy */
 static void run_cur_action_update(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
@@ -59294,7 +59294,7 @@ Next object_runCurActionUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D65FC ── */
+/* ── battleObject_circGunAimAndStep_80D65FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r5, r6; bool c, v; } call_battle_findPlayer_result;
 /* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
@@ -59450,8 +59450,8 @@ static BounceStepResult_sub_80D65FC update_bouncing_attack(u32 self, u32 r2) {
     return result;
 }
 
-/* sub_80D65FC(r5 = battle object) */
-Next sub_80D65FC(void) {
+/* battleObject_circGunAimAndStep_80D65FC(r5 = battle object) */
+Next battleObject_circGunAimAndStep_80D65FC(void) {
     u32 savedR4 = R4;
     BounceStepResult_sub_80D65FC result = update_bouncing_attack(R5, R2);
     R4 = savedR4;

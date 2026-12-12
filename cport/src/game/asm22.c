@@ -225,11 +225,11 @@ void beast_cutscene_transition(u32 state, u32 toolkit, u32 r2_in) {
             call_sub_80871C0_result sc = call_sub_80871C0(state);
             u32 script;
             if (!sc.z) {
-                script = A_byte_8086D5C;
+                script = A_beastStartScreenAltCutscene_8086D5C;
             } else {
                 call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t =
                     call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF2);
-                script = !t.z ? A_beastStartScreenBranchCutscene_8086D74 : A_byte_8086D5C;
+                script = !t.z ? A_beastStartScreenBranchCutscene_8086D74 : A_beastStartScreenAltCutscene_8086D5C;
             }
             call_StartCutscene(script, variant);
             return;

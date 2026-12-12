@@ -2,19 +2,18 @@ name: ai_judgeMan_lookupTierValueWithBonus_80FFAA0
 address: '0x080FFAA0'
 kind: function
 status: probable
-summary: 'Proposed name: ai_judgeMan_lookupTierValueWithBonus_80FFAA0. Looks up a base value from the
-  4-entry table at dword_80FFAC0 (bytes 36, 30, 24, 18) through sub_800FE28, keyed by r5. It adds 0x3C
-  when object_getFlag(r5) has bit 15 or bit 13 (mask 0xA000) set.'
-interface: int sub_80FFAA0(void *obj /* r5 */); returns the computed value in r0; clobbers r1, r2, lr,
-  flags; preserves r4
-details: 'Takes the object/entity pointer (or index) in r5. First calls sub_800FE28 with the pointer to
-  dword_80FFAC0, whose bytes form a 4-entry lookup table with values 0x24, 0x1E, 0x18, 0x12 (36, 30, 24,
-  18 - a strictly decreasing sequence), using r5 as the selection key; the returned r0 is the base value.
-  It then calls object_getFlag on r5 and tests the result against 0xA000 (bits 15 and 13); if either bit
-  is set, 0x3C (60) is added to the base value. The final value is returned in r0. The table lives inline
-  right after the function body. r4 is only used as a scratch copy of the lookup result. The exact game
-  meaning of the table values and of the 0xA000 flag combination is not identifiable from this function
-  alone.
+summary: 'Proposed name: ai_judgeMan_lookupTierValueWithBonus_80FFAA0. Looks up a base value from the 4-entry table
+  at dword_80FFAC0 (bytes 36, 30, 24, 18) through sub_800FE28, keyed by r5. It adds 0x3C when object_getFlag(r5)
+  has bit 15 or bit 13 (mask 0xA000) set.'
+interface: int sub_80FFAA0(void *obj /* r5 */); returns the computed value in r0; clobbers r1, r2, lr, flags; preserves
+  r4
+details: 'Takes the object/entity pointer (or index) in r5. First calls sub_800FE28 with the pointer to dword_80FFAC0,
+  whose bytes form a 4-entry lookup table with values 0x24, 0x1E, 0x18, 0x12 (36, 30, 24, 18 - a strictly decreasing
+  sequence), using r5 as the selection key; the returned r0 is the base value. It then calls object_getFlag on r5
+  and tests the result against 0xA000 (bits 15 and 13); if either bit is set, 0x3C (60) is added to the base value.
+  The final value is returned in r0. The table lives inline right after the function body. r4 is only used as a
+  scratch copy of the lookup result. The exact game meaning of the table values and of the 0xA000 flag combination
+  is not identifiable from this function alone.
 
   '
 evidence:
@@ -24,16 +23,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80FFAA0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFAA0
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FFAA0
 
     ./wf verify --function sub_80FFAA0 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,15 +52,15 @@ evidence:
   reproduce: grep -l '^080ffaa0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sub_800FE28 with the table dword_80FFAC0 (bytes 0x24, 0x1E, 0x18, 0x12) and
-    keyed by r5, then calls object_getFlag and tests the result against 0xA000. If the bits are set, it
-    adds 0x3C to the base value.
+  detail: The function calls sub_800FE28 with the table dword_80FFAC0 (bytes 0x24, 0x1E, 0x18, 0x12) and keyed by
+    r5, then calls object_getFlag and tests the result against 0xA000. If the bits are set, it adds 0x3C to the
+    base value.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from the JudgeMan AI step sub_80FF904 alongside the two sibling table readers,
-    so it is one of the tier value lookups for that AI.
+  detail: It is called from the JudgeMan AI step sub_80FF904 alongside the two sibling table readers, so it is one
+    of the tier value lookups for that AI.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0|ai_judgeMan_lookupTierValueWithBonus_80FFAA0'
@@ -70,23 +68,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls sub_800FE28 with dword_80FFAC0, saves the result in r4, then calls object_getFlag
-    with r5, tests the result against 0xA000 with tst, and adds 0x3C only when the bits are set (beq skips
-    the add).
+  detail: The assembly calls sub_800FE28 with dword_80FFAC0, saves the result in r4, then calls object_getFlag with
+    r5, tests the result against 0xA000 with tst, and adds 0x3C only when the bits are set (beq skips the add).
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The data word 0x12181E24 is stored little endian, so the bytes are 0x24, 0x1E, 0x18, 0x12, which
-    is 36, 30, 24, 18 as the entry says.
+  detail: The data word 0x12181E24 is stored little endian, so the bytes are 0x24, 0x1E, 0x18, 0x12, which is 36,
+    30, 24, 18 as the entry says.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_getFlag is confirmed as returning the object-flag word from the battle object collision
-    data, which fits the bonus being driven by an object status flag.
+  detail: object_getFlag is confirmed as returning the object-flag word from the battle object collision data, which
+    fits the bonus being driven by an object status flag.
   refs:
   - cport/src/game/asm31_80EBE00.c
 changes:
@@ -114,6 +111,10 @@ changes:
   what: rename sub_80FFAA0 -> ai_judgeMan_lookupTierValueWithBonus_80FFAA0
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

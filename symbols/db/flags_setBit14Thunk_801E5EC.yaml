@@ -4,15 +4,13 @@ kind: function
 status: probable
 summary: 'Proposed name: flags_setBit14Thunk_801E5EC. Sets flag bit 14 (0x4000) in the flag word of eStruct2035280
   by tail-calling flagSetBits_eStruct2035280_801BEB8, and passes its results back.'
-interface: 'void sub_801E5EC(void); /* in: lr only; out: r0-r2, N/Z/C and lr as produced by sub_801BEB8
-  */'
+interface: 'void sub_801E5EC(void); /* in: lr only; out: r0-r2, N/Z/C and lr as produced by sub_801BEB8 */'
 details: 'Trivial wrapper: pushes lr, loads r0 with 1 << 14 = 0x4000 via "mov r0,#1; lsl r0,r0,#14", tail-calls
-  sub_801BEB8, and returns with pop {pc}. It contributes no logic of its own; r0-r2 and the N/Z/C flags
-  the caller sees are exactly whatever sub_801BEB8 leaves. The lift must reproduce C=0 (and N=0, Z=0)
-  from the lsl before the call since the callee passes C through unchanged. Without callers of this wrapper
-  or knowledge of what sub_801BEB8 does with its argument, the game meaning of the constant 0x4000 is
-  unknown; in MMBN code such a single hard-coded argument often selects a mode, text/sound id, or flag
-  bank in the callee.
+  sub_801BEB8, and returns with pop {pc}. It contributes no logic of its own; r0-r2 and the N/Z/C flags the caller
+  sees are exactly whatever sub_801BEB8 leaves. The lift must reproduce C=0 (and N=0, Z=0) from the lsl before the
+  call since the callee passes C through unchanged. Without callers of this wrapper or knowledge of what sub_801BEB8
+  does with its argument, the game meaning of the constant 0x4000 is unknown; in MMBN code such a single hard-coded
+  argument often selects a mode, text/sound id, or flag bank in the callee.
 
   '
 evidence:
@@ -22,16 +20,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
-    sub_801E5EC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801E5EC
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801E5EC
 
     ./wf verify --function sub_801E5EC --snapshots build-snapshots'
-  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,71 +49,69 @@ evidence:
   reproduce: grep -l '^0801e5ec ' tools/traces/coverage/*.prof
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Register preservation (tools/abi/preserves.py, kind unwritten, v): The original never writes
-    the V flag (its last flag-setting instruction is an LSL, which sets N/Z/C only, and the callee leaves
-    V alone), but the readable version built the flags with SET_FLAGS_ADD, which also writes V. It now
-    sets N/Z (SET_FLAGS_NZ) and C directly with the same values, leaving V as the caller had it.'
+  detail: 'Register preservation (tools/abi/preserves.py, kind unwritten, v): The original never writes the V flag
+    (its last flag-setting instruction is an LSL, which sets N/Z/C only, and the callee leaves V alone), but the
+    readable version built the flags with SET_FLAGS_ADD, which also writes V. It now sets N/Z (SET_FLAGS_NZ) and
+    C directly with the same values, leaving V as the caller had it.'
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: 'python3 tools/abi/preserves.py --function sub_801E5EC   # reports nothing; before the fix
-    it reported v'
+  reproduce: 'python3 tools/abi/preserves.py --function sub_801E5EC   # reports nothing; before the fix it reported
+    v'
 - method: difftest
   date: '2026-12-06'
-  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's
-    captured calls.
+  detail: Readable vs lifted after the register-preservation fix, on random inputs and on the original's captured
+    calls.
   reproduce: make -C cport/host BUILD=../build-pv-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest
-    -n 2000 sub_801E5EC && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/sub_801E5EC
-    sub_801E5EC
-  result: 'random: (2000 trials, 0 failures, 0 out-of-domain); captured: (8 snapshots, 8 runs, 0 failures,
-    0 out-of-domain)'
+    -n 2000 sub_801E5EC && BN6F_ROM=../bn6f/bn6f.gba build-pv-host/difftest -S ../build-snapshots/sub_801E5EC sub_801E5EC
+  result: 'random: (2000 trials, 0 failures, 0 out-of-domain); captured: (8 snapshots, 8 runs, 0 failures, 0 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these
-    fixes; on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
+  detail: Port built after the register-preservation fixes (HEAD + the uncommitted leftovers batch + these fixes;
+    on the spare, ~/pb/cport/build-pb, copied to ~/recomp/build-pv/port-preserves, sha1 9449d0a02c31564fefa6b55fe4aa431eadaadc46)
     run against the original on every route in tools/traces/routes.tsv.
   reproduce: 'make -C cport BUILD=build-pb && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
-    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   #
-    from ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
+    comma separated> --tag preserves-pv2 --out check/preserves-pv2 build-pv/port-preserves/bn6f_lifted.gba   # from
+    ~/recomp with ROOT=$HOME/recomp, the ROM inside the checkout'
   result: 0 of 118 routes failed (suite tag preserves-pv2)
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads r0 with 1 << 14 and calls flagSetBits_eStruct2035280_801BEB8, then returns.
-    It contains no other logic.
+  detail: The function loads r0 with 1 << 14 and calls flagSetBits_eStruct2035280_801BEB8, then returns. It contains
+    no other logic.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its listed caller dispatch_801DA48 takes a routine bit mask, which suggests this thunk sets
-    the bit that matches the clear thunk sub_801E5E0 on the other path.
+  detail: Its listed caller dispatch_801DA48 takes a routine bit mask, which suggests this thunk sets the bit that
+    matches the clear thunk sub_801E5E0 on the other path.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC|flags_setBit14Thunk_801E5EC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC|flags_setBit14Thunk_801E5EC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads r0 with 1 shifted left by 14 (0x4000), calls flagSetBits_eStruct2035280_801BEB8,
-    and returns with pop {pc}. It has no other logic.
+  detail: The assembly loads r0 with 1 shifted left by 14 (0x4000), calls flagSetBits_eStruct2035280_801BEB8, and
+    returns with pop {pc}. It has no other logic.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E5EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee is confirmed to OR r0 into the flag word at eStruct2035280+0x44 and return the updated
-    word in r2, which matches the bit 14 meaning.
+  detail: The callee is confirmed to OR r0 into the flag word at eStruct2035280+0x44 and return the updated word
+    in r2, which matches the bit 14 meaning.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C wrapper passes 0x4000 to the callee and copies r1 and r2 back, the same pass-through the
-    assembly does.
+  detail: The C wrapper passes 0x4000 to the callee and copies r1 and r2 back, the same pass-through the assembly
+    does.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller dispatch_801DA48 runs battle scene setup routines selected by a bit mask, so this
-    routine is one of those setup steps that sets a flag bit.
+  detail: The caller dispatch_801DA48 runs battle scene setup routines selected by a bit mask, so this routine is
+    one of those setup steps that sets a flag bit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 changes:
@@ -129,8 +124,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-06'
@@ -153,6 +148,10 @@ changes:
   what: rename sub_801E5EC -> flags_setBit14Thunk_801E5EC
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle
@@ -184,8 +183,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x4000'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ed41e4c12b2eba20

@@ -107,7 +107,7 @@ void load_map_gfx(void) {
 
     if (map_group >= INTERNET_MAP_GROUP_START) {
         /* Internet map: load sprites (0x340 bytes) and a small extra block (0x20 bytes). */
-        queue_gfx_transfer((const void *)A_byte_86C1F80, (void *)0x6017200, 0x340);
+        queue_gfx_transfer((const void *)A_sharedMapSpriteTiles_86C1F80, (void *)0x6017200, 0x340);
         queue_gfx_transfer((const void *)A_internetHpDigitTiles_86C1F20, (void *)A_byte_30016D0, 0x20);
     } else {
         /* Regular map: load the standard sprite block, then run the follow-up transfer. */

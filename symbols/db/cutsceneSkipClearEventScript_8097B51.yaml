@@ -1,4 +1,4 @@
-name: byte_8097B51
+name: cutsceneSkipClearEventScript_8097B51
 address: '0x08097B50'
 kind: data
 status: probable
@@ -7,18 +7,18 @@ summary: 'Proposed name: cutsceneSkipClearEventScript_8097B51. A cutscene skip s
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both cutscenes register it with cs_set_cutscene_skip_script, so it runs when the player skips the cutscene.
-    Its body sets chatbox flags and clears EVENT_FFF.
+  detail: Both cutscenes register it with cs_set_cutscene_skip_script, so it runs when the player skips
+    the cutscene. Its body sets chatbox flags and clears EVENT_FFF.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097B51|cutsceneSkipClearEventScript_8097B51' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097B51|cutsceneSkipClearEventScript_8097B51'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097AB3, cutscenescript_8097B68;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script tests a flag range with cs_jump_if_flag_range_clear and jumps to byte_8097B60 otherwise, which
-    suggests a branch on whether the cutscene already played.
+  detail: The script tests a flag range with cs_jump_if_flag_range_clear and jumps to byte_8097B60 otherwise,
+    which suggests a branch on whether the cutscene already played.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8097B51|cutsceneSkipClearEventScript_8097B51)::' bn6f/data/dat27.s
@@ -52,3 +52,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename byte_8097B51 -> cutsceneSkipClearEventScript_8097B51
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8097B51

@@ -2,18 +2,17 @@ name: battle_spawnEStructVariantRecords_8123D54
 address: '0x08123D54'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnEStructVariantRecords_8123D54. Spawns E-struct records from one of
-  two fixed tables. A zero selector in r0 picks byte_81233F0, and any nonzero value picks byte_81233F8.
-  The chosen table goes to battle_spawnEStructRecordsFromTable_80465A0.'
+summary: 'Proposed name: battle_spawnEStructVariantRecords_8123D54. Spawns E-struct records from one of two fixed
+  tables. A zero selector in r0 picks byte_81233F0, and any nonzero value picks byte_81233F8. The chosen table goes
+  to battle_spawnEStructRecordsFromTable_80465A0.'
 interface: void sub_8123D54(u32 selection /* r0 */)
-details: 'A two-way dispatcher: if r0 is 0 the pointer byte_81233F0 is loaded, otherwise byte_81233F8,
-  and the chosen table address is passed to sub_80465A0, which takes a single pointer argument. The two
-  tables sit side by side in the same pool (0x81233F0 and 0x81233F8, 8 bytes apart), suggesting a pair
-  of short variants of the same kind of text or label data — e.g. a message string set or a two-entry
-  lookup for some on-screen text whose wording differs by context. r0''s value is preserved into r1 across
-  the call only incidentally (the callee leaves r1 untouched), so callers cannot rely on it. Flags (c,
-  v, nz) from sub_80465A0 pass straight through to the caller. The dispatcher itself is a plain thumb
-  tail-call wrapper with no state of its own.
+details: 'A two-way dispatcher: if r0 is 0 the pointer byte_81233F0 is loaded, otherwise byte_81233F8, and the chosen
+  table address is passed to sub_80465A0, which takes a single pointer argument. The two tables sit side by side
+  in the same pool (0x81233F0 and 0x81233F8, 8 bytes apart), suggesting a pair of short variants of the same kind
+  of text or label data — e.g. a message string set or a two-entry lookup for some on-screen text whose wording
+  differs by context. r0''s value is preserved into r1 across the call only incidentally (the callee leaves r1 untouched),
+  so callers cannot rely on it. Flags (c, v, nz) from sub_80465A0 pass straight through to the caller. The dispatcher
+  itself is a plain thumb tail-call wrapper with no state of its own.
 
   '
 evidence:
@@ -23,16 +22,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c
-    sub_8123D54
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_8123D54
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8123D54
 
     ./wf verify --function sub_8123D54 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261009-003921-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261009-003921-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,14 +51,14 @@ evidence:
   reproduce: grep -l '^08123d54 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function tests r0 and loads one of two table pointers (byte_81233F0 or byte_81233F8), then
-    tail-calls battle_spawnEStructRecordsFromTable_80465A0 with that pointer. It does no other work.
+  detail: The function tests r0 and loads one of two table pointers (byte_81233F0 or byte_81233F8), then tail-calls
+    battle_spawnEStructRecordsFromTable_80465A0 with that pointer. It does no other work.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from chipFolder_onEnter and from the chip-use submenu handler, both of which set
-    up on-screen chip or label state. The callee is a table-driven spawner for E-struct records.
+  detail: It is called from chipFolder_onEnter and from the chip-use submenu handler, both of which set up on-screen
+    chip or label state. The callee is a table-driven spawner for E-struct records.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54|battle_spawnEStructVariantRecords_8123D54'
@@ -68,25 +66,25 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly moves r0 into r1, loads the address of byte_81233F0 into r0, and tests r1. On a
-    nonzero value it reloads r0 with byte_81233F8. It then branches to the bl to battle_spawnEStructRecordsFromTable_80465A0
-    with the table pointer in r0. The readable C has the same selection.
+  detail: The assembly moves r0 into r1, loads the address of byte_81233F0 into r0, and tests r1. On a nonzero value
+    it reloads r0 with byte_81233F8. It then branches to the bl to battle_spawnEStructRecordsFromTable_80465A0 with
+    the table pointer in r0. The readable C has the same selection.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8123D54' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee's neighbour description says it is a table-driven spawner that walks a 0xFF-terminated
-    table of (id, slot, param) entries and creates eStruct records. That matches a function that only
-    chooses a table and hands it over.
+  detail: The callee's neighbour description says it is a table-driven spawner that walks a 0xFF-terminated table
+    of (id, slot, param) entries and creates eStruct records. That matches a function that only chooses a table
+    and hands it over.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function takes no other input and returns nothing useful, so the name should describe the
-    table choice and the spawn, as the proposed name does. The callers do not show what selector values
-    they pass, so the exact meaning of the two tables is not confirmed here.
+  detail: The function takes no other input and returns nothing useful, so the name should describe the table choice
+    and the spawn, as the proposed name does. The callers do not show what selector values they pass, so the exact
+    meaning of the two tables is not confirmed here.
   refs:
   - cport/src/game/asm33.c
 changes:
@@ -99,8 +97,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-14'
@@ -123,6 +121,10 @@ changes:
   what: rename sub_8123D54 -> battle_spawnEStructVariantRecords_8123D54
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33.c
 coverage:
 - battles1
@@ -130,10 +132,10 @@ coverage:
 - maps
 open_questions:
 - What sub_80465A0 does with the table pointer (print text? set up a label list? index a font?).
-- What byte_81233F0 and byte_81233F8 actually contain — the two entries differ, but their content and
-  which UI state each corresponds to is unknown.
-- Whether r0 comes from a dialog/state variable elsewhere; no caller analysis pins down the semantic of
-  "selection 0 vs nonzero".
+- What byte_81233F0 and byte_81233F8 actually contain — the two entries differ, but their content and which UI state
+  each corresponds to is unknown.
+- Whether r0 comes from a dialog/state variable elsewhere; no caller analysis pins down the semantic of "selection
+  0 vs nonzero".
 sources:
 - tools/wf run convert-20261009-003921
 signature:
@@ -154,8 +156,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 1 calls, int 0x0'
   - 'model minimax/MiniMax-M3: r0 is read on entry and forwarded to sub_80465A0.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e42dc8f347c3e3d6

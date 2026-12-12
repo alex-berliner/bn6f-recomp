@@ -2,8 +2,8 @@ name: powerAttackChargeTimes_8020404
 address: '0x08020404'
 kind: data
 status: probable
-summary: A table of 16-bit charge-frame durations for navi power attacks, indexed by a value computed
-  from the battle AI data.
+summary: A table of 16-bit charge-frame durations for navi power attacks, indexed by a value computed from the battle
+  AI data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -26,17 +26,16 @@ evidence:
     load_charge_time'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: DeterminePowerAttackChargeTime loads the table base from off_8012FC4, computes an index with
-    mul and add, and reads the entry with ldrh, so each element is a 16-bit value.
+  detail: DeterminePowerAttackChargeTime loads the table base from off_8012FC4, computes an index with mul and add,
+    and reads the entry with ldrh, so each element is a 16-bit value.
   refs:
   - bn6f/data/dat01.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'powerAttackChargeTimes_8020404' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'powerAttackChargeTimes_8020404' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat01.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: load_charge_time places the table address in r2 on the paths that read the table, which agrees
-    that the table holds charge durations used by the power attack code.
+  detail: load_charge_time places the table address in r2 on the paths that read the table, which agrees that the
+    table holds charge durations used by the power attack code.
   refs:
   - bn6f/data/dat01.s
 open_questions:
@@ -52,7 +51,11 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-11'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py

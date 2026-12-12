@@ -2,11 +2,9 @@ name: battle_petNaviDisplayGetEntryAddr_81278D8
 address: '0x081278D8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_petNaviDisplayGetEntryAddr_81278D8. Returns the address of entry [index]
-  in an 8-byte-element array, where index is the signed byte at struct+0xD and the array base is the 32-bit
-  pointer loaded from struct+0x40.'
-interface: 'Next sub_81278D8(void *structR5); /* in: r5 = struct pointer; out: r0 = &struct->field40[index]
-  */'
+summary: 'Proposed name: battle_petNaviDisplayGetEntryAddr_81278D8. Returns the address of entry [index] in an 8-byte-element
+  array, where index is the signed byte at struct+0xD and the array base is the 32-bit pointer loaded from struct+0x40.'
+interface: 'Next sub_81278D8(void *structR5); /* in: r5 = struct pointer; out: r0 = &struct->field40[index] */'
 details: 'Small helper that indexes into an array of 8-byte elements. It reads a signed byte at
 
   r5+0xD (offset 0xD within the struct pointed to by r5), multiplies it by 8 (element
@@ -33,16 +31,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
-    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_81278D8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
+    10 more bn6f files)' --file leaves_farm_1.c sub_81278D8
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81278D8
 
     ./wf verify --function sub_81278D8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
+    of domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,14 +61,14 @@ evidence:
   reproduce: grep -l '^081278d8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sign-extends the byte at struct+0xD, multiplies it by 8, and adds the base pointer
-    at struct+0x40, returning the element address in r0.
+  detail: The routine sign-extends the byte at struct+0xD, multiplies it by 8, and adds the base pointer at struct+0x40,
+    returning the element address in r0.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller battle_petNaviDisplayUpdate_8126CC0 positions the selected entry sprites each frame,
-    which suggests the index byte is the current selection.
+  detail: The caller battle_petNaviDisplayUpdate_8126CC0 positions the selected entry sprites each frame, which
+    suggests the index byte is the current selection.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81278D8|battle_petNaviDisplayGetEntryAddr_81278D8'
@@ -78,24 +76,23 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly does ldrsb r0,[r5,#0xd] (signed index), shifts it left by 3 (times 8), loads the
-    base pointer with ldr r1,[r5,#0x40], and adds them. The result in r0 is base + index*8, which matches
-    the summary.
+  detail: The assembly does ldrsb r0,[r5,#0xd] (signed index), shifts it left by 3 (times 8), loads the base pointer
+    with ldr r1,[r5,#0x40], and adds them. The result in r0 is base + index*8, which matches the summary.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81278D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C comment says the result is struct + 0x40 + index*8, which is wrong. The code loads the
-    pointer value stored at +0x40 and does not add the struct address. The code itself is correct, so
-    only the comment should change.
+  detail: The C comment says the result is struct + 0x40 + index*8, which is wrong. The code loads the pointer value
+    stored at +0x40 and does not add the struct address. The code itself is correct, so only the comment should
+    change.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The single probable caller, battle_petNaviDisplayUpdate_8126CC0, is a per-frame PET navi-display
-    update that positions entries, which fits an entry-address lookup helper.
+  detail: The single probable caller, battle_petNaviDisplayUpdate_8126CC0, is a per-frame PET navi-display update
+    that positions entries, which fits an entry-address lookup helper.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -108,8 +105,8 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33_81263D0.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -128,6 +125,10 @@ changes:
   what: rename sub_81278D8 -> battle_petNaviDisplayGetEntryAddr_81278D8
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story2
@@ -153,8 +154,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'result: captures at exit: r0 int 0x38'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a9b39b49283da5d7

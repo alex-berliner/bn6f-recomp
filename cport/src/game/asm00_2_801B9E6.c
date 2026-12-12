@@ -2932,7 +2932,7 @@ static void update_object_animation(u32 obj) {
     }
 
     /* Transfer character/pattern row to SRAM work buffer (0x30016D0) */
-    u32 pattern_src = A_dword_872F114 + (state << 5);
+    u32 pattern_src = A_battleObjectAnimPalettes_872F114 + (state << 5);
     if (LD8(obj + OBJ_ANIM_STATE) == 3) {
         u8 c = LD8(obj + OBJ_ANIM_COUNTER);
         if (c != 0) {

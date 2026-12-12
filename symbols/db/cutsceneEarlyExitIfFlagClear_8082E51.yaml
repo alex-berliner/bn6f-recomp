@@ -1,4 +1,4 @@
-name: byte_8082E51
+name: cutsceneEarlyExitIfFlagClear_8082E51
 address: '0x08082E50'
 kind: data
 status: probable
@@ -7,23 +7,23 @@ summary: 'Proposed name: cutsceneEarlyExitIfFlagClear_8082E51. Early exit path o
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8082E18 and cutscenescript_8082E3C both branch to this label when EVENT_4E3 is clear, so
-    it is the shared bail-out for that check.
+  detail: cutscenescript_8082E18 and cutscenescript_8082E3C both branch to this label when EVENT_4E3 is
+    clear, so it is the shared bail-out for that check.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E51|cutsceneEarlyExitIfFlagClear_8082E51' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8082E51|cutsceneEarlyExitIfFlagClear_8082E51'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082E18, cutscenescript_8082E3C;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body is a short pause followed by cs_cutscene_end and map reload padding, which fits a scene that
-    stops early without playing its full sequence.
+  detail: The body is a short pause followed by cs_cutscene_end and map reload padding, which fits a scene
+    that stops early without playing its full sequence.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^(byte_8082E51|cutsceneEarlyExitIfFlagClear_8082E51)::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_8082E51:: / cs_pause byte1=0xFF byte2=0x1E / cs_cutscene_end / cs_end_for_map_reload_maybe_8037c64
-    / cs_end_for_map_reload_maybe_8037c64'
+  result: 'definition and first lines: byte_8082E51:: / cs_pause byte1=0xFF byte2=0x1E / cs_cutscene_end
+    / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
 - method: caller-analysis
   date: '2026-12-11'
   detail: Both cutscenescript_8082E18 and cutscenescript_8082E3C use cs_jump_if_flag_range_clear on EVENT_4E3
@@ -52,3 +52,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename byte_8082E51 -> cutsceneEarlyExitIfFlagClear_8082E51
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_8082E51

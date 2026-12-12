@@ -5702,12 +5702,12 @@ static u32 setup_chip_soul_visual(u32 toolkit) {
             extra_src = LD32(r7_val + 0x28);
             break;
         case 1:
-            image_src = A_dword_8732E54;
+            image_src = A_chipPreviewImageTilesA_8732E54;
             extra_src = A_chipPreviewPaletteA_8733394;
             break;
         case 2:
             if (sub_id != 0) {
-                image_src = A_dword_87333B4;
+                image_src = A_chipPreviewImageTilesB_87333B4;
                 extra_src = A_chipPreviewPaletteB_87338F4;
             } else {
                 image_src = A_chipPreviewTileSetA_8733914;

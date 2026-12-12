@@ -1,4 +1,4 @@
-name: byte_809634C
+name: cutsceneSkipExitScript_809634C
 address: '0x0809634C'
 kind: data
 status: probable
@@ -7,23 +7,23 @@ summary: 'Proposed name: cutsceneSkipExitScript_809634C. Shared exit script for 
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80963A0 sets chatbox flags and then jumps here, and cutscenescript_80963A8 also jumps here after
-    its own fade, so this is a common tail reached from two entry points.
+  detail: dword_80963A0 sets chatbox flags and then jumps here, and cutscenescript_80963A8 also jumps
+    here after its own fade, so this is a common tail reached from two entry points.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809634C|cutsceneSkipExitScript_809634C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80963A8, dword_80963A0; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_809634C|cutsceneSkipExitScript_809634C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80963A8, dword_80963A0;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body disables cutscene skip, fades the screen, clears EVENT_137, adds a message range, respawns overworld
-    NPC objects and stops the cutscene camera, which reads as a cleanup and restore step.
+  detail: The body disables cutscene skip, fades the screen, clears EVENT_137, adds a message range, respawns
+    overworld NPC objects and stops the cutscene camera, which reads as a cleanup and restore step.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_809634C|cutsceneSkipExitScript_809634C)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_809634C:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
-    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
+  result: 'definition and first lines: byte_809634C:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_terminate_gfx_anim byte1=0x0E'
 - method: caller-analysis
   date: '2026-12-11'
   detail: dword_80963A0 sets chatbox flags and cs_jumps to byte_809634C, and cutscenescript_80963A8 fades,
@@ -52,3 +52,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename byte_809634C -> cutsceneSkipExitScript_809634C
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_809634C

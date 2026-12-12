@@ -1,4 +1,4 @@
-name: dword_8093298
+name: cutsceneWarpSpawnNpcScript_8093298
 address: '0x08093298'
 kind: data
 status: probable
@@ -8,19 +8,19 @@ summary: 'Proposed name: cutsceneWarpSpawnNpcScript_8093298. Cutscene body that 
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both cutscenescript_8093282 and cutscenescript_809328D warp to a different map offset and then jump to
-    this label, so it is the shared tail after either warp.
+  detail: Both cutscenescript_8093282 and cutscenescript_809328D warp to a different map offset and then
+    jump to this label, so it is the shared tail after either warp.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8093298|cutsceneWarpSpawnNpcScript_8093298' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8093298|cutsceneWarpSpawnNpcScript_8093298'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093282, cutscenescript_809328D;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body includes a native call, an overworld player special animation, cs_spawn_ow_map_object, a text
-    script with cs_wait_chatbox, cs_spawn_cutscene_process and cs_load_gfx_anims, which fits a scene that appears
-    on arrival.
+  detail: The body includes a native call, an overworld player special animation, cs_spawn_ow_map_object,
+    a text script with cs_wait_chatbox, cs_spawn_cutscene_process and cs_load_gfx_anims, which fits a
+    scene that appears on arrival.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(dword_8093298|cutsceneWarpSpawnNpcScript_8093298)::' bn6f/data/dat26.s
@@ -49,3 +49,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename dword_8093298 -> cutsceneWarpSpawnNpcScript_8093298
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_8093298

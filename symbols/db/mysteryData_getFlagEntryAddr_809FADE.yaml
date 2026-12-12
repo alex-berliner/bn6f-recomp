@@ -2,9 +2,9 @@ name: mysteryData_getFlagEntryAddr_809FADE
 address: '0x0809FADE'
 kind: function
 status: probable
-summary: 'Proposed name: mysteryData_getFlagEntryAddr_809FADE. Returns base + (r0 - 0x1400) * 2 as the
-  address of a halfword entry in a buffer whose base is read from the toolkit field oToolkit_Unk2004348_Ptr,
-  and returns that base in r2.'
+summary: 'Proposed name: mysteryData_getFlagEntryAddr_809FADE. Returns base + (r0 - 0x1400) * 2 as the address of
+  a halfword entry in a buffer whose base is read from the toolkit field oToolkit_Unk2004348_Ptr, and returns that
+  base in r2.'
 interface: u16* sub_809FADE(u32 offset /* r0, toolkit in r10 */); also returns the buffer base in r2
 details: 'Loads the pointer stored in the toolkit at oToolkit_Unk2004348_Ptr (a buffer in the
 
@@ -32,16 +32,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm28_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
-    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_809FADE
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
+    10 more bn6f files)' --file leaves_farm_1.c sub_809FADE
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_809FADE
 
     ./wf verify --function sub_809FADE --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    180 out of domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 180 out
+    of domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,8 +62,8 @@ evidence:
   reproduce: grep -l '^0809fade ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the buffer base from the toolkit, subtracts 0x1400, doubles the result and
-    adds the base. It is a pure address calculation that reads no game data.
+  detail: The routine loads the buffer base from the toolkit, subtracts 0x1400, doubles the result and adds the
+    base. It is a pure address calculation that reads no game data.
   refs:
   - cport/src/game/asm28_1.c
 - method: caller-analysis
@@ -72,28 +72,28 @@ evidence:
     uses it for a per-type counter. Both callers treat the result as a slot in the same mystery data buffer.
   refs:
   - cport/src/game/asm28_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FADE|mysteryData_getFlagEntryAddr_809FADE'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FADE|mysteryData_getFlagEntryAddr_809FADE' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm28_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the toolkit pointer into r2, subtracts 0x1400 from r0, multiplies by 2, and
-    adds r2. This matches the C and the stated return values in r0 and r2.
+  detail: The assembly loads the toolkit pointer into r2, subtracts 0x1400 from r0, multiplies by 2, and adds r2.
+    This matches the C and the stated return values in r0 and r2.
   refs:
   - cport/src/game/asm28_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FADE' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm28_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The name getFlagEntryAddr fits the caller mysteryData_writeFlagPairAtOffset_809FACE, which writes
-    a 16-bit value at the returned address. getMysteryDataRewards also uses the result as a per-type counter,
-    so the name covers more than event flags.
+  detail: The name getFlagEntryAddr fits the caller mysteryData_writeFlagPairAtOffset_809FACE, which writes a 16-bit
+    value at the returned address. getMysteryDataRewards also uses the result as a per-type counter, so the name
+    covers more than event flags.
   refs:
   - cport/src/game/asm28_1.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: That the buffer is in the 0x02004xxx region comes only from the field name. The code itself
-    does not show the region, so that part of the summary is unverified.
+  detail: That the buffer is in the 0x02004xxx region comes only from the field name. The code itself does not show
+    the region, so that part of the summary is unverified.
   refs:
   - cport/src/game/asm28_1.c
 changes:
@@ -106,8 +106,8 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm28_1.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm28_1.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -126,6 +126,10 @@ changes:
   what: rename sub_809FADE -> mysteryData_getFlagEntryAddr_809FADE
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm28_1.c
 coverage:
 - battle
@@ -139,11 +143,10 @@ coverage:
 - story3
 - wander
 open_questions:
-- What lives at the buffer pointed to by oToolkit_Unk2004348_Ptr, and what the 0x1400 base offset corresponds
-  to (a second layer or region inside the buffer?)
+- What lives at the buffer pointed to by oToolkit_Unk2004348_Ptr, and what the 0x1400 base offset corresponds to
+  (a second layer or region inside the buffer?)
 - Which callers use the r2 (base) return value, since only r0 is the computed entry address
-- Whether the incoming r0 is a byte offset within the second region or an entry index that the caller
-  pre-multiplied
+- Whether the incoming r0 is a byte offset within the second region or an entry index that the caller pre-multiplied
 sources:
 - tools/wf run convert-20261008-220911
 signature:
@@ -164,8 +167,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, int 0x14e0, 0x14e1, 0x14e8, 0x14e9'
   - 'result: captures at exit: r0 ram unk_2004348+0x1c0, unk_2004348+0x1c2, unk_2004348+0x1d0, unk_2004348+0x1d2'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:201be157ce8a6e6e

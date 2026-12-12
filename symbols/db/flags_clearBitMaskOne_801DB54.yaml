@@ -4,8 +4,8 @@ kind: function
 status: probable
 summary: 'Proposed name: flags_clearBitMaskOne_801DB54. Clears bit 0x1 of the battle flag word at eStruct2035280+0x44
   by calling flags_clearBits_20352C4_801BEC2 with mask 1. It does no other work.'
-interface: 'void sub_801DB54(void); // trampoline: enters with lr only, returns whatever sub_801BEC2 leaves
-  in r0-r2 and flags'
+interface: 'void sub_801DB54(void); // trampoline: enters with lr only, returns whatever sub_801BEC2 leaves in r0-r2
+  and flags'
 details: 'Immediately pushes lr, sets r0 = 1 (mov r0,#1), then executes a redundant
 
   "lsl r0, r0, #0" which only re-flags the value in r0 (N=0, Z=0 for the
@@ -36,16 +36,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
-    sub_801DB54
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_801DB54
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801DB54
 
     ./wf verify --function sub_801DB54 --snapshots build-snapshots'
-  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,18 +65,18 @@ evidence:
   reproduce: grep -l '^0801db54 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the constant 1 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, with
-    no other work of its own.
+  detail: The function loads the constant 1 into r0 and tail-calls flags_clearBits_20352C4_801BEC2, with no other
+    work of its own.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dispatch_801DACC calls this wrapper alongside sub_801DB6C, so it is one of a small set of fixed-mask
-    flag clears inside a dispatcher.
+  detail: dispatch_801DACC calls this wrapper alongside sub_801DB6C, so it is one of a small set of fixed-mask flag
+    clears inside a dispatcher.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54|flags_clearBitMaskOne_801DB54'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DB54|flags_clearBitMaskOne_801DB54' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
@@ -89,14 +88,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed callee clears the bits in r0 from the flag word at eStruct2035280+0x44, so this
-    wrapper clears bit 0x1 there.
+  detail: The confirmed callee clears the bits in r0 from the flag word at eStruct2035280+0x44, so this wrapper
+    clears bit 0x1 there.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: dispatch_801DACC is the caller in the neighbour list, which fits this being a small flag-reset
-    step inside the battle update flow.
+  detail: dispatch_801DACC is the caller in the neighbour list, which fits this being a small flag-reset step inside
+    the battle update flow.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 changes:
@@ -109,8 +108,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -129,6 +128,10 @@ changes:
   what: rename sub_801DB54 -> flags_clearBitMaskOne_801DB54
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle
@@ -143,8 +146,8 @@ related:
 open_questions:
 - what does sub_801BEC2 do, and what does an argument of 1 select versus 0 or 2?
 - who calls sub_801DB54 and in which game context?
-- is this a named game-side entry point (e.g. an event or state handler) that should inherit the callee's
-  subsystem prefix?
+- is this a named game-side entry point (e.g. an event or state handler) that should inherit the callee's subsystem
+  prefix?
 sources:
 - tools/wf run convert-20261008-231241
 signature:
@@ -161,8 +164,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0d21775094d6107e

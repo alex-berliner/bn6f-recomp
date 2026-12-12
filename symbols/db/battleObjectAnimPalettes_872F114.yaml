@@ -1,4 +1,4 @@
-name: dword_872F114
+name: battleObjectAnimPalettes_872F114
 address: '0x0872F114'
 kind: data
 status: probable
@@ -7,28 +7,28 @@ summary: 'Proposed name: battleObjectAnimPalettes_872F114. A table of 23 sixteen
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: update_object_animation indexes the block as base + (state << 5), so each animation state owns a 32-byte
-    slice. The caller calls this a pattern source, but the data is not tile pixels.
+  detail: update_object_animation indexes the block as base + (state << 5), so each animation state owns
+    a 32-byte slice. The caller calls this a pattern source, but the data is not tile pixels.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872F114|battleObjectAnimPalettes_872F114' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872F114|battleObjectAnimPalettes_872F114'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94,
     update_object_animation; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 736 bytes is 23 entries of 32 bytes. Each entry starts with a 0x0000 colour word (transparent index) and
-    contains 0x7FFF-style BGR555 colours, which means each entry is a 16-colour palette.
+  detail: 736 bytes is 23 entries of 32 bytes. Each entry starts with a 0x0000 colour word (transparent
+    index) and contains 0x7FFF-style BGR555 colours, which means each entry is a 16-colour palette.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872F114|battleObjectAnimPalettes_872F114)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872F114:: / .word 0x61050000, 0x327D7EEC, 0x11101DB8, 0x4BB0C42, 0x4B3F4
-    / .word 0x76451144, 0x5D6334C3, 0x73FF0B1F, 0x4510000, 0x41430 / .word 0x110F06DE, 0x1A5F0000, 0x28A219B6, 0x730E2E5B,
-    0x4B1F / .word 0x7FFF5E04, 0x18EB0000, 0x1E2A2DEF, 0x29F9171E, 0x5D84'
+  result: 'definition and first lines: dword_872F114:: / .word 0x61050000, 0x327D7EEC, 0x11101DB8, 0x4BB0C42,
+    0x4B3F4 / .word 0x76451144, 0x5D6334C3, 0x73FF0B1F, 0x4510000, 0x41430 / .word 0x110F06DE, 0x1A5F0000,
+    0x28A219B6, 0x730E2E5B, 0x4B1F / .word 0x7FFF5E04, 0x18EB0000, 0x1E2A2DEF, 0x29F9171E, 0x5D84'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 also references the same label in its code, so the block is shared
-    with the PwrAtk AI.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 also references the same label in its code, so the block
+    is shared with the PwrAtk AI.
   refs:
   - bn6f/data/dat38_86.s
 - method: caller-analysis
@@ -54,8 +54,8 @@ evidence:
   reproduce: grep -n -A3 -E '^dword_872F114::' bn6f/data/dat38_86.s
   result: 23 x 32 = 736 of 736 bytes
 open_questions:
-- Whether the caller's pattern_src name is a misreading and these are palettes, or the palette is used as a per-state
-  colour source for the sprite transfer.
+- Whether the caller's pattern_src name is a misreading and these are palettes, or the palette is used
+  as a per-state colour source for the sprite transfer.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,3 +68,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename dword_872F114 -> battleObjectAnimPalettes_872F114
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_872F114

@@ -1,4 +1,4 @@
-name: byte_808D96A
+name: cutsceneMapExitScript_808D96A
 address: '0x0808D96A'
 kind: data
 status: probable
@@ -8,23 +8,23 @@ summary: 'Proposed name: cutsceneMapExitScript_808D96A. Shared cutscene exit seq
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_808D9D6 and cutscenescript_808D9DE both jump to it after a fade, so it is the shared ending
-    of that cutscene.
+  detail: cutscenescript_808D9D6 and cutscenescript_808D9DE both jump to it after a fade, so it is the
+    shared ending of that cutscene.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808D96A|cutsceneMapExitScript_808D96A' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808D96A|cutsceneMapExitScript_808D96A'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808D9D6, cutscenescript_808D9DE;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It disables the skip script, fades, sets EVENT_123, terminates two gfx anims, writes gamestate bytes,
-    spawns map NPC objects and stops the cutscene camera script.
+  detail: It disables the skip script, fades, sets EVENT_123, terminates two gfx anims, writes gamestate
+    bytes, spawns map NPC objects and stops the cutscene camera script.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^(byte_808D96A|cutsceneMapExitScript_808D96A)::' bn6f/data/dat24.s
-  result: 'definition and first lines: byte_808D96A:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
-    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_123'
+  result: 'definition and first lines: byte_808D96A:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_123'
 - method: caller-analysis
   date: '2026-12-11'
   detail: cutscenescript_808D9D6 ends with cs_jump destination1=byte_808D96A, and cutscenescript_808D9DE
@@ -40,8 +40,8 @@ evidence:
   refs:
   - bn6f/data/dat24.s
 open_questions:
-- The meaning of the gamestate bytes and of EVENT_88 and EVENT_89 is not shown in this context. The symdb note in
-  the context refers to a different label.
+- The meaning of the gamestate bytes and of EVENT_88 and EVENT_89 is not shown in this context. The symdb
+  note in the context refers to a different label.
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,3 +54,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename byte_808D96A -> cutsceneMapExitScript_808D96A
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- byte_808D96A

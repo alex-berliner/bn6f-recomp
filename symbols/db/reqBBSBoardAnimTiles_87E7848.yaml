@@ -1,4 +1,4 @@
-name: dword_87E7848
+name: reqBBSBoardAnimTiles_87E7848
 address: '0x087E7848'
 kind: data
 status: probable
@@ -12,20 +12,20 @@ evidence:
     reqBBS_vram_813E6D0 uploads it with the same parameters as the other blocks.
   refs:
   - bn6f/data/dat38_92.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7848|reqBBSBoardAnimTiles_87E7848' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224, reqBBS_vram_813E6D0;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87E7848|reqBBSBoardAnimTiles_87E7848'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_draw_813E224,
+    reqBBS_vram_813E6D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 96 bytes of 4bpp pixel data, a little shorter than the others, and follows the same
-    structure as the sibling blocks.
+  detail: The block is about 96 bytes of 4bpp pixel data, a little shorter than the others, and follows
+    the same structure as the sibling blocks.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^(dword_87E7848|reqBBSBoardAnimTiles_87E7848)::' bn6f/data/dat38_92.s
-  result: 'definition and first lines: dword_87E7848:: / .word 0x4B9E0000, 0x39DA3113, 0x3D7824D4, 0x10DF3515, 0x3D89
-    / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x4B9E0000, 0x31B92 / .word 0x395724D4, 0x10DF3114, 0x3D89739C, 0x5DA03BDF,
-    0x3E71 / .word 0x7BFE3BF2, 0x4B9E0000, 0x3E1824CF, 0x395724D4, 0x10DF'
+  result: 'definition and first lines: dword_87E7848:: / .word 0x4B9E0000, 0x39DA3113, 0x3D7824D4, 0x10DF3515,
+    0x3D89 / .word 0x5DA03BDF, 0x3E71284, 0x7BFE3BF2, 0x4B9E0000, 0x31B92 / .word 0x395724D4, 0x10DF3114,
+    0x3D89739C, 0x5DA03BDF, 0x3E71 / .word 0x7BFE3BF2, 0x4B9E0000, 0x3E1824CF, 0x395724D4, 0x10DF'
 - method: caller-analysis
   date: '2026-12-11'
   detail: reqBBS_vram_813E6D0 passes dword_87E7848 as a source address with a copy length of 0x60 bytes,
@@ -55,3 +55,13 @@ changes:
     label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185907)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
+- date: '2026-12-11'
+  what: rename dword_87E7848 -> reqBBSBoardAnimTiles_87E7848
+  where: bn6f 1b43e6aa
+  tool: tools/rename_symbol.py
+previous_names:
+- dword_87E7848

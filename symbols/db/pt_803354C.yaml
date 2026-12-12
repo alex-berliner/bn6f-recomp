@@ -2,8 +2,8 @@ name: pt_803354C
 address: '0x0803354C'
 kind: data
 status: probable
-summary: Pointer table for the internet map groups. Each entry points to a per-component map data table,
-  and NULL marks a slot with no data.
+summary: Pointer table for the internet map groups. Each entry points to a per-component map data table, and NULL
+  marks a slot with no data.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -36,8 +36,8 @@ evidence:
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/SpritePointersList.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: decompress_coord_event references the same table (A_pt_803354C), so a second function indexes
-    it the same way.
+  detail: decompress_coord_event references the same table (A_pt_803354C), so a second function indexes it the same
+    way.
   refs:
   - bn6f/data/SpritePointersList.s
 open_questions:
@@ -52,7 +52,11 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-11'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261211-185438)
   tool: tools/name_data.py promote-data
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 85f30ff3
+  tool: tools/symdoc.py
