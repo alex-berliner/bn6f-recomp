@@ -1244,16 +1244,20 @@ Numbers: `tools/project_stats.py --suite-spare TAG` (lifted, readable, names, co
 `python3 tools/north_star.py --dry` (the north star); `python3 tools/sig/rank_meaning.py` (the meaning score);
 the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
 
-- **Goal of 2026-12-11 (set 07:15, closed 21:51; after batch 118, fa7f30c6):** baseline 38.45% (recounted
-  under the criteria of 07:15), target 41.45%, reached: row 131 of build/north-star-levels.tsv,
+- **Goal of 2026-12-11 (set 07:15; target reached 2026-12-11 14:42; conversion kept running and stopped at the
+  weekly 80% meter on 2026-12-12 23:07, after batch 169, abb3a524):** baseline 38.45% (recounted under the criteria
+  of 07:15), target 41.45%, reached: row 131 of build/north-star-levels.tsv,
   `2026-12-11 14:42  41.49  51.26  31.72  51.79  60.51  43.07` (north star, symbols, C, then the three "before"
-  columns). Now 43.90% (21:34). Repro: `awk -F'\t' '$2>=41.45 && $1>"2026-12-11"{print; exit}' build/north-star-levels.tsv`.
-  - **North star now** (`python3 tools/north_star.py --dry`, 2026-12-11 21:34): overall 43.90%; symbols 55.2%
+  columns). End: 46.3%, 7.9 points over the baseline. Repro: `awk -F'\t' '$2>=41.45 && $1>"2026-12-11"{print; exit}' build/north-star-levels.tsv`.
+  - **North star at the end** (`python3 tools/north_star.py --dry`, 2026-12-12 23:08): overall 46.3%; symbols 55.2%
     (functions 63.6%: none 710, hypothesis 2,835, probable 7,155, confirmed 2,991; struct fields 47.7%: none 0,
     hypothesis 654, probable 487, confirmed 2; data labels 45.8%: none 6, hypothesis 7,076, probable 4,201,
-    confirmed 7); C conversion 32.6% (lifted only 6,530, register form 1,045, typed 5,997, idiomatic 119).
-    Past 24 h (the "past 24 h" line): north star +6.38, symbols +8.06, C +4.71 against 2026-12-10 19:42 (37.52%).
-    The earlier measure ("before levels" line): 53.4% (symbols 62.1%, C 44.7%).
+    confirmed 7); C conversion 37.4% (lifted only 5,951, register form 299, typed 7,269, idiomatic 172).
+    Past 24 h: north star +2.16, symbols +0.00, C +4.32 against 2026-12-11 23:25 (44.12%). The earlier measure
+    ("before levels" line): 58.2% (symbols 62.1%, C 54.3%). Batches 111 to 169 ran in the goal, each with a full
+    suite on the spare ("0 of 123 routes failed") and a row in docs/reviews/2026-12-conversion-log.md
+    (`git log --oneline 95c2ffb83..HEAD | grep -cE "batch [0-9]+:"` is 51 batch commits; batches 136 to 148 installed
+    nothing and made no commit, see 1b4d91d6).
   - **Strict idiomatic check** (`north_star.CRITERIA`, 12 criteria, plus the cast and strict-callee rules): a typed
     function has no (1) guest register or flag, (2) GUEST_CALL (and the part calls no wrapper:
     `untyped_callees()`), (3) bare numeric offset in LD/ST, (4) goto, (5) register-named value (r0..r12, entry_rN,
@@ -1264,16 +1268,16 @@ the assessment of 2026-12-07 is `docs/reviews/2026-12-07-project-assessment.md`.
   - **Meaning score** (Claude Haiku, `python3 tools/sig/rank_meaning.py`, 2026-12-11 21:50, 90 model calls): old
     31.5% (2026-12-10 15:25) -> new 36.57% (31,169 of 31,419 rated: functions 57.95%, data 19.96%; 4,495 texts
     rescored; written to symbols/meaning_scores.tsv). Before that: 29.4% (2026-12-09 start), 31.6% (2026-12-09 end).
+    Not rescored at the end: no symbol changed level after it (symbols 55.2% at both times).
   - **Structs and pointers** (generated `cport/include/bn6f_structs.h`): 58 structs
     (`grep -c '^typedef struct' cport/include/bn6f_structs.h`); 1,400 fields asserted
     (`grep -c '_Static_assert(offsetof' ...`); 373 typed globals (`grep -c '^extern' ...`); typed pointer fields 15 of
-    79 (`python3 tools/header_sync.py status`; `grep -cE '^\s+[A-Z][A-Za-z0-9_]* \*[A-Za-z0-9_]+;' ...` is 15 and
-    `grep -cE '^\s+u32 [A-Za-z0-9_]+;.*-> ' ...` is 64).
-  - **Wrappers** (`python3 tools/unwrap.py stats`): 5 parts have a wrapper that can go (queued for the loop);
-    27 wrappers stay: 25 because the callee has no typed function (the goal rule does not cover them), 1 caller
-    reads result fields, 1 register it leaves reaches the caller. Every wrapper whose callee has a typed function
-    and is not removable is in build-claude-convert/_unwrap/blocked.tsv (1,371 rows, untracked: `build-*` is
-    ignored) and its reason in blocked.limits.tsv (340 rows). Repro:
+    79 (`python3 tools/header_sync.py status`; `grep -cE '^\s+[A-Z][A-Za-z0-9_]* \*[A-Za-z0-9_]+;' ...` is 15).
+  - **Wrappers** (`python3 tools/unwrap.py stats`, 2026-12-12 23:20): 33 parts have a wrapper that can go (37
+    wrappers; new since: typed functions went from 5,997 on 2026-12-11 21:34 to 7,269; queued for the next run);
+    204 stay: 172 because the callee has no typed function (outside the goal rule), 25 caller reads result fields,
+    5 register it leaves reaches the caller, 2 typed function uses guest registers. Their reasons are in
+    build-claude-convert/_unwrap/blocked.limits.tsv (393 rows, untracked: `build-*` is ignored). Repro:
     `timeout 1800 python3 tools/unwrap.py stats --list build-claude-convert/_unwrap/blocked.tsv`.
 - **North star levels** (user, 2026-12-10; `python3 tools/north_star.py`, history in
   build/north-star-levels.tsv). Each item is worth 0, 1/3, 2/3 or 1; each half is the mean over its items:
