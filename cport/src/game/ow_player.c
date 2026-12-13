@@ -1231,24 +1231,23 @@ Next owPlayer_triggerNpcChat(void) {
 }
 
 /* ── ow_player_setCounterTalkStateAfterNpcInteract_809D7C8 ── */
-/* ow_player_setCounterTalkStateAfterNpcInteract_809D7C8: the player object (r5) just finished interacting with an NPC.
- * Read the NPC's movement flag; if it is 4, store 8 into the player's
- * object field Unk_0a (marks the "talking to counter NPC" state).
- * r0 ends up holding the movement flag (or 8 when the store happens),
- * r7 ends up holding the NPC object pointer. Flags: CMP result, except
- * that in the store path the final "mov r0,#8" refreshes only N/Z while
- * C/V keep the values from the CMP. */
-Next ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(void) {
-    R7 = LD32(R5 + oOWPlayerObject_interactedNPCObject_58);
-    R0 = LD8(R7 + oOverworldNPCObject_MovementFlag_0a);
+/* Values of the NPC movement flag and the player action sub-state, from the original code. */
+#define NPC_MOVEMENT_FLAG_TALK_READY       4
+#define PLAYER_SUBSTATE_COUNTER_TALK       8
 
-    SET_FLAGS_CMP(R0, 4);
-    if (R0 == 4) {
-        R0 = 8;
-        ST8(R5 + oOWPlayerObject_ActionSubState, R0);
-        /* mov r0,#8 only updates N/Z; C/V stay as the CMP left them */
-        SET_FLAGS_NZ(R0);
-    }
+/* If the NPC the player just interacted with is in the talk-ready movement state,
+ * put the player into the counter-talk action sub-state. */
+static void ow_player_set_counter_talk_after_npc_interact(u32 player_obj) {
+    u32 npc_obj = LD32(player_obj + oOWPlayerObject_interactedNPCObject_58);
+    u8 npc_movement_flag = LD8(npc_obj + oOverworldNPCObject_MovementFlag_0a);
+
+    if (npc_movement_flag == NPC_MOVEMENT_FLAG_TALK_READY)
+        ST8(player_obj + oOWPlayerObject_ActionSubState, PLAYER_SUBSTATE_COUNTER_TALK);
+}
+
+/* ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(r5 = player object) */
+Next ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(void) {
+    ow_player_set_counter_talk_after_npc_interact(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1825,29 +1824,30 @@ Next createOWPlayerInteractionArea_809DBC4(void) {
 }
 
 /* ── owPlayer_TickCountdownOrWait_809DDCC ── */
-/* owPlayer_TickCountdownOrWait_809DDCC(r5 = overworld player object):
- * Tick the object's Unk_18 countdown timer. While it is still counting down,
- * decrement it and return 1. Once it hits zero, only fail (return 0) while
- * one of the 0xC00000 status bits of Unk_50 is set; otherwise return 1.
- * r0 = result. r2 = 0xC00000 on the status-check path (untouched otherwise).
- * c/v come from the countdown SUBS on the timer path, and are left as the
- * caller set them on the status-check path (TST only updates nz). */
-Next owPlayer_TickCountdownOrWait_809DDCC(void) {
-    u32 countdown = LD16(R5 + oOWPlayerObject_Unk_18);
+/* Bits of oOWPlayerObject_Unk_50 that keep the player from acting. */
+#define OW_PLAYER_WAIT_MASK 0x00C00000
+
+/* Tick a player's countdown timer, or check whether the player may act.
+ * While the 16-bit countdown is nonzero, decrement it and report "still waiting".
+ * Otherwise report "free to act" unless the wait bits in the state word are set.
+ * Returns 1 while the caller should keep waiting, 0 when the wait bits block it. */
+static u32 owPlayer_TickCountdownOrWait(u32 player) {
+    u16 countdown = LD16(player + oOWPlayerObject_Unk_18);
 
     if (countdown != 0) {
-        /* Timer still running: tick it down and report done. */
-        SET_FLAGS_CMP(countdown, 1); /* from SUBS r1, #1 */
-        ST16(R5 + oOWPlayerObject_Unk_18, countdown - 1);
-        R0 = 1;
-    } else {
-        /* Timer expired: check the blocking status bits in Unk_50. */
-        u32 status = LD32(R5 + oOWPlayerObject_Unk_50);
-        u32 blocking = status & 0xC00000;
-        SET_FLAGS_NZ(blocking); /* from TST r2, r1 */
-        R2 = 0xC00000;
-        R0 = (blocking != 0) ? 0 : 1;
+        ST16(player + oOWPlayerObject_Unk_18, (u16)(countdown - 1));
+        return 1;
     }
+
+    u32 state = LD32(player + oOWPlayerObject_Unk_50);
+    if ((state & OW_PLAYER_WAIT_MASK) != 0)
+        return 0;
+    return 1;
+}
+
+/* owPlayer_TickCountdownOrWait_809DDCC(r5 = player) -> r0 */
+Next owPlayer_TickCountdownOrWait_809DDCC(void) {
+    R0 = owPlayer_TickCountdownOrWait(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2100,34 +2100,38 @@ Next ow_gatePendingTileInteraction_809DED4(void) {
 }
 
 /* ── ow_tryTileInteraction_809DF00 ── */
-/* ow_tryTileInteraction_809DF00(r5 = overworld player object, r10 = toolkit):
- * Called when the player tries to interact with the tile in front of them.
- * ow_findInteractableNPC_809E01C checks whether tile interaction is currently blocked (e.g. by
- * a cutscene); if so, the game state byte oGameState_OWPlayerBusyOrCutscene is set to 1 and
- * the function returns 1. Otherwise the tile's interaction value
- * (oOWPlayerObject_Unk_0f) is copied into oGameState_CoordInteractionValue,
- * and if it is nonzero it is also latched into game state offset 0x03, then
- * the function returns 0. R7 is left pointing at the game state struct; NZ
- * reflect the return value. */
-Next ow_tryTileInteraction_809DF00(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_ow_findInteractableNPC_809E01C_result;
+/* register form: generated wrapper: ow_findInteractableNPC_809E01C has no typed C interface yet */
+static inline call_ow_findInteractableNPC_809E01C_result call_ow_findInteractableNPC_809E01C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(ow_findInteractableNPC_809E01C);
+    return (call_ow_findInteractableNPC_809E01C_result){ R0, R2 };
+}
 
-    if (R0 == 0) {
-        /* Interaction is blocked: flag the state and report "blocked". */
-        R7 = LD32(R10 + oToolkit_GameStatePtr);
-        ST8(R7 + oGameState_OWPlayerBusyOrCutscene, 1);
-        R0 = 1;
-    } else {
-        /* Interaction allowed: forward the tile's interaction value. */
-        u32 interactionValue = LD8(R5 + oOWPlayerObject_Unk_0f);
-        R7 = LD32(R10 + oToolkit_GameStatePtr);
-        ST8(R7 + oGameState_CoordInteractionValue, interactionValue);
-        if (interactionValue != 0)
-            ST8(R7 + 3, interactionValue);
-        R0 = 0;
+/* Interact with the tile in front of the player. If an NPC is interactable there,
+ * record the tile's interaction value (and mark the chip description dirty when
+ * it is nonzero) and return 0. Otherwise set the player-busy flag and return 1. */
+static u32 ow_tryTileInteraction(u32 playerObj, u32 toolkit) {
+    u32 npc = call_ow_findInteractableNPC_809E01C(playerObj).r0;
+    /* Read the game state after the call, as the original does. */
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+
+    if (npc == 0) {
+        ST8(gameState + oGameState_OWPlayerBusyOrCutscene, 1);
+        return 1;
     }
 
-    SET_FLAGS_NZ(R0);
+    u8 interactionValue = LD8(playerObj + oOWPlayerObject_Unk_0f);
+    ST8(gameState + oGameState_CoordInteractionValue, interactionValue);
+    if (interactionValue != 0)
+        ST8(gameState + oGameState_ChipDescDirtyFlag, interactionValue);
+    return 0;
+}
+
+/* ow_tryTileInteraction_809DF00: r5 = player object, r10 = toolkit -> r0 (r2 left by the callee) */
+Next ow_tryTileInteraction_809DF00(void) {
+    R0 = ow_tryTileInteraction(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -2279,79 +2283,82 @@ Next owPlayer_checkJumpLandingAccumulateFacing_809DFC0(void) {
 }
 
 /* ── owPlayer_setJumptableIndex09AndOthers_809e004 ── */
-/* owPlayer_setJumptableIndex09AndOthers_809e004(r0 = value, r5 = overworld player object):
- * Clears the player's Unk_0a byte, then stores r0 either into Unk_0b (when the
- * current jumptable index is 0x10) or into the jumptable index itself (offset 9).
- * Leaves r1 = the previous jumptable index; nz/c/v come from comparing it with 0x10. */
-Next owPlayer_setJumptableIndex09AndOthers_809e004(void) {
-    u32 value = R0;
-    u32 player = R5;
-
-    ST8(player + oOWPlayerObject_ActionSubState, 0);
-
-    u32 jumptableIndex = LD8(player + 9);
-    SET_FLAGS_CMP(jumptableIndex, 0x10);
-
-    if (jumptableIndex == 0x10)
-        ST8(player + oOWPlayerObject_Unk_0b, value);
+/* Clear the player's action sub-state. Then store `value` into the Unk_0b field
+ * if the jumptable index is at its 0x10 state, otherwise into the jumptable index. */
+static void owPlayer_setJumptableIndex09AndOthers(u32 playerObject, u8 value) {
+    ST8(playerObject + oOWPlayerObject_ActionSubState, 0);
+    if (LD8(playerObject + oOWPlayerObject_JumptableIndex_09) == 0x10)
+        ST8(playerObject + oOWPlayerObject_Unk_0b, value);
     else
-        ST8(player + 9, value);
+        ST8(playerObject + oOWPlayerObject_JumptableIndex_09, value);
+}
 
-    R1 = jumptableIndex;
+/* owPlayer_setJumptableIndex09AndOthers_809e004(r0 = value, r5 = player object), no results */
+Next owPlayer_setJumptableIndex09AndOthers_809e004(void) {
+    owPlayer_setJumptableIndex09AndOthers(R5, (u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ow_findInteractableNPC_809E01C ── */
-/* ow_findInteractableNPC_809E01C(r5 = player object):
- * Walk the overworld NPC object array looking for the first NPC the player can
- * interact with (slot in use, interaction not disabled) and record it in the
- * player's interactedNPCObject slot.
- * Returns r0 = 0 when an NPC was found; if the first live NPC has interaction
- * disabled, r0 is that NPC's flags word and nothing is stored; r0 = 1 when no
- * live NPC exists.
- * r1 = 1 and r2 = one-past-end of the NPC array on every exit. */
-Next ow_findInteractableNPC_809E01C(void) {
-    u32 player = R5;
-    u32 npc = A_eOverworldNPCObjects; /* == eOverworldNPCObjects */
-    u32 arrayEnd = npc + 0xD80; /* dword_809E048: byte size of the NPC array */
+/* Result of the NPC search: r0 = status (0 = NPC claimed, 1 = none found,
+ * otherwise the NPC's UnkFlags_60 word), r2 = end of the NPC table. */
+typedef struct {
+    u32 r0;
+    u32 r2;
+} FindNpcResult;
 
-    SET_FLAGS_ADD(0xD80, npc); /* add r2, r2, r7 */
-    R1 = 1;
-    R2 = arrayEnd;
+/* Scan the overworld NPC table for a busy NPC the player can talk to.
+ * If one is found and not flagged as non-interactable, record it as the
+ * player's interacted NPC and return 0. If it is flagged, return its flags.
+ * If none is found, return 1. */
+static FindNpcResult find_interactable_npc(u32 player) {
+    FindNpcResult res;
+    u32 npc = A_eOverworldNPCObjects;
+    u32 end = A_eOverworldNPCObjects + 0xD80;
 
-    while ((s32)npc < (s32)arrayEnd) {
-        u32 state = LD32(npc + oOverworldNPCObject_BusyFlag);
-        if ((state & 1) != 0) {
-            /* NPC slot is live: skip it if interaction is disabled. */
-            u32 unkFlags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
-            SET_FLAGS_NZ(unkFlags & 1); /* OW_NPC_UNK_FLAGS_60 bit 0 */
-            if ((unkFlags & 1) == 0) {
-                ST32(player + oOWPlayerObject_interactedNPCObject_58, npc);
-                R0 = 0;
-                RETURN_TO_CALLER();
-            }
-            R0 = unkFlags;
-            RETURN_TO_CALLER();
+    res.r2 = end;
+    res.r0 = 1;  /* default: no interactable NPC */
+
+    for (; (s32)npc < (s32)end; npc += oOverworldNPCObject_Size) {
+        /* Skip NPC slots that are not in use. */
+        if ((LD32(npc + oOverworldNPCObject_BusyFlag) & 1) == 0)
+            continue;
+
+        u32 flags = LD32(npc + oOverworldNPCObject_UnkFlags_60);
+        if (flags & OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION) {
+            res.r0 = flags;
+            return res;
         }
-        npc += oOverworldNPCObject_Size;
-        SET_FLAGS_CMP(npc, arrayEnd);
-    }
 
-    R0 = 1;
+        /* Remember this NPC as the one the player is interacting with. */
+        ST32(player + oOWPlayerObject_interactedNPCObject_58, npc);
+        res.r0 = 0;
+        return res;
+    }
+    return res;
+}
+
+/* ow_findInteractableNPC_809E01C: r5 = player object -> r0 status, r2 table end */
+Next ow_findInteractableNPC_809E01C(void) {
+    FindNpcResult res = find_interactable_npc(R5);
+    R0 = res.r0;
+    R2 = res.r2;
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_ClearStateBytes_D_E_F_809E04C ── */
-/* owPlayer_ClearStateBytes_D_E_F_809E04C:
- * Clear three state bytes (0xD..0xF) of the overworld player object.
- * The caller's r0/r1 are passed through untouched. */
-Next owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
+/* Zero the three state bytes at +0xD, +0xE and +0xF of the overworld player object
+ * (byte_2009F4D..byte_2009F4F). Only memory changes; r0, r1 and the flags are untouched. */
+static void clear_owplayer_state_bytes(void) {
     u32 player = A_eOWPlayerObject;
+    ST8(player + 0xD, 0);
+    ST8(player + 0xE, 0);
+    ST8(player + 0xF, 0);
+}
 
-    ST8(player + 0xD, 0); /* byte_2009F4D */
-    ST8(player + 0xE, 0); /* byte_2009F4E */
-    ST8(player + 0xF, 0); /* byte_2009F4F */
-
+/* owPlayer_ClearStateBytes_D_E_F_809E04C: 0809E04C-0809E064 THUMB, bn6f ow_player.s:2078 */
+Next owPlayer_ClearStateBytes_D_E_F_809E04C(void) {
+    clear_owplayer_state_bytes();
     RETURN_TO_CALLER();
 }
 
@@ -2446,26 +2453,33 @@ Next ClearPlayerCanMoveEventFlag(void) {
 }
 
 /* ── owPlayer_lockPlayerForNonNPCDialogue_809E0B0 ── */
-/* owPlayer_lockPlayerForNonNPCDialogue_809E0B0:
- * Lock the player in place for dialogue with non-NPC objects (pressing L,
- * jacking in, talking to objects): sets the "player is busy" byte, marks
- * event EVENT_1718 (which also relocates the map position on jacking in),
- * and clears the player-can-move event flag.
- * Leaves r0/r1/r3 and the flags as SetEventFlagFromImmediate and
- * ClearPlayerCanMoveEventFlag leave them; returns to the caller's LR. */
-Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
-    /* mark the player as locked into dialogue */
-    R3 = A_eStruct200ace0;
-    ST8(R3, 1);
-
-    /* set event flag EVENT_1718 (bank 0x17, index 0x18) */
-    R0 = 0x17;
-    R1 = 0x18;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline void call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+}
 
-    /* and forbid free movement until the dialogue releases the player */
+typedef struct { u32 r1, r3; bool c, v; } call_ClearPlayerCanMoveEventFlag_result;
+/* register form: generated wrapper: ClearPlayerCanMoveEventFlag has no typed C interface yet */
+static inline call_ClearPlayerCanMoveEventFlag_result call_ClearPlayerCanMoveEventFlag(void) {
     GUEST_CALL(ClearPlayerCanMoveEventFlag);
+    return (call_ClearPlayerCanMoveEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Lock player movement for non-NPC dialogue (break, jack-in, object talk).
+ * Sets the lock byte, then sets event flag EVENT_1718 (0x17, 0x18), which must be
+ * set before the map-location change, and clears the player-can-move flag. */
+static void lock_player_for_non_npc_dialogue(void) {
+    ST8(A_eStruct200ace0, 1);
+    call_SetEventFlagFromImmediate_owPlayer_lockPlayerForNonNPCDialogue_809E0B0(0x17, 0x18);  /* EVENT_1718 */
+    call_ClearPlayerCanMoveEventFlag();
+}
+
+/* owPlayer_lockPlayerForNonNPCDialogue_809E0B0(-> r1 r3 c v lr) */
+Next owPlayer_lockPlayerForNonNPCDialogue_809E0B0(void) {
+    lock_player_for_non_npc_dialogue();
     RETURN_TO_CALLER();
 }
 
@@ -2506,122 +2520,147 @@ Next owPlayer_809E0C8(void) {
 }
 
 /* ── owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 ── */
-/* owPlayer_unlockPlayerAfterNonNPCDialogue_809E122:
- * Called after talking to an overworld character that is not an NPC-scripted
- * interaction: unlock the player again. Clears the "dialogue in progress"
- * byte of eStruct200ace0, lets the player move again via the event-flag
- * system, and clears story event flag 0x1719. */
-#define EVENT_1719 0x1719
-
-Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
-    /* Clear the dialogue-busy byte at eStruct200ace0. */
-    ST8(A_eStruct200ace0, 0);
-
-    /* Re-enable player movement. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SetPlayerCanMoveEventFlag has no typed C interface yet */
+static inline void call_SetPlayerCanMoveEventFlag(void) {
     GUEST_CALL(SetPlayerCanMoveEventFlag);
+}
 
-    /* Clear event flag 0x1719 (ClearEventFlagFromImmediate takes the flag
-     * number split into a high byte in r0 and a low byte in r1). */
-    R0 = EVENT_1719 >> 8;
-    R1 = EVENT_1719 & 0xFF;
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Ends non-NPC dialogue: clears the dialogue byte, re-enables player movement,
+ * and clears the EVENT_1719 event flag (flag arguments 0x17, 0x19). */
+static void unlock_player_after_nonnpc_dialogue(void) {
+    ST8(A_eStruct200ace0, 0);
+    call_SetPlayerCanMoveEventFlag();
+    call_ClearEventFlagFromImmediate_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(0x17, 0x19);
+}
+
+/* Leaves r1, r3 and lr as the callees left them. */
+Next owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
+    unlock_player_after_nonnpc_dialogue();
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_setS200ace0_fixedAnimationSelect_809e13c ── */
-/* owPlayer_setS200ace0_fixedAnimationSelect_809e13c(r0 = animation id):
- * Store the fixed overworld player animation id into eStruct200ace0+2 and set
- * event flag EVENT_1719 (passed to SetEventFlagFromImmediate as group 0x17,
- * flag 0x19). Other registers and flags come back from that call untouched. */
-Next owPlayer_setS200ace0_fixedAnimationSelect_809e13c(void) {
-    /* ldr r3, =eStruct200ace0; strb r0, [r3, #2] (field offset 2) */
-    ST8(A_eStruct200ace0 + 2, R0);
-
-    /* movflag EVENT_1719; movs r1, #25 */
-    R0 = 0x17;
-    R1 = 0x19;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_owPlayer_setS200ace0_fixedAnimationSelect_809e13c){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Store the fixed animation selection for the overworld player, then set EVENT_1719.
+ * The flags left by the event-flag call are the function's result (C and V are not touched here). */
+static void set_owPlayer_fixed_animation_select(u8 animation_select) {
+    ST8(A_eStruct200ace0 + oS200ace0_owPlayerFixedAnimationSelect_02, animation_select);
+    call_SetEventFlagFromImmediate_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(0x17, 0x19);  /* movflag EVENT_1719: group 0x17, bit 0x19 */
+}
+
+/* owPlayer_setS200ace0_fixedAnimationSelect_809e13c(r0 = animation select) */
+Next owPlayer_setS200ace0_fixedAnimationSelect_809e13c(void) {
+    set_owPlayer_fixed_animation_select((u8)R0);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_RequestFixedAnimation_809E14C ── */
-/* owPlayer_RequestFixedAnimation_809E14C(r0 = fixed-animation id):
- * Called when the overworld player is told to play a fixed animation.
- * owPlayer_isBusyOrCutsceneActive_809E462 decides whether that animation can take effect immediately:
- *   - if it returns 0 (Z set), the id is written to the fixed-animation
- *     select byte at eStruct200ace0+2 (byte_200ACE2) and the event flag
- *     EVENT_1719 (bank 0x17, flag 0x19) is raised;
- *   - otherwise the request is deferred by parking the id in the byte at
- *     eStruct200ace0+0x1c (byte_200ACFC).
- * r4-r7 are preserved (the id is passed to owPlayer_isBusyOrCutsceneActive_809E462 in r4/r7's struct
- * pointer, but both are restored before returning). */
-Next owPlayer_RequestFixedAnimation_809E14C(void) {
-    u32 anim = R0;
-    u32 saved_r4 = R4;
-    u32 saved_r7 = R7;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; bool z, n; } call_owPlayer_isBusyOrCutsceneActive_809E462_result;
+/* register form: generated wrapper: owPlayer_isBusyOrCutsceneActive_809E462 has no typed C interface yet */
+static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_isBusyOrCutsceneActive_809E462(void) {
+    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
+    return (call_owPlayer_isBusyOrCutsceneActive_809E462_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    R4 = anim;                  /* mov r4, r0: owPlayer_isBusyOrCutsceneActive_809E462 reads r4 */
-    R7 = A_eStruct200ace0;      /* ldr r7, =eStruct200ace0 */
+typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_owPlayer_RequestFixedAnimation_809E14C){ R1, R3 };
+}
 
-    /* owPlayer_isBusyOrCutsceneActive_809E462 reports in Z whether the animation can be applied now. */
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462); /* answers in Z; the original branches on it */
+/* Ask the player to play a fixed animation. If the player is idle, store the
+ * animation as the selected fixed animation and raise EVENT_1719. Otherwise
+ * queue it as pending. r3 is returned unchanged on the pending path. */
+static u32 request_fixed_animation(u32 animationId, u32 r3_in) {
+    u32 r3_out = r3_in;
 
-    if (ZERO_FLAG()) {
-        /* Approved: select the animation right away and flag the event. */
-        ST8(A_eStruct200ace0 + 2, R4);  /* owPlayerFixedAnimationSelect */
-
-        /* movflag EVENT_1719 -> SetEventFlagFromImmediate(0x17, 0x19) */
-        R0 = 0x17;
-        R1 = 0x19;
-        GUEST_CALL(SetEventFlagFromImmediate);
+    if (call_owPlayer_isBusyOrCutsceneActive_809E462().z) {
+        /* Not busy or in a cutscene: select the animation and set the event flag */
+        ST8(A_eStruct200ace0 + oS200ace0_owPlayerFixedAnimationSelect_02, animationId);
+        r3_out = call_SetEventFlagFromImmediate_owPlayer_RequestFixedAnimation_809E14C(0x17, 0x19).r3;
     } else {
-        /* Denied: remember the requested animation for later. */
-        ST8(A_eStruct200ace0 + oS200ace0_PendingFixedAnimationId, R4);
+        /* Busy: keep the request until the player is free */
+        ST8(A_eStruct200ace0 + oS200ace0_PendingFixedAnimationId, animationId);
     }
 
-    /* pop {r4-r7,pc} */
-    R4 = saved_r4;
-    R7 = saved_r7;
+    return r3_out;
+}
+
+/* owPlayer_RequestFixedAnimation_809E14C: r0 = animation id, r10 = context.
+ * Outputs r3; r4-r7 are preserved by the original and left untouched here. */
+Next owPlayer_RequestFixedAnimation_809E14C(void) {
+    R3 = request_fixed_animation(R0, R3);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 ── */
-/* owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188
- *   (r0 = new X, r1 = new Y, r2 = new Z):
- * Shifts the overworld player's current position into its "next" position
- * slots, then writes the given coordinates as the player's new position.
- * Finally mirrors the new position into the shared overworld-player state
- * (s200ace0) via the indirect setter, as a tail call.
- * On return, r3 holds the s200ace0 base address (left by the tail call);
- * r0-r2 and r7 are unchanged. */
-Next owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(void) {
-    u32 player = LD32(LD32(R10 + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr);
+/* Move the overworld player to (x, y, z).
+ * The player object's old position is first copied into its "next" coordinate fields.
+ * The new position is also written to the player coordinates in eStruct200ace0.
+ * Returns the address of eStruct200ace0, which the original leaves in r3. */
+static u32 move_overworld_player(u32 x, u32 y, u32 z, u32 toolkit) {
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
 
     ST32(player + oOWPlayerObject_NextX, LD32(player + oOWPlayerObject_X));
     ST32(player + oOWPlayerObject_NextY, LD32(player + oOWPlayerObject_Y));
     ST32(player + oOWPlayerObject_NextZ, LD32(player + oOWPlayerObject_Z));
 
-    ST32(player + oOWPlayerObject_X, R0);
-    ST32(player + oOWPlayerObject_Y, R1);
-    ST32(player + oOWPlayerObject_Z, R2);
+    ST32(player + oOWPlayerObject_X, x);
+    ST32(player + oOWPlayerObject_Y, y);
+    ST32(player + oOWPlayerObject_Z, z);
 
-    /* Tail call: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(r0 = X, r1 = Y, r2 = Z) */
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
+    /* same stores as owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, which the original falls into */
+    ST32(A_eStruct200ace0 + oS200ace0_PlayerX, x);
+    ST32(A_eStruct200ace0 + oS200ace0_PlayerY, y);
+    ST32(A_eStruct200ace0 + oS200ace0_PlayerZ, z);
+
+    return A_eStruct200ace0;
+}
+
+/* (r0 = x, r1 = y, r2 = z, r10 = toolkit) -> r3 = &eStruct200ace0; r7 is preserved */
+Next owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(void) {
+    R3 = move_overworld_player(R0, R1, R2, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 ── */
-/* owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(r0 = x, r1 = y, r2 = z):
- * Store the player's overworld coordinates into the eStruct200ace0 struct
- * (PlayerX has no named offset macro, the disassembly uses the raw 0x8).
- * r3 is left pointing at that struct. */
+/* Store the player's X, Y and Z coordinates in the player state block.
+ * Returns the block's address, which the original leaves in r3. */
+static u32 set_player_coords(u32 x, u32 y, u32 z) {
+    u32 player_state = A_eStruct200ace0;
+    ST32(player_state + oS200ace0_PlayerX, x);
+    ST32(player_state + oS200ace0_PlayerY, y);
+    ST32(player_state + oS200ace0_PlayerZ, z);
+    return player_state;
+}
+
+/* owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(r0 = X, r1 = Y, r2 = Z) -> r3 */
 Next owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(void) {
-    R3 = A_eStruct200ace0;
-    ST32(R3 + 8, R0); /* oS200ace0_PlayerX */
-    ST32(R3 + oS200ace0_PlayerY, R1);
-    ST32(R3 + oS200ace0_PlayerZ, R2);
+    R3 = set_player_coords(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -2686,73 +2725,80 @@ Next ow_getPlayerPosition(void) {
 }
 
 /* ── owPlayer_offsetS200ace0Coords_809e1fa ── */
-/* owPlayer_offsetS200ace0Coords_809e1fa(r0 = dx, r1 = dy, r2 = dz):
- * offset the player's overworld position by the given delta. The struct
- * pointer is reloaded from the literal pool into a scratch register; the
- * caller's r7 is saved on entry and restored on exit, so it is preserved.
- * Flags come from the final add (the Z update), which also leaves the new
- * Z in r3. */
+/* Result of adding to the player's Z coordinate: the value before and after the add.
+ * The original's last flag-setting add is on Z, so the flags follow from z_before + dz. */
+typedef struct {
+    u32 z_before;
+    u32 z_after;
+} PlayerZAdd;
 
+/* Adds dx, dy, dz to the player's position in eStruct200ace0 and stores each result. */
+static PlayerZAdd offset_player_position(u32 dx, u32 dy, u32 dz) {
+    u32 player = A_eStruct200ace0;
+    PlayerZAdd result;
+
+    ST32(player + oS200ace0_PlayerX, LD32(player + oS200ace0_PlayerX) + dx);
+    ST32(player + oS200ace0_PlayerY, LD32(player + oS200ace0_PlayerY) + dy);
+
+    result.z_before = LD32(player + oS200ace0_PlayerZ);
+    result.z_after = result.z_before + dz;
+    ST32(player + oS200ace0_PlayerZ, result.z_after);
+    return result;
+}
+
+/* owPlayer_offsetS200ace0Coords_809e1fa(r0 = dx, r1 = dy, r2 = dz) -> r3, flags from the Z add.
+ * r7 is saved and restored by the original's push/pop, so it is left unchanged here. */
 Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
-    u32 const player = A_eStruct200ace0;
-
-    u32 x = LD32(player + oS200ace0_PlayerX);
-    x += R0;
-    ST32(player + oS200ace0_PlayerX, x);
-
-    u32 y = LD32(player + oS200ace0_PlayerY);
-    y += R1;
-    ST32(player + oS200ace0_PlayerY, y);
-
-    u32 oldZ = LD32(player + oS200ace0_PlayerZ);
-    SET_FLAGS_ADD(oldZ, R2);
-    u32 z = oldZ + R2;
-    ST32(player + oS200ace0_PlayerZ, z);
-
-    R3 = z;
+    PlayerZAdd z = offset_player_position(R0, R1, R2);
+    R3 = z.z_after;
+    SET_FLAGS_ADD(z.z_before, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── returnZero_809E228 ── */
-/* returnZero_809E228: always returns 0 (likely a stub/callback). */
+/* returnZero_809E228: 0809E228-0809E230 THUMB, bn6f ow_player.s:2460
+ * Returns 0 in r0. Flags are clobbered and not part of the output contract. */
+static u32 return_zero(void) {
+    return 0;
+}
+
+/* returnZero_809E228(lr) -> r0 */
 Next returnZero_809E228(void) {
-    R0 = 0;
+    R0 = return_zero();
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_setInteractionLocked_809e230 ── */
-/* owPlayer_setInteractionLocked_809e230:
- * Marks the overworld player object as interaction-locked (e.g. while a
- * cutscene/dialog is running). r10 = toolkit pointer.
- * Outputs: r0 = 1, r3 = overworld player object, NZ set from r0 = 1. */
+/* Locks interaction with the overworld player object by setting its
+ * InteractionLocked byte to TRUE. toolkit is the toolkit pointer (r10).
+ * Returns the player object pointer (r3). */
+static u32 owPlayer_lockInteraction(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 playerObject = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    ST8(playerObject + oOWPlayerObject_InteractionLocked, TRUE);
+    return playerObject;
+}
+
+/* owPlayer_setInteractionLocked_809e230(r10 = toolkit) -> r3 = player object.
+ * r0 and the flags are clobbered by the original, so nothing else is written. */
 Next owPlayer_setInteractionLocked_809e230(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-
-    R0 = 1;
-    SET_FLAGS_NZ(R0);
-    ST8(player + oOWPlayerObject_InteractionLocked, R0);
-    R3 = player;
-
+    R3 = owPlayer_lockInteraction(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_clearInteractionLocked_809e23c ── */
-/* owPlayer_clearInteractionLocked_809e23c:
- * Clear the "currently interacting with something" flag on the overworld
- * player object, so the player can start a new interaction afterwards.
- * Inputs:  r10 = toolkit pointer.
- * Outputs: r0 = 0, r3 = overworld player object pointer, nz from r0.
- */
-Next owPlayer_clearInteractionLocked_809e23c(void) {
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
+/* Clear the interaction-lock flag on the overworld player object.
+ * Takes the toolkit pointer (r10) and returns the player object pointer (r3). */
+static u32 clear_player_interaction_locked(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
     u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+    ST8(player + oOWPlayerObject_InteractionLocked, FALSE);
+    return player;
+}
 
-    R0 = 0;
-    R3 = player;
-    SET_FLAGS_NZ(R0);
-    ST8(player + oOWPlayerObject_InteractionLocked, 0);
-
+/* owPlayer_clearInteractionLocked_809e23c(r10 = toolkit) -> r3 = player object */
+Next owPlayer_clearInteractionLocked_809e23c(void) {
+    R3 = clear_player_interaction_locked(R10);
     RETURN_TO_CALLER();
 }
 

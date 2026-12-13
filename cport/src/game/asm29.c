@@ -15549,20 +15549,28 @@ Next object_stepApproachTarget(void) {
 }
 
 /* ── palette_copyTableRow_80AA104 ── */
-/* palette_copyTableRow_80AA104(r0 = row selector, 0..2):
- * Copies one 8-byte entry (a palette row: three colors plus terminator)
- * from the table byte_80AA11C into the buffer paletteCopyWorkBuffer, then
- * returns 0 with the flags set by "mov r0, #0" (N/Z clear, C/V unchanged).
- * r4-r7 are untouched by this routine and by CopyBytes. */
-Next palette_copyTableRow_80AA104(void) {
-    /* Each entry in byte_80AA11C is 8 bytes: R0 selects which one. */
-    R0 = A_byte_80AA11C + (R0 << 3);
-    R1 = A_paletteCopyWorkBuffer;
-    R2 = 8;
-    GUEST_CALL(CopyBytes); /* CopyBytes(src = R0, dest = R1, byteCount = R2) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_CopyBytes_result;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result call_CopyBytes(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
+/* Copy the 8-byte palette-table row selected by rowIndex (row = 8 bytes)
+ * into the palette copy work buffer. Always returns 0 (the original sets r0 = 0). */
+static u32 copy_palette_table_row(u32 rowIndex) {
+    u32 rowAddr = A_byte_80AA11C + (rowIndex << 3);
+    call_CopyBytes(rowAddr, A_paletteCopyWorkBuffer, 8);
+    return 0;
+}
+
+/* palette_copyTableRow_80AA104(r0 = row index) -> r0 = 0 */
+Next palette_copyTableRow_80AA104(void) {
+    R0 = copy_palette_table_row(R0);
     RETURN_TO_CALLER();
 }
 

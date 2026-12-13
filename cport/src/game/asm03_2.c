@@ -9,36 +9,35 @@
 #include "runtime.h"
 
 /* ── renderTextGfx_8045F8C ── */
-/* renderTextGfx_8045F8C(r0 = text graphics base, r1 = entry index):
- *
- * Hands a text's graphics data to the glyph renderer textGfx_renderScriptToBuffer_3006B94. The
- * graphics base is first stashed in the toolkit's text-renderer state
- * (offset 0x40), then the callee is invoked with r0 = graphics +
- * offsetTable[index], where the leading table of u16 offsets picks which
- * chunk of the graphics to draw, and r1 = r9 as its second argument.
- *
- * The original saves r8/r9 around the call with push/pop pairs (Thumb
- * cannot push high registers directly) and, as a side effect of popping
- * into r1 both times, ends with r1 = the saved r8 value. */
+/* Calls the text renderer at textGfx_renderScriptToBuffer_3006B94 (Thumb) with r0 = entry pointer and returns r0.
+ * The original preserves r8/r9 through its push/pop sequence and leaves r1 equal to the
+ * entry value of r8, so the same is reproduced here. */
+static u32 call_text_renderer_raw(u32 entry_ptr) {
+    /* register form: calls through a code address; restores r8/r9 and sets r1 to the
+     * entry r8 as the original's pop sequence does */
+    u32 saved_r8 = R8;
+    u32 saved_r9 = R9;
+    R0 = entry_ptr;
+    GUEST_CALL_ADDR(A_textGfx_renderScriptToBuffer_3006B94 + 1);
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R1 = saved_r8;
+    return R0;
+}
+
+/* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index'
+ * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
+static u32 render_text_entry(u32 text_base, u32 entry_index, u32 toolkit) {
+    u32 text_buffer = LD32(toolkit + oToolkit_Unk200a220_Ptr);
+    ST32(text_buffer + 0x40, text_base);
+
+    u32 entry_offset = LD16(text_base + (entry_index << 1));
+    return call_text_renderer_raw(text_base + entry_offset);
+}
+
+/* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r10 = toolkit) */
 Next renderTextGfx_8045F8C(void) {
-    u32 gfx = R0;
-
-    /* Publish the graphics base for the text renderer state. */
-    u32 textState = LD32(R10 + oToolkit_Unk200a220_Ptr);
-    ST32(textState + 0x40, gfx);
-
-    /* gfx starts with a u16 offset table; entry r1 gives the offset (from
-       gfx itself) of the glyph data to render. */
-    R0 = gfx + LD16(gfx + (R1 << 1));
-
-    u32 savedR8 = R8;
-    u32 savedR9 = R9;
-    R1 = R9;                    /* textGfx_renderScriptToBuffer_3006B94 takes r9 as its second arg */
-    GUEST_CALL(textGfx_renderScriptToBuffer_3006B94);
-    R1 = savedR8;               /* pop {r1}; mov r8, r1 leaves r1 = old r8 */
-    R8 = savedR8;
-    R9 = savedR9;
-
+    R0 = render_text_entry(R0, R1, R10);
     RETURN_TO_CALLER();
 }
 
@@ -1643,31 +1642,37 @@ Next battleObject_updateHitboxPanelOverlap_804692C(void) {
 }
 
 /* ── reqBBS_initRequestWorkArea_8046CC8 ── */
-/* reqBBS_initRequestWorkArea_8046CC8(r0 = BBS request slot index, r10 = toolkit):
- * Prepares the BBS request work area for the selected request:
- * clears the 0x34-byte buffer, stores the slot index and the per-request
- * data pointer/text-offset table, and records the current map group as
- * the group to return to. Leaves r2 = request data table base. */
-Next reqBBS_initRequestWorkArea_8046CC8(void) {
-    u32 slot = R0;
-    u32 toolkit = R10;
-
-    /* Zero-fill the whole request work area (0x34 bytes). */
-    R0 = A_byte_2011C10;
-    R1 = 0x34;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline void call_ZeroFillByWord_reqBBS_initRequestWorkArea_8046CC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+}
 
-    ST8(A_byte_2011C10 + 4, slot);
+#define REQ_WORK_AREA_SIZE 0x34   /* bytes of request state cleared on init */
+#define REQ_TABLE_STRIDE   0x10   /* bytes per entry in the request data table */
 
-    R2 = A_dword_8046B98;
-    ST32(A_byte_2011C10 + 0x1C, R2 + slot * 0x10);
-    ST32(A_byte_2011C10 + 0x24, A_reqBBS_requestInfo_textOffsets);
+/* Clears the request work area, then records the request index, its data-table
+ * entry and the text-offset table. Copies the current map group into the game
+ * state's last-map-group field. Returns the data table base, which the original
+ * leaves in r2. */
+static u32 init_request_work_area(u32 request_index, u32 toolkit) {
+    call_ZeroFillByWord_reqBBS_initRequestWorkArea_8046CC8(A_byte_2011C10, REQ_WORK_AREA_SIZE);
 
-    /* Save the current map group as the "last visited" group.
-     * (The map group lives at offset 4 of the game state struct.) */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST16(gameState + oGameState_LastMapGroup, LD16(gameState + 4));
+    ST8(A_byte_2011C14, request_index);
+    ST32(A_dword_2011C2C, A_dword_8046B98 + request_index * REQ_TABLE_STRIDE);
+    ST32(A_dword_2011C34, A_reqBBS_requestInfo_textOffsets);
 
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    ST16(game_state + oGameState_LastMapGroup, LD16(game_state + oGameState_MapGroup));
+
+    return A_dword_8046B98;
+}
+
+/* reqBBS_initRequestWorkArea_8046CC8(r0 = request index, r10 = toolkit) -> r2 */
+Next reqBBS_initRequestWorkArea_8046CC8(void) {
+    R2 = init_request_work_area(R0, R10);
     RETURN_TO_CALLER();
 }
 

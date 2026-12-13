@@ -1376,17 +1376,10 @@ static inline call_battle_panelGridFinalizeOrPickDimension_800C488_result call_b
     return (call_battle_panelGridFinalizeOrPickDimension_800C488_result){ R1, R2 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result;
-/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
-static inline call_object_updatePanelParameters_result call_object_updatePanelParameters(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_updatePanelParameters);
-    return (call_object_updatePanelParameters_result){ R2, R3, R4, R5, R6, R7 };
+void update_panel_parameters(u32 panel_x, u32 panel_y);
+/* generated wrapper: object_updatePanelParameters calls its typed function update_panel_parameters directly (C values, no guest registers) */
+static inline void call_object_updatePanelParameters(u32 panel_x, u32 panel_y, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+    update_panel_parameters(panel_x, panel_y);
 }
 
 typedef struct { u32 r0, r2, r3; } call_object_getPanelParameters_result_panelObject_update_800C380;
@@ -1971,17 +1964,10 @@ static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 column, u32 row) {
     return panel_data_ptr(column, row);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result_battle_setPanelState;
-/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
-static inline call_object_updatePanelParameters_result_battle_setPanelState call_object_updatePanelParameters_battle_setPanelState(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_updatePanelParameters);
-    return (call_object_updatePanelParameters_result_battle_setPanelState){ R2, R3, R4, R5, R6, R7 };
+void update_panel_parameters(u32 panel_x, u32 panel_y);
+/* generated wrapper: object_updatePanelParameters calls its typed function update_panel_parameters directly (C values, no guest registers) */
+static inline void call_object_updatePanelParameters_battle_setPanelState(u32 panel_x, u32 panel_y, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+    update_panel_parameters(panel_x, panel_y);
 }
 
 #define PANEL_DATA_STATE 0x03        /* byte: the panel's state */
@@ -2117,7 +2103,7 @@ static inline call_object_getPanelDataOffset_result_object_getPanelParameters ca
 
 /* object_getPanelParameters: returns the flags word of the object's panel data,
  * or 0 if the object has no panel data. */
-static u32 get_panel_parameters(u32 object, u32 extra) {
+u32 get_panel_parameters(u32 object, u32 extra) {
     /* extra (r1) is forwarded unchanged to object_getPanelDataOffset. */
     u32 panelData = call_object_getPanelDataOffset_object_getPanelParameters(object, extra).r0;
     if (panelData == 0)
@@ -2212,7 +2198,7 @@ static void call_panel_update_routine(u32 panel_x, u32 panel_y) { /* register fo
 }
 
 /* Update the parameters of the battle panel at (panel_x, panel_y). */
-static void update_panel_parameters(u32 panel_x, u32 panel_y) {
+void update_panel_parameters(u32 panel_x, u32 panel_y) {
     call_panel_update_routine(panel_x, panel_y);
 }
 

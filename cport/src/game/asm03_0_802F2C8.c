@@ -873,75 +873,86 @@ Next camera_CopyScrollToRenderLayers_80302F8(void) {
 }
 
 /* ── renderInfo_SnapScrollToCamera_8030316 ── */
-/* renderInfo_SnapScrollToCamera_8030316(r10 = toolkit):
- * Snap the render info to the camera: the low bytes of the camera's +04/+06
- * fields are stored as the scroll offsets at render info +0x10..+0x16, and
- * the +0x18/+0x1A offsets are cleared to zero.
- * Outputs: r1 = 0, r2 = camera y, r3 = render info ptr, r4 = 0xFF,
- * r5 = camera ptr, r7 = toolkit ptr, nz set from r1 = 0. */
+/* renderInfo_SnapScrollToCamera_8030316: 08030316-08030336 THUMB
+ * Copies the camera's scroll position into the BG scroll registers, masked to 8 bits,
+ * and zeroes BG2 X and BG3 Y.
+ * Returns the mask in r4 and the camera pointer in r5. */
+
+#define SCROLL_MASK 0xFF
+
+typedef struct {
+    u32 mask;
+    u32 camera;
+} SnapScrollResult;
+
+static SnapScrollResult snap_scroll_to_camera(u32 toolkit) {
+    u32 camera = LD32(toolkit + oToolkit_CameraPtr);
+    u32 scroll_x = LD16(camera + oCamera_ScrollX) & SCROLL_MASK;
+    u32 scroll_y = LD16(camera + oCamera_CameraYInt) & SCROLL_MASK;
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
+
+    /* Snap the background scroll to the camera, both X copies and both Y copies. */
+    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
+    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
+    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
+    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
+
+    /* BG2 X and BG3 Y are reset to zero. */
+    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+    ST16(render_info + oRenderInfo_BG3ScrollY, 0);
+
+    return (SnapScrollResult){ SCROLL_MASK, camera };
+}
+
+/* renderInfo_SnapScrollToCamera_8030316(r10 = toolkit) -> r4 = mask, r5 = camera */
 Next renderInfo_SnapScrollToCamera_8030316(void) {
-    u32 toolkit    = R10;
-    u32 camera     = LD32(toolkit + oToolkit_CameraPtr);
-    u32 renderInfo = LD32(toolkit + 8); /* oToolkit_RenderInfoPtr */
-
-    u32 camX = LD16(camera + 4) & 0xFF; /* oCamera_ScrollX */
-    ST16(renderInfo + oRenderInfo_BGScrollXOffset, camX);
-    ST16(renderInfo + oRenderInfo_BG1ScrollXAlt, camX);
-
-    u32 camY = LD16(camera + 6) & 0xFF; /* oCamera_CameraYInt */
-    ST16(renderInfo + oRenderInfo_BGScrollY, camY);
-    ST16(renderInfo + oRenderInfo_BGScrollY2, camY);
-
-    R1 = 0;
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, 0);
-    ST16(renderInfo + oRenderInfo_BG3ScrollY, 0);
-
-    R2 = camY;
-    R3 = renderInfo;
-    R4 = 0xFF;
-    R5 = camera;
-    R7 = toolkit;
-    SET_FLAGS_NZ(0);
+    SnapScrollResult result = snap_scroll_to_camera(R10);
+    R4 = result.mask;
+    R5 = result.camera;
     RETURN_TO_CALLER();
 }
 
 /* ── render_ClearScrollOffsets_8030336 ── */
-/* render_ClearScrollOffsets_8030336 (r10 = toolkit):
- * Reset the render info scroll offsets.  The original reads the camera
- * position, masks each halfword down to 8 bits and stores it into the four
- * offset fields, then immediately overwrites all four with 0 — so the net
- * effect is that they are simply cleared.
- * Leaves r1 = 0 (nz from that), r2 = camera Y & 0xFF, r3 = render info ptr,
- * r4 = 0xFF, r5 = camera ptr, r7 = toolkit ptr. */
-Next render_ClearScrollOffsets_8030336(void) {
-    u32 toolkit = R10;
+/* Result of clearing scroll offsets: the camera pointer (returned in r5) and the 8-bit mask (r4). */
+typedef struct {
+    u32 camera;
+    u32 mask;
+} ScrollClearResult;
+
+/* Copy the low 8 bits of the camera scroll into the render info, then zero the
+ * fields that the render info also keeps separately. The write order matches the
+ * original, so the later zero writes win where the fields overlap. */
+static ScrollClearResult clear_scroll_offsets(u32 toolkit) {
+    ScrollClearResult result;
     u32 camera = LD32(toolkit + oToolkit_CameraPtr);
-    u32 renderInfo = LD32(toolkit + 8); /* oToolkit_RenderInfoPtr */
+    u32 scroll_x = LD16(camera + oCamera_ScrollX) & 0xFF;
+    u32 scroll_y = LD16(camera + oCamera_CameraYInt) & 0xFF;
+    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
 
-    u32 camX = LD16(camera + 4) & 0xFF; /* oCamera_ScrollX */
-    u32 camY = LD16(camera + 6) & 0xFF; /* oCamera_CameraYInt */
+    /* Mirror the camera's low byte into the horizontal and vertical scroll fields. */
+    ST16(render_info + oRenderInfo_BGScrollXOffset, scroll_x);
+    ST16(render_info + oRenderInfo_BG1ScrollXAlt, scroll_x);
+    ST16(render_info + oRenderInfo_BG2ScrollX, scroll_x);
+    ST16(render_info + oRenderInfo_BGScrollY, scroll_y);
+    ST16(render_info + oRenderInfo_BGScrollY2, scroll_y);
+    ST16(render_info + oRenderInfo_BG3ScrollY, scroll_y);
 
-    /* store the masked camera scroll, then zero it all out again */
-    ST16(renderInfo + oRenderInfo_BGScrollXOffset, camX);
-    ST16(renderInfo + oRenderInfo_BG1ScrollXAlt, camX);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, camX);
-    ST16(renderInfo + oRenderInfo_BGScrollY, camY);
-    ST16(renderInfo + oRenderInfo_BGScrollY2, camY);
-    ST16(renderInfo + oRenderInfo_BG3ScrollY, camY);
+    /* Then zero the main offsets; these overwrite some of the values written above. */
+    ST16(render_info + oRenderInfo_BGScrollXOffset, 0);
+    ST16(render_info + oRenderInfo_BGScrollY, 0);
+    ST16(render_info + oRenderInfo_BG2ScrollX, 0);
+    ST16(render_info + oRenderInfo_BG3ScrollY, 0);
 
-    R1 = 0;
-    ST16(renderInfo + oRenderInfo_BGScrollXOffset, 0);
-    ST16(renderInfo + oRenderInfo_BGScrollY, 0);
-    ST16(renderInfo + oRenderInfo_BG2ScrollX, 0);
-    ST16(renderInfo + oRenderInfo_BG3ScrollY, 0);
+    result.camera = camera;
+    result.mask = 0xFF;
+    return result;
+}
 
-    R2 = camY;
-    R3 = renderInfo;
-    R4 = 0xFF;
-    R5 = camera;
-    R7 = toolkit;
-    SET_FLAGS_NZ(0);
-
+/* render_ClearScrollOffsets_8030336(r10 = toolkit) -> r4 = 0xFF, r5 = camera pointer */
+Next render_ClearScrollOffsets_8030336(void) {
+    ScrollClearResult result = clear_scroll_offsets(R10);
+    R4 = result.mask;
+    R5 = result.camera;
     RETURN_TO_CALLER();
 }
 
@@ -4348,23 +4359,32 @@ Next battleObject_getChipLockColourOne_8031A5E(void) {
 }
 
 /* ── overworldObject55_ReadStreamEntry_8031A68 ── */
-/* overworldObject55_ReadStreamEntry_8031A68(r0 = pointer into a data stream):
- * Reads one word from the stream at r0, stores its low halfword into the
- * eOverwordMapObject55 struct's value field (+4), advances the stream
- * pointer by one entry and records it in the struct (+0), then marks both
- * terminator bytes (+6, +7) as 0xFE. */
+/* Stream state block at dword_2013920:
+ *   +0  u32 read pointer (address of the next stream entry)
+ *   +4  u16 last entry value (low half of the entry read)
+ *   +6  u8  end marker (0xFE)
+ *   +7  u8  end marker (0xFE)
+ */
+#define STREAM_STATE          A_dword_2013920
+#define STREAM_STATE_PTR      0x0
+#define STREAM_STATE_VALUE    (A_word_2013924 - A_dword_2013920)
+#define STREAM_STATE_MARK0    (A_byte_2013926 - A_dword_2013920)
+#define STREAM_STATE_MARK1    (A_byte_2013927 - A_dword_2013920)
+#define STREAM_END_MARKER     0xFE
+
+/* Read the 32-bit stream entry at stream_ptr, keep its low 16 bits as the
+ * last value, advance the read pointer past it, and set both marker bytes. */
+static void read_stream_entry(u32 stream_ptr) {
+    u32 entry = LD32(stream_ptr);
+    ST16(STREAM_STATE + STREAM_STATE_VALUE, entry);
+    ST32(STREAM_STATE + STREAM_STATE_PTR, stream_ptr + 4);
+    ST8(STREAM_STATE + STREAM_STATE_MARK0, STREAM_END_MARKER);
+    ST8(STREAM_STATE + STREAM_STATE_MARK1, STREAM_END_MARKER);
+}
+
+/* overworldObject55_ReadStreamEntry_8031A68(r0 = stream pointer) -> no results */
 Next overworldObject55_ReadStreamEntry_8031A68(void) {
-    u32 state = A_dword_2013920;
-
-    u32 value = LD32(R0);
-    ST16(state + 4, value);          /* word_2013924: low halfword of the entry */
-
-    R0 = R0 + 4;                     /* skip to the next entry in the stream */
-    ST32(state, R0);                 /* dword_2013920: updated read pointer */
-
-    ST8(state + 6, 0xFE);            /* byte_2013926: terminator/sentinel */
-    ST8(state + 7, 0xFE);            /* byte_2013927: terminator/sentinel */
-
+    read_stream_entry(R0);
     RETURN_TO_CALLER();
 }
 

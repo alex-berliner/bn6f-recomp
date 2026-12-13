@@ -805,18 +805,26 @@ Next rfu_STC_clearAPIVariables(void) {
 }
 
 /* ── rfu_setTimerInterrupt ── */
-/* rfu_setTimerInterrupt(r0, r1): set up the hardware timer used by the
- * wireless library, with the two arguments swapped and the first one
- * truncated to 8 bits before being handed to STWI_init_timer.
- * Whatever STWI_init_timer leaves in r2-r5 is passed through to our caller. */
-Next rfu_setTimerInterrupt(void) {
-    u32 argA = R0;
-    u32 argB = R1;
-
-    R0 = argB;
-    R1 = argA & 0xFF;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; } call_STWI_init_timer_result;
+/* register form: generated wrapper: STWI_init_timer has no typed C interface yet */
+static inline call_STWI_init_timer_result call_STWI_init_timer(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(STWI_init_timer);
+    return (call_STWI_init_timer_result){ R2, R3, R5 };
+}
 
+/* Passes the low byte of the second argument as the timer id.
+ * STWI_init_timer receives the first argument unchanged. */
+static void init_timer_interrupt(u32 timer_arg, u32 timer_word) {
+    /* The callee's wrapper leaves r2, r3 and r5 in the guest registers. */
+    call_STWI_init_timer(timer_arg, timer_word & 0xFF);
+}
+
+/* rfu_setTimerInterrupt(r0 = timer word, r1 = timer arg) -> r2 r3 r5 (left by STWI_init_timer) */
+Next rfu_setTimerInterrupt(void) {
+    init_timer_interrupt(R1, R0);
     RETURN_TO_CALLER();
 }
 

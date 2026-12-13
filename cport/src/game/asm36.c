@@ -2383,10 +2383,10 @@ static inline call_checkLeftRightInputForFolderEdit_8133E3C_result call_checkLef
     return (call_checkLeftRightInputForFolderEdit_8133E3C_result){ R5, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* register form: generated wrapper: object_saveStateAndSetState8_8133E7C has no typed C interface yet */
-static inline void call_object_saveStateAndSetState8_8133E7C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_saveStateAndSetState8_8133E7C);
+void save_state_and_set_state8(u32 obj);
+/* generated wrapper: object_saveStateAndSetState8_8133E7C calls its typed function save_state_and_set_state8 directly (C values, no guest registers) */
+static inline void call_object_saveStateAndSetState8_8133E7C(u32 obj) {
+    save_state_and_set_state8(obj);
 }
 
 typedef struct { u32 r5, r7; } call_entity_setLookupEntryStateFromFlag_8117D10_result;
@@ -3589,7 +3589,7 @@ Next checkLeftRightInputForFolderEdit_8133E3C(void) {
 
 /* Remember the object's current state, then switch it to state 8.
  * The original leaves r0 holding the new state; callers do not use it. */
-static void save_state_and_set_state8(u32 obj) {
+void save_state_and_set_state8(u32 obj) {
     u8 current_state = LD8(obj + OBJ_STATE_OFFSET_object_saveStateAndSetState8_8133E7C);
     ST8(obj + OBJ_SAVED_STATE_OFFSET, current_state);
     ST8(obj + OBJ_STATE_OFFSET_object_saveStateAndSetState8_8133E7C, OBJ_STATE_NEXT);

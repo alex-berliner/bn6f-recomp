@@ -4630,14 +4630,30 @@ Next battleObject_drawIconSprites_81281E0(void) {
 }
 
 /* ── palette_fillBufferWithFadeByte_8128260 ── */
-/* palette_fillBufferWithFadeByte_8128260: fill the 0x100-halfword buffer at unk_2026870 with the byte
- * stored at byte_812798A, promoted to a halfword pattern (byte << 8).
- * r3 is preserved; r2 still holds the fill value on return. */
-Next palette_fillBufferWithFadeByte_8128260(void) {
-    R0 = A_unk_2026870;              /* destination buffer */
-    R1 = 0x100;                      /* halfword count */
-    R2 = (u32)LD8(A_byte_812798A) << 8; /* value byte, spread across the halfword */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260;
+/* register form: generated wrapper: HalfwordFill has no typed C interface yet */
+static inline call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260 call_HalfwordFill_palette_fillBufferWithFadeByte_8128260(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(HalfwordFill);
+    return (call_HalfwordFill_result_palette_fillBufferWithFadeByte_8128260){ R2 };
+}
+
+/* Fill the palette fade buffer (256 halfwords) with the current fade byte,
+ * placed in the high byte of each halfword. */
+static void fill_palette_fade_buffer(void) {
+    u32 fade_byte = (u32)LD8(A_byte_812798A);
+    u32 fill_value = fade_byte << 8;
+
+    call_HalfwordFill_palette_fillBufferWithFadeByte_8128260(A_unk_2026870, 0x100, fill_value);
+}
+
+/* palette_fillBufferWithFadeByte_8128260: no inputs used, no outputs.
+ * Clobbers: nz c v r0 r1 r2 lr. Preserves: r3. */
+Next palette_fillBufferWithFadeByte_8128260(void) {
+    fill_palette_fade_buffer();
     RETURN_TO_CALLER();
 }
 

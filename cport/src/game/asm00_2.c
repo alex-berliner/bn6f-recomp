@@ -573,9 +573,10 @@ Next nullsub_3(void) {
 
 /* ── object_setAnimation ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: nullsub_3 has no typed C interface yet */
+void nullsub_3_body(void);
+/* generated wrapper: nullsub_3 calls its typed function nullsub_3_body directly (C values, no guest registers) */
 static inline void call_nullsub_3_object_setAnimation(void) {
-    GUEST_CALL(nullsub_3);
+    nullsub_3_body();
 }
 
 /* object_setAnimation: sets the object's current animation to r0 and marks the

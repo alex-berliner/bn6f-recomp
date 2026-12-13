@@ -6378,38 +6378,33 @@ Next battle_updateHealEffect(void) {
 }
 
 /* ── runObjectStateHandler_802C1D4 ── */
-/* runObjectStateHandler_802C1D4: two-way handler dispatcher for the object in R5.
- *
- * The object carries a handler selector at offset +3: a byte offset into a
- * two-entry table (0 selects the first handler, 4 the second). The selected
- * handler is invoked with:
- *   R0 = the selector byte (the handler's argument),
- *   R1 = the raw table entry, i.e. the handler's own Thumb address,
- *   LR = the address of the `pop {pc}` that follows the call, so the handler
- *        returns straight through to this function's caller,
- *   SP = four bytes lower than on entry (the pushed LR is visible at [SP] to
- *        the handler's stack-relative addressing).
- * R2-R12 and the flags pass through untouched, and whatever the handler
- * leaves in the registers and flags becomes this function's result. */
-Next runObjectStateHandler_802C1D4(void) {
-    u32 selector = LD8(R5 + 3);
-    u32 handler  = LD32(A_off_802C1E8 + selector);
-
-    /* push {lr}: the handler runs with SP four below our entry SP. */
+/* register form: the handler can leave a stack address in r6 (an output), so it
+ * must run at the same stack depth as in the original, below the pushed lr.
+ * The handler works on the object already in r5; r0 and r1 hold the table
+ * offset and handler address, as in the original. */
+static void call_state_handler_runObjectStateHandler_802C1D4(u32 state_offset, u32 handler) {
     SP -= 4;
     ST32(SP, LR);
-
-    R0 = selector;
+    R0 = state_offset;
     R1 = handler;
-    if (selector < 4)
-        GUEST_CALL(initShuffledOrderTable42_802C1F0);
-    else
-        GUEST_CALL(sub_802C218);
-
-    /* Handler returned normally; undo the push (its slot was only ever
-     * reachable through SP while the handler ran). */
+    GUEST_CALL_ADDR(handler);
     SP += 4;
+}
 
+/* Run the handler for the object's current state.
+ * The byte at object+3 is a byte offset into the handler table:
+ *   0: initShuffledOrderTable42_802C1F0
+ *   4: sub_802C218 */
+static void run_object_state_handler(u32 object) {
+    u32 state_offset = LD8(object + 3);
+    u32 handler = LD32(A_off_802C1E8 + state_offset);
+
+    call_state_handler_runObjectStateHandler_802C1D4(state_offset, handler);
+}
+
+/* runObjectStateHandler_802C1D4(r5 = object) */
+Next runObjectStateHandler_802C1D4(void) {
+    run_object_state_handler(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7549,30 +7544,32 @@ Next battle_chipSelectDrawMeterBlocks_802C85C(void) {
 }
 
 /* ── queue_popHalfword_802C8D4 ── */
-/* queue_popHalfword_802C8D4(r5 = queue state): pop the next halfword from an in-struct queue.
- * Layout at r5: +0xC = read index, +0xD = entry count, +0x14 = halfword entries.
- * Returns the popped value in r0 (0 when the queue is exhausted), r1 = read index
- * (incremented if an entry was popped), r2 = entry offset / count.
- * Flags: c/v from the CMP when the queue is empty, from the index increment otherwise. */
-Next queue_popHalfword_802C8D4(void) {
-    u32 read = LD8(R5 + 0xC);
-    u32 count = LD8(R5 + 0xD);
+/* Queue header layout as used by this function (bytes relative to the queue base):
+ *   +0x0C  head: index of the next entry to pop
+ *   +0x0D  tail: index one past the last queued entry
+ *   +0x14  entries: halfwords, two bytes each, indexed by head
+ */
+#define QUEUE_HEAD     0x0C
+#define QUEUE_TAIL     0x0D
+#define QUEUE_ENTRIES  0x14
 
-    if ((s32)read >= (s32)count) {
-        /* Queue exhausted: return 0 and leave the index untouched. */
-        R0 = 0;
-        R1 = read;
-        R2 = count;
-        SET_FLAGS_CMP(read, count);
-    } else {
-        /* Fetch the entry at read index and advance the index. */
-        u32 offset = 0x14 + read + read;
-        R0 = LD16(R5 + offset);
-        R1 = read + 1;
-        R2 = offset;
-        ST8(R5 + 0xC, R1);
-        SET_FLAGS_ADD(R1, 1);
-    }
+/* Pops the next halfword from the queue at 'queue' if it is not empty.
+ * Returns the popped value, or 0 if the queue is empty. */
+static u32 queue_popHalfword(u32 queue) {
+    u32 head = LD8(queue + QUEUE_HEAD);
+    u32 tail = LD8(queue + QUEUE_TAIL);
+
+    if (head >= tail)
+        return 0;
+
+    u32 value = LD16(queue + QUEUE_ENTRIES + head * 2);
+    ST8(queue + QUEUE_HEAD, head + 1);
+    return value;
+}
+
+/* queue_popHalfword_802C8D4(r5 = queue) -> r0 */
+Next queue_popHalfword_802C8D4(void) {
+    R0 = queue_popHalfword(R5);
     RETURN_TO_CALLER();
 }
 
@@ -8447,23 +8444,41 @@ Next battle_clearImpactSlot(void) {
 }
 
 /* ── runPendingHandlerForEntryPair_802CEC8 ── */
-/* runPendingHandlerForEntryPair_802CEC8: for each of the two entries in the table at unk_2036720
- * (stride 0x10, entry pointer at +0x8), if the entry exists and its
- * halfword flag at +0x24 is clear, call battle_clearImpactSlot with the byte value
- * at +0x16 of that entry. r4 is left pointing at the second entry. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_battle_clearImpactSlot_result;
+/* register form: generated wrapper: battle_clearImpactSlot has no typed C interface yet */
+static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_clearImpactSlot);
+    return (call_battle_clearImpactSlot_result){ R2 };
+}
+
+/* Clear the impact slot of one pending entry, if the entry exists and its
+ * word at +0x24 is zero (no handler still running). */
+static void clear_pending_entry(u32 entry) {
+    if (entry == 0)
+        return;
+    if (LD16(entry + 0x24) != 0)
+        return;
+    call_battle_clearImpactSlot(LD8(entry + 0x16));
+}
+
+/* Process both pending entry pairs. Returns the second pair's base, which is
+ * what the original leaves in r4. */
+static u32 run_pending_handlers_for_entry_pair(void) {
+    u32 pair = A_unk_2036720;
+
+    clear_pending_entry(LD32(pair + 0x8));
+
+    pair += 0x10;
+    clear_pending_entry(LD32(pair + 0x8));
+
+    return pair;
+}
+
+/* runPendingHandlerForEntryPair_802CEC8: inputs lr, outputs r4 */
 Next runPendingHandlerForEntryPair_802CEC8(void) {
-    u32 table = A_unk_2036720;
-
-    for (u32 i = 0; i < 2; i++) {
-        u32 entry = LD32(table + i * 0x10 + 8);
-
-        if (entry != 0 && LD16(entry + 0x24) == 0) {
-            R0 = LD8(entry + 0x16);
-            GUEST_CALL(battle_clearImpactSlot);
-        }
-    }
-
-    R4 = table + 0x10;
+    R4 = run_pending_handlers_for_entry_pair();
     RETURN_TO_CALLER();
 }
 

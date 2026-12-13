@@ -2122,49 +2122,47 @@ Next ReadMapScriptWord(void) {
 }
 
 /* ── playCertainMapMusicBasedOnEventByte_8036e44 ── */
-/* playCertainMapMusicBasedOnEventByte_8036e44:
- * Pick the music track for the map the player is currently on. The per-map
- * music table is selected by byte 7 of the game state (map sub-area); within
- * it, entries are 8 bytes: a map group byte followed by a pointer to a list
- * of tracks indexed by the map number. If the current group has no entry,
- * fall back to track 0x63. Leaves r1 = map group, r2 = map number; r4-r7
- * are restored to their values on entry. */
-Next playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    /* r4-r7 are scratch internally but must be restored (original pushes/pops them) */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+/* Map music lookup. The table at A_off_80360E4 is indexed by MapSubArea (4 bytes each) and
+ * points to 8-byte entries: byte 0 is the map group (0xFF terminates the list), and the word
+ * at +4 points to a per-map-number music table. Bytes 1-3 of an entry are unused here.
+ * If no entry matches the group, the music defaults to 0x63. */
+#define MAP_MUSIC_TABLE_END 0xFF
+#define MAP_MUSIC_DEFAULT   0x63
 
-    u32 gameState = LD32(R10 + oToolkit_GameStatePtr);
-    u32 musicWork = LD32(R10 + oToolkit_S2001c04_Ptr);
+/* The map group and number are returned because the caller reads them back in r1 and r2. */
+typedef struct {
+    u32 mapGroup;
+    u32 mapNumber;
+} MapIds;
 
-    R1 = LD8(gameState + 4);   /* map group we're in        */
-    R2 = LD8(gameState + 5);   /* map number within group   */
+static MapIds play_map_music_for_event(u32 toolkit) {
+    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 musicState = LD32(toolkit + oToolkit_S2001c04_Ptr);
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    u32 mapNumber = LD8(gameState + oGameState_MapNumber);
+    u32 subArea = LD8(gameState + oGameState_MapSubArea);
+    u32 entry = LD32(A_off_80360E4 + (subArea << 2));
 
-    /* select the track table for the current sub-area (game state byte 7) */
-    u32 table = LD32(A_off_80360E4 + (LD8(gameState + 7) << 2));
+    MapIds ids = { mapGroup, mapNumber };
 
-    u32 entry = table;
-    u32 track;
-    for (;;) {
-        u32 entryGroup = LD8(entry);
-        if (entryGroup == 0xFF) {
-            /* no entry for this map group: use the default track */
-            track = 0x63;
-            break;
-        }
-        if (entryGroup == R1) {
-            /* found our group: look up the track for this map number */
-            track = LD8(LD32(entry + 4) + R2);
-            break;
+    while (LD8(entry) != MAP_MUSIC_TABLE_END) {
+        if (LD8(entry) == mapGroup) {
+            u32 numberTable = LD32(entry + 4);
+            ST8(musicState + oS2001c04_MapMusic, LD8(numberTable + mapNumber));
+            return ids;
         }
         entry += 8;
     }
 
-    ST8(musicWork + 4, track); /* s2001c04 map music work area, offset 4 */
+    ST8(musicState + oS2001c04_MapMusic, MAP_MUSIC_DEFAULT);
+    return ids;
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* playCertainMapMusicBasedOnEventByte_8036e44: r10 = toolkit -> r1 = map group, r2 = map number */
+Next playCertainMapMusicBasedOnEventByte_8036e44(void) {
+    MapIds ids = play_map_music_for_event(R10);
+    R1 = ids.mapGroup;
+    R2 = ids.mapNumber;
     RETURN_TO_CALLER();
 }
 

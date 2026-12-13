@@ -4678,28 +4678,33 @@ Next battle_DecrementAllianceCounterSlot4_800A104(void) {
 }
 
 /* ── relatedToIsBattleOver_800A11C ── */
-/* relatedToIsBattleOver_800A11C(r5 = battle object, r10 = toolkit):
- * An actor has finished (or is leaving) the battle: decrement its alliance's
- * member-count byte in the battle state, then remove it from the list of
- * alive actors that still get their turn. */
-Next relatedToIsBattleOver_800A11C(void) {
-    u32 *battleState = (u32 *)LD32(R10 + oToolkit_BattleStatePtr);
-    u32 countSlot = (u32)LD8(R5 + oBattleObject_Alliance) + oBattleState_AliveAllianceCount;
+/* Remove a battle object from the battle state: decrement its alliance's alive
+ * count, then clear every AliveBattleActors slot that holds it.
+ * Returns the slot count scanned (8), which the original leaves in r2. */
+#define BATTLE_ACTOR_SLOTS 8
 
-    /* One fewer member of this actor's alliance. */
-    ST8((u32)battleState + countSlot, (u8)LD8((u32)battleState + countSlot) - 1);
+static u32 remove_actor_from_battle(u32 battle_object, u32 toolkit) {
+    u32 battle_state = LD32(toolkit + oToolkit_BattleStatePtr);
+    u32 alliance = LD8(battle_object + oBattleObject_Alliance);
 
-    /* Drop this actor from every alive-actor slot it occupies. */
-    u32 *slot = (u32 *)((u32)battleState + oBattleState_AliveBattleActors);
-    u32 i;
-    for (i = 0; i < 8; i++) {
-        if (*slot == R5)
-            *slot = 0;
-        slot++;
+    /* One fewer living actor in this alliance (byte counter, wraps like the original) */
+    u32 count_addr = battle_state + alliance + oBattleState_AliveAllianceCount;
+    u8 alive_count = LD8(count_addr);
+    ST8(count_addr, alive_count - 1);
+
+    /* Clear this object from the alive-actor list */
+    u32 actor_addr = battle_state + oBattleState_AliveBattleActors;
+    u32 slot;
+    for (slot = 0; slot < BATTLE_ACTOR_SLOTS; slot++, actor_addr += 4) {
+        if (LD32(actor_addr) == battle_object)
+            ST32(actor_addr, 0);
     }
+    return slot;
+}
 
-    R2 = i;                 /* loop counter ends at 8 */
-    SET_FLAGS_CMP(i, 8);
+/* relatedToIsBattleOver_800A11C(r5 = battle object, r10 = toolkit) -> r2 */
+Next relatedToIsBattleOver_800A11C(void) {
+    R2 = remove_actor_from_battle(R5, R10);
     RETURN_TO_CALLER();
 }
 
@@ -5265,47 +5270,78 @@ Next pet_getCurNaviChainedLookup_800A4E0(void) {
 }
 
 /* ── pet_getCurNaviStatusPair_800A506 ── */
-/* pet_getCurNaviStatusPair_800A506: read the two status bytes of the navi currently in the PET.
- *
- * Each navi's save block is addressed through battle_getNaviStatsByte_800A540(navi, offset).
- * Byte 0x2D selects an entry, and the pair read here is the 16-bit value
- * stored at offsets 0x56 + 2*entry (low byte) and 0x57 + 2*entry (high byte).
- *
- * In battle mode 1 no navi data is available; both results come back as 0xFF.
- *
- * Returns r0 = low byte, r1 = high byte; flags reflect r1 (from the final
- * `mov r1, r0` of the original). */
-Next pet_getCurNaviStatusPair_800A506(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: GetBattleMode has no typed C interface yet */
+static inline u32 call_GetBattleMode_pet_getCurNaviStatusPair_800A506(void) {
     GUEST_CALL(GetBattleMode);
-    SET_FLAGS_CMP(R0, 1);
-    if ((s32)R0 == 1) {
-        R0 = 0xFF;
-        R1 = 0xFF;
-        SET_FLAGS_NZ(0xFF);
-        RETURN_TO_CALLER();
+    return R0;
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506 call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_getCurNaviStatusPair_800A506){ R0, R3 };
+}
+
+typedef struct { u32 r0, r3, r4, r6; } call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506;
+/* register form: generated wrapper: battle_getNaviStatsByte_800A540 has no typed C interface yet */
+static inline call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506 call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_getNaviStatsByte_800A540);
+    return (call_battle_getNaviStatsByte_800A540_result_pet_getCurNaviStatusPair_800A506){ R0, R3, R4, R6 };
+}
+
+/* pet_getCurNaviStatusPair_800A506: 0800A506-0800A540 THUMB, bn6f asm00_1.s:16760
+ *
+ * In battle mode 1 it returns 0xFF/0xFF. Otherwise it reads the navi's slot value
+ * and returns two stat bytes taken from offsets derived from that slot.
+ *
+ * Flags: N and Z follow the returned r1 on both paths. The original sets C and V
+ * from `cmp r0, #1` only on the battle-mode-1 path. On the other path it leaves
+ * whatever the last callee left in C and V, and that state is not visible here.
+ * The adapter therefore sets C and V from the mode comparison, which is exact on
+ * the battle-mode-1 path only. */
+
+#define BATTLE_MODE_SPECIAL   1
+#define NO_NAVI_STAT          0xFF
+#define STAT_INDEX_SLOT       0x2D
+#define STAT_INDEX_PAIR_A     0x56
+#define STAT_INDEX_PAIR_B     0x57
+
+struct navi_status_pair {
+    u32 r0;           /* first stat byte */
+    u32 r1;           /* second stat byte */
+    u32 battle_mode;  /* GetBattleMode result, used for the C/V flags */
+};
+
+static struct navi_status_pair get_navi_status_pair(void) {
+    struct navi_status_pair pair;
+
+    pair.battle_mode = call_GetBattleMode_pet_getCurNaviStatusPair_800A506();
+    if (pair.battle_mode == BATTLE_MODE_SPECIAL) {
+        pair.r0 = NO_NAVI_STAT;
+        pair.r1 = NO_NAVI_STAT;
+        return pair;
     }
 
-    GUEST_CALL(GetCurPETNavi);
-    u32 navi = R0;
+    u32 navi = call_GetCurPETNavi_pet_getCurNaviStatusPair_800A506().r0;
+    u32 slot = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_SLOT).r0;
+    u32 offset = slot << 1;
 
-    /* entry selector for this navi; the pair lives at 0x56 + 2*entry */
-    R0 = navi;
-    R1 = 0x2D;
-    GUEST_CALL(battle_getNaviStatsByte_800A540);
-    u32 pairOffset = R0 << 1;
+    pair.r0 = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_A + offset).r0;
+    pair.r1 = call_battle_getNaviStatsByte_800A540_pet_getCurNaviStatusPair_800A506(navi, STAT_INDEX_PAIR_B + offset).r0;
+    return pair;
+}
 
-    R0 = navi;
-    R1 = 0x56 + pairOffset;
-    GUEST_CALL(battle_getNaviStatsByte_800A540);
-    u32 low = R0;   /* the original parks this on the stack while fetching the high byte */
-
-    R0 = navi;
-    R1 = 0x57 + pairOffset;
-    GUEST_CALL(battle_getNaviStatsByte_800A540);
-    R1 = R0;                        /* mov r1, r0 == adds r1, r0, #0: sets nz, clears c and v */
-    SET_FLAGS_ADD(R0, 0);
-    R0 = low;
-
+/* sub_800A506(r10 = context) -> r0, r1; flags from r1 */
+Next pet_getCurNaviStatusPair_800A506(void) {
+    struct navi_status_pair pair = get_navi_status_pair();
+    R0 = pair.r0;
+    R1 = pair.r1;
+    SET_FLAGS_CMP(pair.battle_mode, BATTLE_MODE_SPECIAL);
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 

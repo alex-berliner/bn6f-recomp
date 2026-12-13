@@ -3468,57 +3468,33 @@ Next battle_ai_tickPwrAtkPresses_801CC94(void) {
 }
 
 /* ── palette_QueueObjectPalettePair_801CDEC ── */
-/* Palette-transfer destination descriptors. The object's byte at +0x12 is
- * shifted into bits 16-23, filling the low half of each descriptor and thus
- * selecting the slot within the target. */
-#define XFER_DST_A 0x80004012u
-#define XFER_DST_B 0x40200012u
-/* Palette-data blobs in ROM passed to the transfer helper. */
-#define XFER_DATA_A 0xCBB4u
-#define XFER_DATA_B 0xCBBCu
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_palette_QueueObjectPalettePair_801CDEC){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-/* palette_QueueObjectPalettePair_801CDEC(r5 = object):
- * Queue two palette transfers for the object (dst A + data A, then dst B +
- * data B), with the slot index taken from the object's byte at +0x12.
- * Objects whose state byte at +0x0F is 5 or 6 are skipped: they still return
- * that byte in r0 (the load for the comparison lands in r0), with the flags
- * from the corresponding CMP. Otherwise r0-r3 end as the second callee left
- * them, and the flags are whatever it leaves. r4-r6 are preserved. */
+/* Queue the two palette-update entries for an object, unless its byte at +0x0F is 5 or 6.
+ * The palette slot comes from the byte at +0x12, shifted into bits 16..23. */
+static void queue_object_palette_pair(u32 object) {
+    u8 state = LD8(object + 0x0F);
+    if (state == 6 || state == 5)
+        return;
+
+    u32 paletteSlot = (u32)LD8(object + 0x12) << 16;
+    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(0x80004012 + paletteSlot, 0xCBB4, 0, 0);
+    call_sprite_queueOamEntryThunk_802FE28_palette_QueueObjectPalettePair_801CDEC(0x40200012 + paletteSlot, 0xCBBC, 0, 0);
+}
+
+/* palette_QueueObjectPalettePair_801CDEC(r5 = object) -> nothing; r3..r7 are left by the last call. */
 Next palette_QueueObjectPalettePair_801CDEC(void) {
-    /* The original saves r4-r6 on the stack; the callees are only guaranteed
-     * to keep r5/r6, so keep our own copies to restore before returning. */
-    u32 inR4 = R4, inR5 = R5, inR6 = R6;
-
-    u32 state = LD8(R5 + 0xF);
-    R0 = state; /* the comparison load leaves the state byte in r0 */
-
-    if (state == 6) {
-        SET_FLAGS_CMP(state, 6);
-        RETURN_TO_CALLER();
-    }
-    if (state == 5) {
-        SET_FLAGS_CMP(state, 5);
-        RETURN_TO_CALLER();
-    }
-
-    u32 slot = (u32)LD8(R5 + 0x12) << 16;
-
-    R2 = 0;
-    R3 = 0;
-
-    R0 = XFER_DST_A + slot;
-    R1 = XFER_DATA_A;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-
-    /* r2/r3 are not re-zeroed here: the original passes on whatever the
-     * first call left in them. */
-    R0 = XFER_DST_B + slot;
-    R1 = XFER_DATA_B;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-
-    R4 = inR4;
-    R5 = inR5;
-    R6 = inR6;
+    queue_object_palette_pair(R5);
     RETURN_TO_CALLER();
 }
 

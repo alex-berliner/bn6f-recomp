@@ -3100,10 +3100,10 @@ static inline call_object_hasNextXPanelProperty_result call_object_hasNextXPanel
     return (call_object_hasNextXPanelProperty_result){ R0, R5, R7 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_ai_sweepAttackStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_sweepAttackStep(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_ai_sweepAttackStep;
@@ -3276,10 +3276,10 @@ static inline call_ai_checkNextPanelFlags_result call_ai_checkNextPanelFlags(u32
     return (call_ai_checkNextPanelFlags_result){ R0, R5, R7 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_ai_updateDiveAttack(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_updateDiveAttack(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r6; bool z, n, c, v; } call_object_updateCollisionPanels_result_ai_updateDiveAttack;
@@ -10271,10 +10271,10 @@ static inline call_object_removePanelReserve_result_ai_hopStepUpdate call_object
     return (call_object_removePanelReserve_result_ai_hopStepUpdate){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_ai_hopStepUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_hopStepUpdate(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 /* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
@@ -11905,43 +11905,44 @@ Next petMenu_initSprite_8116944(void) {
 }
 
 /* ── petMenu_updateObject_81169B0 ── */
-/* petMenu_updateObject_81169B0: per-frame update of one PET menu object (object pointer in r5).
- *
- * The object's mode byte at (r5 + 9) selects an entry of the three-entry
- * handler table off_81169CC by byte offset (0, 4 or 8). The chosen handler
- * runs with r7 = ePETMenuData and r1 = the mode byte, and returns to
- * 0x81169BE (the "mov lr, pc; bx r0" idiom), i.e. straight into the
- * sprite update below. Afterwards the object's sprite is refreshed with
- * sprite_update, then r7 is restored and the function returns to its own
- * caller via pop {r7,pc} -- which resumes at the lr saved on entry, NOT at
- * the link register left behind by the internal calls. */
-Next petMenu_updateObject_81169B0(void) {
-    u32 returnAddr = LR;    /* push {r7,lr}: pop {pc} returns here */
-    u32 savedR7 = R7;
-
-    R7 = A_ePETMenuData;
-
-    /* ldrb r1,[r5,#9]; ldr r0,[table,r1]; mov lr,pc; bx r0 */
-    u32 mode = LD8(R5 + 9);
-    R1 = mode;
-    LR = 0x81169BE;                      /* handlers return into the bl below */
-    R0 = LD32(A_off_81169CC + mode);     /* table entry: handler address | 1 */
-
-    switch (mode) {
-    case 0: GUEST_CALL(npc_tickDisappearTimer_81169D8); break;
-    case 4: GUEST_CALL(battle_reloadObjectSprite_8116A04); break;
-    case 8: GUEST_CALL(battleObject_setCurStateAndQueueOamForShadow_8116A28); break;
-    default: break;  /* unreachable: the mode byte is always 0, 4 or 8 */
-    }
-
-    /* bl sprite_update */
-    LR = 0x81169C2 | 1u;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_petMenu_updateObject_81169B0;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_petMenu_updateObject_81169B0 call_sprite_update_petMenu_updateObject_81169B0(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_petMenu_updateObject_81169B0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* pop {r7,pc}: restore the caller's r7 and return to the address that
-     * was saved on entry, not to sprite_update's return link. */
-    R7 = savedR7;
-    LR = returnAddr;
+/* Calls a Thumb handler through its code address (mov lr, pc; bx r0), as the original does.
+ * The handler sees r0 = its own address, r5 = the pet object and r7 = ePETMenuData. */
+static void call_pet_handler(u32 handler, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R5 = object;
+    R7 = A_ePETMenuData;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Runs the state handler selected by the object's byte at +9, then refreshes its sprite.
+ * The handler may change the object pointer in r5, and sprite_update acts on that value. */
+static void pet_menu_update_object_petMenu_updateObject_81169B0(u32 object) {
+    /* The byte at +9 is used as a raw byte offset into the handler table, as the original does. */
+    u32 handler_offset = LD8(object + 9);
+    u32 handler = LD32(A_off_81169CC + handler_offset);
+
+    call_pet_handler(handler, object);
+
+    /* register form: sprite_update must use the r5 the handler leaves behind, and the
+     * handler helper form can only return r0. */
+    u32 object_after = R5;
+    call_sprite_update_petMenu_updateObject_81169B0(object_after);
+}
+
+/* petMenu_updateObject_81169B0: r5 = pet object. Restores the caller's r7 on return, as the original's pop does. */
+Next petMenu_updateObject_81169B0(void) {
+    u32 entry_r7 = R7;
+    pet_menu_update_object_petMenu_updateObject_81169B0(R5);
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 
@@ -12449,46 +12450,50 @@ Next sprite_scrollStepAndCullOffscreen_8116C14(void) {
 }
 
 /* ── record_adjustNthSubRecordFieldC_8116C40 ── */
-/* record_adjustNthSubRecordFieldC_8116C40: adjust the 16-bit value at +0xC of an Nth sub-record by +/-2,
- * clamped to 0x16..0x1E.
- *
- * The sub-record pointer comes from record_getNthSubRecordPtr_8116CD4 (called
- * with the caller's registers untouched; it picks the record itself).
- * Direction depends on the bytes at [r7+4] and [r5+4]:
- *   equal     -> increase by 2, clamped so the value never exceeds 0x1E
- *   different -> decrease by 2, clamped so the value never goes below 0x16
- *
- * inputs:  r4 r5 r6 r7 lr
- * outputs: r4 r5 r6 (unchanged)
- * clobbers: nz c v r0 r1 r2 r3 lr
- */
-Next record_adjustNthSubRecordFieldC_8116C40(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: record_getNthSubRecordPtr_8116CD4 has no typed C interface yet */
+static inline u32 call_record_getNthSubRecordPtr_8116CD4(u32 r5) {
+    R5 = r5;
     GUEST_CALL(record_getNthSubRecordPtr_8116CD4);
-    u32 record = R0;
+    return R0;
+}
 
-    s32 limit = 0x16;
-    s32 step = -2;
-    u32 raise = 0;
+/* Steps a sub-record's field at +0xC by 2 toward a bound, once per call.
+ * If both records have the same byte at +4, the field rises toward 30 and
+ * is clamped at 30. Otherwise it falls toward 22 and is clamped at 22.
+ * Returns record_a unchanged (the original preserves r5). */
+static u32 adjust_sub_record_field_c(u32 record_a, u32 record_b) {
+    u32 sub = call_record_getNthSubRecordPtr_8116CD4(record_a);
+    s32 limit;
+    s32 step;
+    bool rising;
 
-    u32 lhs = LD8(R7 + 4);
-    u32 rhs = LD8(R5 + 4);
-    if (lhs == rhs) {
+    if (LD8(record_b + 4) == LD8(record_a + 4)) {
         limit = 0x1E;
         step = 2;
-        raise = 1;
-    }
-
-    s32 value = (s32)LD16(record + 0xC) + step;
-
-    if (raise) {
-        if (value >= limit)
-            value = limit;
+        rising = true;
     } else {
-        if (value <= limit)
-            value = limit;
+        limit = 0x16;
+        step = -2;
+        rising = false;
     }
 
-    ST16(record + 0xC, (u32)value);
+    /* Signed arithmetic: the original compares the sum with signed conditions. */
+    s32 next = (s32)LD16(sub + 0xC) + step;
+
+    s32 value;
+    if (rising)
+        value = (next >= limit) ? limit : next;   /* clamp at the upper bound */
+    else
+        value = (next <= limit) ? limit : next;   /* clamp at the lower bound */
+
+    ST16(sub + 0xC, (u16)value);
+    return record_a;
+}
+
+/* sub_xxxxxxx(r5 = record_a, r7 = record_b): no results beyond r5, which is passed through. */
+Next record_adjustNthSubRecordFieldC_8116C40(void) {
+    R5 = adjust_sub_record_field_c(R5, R7);
     RETURN_TO_CALLER();
 }
 
@@ -12568,11 +12573,18 @@ Next sprite_tickMatchPaletteAnim_8116C78(void) {
 }
 
 /* ── record_getNthSubRecordPtr_8116CD4 ── */
-/* record_getNthSubRecordPtr_8116CD4(r5 = record pointer): returns r5 + 16 * (high nibble of byte at r5+2),
- * i.e. selects one of sixteen 16-byte sub-records within the record. */
+/* Return the address of the Nth sub-record of a record. The sub-record index is
+ * the high nibble of the header byte at +2, scaled to a 16-byte stride (the
+ * original's lsr #4 then lsl #4 is the same as masking with 0xF0). */
+static u32 record_getNthSubRecordPtr(u32 record) {
+    u32 header = LD8(record + 2);
+    u32 subRecordOffset = header & 0xF0;
+    return record + subRecordOffset;
+}
+
+/* record_getNthSubRecordPtr_8116CD4(r5 = record) -> r0 = sub-record pointer */
 Next record_getNthSubRecordPtr_8116CD4(void) {
-    u32 kind = (LD8(R5 + 2) >> 4) << 4;
-    R0 = R5 + kind;
+    R0 = record_getNthSubRecordPtr(R5);
     RETURN_TO_CALLER();
 }
 
@@ -12820,44 +12832,63 @@ Next battle_moveSpriteLeftUntilX170_8116D90(void) {
 }
 
 /* ── petMenu_updateSpriteVisibility_8116DB4 ── */
-/* petMenu_updateSpriteVisibility_8116DB4(r5 = sprite object):
- * Keeps a PET-menu-linked sprite (e.g. the MegaMan sprite shown on the PET)
- * in sync with the PET menu's state:
- *   - ePETMenuData+4 (menu substate) being 8 means the sprite should be shown;
- *     the show/hide flag is written to object+0xC, and whenever it changes the
- *     sprite's animation is (re)started with no shadow.
- *   - sprite_update is then run for the object.
- *   - When the menu's main state (ePETMenuData+0) has reached 8, object+0x9 is
- *     set to 8 to mark the sprite as done; r0..r3 and the nz/c/v flags are left
- *     as sprite_update / the final state comparison left them.
- * Preserves r4, r5 and the incoming r7. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_petMenu_updateSpriteVisibility_8116DB4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_petMenu_updateSpriteVisibility_8116DB4;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_petMenu_updateSpriteVisibility_8116DB4 call_sprite_loadAnimationData_petMenu_updateSpriteVisibility_8116DB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_petMenu_updateSpriteVisibility_8116DB4){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_petMenu_updateSpriteVisibility_8116DB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5; } call_sprite_update_result_petMenu_updateSpriteVisibility_8116DB4;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_petMenu_updateSpriteVisibility_8116DB4 call_sprite_update_petMenu_updateSpriteVisibility_8116DB4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_petMenu_updateSpriteVisibility_8116DB4){ R1, R2, R3, R4, R5 };
+}
+
+/* Pet menu sprite: visible only while the pet menu state byte is 8.
+ * Each state change resets the sprite's animation. Returns the sprite
+ * pointer, which the callees may update (r5). */
+static u32 petMenu_updateSpriteVisibility(u32 sprite) {
+    u8 visible = 0;
+    if (LD8(A_ePETMenuData + (A_byte_200DF24 - 0x200DF20)) == 8)
+        visible = 1;
+
+    ST8(sprite + 0xC, visible);
+    if (visible != LD8(sprite + 0xD)) {
+        ST8(sprite + 0xD, visible);
+        call_sprite_setAnimation_petMenu_updateSpriteVisibility_8116DB4(visible, sprite);
+        sprite = call_sprite_loadAnimationData_petMenu_updateSpriteVisibility_8116DB4(sprite).r5;
+        call_sprite_noShadow_petMenu_updateSpriteVisibility_8116DB4(sprite);
+    }
+
+    sprite = call_sprite_update_petMenu_updateSpriteVisibility_8116DB4(sprite).r5;
+
+    /* Menu state 8 also marks the sprite with 8 at offset 9. */
+    if (LD8(A_ePETMenuData) == 8)
+        ST8(sprite + 9, 8);
+    return sprite;
+}
+
+/* petMenu_updateSpriteVisibility_8116DB4: r5 -> r5 */
 Next petMenu_updateSpriteVisibility_8116DB4(void) {
-    u32 petMenuSubstate = LD8(A_ePETMenuData + 4);
-    u32 showSprite = (petMenuSubstate == 8) ? 1u : 0u;
-
-    /* Update the object's visible flag; restart the animation only on change. */
-    ST8(R5 + 0xC, showSprite);
-    if ((u8)LD8(R5 + 0xD) != showSprite) {
-        ST8(R5 + 0xD, showSprite);
-        R0 = showSprite;
-        GUEST_CALL(sprite_setAnimation);      /* (u8 a1) -> void */
-        GUEST_CALL(sprite_loadAnimationData); /* () -> void */
-        GUEST_CALL(sprite_noShadow);          /* () -> void */
-    }
-
-    GUEST_CALL(sprite_update);                /* leaves results in r1..r3 */
-
-    u32 petMenuState = LD8(A_ePETMenuData);
-    if (petMenuState == 8) {
-        /* Menu finished: flag the object with state 8. */
-        R0 = 8;
-        ST8(R5 + 9, 8);
-        SET_FLAGS_NZ(8);
-    } else {
-        /* Keep the state byte in r0 and the comparison flags for the caller. */
-        R0 = petMenuState;
-        SET_FLAGS_CMP(petMenuState, 8);
-    }
+    R5 = petMenu_updateSpriteVisibility(R5);
     RETURN_TO_CALLER();
 }
 

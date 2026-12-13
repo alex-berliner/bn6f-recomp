@@ -20909,12 +20909,10 @@ static inline call_math_getThrowSpeeds_result_battleObject_throwArcingMoveUpdate
     return (call_math_getThrowSpeeds_result_battleObject_throwArcingMoveUpdate_80FEEB8){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_battleObject_throwArcingMoveUpdate_80FEEB8;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_battleObject_throwArcingMoveUpdate_80FEEB8 call_object_setPanelsFromCoordinates_battleObject_throwArcingMoveUpdate_80FEEB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_battleObject_throwArcingMoveUpdate_80FEEB8){ R5, R6 };
+u32 set_panels_from_object(u32 obj);
+/* generated wrapper: object_setPanelsFromCoordinates calls its typed function set_panels_from_object directly (C values, no guest registers) */
+static inline void call_object_setPanelsFromCoordinates_battleObject_throwArcingMoveUpdate_80FEEB8(u32 obj) {
+    set_panels_from_object(obj);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battleObject_throwArcingMoveUpdate_80FEEB8;
@@ -20935,10 +20933,10 @@ static inline call_object_removePanelReserve_result_battleObject_throwArcingMove
     return (call_object_removePanelReserve_result_battleObject_throwArcingMoveUpdate_80FEEB8){ R3 };
 }
 
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline void call_object_setCoordinatesFromPanels_battleObject_throwArcingMoveUpdate_80FEEB8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_battleObject_throwArcingMoveUpdate_80FEEB8(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */

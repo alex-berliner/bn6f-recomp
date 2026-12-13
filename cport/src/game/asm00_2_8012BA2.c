@@ -7264,12 +7264,10 @@ static inline call_sprite_setFlip_result_sub_80152C8 call_sprite_setFlip_sub_801
     return (call_sprite_setFlip_result_sub_80152C8){ R3 };
 }
 
-typedef struct { bool c, v; } call_object_setCoordinatesFromPanels_result_sub_80152C8;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_sub_80152C8 call_object_setCoordinatesFromPanels_sub_80152C8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_sub_80152C8){ CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(u32 battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_sub_80152C8(u32 battleObject) {
+    set_coordinates_from_panels(battleObject);
 }
 
 /* register form: generated wrapper: battle_clearObjectStatusFlagsAndTimers_801A264 has no typed C interface yet */

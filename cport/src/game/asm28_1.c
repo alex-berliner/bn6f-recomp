@@ -897,22 +897,24 @@ Next mysteryData_rollGoldMysteryData_809FD70(void) {
 }
 
 /* ── record_writeU16IfIdMatches_809FDCE ── */
-/* record_writeU16IfIdMatches_809FDCE(r0 = id low byte, r1 = id high byte, r2 = value):
- * Forms a 16-bit id from r1:r0 and compares it against the id recorded at
- * byte_2000210+4. On a match, stores r2 as the record's value at +6.
- * Always leaves the stored id in r1. The record pointer only lives in a
- * scratch register inside the original (r6 is pushed/popped around it), so
- * r4-r7 reach the caller untouched. */
-Next record_writeU16IfIdMatches_809FDCE(void) {
+/* record_writeU16IfIdMatches_809FDCE: write a 16-bit value into the record at
+ * byte_2000210 (+6) when the 16-bit id stored at +4 matches the id given as
+ * id_low | (id_high << 8).
+ *
+ * The original's pop {r4-r7,pc} restores r4 and r6 from the stack, so both
+ * leave this routine with the values they had on entry. Nothing is returned. */
+static void record_write_u16_if_id_matches(u32 id_low, u32 id_high, u32 value) {
     u32 record = A_byte_2000210;
-    u32 id = (R1 << 8) | R0;
-    u32 storedId = LD16(record + 4);
+    u32 key = id_low | (id_high << 8);
 
-    R1 = storedId;
-    if (id == storedId)
-        ST16(record + 6, R2);
+    if (key == LD16(record + 4))
+        ST16(record + 6, value);
+}
 
-    SET_FLAGS_CMP(id, storedId);
+/* record_writeU16IfIdMatches_809FDCE(r0 = id_low, r1 = id_high, r2 = value).
+ * Outputs r4 and r6 are restored by the original, so they are not written here. */
+Next record_writeU16IfIdMatches_809FDCE(void) {
+    record_write_u16_if_id_matches(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 

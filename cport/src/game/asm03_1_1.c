@@ -2794,100 +2794,141 @@ Next SetCurNaviHPToFull(void) {
 }
 
 /* ── petnavi_setStat42ToStat3EPlusCounter_803CED4 ── */
-/* petnavi_setStat42ToStat3EPlusCounter_803CED4:
- * Reads the current PET navi's stat 0x3E, adds the 16-bit value stored at
- * (*R10->oToolkit_Unk2004334_Ptr), and writes the sum into stat 0x42 of the
- * same navi.
- *
- * Register contract:
- *   inputs:    r4 r6 r7 r10 lr
- *   outputs:   r2 (the computed sum); r3 as left by SetCurPETNaviStatsHword
- *   preserved: r4 r6 r7 (saved/restored around the helper calls)
- *   clobbers:  r0 r1 and flags
- */
-Next petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    /* Original pushes r4/r6/r7 and pops them after the helper calls,
-     * so their incoming values must survive everything below. */
-    u32 savedR4 = R4;
-    u32 savedR6 = R6;
-    u32 savedR7 = R7;
-
-    /* Which navi is currently equipped on the PET. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_petnavi_setStat42ToStat3EPlusCounter_803CED4;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_petnavi_setStat42ToStat3EPlusCounter_803CED4 call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
     GUEST_CALL(GetCurPETNavi);
-    u32 navi = R0;
+    return (call_GetCurPETNavi_result_petnavi_setStat42ToStat3EPlusCounter_803CED4){ R0, R3 };
+}
 
-    /* Read stat 0x3E of that navi. */
-    R0 = navi;
-    R1 = 0x3E; /* stat id to read */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusCounter_803CED4;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusCounter_803CED4 call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetCurPETNaviStatsHword);
-    u32 baseStat = R0;
+    return (call_GetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusCounter_803CED4){ R0, R3 };
+}
 
-    /* Add the 16-bit value tracked by the toolkit's oToolkit_Unk2004334_Ptr. */
-    u32 extra = LD16(LD32(R10 + oToolkit_Unk2004334_Ptr));
-    u32 total = baseStat + extra;
-
-    /* Store the sum into stat 0x42. */
-    R0 = navi;
-    R1 = 0x42; /* stat id to write */
-    R2 = total;
+typedef struct { u32 r2, r3; } call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusCounter_803CED4;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusCounter_803CED4 call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusCounter_803CED4){ R2, R3 };
+}
 
-    /* Original leaves r2 = sum and restores r4/r6/r7 from the stack. */
-    R2 = total;
-    R4 = savedR4;
-    R6 = savedR6;
-    R7 = savedR7;
+/* Reads the current navi's stat 0x3E, adds it to the 16-bit counter that the
+ * toolkit points to, and stores the sum in stat 0x42 of the same navi. */
+static void set_stat42_to_stat3e_plus_counter(u32 toolkit) {
+    u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4().r0;
+    u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E).r0;
+    u32 counter_ptr = LD32(toolkit + oToolkit_Unk2004334_Ptr);
+    u32 counter = LD16(counter_ptr);
+    call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x42, counter + stat3e);
+}
+
+/* petnavi_setStat42ToStat3EPlusCounter_803CED4: takes r10 (toolkit) as input.
+ * r2 is left as the SetCurPETNaviStatsHword call returned it. */
+Next petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
+    set_stat42_to_stat3e_plus_counter(R10);
     RETURN_TO_CALLER();
 }
 
 /* ── pet_addCurNaviStat0x3ECapped_803CF3C ── */
-/* pet_addCurNaviStat0x3ECapped_803CF3C(r1 = navi slot index; expects r4 == 0x70):
- * Adjusts one PET navi stat word: reads stat 0x3E of navi slot 0, adds
- * r1 * 20 (the per-slot stride), clamps the result to 1000, stores it back,
- * and calls pet_addCurNaviHPCapped to apply the same value/offset pair elsewhere.
- * All registers r4-r12 are preserved. */
-Next pet_addCurNaviStat0x3ECapped_803CF3C(void) {
-    u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7;
-
-    if (R4 != 0x70)
-        RETURN_TO_CALLER();
-
-    u32 slot_offset = 0x14 * R1; /* byte offset of the navi's own entry */
-
-    /* read the current stat word (navi 0, stat 0x3E) */
-    R0 = 0;
-    R1 = 0x3E;
-    R4 = 0;
-    R6 = r6_in;
-    R7 = slot_offset;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C){ R0, R3 };
+}
 
-    u32 value = R0 + slot_offset;
-    if ((s32)value > 0x3E8)
-        value = 0x3E8; /* cap at 1000 */
-
-    /* write the adjusted value back */
-    R0 = 0;
-    R1 = 0x3E;
-    R2 = value;
-    R4 = 0;
-    R6 = value;
-    R7 = slot_offset;
+typedef struct { u32 r2; } call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C call_SetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result_pet_addCurNaviStat0x3ECapped_803CF3C){ R2 };
+}
 
-    /* propagate the new value (r0) and slot offset (r1) */
-    R0 = value;
-    R1 = slot_offset;
-    R4 = 0;
-    R5 = r5_in;
-    R6 = value;
-    R7 = slot_offset;
+typedef struct { u32 r8, r9, r10, r11, r12; } call_pet_addCurNaviHPCapped_result;
+/* register form: generated wrapper: pet_addCurNaviHPCapped has no typed C interface yet */
+static inline call_pet_addCurNaviHPCapped_result call_pet_addCurNaviHPCapped(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
     GUEST_CALL(pet_addCurNaviHPCapped);
+    return (call_pet_addCurNaviHPCapped_result){ R8, R9, R10, R11, R12 };
+}
 
-    R4 = r4_in;
-    R5 = r5_in;
-    R6 = r6_in;
-    R7 = r7_in;
+/* Stat index and cap for the Navi HP stat that this function adds to. */
+#define NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C   0x3E
+#define NAVI_HP_CAP        0x3E8   /* 1000 */
+#define NAVI_HP_PER_UNIT   0x14    /* 20 HP per unit of amount */
+#define NAVI_ID_GATE       0x70    /* only this navi id gets the bump */
+#define PLAYER_NAVI        0       /* the wrappers always act on navi 0 */
+
+typedef struct {
+    u32 r8, r9, r10, r11, r12;
+} PetHpRegs;
+
+/* Adds amount * 20 to the player navi's current HP, capped at 1000, then runs the
+ * follow-up HP routine. If navi_id is not the gate id, nothing changes and the
+ * high registers are returned as they came in. */
+static PetHpRegs add_navi_hp_stat(u32 amount, u32 navi_id, u32 r5_in,
+                                  u32 r8_in, u32 r9_in, u32 r10_in,
+                                  u32 r11_in, u32 r12_in)
+{
+    PetHpRegs unchanged = { r8_in, r9_in, r10_in, r11_in, r12_in };
+    u32 hp_gain;
+    u32 new_hp;
+    call_pet_addCurNaviHPCapped_result callee;
+    PetHpRegs out;
+
+    if (navi_id != NAVI_ID_GATE)
+        return unchanged;
+
+    hp_gain = NAVI_HP_PER_UNIT * amount;
+    new_hp = call_GetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C).r0 + hp_gain;
+    if ((s32)new_hp > NAVI_HP_CAP)
+        new_hp = NAVI_HP_CAP;
+
+    call_SetCurPETNaviStatsHword_pet_addCurNaviStat0x3ECapped_803CF3C(PLAYER_NAVI, NAVI_STAT_CUR_HP_pet_addCurNaviStat0x3ECapped_803CF3C, new_hp);
+
+    callee = call_pet_addCurNaviHPCapped(new_hp, hp_gain, PLAYER_NAVI, r5_in,
+                                         new_hp, hp_gain, r9_in, r11_in, r12_in);
+    out.r8 = callee.r8;
+    out.r9 = callee.r9;
+    out.r10 = callee.r10;
+    out.r11 = callee.r11;
+    out.r12 = callee.r12;
+    return out;
+}
+
+/* pet_addCurNaviStat0x3ECapped_803CF3C: r1 = amount, r4 = navi id, r5 passed through.
+ * Outputs r8-r12. r8 is not a listed input, but the early exit leaves it unchanged,
+ * so it is read here and carried through. */
+Next pet_addCurNaviStat0x3ECapped_803CF3C(void) {
+    PetHpRegs out = add_navi_hp_stat(R1, R4, R5, R8, R9, R10, R11, R12);
+    R8 = out.r8;
+    R9 = out.r9;
+    R10 = out.r10;
+    R11 = out.r11;
+    R12 = out.r12;
     RETURN_TO_CALLER();
 }
 
@@ -4453,14 +4494,40 @@ Next startScreen_AnimatePressStart_803E978(void) {
 }
 
 /* ── runPendingWorkIfFlagged_803EA1C ── */
-/* runPendingWorkIfFlagged_803EA1C: service the pending work flagged by byte_200AD04.
- * If notZero_eByte200AD04 reports the flag byte is non-zero, run
- * battle_getLinkStateCode_803F560 to process it; otherwise do nothing. Flags and R0-R3
- * are whatever the (last) callee leaves behind. */
-Next runPendingWorkIfFlagged_803EA1C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C(void) {
     GUEST_CALL(notZero_eByte200AD04);
-    if (R0 != 0)
-        GUEST_CALL(battle_getLinkStateCode_803F560);
+    return (call_notZero_eByte200AD04_result_runPendingWorkIfFlagged_803EA1C){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n; } call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C;
+/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
+static inline call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_getLinkStateCode_803F560);
+    return (call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Runs the pending link-state work only when notZero_eByte200AD04 reports
+ * zero-flag clear. If the check fails (Z set), nothing is done.
+ * The callee's results stay in the guest registers, so nothing is returned. */
+static void run_pending_work_if_flagged(u32 r4, u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    if (call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C().z)
+        return;
+    call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(r4, r5, r8, r9, r11, r12);
+}
+
+/* runPendingWorkIfFlagged_803EA1C: no results of its own. Callee outputs
+ * (r2 r3 r8-r12) and preserved registers (r4-r7) are left as the wrappers leave them. */
+Next runPendingWorkIfFlagged_803EA1C(void) {
+    run_pending_work_if_flagged(R4, R5, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -4837,19 +4904,40 @@ Next sub_803EBB8(void) {
 }
 
 /* ── resetAndInitStruct200BC30_803EBC8 ── */
-/* resetAndInitStruct200BC30_803EBC8: reset the state used by sub_803EF60's subsystem.
- * Resets the list head at dword_200B1B0 (via sub_803EF84), zeroes the
- * 0x20-byte struct at eStruct200BC30, and then (re)initializes it. */
-Next resetAndInitStruct200BC30_803EBC8(void) {
-    R0 = A_dword_200B1B0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_803EF84 has no typed C interface yet */
+static inline void call_sub_803EF84(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_803EF84);
+}
 
-    R0 = A_eStruct200BC30;
-    R1 = 0x20; /* struct size in bytes */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8 call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_resetAndInitStruct200BC30_803EBC8){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+typedef struct { u32 r2, r3; } call_sub_803EF60_result;
+/* register form: generated wrapper: sub_803EF60 has no typed C interface yet */
+static inline call_sub_803EF60_result call_sub_803EF60(void) {
     GUEST_CALL(sub_803EF60);
+    return (call_sub_803EF60_result){ R2, R3 };
+}
 
+/* Reset the eStruct200BC30 block: clear its 0x20 bytes, after first running
+ * sub_803EF84 on dword_200B1B0 and then sub_803EF60. */
+static void reset_and_init_struct200BC30(void) {
+    call_sub_803EF84(A_dword_200B1B0);
+    call_ZeroFillByWord_resetAndInitStruct200BC30_803EBC8(A_eStruct200BC30, 0x20);
+    call_sub_803EF60();
+}
+
+/* resetAndInitStruct200BC30_803EBC8: no inputs beyond LR, no outputs. */
+Next resetAndInitStruct200BC30_803EBC8(void) {
+    reset_and_init_struct200BC30();
     RETURN_TO_CALLER();
 }
 
@@ -5280,23 +5368,42 @@ Next sub_803F798(void) {
 }
 
 /* ── s2001c04_ComputeChecksumOfEwramRegion_803F894 ── */
-/* s2001c04_ComputeChecksumOfEwramRegion_803F894: compute a checksum over the 16 bytes at EWRAM
- * 0x2000000 + 0x6700..0x670F, add 24, and store it into the
- * S2001c04 work area at offset 0x68. The field is briefly zeroed
- * first, as in the original. All registers except r0 are preserved. */
-Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
-    u32 work = LD32(R10 + oToolkit_S2001c04_Ptr);
+/* Checksum of the 0x6710 bytes at timer_2000000 (indices 0x670F down to 0, inclusive),
+ * plus 0x18, stored into the toolkit's S2001c04 record at +0x68.
+ * r4 is never changed by the original, so it is passed in and returned unchanged. */
+typedef struct {
+    u32 r0;   /* checksum, the value also stored at +0x68 */
+    u32 r4;   /* unchanged */
+} ChecksumResult;
 
-    ST32(work + 0x68, 0);
-
+static ChecksumResult s2001c04_checksum_ewram(u32 toolkit_base, u32 r4_in) {
+    ChecksumResult result;
+    u32 toolkit = LD32(toolkit_base + oToolkit_S2001c04_Ptr);
     u32 sum = 0;
-    for (s32 i = 0x670F; i >= 0; i--)
-        sum += LD8(A_timer_2000000 + i);
+
+    /* Clear the running value before summing. */
+    ST32(toolkit + 0x68, 0);
+
+    /* Sum every byte from the last index down to 0, inclusive. */
+    for (u32 offset = 0x670F; ; offset--) {
+        sum += LD8(A_timer_2000000 + offset);
+        if (offset == 0)
+            break;
+    }
 
     sum += 0x18;
-    ST32(work + 0x68, sum);
+    ST32(toolkit + 0x68, sum);
 
-    R0 = sum;
+    result.r0 = sum;
+    result.r4 = r4_in;
+    return result;
+}
+
+/* s2001c04_ComputeChecksumOfEwramRegion_803F894: r10 = toolkit base, returns r0 = checksum, r4 unchanged */
+Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
+    ChecksumResult res = s2001c04_checksum_ewram(R10, R4);
+    R0 = res.r0;
+    R4 = res.r4;
     RETURN_TO_CALLER();
 }
 
@@ -5526,19 +5633,30 @@ Next save_BackupToGamePakWithRetry_803FAB4(void) {
 }
 
 /* ── rng_FillSeedBuffer_803FAEE ── */
-/* rng_FillSeedBuffer_803FAEE: fill the 0x80-byte buffer at eSaveWorkBuffer with random 32-bit
- * words drawn from the hardware RNG, one GetRNG call per word.
- * r4-r7 are preserved (the original saves/restores them around the loop). */
-Next rng_FillSeedBuffer_803FAEE(void) {
-    enum { RNG_FILL_SIZE = 0x80 };  /* bytes to fill (literal =0x80) */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r7; } call_GetRNG_result;
+/* register form: generated wrapper: GetRNG has no typed C interface yet */
+static inline call_GetRNG_result call_GetRNG(void) {
+    GUEST_CALL(GetRNG);
+    return (call_GetRNG_result){ R0, R7 };
+}
 
-    u32 dst = A_eSaveWorkBuffer;
+#define SEED_BUFFER_SIZE 0x80
 
-    for (u32 off = 0; off < RNG_FILL_SIZE; off += 4) {
-        GUEST_CALL(GetRNG);
-        ST32(dst + off, R0);
+/* Fill the first 0x80 bytes of the save work buffer with random words.
+ * caller_r7 is handed back unchanged: the original saves and restores r7, while
+ * GetRNG reports r7 as one of its results. */
+static u32 fill_seed_buffer(u32 caller_r7) {
+    for (s32 offset = 0; offset < SEED_BUFFER_SIZE; offset += 4) {
+        u32 random = call_GetRNG().r0;
+        ST32(A_eSaveWorkBuffer + offset, random);
     }
+    return caller_r7;
+}
 
+/* rng_FillSeedBuffer_803FAEE() -> r7 (unchanged) */
+Next rng_FillSeedBuffer_803FAEE(void) {
+    R7 = fill_seed_buffer(R7);
     RETURN_TO_CALLER();
 }
 

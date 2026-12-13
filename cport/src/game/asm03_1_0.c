@@ -386,12 +386,10 @@ static inline call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorl
     return (call_sprite_queueOamByFrameIndex_8033B80_result_onUpdateInRealWorld_8033A96){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInRealWorld_8033A96;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInRealWorld_8033A96 call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorld_8033A96(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInRealWorld_8033A96){ R2, R4, R5, R6, R7 };
+void draw_battle_start_overlay(u32 table_index);
+/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
+static inline void call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorld_8033A96(u32 table_index) {
+    draw_battle_start_overlay(table_index);
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96;
@@ -401,12 +399,10 @@ static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdat
     return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96){ R1, R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3, r5; bool c, v; } call_gfxTransfer_8033DA0_result;
-/* register form: generated wrapper: gfxTransfer_8033DA0 has no typed C interface yet */
-static inline call_gfxTransfer_8033DA0_result call_gfxTransfer_8033DA0_onUpdateInRealWorld_8033A96(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gfxTransfer_8033DA0);
-    return (call_gfxTransfer_8033DA0_result){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+void queue_navi_gfx(u32 base_offset);
+/* generated wrapper: gfxTransfer_8033DA0 calls its typed function queue_navi_gfx directly (C values, no guest registers) */
+static inline void call_gfxTransfer_8033DA0_onUpdateInRealWorld_8033A96(u32 base_offset) {
+    queue_navi_gfx(base_offset);
 }
 
 /* Per-frame update of the real-world battle object: queue its sprite frame,
@@ -552,12 +548,10 @@ static inline call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B
     return (call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E){ R2, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInInternet_8033B1E;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInInternet_8033B1E call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_onUpdateInInternet_8033B1E){ R2, R4, R5, R6, R7 };
+void draw_battle_start_overlay(u32 table_index);
+/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
+static inline void call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(u32 table_index) {
+    draw_battle_start_overlay(table_index);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E;
@@ -3533,23 +3527,46 @@ Next cutscene_TryStartNotification_8035084(void) {
 }
 
 /* ── owPlayer_80350a8 ── */
-/* owPlayer_80350a8:
- * Spawn the player's overworld object for a map entry, then point the camera
- * at it. The coordinate mode passed to the camera is 1, and the camera target
- * is the spawned object's Coords field (returned in r5 by the spawn call).
- * Leaves the original caller's r5 intact (the spawn result is consumed
- * internally before r5 is restored). */
-Next owPlayer_80350a8(void) {
-    u32 savedR5 = R5;
-
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6, r7; } call_spawnOWPlayerObjectForEnterMap_809e064_result;
+/* register form: generated wrapper: spawnOWPlayerObjectForEnterMap_809e064 has no typed C interface yet */
+static inline call_spawnOWPlayerObjectForEnterMap_809e064_result call_spawnOWPlayerObjectForEnterMap_809e064(u32 r1, u32 r2, u32 r3) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(spawnOWPlayerObjectForEnterMap_809e064);
+    return (call_spawnOWPlayerObjectForEnterMap_809e064_result){ R5, R6, R7 };
+}
 
-    R0 = 1;
-    R1 = R5 + oOWPlayerObject_Coords;
-
+typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
+/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
+static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_writeUnk03_14_80301b2);
+    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
+}
 
-    R5 = savedR5;
+/* Spawn the overworld player object, then point the camera at its coordinates.
+ * The original restores the caller's r5 from the stack on return, so the
+ * typed function hands back the r5 it was given and the adapter writes it
+ * into R5. r6/r7 and r2 come from the callees and are left as they are. */
+static u32 spawn_and_focus_owplayer(u32 spawn_arg1, u32 spawn_arg2,
+                                    u32 spawn_arg3, u32 caller_r5) {
+    call_spawnOWPlayerObjectForEnterMap_809e064_result spawned =
+        call_spawnOWPlayerObjectForEnterMap_809e064(spawn_arg1, spawn_arg2, spawn_arg3);
+
+    /* Camera target is the player object's coordinates block. */
+    u32 player_coords = spawned.r5 + oOWPlayerObject_Coords;
+    call_camera_writeUnk03_14_80301b2(1, player_coords);
+
+    return caller_r5;
+}
+
+/* owPlayer_80350a8: 080350A8-080350BC THUMB, bn6f asm03_1_0.s:2762
+ * inputs: r1 r2 r3 r10 lr; outputs: r2 r5 r6 r7; preserved: r3 r4 r5 r6 r7 */
+Next owPlayer_80350a8(void) {
+    R5 = spawn_and_focus_owplayer(R1, R2, R3, R5);
     RETURN_TO_CALLER();
 }
 
